@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1504,4 +1504,19 @@ test("Workout history insights summarize four weeks and compare like-for-like ex
  const plank=result.comparisons.find(item=>item.exerciseId==="plank");
  assert.equal(plank.unit,"sec");
  assert.equal(plank.change,-5);
+});
+
+test("Workout history filters combine date range, plan and exercise without mutating sessions", () => {
+ const sessions=[
+  {id:"a",kind:"session",planName:"Upper Body",completedAt:"2026-12-08T12:00:00.000Z",entries:[{exerciseId:"push-up"}]},
+  {id:"b",kind:"session",planName:"Lower Body",completedAt:"2026-12-07T12:00:00.000Z",entries:[{exerciseId:"squat"}]},
+  {id:"c",kind:"session",planName:"Upper Body",completedAt:"2026-11-20T12:00:00.000Z",entries:[{exerciseId:"push-up"},{exerciseId:"plank"}]},
+  {id:"d",kind:"active-session",planName:"Upper Body",completedAt:"2026-12-08T12:00:00.000Z",entries:[{exerciseId:"push-up"}]}
+ ];
+ assert.deepEqual(filterWorkoutHistorySessions(sessions,{from:"2026-12-01",to:"2026-12-09"}).map(x=>x.id),["a","b"]);
+ assert.deepEqual(filterWorkoutHistorySessions(sessions,{plan:"Upper Body"}).map(x=>x.id),["a","c"]);
+ assert.deepEqual(filterWorkoutHistorySessions(sessions,{exercise:"push-up"}).map(x=>x.id),["a","c"]);
+ assert.deepEqual(filterWorkoutHistorySessions(sessions,{from:"2026-12-01",plan:"Upper Body",exercise:"push-up"}).map(x=>x.id),["a"]);
+ assert.equal(filterWorkoutHistorySessions(sessions,{from:"2027-01-01"}).length,0);
+ assert.equal(sessions.length,4);
 });
