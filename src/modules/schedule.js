@@ -32,7 +32,7 @@ const occurrence = (item,date) => {
 const completed = (item,date) => (item.completedDates||[]).includes(localDate(date));
 const skipped = (item,date) => (item.skippedDates||[]).includes(localDate(date));
 const hasMatchingOccurrence = (records, candidate, date) => records.some(existing => {
-  if(existing.kind!=="activity" || !occurrence(existing,date) || skipped(existing,date)) return false;
+  if(existing.kind!=="activity" || !occurrence(existing,date)) return false;
   const effective={...existing,...(existing.occurrenceOverrides?.[localDate(date)]||{})};
   return effective.title===candidate.title &&
     effective.category===candidate.category &&
