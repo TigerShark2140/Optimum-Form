@@ -149,3 +149,8 @@
 .schedule-month-day.is-today{border-color:var(--blue);background:#142944}
 .schedule-month-day:focus-visible{outline:2px solid #78bdff;outline-offset:2px}
 @media(max-width:390px){.schedule-month-grid{gap:3px}.schedule-month-day{min-height:56px;border-radius:8px}.schedule-month-weekday{font-size:.64rem}}
+
+/* Individual skipped dates in recurring schedule items */
+.schedule-event.is-skipped{opacity:.62;border-style:dashed;background:#171b25}
+.schedule-event.is-skipped>strong{text-decoration:line-through;text-decoration-color:var(--muted)}
+.schedule-event.is-skipped .schedule-category{filter:grayscale(.45)}
