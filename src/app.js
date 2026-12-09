@@ -291,8 +291,14 @@ function showScreen(name) {
     item.classList.toggle("selected",selected);
     if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
   });
-  if(name==="home") renderHomeReminders(main.querySelector("#home-reminders-root"));
-  if(name==="dashboard") renderDashboard(main.querySelector("#dashboard-root"));
+  if(name==="home"){
+    const root=main.querySelector("#home-reminders-root");
+    renderHomeReminders(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Reminders could not be loaded. Open your Schedule to review activities.</p>';console.error("Home reminders:",error);});
+  }
+  if(name==="dashboard"){
+    const root=main.querySelector("#dashboard-root");
+    renderDashboard(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
+  }
   if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
   if(name==="kegel") renderKegel(main.querySelector("#kegel-root"));
   if(name==="edging") renderEdging(main.querySelector("#edging-root"));
