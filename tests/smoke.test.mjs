@@ -1000,3 +1000,11 @@ test("Schedule template duplicate detection respects deliberately skipped recurr
  assert.ok(matcher.includes('!occurrence(existing,date)'),"Duplicate detection should require a real occurrence on the target date");
  assert.ok(!matcher.includes("skipped(existing,date)"),"A skipped occurrence should still prevent template application from recreating a duplicate");
 });
+
+
+test("Nutrition offline catalogue includes additional USDA reference foods with explicit unknowns", async () => {
+ const source=await read("../src/data/foods.js");
+ for(const id of ["potato-baked","sweet-potato-baked","peanut-butter-unsalted"])assert.ok(source.includes('id:"'+id+'"'),"Missing catalogue food "+id);
+ for(const fdcId of ['fdcId:"170093"','fdcId:"168483"','fdcId:"172470"'])assert.ok(source.includes(fdcId),"Missing USDA FoodData Central reference "+fdcId);
+ assert.ok(source.includes("vitaminD:null,vitaminB12:null,folate:null"),"Unreported nutrients must remain unknown for peanut butter");
+});
