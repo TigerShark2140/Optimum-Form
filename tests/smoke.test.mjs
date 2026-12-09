@@ -397,3 +397,11 @@ test("Date-specific schedule edits validate without requiring a hidden date fiel
   assert.ok(source.includes('if(!title||(!form.dataset.occurrenceDate&&!date))'), "Only ordinary activity edits should require the editable date field");
   assert.ok(source.includes("await putRecord(\"schedule\",updated);"), "The date-specific override should be saved");
 });
+
+
+test("Schedule deletion confirmation is visually distinct and responsive", async () => {
+  const source = await read("../styles/app.css");
+  assert.ok(source.includes(".schedule-delete-confirm"), "Deletion confirmation should have its own visible styling");
+  assert.ok(source.includes("flex-wrap:wrap"), "Confirmation controls should wrap on narrow screens");
+  assert.ok(source.includes("var(--warning"), "Destructive confirmation should use the app warning treatment");
+});
