@@ -18,6 +18,9 @@ export async function encryptAppBackup(payload,passphrase){
  return envelope;
 }
 export async function decryptAppBackup(envelope,passphrase){
+ let serialized;
+ try{serialized=JSON.stringify(envelope);}catch{throw new Error("Backup file is invalid.");}
+ if(typeof serialized!=="string"||encoder.encode(serialized).byteLength>MAX_BACKUP_FILE_BYTES)throw new Error("This backup is larger than the 25 MB safety limit.");
  if(!envelope||envelope.format!=="optimum-form-app-backup"||envelope.version!==1||envelope.kdf!=="PBKDF2-SHA-256"||envelope.iterations!==ITERATIONS||envelope.cipher!=="AES-256-GCM")throw new Error("This is not a supported Optimum Form backup file.");
  try{
   const salt=fromHex(envelope.salt),iv=fromHex(envelope.iv),ciphertext=fromHex(envelope.ciphertext);
