@@ -363,3 +363,10 @@ test("Schedule checks overnight conflicts beyond the final displayed weekday", a
   assert.ok(source.includes("activities[dayIndex+1]?.date||shiftDate(date,1)"), "The final displayed day should use the actual following calendar date");
   assert.ok(source.includes("records.filter(item=>occurrence(item,followingDate)).map(item=>({...item,...(item.occurrenceOverrides?.[localDate(followingDate)]||{}),id:item.id}))"), "The next week's first-day activities should be loaded with their effective occurrence details");
 });
+
+ 
+test("Date-only schedule editing does not show a misleading date selector", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes("(dateOnly?'':'<label>Date<input name=\"date\" type=\"date\" required value=\"'+esc(value.date||localDate(new Date()))+'\"></label>')+"), "The date selector should be hidden when editing only the selected occurrence");
+  assert.ok(source.includes("data-occurrence-date"), "The selected occurrence date should remain fixed by the edit action");
+});
