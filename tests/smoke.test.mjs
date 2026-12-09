@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1005,6 +1006,35 @@ test("Schedule template duplicate detection respects deliberately skipped recurr
  assert.ok(!matcher.includes("skipped(existing,date)"),"A skipped occurrence should still prevent template application from recreating a duplicate");
 });
 
+
+
+test("Nutrition period summaries calculate averages only across days with known nutrient values", () => {
+ const summary=summarizeNutritionPeriod([
+  {kind:"meal",date:"2026-06-01",values:{calories:500,protein:30,water:null}},
+  {kind:"meal",date:"2026-06-01",values:{calories:250,protein:null,water:200}},
+  {kind:"meal",date:"2026-06-02",values:{calories:400,protein:25}},
+  {kind:"meal",date:"2026-06-03",values:{calories:null,protein:null}}
+ ]);
+ assert.equal(summary.days,3);
+ assert.equal(summary.values.calories,1150);
+ assert.equal(summary.averages.calories,575);
+ assert.equal(summary.averageDays.calories,2);
+ assert.equal(summary.values.protein,55);
+ assert.equal(summary.averages.protein,27.5);
+ assert.equal(summary.averageDays.protein,2);
+ assert.equal(summary.values.water,200);
+ assert.equal(summary.averages.water,200);
+ assert.equal(summary.averageDays.water,1);
+ assert.equal(summary.averages.fibre,null);
+ assert.equal(summary.averageDays.fibre,0);
+});
+
+test("Nutrition weekly and monthly summaries disclose nutrient-specific average days", async () => {
+ const source=await read("../src/modules/nutrition.js");
+ assert.ok(source.includes("summarizeNutritionPeriod(records.filter"),"Period summaries should share the tested summary calculation");
+ assert.ok(source.includes('" avg / day · "+data.averageDays[key]+" day(s)"'),"The UI should disclose the number of days behind each average");
+ assert.ok(source.includes("Each average uses only days where that nutrient was recorded"),"The UI should explain missing-value handling");
+});
 
 test("Nutrition offline catalogue includes additional USDA reference foods with explicit unknowns", async () => {
  const source=await read("../src/data/foods.js");
