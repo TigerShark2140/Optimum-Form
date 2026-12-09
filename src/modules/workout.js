@@ -188,6 +188,7 @@ export const buildWorkoutPhaseProgress=(completedSteps=[],totalSteps=0)=>{
  const total=Math.max(0,Math.floor(Number(totalSteps)||0));
  const completed=[...new Set((Array.isArray(completedSteps)?completedSteps:[]).map(Number).filter(index=>Number.isInteger(index)&&index>=0&&index<total))].sort((a,b)=>a-b);
  return {completedSteps:completed,completedCount:completed.length,totalSteps:total,isComplete:total>0&&completed.length===total};
+};
 export const buildWorkoutPhaseHistorySummary=(session)=>{
  const describe=(phase)=>{
   if(session?.[phase+"Skipped"])return "Skipped";
@@ -200,7 +201,6 @@ export const buildWorkoutPhaseHistorySummary=(session)=>{
   return "Not recorded";
  };
  return {warmup:describe("warmup"),cooldown:describe("cooldown")};
-};
 };
 export const orderedExercises=(exercises,selectedIds=[])=>{
  const byId=new Map(exercises.map(exercise=>[exercise.id,exercise]));
