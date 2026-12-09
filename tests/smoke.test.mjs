@@ -477,3 +477,17 @@ test("Nutrition Centre provides local meal logging, daily totals and editable ta
   assert.ok(moduleSource.includes('id:"daily-targets"'), "Daily nutrient targets should persist separately from meal entries");
   assert.ok(styles.includes(".nutrition-summary") && styles.includes(".nutrition-fields"), "Nutrition tracker should have responsive summary and entry layouts");
 });
+
+
+test("Nutrition Centre supports reusable foods and serving-size calculations", async () => {
+  const moduleSource = await read("../src/modules/nutrition.js");
+  const styles = await read("../styles/app.css");
+  assert.ok(moduleSource.includes('kind==="saved-food"'), "Reusable food records should be loaded separately from meal history");
+  assert.ok(moduleSource.includes('kind:"saved-food"'), "Users should be able to save a reusable food or meal");
+  assert.ok(moduleSource.includes('food.values?.[key]'), "Saved nutrient values should populate a new entry");
+  assert.ok(moduleSource.includes('baseValues[key]*servings'), "Nutrients should scale by the entered serving amount");
+  assert.ok(moduleSource.includes('data-delete-food'), "Saved foods should be individually removable");
+  assert.ok(moduleSource.includes('Existing meal history is unchanged'), "Removing a saved food should not delete previously logged meals");
+  assert.ok(moduleSource.includes('max="100"'), "Serving amount should have a sensible upper bound");
+  assert.ok(styles.includes(".nutrition-save-choice") && styles.includes(".nutrition-saved"), "Saved-food controls should be styled for mobile");
+});
