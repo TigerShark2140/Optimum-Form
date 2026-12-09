@@ -5,7 +5,7 @@ let settings={...defaults},session=null,timer=null,rootNode=null,notice="";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const elapsed=(from,to=Date.now())=>Math.max(0,Math.floor((to-new Date(from).getTime())/1000));
 function formatTime(seconds){const value=Math.max(0,Math.floor(seconds));return Math.floor(value/60)+":"+String(value%60).padStart(2,"0");}
-function currentElapsed(){if(!session)return 0;return session.phase==="active"?session.activeSeconds+elapsed(session.phaseStartedAt):session.phase==="rest"?session.restSeconds+elapsed(session.phaseStartedAt):0;}
+function currentElapsed(){if(!session)return 0;return session.phase==="active"?session.activeSeconds+elapsed(session.phaseStartedAt):session.phase==="rest"?session.restSeconds+elapsed(session.phaseStartedAt):session.phase==="initial"?elapsed(session.phaseStartedAt):0;}
 function totals(){if(!session)return {active:0,rest:0};return {active:session.activeSeconds+(session.phase==="active"?elapsed(session.phaseStartedAt):0),rest:session.restSeconds+(session.phase==="rest"?elapsed(session.phaseStartedAt):0)};}
 function stopClock(){clearInterval(timer);timer=null;}
 function discard(reason="Session interrupted. Incomplete sessions are not saved."){
