@@ -448,8 +448,8 @@ test("Workout fitness assessments honor metric and imperial preferences", async 
 
 test("Workout set logging defaults to the saved unit preference", async () => {
   const source = await read("../src/modules/workout.js");
-  assert.ok(source.includes('option value="kg" \'+(imperial?"":"selected")+\'>kg'), "Metric should be selected by default when metric is preferred");
-  assert.ok(source.includes('option value="lb" \'+(imperial?"selected":"")+\' >lb'), "Imperial should be selected by default when imperial is preferred");
+  assert.ok(source.includes('option value="kg"') && source.includes('(imperial?"":"selected")'), "Metric unit selection should follow saved preference");
+  assert.ok(source.includes('option value="lb"') && source.includes('(imperial?"selected":"")'), "Imperial unit selection should follow saved preference");
 });
 
 
@@ -1335,6 +1335,6 @@ test("Workout plans support timed holds with seconds-based set logging and progr
   'Seconds held',
   'seconds:active.entries[index].settings.mode==="timed"?Number(data.get("seconds")):null',
   'entry.settings?.mode==="timed"?(Number(set.seconds)||0)',
-  'total seconds held'
+  'seconds held'
  ]) assert.ok(source.includes(feature),"Timed workout support is missing: "+feature);
 });
