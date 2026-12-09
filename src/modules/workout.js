@@ -38,7 +38,7 @@ export async function renderWorkout(root) {
  const saved = await getAllRecords("workouts");
  const progress = await getAllRecords("progress");
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
- root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
+ root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
  const panel = root.querySelector("#workout-panel");
  const tabs = Array.from(root.querySelectorAll("[data-tab]"));
  function show(tab) {
@@ -48,6 +48,28 @@ export async function renderWorkout(root) {
   if(tab==="builder") {
    const p = editingPlan;
    panel.innerHTML='<div class="section-heading"><h3>'+(p?"Edit workout plan":"Create a workout plan")+'</h3><p class="muted small-copy">Choose exercises suited to your ability and equipment.</p></div><form id="plan-builder" class="plan-builder"><div class="field"><label for="plan-name">Plan name</label><input id="plan-name" maxlength="60" required placeholder="e.g. My upper body plan" value="'+esc(p?.name||"")+'"></div><div class="field"><label for="plan-goal">Main goal</label><select id="plan-goal">'+["General fitness","Muscle development","Strength","Endurance","Agility","Mobility"].map(x=>'<option '+((p?.goal||"General fitness")===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><fieldset class="field-group"><legend>Select exercises</legend><div class="builder-exercises">'+EXERCISES.map(x=>{const cfg=p?.exerciseSettings?.[x.id]||{};return '<fieldset class="exercise-config"><label class="check-option"><input type="checkbox" name="plan-exercise" value="'+esc(x.id)+'" '+(p?.exerciseIds?.includes(x.id)?"checked":"")+'><span>'+esc(x.name)+'</span></label><div class="config-grid"><label>Sets<input type="number" name="sets-'+esc(x.id)+'" min="1" max="10" value="'+(cfg.sets||3)+'"></label><label>Reps<input type="number" name="reps-'+esc(x.id)+'" min="1" max="100" value="'+(cfg.reps||10)+'"></label><label>Rest (sec)<input type="number" name="rest-'+esc(x.id)+'" min="0" max="900" step="5" value="'+(cfg.restSeconds??60)+'"></label><label>Tempo<input name="tempo-'+esc(x.id)+'" maxlength="12" value="'+esc(cfg.tempo||"2-0-2")+'" placeholder="2-0-2"></label></div></fieldset>';}).join("")+'</div></fieldset><div class="plan-actions"><button class="button secondary" type="button" id="cancel-plan-edit">Cancel</button><button class="button primary" type="submit">'+(p?"Save changes":"Save plan")+'</button></div></form>';
+  }
+
+  if(tab==="progression") {
+   const sessions=saved.filter(x=>x.kind==="session").sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+   const cards=EXERCISES.map(ex=>{
+    const history=sessions.map(session=>({session,entry:session.entries.find(e=>e.exerciseId===ex.id)})).filter(x=>x.entry&&x.entry.sets?.length);
+    const latest=history[0],previous=history[1];
+    if(!latest)return '<article class="progression-card"><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">No completed sets recorded yet.</p></article>';
+    const totalReps=entry=>entry.sets.reduce((n,set)=>n+(Number(set.reps)||0),0);
+    const latestReps=totalReps(latest.entry),previousReps=previous?totalReps(previous.entry):null;
+    const latestLoad=Math.max(0,...latest.entry.sets.map(x=>Number(x.load)||0));
+    const previousLoad=previous?Math.max(0,...previous.entry.sets.map(x=>Number(x.load)||0)):null;
+    const comparison=previous?(latestReps>previousReps?"+"+(latestReps-previousReps)+" reps":(latestReps<previousReps?(latestReps-previousReps)+" reps":"Same reps")):"Need another session to compare";
+    const settings=latest.entry.settings||{};
+    const metTarget=Number(settings.sets)>0&&Number(settings.reps)>0&&latest.entry.sets.length>=Number(settings.sets)&&latest.entry.sets.slice(0,Number(settings.sets)).every(x=>Number(x.reps)>=Number(settings.reps));
+    const loadComparison=previous&&latestLoad&&previousLoad?(latestLoad>previousLoad?"Highest recorded load increased":latestLoad<previousLoad?"Highest recorded load decreased":"Highest recorded load unchanged"):"";
+    const previousSettings=previous?.entry.settings||{};
+    const previousMet=previous&&Number(previousSettings.sets)>0&&Number(previousSettings.reps)>0&&previous.entry.sets.length>=Number(previousSettings.sets)&&previous.entry.sets.slice(0,Number(previousSettings.sets)).every(x=>Number(x.reps)>=Number(previousSettings.reps));
+    const suggestion=history.length>=2&&metTarget&&previousMet?"You met the recorded target in consecutive sessions. If technique felt controlled and recovery is good, consider a small optional increase next time.":"Focus on consistent, comfortable technique and repeatable sets before increasing difficulty.";
+    return '<article class="progression-card"><div class="progression-head"><h4>'+esc(ex.name)+'</h4><span class="pill">'+history.length+' session'+(history.length===1?"":"s")+'</span></div><p><strong>'+latestReps+' total reps</strong> · '+latest.entry.sets.length+' sets'+(latestLoad?' · highest load '+latestLoad+' '+esc(latest.entry.sets.find(x=>Number(x.load)===latestLoad)?.unit||""):"")+'</p><p class="muted small-copy">Previous comparison: '+esc(comparison)+(loadComparison?' · '+esc(loadComparison):'')+'</p><p class="progression-suggestion">'+esc(suggestion)+'</p><p class="muted small-copy">Last trained: '+new Date(latest.session.completedAt).toLocaleDateString()+'</p></article>';
+   }).join("");
+   panel.innerHTML='<div class="section-heading"><h3>Exercise Progression</h3><p class="muted small-copy">Compare your two most recent recorded sessions for each exercise. Suggestions are optional; nothing changes automatically.</p></div>'+(sessions.length?'<div class="progression-list">'+cards+'</div>':'<p class="muted small-copy">Complete a workout to begin building your exercise progress history.</p>');
   }
   if(tab==="history") {
    const sessions = saved.filter(x=>x.kind==="session").sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
