@@ -1,4 +1,4 @@
-import { getRecord, putRecord } from "./core/database.js";
+import { getRecord, getAllRecords, putRecord } from "./core/database.js";
 import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule } from "./modules/schedule.js";
 import { renderNutrition } from "./modules/nutrition.js";
@@ -221,7 +221,25 @@ function renderReview() {
     setupComplete=true; showScreen("home");
   });
 }
-function showScreen(name) {
+
+function localDateKey(date=new Date()) {
+  const year=date.getFullYear(),month=String(date.getMonth()+1).padStart(2,"0"),day=String(date.getDate()).padStart(2,"0");
+  return year+"-"+month+"-"+day;
+}
+function dashboardNumber(value,digits=0) {
+  return value==null||!Number.isFinite(Number(value))?"—":Number(value).toLocaleString(undefined,{maximumFractionDigits:digits});
+}
+async function renderDashboard(root) {
+  const [schedule,workouts,nutrition]=await Promise.all([getAllRecords("schedule"),getAllRecords("workouts"),getAllRecords("nutrition")]);
+  const today=localDateKey(),now=new Date(),weekAgo=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
+  const recentSessions=workouts.filter(item=>item.kind==="session"&&item.completedAt&&new Date(item.completedAt)>=weekAgo);
+  const meals=nutrition.filter(item=>item.kind==="meal"&&item.date===today);
+  const sumKnown=key=>{const values=meals.map(item=>item.values?.[key]).filter(value=>value!=null&&Number.isFinite(Number(value)));return values.length?values.reduce((sum,value)=>sum+Number(value),0):null;};
+  const upcoming=schedule.filter(item=>item.kind==="activity"&&item.date>=today&&item.date<=localDateKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()+6))).sort((x,y)=>(x.date+" "+(x.time||"")).localeCompare(y.date+" "+(y.time||""))).slice(0,5);
+  const scheduleMarkup=upcoming.length?upcoming.map(item=>'<li><span><strong>'+escapeHtml(item.title||"Scheduled activity")+'</strong><small>'+escapeHtml(item.category||"Personal")+'</small></span><time>'+escapeHtml(item.date===today?"Today":new Date(item.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}))+(item.time?" · "+escapeHtml(item.time):"")+'</time></li>').join(""):'<p class="muted">No saved activities in the next seven days.</p>';
+  root.innerHTML='<section class="screen-content dashboard-screen"><p class="eyebrow">YOUR SNAPSHOT</p><h2>Dashboard</h2><p class="muted">A quick look at your saved activity. Your records stay on this device.</p><div class="dashboard-metrics"><article><span>Workouts · last 7 days</span><strong>'+recentSessions.length+'</strong></article><article><span>Meals logged today</span><strong>'+meals.length+'</strong></article><article><span>Calories today</span><strong>'+dashboardNumber(sumKnown("calories"))+'</strong><small>kcal</small></article><article><span>Protein today</span><strong>'+dashboardNumber(sumKnown("protein"),1)+'</strong><small>g</small></article></div><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Coming up</h3><button class="text-button" type="button" data-go="schedule">Open schedule</button></div><ul class="dashboard-agenda">'+scheduleMarkup+'</ul></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Today’s nutrition</h3><button class="text-button" type="button" data-go="nutrition">Open nutrition</button></div><p class="muted small-copy">'+(meals.length?meals.length+" meal entr"+(meals.length===1?"y":"ies")+" logged today.":"No meals logged today yet.")+' Unknown nutrient values are not estimated.</p></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Training</h3><button class="text-button" type="button" data-go="workout">Open workout centre</button></div><p class="muted">'+(recentSessions.length?recentSessions.length+" completed workout session"+(recentSessions.length===1?"":"s")+" recorded in the last seven days.":"No completed workout sessions recorded in the last seven days.")+'</p></section></section>';
+}
+\nfunction showScreen(name) {
   if(currentScreen==="edging"&&name!=="edging")lockEdgingPrivacy();
   currentScreen=name;
   nav.hidden = ["workout","kegel","edging"].includes(name);
@@ -231,6 +249,7 @@ function showScreen(name) {
     item.classList.toggle("selected",selected);
     if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
   });
+  if(name==="dashboard") renderDashboard(main.querySelector("#dashboard-root"));
   if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
   if(name==="kegel") renderKegel(main.querySelector("#kegel-root"));
   if(name==="edging") renderEdging(main.querySelector("#edging-root"));
