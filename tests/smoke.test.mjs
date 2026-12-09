@@ -1430,7 +1430,7 @@ test("Workout history formats timed holds, repetitions, load and structure accur
  assert.ok(source.includes("formatWorkoutExerciseResult(e,ex?.name||\"Exercise\")"));
 });
 
-test("Active workout preview lists the next exercises, rounds and targets", () => {
+test("Active workout preview lists the next exercises, rounds and targets", async () => {
  const entries=[
   {exerciseId:"plank",settings:{sets:2,mode:"timed",durationSeconds:30,reps:10},sets:[]},
   {exerciseId:"push-up",settings:{sets:2,mode:"reps",reps:12},sets:[]},
