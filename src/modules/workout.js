@@ -148,8 +148,19 @@ function renderSession(root){
   if(active.entries[index].sets.length<Number(active.entries[index].settings.sets||0)&&Number(active.entries[index].settings.restSeconds)>0){active.restEndsAt=Date.now()+Number(active.entries[index].settings.restSeconds)*1000;active.restExerciseIndex=index;}else{active.restEndsAt=null;active.restExerciseIndex=null;}
   putRecord("workouts",active).then(()=>renderSession(root)).catch(()=>{notice="Could not save this set. Check available device storage.";});
  }));
- root.querySelector("#discard-session").addEventListener("click",async()=>{const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
+ if(active.restEndsAt){
+  const countdown=root.querySelector("#rest-countdown");
+  const updateRest=()=>{
+   const remaining=Math.max(0,Math.ceil((active.restEndsAt-Date.now())/1000));
+   if(countdown)countdown.textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
+   if(remaining===0){clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;putRecord("workouts",active).then(()=>renderSession(root)).catch(()=>{});}
+  };
+  updateRest();restTicker=setInterval(updateRest,250);
+  root.querySelector("#skip-rest").addEventListener("click",async()=>{clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;await putRecord("workouts",active);renderSession(root);});
+ }
+ root.querySelector("#discard-session").addEventListener("click",async()=>{if(restTicker){clearInterval(restTicker);restTicker=null;}const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
  root.querySelector("#finish-session").addEventListener("click",async()=>{
+  if(restTicker){clearInterval(restTicker);restTicker=null;}active.restEndsAt=null;active.restExerciseIndex=null;
   active.kind="session";active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";
   await putRecord("workouts",active);await compactOldSessions();active=null;notice="Workout saved to your local history.";await renderWorkout(root);
  });
