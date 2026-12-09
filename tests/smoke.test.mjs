@@ -595,11 +595,20 @@ test("Nutrition Centre includes compact weekly and monthly summaries", async () 
 
 
 test("expanded offline nutrition catalogue adds common staples with explicit nutrient gaps", async () => {
- const {FOOD_DATABASE,validateFoodDatabase}=await import("../src/data/foods.js");
+ const {FOOD_DATABASE,validateFoodDatabase,searchFoodDatabase}=await import("../src/data/foods.js");
  const added=["black-beans-boiled","chickpeas-boiled","quinoa-cooked","almonds-raw","avocado-raw","turkey-breast-roasted","cottage-cheese-one-percent","ground-beef-93-cooked"];
  for(const id of added)assert.ok(FOOD_DATABASE.some(food=>food.id===id),`Missing catalogue food: ${id}`);
  assert.equal(FOOD_DATABASE.length,24);
  assert.deepEqual(validateFoodDatabase(),[]);
+ const searchNames=query=>searchFoodDatabase(query).map(food=>food.id);
+ assert.ok(searchNames("eggs").includes("egg-boiled"),"plural searches should match singular food names");
+ assert.ok(searchNames("bananas").includes("banana-raw"));
+ assert.ok(searchNames("black beans").includes("black-beans-boiled"),"multiword searches should match all terms");
+ assert.ok(searchNames("chicken breast").includes("chicken-roasted"));
+ assert.ok(searchNames("ground beef").includes("ground-beef-93-cooked"));
+ assert.deepEqual(searchFoodDatabase("not-a-real-food"),[]);
+ assert.equal(searchFoodDatabase("").length,FOOD_DATABASE.length,"empty search should show the full catalogue");
+
  const beans=FOOD_DATABASE.find(food=>food.id==="black-beans-boiled");
  assert.equal(beans.values.protein,8.86);
  assert.equal(beans.values.fibre,8.7);
@@ -1062,7 +1071,7 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v38"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v39"),"The cache version should change when the app shell expands");
 });
 
 
