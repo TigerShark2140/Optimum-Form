@@ -1196,3 +1196,11 @@ test("My Progress builds a unified, date-filtered timeline without changing save
  assert.ok(source.includes("progress-timeline"),"Timeline markup and styling hooks should be present");
  assert.equal(records.length,4,"Building a timeline must not mutate or duplicate source records");
 });
+
+test("Progress photo rendering accepts only bounded local raster data URLs", async () => {
+ const {safeProgressPhotoDataUrl}=await import("../src/modules/progress.js");
+ const valid="data:image/jpeg;base64,AAAA";
+ assert.equal(safeProgressPhotoDataUrl(valid),valid);
+ for(const unsafe of ["https://example.com/tracker.png","data:image/svg+xml;base64,PHN2Zz4=","data:text/html;base64,AAAA","data:image/jpeg;base64,","not-an-image"]) assert.equal(safeProgressPhotoDataUrl(unsafe),"","Non-local, active-content, or malformed image sources must not be rendered");
+ assert.equal(safeProgressPhotoDataUrl("data:image/png;base64,"+"A".repeat(350001)),"","Oversized imported image data must be rejected");
+});
