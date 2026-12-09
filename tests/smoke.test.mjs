@@ -502,3 +502,19 @@ test("Nutrition Centre includes compact weekly and monthly summaries", async () 
   assert.ok(moduleSource.includes('new Set(period.map(x=>x.date)).size'), "Summary should show how many distinct days have entries");
   assert.ok(styles.includes(".nutrition-period-grid"), "Period summaries should use responsive compact layouts");
 });
+
+
+test("Kegel Centre includes separate strengthening and relaxation flows with local history", async () => {
+  const app = await read("../src/app.js");
+  const html = await read("../index.html");
+  const moduleSource = await read("../src/modules/kegel.js");
+  const styles = await read("../styles/app.css");
+  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('if(name==="kegel") renderKegel(main.querySelector("#kegel-root"))'), "Kegel module should be connected to app navigation");
+  assert.ok(html.includes('id="kegel-root"'), "Kegel screen should provide a module mount point");
+  for (const setting of ["longHold","longRelease","longReps","quickSqueeze","quickRelease","quickReps","relaxSeconds"]) assert.ok(moduleSource.includes(setting), "Kegel settings should include "+setting);
+  assert.ok(moduleSource.includes('startSession("strength")') && moduleSource.includes('startSession("relax")'), "Strengthening and relaxation should be separate session types");
+  assert.ok(moduleSource.includes('kind:"session"') && moduleSource.includes('putRecord("kegel"'), "Completed sessions and settings should be stored locally");
+  assert.ok(moduleSource.includes('getRecord("kegel","active-session")'), "An interrupted session should be recoverable");
+  assert.ok(moduleSource.includes('Stop if you experience pain') && moduleSource.includes('3–4 days per week'), "The section should include approved safety guidance");
+  assert.ok(styles.includes(".kegel-countdown") && styles.includes(".kegel-history"), "Kegel controls should have dedicated responsive styles");
+});
