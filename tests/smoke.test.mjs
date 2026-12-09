@@ -539,3 +539,31 @@ test("Kegel Centre provides separate 30-day progress summaries and compact four-
   assert.ok(moduleSource.includes("More time or more repetitions are not automatically better"), "Progress must not imply that higher volume is inherently better");
   assert.ok(styles.includes(".kegel-progress-summary") && styles.includes(".kegel-week-trend"), "Kegel progress should have responsive summary styles");
 });
+
+
+test("Edging Training Centre implements measured active/rest timing and excludes the initial period", async () => {
+  const app = await read("../src/app.js");
+  const html = await read("../index.html");
+  const moduleSource = await read("../src/modules/edging.js");
+  const styles = await read("../styles/app.css");
+  assert.ok(app.includes('import { renderEdging, discardEdgingSession } from "./modules/edging.js"'), "Edging module should be connected to the app");
+  assert.ok(app.includes('if(name==="edging") renderEdging(main.querySelector("#edging-root"))'), "Edging screen should render its module");
+  assert.ok(html.includes('id="edging-root"'), "Edging screen should provide a module mount point");
+  assert.ok(moduleSource.includes('phase:"initial"') && moduleSource.includes("beginMeasuredRest"), "The initial period should precede the measured session");
+  assert.ok(moduleSource.includes("session.measured=true"), "The first Stop action should begin measurement and rest");
+  assert.ok(moduleSource.includes("session.activeSeconds+=elapsed(session.phaseStartedAt)"), "Active periods should be accumulated only when stopped");
+  assert.ok(moduleSource.includes("session.restSeconds+=elapsed(session.phaseStartedAt)"), "Rest periods should be accumulated only when resumed");
+  assert.ok(moduleSource.includes("trainingSeconds:result.active+result.rest"), "Total measured time should exclude the initial period");
+  assert.ok(moduleSource.includes('document.addEventListener("visibilitychange"') && moduleSource.includes("discardEdgingSession"), "Interrupted sessions should be discarded, not resumed");
+  assert.ok(moduleSource.includes("Incomplete sessions are discarded if interrupted"), "The user should be told that incomplete sessions are discarded");
+  assert.ok(styles.includes(".edging-session") && styles.includes(".edging-live-stats"), "The timer should have responsive dedicated styling");
+});
+
+
+test("Edging Training Centre stores only completed measured sessions and supports individual deletion", async () => {
+  const moduleSource = await read("../src/modules/edging.js");
+  assert.ok(moduleSource.includes('kind:"session"') && moduleSource.includes('putRecord("edging",completed)'), "Only a completed session should be persisted");
+  assert.ok(moduleSource.includes('if(completed.activeSeconds>0||completed.restSeconds>0)'), "An unmeasured initial period should not create a history entry");
+  assert.ok(moduleSource.includes('data-delete-edging'), "Completed sessions should be individually deletable");
+  assert.ok(moduleSource.includes('getRecord("edging","quick-start")'), "Edging Quick Start preferences should persist locally");
+});
