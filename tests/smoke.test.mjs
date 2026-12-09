@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
-import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance } from "../src/modules/schedule.js";
+import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings } from "../src/modules/schedule.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -1862,5 +1862,15 @@ test("Schedule Sick / Away mode and gradual return are optional, persistent stat
  const source=await read("../src/modules/schedule.js");
  for(const feature of ["Start Sick / Away mode","Begin gradual return","Resume normally","Finish gradual return / resume normally","training-status","Your workout plans have not been changed","does not currently send training notifications"]) {
   assert.ok(source.includes(feature),`Missing training status feature: ${feature}`);
+ }
+});
+
+test("Gradual return preferences validate stored limits and remain user-controlled", async () => {
+ assert.deepEqual(buildGradualReturnSettings(null),{sessionsPerWeek:2,reviewDays:7,nextReviewDate:null});
+ assert.deepEqual(buildGradualReturnSettings({gradualSessionsPerWeek:4,gradualReviewDays:14,gradualNextReviewDate:"2026-12-23"}),{sessionsPerWeek:4,reviewDays:14,nextReviewDate:"2026-12-23"});
+ assert.deepEqual(buildGradualReturnSettings({gradualSessionsPerWeek:99,gradualReviewDays:5}),{sessionsPerWeek:2,reviewDays:7,nextReviewDate:null});
+ const source=await read("../src/modules/schedule.js");
+ for(const feature of ["Gradual return schedule","Maximum training days per week","Review your return plan every","Save gradual return preferences","gradual-return-settings-form","Your existing activities and workout plans are never changed automatically","gradualNextReviewDate"]) {
+  assert.ok(source.includes(feature),`Missing gradual return control: ${feature}`);
  }
 });
