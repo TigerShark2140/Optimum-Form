@@ -220,10 +220,21 @@ const SUBSTITUTION_OPTIONS = {
  "glute-bridge": ["hip-hinge"],
  "hip-hinge": ["glute-bridge"]
 };
+const SUBSTITUTION_REASONS = {
+ "pull-up": "Pulling alternative: shifts from vertical pulling to a supported or band-resisted row.",
+ "band-row": "Pulling alternative: changes the equipment or pulling angle while keeping the upper-back emphasis.",
+ "dumbbell-row": "Pulling alternative: changes the equipment or pulling angle while keeping the upper-back emphasis.",
+ "glute-bridge": "Hip-extension alternative: changes from floor-based hip extension to a standing hinge drill.",
+ "hip-hinge": "Hip-extension alternative: changes from a standing hinge drill to floor-based hip extension."
+};
+export const buildWorkoutSubstitutionOptions=(exerciseId)=>{
+ const options=(SUBSTITUTION_OPTIONS[exerciseId]||[]).map(key=>EXERCISES.find(x=>x.id===key)).filter(Boolean);
+ return options.map(exercise=>({id:exercise.id,name:exercise.name,category:exercise.category,muscles:exercise.muscles,safety:exercise.safety,reason:SUBSTITUTION_REASONS[exerciseId]||"Related movement alternative."}));
+};
 function substitutionMarkup(entry,index,exercise) {
- const alternatives=(SUBSTITUTION_OPTIONS[entry.exerciseId]||[]).map(key=>EXERCISES.find(x=>x.id===key)).filter(Boolean);
+ const alternatives=buildWorkoutSubstitutionOptions(entry.exerciseId);
  if(!alternatives.length)return '<p class="muted small-copy substitution-note">No close substitute is listed for this movement. Keep the original exercise or adjust your plan before starting.</p>';
- return '<label class="substitution-label">Matched movement alternative<select data-substitute="'+index+'"><option value="'+esc(exercise.id)+'" selected>Keep '+esc(exercise.name)+'</option>'+alternatives.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><p class="muted small-copy substitution-note">Alternatives are grouped by a similar pulling or hip-extension emphasis. Check equipment, comfort and technique before switching.</p>';
+ return '<label class="substitution-label">Matched movement alternative<select data-substitute="'+index+'"><option value="'+esc(exercise.id)+'" selected>Keep '+esc(exercise.name)+'</option>'+alternatives.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><p class="muted small-copy substitution-note">'+esc(SUBSTITUTION_REASONS[entry.exerciseId]||"Related movement alternative.")+'</p><div class="substitution-detail"><strong>'+esc(exercise.category)+' · '+esc(exercise.muscles)+'</strong><p class="muted small-copy">'+esc(exercise.safety)+'</p><p class="muted small-copy">Your planned sets, reps or hold time, rest and tempo stay the same. The movement may feel different, so adjust the logged result to what you actually complete. Check equipment and comfort before switching.</p></div>';
 }
 export async function renderWorkout(root) {
  const preferenceRecord=await getRecord("settings","preferences");
