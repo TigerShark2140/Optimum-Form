@@ -2,7 +2,7 @@ import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/datab
 import { buildAbilityChallenge, summarizeChallengeAttempt } from "./edging-challenge.js";
 import { createPrivacyCredential, verifyPrivacyCredential } from "./edging-privacy.js";
 import { encryptEdgingBackup, decryptEdgingBackup } from "./edging-backup.js";
-import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
+import { playTrainingCue, prepareTrainingAudio, stopTrainingSpeech } from "./training-cues.js";
 
 const defaults={restSeconds:120};
 let settings={...defaults},session=null,relaxation=null,timer=null,rootNode=null,notice="",pendingCheckInId=null,privacy={enabled:false,discreet:false,credential:null},privacyUnlocked=false,audioPrefs={subtle:true,spoken:false,vibration:false};
@@ -96,13 +96,14 @@ async function endSession(){
 }
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){
+  stopTrainingSpeech();
   if(session||relaxation){stopClock();session=null;relaxation=null;notice="Session interrupted. Incomplete sessions are not saved.";}
   privacyUnlocked=false;
   if(rootNode)rootNode.innerHTML='<section class="edging-centre"><p class="eyebrow">PRIVATE TRAINING</p><h3>Optimum Form</h3><p class="muted">Your private section is concealed.</p></section>';
  }else if(rootNode)renderEdging(rootNode);
 });
-window.addEventListener("pagehide",()=>{if(session||relaxation){stopClock();session=null;relaxation=null;}privacyUnlocked=false;});
-export function lockEdgingPrivacy(){privacyUnlocked=false;if(session||relaxation){stopClock();session=null;relaxation=null;notice="Session interrupted. Incomplete sessions are not saved.";}}
+window.addEventListener("pagehide",()=>{stopTrainingSpeech();if(session||relaxation){stopClock();session=null;relaxation=null;}privacyUnlocked=false;});
+export function lockEdgingPrivacy(){stopTrainingSpeech();privacyUnlocked=false;if(session||relaxation){stopClock();session=null;relaxation=null;notice="Session interrupted. Incomplete sessions are not saved.";}}
 function renderPrivacyLock(root){
  root.innerHTML='<section class="edging-centre"><div class="kegel-panel"><p class="eyebrow">PRIVATE TRAINING</p><h3>Edging Training is locked</h3><p class="muted">Enter your six-digit PIN to unlock this section. Your training records remain stored locally on this device.</p><label class="edging-setting">Privacy PIN<input id="edging-unlock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit PIN"></label><button class="button primary" id="edging-unlock">Unlock</button><p class="muted small-copy" role="status">'+esc(notice||"")+'</p></div></section>';
  root.querySelector("#edging-unlock").addEventListener("click",async()=>{
