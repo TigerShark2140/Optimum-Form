@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1413,4 +1413,19 @@ test("Custom superset groups alternate chosen exercises and leave ungrouped exer
 test("Workout plan builder stores and restores user-selected superset groups", async () => {
  const source=await read("../src/modules/workout.js");
  for(const feature of ['name="group-','value="none"','supersetGroup:["A","B","C","D"].includes(readValue("group","none"))','cfg.supersetGroup===group','For supersets, assign the same group letter']) assert.ok(source.includes(feature),"Superset grouping UI is missing: "+feature);
+});
+
+test("Workout history formats timed holds, repetitions, load and structure accurately", () => {
+ const timed={settings:{mode:"timed"},sets:[{seconds:35},{seconds:42}]};
+ const reps={settings:{mode:"reps"},sets:[{reps:12,load:20,unit:"kg"},{reps:10}]};
+ assert.equal(formatWorkoutExerciseResult(timed,"Plank"),"Plank: Set 1: 35 sec hold, Set 2: 42 sec hold");
+ assert.equal(formatWorkoutExerciseResult(reps,"Row"),"Row: Set 1: 12 reps at 20 kg, Set 2: 10 reps");
+ assert.equal(formatWorkoutExerciseResult({settings:{},sets:[]},"Squat"),"Squat: No sets logged");
+ assert.equal(workoutStructureLabel("straight"),"Straight sets");
+ assert.equal(workoutStructureLabel("superset"),"Supersets");
+ assert.equal(workoutStructureLabel("circuit"),"Circuit");
+ assert.equal(workoutStructureLabel("legacy"),"Straight sets","Older saved sessions should default to straight sets");
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes('["Workout structure",workoutStructureLabel(session.workoutFormat)]'));
+ assert.ok(source.includes("formatWorkoutExerciseResult(e,ex?.name||\"Exercise\")"));
 });
