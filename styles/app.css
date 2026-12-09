@@ -217,3 +217,7 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .nutrition-meal p{margin:6px 0 0}
 .nutrition-meal .text-button{flex-shrink:0}
 @media(min-width:700px){.nutrition-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.nutrition-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.nutrition-save-choice{display:flex!important;align-items:center;gap:9px}
+.nutrition-save-choice input{width:auto!important;min-width:18px;accent-color:var(--accent)}
+.nutrition-saved{display:grid;gap:10px}
