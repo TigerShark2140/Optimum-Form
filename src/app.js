@@ -1,38 +1,194 @@
-const screens = [...document.querySelectorAll("[data-screen]")];
-const navigationItems = [...document.querySelectorAll(".nav-item")];
+import { getRecord, putRecord } from "./core/database.js";
 
-function showScreen(name) {
-  const target = screens.find((screen) => screen.dataset.screen === name);
-  if (!target) return;
+const main = document.querySelector("#main-content");
+const nav = document.querySelector(".bottom-nav");
+const screens = ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "progress", "settings"];
+const choices = {
+  goals: ["Build muscle", "Strength", "Endurance", "Agility", "Flexibility", "Balance", "General fitness", "Weight management", "Recovery", "Exercise abilities", "Nutrition"],
+  experience: ["Beginner", "Intermediate", "Advanced"],
+  equipment: ["Bodyweight", "Pull-up bar", "Resistance bands", "Dumbbells", "Barbell and weights", "Gym machines", "Bench", "Yoga mat", "Mobility tools", "Other"],
+  location: ["Home", "Commercial gym", "Outdoors", "A mix"],
+  days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+  recovery: ["24 hours", "48 hours", "72 hours", "Custom"],
+  nutrition: ["Build muscle", "Maintain weight", "Lose weight", "Improve general nutrition", "Manual targets"],
+  appearance: ["Dark", "Light", "Follow iPhone system"],
+  textSize: ["Standard", "Larger"],
+  units: ["Metric", "Imperial"]
+};
+const steps = [
+  { title: "Personal profile", intro: "These details are optional. They help calculate relevant training and nutrition guidance.", fields: [
+    {id:"age",label:"Age",type:"number",placeholder:"Age in years"},
+    {id:"height",label:"Height",type:"text",placeholder:"e.g. 178 cm or 5 ft 10 in"},
+    {id:"weight",label:"Weight",type:"text",placeholder:"e.g. 86 kg or 190 lb"},
+    {id:"sex",label:"Sex for relevant calculations",type:"select",options:["Prefer not to say","Male","Female","Other / self-describe"]}
+  ]},
+  { title: "Fitness goals", intro: "Choose any goals that matter to you. You can rank their priority after setup.", fields: [
+    {id:"goals",label:"Your goals",type:"checks",options:choices.goals},
+    {id:"customGoals",label:"Other goals (optional)",type:"textarea",placeholder:"Add a goal not listed above"},
+    {id:"goalPriorities",label:"Priority notes (optional)",type:"textarea",placeholder:"For example: muscle and strength are high priority."}
+  ]},
+  { title: "Training experience", intro: "Experience can differ between training styles.", fields: [
+    {id:"calisthenics",label:"Calisthenics",type:"select",options:choices.experience},
+    {id:"gymExperience",label:"Gym equipment",type:"select",options:choices.experience},
+    {id:"mobilityExperience",label:"Mobility and flexibility",type:"select",options:choices.experience},
+    {id:"trainingHistory",label:"Training history or limitations (optional)",type:"textarea",placeholder:"Anything you'd like the app to consider"}
+  ]},
+  { title: "Available equipment", intro: "Select what you can use. You can change this list at any time.", fields: [
+    {id:"equipment",label:"Equipment available",type:"checks",options:choices.equipment},
+    {id:"trainingLocation",label:"Where you usually train",type:"select",options:choices.location},
+    {id:"otherEquipment",label:"Other equipment (optional)",type:"text",placeholder:"Add equipment"}
+  ]},
+  { title: "Weekly availability", intro: "This helps the app suggest a schedule. Nothing is activated without your approval.", fields: [
+    {id:"availableDays",label:"Available days",type:"checks",options:choices.days},
+    {id:"workHours",label:"Work or regular commitments (optional)",type:"text",placeholder:"e.g. weekdays, 8:00 am–4:30 pm"},
+    {id:"preferredTime",label:"Preferred training time (optional)",type:"select",options:["Early morning","Morning","Afternoon","Evening","Flexible"]},
+    {id:"sessionLength",label:"Preferred session length (optional)",type:"select",options:["15–20 minutes","30 minutes","45 minutes","60 minutes","75–90 minutes","Flexible"]},
+    {id:"restDays",label:"Preferred rest days (optional)",type:"checks",options:choices.days}
+  ]},
+  { title: "Recovery preferences", intro: "Recovery needs vary. The app will consider your preferences alongside fatigue and discomfort.", fields: [
+    {id:"muscleRecovery",label:"Preferred recovery between training the same muscle groups",type:"select",options:choices.recovery},
+    {id:"weeklyFrequency",label:"Preferred workouts per week",type:"select",options:["2","3","4","5","6","7","Flexible"]},
+    {id:"recoveryOptions",label:"Recovery activities you like (optional)",type:"checks",options:["Walking","Gentle mobility","Stretching","Complete rest"]},
+    {id:"recoveryLimits",label:"Recovery notes or limitations (optional)",type:"textarea",placeholder:"Anything that affects recovery"}
+  ]},
+  { title: "Nutrition preferences", intro: "Nutrition tracking is optional. You can use personalized targets or enter your own.", fields: [
+    {id:"nutritionGoal",label:"Nutrition goal",type:"select",options:choices.nutrition},
+    {id:"nutritionTargets",label:"Target preferences (optional)",type:"textarea",placeholder:"Calories, protein, carbohydrates, fats, fibre, water, vitamins or minerals"},
+    {id:"dietaryNeeds",label:"Dietary restrictions or preferences (optional)",type:"textarea",placeholder:"Foods you avoid or dietary preferences"}
+  ]},
+  { title: "Appearance and accessibility", intro: "Choose how Optimum Form should look and feel.", fields: [
+    {id:"appearance",label:"Appearance",type:"select",options:choices.appearance,default:"Dark"},
+    {id:"textSize",label:"Text size",type:"select",options:choices.textSize,default:"Standard"},
+    {id:"highContrast",label:"Use stronger contrast",type:"toggle"},
+    {id:"reducedMotion",label:"Reduce motion and animation",type:"toggle"},
+    {id:"screenReader",label:"I use a screen reader or other assistive technology",type:"toggle"}
+  ]},
+  { title: "Audio and training preferences", intro: "Audio settings can be adjusted separately in each training section.", fields: [
+    {id:"globalVolume",label:"Preferred volume",type:"select",options:["Muted","Low","Medium","High"],default:"Low"},
+    {id:"spokenCoaching",label:"Spoken coaching",type:"toggle"},
+    {id:"soundCues",label:"Sound cues",type:"toggle",default:true},
+    {id:"vibration",label:"Vibration cues",type:"toggle"},
+    {id:"discreetAudio",label:"Use discreet audio mode",type:"toggle"}
+  ]},
+  { title: "Privacy and security", intro: "Your information stays on this device by default. Locks can be configured later in Settings.", fields: [
+    {id:"appLock",label:"I may want an app lock",type:"toggle"},
+    {id:"privateSectionLocks",label:"I may want separate private-section locks",type:"toggle"},
+    {id:"discreetMode",label:"Use discreet mode for private sections",type:"toggle",default:true},
+    {id:"concealPreviews",label:"Conceal sensitive previews",type:"toggle",default:true}
+  ]}
+];
 
-  screens.forEach((screen) => {
-    const active = screen === target;
-    screen.classList.toggle("active", active);
-    screen.setAttribute("aria-hidden", String(!active));
-  });
+let currentScreen = "home";
+let stepIndex = 0;
+let setupData = {};
+let setupComplete = false;
 
-  navigationItems.forEach((item) => {
-    const selected = item.dataset.go === name;
-    item.classList.toggle("selected", selected);
-    if (selected) item.setAttribute("aria-current", "page");
-    else item.removeAttribute("aria-current");
-  });
-
-  document.getElementById("main-content").focus({ preventScroll: true });
-  window.scrollTo({ top: 0, behavior: "auto" });
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
-
-document.addEventListener("click", (event) => {
-  const control = event.target.closest("[data-go]");
-  if (control) showScreen(control.dataset.go);
-});
+function fieldMarkup(field) {
+  const value = setupData[field.id] ?? field.default ?? "";
+  const label = `<label for="field-${field.id}">${field.label}</label>`;
+  if (field.type === "checks") {
+    const selected = Array.isArray(value) ? value : [];
+    return `<fieldset class="field-group"><legend>${field.label}</legend><div class="check-grid">${field.options.map(option => `<label class="check-option"><input type="checkbox" name="${field.id}" value="${escapeHtml(option)}" ${selected.includes(option)?"checked":""}><span>${escapeHtml(option)}</span></label>`).join("")}</div></fieldset>`;
+  }
+  if (field.type === "toggle") {
+    return `<label class="toggle-option"><input id="field-${field.id}" type="checkbox" data-field="${field.id}" ${value===true?"checked":""}><span>${field.label}</span></label>`;
+  }
+  if (field.type === "select") {
+    return `<div class="field">${label}<select id="field-${field.id}" data-field="${field.id}"><option value="">Choose if you wish</option>${field.options.map(option => `<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(option)}</option>`).join("")}</select></div>`;
+  }
+  if (field.type === "textarea") {
+    return `<div class="field">${label}<textarea id="field-${field.id}" data-field="${field.id}" rows="3" placeholder="${escapeHtml(field.placeholder||"")}">${escapeHtml(value)}</textarea></div>`;
+  }
+  return `<div class="field">${label}<input id="field-${field.id}" data-field="${field.id}" type="${field.type}" value="${escapeHtml(value)}" placeholder="${escapeHtml(field.placeholder||"")}" ${field.type==="number"?'min="1" max="120"':''}></div>`;
+}
+function captureStep() {
+  const step = steps[stepIndex];
+  for (const field of step.fields) {
+    if (field.type === "checks") {
+      setupData[field.id] = [...main.querySelectorAll(`input[name="${field.id}"]:checked`)].map(input => input.value);
+    } else if (field.type === "toggle") {
+      setupData[field.id] = main.querySelector(`[data-field="${field.id}"]`)?.checked ?? false;
+    } else {
+      setupData[field.id] = main.querySelector(`[data-field="${field.id}"]`)?.value ?? "";
+    }
+  }
+}
+async function saveDraft() {
+  await putRecord("settings", {id:"setupDraft", value:setupData, updatedAt:new Date().toISOString()});
+}
+function renderOnboarding() {
+  const step = steps[stepIndex];
+  const percent = Math.round(((stepIndex + 1) / (steps.length + 1)) * 100);
+  main.innerHTML = `
+    <section class="setup-wrap" aria-labelledby="setup-title">
+      <div class="setup-top"><p class="eyebrow">PERSONAL SETUP · STEP ${stepIndex+1} OF ${steps.length}</p><div class="progress-track"><span style="width:${percent}%"></span></div></div>
+      <h2 id="setup-title">${step.title}</h2><p class="muted">${step.intro}</p>
+      <form id="setup-form" class="setup-form">${step.fields.map(fieldMarkup).join("")}
+        <div class="setup-actions">
+          <button class="button secondary" type="button" id="setup-back" ${stepIndex===0?"disabled":""}>Back</button>
+          <button class="button primary" type="submit">${stepIndex===steps.length-1?"Review setup":"Continue"}</button>
+        </div>
+        <button class="text-button" type="button" id="setup-skip">Skip optional fields</button>
+      </form>
+      <p class="privacy-note"><span aria-hidden="true">●</span> Saved on this device. You can edit these choices later.</p>
+    </section>`;
+  document.querySelector("#setup-form").addEventListener("submit", async event => {
+    event.preventDefault(); captureStep(); await saveDraft();
+    if (stepIndex < steps.length-1) { stepIndex++; renderOnboarding(); }
+    else renderReview();
+  });
+  document.querySelector("#setup-back").addEventListener("click", () => { if(stepIndex>0){captureStep();stepIndex--;renderOnboarding();} });
+  document.querySelector("#setup-skip").addEventListener("click", async () => { await saveDraft(); if(stepIndex<steps.length-1){stepIndex++;renderOnboarding();}else renderReview(); });
+}
+function renderReview() {
+  const rows = steps.map(step => {
+    const stepFields = step.fields.map(field => {
+      const v = setupData[field.id];
+      const display = Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v?"Yes":"No") : (v || "Not provided");
+      return `<div class="review-row"><span>${escapeHtml(field.label)}</span><strong>${escapeHtml(display)}</strong></div>`;
+    }).join("");
+    return `<details class="review-group"><summary>${step.title}</summary>${stepFields}<button class="text-button edit-step" type="button" data-step="${steps.indexOf(step)}">Edit this section</button></details>`;
+  }).join("");
+  main.innerHTML = `<section class="setup-wrap"><p class="eyebrow">FINAL STEP</p><h2>Review your setup</h2><p class="muted">Check your choices before creating your personal configuration. You can change everything later.</p><div class="review-list">${rows}</div><div class="setup-actions"><button class="button secondary" id="review-back">Back</button><button class="button primary" id="finish-setup">Save and continue</button></div></section>`;
+  document.querySelectorAll(".edit-step").forEach(button => button.addEventListener("click", () => { stepIndex=Number(button.dataset.step); renderOnboarding(); }));
+  document.querySelector("#review-back").addEventListener("click", () => {stepIndex=steps.length-1;renderOnboarding();});
+  document.querySelector("#finish-setup").addEventListener("click", async () => {
+    await putRecord("settings",{id:"profile",value:setupData,updatedAt:new Date().toISOString()});
+    await putRecord("settings",{id:"setupComplete",value:true,updatedAt:new Date().toISOString()});
+    setupComplete=true; showScreen("home");
+  });
+}
+function showScreen(name) {
+  currentScreen=name;
+  nav.hidden = ["workout","kegel","edging"].includes(name);
+  main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
+  document.querySelectorAll(".nav-item").forEach(item => {
+    const selected=item.dataset.go===name;
+    item.classList.toggle("selected",selected);
+    if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click",()=>showScreen(button.dataset.go)));
+  main.focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:"auto"});
+}
+async function start() {
+  try {
+    const [complete,draft,profile]=await Promise.all([
+      getRecord("settings","setupComplete"),getRecord("settings","setupDraft"),getRecord("settings","profile")
+    ]);
+    setupComplete=Boolean(complete?.value);
+    setupData=draft?.value || profile?.value || {};
+    if(!setupComplete){renderOnboarding();return;}
+    showScreen("home");
+  } catch(error) {
+    main.innerHTML=`<section class="setup-wrap"><h2>Storage is unavailable</h2><p class="muted">${escapeHtml(error.message)} Please open Optimum Form in a supported browser and try again.</p></section>`;
+  }
+}
+start();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
-      console.error("Optimum Form offline setup could not be registered:", error);
-    });
-  });
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.error("Offline setup:",error)));
 }
-
-showScreen("home");
