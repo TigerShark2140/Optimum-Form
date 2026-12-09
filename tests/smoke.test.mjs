@@ -1168,3 +1168,11 @@ test("My Progress lets users compare two distinct saved photos side by side", as
  assert.ok(source.includes('comparePhotoA="",comparePhotoB=""'), "Photo comparison selections should be initialized safely");
  assert.ok(styles.includes(".progress-photo-comparison-grid"), "Side-by-side comparison layout styling is missing");
 });
+
+
+test("My Progress can edit a saved photo date and note without replacing its image", async () => {
+ const source=await read("../src/modules/progress.js");
+ for(const feature of ["data-edit-progress-photo","progress-photo-cancel","resetPhotoForm","photoForm.dataset.editId=record.id","photoForm.elements.date.value=record.photoDate","photoForm.elements.note.value=record.note||\"\"","photoForm.elements.photo.required=false","dataUrl:prepared?.dataUrl||existing?.dataUrl","recordedAt:existing?.recordedAt||new Date().toISOString()","Progress photo details updated on this device."]) assert.ok(source.includes(feature), "Photo detail editing is missing: "+feature);
+ assert.ok(source.includes('delete photoForm.dataset.editId'), "Cancel should clear the edit state");
+ assert.ok(source.includes('existingPhotos.length>=20'), "Editing an existing photo should not count as adding another toward the photo cap");
+});
