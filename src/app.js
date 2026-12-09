@@ -2,6 +2,7 @@ import { getRecord, putRecord } from "./core/database.js";
 import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule } from "./modules/schedule.js";
 import { renderNutrition } from "./modules/nutrition.js";
+import { renderKegel } from "./modules/kegel.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -224,6 +225,7 @@ function showScreen(name) {
     if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
   });
   if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
+  if(name==="kegel") renderKegel(main.querySelector("#kegel-root"));
   if(name==="schedule") renderSchedule(main);
   if(name==="nutrition") renderNutrition(main.querySelector("#nutrition-root"));
   if(name==="settings"){ wireSettings(); document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); }); }
