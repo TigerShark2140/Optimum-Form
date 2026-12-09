@@ -370,3 +370,12 @@ test("Date-only schedule editing does not show a misleading date selector", asyn
   assert.ok(source.includes("(dateOnly?'':'<label>Date<input name=\"date\" type=\"date\" required value=\"'+esc(value.date||localDate(new Date()))+'\"></label>')+"), "The date selector should be hidden when editing only the selected occurrence");
   assert.ok(source.includes("data-occurrence-date"), "The selected occurrence date should remain fixed by the edit action");
 });
+
+ 
+test("Schedule template application tracks new entries to prevent internal duplicates", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const templateApply = source.slice(source.indexOf('root.querySelector("#schedule-template-apply")'), source.indexOf('root.querySelector("#schedule-template-delete")'));
+  assert.ok(templateApply.includes("const created={id:id(),kind:\"activity\""), "Applied template entries should be captured as records");
+  assert.ok(templateApply.includes("allRecords.push(created);"), "Each newly applied entry should be included in subsequent duplicate checks");
+  assert.ok(templateApply.indexOf("allRecords.push(created);") < templateApply.indexOf("added++;"), "Duplicate tracking should happen immediately after saving each entry");
+});
