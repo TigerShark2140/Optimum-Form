@@ -23,6 +23,7 @@ let notice = "";
 let active = null;
 let category = "All";
 let editingPlan = null;
+let restTicker = null;
 
 function planMarkup(p) {
  const custom = p.kind === "plan";
@@ -133,11 +134,13 @@ async function startWorkout(root,plan,readiness){
  renderSession(root);
 }
 function renderSession(root){
+ if(restTicker){clearInterval(restTicker);restTicker=null;}
+ if(active.restEndsAt&&active.restEndsAt<=Date.now()){active.restEndsAt=null;active.restExerciseIndex=null;putRecord('workouts',active).catch(()=>{});}
  const minutes=Math.floor((Date.now()-new Date(active.startedAt).getTime())/60000);
  root.innerHTML='<section class="screen-content active-workout"><p class="eyebrow">ACTIVE SESSION</p><h2>'+esc(active.planName)+'</h2><p class="muted">Elapsed time: '+minutes+' min · Record actual sets as you complete them.</p><div class="session-exercises">'+active.entries.map((entry,index)=>{
   const ex=EXERCISES.find(x=>x.id===entry.exerciseId);
   return '<article class="session-exercise"><h3>'+esc(ex?ex.name:"Exercise")+'</h3><p class="muted small-copy">Target: '+entry.settings.sets+' sets × '+entry.settings.reps+' reps · Rest '+entry.settings.restSeconds+' sec · Tempo '+esc(entry.settings.tempo||"self-paced")+'</p><label class="substitution-label">Substitute exercise<select data-substitute="'+index+'">'+EXERCISES.filter(x=>x.category===ex?.category).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===entry.exerciseId?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label><div>'+entry.sets.map((s,i)=>'<p class="set-line">Set '+(i+1)+': '+s.reps+' reps'+(s.load?' · '+s.load+' '+esc(s.unit):"")+'</p>').join("")+'</div><form class="set-entry" data-entry="'+index+'"><label>Reps<input name="reps" type="number" min="0" max="999" required placeholder="Reps" value="'+entry.settings.reps+'"></label><label>Load optional<input name="load" type="number" min="0" step="0.5" placeholder="Weight"></label><label>Unit<select name="unit"><option>kg</option><option>lb</option></select></label><button class="button secondary" type="submit">Log set</button></form></article>';
- }).join("")+'</div><div class="session-actions"><button class="button secondary" id="discard-session">Discard</button><button class="button primary" id="finish-session">Finish and save</button></div><p class="muted small-copy">Your session is saved on this device as you go. If the app closes or is interrupted, you can resume it when you return.</p></section>';
+ }).join("")+'</div>'+(active.restEndsAt?'<section class="rest-timer-card"><p class="eyebrow">REST TIMER</p><h3 id="rest-countdown">--:--</h3><p class="muted small-copy">Recover before your next set. The timer uses elapsed time, so it remains accurate if the screen pauses.</p><button class="button secondary" id="skip-rest">Skip rest</button></section>':'')+'<div class="session-actions"><button class="button secondary" id="discard-session">Discard</button><button class="button primary" id="finish-session">Finish and save</button></div><p class="muted small-copy">Your session is saved on this device as you go. If the app closes or is interrupted, you can resume it when you return.</p></section>';
  root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",async()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;await putRecord("workouts",active);renderSession(root);}));
  root.querySelectorAll(".set-entry").forEach(form=>form.addEventListener("submit",event=>{
   event.preventDefault();const data=new FormData(form),index=Number(form.dataset.entry);
