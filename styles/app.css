@@ -248,3 +248,13 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .kegel-history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px;border:1px solid var(--border);border-radius:12px}
 .kegel-history-item p{margin:5px 0 0}
 @media(min-width:650px){.kegel-settings{grid-template-columns:repeat(3,minmax(0,1fr))}.kegel-actions{grid-template-columns:1fr 1fr}}
+
+/* Kegel progress summaries */
+.kegel-progress-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.kegel-progress-summary article,.kegel-week-trend article{display:grid;gap:5px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.kegel-progress-summary article span,.kegel-week-trend article span,.kegel-progress-summary article small{color:var(--muted);font-size:.75rem}
+.kegel-progress-summary article strong{font-size:1.45rem;color:var(--accent)}
+.kegel-panel h4{margin:5px 0 0}
+.kegel-week-trend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kegel-week-trend article strong{font-size:.82rem}
+@media(min-width:650px){.kegel-week-trend{grid-template-columns:repeat(4,minmax(0,1fr))}}
