@@ -325,3 +325,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 
 .progress-trend-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.84rem;color:var(--muted)}
 .progress-trend-filter select{min-width:125px}
+
+.assessment-timeline-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.assessment-timeline-card{min-width:0;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:11px;padding:10px}
+.assessment-timeline-card h4{font-size:.82rem;margin:0 0 8px}
+.assessment-timeline-card ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.assessment-timeline-card li{display:flex;justify-content:space-between;gap:7px;font-size:.72rem;border-top:1px solid var(--border,rgba(255,255,255,.08));padding-top:6px}
+.assessment-timeline-card li span{color:var(--muted)}
+.assessment-timeline-card li strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.assessment-timeline-grid{grid-template-columns:1fr}}
