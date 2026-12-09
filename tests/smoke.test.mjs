@@ -966,3 +966,11 @@ test("Schedule supports every-two-weeks recurrence anchored to the original star
  assert.ok(source.includes('elapsedDays%7===0'),"Recurring dates should stay aligned to the original weekday");
  assert.ok(source.includes('item.repeat!=="none"'),"Recurring controls should apply to both weekly and biweekly activities");
 });
+
+
+test("Schedule weekly completion summary excludes individually skipped occurrences", async () => {
+ const source=await read("../src/modules/schedule.js");
+ assert.ok(source.includes('day.items.filter(x=>!skipped(x,day.date)).length'),"Skipped dates should not inflate the weekly activity total");
+ assert.ok(source.includes('!skipped(x,day.date)&&completed(x,day.date)'),"Skipped dates should not count as completed or incomplete");
+ assert.ok(source.includes("Occurrence skipped"),"Skipped occurrences should remain visibly identified in the calendar");
+});
