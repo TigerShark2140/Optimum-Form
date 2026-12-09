@@ -325,7 +325,7 @@ test("Schedule module supports local activity capture, weekly recurrence and wee
     'workout','recovery','kegel','edging','nutrition','personal',
     'Nothing planned.', 'stored locally on this device'
   ]) assert.ok(source.includes(feature), `Schedule is missing: ${feature}`);
-  assert.ok(app.includes('renderSchedule(main)'), "Schedule screen is not connected");
+  assert.ok(app.includes('runSectionRenderer(renderSchedule,main,"Schedule")'), "Schedule screen is not connected");
 });
 
 
@@ -591,7 +591,7 @@ test("Nutrition Centre provides local meal logging, daily totals and editable ta
   const moduleSource = await read("../src/modules/nutrition.js");
   const styles = await read("../styles/app.css");
   assert.ok(app.includes('import { renderNutrition } from "./modules/nutrition.js"'), "Nutrition module should be imported by the app");
-  assert.ok(app.includes('if(name==="nutrition") renderNutrition(main.querySelector("#nutrition-root"))'), "Nutrition screen should render the live module");
+  assert.ok(app.includes('if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre")'), "Nutrition screen should render the live module");
   assert.ok(html.includes('id="nutrition-root"'), "Nutrition template should provide a mount point");
   assert.ok(moduleSource.includes('getAllRecords("nutrition")') && moduleSource.includes('putRecord("nutrition"'), "Meal and target data should be stored locally");
   assert.ok(moduleSource.includes('deleteRecord("nutrition"'), "Users should be able to remove a meal entry");
@@ -730,7 +730,7 @@ test("Kegel Centre includes separate strengthening and relaxation flows with loc
   const html = await read("../index.html");
   const moduleSource = await read("../src/modules/kegel.js");
   const styles = await read("../styles/app.css");
-  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('if(name==="kegel") renderKegel(main.querySelector("#kegel-root"))'), "Kegel module should be connected to app navigation");
+  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('if(name==="kegel") runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training")'), "Kegel module should be connected to app navigation");
   assert.ok(html.includes('id="kegel-root"'), "Kegel screen should provide a module mount point");
   for (const setting of ["longHold","longRelease","longReps","quickSqueeze","quickRelease","quickReps","relaxSeconds"]) assert.ok(moduleSource.includes(setting), "Kegel settings should include "+setting);
   assert.ok(moduleSource.includes('startSession("strength")') && moduleSource.includes('startSession("relax")'), "Strengthening and relaxation should be separate session types");
@@ -768,7 +768,7 @@ test("Edging Training Centre implements measured active/rest timing and excludes
   const moduleSource = await read("../src/modules/edging.js");
   const styles = await read("../styles/app.css");
   assert.ok(app.includes('import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js"'), "Edging module should be connected to the app");
-  assert.ok(app.includes('if(name==="edging") renderEdging(main.querySelector("#edging-root"))'), "Edging screen should render its module");
+  assert.ok(app.includes('if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Edging Training")'), "Edging screen should render its module");
   assert.ok(html.includes('id="edging-root"'), "Edging screen should provide a module mount point");
   assert.ok(moduleSource.includes('phase:"initial"') && moduleSource.includes("beginMeasuredRest"), "The initial period should precede the measured session");
   assert.ok(moduleSource.includes('session.phase==="initial"?elapsed(session.phaseStartedAt):0'), "The initial period should have a visible timer while remaining excluded from measurements");
@@ -1017,7 +1017,7 @@ test("My Progress is connected to navigation and provides independent date range
  const html=await read("../index.html");
  const source=await read("../src/modules/progress.js");
  const styles=await read("../styles/app.css");
- assert.ok(app.includes('import { renderProgress } from "./modules/progress.js"')&&app.includes('if(name==="progress") renderProgress(main)'),"Progress should render from the main navigation");
+ assert.ok(app.includes('import { renderProgress } from "./modules/progress.js"')&&app.includes('if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress")'),"Progress should render from the main navigation");
  assert.ok(html.includes('id="progress-root"'),"The progress screen should have a module mount point");
  for(const label of ['Last 7 days','Last 30 days','Last 90 days','All recorded time','Choose dates'])assert.ok(source.includes(label),"Missing period choice: "+label);
  for(const area of ['Workout Progress','Fitness & Ability','Recovery & Readiness','Nutrition','Training Development','Activity & Consistency'])assert.ok(source.includes(area),"Missing progress area: "+area);
@@ -1166,7 +1166,7 @@ test("Service worker pre-caches the complete local module graph for offline star
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
  assert.ok(sw.includes("optimum-form-shell-v66"),"The cache version should change when the app shell expands");
- assert.ok(sw.includes(".catch((error) => {")&&sw.includes("if (cached) return cached;")&&sw.includes("throw error;"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
+ assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
 
