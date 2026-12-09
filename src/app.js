@@ -6,11 +6,14 @@ const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
 const screens = ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "progress", "settings"];
 
-let savedPreferences = {appearance:"dark",units:"metric"};
+let savedPreferences = {appearance:"dark",units:"metric",largeText:false,highContrast:false,reduceMotion:false};
 function applyAppearance(value=savedPreferences.appearance) {
   const systemLight=window.matchMedia?.("(prefers-color-scheme: light)").matches;
   const theme=value==="system"?(systemLight?"light":"dark"):value;
   document.documentElement.dataset.theme=theme;
+  document.documentElement.dataset.textSize=savedPreferences.largeText?"large":"standard";
+  document.documentElement.dataset.contrast=savedPreferences.highContrast?"high":"normal";
+  document.documentElement.dataset.motion=savedPreferences.reduceMotion?"reduced":"full";
 }
 async function loadPreferences() {
   const saved=await getRecord("settings","preferences");
@@ -24,17 +27,22 @@ async function savePreferences() {
 function wireSettings() {
   const appearance=document.querySelector("#preference-appearance");
   const units=document.querySelector("#preference-units");
-  if(!appearance||!units)return;
+  const largeText=document.querySelector("#preference-large-text");
+  const highContrast=document.querySelector("#preference-high-contrast");
+  const reduceMotion=document.querySelector("#preference-reduce-motion");
+  if(!appearance||!units||!largeText||!highContrast||!reduceMotion)return;
   appearance.value=savedPreferences.appearance;
   units.value=savedPreferences.units;
+  largeText.checked=savedPreferences.largeText;
+  highContrast.checked=savedPreferences.highContrast;
+  reduceMotion.checked=savedPreferences.reduceMotion;
   const status=document.querySelector("#settings-save-status");
   const save=async()=>{
-    savedPreferences={appearance:appearance.value,units:units.value};
+    savedPreferences={appearance:appearance.value,units:units.value,largeText:largeText.checked,highContrast:highContrast.checked,reduceMotion:reduceMotion.checked};
     await savePreferences();
     if(status)status.textContent="Preferences saved on this device.";
   };
-  appearance.addEventListener("change",save);
-  units.addEventListener("change",save);
+  [appearance,units,largeText,highContrast,reduceMotion].forEach(control=>control.addEventListener("change",save));
 }
 window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",()=>{
   if(savedPreferences.appearance==="system")applyAppearance();
