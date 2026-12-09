@@ -522,6 +522,18 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   assert.ok(moduleSource.includes('known.length?known.reduce'), "Totals must not treat missing micronutrients as zero");
 });
 
+test("Settings provide persistent user-selectable accent colour palettes", async () => {
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ const css=await read("../styles/app.css");
+ assert.ok(app.includes('accentColor:"blue"'));
+ assert.ok(app.includes('dataset.accent=savedPreferences.accentColor||"blue"'));
+ assert.ok(app.includes('accentColor.value=savedPreferences.accentColor||"blue"'));
+ assert.ok(app.includes('accentColor:accentColor.value'));
+ assert.ok(html.includes('id="preference-accent-color"'));
+ for(const palette of ["blue","violet","green","orange"])assert.ok(css.includes('data-accent="'+palette+'"'),"Missing accent palette "+palette);
+});
+
 test("Training cues respect saved preferences and are connected to timed training phases", async () => {
  const cues=await read("../src/modules/training-cues.js");
  const kegel=await read("../src/modules/kegel.js");
