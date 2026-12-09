@@ -142,3 +142,15 @@ test("Workout substitutions are limited to explicitly matched movement families"
   }
   assert.ok(!source.includes("EXERCISES.filter(x=>x.category===ex?.category)"), "category-only substitutions should not be offered");
 });
+
+
+test("older workout compaction is safe to retry without double-counting sessions", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "compactedSessionIds", "compactedIds.includes(session.id)",
+    "compactedSessionIds:[...compactedIds,session.id]",
+    "await deleteRecord(\"workouts\",session.id)"
+  ]) {
+    assert.ok(source.includes(feature), `Retry-safe workout compaction is missing: ${feature}`);
+  }
+});
