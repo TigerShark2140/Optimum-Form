@@ -36,6 +36,7 @@ The app is designed for local-first use. Do not add analytics, advertising, thir
 
 - Nutrition includes daily targets, manual meal logging, saved foods, a searchable offline starter catalogue of generic USDA reference foods with gram-based scaling, and macro plus selected micronutrient fields. Unavailable nutrient values remain blank rather than being estimated.
 - Settings now include persistent accent colour choices (electric blue, violet, green and orange), alongside theme, units, accessibility and training cue preferences.
+- The Dashboard reads local schedule, completed workout and nutrition records to show a compact seven-day training snapshot, upcoming saved activities and today's logged nutrition.
 - Optional training cues now connect to workout rest completion and Kegel/Edging phase changes. They respect saved subtle-audio, spoken-coaching and vibration preferences, subject to browser and device support.
 - My Progress includes separate training, fitness assessment, readiness, nutrition, private-training and activity summaries with selectable time windows and trend groupings.
 - General Backup & Restore supports encrypted whole-app exports and merge/replace restoration. The device-specific Edging privacy lock is not exported and is preserved during replacement.
