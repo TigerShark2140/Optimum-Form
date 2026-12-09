@@ -78,7 +78,7 @@ export async function renderSchedule(root) {
   rotationSave?.addEventListener("submit",async event=>{
     event.preventDefault();
     const fields=event.currentTarget.elements,weekA=fields.weekA.value,weekB=fields.weekB.value,startDate=fields.startDate.value;
-    if(!weekA||!weekB||weekA===weekB||!startDate){notice="Choose two different templates and a rotation start date.";await renderSchedule(root);return;}
+    if(!weekA||!weekB||weekA===weekB||!startDate||fromDate(startDate).getDay()!==1){notice="Choose two different templates and a Monday start date.";await renderSchedule(root);return;}
     await putRecord("schedule",{id:id(),kind:"rotation",title:"Week A / Week B",weekA,weekB,startDate,createdAt:new Date().toISOString()});
     notice="Alternating week rotation saved.";await renderSchedule(root);
   });
