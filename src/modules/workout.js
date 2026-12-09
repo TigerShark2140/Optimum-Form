@@ -52,6 +52,26 @@ export const summarizeExerciseProgressHistory=(history)=>{
  const sameMode=chronological.filter(item=>item.mode===latest.mode);
  return {sessions:valid.length,firstDate:first.date,latestDate:latest.date,firstBest:first.bestSet,latestBest:latest.bestSet,best:Math.max(...sameMode.map(item=>item.bestSet)),averageBest:Math.round(sameMode.reduce((sum,item)=>sum+item.bestSet,0)/sameMode.length*10)/10,change:first.mode===latest.mode?latest.bestSet-first.bestSet:null,unit:latest.unit,mode:latest.mode};
 };
+export const buildWorkoutRecoveryInsights=(sessions,checkins=[],now=Date.now())=>{
+ const end=Number(now),start=end-7*24*60*60*1000;
+ const recent=(Array.isArray(sessions)?sessions:[]).filter(item=>item?.kind==="session"&&Number.isFinite(new Date(item.completedAt).getTime())&&new Date(item.completedAt).getTime()>=start&&new Date(item.completedAt).getTime()<=end).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+ const effortValues=recent.map(item=>Number(item.effortRating)).filter(value=>Number.isFinite(value)&&value>=1&&value<=10);
+ const hardSessions=recent.filter(item=>Number(item.effortRating)>=8&&Number(item.effortRating)<=10).length;
+ const totalSets=recent.reduce((sum,item)=>sum+(Number(item.totalSets)||item.entries?.reduce((count,entry)=>count+(entry.sets?.length||0),0)||0),0);
+ const latest=recent[0]||null;
+ const hoursSinceLast=latest?(end-new Date(latest.completedAt).getTime())/3600000:null;
+ const checkin=(Array.isArray(checkins)?checkins:[]).filter(item=>item?.kind==="workout-recovery-checkin"&&Number.isFinite(new Date(item.recordedAt).getTime())&&new Date(item.recordedAt).getTime()>=end-48*60*60*1000&&new Date(item.recordedAt).getTime()<=end).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt))[0]||null;
+ let recommendation="planned",reason="Your recent recorded training and check-in do not currently suggest an extra recovery adjustment. Keep effort comfortable and respond to how you feel.";
+ if(checkin?.recovery==="need-rest"){recommendation="rest";reason="Your latest check-in says you need more recovery. A recovery day is a reasonable choice; resume when you feel ready.";}
+ else if(checkin?.soreness==="high"||checkin?.energy==="low"){recommendation="light";reason="Your latest check-in reports high soreness or low energy. Consider a lighter session or recovery activity, and avoid movements that feel uncomfortable.";}
+ else if(hardSessions>=3||recent.length>=5){recommendation="rest";reason="Your recent log shows several demanding sessions or a high training frequency in seven days. Consider a recovery day or gentle activity.";}
+ else if(hardSessions>=2||recent.length>=4||(hoursSinceLast!==null&&hoursSinceLast<20&&Number(latest?.effortRating)>=7)){recommendation="light";reason="Your recent training includes repeated demanding sessions or limited time since a hard session. Consider reducing volume or choosing a lighter session.";}
+ return {recommendation,reason,sessions:recent.length,totalSets,hardSessions,averageEffort:effortValues.length?Math.round(effortValues.reduce((sum,value)=>sum+value,0)/effortValues.length*10)/10:null,effortRated:effortValues.length,latestSessionAt:latest?.completedAt||null,hoursSinceLast:hoursSinceLast===null?null:Math.max(0,Math.round(hoursSinceLast*10)/10),checkin};
+};
+export const localWorkoutDateKey=(date=new Date())=>{
+ const value=date instanceof Date?date:new Date(date);
+ return [value.getFullYear(),String(value.getMonth()+1).padStart(2,"0"),String(value.getDate()).padStart(2,"0")].join("-");
+};
 export const buildExerciseProgressHistory=(exerciseId,sessions,limit=8)=>{
  const valid=(Array.isArray(sessions)?sessions:[]).filter(x=>x?.kind==="session"&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(a.completedAt)-new Date(b.completedAt));
  const history=[];
@@ -188,7 +208,7 @@ export async function renderWorkout(root) {
  const saved = await getAllRecords("workouts");
  const progress = await getAllRecords("progress");
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
- root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button><button class="workout-tab" data-tab="assessment">Assessment</button><button class="workout-tab" data-tab="weekly">Weekly Review</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
+ root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button><button class="workout-tab" data-tab="assessment">Assessment</button><button class="workout-tab" data-tab="weekly">Weekly Review</button><button class="workout-tab" data-tab="recovery">Recovery</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
  const panel = root.querySelector("#workout-panel");
  const tabs = Array.from(root.querySelectorAll("[data-tab]"));
  const historyFilters={from:"",to:"",plan:"",exercise:""};
@@ -225,6 +245,18 @@ export async function renderWorkout(root) {
    panel.innerHTML='<div class="section-heading"><h3>Exercise Progression</h3><p class="muted small-copy">Compare the first and latest best sets across a longer period, see your period best and average, and expand recent sessions. Timed holds and repetitions are analysed separately.</p></div><div class="field progression-range-field"><label for="progression-range">Comparison period</label><select id="progression-range" data-progression-range><option value="30" '+(progressionRange==="30"?"selected":"")+'>Last 30 days</option><option value="90" '+(progressionRange==="90"?"selected":"")+'>Last 90 days</option><option value="365" '+(progressionRange==="365"?"selected":"")+'>Last 12 months</option><option value="all" '+(progressionRange==="all"?"selected":"")+'>All recorded history</option></select></div><p class="muted small-copy">'+rangeLabel+' · '+sessions.length+' completed workout sessions</p>'+(sessions.length?'<div class="progression-list">'+cards+'</div>':'<p class="muted small-copy">No completed workouts in this period. Choose a longer comparison period or complete a workout to build your history.</p>');
   }
 
+  if(tab==="recovery") {
+   const sessions=saved.filter(x=>x.kind==="session");
+   const todayKey=localWorkoutDateKey(new Date());
+   const todayCheckin=progress.find(x=>x.kind==="workout-recovery-checkin"&&x.dateKey===todayKey);
+   const todayChoice=progress.find(x=>x.kind==="workout-recovery-choice"&&x.dateKey===todayKey);
+   const insights=buildWorkoutRecoveryInsights(sessions,progress);
+   const choice=todayChoice?.choice||"suggested";
+   const activeChoice=choice==="suggested"?insights.recommendation:choice;
+   const labels={planned:"Train as planned",light:"Choose a lighter session",rest:"Take a recovery day"};
+   const effortText=insights.effortRated?insights.averageEffort+"/10 average effort across "+insights.effortRated+" rated session(s)":"Effort ratings will appear here as you record them after workouts.";
+   panel.innerHTML='<div class="section-heading"><h3>Workout Recovery</h3><p class="muted small-copy">A practical review of recent training load, your session-effort ratings and optional recovery check-ins. This is a guide, not a medical assessment.</p></div><div class="weekly-review-grid"><article class="weekly-review-card"><span class="muted small-copy">Workouts · last 7 days</span><strong>'+insights.sessions+'</strong></article><article class="weekly-review-card"><span class="muted small-copy">Sets completed</span><strong>'+insights.totalSets+'</strong></article><article class="weekly-review-card"><span class="muted small-copy">Hard sessions (8–10/10)</span><strong>'+insights.hardSessions+'</strong></article></div><div class="assessment-guidance"><h4>Suggested approach</h4><strong>'+esc(labels[insights.recommendation])+'</strong><p>'+esc(insights.reason)+'</p><p class="muted small-copy">'+effortText+(insights.hoursSinceLast===null?"":" · Last workout "+(insights.hoursSinceLast<1?Math.round(insights.hoursSinceLast*60)+" minutes ago":Math.round(insights.hoursSinceLast)+" hours ago"))+'</p></div><h4>Your choice for today</h4><p class="muted small-copy">'+(choice==="suggested"?"Currently following the app suggestion.":"Your selection overrides the suggestion for today only. It does not change your workout plan or schedule.")+'</p><div class="plan-actions"><button class="button '+(choice==="suggested"?"primary":"secondary")+'" data-recovery-choice="suggested">Use suggestion</button><button class="button '+(activeChoice==="planned"&&choice!=="suggested"?"primary":"secondary")+'" data-recovery-choice="planned">Train as planned</button><button class="button '+(activeChoice==="light"&&choice!=="suggested"?"primary":"secondary")+'" data-recovery-choice="light">Lighter session</button><button class="button '+(activeChoice==="rest"&&choice!=="suggested"?"primary":"secondary")+'" data-recovery-choice="rest">Recovery day</button></div><h4>Today's recovery check-in</h4><p class="muted small-copy">Optional. Your answers stay on this device and help shape the suggestion for the next 48 hours.</p><form id="workout-recovery-checkin" class="assessment-form"><label>Energy<select name="energy"><option value="normal" '+(todayCheckin?.energy==="normal"?"selected":"")+'>Normal</option><option value="high" '+(todayCheckin?.energy==="high"?"selected":"")+'>High</option><option value="low" '+(todayCheckin?.energy==="low"?"selected":"")+'>Low</option></select></label><label>Muscle soreness<select name="soreness"><option value="none" '+(todayCheckin?.soreness==="none"?"selected":"")+'>None</option><option value="mild" '+(todayCheckin?.soreness==="mild"?"selected":"")+'>Mild</option><option value="moderate" '+(todayCheckin?.soreness==="moderate"?"selected":"")+'>Moderate</option><option value="high" '+(todayCheckin?.soreness==="high"?"selected":"")+'>High</option></select></label><label>Recovery feeling<select name="recovery"><option value="ready" '+(todayCheckin?.recovery==="ready"?"selected":"")+'>Ready</option><option value="unsure" '+(todayCheckin?.recovery==="unsure"?"selected":"")+'>Not sure</option><option value="need-rest" '+(todayCheckin?.recovery==="need-rest"?"selected":"")+'>Need more recovery</option></select></label><button class="button primary" type="submit">Save check-in</button></form><p class="muted small-copy">'+(todayCheckin?"Last check-in: "+new Date(todayCheckin.recordedAt).toLocaleString():"No check-in recorded today.")+'</p><p class="muted small-copy">After each workout, you can optionally rate how demanding the session felt from 1 (very easy) to 10 (maximal effort). No rating is required.</p>';
+  }
   if(tab==="weekly") {
    const sessions=saved.filter(x=>x.kind==="session"&&x.completedAt).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
    const now=Date.now(),weekStart=now-7*24*60*60*1000,priorStart=now-14*24*60*60*1000;
@@ -267,6 +299,12 @@ export async function renderWorkout(root) {
  show("plans");
  tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
  panel.addEventListener("click",async event=>{
+  const recoveryChoice=event.target.closest("[data-recovery-choice]");
+  if(recoveryChoice){
+   const dateKey=localWorkoutDateKey(new Date());
+   const record={id:"workout-recovery-choice-"+dateKey,kind:"workout-recovery-choice",dateKey,choice:recoveryChoice.dataset.recoveryChoice,updatedAt:new Date().toISOString()};
+   await putRecord("progress",record);notice="Today's recovery preference saved. Your workout plan and schedule were not changed.";await renderWorkout(root);return;
+  }
   if(event.target.closest("[data-clear-history-filters]")){Object.assign(historyFilters,{from:"",to:"",plan:"",exercise:""});show("history");return;}
   const f=event.target.closest("[data-filter]");
   if(f){category=f.dataset.filter;show("library");return;}
@@ -299,7 +337,7 @@ export async function renderWorkout(root) {
    return;
   }
   const detailSession=event.target.closest("[data-session-detail]");
-  if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Workout structure",workoutStructureLabel(session.workoutFormat)],["Readiness",session.readiness?[session.readiness.energy+" energy",session.readiness.soreness+" soreness",session.readiness.recovery+" recovery"].join(", "):"Not recorded"],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return formatWorkoutExerciseResult(e,ex?.name||"Exercise");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
+  if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Workout structure",workoutStructureLabel(session.workoutFormat)],["Session effort",session.effortRating?session.effortRating+"/10":"Not recorded"],["Readiness",session.readiness?[session.readiness.energy+" energy",session.readiness.soreness+" soreness",session.readiness.recovery+" recovery"].join(", "):"Not recorded"],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return formatWorkoutExerciseResult(e,ex?.name||"Exercise");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
   const assessmentDetail=event.target.closest("[data-assessment-detail]");
   if(assessmentDetail){const item=progress.find(x=>x.id===assessmentDetail.dataset.assessmentDetail);if(item){const labels={pushUps:"Comfortable push-ups",squats:"Comfortable bodyweight squats",plankSeconds:"Plank hold",balanceSeconds:"Single-leg balance",bodyweight:"Bodyweight",waist:"Waist"};const units={pushUps:"reps",squats:"reps",plankSeconds:"seconds",balanceSeconds:"seconds",bodyweight:bodyUnit,waist:waistUnit};const rows=[["Recorded",new Date(item.recordedAt).toLocaleString()],...Object.entries(item.values).filter(([,value])=>value!=null).map(([key,value])=>[labels[key],displayAssessment(key,value)+" "+units[key]]),["Notes",item.notes||"None"]];showDetail(root,"Fitness assessment",rows);}return;}
   if(event.target.closest("[data-refresh-history]")){await renderWorkout(root);return;}
@@ -318,6 +356,11 @@ export async function renderWorkout(root) {
   show("history");
  });
  panel.addEventListener("submit",async event=>{
+  if(event.target.id==="workout-recovery-checkin"){
+   event.preventDefault();const form=event.target,dateKey=localWorkoutDateKey(new Date());
+   const record={id:"workout-recovery-checkin-"+dateKey,kind:"workout-recovery-checkin",dateKey,recordedAt:new Date().toISOString(),energy:form.elements.energy.value,soreness:form.elements.soreness.value,recovery:form.elements.recovery.value};
+   await putRecord("progress",record);notice="Recovery check-in saved on this device.";await renderWorkout(root);return;
+  }
   if(event.target.id==="fitness-assessment-form"){
    event.preventDefault();
    const form=event.target,values={};
@@ -423,10 +466,20 @@ function renderSession(root){
   root.querySelector("#skip-rest").addEventListener("click",async()=>{clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;await putRecord("workouts",active);renderSession(root);});
  }
  root.querySelector("#discard-session").addEventListener("click",async()=>{if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
- root.querySelector("#finish-session").addEventListener("click",async()=>{
+ root.querySelector("#finish-session").addEventListener("click",()=>{
   if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}active.restEndsAt=null;active.restExerciseIndex=null;
-  active.kind="session";active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";
-  await putRecord("workouts",active);await compactOldSessions();active=null;notice="Workout saved to your local history.";await renderWorkout(root);
+  const overlay=document.createElement("div");overlay.className="detail-sheet";
+  overlay.innerHTML='<form class="detail-sheet-inner" id="workout-effort-form" role="dialog" aria-modal="true" aria-label="Rate workout effort"><button type="button" class="detail-close" aria-label="Close">×</button><h3>Workout complete</h3><p class="muted small-copy">Optionally record how demanding this session felt. This helps the recovery review understand training intensity.</p><label>Session effort (1–10)<select name="effortRating"><option value="">Skip rating</option><option value="1">1 · Very easy</option><option value="2">2 · Easy</option><option value="3">3 · Easy</option><option value="4">4 · Moderate</option><option value="5">5 · Moderate</option><option value="6">6 · Moderate</option><option value="7">7 · Hard</option><option value="8">8 · Very hard</option><option value="9">9 · Extremely hard</option><option value="10">10 · Maximal effort</option></select></label><p class="muted small-copy">Choose what honestly reflects the whole workout. You do not need to aim for a high number.</p><div class="session-actions"><button type="button" class="button secondary" data-skip-effort>Skip and save</button><button type="submit" class="button primary">Save workout</button></div></form>';
+  root.append(overlay);
+  const form=overlay.querySelector("#workout-effort-form");
+  const save=async rating=>{
+   active.kind="session";active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";active.effortRating=rating;
+   try{await putRecord("workouts",active);await compactOldSessions();active=null;overlay.remove();notice="Workout saved to your local history.";await renderWorkout(root);}
+   catch(error){form.querySelector(".muted.small-copy:last-of-type").textContent="Could not save the workout. Please try again.";}
+  };
+  form.querySelector(".detail-close").addEventListener("click",()=>overlay.remove());
+  form.querySelector("[data-skip-effort]").addEventListener("click",()=>save(null));
+  form.addEventListener("submit",event=>{event.preventDefault();const value=form.elements.effortRating.value;save(value===""?null:Number(value));});
  });
 }
 
