@@ -122,3 +122,16 @@
 .schedule-event p{margin:5px 0 0;overflow-wrap:anywhere}
 .schedule-delete{font-size:.76rem}
 @media(max-width:390px){.schedule-week-nav{grid-template-columns:1fr 1fr}.schedule-week-nav strong{grid-column:1/-1;grid-row:1}.schedule-week-nav button{grid-row:2}.schedule-form-grid{grid-template-columns:1fr}.schedule-week-summary{flex-wrap:wrap}}
+
+/* Schedule completion and editing */
+.schedule-event.is-complete{border-color:#286343;background:#0e1d19}
+.schedule-event.is-complete>strong{text-decoration:line-through;text-decoration-color:#78bd9c;color:#b9c9c0}
+.schedule-event-actions{display:flex;align-items:center;gap:4px}
+.schedule-event-actions .text-button{padding:5px;font-size:.75rem}
+.schedule-completion-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.schedule-completion-row .button{min-height:38px;padding:8px 11px;font-size:.76rem}
+.schedule-edit-form{margin:12px 0 2px;padding:13px;background:#111e2d}
+.schedule-edit-form h3{font-size:1rem;margin-bottom:5px}
+.schedule-edit-form .plan-actions{margin-top:8px}
+.schedule-edit-form .plan-actions .button{min-height:42px}
+@media(max-width:390px){.schedule-completion-row{align-items:flex-start;flex-direction:column}.schedule-event-actions{gap:0}}
