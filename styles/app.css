@@ -161,3 +161,7 @@
 .schedule-template-save label,.schedule-template-apply label{display:grid;gap:7px;font-size:.88rem;font-weight:650}
 .schedule-template-save input,.schedule-template-apply select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #34465e;border-radius:11px;background:#0d1522;color:var(--text)}
 .schedule-template-apply{padding-top:12px;border-top:1px solid var(--line)}
+
+.schedule-rotation form{display:grid;gap:10px}
+.schedule-rotation form label{display:grid;gap:7px;font-size:.88rem;font-weight:650}
+.schedule-rotation form select,.schedule-rotation form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid #34465e;border-radius:11px;background:#0d1522;color:var(--text)}
