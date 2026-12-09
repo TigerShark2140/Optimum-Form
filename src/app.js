@@ -6,12 +6,13 @@ import { renderKegel } from "./modules/kegel.js";
 import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js";
 import { renderProgress } from "./modules/progress.js";
 import { renderBackup } from "./modules/backup.js";
+import { buildInAppScheduleReminders } from "./modules/reminders.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
 const screens = ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "progress", "settings"];
 
-let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false};
+let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
 function applyAppearance(value=savedPreferences.appearance) {
   const systemLight=window.matchMedia?.("(prefers-color-scheme: light)").matches;
   const theme=value==="system"?(systemLight?"light":"dark"):value;
@@ -40,7 +41,8 @@ function wireSettings() {
   const audioCues=document.querySelector("#preference-audio-cues");
   const spokenCoaching=document.querySelector("#preference-spoken-coaching");
   const vibration=document.querySelector("#preference-vibration");
-  if(!appearance||!units||!accentColor||!largeText||!highContrast||!reduceMotion||!audioCues||!spokenCoaching||!vibration)return;
+  const scheduleReminders=document.querySelector("#preference-schedule-reminders");
+  if(!appearance||!units||!accentColor||!largeText||!highContrast||!reduceMotion||!audioCues||!spokenCoaching||!vibration||!scheduleReminders)return;
   appearance.value=savedPreferences.appearance;
   units.value=savedPreferences.units;
   accentColor.value=savedPreferences.accentColor||"blue";
@@ -50,13 +52,14 @@ function wireSettings() {
   audioCues.checked=savedPreferences.audioCues;
   spokenCoaching.checked=savedPreferences.spokenCoaching;
   vibration.checked=savedPreferences.vibration;
+  scheduleReminders.checked=Boolean(savedPreferences.scheduleReminders);
   const status=document.querySelector("#settings-save-status");
   const save=async()=>{
-    savedPreferences={...savedPreferences,appearance:appearance.value,units:units.value,accentColor:accentColor.value,audioCues:audioCues.checked,spokenCoaching:spokenCoaching.checked,vibration:vibration.checked,largeText:largeText.checked,highContrast:highContrast.checked,reduceMotion:reduceMotion.checked};
+    savedPreferences={...savedPreferences,appearance:appearance.value,units:units.value,accentColor:accentColor.value,audioCues:audioCues.checked,spokenCoaching:spokenCoaching.checked,vibration:vibration.checked,scheduleReminders:scheduleReminders.checked,largeText:largeText.checked,highContrast:highContrast.checked,reduceMotion:reduceMotion.checked};
     await savePreferences();
     if(status)status.textContent="Preferences saved on this device.";
   };
-  [appearance,units,accentColor,audioCues,spokenCoaching,vibration,largeText,highContrast,reduceMotion].forEach(control=>control.addEventListener("change",save));
+  [appearance,units,accentColor,audioCues,spokenCoaching,vibration,scheduleReminders,largeText,highContrast,reduceMotion].forEach(control=>control.addEventListener("change",save));
 }
 window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",()=>{
   if(savedPreferences.appearance==="system")applyAppearance();
@@ -257,8 +260,11 @@ async function renderDashboard(root) {
   const meals=nutrition.filter(item=>item.kind==="meal"&&item.date===today);
   const sumKnown=key=>{const values=meals.map(item=>item.values?.[key]).filter(value=>value!=null&&Number.isFinite(Number(value)));return values.length?values.reduce((sum,value)=>sum+Number(value),0):null;};
   const upcoming=schedule.filter(item=>item.kind==="activity"&&item.date>=today&&item.date<=localDateKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()+6))).sort((x,y)=>(x.date+" "+(x.time||"")).localeCompare(y.date+" "+(y.time||""))).slice(0,5);
+  const trainingStatus=schedule.find(item=>item?.kind==="training-status")?.status||"active";
+  const inAppReminders=savedPreferences.scheduleReminders?buildInAppScheduleReminders(schedule,trainingStatus,now,60):[];
+  const remindersMarkup=savedPreferences.scheduleReminders?'<section class="dashboard-panel in-app-reminders"><div class="dashboard-panel-heading"><h3>Upcoming reminders</h3><span class="muted small-copy">In this app only</span></div>'+(inAppReminders.length?'<ul class="dashboard-agenda">'+inAppReminders.map(item=>'<li><span><strong>'+escapeHtml(item.title)+'</strong><small>'+escapeHtml(item.category)+'</small></span><time>'+(item.minutesUntil===0?'Due now':'In '+item.minutesUntil+' min')+'</time></li>').join('')+'</ul>':'<p class="muted">No enabled reminders are due in the next hour.</p>')+(trainingStatus==="paused"?'<p class="muted small-copy">Training reminders are paused by Sick / Away mode. Work, personal and nutrition reminders remain available.</p>':'')+'</section>':'';
   const scheduleMarkup=upcoming.length?upcoming.map(item=>'<li><span><strong>'+escapeHtml(item.title||"Scheduled activity")+'</strong><small>'+escapeHtml(item.category||"Personal")+'</small></span><time>'+escapeHtml(item.date===today?"Today":new Date(item.date+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}))+(item.time?" · "+escapeHtml(item.time):"")+'</time></li>').join(""):'<p class="muted">No saved activities in the next seven days.</p>';
-  root.innerHTML='<section class="screen-content dashboard-screen"><p class="eyebrow">YOUR SNAPSHOT</p><h2>Dashboard</h2><p class="muted">A quick look at your saved activity. Your records stay on this device.</p><div class="dashboard-metrics"><article><span>Workouts · last 7 days</span><strong>'+recentSessions.length+'</strong></article><article><span>Meals logged today</span><strong>'+meals.length+'</strong></article><article><span>Calories today</span><strong>'+dashboardNumber(sumKnown("calories"))+'</strong><small>kcal</small></article><article><span>Protein today</span><strong>'+dashboardNumber(sumKnown("protein"),1)+'</strong><small>g</small></article></div><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Coming up</h3><button class="text-button" type="button" data-go="schedule">Open schedule</button></div><ul class="dashboard-agenda">'+scheduleMarkup+'</ul></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Today’s nutrition</h3><button class="text-button" type="button" data-go="nutrition">Open nutrition</button></div><p class="muted small-copy">'+(meals.length?meals.length+" meal entr"+(meals.length===1?"y":"ies")+" logged today.":"No meals logged today yet.")+' Unknown nutrient values are not estimated.</p></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Training</h3><button class="text-button" type="button" data-go="workout">Open workout centre</button></div><p class="muted">'+(recentSessions.length?recentSessions.length+" completed workout session"+(recentSessions.length===1?"":"s")+" recorded in the last seven days.":"No completed workout sessions recorded in the last seven days.")+'</p></section></section>';
+  root.innerHTML='<section class="screen-content dashboard-screen"><p class="eyebrow">YOUR SNAPSHOT</p><h2>Dashboard</h2><p class="muted">A quick look at your saved activity. Your records stay on this device.</p><div class="dashboard-metrics"><article><span>Workouts · last 7 days</span><strong>'+recentSessions.length+'</strong></article><article><span>Meals logged today</span><strong>'+meals.length+'</strong></article><article><span>Calories today</span><strong>'+dashboardNumber(sumKnown("calories"))+'</strong><small>kcal</small></article><article><span>Protein today</span><strong>'+dashboardNumber(sumKnown("protein"),1)+'</strong><small>g</small></article></div><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Coming up</h3><button class="text-button" type="button" data-go="schedule">Open schedule</button></div><ul class="dashboard-agenda">'+scheduleMarkup+'</ul></section>'+remindersMarkup+'<section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Today’s nutrition</h3><button class="text-button" type="button" data-go="nutrition">Open nutrition</button></div><p class="muted small-copy">'+(meals.length?meals.length+" meal entr"+(meals.length===1?"y":"ies")+" logged today.":"No meals logged today yet.")+' Unknown nutrient values are not estimated.</p></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Training</h3><button class="text-button" type="button" data-go="workout">Open workout centre</button></div><p class="muted">'+(recentSessions.length?recentSessions.length+" completed workout session"+(recentSessions.length===1?"":"s")+" recorded in the last seven days.":"No completed workout sessions recorded in the last seven days.")+'</p></section></section>';
 }
 
 function showScreen(name) {
