@@ -1415,7 +1415,7 @@ test("Workout plan builder stores and restores user-selected superset groups", a
  for(const feature of ['name="group-','value="none"','supersetGroup:["A","B","C","D"].includes(readValue("group","none"))','cfg.supersetGroup===group','For supersets, assign the same group letter']) assert.ok(source.includes(feature),"Superset grouping UI is missing: "+feature);
 });
 
-test("Workout history formats timed holds, repetitions, load and structure accurately", () => {
+test("Workout history formats timed holds, repetitions, load and structure accurately", async () => {
  const timed={settings:{mode:"timed"},sets:[{seconds:35},{seconds:42}]};
  const reps={settings:{mode:"reps"},sets:[{reps:12,load:20,unit:"kg"},{reps:10}]};
  assert.equal(formatWorkoutExerciseResult(timed,"Plank"),"Plank: Set 1: 35 sec hold, Set 2: 42 sec hold");
