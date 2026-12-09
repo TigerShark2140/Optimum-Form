@@ -612,3 +612,23 @@ test("Edging Ability Challenge enforces the safe minimum rest target and summari
   assert.equal(summary.completedTargets,3);
   assert.equal(summary.targets.restSeconds,30);
 });
+
+
+test("Edging Ability Challenge is always visible and only unlocks after the regular-session baseline", async () => {
+ const source=await read("../src/modules/edging.js");
+ const styles=await read("../styles/app.css");
+ assert.ok(source.includes('class="kegel-panel edging-challenge-card"'),"The challenge card should be prominent in the Edging Centre");
+ assert.ok(source.includes('id="edging-challenge-start"')&&source.includes("challenge.available?'':'disabled'"),"The Challenge control should remain visible but disabled until eligible");
+ assert.ok(source.includes('buildAbilityChallenge(history,attempts)'),"Eligibility and targets should use regular sessions and saved attempts");
+ assert.ok(styles.includes(".edging-challenge-card")&&styles.includes(".edging-challenge-targets"),"Challenge status and targets should be styled for mobile");
+});
+
+test("Edging challenge attempts are retained separately from regular sessions and can be deleted", async () => {
+ const source=await read("../src/modules/edging.js");
+ assert.ok(source.includes('kind:"challenge-attempt"'),"Challenge attempts should use a separate record type");
+ assert.ok(source.includes('data-delete-challenge'),"Individual challenge attempts should be deletable");
+ assert.ok(source.includes("Future benchmarks will be recalculated"),"Deleting an attempt should communicate that benchmarks recalculate");
+ assert.ok(source.includes('session.mode==="challenge"'),"Challenge completion should follow its own save path");
+ assert.ok(source.includes("previousComparison"),"Each attempt should retain a comparison with the previous attempt");
+ assert.ok(source.includes("Challenge history"),"Saved challenge summaries should be displayed separately");
+});
