@@ -31,14 +31,6 @@ async function savePreferences() {
   await putRecord("settings",{id:"preferences",value:savedPreferences,updatedAt:new Date().toISOString()});
   applyAppearance();
 }
-function updatePushReadiness() {
-  const status=document.querySelector("#push-readiness-status");
-  if(!status)return;
-  const installed=window.matchMedia?.("(display-mode: standalone)")?.matches||navigator.standalone===true;
-  const secure=window.isSecureContext===true;
-  const apiReady=secure&&("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
-  status.textContent="Push delivery is not configured. "+(apiReady?"This browser exposes the required Web Push APIs. ":"Web Push APIs are not fully available in this browser context. ")+(installed?"Home Screen app detected. ":"For iPhone alerts, install Optimum Form from Safari using Add to Home Screen (iOS 16.4 or later). ")+"A private push server still needs to be approved and configured. No notification permission is requested yet; in-app reminders continue to work.";
-}
 function wireSettings() {
   const appearance=document.querySelector("#preference-appearance");
   const units=document.querySelector("#preference-units");
@@ -61,7 +53,6 @@ function wireSettings() {
   spokenCoaching.checked=savedPreferences.spokenCoaching;
   vibration.checked=savedPreferences.vibration;
   scheduleReminders.checked=Boolean(savedPreferences.scheduleReminders);
-  updatePushReadiness();
   const status=document.querySelector("#settings-save-status");
   const save=async()=>{
     savedPreferences={...savedPreferences,appearance:appearance.value,units:units.value,accentColor:accentColor.value,audioCues:audioCues.checked,spokenCoaching:spokenCoaching.checked,vibration:vibration.checked,scheduleReminders:scheduleReminders.checked,largeText:largeText.checked,highContrast:highContrast.checked,reduceMotion:reduceMotion.checked};
