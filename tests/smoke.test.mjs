@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -136,6 +136,23 @@ test("workout preparation and cool-down checklists save individual steps", async
 
 
 
+
+test("workout plan improvement suggestions are evidence-based and never modify plans", () => {
+ const now=Date.parse("2026-12-09T12:00:00Z");
+ const plan={id:"plan-a",name:"Plan A",exerciseIds:["push-up","squat"]};
+ assert.equal(buildWorkoutPlanImprovementSuggestions(plan,[],now)[0].type,"first-use");
+ const recent=(id,entries,date="2026-12-08T12:00:00Z")=>({id,kind:"session",planId:"plan-a",completedAt:date,entries});
+ assert.equal(buildWorkoutPlanImprovementSuggestions(plan,[recent("s1",[])],now)[0].type,"build-history");
+ const missing=[recent("s1",[{exerciseId:"push-up"}]),recent("s2",[{exerciseId:"push-up"}]),recent("s3",[{exerciseId:"push-up"}])];
+ const review=buildWorkoutPlanImprovementSuggestions(plan,missing,now)[0];
+ assert.equal(review.type,"review-exercises");
+ assert.deepEqual(review.exerciseIds,["squat"]);
+ const stale=buildWorkoutPlanImprovementSuggestions(plan,[recent("old",[],"2026-10-01T12:00:00Z")],now)[0];
+ assert.equal(stale.type,"stale");
+ const enough=buildWorkoutPlanImprovementSuggestions(plan,[recent("a",[{exerciseId:"push-up"},{exerciseId:"squat"}]),recent("b",[{exerciseId:"push-up"},{exerciseId:"squat"}]),recent("c",[{exerciseId:"push-up"},{exerciseId:"squat"}])],now)[0];
+ assert.equal(enough.type,"review-results");
+ assert.deepEqual(plan.exerciseIds,["push-up","squat"]);
+});
 test("fitness assessment review timing stays optional and can be postponed", () => {
  const now=Date.parse("2026-12-09T12:00:00Z");
  assert.equal(buildFitnessAssessmentReview([],null,now).status,"first-time");
