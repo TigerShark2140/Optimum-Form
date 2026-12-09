@@ -63,8 +63,6 @@ self.addEventListener("fetch", (event) => {
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return networkFetch;
-    }).catch((error) => {
-      throw error;
-    })
+    }).catch(() => networkFetch)
   );
 });
