@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -135,6 +135,20 @@ test("workout preparation and cool-down checklists save individual steps", async
 });
 
 
+
+test("fitness assessment review timing stays optional and can be postponed", () => {
+ const now=Date.parse("2026-12-09T12:00:00Z");
+ assert.equal(buildFitnessAssessmentReview([],null,now).status,"first-time");
+ assert.equal(buildFitnessAssessmentReview([{recordedAt:"2026-11-20T12:00:00Z"}],null,now).status,"not-due");
+ const old=[{recordedAt:"2026-10-01T12:00:00Z"}];
+ const due=buildFitnessAssessmentReview(old,null,now);
+ assert.equal(due.status,"due");
+ assert.equal(due.daysSince,69);
+ const preference={nextReviewAt:"2026-12-20T12:00:00Z"};
+ assert.equal(buildFitnessAssessmentReview(old,preference,now).status,"postponed");
+ assert.equal(buildFitnessAssessmentReview(old,preference,Date.parse("2026-12-21T12:00:00Z")).status,"due");
+ assert.equal(buildFitnessAssessmentReview([{recordedAt:"invalid"}],null,now).status,"first-time");
+});
 test("completed workout history accurately distinguishes warm-up and cool-down status", () => {
  const complete=buildWorkoutPhaseHistorySummary({warmupCompleted:true,cooldownSkipped:true});
  assert.deepEqual(complete,{warmup:"Completed",cooldown:"Skipped"});
