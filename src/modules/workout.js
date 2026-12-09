@@ -44,6 +44,17 @@ export const buildWorkoutSequence=(entries,format="straight")=>{
  if(steps.length)steps[steps.length-1].restAfter=false;
  return steps;
 };
+export const formatWorkoutExerciseResult=(entry,exerciseName="Exercise")=>{
+ const timed=entry?.settings?.mode==="timed";
+ const sets=Array.isArray(entry?.sets)?entry.sets:[];
+ const results=sets.map((set,index)=>{
+  const amount=timed?(Number(set.seconds)||0)+" sec hold":(Number(set.reps)||0)+" reps";
+  const load=!timed&&Number(set.load)>0?" at "+set.load+" "+(set.unit||"kg"):"";
+  return "Set "+(index+1)+": "+amount+load;
+ });
+ return (exerciseName||"Exercise")+": "+(results.length?results.join(", "):"No sets logged");
+};
+export const workoutStructureLabel=format=>({straight:"Straight sets",superset:"Supersets",circuit:"Circuit"})[format]||"Straight sets";
 export const orderedExercises=(exercises,selectedIds=[])=>{
  const byId=new Map(exercises.map(exercise=>[exercise.id,exercise]));
  const selected=selectedIds.map(id=>byId.get(id)).filter(Boolean);
@@ -180,7 +191,7 @@ export async function renderWorkout(root) {
   const remove=event.target.closest("[data-plan-delete]");
   if(remove){const p=plans.find(x=>x.id===remove.dataset.planDelete);if(p&&confirm("Delete this saved plan? Completed workout history will remain.")){await deleteRecord("workouts",p.id);notice="Saved plan deleted. Workout history was kept.";await renderWorkout(root);}return;}
   const detailSession=event.target.closest("[data-session-detail]");
-  if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Readiness",session.readiness?[session.readiness.energy+" energy",session.readiness.soreness+" soreness",session.readiness.recovery+" recovery"].join(", "):"Not recorded"],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return (ex?.name||"Exercise")+": "+e.sets.map(z=>z.reps+" reps"+(z.load?" at "+z.load+" "+z.unit:"")).join(", ");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
+  if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Workout structure",workoutStructureLabel(session.workoutFormat)],["Readiness",session.readiness?[session.readiness.energy+" energy",session.readiness.soreness+" soreness",session.readiness.recovery+" recovery"].join(", "):"Not recorded"],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return formatWorkoutExerciseResult(e,ex?.name||"Exercise");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
   const assessmentDetail=event.target.closest("[data-assessment-detail]");
   if(assessmentDetail){const item=progress.find(x=>x.id===assessmentDetail.dataset.assessmentDetail);if(item){const labels={pushUps:"Comfortable push-ups",squats:"Comfortable bodyweight squats",plankSeconds:"Plank hold",balanceSeconds:"Single-leg balance",bodyweight:"Bodyweight",waist:"Waist"};const units={pushUps:"reps",squats:"reps",plankSeconds:"seconds",balanceSeconds:"seconds",bodyweight:bodyUnit,waist:waistUnit};const rows=[["Recorded",new Date(item.recordedAt).toLocaleString()],...Object.entries(item.values).filter(([,value])=>value!=null).map(([key,value])=>[labels[key],displayAssessment(key,value)+" "+units[key]]),["Notes",item.notes||"None"]];showDetail(root,"Fitness assessment",rows);}return;}
   if(event.target.closest("[data-refresh-history]")){await renderWorkout(root);return;}
