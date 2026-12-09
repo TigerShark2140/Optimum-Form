@@ -70,7 +70,7 @@ export async function renderSchedule(root) {
   const weekStart=shiftDate(startOfWeek(today),weekOffset*7);
   const days=Array.from({length:7},(_,i)=>shiftDate(weekStart,i));
   const weekEnd=days[6];
-  const activities=days.map(date=>({date,items:records.filter(item=>occurrence(item,date)).sort((a,b)=>(a.time||"").localeCompare(b.time||""))}));
+  const activities=days.map(date=>({date,items:records.filter(item=>occurrence(item,date)).map(item=>({...item,...(item.occurrenceOverrides?.[localDate(date)]||{}),id:item.id})).sort((a,b)=>(a.time||"").localeCompare(b.time||""))}));
   const total=activities.reduce((n,day)=>n+day.items.length,0);
   const done=activities.reduce((n,day)=>n+day.items.filter(x=>completed(x,day.date)).length,0);
   root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="schedule-view-toggle"><button type="button" class="button '+(calendarMode==='week'?'primary':'secondary')+'" data-view="week">Week</button><button type="button" class="button '+(calendarMode==='month'?'primary':'secondary')+'" data-view="month">Month</button></div>'+
