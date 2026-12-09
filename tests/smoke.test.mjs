@@ -354,7 +354,7 @@ test("Schedule detects timed conflicts that cross midnight into the following da
   assert.ok(source.includes("Number(item.dayOffset||0)*1440"), "Conflict times should account for the following calendar day");
   assert.ok(source.includes("const followingDate=activities[dayIndex+1]?.date||shiftDate(date,1);"), "Each day should inspect the next day's activities for overnight overlaps");
   assert.ok(source.includes("map(item=>({...item,dayOffset:1}))"), "Following-day activities should be shifted into the same conflict timeline");
-  assert.ok(source.includes("const conflictItems=[...items.filter(item=>!skipped(item,date)),...following.filter(item=>!skipped(item,activities[dayIndex+1].date))"), "Skipped activities should remain excluded from overnight conflict warnings");
+  assert.ok(source.includes("const conflictItems=[...items.filter(item=>!skipped(item,date)),...following.filter(item=>!skipped(item,followingDate))"), "Skipped activities should remain excluded from overnight conflict warnings");
 });
 
 
