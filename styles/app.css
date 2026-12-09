@@ -167,3 +167,8 @@
 .schedule-rotation form select,.schedule-rotation form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid #34465e;border-radius:11px;background:#0d1522;color:var(--text)}
 
 .schedule-conflict{margin:10px 0;padding:10px 12px;border:1px solid var(--warning,#b7791f);border-radius:10px;background:rgba(183,121,31,.10);font-size:.88rem;line-height:1.45}.schedule-conflict strong{display:inline}
+
+
+.schedule-delete-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--warning,#b7791f);border-radius:12px;background:rgba(183,121,31,.08)}
+.schedule-delete-confirm p{flex:1 1 100%;margin:0}
+.schedule-delete-confirm .button{min-height:42px}
