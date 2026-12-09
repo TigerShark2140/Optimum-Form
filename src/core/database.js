@@ -6,7 +6,7 @@ export const STORE_NAMES = Object.freeze([...STORES]);
 let databasePromise;
 
 export function openDatabase() {
-  if (!("indexedDB" in window)) {
+  if (typeof indexedDB === "undefined" || !indexedDB) {
     return Promise.reject(new Error("This browser does not support local app storage."));
   }
   if (!databasePromise) {
