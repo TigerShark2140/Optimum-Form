@@ -116,8 +116,8 @@ test("workout preparation and cool-down checklists save individual steps", async
   for (const feature of [
     "function optionalPhaseMarkup", "Optional warm-up", "Optional cool-down",
     "warmupStepsCompleted", "cooldownStepsCompleted", 'data-phase-step="',
-    'data-phase-complete="', "Mark all complete", "Reset checklist",
-    "of '+progress.totalSteps+' steps completed"
+    'data-phase-complete="', "Mark all complete", "Reset checklist", "Skip routine", "Undo skip", "warmupSkipped", "cooldownSkipped",
+    "You chose to skip this optional routine."
   ]) {
     assert.ok(source.includes(feature), `Workout phase checklist is missing: ${feature}`);
   }
