@@ -690,3 +690,32 @@ test("Edging offers an optional user-opened Training Guide and session check-in"
  assert.ok(source.includes('maxlength="1000"'),"Notes should have a sensible size limit");
  assert.ok(source.includes("Check-in skipped."),"Skipping the check-in should remain available");
 });
+
+
+test("Edging encrypted backups use AES-GCM and require the passphrase to restore", async () => {
+ const {webcrypto}=await import("node:crypto");
+ globalThis.crypto ||= webcrypto;
+ const {encryptEdgingBackup,decryptEdgingBackup}=await import("../src/modules/edging-backup.js");
+ const payload={app:"Optimum Form",section:"Edging",version:1,records:[{id:"session-1",kind:"session",activeSeconds:30}],audio:{subtle:true}};
+ const envelope=await encryptEdgingBackup(payload,"a long private backup phrase");
+ assert.equal(envelope.cipher,"AES-256-GCM");
+ assert.equal(envelope.kdf,"PBKDF2-SHA-256");
+ assert.ok(!JSON.stringify(envelope).includes("session-1"),"The exported envelope must not expose record contents");
+ assert.deepEqual(await decryptEdgingBackup(envelope,"a long private backup phrase"),payload);
+ await assert.rejects(()=>decryptEdgingBackup(envelope,"incorrect backup phrase"),/Unable to decrypt/i);
+ await assert.rejects(()=>encryptEdgingBackup(payload,"short"),/12 characters/i);
+});
+
+test("Edging UI provides encrypted backup, merge/replace restore and permanent delete-all", async () => {
+ const source=await read("../src/modules/edging.js");
+ assert.ok(source.includes("encryptEdgingBackup")&&source.includes("decryptEdgingBackup"),"The UI should use authenticated encryption for backup and restore");
+ assert.ok(source.includes('id="edging-backup-mode"')&&source.includes('value="merge"')&&source.includes('value="replace"'),"Restore should offer merge and replace");
+ assert.ok(source.includes('id="edging-delete-all"'),"A separate Delete All Edging Data action should be available");
+ assert.ok(source.includes("window.confirm(")&&source.includes('deleteRecord("settings","edging-privacy")'),"Permanent deletion should require confirmation and clear Edging privacy settings");
+ assert.ok(source.includes("Your device privacy PIN was not changed"),"The local PIN should remain device-specific and not be restored from backup");
+});
+
+test("Edging background concealment interrupts both training and relaxation timers", async () => {
+ const source=await read("../src/modules/edging.js");
+ assert.ok(source.includes("if(session||relaxation){stopClock();session=null;relaxation=null;"),"Backgrounding should stop and discard either active timer");
+});
