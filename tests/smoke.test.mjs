@@ -417,3 +417,15 @@ test("Settings save appearance and unit preferences locally and apply light them
   assert.ok(html.includes('id="preference-appearance"') && html.includes('id="preference-units"'), "Settings should expose theme and unit controls");
   assert.ok(styles.includes('html[data-theme="light"]'), "A light theme should have its own readable palette");
 });
+
+
+test("Settings accessibility preferences apply and persist locally", async () => {
+  const app = await read("../src/app.js");
+  const html = await read("../index.html");
+  const styles = await read("../styles/app.css");
+  assert.ok(app.includes('data-text-size=savedPreferences.largeText?"large":"standard"'), "Larger text preference should be applied");
+  assert.ok(app.includes('data-contrast=savedPreferences.highContrast?"high":"normal"'), "High contrast preference should be applied");
+  assert.ok(app.includes('data-motion=savedPreferences.reduceMotion?"reduced":"full"'), "Reduced motion preference should be applied");
+  assert.ok(html.includes('id="preference-large-text"') && html.includes('id="preference-high-contrast"') && html.includes('id="preference-reduce-motion"'), "Accessibility controls should be available in Settings");
+  assert.ok(styles.includes('html[data-motion="reduced"]'), "Reduced motion should suppress nonessential transitions");
+});
