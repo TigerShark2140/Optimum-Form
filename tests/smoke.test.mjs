@@ -888,7 +888,9 @@ test("Edging has separate locally saved audio preferences with honest playback s
  assert.ok(source.includes('getRecord("settings","edging-audio")'),"Edging audio preferences should load independently");
  assert.ok(source.includes('id:"edging-audio",value:audioPrefs'),"Edging audio preferences should save locally");
  for(const id of ["edging-audio-subtle","edging-audio-spoken","edging-audio-vibration"])assert.ok(source.includes(id),`missing Edging audio preference ${id}`);
- assert.ok(source.includes("audio and vibration playback integration is still in development"),"Preference storage must not imply playback is implemented");
+ assert.ok(source.includes("Playback depends on browser and device support"),"Playback limitations should be described accurately");
+ const cues=await read("../src/modules/training-cues.js");
+ assert.ok(cues.includes("export async function playTrainingCue"),"Audio cues should be connected to session transitions");
 });
 
 
