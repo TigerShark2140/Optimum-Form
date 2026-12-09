@@ -167,3 +167,16 @@ test("Fitness Assessment Centre records optional comfortable baselines and compa
     assert.ok(source.includes(feature), `Fitness assessment is missing: ${feature}`);
   }
 });
+
+test("Weekly Workout Review summarizes recent training and readiness without automatic changes", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    'data-tab="weekly"', "Weekly Workout Review",
+    "weekStart=now-7*24*60*60*1000", "priorStart=now-14*24*60*60*1000",
+    "Completed workouts", "Sets completed", "Training time",
+    "low energy:", "higher soreness:", "requested recovery:",
+    "does not change your plan or schedule", "data-session-detail"
+  ]) {
+    assert.ok(source.includes(feature), `Weekly review is missing: ${feature}`);
+  }
+});
