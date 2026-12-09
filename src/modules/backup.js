@@ -80,6 +80,6 @@ export function renderBackup(root){
    if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Edging privacy lock will be preserved."))return;
    const result=await restoreRecords(payload.records,mode);
    status.textContent=mode==="merge"?"Backup merged. "+result.inserted+" new records added; "+result.skipped+" existing records skipped.":"Backup restored. "+result.inserted+" records restored. Device privacy lock preserved.";
-  }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";importButton.disabled=false;}
+  }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";fileInput.value="";importButton.disabled=false;}
  });
 }
