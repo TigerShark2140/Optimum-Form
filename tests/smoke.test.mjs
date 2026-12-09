@@ -180,3 +180,14 @@ test("Weekly Workout Review summarizes recent training and readiness without aut
     assert.ok(source.includes(feature), `Weekly review is missing: ${feature}`);
   }
 });
+
+test("Fitness assessments show chronological per-measurement history", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "Measurement history", "assessment-trend-card", "assessment-trend-list",
+    "assessments.filter(x=>x.values?.[key]!=null).slice(0,5).reverse()",
+    "Record a measurement at least twice"
+  ]) {
+    assert.ok(source.includes(feature), `Assessment history is missing: ${feature}`);
+  }
+});
