@@ -242,7 +242,8 @@ function wireLocalDataControls() {
     }
   });
 }
-\nfunction localDateKey(date=new Date()) {
+
+function localDateKey(date=new Date()) {
   const year=date.getFullYear(),month=String(date.getMonth()+1).padStart(2,"0"),day=String(date.getDate()).padStart(2,"0");
   return year+"-"+month+"-"+day;
 }
