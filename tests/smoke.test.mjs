@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1562,6 +1562,32 @@ test("Exercise progression summaries compare first and latest results across a l
  assert.equal(mixed.mode,"timed");
  assert.equal(mixed.best,35);
  assert.equal(mixed.change,null);
+});
+
+test("Exercise progression trend keeps the latest chronological points and scales bars", () => {
+ const history=[
+  {date:"2026-12-01T12:00:00.000Z",bestSet:8,unit:"reps"},
+  {date:"2026-12-02T12:00:00.000Z",bestSet:10,unit:"reps"},
+  {date:"2026-12-03T12:00:00.000Z",bestSet:5,unit:"reps"},
+  {date:"2026-12-04T12:00:00.000Z",bestSet:12,unit:"reps"},
+  {date:"2026-12-05T12:00:00.000Z",bestSet:6,unit:"reps"},
+  {date:"2026-12-06T12:00:00.000Z",bestSet:15,unit:"reps"},
+  {date:"2026-12-07T12:00:00.000Z",bestSet:0,unit:"reps"},
+  {date:"invalid",bestSet:99,unit:"reps"}
+ ];
+ const trend=buildExerciseProgressTrend(history,4);
+ assert.deepEqual(trend.map(x=>x.bestSet),[12,6,15]);
+ assert.equal(trend.at(-1).barPercent,100);
+ assert.ok(trend.every(x=>x.barPercent>=8&&x.barPercent<=100));
+ assert.equal(buildExerciseProgressTrend(history,1).length,1);
+ assert.equal(buildExerciseProgressTrend([],6).length,0);
+});
+
+test("Exercise progression cards show an accessible recent best-set trend", async () => {
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes("Recent best-set trend"));
+ assert.ok(source.includes("buildExerciseProgressTrend(completeHistory,6)"));
+ assert.ok(source.includes('role="img" aria-label="Recent best-set trend for '));
 });
 
 test("Recovery history groups local-day check-ins, daily choices and workout effort", () => {
