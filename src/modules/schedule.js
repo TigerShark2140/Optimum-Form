@@ -93,7 +93,14 @@ export async function renderSchedule(root) {
     await putRecord("schedule",{...record,completedDates:[...dates].sort()});
     notice=dates.has(date)?"Occurrence marked complete.":"Completion status reopened.";await renderSchedule(root);
   }));
-  root.querySelectorAll("[data-skip]").forEach(button=>button.addEventListener("click",async()=>{\n    const record=records.find(x=>x.id===button.dataset.skip);if(!record)return;\n    const date=button.dataset.date,dates=new Set(record.skippedDates||[]);\n    if(dates.has(date)) dates.delete(date); else dates.add(date);\n    await putRecord("schedule",{...record,skippedDates:[...dates].sort()});\n    notice=dates.has(date)?"This occurrence was skipped. Future weekly activities remain scheduled.":"This date has been restored to your schedule.";await renderSchedule(root);\n  }));\n  root.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",async()=>{
+  root.querySelectorAll("[data-skip]").forEach(button=>button.addEventListener("click",async()=>{
+    const record=records.find(x=>x.id===button.dataset.skip);if(!record)return;
+    const date=button.dataset.date,dates=new Set(record.skippedDates||[]);
+    if(dates.has(date)) dates.delete(date); else dates.add(date);
+    await putRecord("schedule",{...record,skippedDates:[...dates].sort()});
+    notice=dates.has(date)?"This occurrence was skipped. Future weekly activities remain scheduled.":"This date has been restored to your schedule.";await renderSchedule(root);
+  }));
+  root.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.delete);if(!record)return;
     await deleteRecord("schedule",record.id);editingId=null;editingDate=null;
     notice=record.repeat==="weekly"?"Weekly activity and its future occurrences deleted.":"Activity deleted.";await renderSchedule(root);
