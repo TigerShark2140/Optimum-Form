@@ -304,3 +304,10 @@ test("Schedule conflict checks use date-specific occurrence overrides", async ()
   assert.ok(source.includes("map(item=>({...item,...(item.occurrenceOverrides?.[localDate(date)]||{}),id:item.id}))"), "Daily activities should use their date-specific title, time, duration and category before conflict detection");
   assert.ok(source.includes("findConflicts(items.filter(item=>!skipped(item,date)))"), "Conflict checks should ignore skipped occurrences");
 });
+
+
+test("Schedule templates preserve date-specific occurrence edits", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes('const effective={...item,...(item.occurrenceOverrides?.[localDate(date)]||{})}'), "Template snapshots should merge the selected occurrence override");
+  assert.ok(source.includes("title:effective.title,category:effective.category,time:effective.time||\"\",duration:effective.duration||null,notes:effective.notes||\"\""), "Template snapshots should store the effective activity details");
+});
