@@ -30,3 +30,24 @@ export const FOOD_DATABASE = [
  {id:"milk-two-percent",name:"Milk, 2%, without added vitamins A and D",fdcId:"172205",values:{calories:50,protein:3.3,carbs:4.8,fat:2,fibre:0,water:null,calcium:120,iron:0.02,potassium:140,sodium:47,magnesium:11,vitaminC:0.2,vitaminD:0,vitaminB12:0.53,folate:5}}
 
 ];
+
+export function validateFoodDatabase(foods = FOOD_DATABASE) {
+ const errors = [], ids = new Set(), references = new Set();
+ if (!Array.isArray(foods)) return ["Food catalogue must be an array."];
+ for (const [index, food] of foods.entries()) {
+  const label = "Food at index " + index;
+  if (!food || typeof food !== "object") { errors.push(label + " is not a record."); continue; }
+  if (typeof food.id !== "string" || !food.id.trim()) errors.push(label + " has no stable ID.");
+  else if (ids.has(food.id)) errors.push(label + " duplicates ID " + food.id + ".");
+  else ids.add(food.id);
+  if (typeof food.name !== "string" || !food.name.trim()) errors.push(label + " has no display name.");
+  if (!/^\\d+$/.test(String(food.fdcId || ""))) errors.push(label + " has no valid USDA reference ID.");
+  else if (references.has(String(food.fdcId))) errors.push(label + " duplicates USDA reference " + food.fdcId + ".");
+  else references.add(String(food.fdcId));
+  if (!food.values || typeof food.values !== "object" || Array.isArray(food.values)) { errors.push(label + " has no nutrient values object."); continue; }
+  for (const [nutrient, value] of Object.entries(food.values)) {
+   if (value !== null && (!Number.isFinite(value) || value < 0)) errors.push(label + " has an invalid " + nutrient + " value.");
+  }
+ }
+ return errors;
+}
