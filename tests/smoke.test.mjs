@@ -806,3 +806,10 @@ test("My Progress shows separate dated fitness measurement histories", async () 
  assert.ok(source.includes('slice(0,6)'),"Measurement history should remain compact");
  assert.ok(styles.includes(".assessment-timeline-grid"),"Measurement timelines should be styled responsively");
 });
+
+
+test("My Progress Nutrition uses the current trend renderer", async () => {
+ const source=await read("../src/modules/progress.js");
+ assert.ok(source.includes("trendMarkup(food.weeks)"),"Nutrition should render its selected trend buckets");
+ assert.ok(!source.includes("weekMarkup("),"No stale weekMarkup calls should remain");
+});
