@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -134,6 +134,20 @@ test("active workout offers optional visual tempo coaching", async () => {
 });
 
 
+test("Workout substitution options explain the movement and retain safety context", () => {
+ const pullOptions=buildWorkoutSubstitutionOptions("pull-up");
+ assert.deepEqual(pullOptions.map(x=>x.id),["band-row","dumbbell-row"]);
+ assert.ok(pullOptions.every(x=>x.name&&x.category&&x.muscles&&x.safety&&x.reason));
+ assert.equal(buildWorkoutSubstitutionOptions("glute-bridge")[0].id,"hip-hinge");
+ assert.deepEqual(buildWorkoutSubstitutionOptions("push-up"),[]);
+});
+
+test("Workout substitution UI explains retained targets and actual effort logging", async () => {
+ const source=await read("../src/modules/workout.js");
+ for(const feature of ["SUBSTITUTION_REASONS","Your planned sets, reps or hold time, rest and tempo stay the same.","adjust the logged result to what you actually complete","buildWorkoutSubstitutionOptions(entry.exerciseId)"]){
+  assert.ok(source.includes(feature),`Substitution guidance is missing: ${feature}`);
+ }
+});
 test("Workout substitutions are limited to explicitly matched movement families", async () => {
   const source = await read("../src/modules/workout.js");
   for (const feature of [
