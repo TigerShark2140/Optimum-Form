@@ -2011,3 +2011,15 @@ test("Navigation provides a skip-to-content link and explicit main-content relat
  assert.ok(html.includes('class="nav-item selected" type="button" data-go="home" aria-controls="main-content" aria-current="page"'));
  assert.ok(css.includes(".skip-link:focus{transform:translateY(0)"));
 });
+
+test("feature sections recover with a clear message when local rendering or storage fails", async () => {
+  const source = await read("../src/app.js");
+  assert.ok(source.includes("function runSectionRenderer(renderer,root,label)"));
+  assert.ok(source.includes('role="alert"'));
+  assert.ok(source.includes("Your saved information has not been intentionally changed."));
+  for (const section of ["renderWorkout", "renderKegel", "renderEdging", "renderSchedule", "renderNutrition", "renderProgress"]) {
+    assert.ok(source.includes("runSectionRenderer(" + section), section + " must use the safe renderer");
+  }
+  assert.ok(source.includes('runSectionRenderer(async()=>'));
+  assert.ok(source.includes("await renderBackup"));
+});
