@@ -1,4 +1,4 @@
-import { getRecord, getAllRecords, putRecord } from "./core/database.js";
+import { getRecord, getAllRecords, putRecord, clearAllRecords } from "./core/database.js";
 import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule } from "./modules/schedule.js";
 import { renderNutrition } from "./modules/nutrition.js";
@@ -222,7 +222,27 @@ function renderReview() {
   });
 }
 
-function localDateKey(date=new Date()) {
+
+function wireLocalDataControls() {
+  const button=document.querySelector("#delete-all-app-data");
+  const status=document.querySelector("#local-data-status");
+  if(!button)return;
+  button.addEventListener("click",async()=>{
+    if(!window.confirm("Permanently delete all Optimum Form data on this device? This includes workouts, schedules, nutrition, progress, settings and all Edging records. Export a backup first if you may need this information."))return;
+    if(!window.confirm("Final confirmation: this cannot be undone. Delete every local Optimum Form record now?"))return;
+    button.disabled=true;
+    if(status)status.textContent="Deleting local records…";
+    try {
+      await clearAllRecords();
+      if(status)status.textContent="All local app records were deleted. Returning to initial setup…";
+      window.location.reload();
+    } catch(error) {
+      button.disabled=false;
+      if(status)status.textContent="Deletion could not be completed: "+error.message;
+    }
+  });
+}
+\nfunction localDateKey(date=new Date()) {
   const year=date.getFullYear(),month=String(date.getMonth()+1).padStart(2,"0"),day=String(date.getDate()).padStart(2,"0");
   return year+"-"+month+"-"+day;
 }
@@ -257,7 +277,7 @@ function showScreen(name) {
   if(name==="schedule") renderSchedule(main);
   if(name==="nutrition") renderNutrition(main.querySelector("#nutrition-root"));
   if(name==="progress") renderProgress(main);
-  if(name==="settings"){ wireSettings(); renderBackup(main.querySelector("#backup-root")); document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); }); }
+  if(name==="settings"){ wireSettings(); renderBackup(main.querySelector("#backup-root")); wireLocalDataControls(); document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); }); }
   main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"auto"});
 }
