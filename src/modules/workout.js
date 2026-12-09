@@ -1,4 +1,4 @@
-import { getAllRecords, putRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 
 const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
@@ -22,9 +22,11 @@ const id = () => crypto.randomUUID ? crypto.randomUUID() : "wf-"+Date.now()+"-"+
 let notice = "";
 let active = null;
 let category = "All";
+let editingPlan = null;
 
 function planMarkup(p) {
- return '<article class="plan-card"><span class="pill">'+esc(p.goal || "Custom plan")+'</span><h3>'+esc(p.name)+'</h3><p class="muted small-copy">'+esc(p.description || p.exerciseIds.length+" exercises")+'</p><p class="muted small-copy">'+p.exerciseIds.length+' exercises · '+esc(p.equipment || "Flexible equipment")+'</p><div class="plan-actions"><button class="button secondary" data-plan-info="'+esc(p.id)+'">View plan</button><button class="button primary" data-plan-start="'+esc(p.id)+'">Start</button></div></article>';
+ const custom = p.kind === "plan";
+ return '<article class="plan-card"><span class="pill">'+esc(p.goal || "Custom plan")+'</span><h3>'+esc(p.name)+'</h3><p class="muted small-copy">'+esc(p.description || p.exerciseIds.length+" exercises")+'</p><p class="muted small-copy">'+p.exerciseIds.length+' exercises · '+esc(p.equipment || "Flexible equipment")+'</p><div class="plan-actions"><button class="button secondary" data-plan-info="'+esc(p.id)+'">View</button><button class="button primary" data-plan-start="'+esc(p.id)+'">Start</button></div>'+(custom?'<div class="plan-actions"><button class="button secondary" data-plan-edit="'+esc(p.id)+'">Edit</button><button class="button secondary" data-plan-delete="'+esc(p.id)+'">Delete</button></div>':'')+'</article>';
 }
 function exerciseMarkup(ex) {
  return '<article class="exercise-card"><span class="pill">'+esc(ex.category)+'</span><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">'+esc(ex.muscles)+'</p><button class="text-button" data-exercise-info="'+esc(ex.id)+'">View technique and safety</button></article>';
@@ -32,14 +34,25 @@ function exerciseMarkup(ex) {
 export async function renderWorkout(root) {
  const saved = await getAllRecords("workouts");
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
- root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
+ root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
  const panel = root.querySelector("#workout-panel");
  const tabs = Array.from(root.querySelectorAll("[data-tab]"));
  function show(tab) {
   tabs.forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
   if(tab==="plans") panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Templates are starting points. Adjust them to your ability and equipment.</p></div><div class="plan-list">'+plans.map(planMarkup).join("")+'</div>';
   if(tab==="library") panel.innerHTML='<div class="section-heading"><h3>Exercise Library</h3><p class="muted small-copy">Technique, breathing, muscles, common mistakes and variations.</p></div><div class="filter-row">'+["All","Calisthenics","Gym Equipment","Mobility & Recovery"].map(x=>'<button class="filter-chip '+(category===x?"selected":"")+'" data-filter="'+esc(x)+'">'+esc(x)+'</button>').join("")+'</div><div class="exercise-list">'+EXERCISES.filter(x=>category==="All"||x.category===category).map(exerciseMarkup).join("")+'</div>';
-  if(tab==="builder") panel.innerHTML='<div class="section-heading"><h3>Create a workout plan</h3><p class="muted small-copy">Choose exercises suited to your ability and equipment.</p></div><form id="plan-builder" class="plan-builder"><div class="field"><label for="plan-name">Plan name</label><input id="plan-name" maxlength="60" required placeholder="e.g. My upper body plan"></div><div class="field"><label for="plan-goal">Main goal</label><select id="plan-goal"><option>General fitness</option><option>Muscle development</option><option>Strength</option><option>Endurance</option><option>Agility</option><option>Mobility</option></select></div><fieldset class="field-group"><legend>Select exercises</legend><div class="builder-exercises">'+EXERCISES.map(x=>'<label class="check-option"><input type="checkbox" name="plan-exercise" value="'+esc(x.id)+'"><span>'+esc(x.name)+'</span></label>').join("")+'</div></fieldset><button class="button primary" type="submit">Save plan</button></form>';
+  if(tab==="builder") {
+   const p = editingPlan;
+   panel.innerHTML='<div class="section-heading"><h3>'+(p?"Edit workout plan":"Create a workout plan")+'</h3><p class="muted small-copy">Choose exercises suited to your ability and equipment.</p></div><form id="plan-builder" class="plan-builder"><div class="field"><label for="plan-name">Plan name</label><input id="plan-name" maxlength="60" required placeholder="e.g. My upper body plan" value="'+esc(p?.name||"")+'"></div><div class="field"><label for="plan-goal">Main goal</label><select id="plan-goal">'+["General fitness","Muscle development","Strength","Endurance","Agility","Mobility"].map(x=>'<option '+((p?.goal||"General fitness")===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><fieldset class="field-group"><legend>Select exercises</legend><div class="builder-exercises">'+EXERCISES.map(x=>'<label class="check-option"><input type="checkbox" name="plan-exercise" value="'+esc(x.id)+'" '+(p?.exerciseIds?.includes(x.id)?"checked":"")+'><span>'+esc(x.name)+'</span></label>').join("")+'</div></fieldset><div class="plan-actions"><button class="button secondary" type="button" id="cancel-plan-edit">Cancel</button><button class="button primary" type="submit">'+(p?"Save changes":"Save plan")+'</button></div></form>';
+  }
+  if(tab==="history") {
+   const sessions = saved.filter(x=>x.kind==="session").sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+   const cutoff = Date.now()-30*24*60*60*1000;
+   const recent = sessions.filter(x=>new Date(x.completedAt).getTime()>=cutoff);
+   const older = sessions.filter(x=>new Date(x.completedAt).getTime()<cutoff);
+   const summaries = saved.filter(x=>x.kind==="workout-monthly-summary").sort((a,b)=>b.month.localeCompare(a.month));
+   panel.innerHTML='<div class="section-heading"><h3>Workout History</h3><p class="muted small-copy">Detailed completed sessions from the last 30 days. Older activity appears as compact monthly totals.</p></div><div class="history-summary"><div><strong>'+sessions.length+'</strong><span>Saved sessions</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.totalSets||0),0)+'</strong><span>Sets in last 30 days</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.durationMinutes||0),0)+'</strong><span>Minutes in last 30 days</span></div></div><h4>Recent sessions</h4>'+(recent.length?'<div class="history-list">'+recent.map(x=>'<article class="history-card"><div><strong>'+esc(x.planName)+'</strong><p class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</p></div><button class="button secondary" data-session-detail="'+esc(x.id)+'">Details</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed workouts in the last 30 days yet.</p>')+'<h4>Long-term monthly trends</h4>'+summaries.map(x=>'<article class="history-card"><div><strong>'+esc(x.month)+'</strong><p class="muted small-copy">'+x.sessions+' sessions · '+x.totalSets+' sets · '+x.totalMinutes+' minutes</p></div></article>').join("")+(older.length?'<p class="muted small-copy">'+older.length+' older detailed record(s) are awaiting monthly compaction.</p>':'')+'<button class="button secondary" type="button" data-refresh-history>Refresh history</button>';
+  }
  }
  show("plans");
  tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
@@ -50,6 +63,13 @@ export async function renderWorkout(root) {
   if(exButton){const ex=EXERCISES.find(x=>x.id===exButton.dataset.exerciseInfo);if(ex)showDetail(root,ex.name,[["Muscles",ex.muscles],["Technique",ex.technique],["Breathing",ex.breathing],["Common mistakes",ex.mistakes],["Safety",ex.safety],["Easier variation",ex.easier],["Harder variation",ex.harder]]);return;}
   const pButton=event.target.closest("[data-plan-info]");
   if(pButton){const p=plans.find(x=>x.id===pButton.dataset.planInfo);if(p){const names=p.exerciseIds.map(x=>EXERCISES.find(e=>e.id===x)?.name).filter(Boolean);showDetail(root,p.name,[["Goal",p.goal],["Equipment",p.equipment],["Exercises",names.join(", ")],["About",p.description || "Custom workout plan"]]);}return;}
+  const edit=event.target.closest("[data-plan-edit]");
+  if(edit){editingPlan=plans.find(x=>x.id===edit.dataset.planEdit)||null;show("builder");return;}
+  const remove=event.target.closest("[data-plan-delete]");
+  if(remove){const p=plans.find(x=>x.id===remove.dataset.planDelete);if(p&&confirm("Delete this saved plan? Completed workout history will remain.")){await deleteRecord("workouts",p.id);notice="Saved plan deleted. Workout history was kept.";await renderWorkout(root);}return;}
+  const detailSession=event.target.closest("[data-session-detail]");
+  if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return (ex?.name||"Exercise")+": "+e.sets.map(z=>z.reps+" reps"+(z.load?" at "+z.load+" "+z.unit:"")).join(", ");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
+  if(event.target.closest("[data-refresh-history]")){await renderWorkout(root);return;}
   const start=event.target.closest("[data-plan-start]");
   if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)startWorkout(root,p);}
  });
@@ -59,7 +79,8 @@ export async function renderWorkout(root) {
   const name=root.querySelector("#plan-name").value.trim();
   const exerciseIds=Array.from(root.querySelectorAll('input[name="plan-exercise"]:checked')).map(x=>x.value);
   if(!name||!exerciseIds.length){notice="Enter a plan name and choose at least one exercise.";await renderWorkout(root);return;}
-  await putRecord("workouts",{id:id(),kind:"plan",name:name,goal:root.querySelector("#plan-goal").value,equipment:"Varies",exerciseIds:exerciseIds,createdAt:new Date().toISOString()});
+  const record={...(editingPlan||{}),id:editingPlan?.id||id(),kind:"plan",name:name,goal:root.querySelector("#plan-goal").value,equipment:editingPlan?.equipment||"Varies",exerciseIds:exerciseIds,createdAt:editingPlan?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  await putRecord("workouts",record);editingPlan=null;
   notice="Your plan has been saved on this device.";await renderWorkout(root);
  });
 }
@@ -85,6 +106,21 @@ function renderSession(root){
  root.querySelector("#discard-session").addEventListener("click",()=>{active=null;notice="Session discarded.";renderWorkout(root);});
  root.querySelector("#finish-session").addEventListener("click",async()=>{
   active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";
-  await putRecord("workouts",active);active=null;notice="Workout saved to your local history.";await renderWorkout(root);
+  await putRecord("workouts",active);await compactOldSessions();active=null;notice="Workout saved to your local history.";await renderWorkout(root);
  });
+}
+
+async function compactOldSessions() {
+ const records=await getAllRecords("workouts");
+ const cutoff=Date.now()-30*24*60*60*1000;
+ const old=records.filter(x=>x.kind==="session"&&x.completedAt&&new Date(x.completedAt).getTime()<cutoff);
+ for(const session of old){
+  const month=session.completedAt.slice(0,7);
+  const summaryId="workout-month-"+month;
+  const existing=await getRecord("progress",summaryId);
+  const reps=session.entries.reduce((n,e)=>n+e.sets.reduce((m,set)=>m+(Number(set.reps)||0),0),0);
+  const summary={id:summaryId,kind:"workout-monthly-summary",month,sessions:(existing?.sessions||0)+1,totalSets:(existing?.totalSets||0)+(session.totalSets||0),totalMinutes:(existing?.totalMinutes||0)+(session.durationMinutes||0),totalReps:(existing?.totalReps||0)+reps,updatedAt:new Date().toISOString()};
+  await putRecord("progress",summary);
+  await deleteRecord("workouts",session.id);
+ }
 }
