@@ -135,3 +135,17 @@
 .schedule-edit-form .plan-actions{margin-top:8px}
 .schedule-edit-form .plan-actions .button{min-height:42px}
 @media(max-width:390px){.schedule-completion-row{align-items:flex-start;flex-direction:column}.schedule-event-actions{gap:0}}
+
+/* Monthly schedule overview */
+.schedule-view-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 10px}
+.schedule-view-toggle .button{min-height:42px}
+.schedule-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:14px 0}
+.schedule-month-weekday{padding:7px 0;text-align:center;color:var(--muted);font-size:.7rem;font-weight:700}
+.schedule-month-day{position:relative;display:flex;min-width:0;min-height:66px;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 2px;border:1px solid var(--line);border-radius:10px;background:#101a29;color:var(--text);cursor:pointer}
+.schedule-month-day strong{font-size:.88rem}
+.schedule-month-day span{font-size:.7rem;color:var(--muted)}
+.schedule-month-day i{width:5px;height:5px;border-radius:50%;background:#78bdff}
+.schedule-month-day.is-outside{opacity:.35}
+.schedule-month-day.is-today{border-color:var(--blue);background:#142944}
+.schedule-month-day:focus-visible{outline:2px solid #78bdff;outline-offset:2px}
+@media(max-width:390px){.schedule-month-grid{gap:3px}.schedule-month-day{min-height:56px;border-radius:8px}.schedule-month-weekday{font-size:.64rem}}
