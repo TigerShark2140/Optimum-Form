@@ -796,3 +796,13 @@ test("My Progress keeps recovery check-in observations separate and explicit", (
  assert.equal(result.readiness.highSoreness,1);
  assert.equal(result.readiness.needRecovery,1);
 });
+
+
+test("My Progress shows separate dated fitness measurement histories", async () => {
+ const source=await read("../src/modules/progress.js");
+ const styles=await read("../styles/app.css");
+ assert.ok(source.includes("assessmentTimelineMarkup(fitness.history,unit)"),"Fitness assessments should show measurement history");
+ for(const key of ["pushUps","squats","plankSeconds","balanceSeconds","bodyweight","waist"])assert.ok(source.includes('["'+key+'"'),"Missing assessment timeline for "+key);
+ assert.ok(source.includes('slice(0,6)'),"Measurement history should remain compact");
+ assert.ok(styles.includes(".assessment-timeline-grid"),"Measurement timelines should be styled responsively");
+});
