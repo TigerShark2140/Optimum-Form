@@ -620,7 +620,7 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   const moduleSource = await read("../src/modules/nutrition.js");
   const foodsSource = await read("../src/data/foods.js");
   const worker = await read("../service-worker.js");
-  assert.ok(moduleSource.includes('import { FOOD_DATABASE, FOOD_DATABASE_SOURCE } from "../data/foods.js"'));
+  assert.ok(moduleSource.includes('import { FOOD_DATABASE, FOOD_DATABASE_SOURCE, searchFoodDatabase } from "../data/foods.js"'));
   assert.ok(moduleSource.includes('id="nutrition-food-query"') && moduleSource.includes('id="nutrition-food-grams"'));
   assert.ok(moduleSource.includes('food.values[key]*grams/100'));
   assert.ok(moduleSource.includes('source:"offline-food-database"'));
