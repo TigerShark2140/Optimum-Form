@@ -405,3 +405,15 @@ test("Schedule deletion confirmation is visually distinct and responsive", async
   assert.ok(source.includes("flex-wrap:wrap"), "Confirmation controls should wrap on narrow screens");
   assert.ok(source.includes("var(--warning"), "Destructive confirmation should use the app warning treatment");
 });
+
+
+test("Settings save appearance and unit preferences locally and apply light theme", async () => {
+  const app = await read("../src/app.js");
+  const html = await read("../index.html");
+  const styles = await read("../styles/app.css");
+  assert.ok(app.includes('id:"preferences",value:savedPreferences'), "Preferences should be stored in the local settings database");
+  assert.ok(app.includes('document.documentElement.dataset.theme=theme'), "The selected theme should be applied to the document");
+  assert.ok(app.includes('savedPreferences.appearance==="system"'), "System theme should follow device appearance changes");
+  assert.ok(html.includes('id="preference-appearance"') && html.includes('id="preference-units"'), "Settings should expose theme and unit controls");
+  assert.ok(styles.includes('html[data-theme="light"]'), "A light theme should have its own readable palette");
+});
