@@ -236,7 +236,7 @@ test("Weekly schedule activities support skipping and restoring individual dates
   const source = await read("../src/modules/schedule.js");
   const styles = await read("../styles/app.css");
   for (const feature of [
-    "const skipped = (item,date)", "const isSkipped=skipped(item,date)",
+    "const skipped = (item,date)", "isSkipped=skipped(item,date)",
     "data-skip=", "Skip this date", "Restore this date",
     "skippedDates:existing?.skippedDates||[]",
     "skippedDates:[...dates].sort()",
