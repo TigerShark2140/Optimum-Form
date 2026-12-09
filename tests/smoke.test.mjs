@@ -14,10 +14,10 @@ test("all primary app sections have a home-screen destination", async () => {
 test("the local database defines every approved feature store", async () => {
   const source = await read("../src/core/database.js");
   for (const store of ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"]) {
-    assert.match(source, new RegExp(`"${store}"`));
+    assert.ok(source.includes(`"${store}"`), `missing ${store} store`);
   }
-  assert.match(source, /export async function getAllRecords/);
-  assert.match(source, /stable record ID is required/);
+  assert.ok(source.includes("export async function getAllRecords"));
+  assert.ok(source.includes("stable record ID is required"));
 });
 
 test("the service worker precaches the app entry points", async () => {
@@ -27,7 +27,7 @@ test("the service worker precaches the app entry points", async () => {
   }
 });
 
-test("the onboarding flow preserves values when a step is skipped", async () => {
+test("the onboarding skip handler captures and saves current step values", async () => {
   const source = await read("../src/app.js");
-  assert.match(source, /setup-skip[sS]*?captureStep(); await saveDraft()/);
+  assert.ok(source.includes('document.querySelector("#setup-skip").addEventListener("click", async () => { captureStep(); await saveDraft();'));
 });
