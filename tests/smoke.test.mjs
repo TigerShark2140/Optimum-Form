@@ -1949,3 +1949,13 @@ test("All interactive controls receive a consistent visible keyboard focus indic
  assert.ok(css.includes(":where(button,a,input,select,textarea,summary,[tabindex]):focus-visible"));
  assert.ok(css.includes("outline:2px solid #78bdff;outline-offset:3px"));
 });
+
+test("Navigation provides a skip-to-content link and explicit main-content relationships", async () => {
+ const html=await read("../index.html");
+ const css=await read("../styles/app.css");
+ assert.ok(html.includes('<a class="skip-link" href="#main-content">Skip to main content</a>'));
+ assert.equal((html.match(/aria-controls="main-content"/g)||[]).length,5);
+ assert.equal((html.match(/class="nav-item[^"]*" type="button"/g)||[]).length,5);
+ assert.ok(html.includes('class="nav-item selected" type="button" data-go="home" aria-controls="main-content" aria-current="page"'));
+ assert.ok(css.includes(".skip-link:focus{transform:translateY(0)"));
+});
