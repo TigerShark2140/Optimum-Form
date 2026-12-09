@@ -28,11 +28,11 @@ async function finishSession(){
  clearInterval(timer);timer=null;active=null;await persistActive();await putRecord("kegel",completed);notice="Session saved to your private history.";await renderKegel(rootNode);
 }
 async function tick(){
- if(!active)return;
+ if(!active||active.paused)return;
  const now=Date.now(),last=active.lastTick||now,elapsed=Math.max(0,Math.floor((now-last)/1000));
  if(elapsed<1)return;
  active.lastTick=now;active.remaining-=elapsed;
- while(active&&active.remaining<=0){nextPhase();if(active)active.remaining+=phaseDuration(active);}
+ while(active&&active.remaining<=0){const overflow=-active.remaining;nextPhase();if(active)active.remaining-=overflow;}
  if(active){await persistActive();renderActive();}
 }
 function startClock(){clearInterval(timer);timer=setInterval(tick,250);}
