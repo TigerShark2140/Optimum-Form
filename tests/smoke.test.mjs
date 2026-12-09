@@ -460,3 +460,20 @@ test("Settings expose and persist audio and training cue preferences", async () 
   assert.ok(app.includes('[appearance,units,audioCues,spokenCoaching,vibration,largeText,highContrast,reduceMotion]'), "Audio preference changes should save automatically");
   assert.ok(html.includes("Workout set loads retain the unit recorded for each set."), "Settings should explain how unit changes affect saved workout loads");
 });
+
+
+test("Nutrition Centre provides local meal logging, daily totals and editable targets", async () => {
+  const app = await read("../src/app.js");
+  const html = await read("../index.html");
+  const moduleSource = await read("../src/modules/nutrition.js");
+  const styles = await read("../styles/app.css");
+  assert.ok(app.includes('import { renderNutrition } from "./modules/nutrition.js"'), "Nutrition module should be imported by the app");
+  assert.ok(app.includes('if(name==="nutrition") renderNutrition(main.querySelector("#nutrition-root"))'), "Nutrition screen should render the live module");
+  assert.ok(html.includes('id="nutrition-root"'), "Nutrition template should provide a mount point");
+  assert.ok(moduleSource.includes('getAllRecords("nutrition")') && moduleSource.includes('putRecord("nutrition"'), "Meal and target data should be stored locally");
+  assert.ok(moduleSource.includes('deleteRecord("nutrition"'), "Users should be able to remove a meal entry");
+  for (const nutrient of ["calories","protein","carbs","fat","fibre","water"]) assert.ok(moduleSource.includes(nutrient), "Tracker should support "+nutrient);
+  assert.ok(moduleSource.includes('kind==="meal"&&x.date===selectedDate'), "Daily totals should be scoped to the selected date");
+  assert.ok(moduleSource.includes('id:"daily-targets"'), "Daily nutrient targets should persist separately from meal entries");
+  assert.ok(styles.includes(".nutrition-summary") && styles.includes(".nutrition-fields"), "Nutrition tracker should have responsive summary and entry layouts");
+});
