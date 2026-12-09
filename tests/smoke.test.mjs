@@ -2031,3 +2031,12 @@ test("local database clears a stale connection after the browser closes it", asy
   assert.ok(source.includes("db.onversionchange = () => {"));
   assert.ok(source.includes("databasePromise = undefined;"));
 });
+
+
+test("service worker keeps cache refresh alive and falls back to network on cache errors", async () => {
+  const source = await read("../service-worker.js");
+  assert.ok(source.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))"));
+  assert.ok(source.includes(".catch(() => networkFetch)"));
+  assert.ok(source.includes("if (cached) return cached;"));
+  assert.ok(source.includes("return networkFetch;"));
+});
