@@ -1219,3 +1219,17 @@ test("General app backup rejects oversized envelopes before parsing ciphertext",
  const oversized={format:"optimum-form-app-backup",version:1,kdf:"PBKDF2-SHA-256",iterations:310000,cipher:"AES-256-GCM",salt:"0".repeat(32),iv:"0".repeat(24),ciphertext:"0".repeat(26*1024*1024)};
  await assert.rejects(()=>decryptAppBackup(oversized,"correct horse battery"),/25 MB safety limit/i,"Oversized backup envelopes must be rejected before hex decoding or key derivation");
 });
+
+
+test("Backup restore validates plain records and unique IDs before any database transaction", async () => {
+ const { validateRestoreRecords } = await import("../src/core/database.js");
+ const empty={settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],edging:[],progress:[]};
+ const valid={...empty,settings:[{id:"theme",value:"dark"},{id:"edging-privacy",value:"123456"}],progress:[{id:"photo-1",kind:"progress-photo"}]};
+ const normalized=validateRestoreRecords(valid);
+ assert.deepEqual(normalized.settings,[{id:"theme",value:"dark"}],"Device-specific Edging privacy settings must not be imported");
+ assert.equal(normalized.progress.length,1);
+ assert.throws(()=>validateRestoreRecords({...empty,progress:[[{id:"nested-array"}]]}),/Backup records are invalid/i,"Array-shaped records must be rejected");
+ assert.throws(()=>validateRestoreRecords({...empty,progress:[{id:"duplicate"},{id:"duplicate"}]}),/Backup records are invalid/i,"Duplicate IDs must be rejected rather than silently discarded");
+ assert.throws(()=>validateRestoreRecords({...empty,progress:[{id:7}]}),/Backup records are invalid/i,"Non-string record IDs must be rejected");
+ assert.throws(()=>validateRestoreRecords({...empty,progress:{id:"not-an-array"}}),/Backup records are invalid/i,"Each store must contain an array");
+});
