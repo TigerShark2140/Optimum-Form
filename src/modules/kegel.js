@@ -36,6 +36,11 @@ async function tick(){
  if(active){await persistActive();renderActive();}
 }
 function startClock(){clearInterval(timer);timer=setInterval(tick,250);}
+document.addEventListener("visibilitychange",async()=>{
+ if(!active)return;
+ if(document.hidden&&!active.paused){active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;await persistActive();}
+ else if(!document.hidden&&active){renderActive();}
+});
 function renderActive(){
  if(!rootNode||!active)return;
  const s=active,relax=s.mode==="relax";
