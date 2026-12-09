@@ -813,3 +813,28 @@ test("My Progress Nutrition uses the current trend renderer", async () => {
  assert.ok(source.includes("trendMarkup(food.weeks)"),"Nutrition should render its selected trend buckets");
  assert.ok(!source.includes("weekMarkup("),"No stale weekMarkup calls should remain");
 });
+
+
+test("My Progress calculates separate nutrient trends without filling unknown values", () => {
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-03T23:59:59")};
+ const result=buildProgressSnapshot({nutrition:[
+  {id:"m1",kind:"meal",date:"2026-05-01",values:{calories:500,protein:30,water:null}},
+  {id:"m2",kind:"meal",date:"2026-05-01",values:{calories:250,protein:null,water:200}},
+  {id:"m3",kind:"meal",date:"2026-05-03",values:{calories:400,protein:25}}
+ ]},window);
+ assert.equal(result.nutrition.trends.calories.length,3);
+ assert.equal(result.nutrition.trends.calories[0].value,750);
+ assert.equal(result.nutrition.trends.protein[0].value,30);
+ assert.equal(result.nutrition.trends.protein[1].value,0);
+ assert.equal(result.nutrition.trends.protein[2].value,25);
+ assert.equal(result.nutrition.trends.water[0].value,200);
+ assert.ok(!("value" in result.nutrition.weeks[0]),"Meal-count trends should remain distinct from nutrient totals");
+});
+
+test("My Progress renders separate nutrient trend cards with units and unknown-value disclosure", async () => {
+ const source=await read("../src/modules/progress.js");
+ const styles=await read("../styles/app.css");
+ assert.ok(source.includes("nutrientTrendMarkup(food.trends,food.totals)"),"Nutrition should show nutrient-specific trends");
+ assert.ok(source.includes("blank nutrient values are not estimated"),"Unknown values must remain explicit");
+ assert.ok(styles.includes(".nutrient-trend-grid"),"Nutrient trend cards should have responsive styling");
+});
