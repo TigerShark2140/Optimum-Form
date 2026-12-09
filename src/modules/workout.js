@@ -202,6 +202,22 @@ export const buildWorkoutPhaseHistorySummary=(session)=>{
  };
  return {warmup:describe("warmup"),cooldown:describe("cooldown")};
 };
+
+export const buildWorkoutPlanImprovementSuggestions=(plan,sessions=[],now=Date.now())=>{
+ if(!plan?.id||!Array.isArray(plan.exerciseIds)||!plan.exerciseIds.length)return [];
+ const matching=(Array.isArray(sessions)?sessions:[]).filter(session=>session?.kind==="session"&&session.planId===plan.id&&Number.isFinite(new Date(session.completedAt).getTime())).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+ if(!matching.length)return [{type:"first-use",message:"No completed sessions are recorded for this plan yet. Try it once at a comfortable level before deciding whether anything needs changing."}];
+ const daysSince=Math.max(0,Math.floor((now-new Date(matching[0].completedAt).getTime())/86400000));
+ if(daysSince>=30)return [{type:"stale",message:"You have not used this plan for "+daysSince+" days. Review whether its exercises, equipment and time commitment still fit your current routine."}];
+ const observed=new Set(matching.flatMap(session=>(Array.isArray(session.entries)?session.entries:[]).flatMap(entry=>[entry.exerciseId,entry.originalExerciseId]).filter(Boolean)));
+ const unobserved=plan.exerciseIds.filter(exerciseId=>!observed.has(exerciseId));
+ if(matching.length>=3&&unobserved.length){
+  const names=unobserved.map(exerciseId=>EXERCISES.find(exercise=>exercise.id===exerciseId)?.name||exerciseId);
+  return [{type:"review-exercises",exerciseIds:unobserved,message:"These planned exercises have not appeared in your recorded sessions: "+names.join(", ")+". If you are consistently skipping them or they no longer suit you, consider reviewing those choices."}];
+ }
+ if(matching.length>=3)return [{type:"review-results",message:"You have completed "+matching.length+" sessions with this plan recently. Review your recorded results and comfort before deciding whether any sets, reps, rest or exercise choices need adjusting. No increase is assumed or applied."}];
+ return [{type:"build-history",message:"You have "+matching.length+" completed session(s) recorded. Gather a little more experience before making changes based on trends."}];
+};
 export const buildFitnessAssessmentReview=(assessments=[],preference=null,now=Date.now())=>{
  const latest=[...assessments].filter(item=>Number.isFinite(new Date(item?.recordedAt).getTime())).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt))[0]||null;
  if(!latest)return {status:"first-time",latestAt:null,daysSince:null,nextReviewAt:null};
@@ -281,7 +297,11 @@ export async function renderWorkout(root) {
  let progressionRange="90";
  function show(tab) {
   tabs.forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
-  if(tab==="plans") panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Templates are starting points. Adjust them to your ability and equipment.</p></div><div class="plan-list">'+plans.map(planMarkup).join("")+'</div>';
+  if(tab==="plans") {
+   const sessions=saved.filter(x=>x.kind==="session");
+   const planReviews=plans.map(plan=>({plan,suggestions:buildWorkoutPlanImprovementSuggestions(plan,sessions)}));
+   panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Templates are starting points. Adjust them to your ability and equipment. Optional review suggestions are based on your own completed sessions; nothing changes automatically.</p></div><div class="plan-list">'+plans.map(planMarkup).join("")+'</div><h4>Optional plan-improvement reviews</h4><div class="history-list">'+planReviews.map(({plan,suggestions})=>'<article class="history-card"><strong>'+esc(plan.name)+'</strong>'+suggestions.map(item=>'<p class="muted small-copy">'+esc(item.message)+'</p>').join("")+'<button class="text-button" data-plan-review="'+esc(plan.id)+'">Review plan</button></article>').join("")+'</div>';
+  }
   if(tab==="library") panel.innerHTML='<div class="section-heading"><h3>Exercise Library</h3><p class="muted small-copy">Technique, breathing, muscles, common mistakes and variations.</p></div><div class="filter-row">'+["All","Calisthenics","Gym Equipment","Mobility & Recovery"].map(x=>'<button class="filter-chip '+(category===x?"selected":"")+'" data-filter="'+esc(x)+'">'+esc(x)+'</button>').join("")+'</div><div class="exercise-list">'+EXERCISES.filter(x=>category==="All"||x.category===category).map(exerciseMarkup).join("")+'</div>';
   if(tab==="builder") {
    const p = editingPlan;
@@ -386,6 +406,8 @@ export async function renderWorkout(root) {
    await putRecord("progress",{id:"workout-assessment-review-preference",kind:"workout-assessment-review-preference",nextReviewAt,updatedAt:new Date().toISOString()});
    notice="Optional assessment suggestion postponed for 14 days. No workout plan or schedule was changed.";await renderWorkout(root);return;
   }
+  const planReview=event.target.closest("[data-plan-review]");
+  if(planReview){editingPlan=plans.find(plan=>plan.id===planReview.dataset.planReview)||null;if(editingPlan)show("builder");return;}
   const recoveryChoice=event.target.closest("[data-recovery-choice]");
   if(recoveryChoice){
    const dateKey=localWorkoutDateKey(new Date());
