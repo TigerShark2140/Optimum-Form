@@ -286,3 +286,14 @@ test("Schedule warns when timed activities with known durations overlap", async 
   ]) assert.ok(source.includes(feature), `Schedule conflict detection is missing: ${feature}`);
   assert.ok(styles.includes(".schedule-conflict"), "Conflict warning styling is missing");
 });
+
+
+test("Weekly schedule occurrences can be edited independently of their series", async () => {
+  const source = await read("../src/modules/schedule.js");
+  for (const feature of [
+    "data-edit-date=", "Edit this date", "data-occurrence-date=",
+    "occurrenceOverrides", "Only this occurrence will change",
+    "Only this occurrence was updated; the weekly series remains unchanged.",
+    "editingMode==='date'", "Edit series"
+  ]) assert.ok(source.includes(feature), `One-date schedule editing is missing: ${feature}`);
+});
