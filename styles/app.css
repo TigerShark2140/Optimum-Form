@@ -398,3 +398,12 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 
 .schedule-month-day.has-skipped{border-style:dashed;border-color:var(--muted)}
 .schedule-month-skipped{font-size:.58rem;line-height:1;color:var(--muted)}
+
+.custom-measurement-form{display:grid;gap:10px;padding:13px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--surface,rgba(255,255,255,.03));margin:10px 0}
+.custom-measurement-form label{display:grid;gap:6px;font-size:.85rem}
+.custom-measurement-inputs{display:grid;grid-template-columns:2fr 1fr;gap:9px}
+.custom-measurement-history{display:grid;gap:0;margin:8px 0 18px}
+.custom-measurement-history article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--border,rgba(255,255,255,.1))}
+.custom-measurement-history article span{display:grid;gap:3px}
+.custom-measurement-history small{font-size:.72rem;color:var(--muted)}
+@media(max-width:360px){.custom-measurement-inputs{grid-template-columns:1fr}}
