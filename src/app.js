@@ -283,6 +283,9 @@ function showScreen(name) {
   currentScreen=name;
   nav.hidden = ["workout","kegel","edging"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
+  const announcement=document.querySelector("#app-announcements");
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Private training section opened",edging:"Private training section opened",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings"};
+  if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
     item.classList.toggle("selected",selected);
