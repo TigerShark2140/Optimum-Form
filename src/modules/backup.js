@@ -65,7 +65,7 @@ export function renderBackup(root){
   }catch(error){status.textContent=error.message||"Could not create the backup.";}finally{passphrase.value="";passphraseConfirm.value="";exportButton.disabled=false;}
  });
  importButton.addEventListener("click",async()=>{
-  const file=fileInput.files?.[0];if(!file){status.textContent="Choose a backup file first.";return;}
+  const file=fileInput.files?.[0];if(!file){passphrase.value="";status.textContent="Choose a backup file first. The passphrase was cleared.";return;}
   if(file.size>MAX_BACKUP_FILE_BYTES){passphrase.value="";fileInput.value="";status.textContent="This backup is larger than the 25 MB safety limit. The selected file and passphrase were cleared.";return;}
   const mode=root.querySelector("#app-backup-mode").value;
   importButton.disabled=true;
