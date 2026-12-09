@@ -246,6 +246,17 @@ function wireLocalDataControls() {
   });
 }
 
+
+async function renderHomeReminders(root) {
+ if(!root)return;
+ if(!savedPreferences.scheduleReminders){root.innerHTML="";return;}
+ const schedule=await getAllRecords("schedule");
+ const trainingStatus=schedule.find(item=>item?.kind==="training-status")?.status||"active";
+ const reminders=buildInAppScheduleReminders(schedule,trainingStatus,new Date(),60);
+ const list=reminders.length?'<ul class="dashboard-agenda">'+reminders.map(item=>'<li><span><strong>'+escapeHtml(item.title)+'</strong><small>'+escapeHtml(item.category)+'</small></span><time>'+(item.minutesUntil===0?'Due now':'In '+item.minutesUntil+' min')+'</time></li>').join("")+'</ul>':'<p class="muted">No opted-in activities are due in the next hour.</p>';
+ root.innerHTML='<section class="dashboard-panel home-reminder-panel"><div class="dashboard-panel-heading"><h3>Upcoming reminders</h3><span class="muted small-copy">In this app only</span></div>'+list+(trainingStatus==="paused"?'<p class="muted small-copy">Training reminders are paused by Sick / Away mode.</p>':'')+'<button class="text-button" type="button" data-go="schedule">Open schedule</button></section>';
+}
+
 function localDateKey(date=new Date()) {
   const year=date.getFullYear(),month=String(date.getMonth()+1).padStart(2,"0"),day=String(date.getDate()).padStart(2,"0");
   return year+"-"+month+"-"+day;
@@ -277,6 +288,7 @@ function showScreen(name) {
     item.classList.toggle("selected",selected);
     if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
   });
+  if(name==="home") renderHomeReminders(main.querySelector("#home-reminders-root"));
   if(name==="dashboard") renderDashboard(main.querySelector("#dashboard-root"));
   if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
   if(name==="kegel") renderKegel(main.querySelector("#kegel-root"));
@@ -290,13 +302,19 @@ function showScreen(name) {
 }
 document.addEventListener("click", event => { const button=event.target.closest("[data-go]"); if(button){event.preventDefault();showScreen(button.dataset.go);} });
 
-function refreshVisibleDashboard() {
-  if(document.visibilityState!=="visible"||currentScreen!=="dashboard")return;
+function refreshVisibleHomeAndDashboard() {
+ if(document.visibilityState!=="visible")return;
+ if(currentScreen==="home"){
+  const root=main.querySelector("#home-reminders-root");
+  if(root)renderHomeReminders(root).catch(error=>{root.innerHTML='<p class="muted">Reminders could not be refreshed. Open your Schedule to review activities.</p>';console.error("Home reminder refresh:",error);});
+ }
+ if(currentScreen==="dashboard"){
   const root=main.querySelector("#dashboard-root");
   if(root)renderDashboard(root).catch(error=>{root.innerHTML='<p class="muted">Your dashboard could not be refreshed. Please try opening it again.</p>';console.error("Dashboard refresh:",error);});
+ }
 }
-document.addEventListener("visibilitychange",refreshVisibleDashboard);
-window.addEventListener("pageshow",refreshVisibleDashboard);
+document.addEventListener("visibilitychange",refreshVisibleHomeAndDashboard);
+window.addEventListener("pageshow",refreshVisibleHomeAndDashboard);
 
 
 async function start() {
