@@ -278,6 +278,14 @@ async function renderDashboard(root) {
   root.innerHTML='<section class="screen-content dashboard-screen"><p class="eyebrow">YOUR SNAPSHOT</p><h2>Dashboard</h2><p class="muted">A quick look at your saved activity. Your records stay on this device.</p><div class="dashboard-metrics"><article><span>Workouts · last 7 days</span><strong>'+recentSessions.length+'</strong></article><article><span>Meals logged today</span><strong>'+meals.length+'</strong></article><article><span>Calories today</span><strong>'+dashboardNumber(sumKnown("calories"))+'</strong><small>kcal</small></article><article><span>Protein today</span><strong>'+dashboardNumber(sumKnown("protein"),1)+'</strong><small>g</small></article></div><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Coming up</h3><button class="text-button" type="button" data-go="schedule">Open schedule</button></div><ul class="dashboard-agenda">'+scheduleMarkup+'</ul></section>'+remindersMarkup+'<section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Today’s nutrition</h3><button class="text-button" type="button" data-go="nutrition">Open nutrition</button></div><p class="muted small-copy">'+(meals.length?meals.length+" meal entr"+(meals.length===1?"y":"ies")+" logged today.":"No meals logged today yet.")+' Unknown nutrient values are not estimated.</p></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Training</h3><button class="text-button" type="button" data-go="workout">Open workout centre</button></div><p class="muted">'+(recentSessions.length?recentSessions.length+" completed workout session"+(recentSessions.length===1?"":"s")+" recorded in the last seven days.":"No completed workout sessions recorded in the last seven days.")+'</p></section></section>';
 }
 
+function runSectionRenderer(renderer,root,label) {
+  if(!root)return;
+  Promise.resolve().then(()=>renderer(root)).catch(error=>{
+    console.error(label+" failed to load:",error);
+    root.innerHTML='<section class="feature-panel" role="alert"><h3>'+escapeHtml(label)+' could not be loaded</h3><p class="muted">Your saved information has not been intentionally changed. Return to Home and try again. If the problem continues, close and reopen Optimum Form.</p></section>';
+  });
+}
+
 function showScreen(name) {
   if(currentScreen==="edging"&&name!=="edging")lockEdgingPrivacy();
   currentScreen=name;
@@ -299,13 +307,21 @@ function showScreen(name) {
     const root=main.querySelector("#dashboard-root");
     renderDashboard(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
   }
-  if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
-  if(name==="kegel") renderKegel(main.querySelector("#kegel-root"));
-  if(name==="edging") renderEdging(main.querySelector("#edging-root"));
-  if(name==="schedule") renderSchedule(main);
-  if(name==="nutrition") renderNutrition(main.querySelector("#nutrition-root"));
-  if(name==="progress") renderProgress(main);
-  if(name==="settings"){ wireSettings(); renderBackup(main.querySelector("#backup-root")); wireLocalDataControls(); document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); }); }
+  if(name==="workout") runSectionRenderer(renderWorkout,main.querySelector("#workout-root"),"Workout Centre");
+  if(name==="kegel") runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training");
+  if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Edging Training");
+  if(name==="schedule") runSectionRenderer(renderSchedule,main,"Schedule");
+  if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre");
+  if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress");
+  if(name==="settings") runSectionRenderer(async()=>{
+    wireSettings();
+    await renderBackup(main.querySelector("#backup-root"));
+    wireLocalDataControls();
+    document.querySelector("#edit-profile")?.addEventListener("click",async()=>{
+      try{const saved=await getRecord("settings","profile");setupData=saved?.value||{};renderReview();}
+      catch(error){console.error("Profile settings:",error);const status=document.querySelector("#settings-save-status");if(status)status.textContent="Your saved setup could not be loaded. Please try again.";}
+    });
+  },main,"Settings");
   main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"auto"});
 }
