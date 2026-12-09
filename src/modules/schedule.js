@@ -169,9 +169,21 @@ export async function renderSchedule(root) {
     const existing=records.find(x=>x.id===form.dataset.formId);
     if(existing&&form.dataset.occurrenceDate){
       const occurrenceDate=form.dataset.occurrenceDate;
-      const overrides={...(existing.occurrenceOverrides||{}),[occurrenceDate]:{title,category:fields.category.value,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,notes:fields.notes.value.trim()}};
-      await putRecord("schedule",{...existing,occurrenceOverrides:overrides});
-      editingId=null;editingDate=null;editingMode='series';notice="Only this occurrence was updated; the weekly series remains unchanged.";await renderSchedule(root);return;
+      const values={title,category:fields.category.value,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,notes:fields.notes.value.trim()};
+      const base={title:existing.title,category:existing.category,time:existing.time||"",duration:existing.duration?Number(existing.duration):null,notes:existing.notes||""};
+      const dateOverride={...(existing.occurrenceOverrides?.[occurrenceDate]||{})};
+      for(const key of Object.keys(values)){
+        if(values[key]===base[key]) delete dateOverride[key];
+        else dateOverride[key]=values[key];
+      }
+      const overrides={...(existing.occurrenceOverrides||{})};
+      if(Object.keys(dateOverride).length) overrides[occurrenceDate]=dateOverride;
+      else delete overrides[occurrenceDate];
+      const updated={...existing};
+      if(Object.keys(overrides).length) updated.occurrenceOverrides=overrides;
+      else delete updated.occurrenceOverrides;
+      await putRecord("schedule",updated);
+      editingId=null;editingDate=null;editingMode='series';notice="Only this occurrence was updated; unchanged details will continue following the weekly series.";await renderSchedule(root);return;
     }
     const record={...(existing||{}),id:existing?.id||id(),kind:"activity",title,category:fields.category.value,date,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,repeat:fields.repeat.value,notes:fields.notes.value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),completedDates:existing?.completedDates||[],skippedDates:existing?.skippedDates||[]};
     await putRecord("schedule",record);
