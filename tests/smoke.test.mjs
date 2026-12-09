@@ -1375,7 +1375,7 @@ test("Workout structures generate real straight-set, superset and circuit sequen
  assert.equal(circuit.at(-1).restAfter,false);
  assert.equal(buildWorkoutSequence(entries,"unknown").length,5);
  const source=await read("../src/modules/workout.js");
- for(const feature of ['id="plan-format"','value="superset"','value="circuit"','workoutFormat:root.querySelector("#plan-format").value','workoutFormat:plan.workoutFormat||"straight"','buildWorkoutSequence(active.entries,active.workoutFormat||"straight")','Step '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length']) assert.ok(source.includes(feature),"Structured workout UI is missing: "+feature);
+ for(const feature of ['id="plan-format"','value="superset"','value="circuit"','workoutFormat:root.querySelector("#plan-format").value','workoutFormat:plan.workoutFormat||"straight"','buildWorkoutSequence(active.entries,active.workoutFormat||"straight")',"Step '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length"]) assert.ok(source.includes(feature),"Structured workout UI is missing: "+feature);
 });
 
 test("Superset and circuit rest boundaries follow the last exercise actually performed in each round", () => {
