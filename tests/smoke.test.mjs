@@ -2090,6 +2090,7 @@ test("Timed training cues prepare iOS Safari audio during a user gesture", async
  assert.ok(kegel.includes("prepareTrainingAudio();\n const now="));
  assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
  assert.ok(!edging.includes("audio and vibration playback integration is still in development"));
+ assert.ok(edging.includes("stopTrainingSpeech();"),"Private spoken coaching should stop when Edging is concealed or locked");
 });
 
 
