@@ -185,3 +185,13 @@ html[data-theme="light"] .settings-field select{background:#f7f9fc;color:var(--t
 .settings-field span{display:grid;gap:4px}
 .settings-field small{color:var(--muted);line-height:1.4}
 .settings-field select{min-width:138px;min-height:44px;padding:8px 10px;border:1px solid #34465e;border-radius:10px;background:#0d1522;color:var(--text)}
+
+
+html[data-text-size="large"]{font-size:112.5%}
+html[data-contrast="high"]{--muted:#c5d2e2;--line:#71839a}
+html[data-theme="light"][data-contrast="high"]{--muted:#34445a;--line:#64758a}
+html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px}
+.settings-toggle span{display:grid;gap:4px}
+.settings-toggle small{color:var(--muted);line-height:1.4}
+.settings-toggle input{width:22px;height:22px;accent-color:var(--blue);flex:0 0 auto}
