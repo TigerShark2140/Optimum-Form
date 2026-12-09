@@ -45,22 +45,24 @@ export function renderBackup(root){
  <p class="muted small-copy">Create an encrypted backup of your Optimum Form records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Edging records.</p>
  <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Edging privacy lock is device-specific and is never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
  <label class="backup-field">Backup passphrase<input id="app-backup-passphrase" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></label>
+ <label class="backup-field">Confirm backup passphrase<input id="app-backup-passphrase-confirm" type="password" minlength="12" autocomplete="new-password" placeholder="Re-enter the same passphrase"></label>
  <button class="button primary" id="app-backup-export" type="button">Create encrypted backup</button><div class="backup-divider"></div>
  <label class="backup-field">Choose backup file<input id="app-backup-file" type="file" accept=".json,application/json"></label>
  <label class="backup-field">Restore method<select id="app-backup-mode"><option value="merge">Merge — keep existing records</option><option value="replace">Replace — restore backup contents</option></select></label>
  <button class="button secondary" id="app-backup-import" type="button">Restore backup</button>
  <p class="muted small-copy">Merge skips records whose IDs already exist. Replace clears app records before restoring the backup, but preserves this device's Edging privacy lock. Keep your passphrase safe; it cannot be recovered.</p>
  <p class="backup-status" id="app-backup-status" role="status" aria-live="polite">Backup files are encrypted before they leave this device.</p></section>`;
- const passphrase=root.querySelector("#app-backup-passphrase"),fileInput=root.querySelector("#app-backup-file"),status=root.querySelector("#app-backup-status"),exportButton=root.querySelector("#app-backup-export"),importButton=root.querySelector("#app-backup-import");
+ const passphrase=root.querySelector("#app-backup-passphrase"),passphraseConfirm=root.querySelector("#app-backup-passphrase-confirm"),fileInput=root.querySelector("#app-backup-file"),status=root.querySelector("#app-backup-status"),exportButton=root.querySelector("#app-backup-export"),importButton=root.querySelector("#app-backup-import");
  exportButton.addEventListener("click",async()=>{
   exportButton.disabled=true;
   try{
+   if(passphrase.value!==passphraseConfirm.value)throw new Error("The passphrases do not match. Re-enter them before creating your backup.");
    status.textContent="Preparing encrypted backup…";
    const payload={app:"Optimum Form",version:1,createdAt:new Date().toISOString(),records:await collectBackupRecords()},envelope=await encryptAppBackup(payload,passphrase.value);
    const blob=new Blob([JSON.stringify(envelope)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
    link.href=url;link.download="optimum-form-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
    status.textContent="Encrypted backup created. Save the file somewhere you can find it again.";
-  }catch(error){status.textContent=error.message||"Could not create the backup.";}finally{exportButton.disabled=false;}
+  }catch(error){status.textContent=error.message||"Could not create the backup.";}finally{passphraseConfirm.value="";exportButton.disabled=false;}
  });
  importButton.addEventListener("click",async()=>{
   const file=fileInput.files?.[0];if(!file){status.textContent="Choose a backup file first.";return;}
