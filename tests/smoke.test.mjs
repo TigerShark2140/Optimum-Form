@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
-import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
+import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance } from "../src/modules/schedule.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -1845,4 +1845,22 @@ test("Weekly Review and Schedule connect recovery guidance without automatic cha
  assert.ok(schedule.includes("if(!confirm("));
  assert.ok(schedule.includes("repeat:\"none\""));
  assert.ok(schedule.includes("Existing activities will not be changed."));
+});
+
+test("Schedule Sick / Away mode and gradual return are optional, persistent status guidance without changing plans", async () => {
+ const active=buildTrainingStatusGuidance(null);
+ assert.equal(active.status,"active");
+ assert.deepEqual(active.actions,["pause"]);
+ const paused=buildTrainingStatusGuidance({kind:"training-status",status:"paused"});
+ assert.equal(paused.status,"paused");
+ assert.match(paused.message,/preserved/);
+ assert.deepEqual(paused.actions,["resume","gradual"]);
+ const gradual=buildTrainingStatusGuidance({kind:"training-status",status:"gradual"});
+ assert.equal(gradual.status,"gradual");
+ assert.match(gradual.message,/comfortable effort/);
+ assert.deepEqual(gradual.actions,["resume"]);
+ const source=await read("../src/modules/schedule.js");
+ for(const feature of ["Start Sick / Away mode","Begin gradual return","Resume normally","Finish gradual return / resume normally","training-status","Your workout plans have not been changed","does not currently send training notifications"]) {
+  assert.ok(source.includes(feature),`Missing training status feature: ${feature}`);
+ }
 });
