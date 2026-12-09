@@ -1,5 +1,5 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
-import { playTrainingCue } from "./training-cues.js";
+import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaults={longHold:5,longRelease:5,longReps:5,quickSqueeze:1,quickRelease:1,quickReps:10,relaxSeconds:120};
@@ -67,6 +67,7 @@ function renderActive(){
  rootNode.querySelector("#kegel-end").addEventListener("click",async()=>{clearInterval(timer);timer=null;active=null;await persistActive();notice="Session ended. Incomplete sessions are not added to history.";await renderKegel(rootNode);});
 }
 function startSession(sessionMode){
+ prepareTrainingAudio();
  const now=new Date().toISOString();
  active={mode:sessionMode,startedAt:now,lastTick:Date.now(),paused:false,settings:{...settings},phase:sessionMode==="relax"?"relax":"longHold",remaining:sessionMode==="relax"?settings.relaxSeconds:settings.longHold,longDone:0,quickDone:0};
  persistActive();renderActive();startClock();
