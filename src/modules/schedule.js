@@ -8,6 +8,7 @@ let weekOffset = 0;
 let notice = "";
 let editingId = null;
 let editingDate = null;
+let editingMode = 'series';
 let calendarMode = 'week';
 let monthOffset = 0;
 
@@ -41,13 +42,14 @@ const findConflicts = items => {
 };
 const id = () => crypto.randomUUID ? crypto.randomUUID() : "schedule-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 
-function activityForm(item=null) {
+function activityForm(item=null, occurrenceDate=null) {
   const value=item||{};
-  return '<form id="'+(item?'schedule-edit-form':'schedule-add-form')+'" class="schedule-form schedule-edit-form" data-form-id="'+esc(value.id||"")+'"><h3>'+(item?"Edit activity":"Add an activity")+'</h3>'+
-  (item&&item.repeat==="weekly"?'<p class="muted small-copy">Changes apply to this weekly activity and all its occurrences. Completion history is preserved.</p>':'')+
+  const dateOnly=Boolean(occurrenceDate);
+  return '<form id="'+(dateOnly?'schedule-occurrence-edit-form':item?'schedule-edit-form':'schedule-add-form')+'" class="schedule-form schedule-edit-form" data-form-id="'+esc(value.id||"")+'" '+(dateOnly?'data-occurrence-date="'+esc(occurrenceDate)+'"':'')+'><h3>'+(dateOnly?'Edit this date only':item?"Edit activity":"Add an activity")+'</h3>'+
+  (dateOnly?'<p class="muted small-copy">Only this occurrence will change. Other dates in the weekly series stay the same.</p>':item&&item.repeat==="weekly"?'<p class="muted small-copy">Changes apply to this weekly activity and all its occurrences. Completion history is preserved.</p>':'')+
   '<div class="schedule-form-grid"><label>Activity name<input name="title" maxlength="70" required value="'+esc(value.title)+'" placeholder="e.g. Upper body workout"></label>'+
   '<label>Category<select name="category">'+CATEGORIES.map(([key,label])=>'<option value="'+key+'" '+(value.category===key?'selected':'')+'>'+label+'</option>').join("")+'</select></label>'+
-  '<label>Date<input name="date" type="date" required value="'+esc(value.date||localDate(new Date()))+'"></label>'+
+  '<label>Date<input name="date" type="date" required value="'+esc(occurrenceDate||value.date||localDate(new Date()))+'"></label>'+
   '<label>Start time (optional)<input name="time" type="time" value="'+esc(value.time)+'"></label>'+
   '<label>Duration in minutes (optional)<input name="duration" type="number" min="1" max="1440" value="'+esc(value.duration||"")+'" placeholder="e.g. 45"></label>'+
   '<label>Repeat<select name="repeat"><option value="none" '+(value.repeat!=="weekly"?'selected':'')+'>Does not repeat</option><option value="weekly" '+(value.repeat==="weekly"?'selected':'')+'>Every week</option></select></label></div>'+
@@ -80,10 +82,12 @@ export async function renderSchedule(root) {
   '<div class="schedule-calendar"><h3>Week at a glance</h3>'+activities.map(({date,items})=>{const dayConflicts=findConflicts(items.filter(item=>!skipped(item,date)));return '<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+(dayConflicts.length?'<p class="schedule-conflict" role="status"><strong>Time conflict:</strong> '+dayConflicts.map(pair=>esc(pair[0].title)+' overlaps '+esc(pair[1].title)).join('; ')+'. Check these activities before relying on this schedule.</p>':'')+(items.length?items.map(item=>{
     const isDone=completed(item,date);
     const isSkipped=skipped(item,date);
+    const override=item.occurrenceOverrides?.[localDate(date)]||{};
+    const displayItem={...item,...override};
     const isEditing=editingId===item.id && editingDate===localDate(date);
-    return '<article class="schedule-event '+(isDone?'is-complete':'')+(isSkipped?' is-skipped':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(item.category)+'">'+esc(categoryName(item.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit</button><button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(item.title)+'">Delete</button></div></div><strong>'+esc(item.title)+'</strong><p class="muted small-copy">'+(item.time?esc(item.time):'Time not set')+(item.duration?' · '+item.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+(isSkipped?' · Skipped this date':'')+'</p>'+(item.notes?'<p class="muted small-copy">'+esc(item.notes)+'</p>':'')+
+    return '<article class="schedule-event '+(isDone?'is-complete':'')+(isSkipped?' is-skipped':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(displayItem.category)+'">'+esc(categoryName(displayItem.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit series</button>'+(item.repeat==='weekly'?'<button class="text-button" type="button" data-edit-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit this date</button>':'')+'<button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(item.title)+'">Delete</button></div></div><strong>'+esc(item.title)+'</strong><p class="muted small-copy">'+(item.time?esc(item.time):'Time not set')+(item.duration?' · '+item.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+(isSkipped?' · Skipped this date':'')+'</p>'+(displayItem.notes?'<p class="muted small-copy">'+esc(displayItem.notes)+'</p>':'')+
     '<div class="schedule-completion-row"><span class="muted small-copy">'+(isSkipped?'Occurrence skipped':isDone?'Completed':'Not completed')+'</span>'+(item.repeat==='weekly'?'<button class="button secondary" type="button" data-skip="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isSkipped?'Restore this date':'Skip this date')+'</button>':'')+(!isSkipped?'<button class="button '+(isDone?'secondary':'primary')+' schedule-complete" type="button" data-complete="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isDone?'Mark not completed':'Mark complete')+'</button>':'')+'</div>'+
-    (isEditing?activityForm(item):'')+'</article>';
+    (isEditing?activityForm(editingMode==='date'?displayItem:item,editingMode==='date'?localDate(date):null):'')+'</article>';
   }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>';}).join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
 
   const rotationSave=root.querySelector("#schedule-rotation-save");
@@ -146,12 +150,19 @@ export async function renderSchedule(root) {
     const title=fields.title.value.trim(),date=fields.date.value;
     if(!title||!date){notice="Enter an activity name and date.";await renderSchedule(root);return;}
     const existing=records.find(x=>x.id===form.dataset.formId);
+    if(existing&&form.dataset.occurrenceDate){
+      const occurrenceDate=form.dataset.occurrenceDate;
+      const overrides={...(existing.occurrenceOverrides||{}),[occurrenceDate]:{title,category:fields.category.value,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,notes:fields.notes.value.trim()}};
+      await putRecord("schedule",{...existing,occurrenceOverrides:overrides});
+      editingId=null;editingDate=null;editingMode='series';notice="Only this occurrence was updated; the weekly series remains unchanged.";await renderSchedule(root);return;
+    }
     const record={...(existing||{}),id:existing?.id||id(),kind:"activity",title,category:fields.category.value,date,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,repeat:fields.repeat.value,notes:fields.notes.value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),completedDates:existing?.completedDates||[],skippedDates:existing?.skippedDates||[]};
     await putRecord("schedule",record);
     if(!existing) weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
     editingId=null;editingDate=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
   }));
   root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;editingDate=editingId?button.dataset.date:null;renderSchedule(root);}));
+  root.querySelectorAll("[data-edit-date]").forEach(button=>button.addEventListener("click",()=>{editingId=button.dataset.editDate;editingDate=button.dataset.date;editingMode="date";renderSchedule(root);}));
   root.querySelectorAll("[data-cancel-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=null;renderSchedule(root);}));
   root.querySelectorAll("[data-complete]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.complete);if(!record)return;
