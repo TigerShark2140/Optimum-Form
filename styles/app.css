@@ -287,3 +287,13 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .edging-challenge-status span,.edging-challenge-targets span{padding:7px 10px;border:1px solid #2b4059;border-radius:10px;background:#101b2a;color:#b9c9dc;font-size:.78rem}
 .edging-challenge-card .button{width:100%;margin:4px 0 8px}
 .edging-challenge-card .button:disabled{opacity:.55}
+
+
+/* Edging relaxation, guide and reflection */
+.edging-guide summary{cursor:pointer;font-weight:650;list-style-position:inside;padding:2px 0}
+.edging-guide[open] summary{margin-bottom:14px;color:var(--accent)}
+.edging-guide-content{display:grid;gap:7px}
+.edging-guide-content h4{margin:12px 0 0;font-size:.92rem}
+.edging-guide-content p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.55}
+.edging-centre textarea,.edging-centre select{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.edging-centre textarea{resize:vertical;min-height:76px}
