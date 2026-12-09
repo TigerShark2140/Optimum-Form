@@ -1301,3 +1301,23 @@ test("Schedule supports daily, weekday and monthly recurrence without drifting i
  const source=await read("../src/modules/schedule.js");
  for(const feature of ['value="daily"','value="weekdays"','value="monthly"',"Every month (same date)","· Weekdays","· Daily","· Monthly"]) assert.ok(source.includes(feature),"Schedule recurrence UI is missing: "+feature);
 });
+
+
+test("Workout plan builder lets users arrange exercises in their saved performance order", async () => {
+ const source=await read("../src/modules/workout.js");
+ const styles=await read("../styles/app.css");
+ for(const feature of [
+  "exercise-order-controls",
+  'data-move-exercise="up"',
+  'data-move-exercise="down"',
+  'aria-label="Move ',
+  "Use the arrows to arrange exercises in the order you want to perform them.",
+  'card.parentElement.insertBefore(card,neighbor)',
+  'card.parentElement.insertBefore(neighbor,card)',
+  'card.querySelector(\'[data-move-exercise="up"]\').disabled=index===0',
+  'card.querySelector(\'[data-move-exercise="down"]\').disabled=index===cards.length-1',
+  'Array.from(root.querySelectorAll(\'input[name="plan-exercise"]:checked\')).map(x=>x.value)'
+ ]) assert.ok(source.includes(feature),"Workout exercise ordering is missing: "+feature);
+ assert.ok(styles.includes(".exercise-config-heading"),"Exercise ordering controls need a clear heading layout");
+ assert.ok(styles.includes("@media(max-width:560px){.builder-exercises"),"Exercise ordering should remain usable on narrow iPhone screens");
+});
