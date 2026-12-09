@@ -58,7 +58,7 @@ function activityForm(item=null, occurrenceDate=null) {
   (dateOnly?'<p class="muted small-copy">Only this occurrence will change. Other dates in the weekly series stay the same.</p>':item&&item.repeat==="weekly"?'<p class="muted small-copy">Changes apply to this weekly activity and all its occurrences. Completion history is preserved.</p>':'')+
   '<div class="schedule-form-grid"><label>Activity name<input name="title" maxlength="70" required value="'+esc(value.title)+'" placeholder="e.g. Upper body workout"></label>'+
   '<label>Category<select name="category">'+CATEGORIES.map(([key,label])=>'<option value="'+key+'" '+(value.category===key?'selected':'')+'>'+label+'</option>').join("")+'</select></label>'+
-  '<label>Date<input name="date" type="date" required value="'+esc(occurrenceDate||value.date||localDate(new Date()))+'"></label>'+
+  (dateOnly?'':'<label>Date<input name="date" type="date" required value="'+esc(value.date||localDate(new Date()))+'"></label>')+
   '<label>Start time (optional)<input name="time" type="time" value="'+esc(value.time)+'"></label>'+
   '<label>Duration in minutes (optional)<input name="duration" type="number" min="1" max="1440" value="'+esc(value.duration||"")+'" placeholder="e.g. 45"></label>'+
   (dateOnly?'':'<label>Repeat<select name="repeat"><option value="none" '+(value.repeat!=="weekly"?'selected':'')+'>Does not repeat</option><option value="weekly" '+(value.repeat==="weekly"?'selected':'')+'>Every week</option></select></label>')+'</div>'+
