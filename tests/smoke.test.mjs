@@ -73,3 +73,15 @@ test("active workout sessions autosave and can be resumed after interruption", a
     assert.ok(source.includes(feature), `Workout interruption recovery is missing: ${feature}`);
   }
 });
+
+test("Workout Centre offers optional readiness check-ins without automatic plan changes", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "function showReadiness", "Quick readiness check",
+    'name="energy"', 'name="soreness"', 'name="recovery"',
+    "Suggestions never change your plan automatically",
+    "session.readiness", "data-plan-start"
+  ]) {
+    assert.ok(source.includes(feature), `Workout readiness feature is missing: ${feature}`);
+  }
+});
