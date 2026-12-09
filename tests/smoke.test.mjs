@@ -974,3 +974,13 @@ test("Schedule weekly completion summary excludes individually skipped occurrenc
  assert.ok(source.includes('!skipped(x,day.date)&&completed(x,day.date)'),"Skipped dates should not count as completed or incomplete");
  assert.ok(source.includes("Occurrence skipped"),"Skipped occurrences should remain visibly identified in the calendar");
 });
+
+
+test("Schedule monthly calendar keeps skipped recurring occurrences visible and labelled", async () => {
+ const source=await read("../src/modules/schedule.js");
+ const styles=await read("../styles/app.css");
+ assert.ok(source.includes("const dayItems=records.filter(item=>occurrence(item,date));"),"Monthly dates should retain skipped occurrences");
+ assert.ok(source.includes("dayItems.filter(item=>skipped(item,date)).length"),"Monthly dates should count skipped occurrences separately");
+ assert.ok(source.includes("schedule-month-skipped")&&source.includes("'+skippedCount+' skipped"),"Skipped dates should be labelled in the month view");
+ assert.ok(styles.includes(".schedule-month-day.has-skipped")&&styles.includes(".schedule-month-skipped"),"Skipped month dates should have a distinct visual treatment");
+});
