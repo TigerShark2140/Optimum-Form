@@ -31,6 +31,15 @@ test("iPhone Home Screen installation has a dedicated Apple touch icon", async (
  assert.ok(worker.includes('"./assets/apple-touch-icon.png"'));
 });
 
+test("iPhone Safari layout accounts for safe areas and dynamic browser chrome", async () => {
+  const html = await read("../index.html");
+  const css = await read("../styles/app.css");
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(css, /min-height:100vh;min-height:100svh;min-height:100dvh/);
+  assert.match(css, /env\\(safe-area-inset-top\\)/);
+  assert.match(css, /env\\(safe-area-inset-bottom\\)/);
+});
+
 test("Settings explains the iPhone Home Screen installation path", async () => {
   const html = await read("../index.html");
   assert.match(html, /Install on iPhone/);
