@@ -290,6 +290,15 @@ function showScreen(name) {
 }
 document.addEventListener("click", event => { const button=event.target.closest("[data-go]"); if(button){event.preventDefault();showScreen(button.dataset.go);} });
 
+function refreshVisibleDashboard() {
+  if(document.visibilityState!=="visible"||currentScreen!=="dashboard")return;
+  const root=main.querySelector("#dashboard-root");
+  if(root)renderDashboard(root).catch(error=>{root.innerHTML='<p class="muted">Your dashboard could not be refreshed. Please try opening it again.</p>';console.error("Dashboard refresh:",error);});
+}
+document.addEventListener("visibilitychange",refreshVisibleDashboard);
+window.addEventListener("pageshow",refreshVisibleDashboard);
+
+
 async function start() {
   try {
     const [complete,draft,profile]=await Promise.all([
