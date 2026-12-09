@@ -1212,3 +1212,10 @@ test("General app backup refuses files that exceed the restore size limit", asyn
  const payload={app:"Optimum Form",version:1,records:{settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],edging:[],progress:[{id:"large",kind:"progress-photo",dataUrl:"x".repeat(13*1024*1024)}]}};
  await assert.rejects(()=>encryptAppBackup(payload,"correct horse battery"),/25 MB file limit/i,"An export larger than the restore limit must be stopped before encryption");
 });
+
+
+test("General app backup rejects oversized envelopes before parsing ciphertext", async () => {
+ const { decryptAppBackup } = await import("../src/modules/backup.js");
+ const oversized={format:"optimum-form-app-backup",version:1,kdf:"PBKDF2-SHA-256",iterations:310000,cipher:"AES-256-GCM",salt:"0".repeat(32),iv:"0".repeat(24),ciphertext:"0".repeat(13*1024*1024)};
+ await assert.rejects(()=>decryptAppBackup(oversized,"correct horse battery"),/25 MB safety limit/i,"Oversized backup envelopes must be rejected before hex decoding or key derivation");
+});
