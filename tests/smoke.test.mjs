@@ -67,7 +67,10 @@ test("the service worker precaches the app entry points", async () => {
 
 test("the onboarding skip handler captures and saves current step values", async () => {
   const source = await read("../src/app.js");
-  assert.ok(source.includes('document.querySelector("#setup-skip").addEventListener("click", async () => { captureStep(); await saveDraft();'));
+  assert.ok(source.includes('document.querySelector("#setup-skip").addEventListener("click", async () => {'));
+  assert.ok(source.includes('captureStep();\n    const skip=document.querySelector("#setup-skip")'));
+  assert.ok(source.includes("await saveDraft(); if(stepIndex<steps.length-1)"));
+  assert.ok(source.includes("This step could not be saved. Your choices remain on screen"));
 });
 
 test("Workout Centre includes saved plans, exercise guidance and session logging", async () => {
