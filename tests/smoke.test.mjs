@@ -1332,7 +1332,7 @@ test("Workout plans support timed holds with seconds-based set logging and progr
   'name="mode-',
   'name="seconds-',
   'durationSeconds:Math.max(1,Math.min(900,Number(readValue("seconds",30))))',
-  'entry.settings.mode==="timed"?entry.settings.durationSeconds',
+  'currentEntry.settings.mode==="timed"?currentEntry.settings.durationSeconds',
   'Seconds held',
   'seconds:active.entries[index].settings.mode==="timed"?Number(data.get("seconds")):null',
   'entry.settings?.mode==="timed"?(Number(set.seconds)||0)',
@@ -1376,4 +1376,16 @@ test("Workout structures generate real straight-set, superset and circuit sequen
  assert.equal(buildWorkoutSequence(entries,"unknown").length,5);
  const source=await read("../src/modules/workout.js");
  for(const feature of ['id="plan-format"','value="superset"','value="circuit"','workoutFormat:root.querySelector("#plan-format").value','workoutFormat:plan.workoutFormat||"straight"','buildWorkoutSequence(active.entries,active.workoutFormat||"straight")','Step '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length']) assert.ok(source.includes(feature),"Structured workout UI is missing: "+feature);
+});
+
+test("Superset and circuit rest boundaries follow the last exercise actually performed in each round", () => {
+ const entries=[
+  {settings:{sets:2,restSeconds:30}},
+  {settings:{sets:1,restSeconds:45}},
+  {settings:{sets:2,restSeconds:60}}
+ ];
+ const superset=buildWorkoutSequence(entries,"superset");
+ assert.deepEqual(superset.map(x=>[x.entryIndex,x.round,x.restAfter]),[[0,0,false],[1,0,true],[0,1,true],[2,0,false],[2,1,false]]);
+ const circuit=buildWorkoutSequence(entries,"circuit");
+ assert.deepEqual(circuit.map(x=>[x.entryIndex,x.round,x.restAfter]),[[0,0,false],[1,0,false],[2,0,true],[0,1,false],[2,1,false]]);
 });
