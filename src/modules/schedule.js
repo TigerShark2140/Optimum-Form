@@ -20,7 +20,7 @@ const shiftDate = (date,days) => { const next=new Date(date);next.setDate(next.g
 const startOfWeek = date => { const day=date.getDay();return shiftDate(new Date(date.getFullYear(),date.getMonth(),date.getDate(),12),-((day+6)%7)); };
 const categoryName = key => CATEGORIES.find(x=>x[0]===key)?.[1] || "Personal";
 const dateLabel = date => date.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
-const occurrence = (item,date) => {
+export const occurrence = (item,date) => {
   const day=localDate(date);
   if(day===item.date) return true;
   if(!["weekly","biweekly"].includes(item.repeat) || day<item.date) return false;
@@ -39,7 +39,7 @@ const hasMatchingOccurrence = (records, candidate, date) => records.some(existin
     (effective.time||"")===(candidate.time||"") &&
     Number(effective.duration||0)===Number(candidate.duration||0);
 });
-const findConflicts = items => {
+export const findConflicts = items => {
   const timed=items.filter(item=>item.time&&Number(item.duration)>0).map(item=>{
     const [hours,minutes]=item.time.split(":").map(Number);
     const start=hours*60+minutes+Number(item.dayOffset||0)*1440;
