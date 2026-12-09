@@ -297,3 +297,28 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .edging-guide-content p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.55}
 .edging-centre textarea,.edging-centre select{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
 .edging-centre textarea{resize:vertical;min-height:76px}
+
+
+/* My Progress Centre */
+.progress-centre{display:grid;gap:14px}
+.progress-filter,.progress-custom-range{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.progress-filter label,.progress-custom-range label{font-size:.86rem;color:var(--muted)}
+.progress-filter select{flex:1;min-width:150px}
+.progress-custom-range label{display:grid;gap:5px;flex:1;min-width:120px}
+.progress-area{border:1px solid var(--border,rgba(255,255,255,.12));border-radius:15px;padding:14px;background:var(--surface,rgba(255,255,255,.035));min-width:0}
+.progress-area-heading h3{margin:0 0 5px;font-size:1.04rem}
+.progress-area-heading p{margin:0 0 12px}
+.progress-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.progress-metric{min-width:0;padding:10px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:11px;display:grid;gap:3px}
+.progress-metric span,.progress-metric small{font-size:.75rem;color:var(--muted)}
+.progress-metric strong{font-size:1.15rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.progress-week-trend{display:grid;gap:9px;margin-top:13px}
+.progress-week{display:grid;grid-template-columns:58px minmax(0,1fr) 24px;align-items:center;gap:8px;font-size:.75rem}
+.progress-week>span{color:var(--muted)}
+.progress-week .progress-track{height:8px;border-radius:20px;background:var(--line,rgba(255,255,255,.1));overflow:hidden}
+.progress-week .progress-track i{display:block;height:100%;background:var(--accent,#2997ff);border-radius:20px}
+.progress-week strong{text-align:right;font-variant-numeric:tabular-nums}
+.progress-category-list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:7px}
+.progress-category-list li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border,rgba(255,255,255,.1));font-size:.86rem}
+.progress-area h4{margin:14px 0 7px}
+@media(min-width:600px){.progress-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
