@@ -2023,3 +2023,11 @@ test("feature sections recover with a clear message when local rendering or stor
   assert.ok(source.includes('runSectionRenderer(async()=>'));
   assert.ok(source.includes("await renderBackup"));
 });
+
+
+test("local database clears a stale connection after the browser closes it", async () => {
+  const source = await read("../src/core/database.js");
+  assert.ok(source.includes("db.onclose = () => {"));
+  assert.ok(source.includes("db.onversionchange = () => {"));
+  assert.ok(source.includes("databasePromise = undefined;"));
+});
