@@ -120,6 +120,7 @@ async function saveDraft() {
   await putRecord("settings", {id:"setupDraft", value:setupData, updatedAt:new Date().toISOString()});
 }
 function renderOnboarding() {
+  nav.hidden = true;
   const step = steps[stepIndex];
   const percent = Math.round(((stepIndex + 1) / (steps.length + 1)) * 100);
   main.innerHTML = `
@@ -144,6 +145,7 @@ function renderOnboarding() {
   document.querySelector("#setup-skip").addEventListener("click", async () => { await saveDraft(); if(stepIndex<steps.length-1){stepIndex++;renderOnboarding();}else renderReview(); });
 }
 function renderReview() {
+  nav.hidden = true;
   const rows = steps.map(step => {
     const stepFields = step.fields.map(field => {
       const v = setupData[field.id];
