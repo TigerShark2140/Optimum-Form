@@ -8,6 +8,8 @@ let weekOffset = 0;
 let notice = "";
 let editingId = null;
 let editingDate = null;
+let calendarMode = 'week';
+let monthOffset = 0;
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
@@ -43,14 +45,18 @@ function activityForm(item=null) {
 export async function renderSchedule(root) {
   const records=(await getAllRecords("schedule")).filter(x=>x.kind==="activity");
   const today=new Date();
+  const monthStart=new Date(today.getFullYear(),today.getMonth()+monthOffset,1,12);
+  const monthGridStart=startOfWeek(monthStart);
+  const monthDays=Array.from({length:42},(_,i)=>shiftDate(monthGridStart,i));
+  const monthMarkup='<div class="schedule-month-grid" role="group" aria-label="Monthly calendar">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<span class="schedule-month-weekday">'+d+'</span>').join('')+monthDays.map(date=>{const dayItems=records.filter(item=>occurrence(item,date));const isCurrent=date.getMonth()===monthStart.getMonth();return '<button type="button" class="schedule-month-day '+(isCurrent?'':'is-outside')+' '+(localDate(date)===localDate(today)?'is-today':'')+'" data-month-day="'+localDate(date)+'" aria-label="'+esc(dateLabel(date))+', '+dayItems.length+' activities"><strong>'+date.getDate()+'</strong><span>'+dayItems.length+'</span>'+(dayItems.length?'<i aria-hidden="true"></i>':'')+'</button>';}).join('')+'</div>';
   const weekStart=shiftDate(startOfWeek(today),weekOffset*7);
   const days=Array.from({length:7},(_,i)=>shiftDate(weekStart,i));
   const weekEnd=days[6];
   const activities=days.map(date=>({date,items:records.filter(item=>occurrence(item,date)).sort((a,b)=>(a.time||"").localeCompare(b.time||""))}));
   const total=activities.reduce((n,day)=>n+day.items.length,0);
   const done=activities.reduce((n,day)=>n+day.items.filter(x=>completed(x,day.date)).length,0);
-  root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+
-  '<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
+  root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="schedule-view-toggle"><button type="button" class="button '+(calendarMode==='week'?'primary':'secondary')+'" data-view="week">Week</button><button type="button" class="button '+(calendarMode==='month'?'primary':'secondary')+'" data-view="month">Month</button></div>'+
+  (calendarMode==='month'?'<div class="schedule-week-nav"><button class="button secondary" type="button" data-month="-1" aria-label="Previous month">‹ Previous</button><strong>'+monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button class="button secondary" type="button" data-month="1" aria-label="Next month">Next ›</button></div>'+monthMarkup+'<p class="muted small-copy">Select a day to open its week and manage individual activities.</p>': '<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
   '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
   activityForm()+
   '<div class="schedule-calendar"><h3>Week at a glance</h3>'+activities.map(({date,items})=>'<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+(items.length?items.map(item=>{
@@ -61,6 +67,9 @@ export async function renderSchedule(root) {
     (isEditing?activityForm(item):'')+'</article>';
   }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>').join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
 
+  root.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{calendarMode=button.dataset.view;editingId=null;editingDate=null;renderSchedule(root);}));
+  root.querySelectorAll('[data-month]').forEach(button=>button.addEventListener('click',()=>{monthOffset+=Number(button.dataset.month);renderSchedule(root);}));
+  root.querySelectorAll('[data-month-day]').forEach(button=>button.addEventListener('click',()=>{const date=fromDate(button.dataset.monthDay);weekOffset=Math.round((startOfWeek(date)-startOfWeek(today))/(7*86400000));calendarMode='week';renderSchedule(root);}));
   root.querySelectorAll("[data-week]").forEach(button=>button.addEventListener("click",()=>{weekOffset+=Number(button.dataset.week);editingId=null;renderSchedule(root);}));
   root.querySelectorAll(".schedule-edit-form").forEach(form=>form.addEventListener("submit",async event=>{
     event.preventDefault();
