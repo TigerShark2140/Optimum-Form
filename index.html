@@ -13,6 +13,7 @@
   <link rel="icon" href="./assets/app-icon.svg" type="image/svg+xml">
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-mark" aria-hidden="true">OF</div>
@@ -21,11 +22,11 @@
     <main id="main-content" tabindex="-1"></main>
     <div id="app-announcements" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item selected" data-go="home"><span aria-hidden="true">⌂</span><small>Home</small></button>
-      <button class="nav-item" data-go="dashboard"><span aria-hidden="true">▤</span><small>Dashboard</small></button>
-      <button class="nav-item" data-go="schedule"><span aria-hidden="true">▦</span><small>Schedule</small></button>
-      <button class="nav-item" data-go="progress"><span aria-hidden="true">⌁</span><small>Progress</small></button>
-      <button class="nav-item" data-go="settings"><span aria-hidden="true">⚙</span><small>Settings</small></button>
+      <button class="nav-item selected" type="button" data-go="home" aria-controls="main-content" aria-current="page"><span aria-hidden="true">⌂</span><small>Home</small></button>
+      <button class="nav-item" type="button" data-go="dashboard" aria-controls="main-content"><span aria-hidden="true">▤</span><small>Dashboard</small></button>
+      <button class="nav-item" type="button" data-go="schedule" aria-controls="main-content"><span aria-hidden="true">▦</span><small>Schedule</small></button>
+      <button class="nav-item" type="button" data-go="progress" aria-controls="main-content"><span aria-hidden="true">⌁</span><small>Progress</small></button>
+      <button class="nav-item" type="button" data-go="settings" aria-controls="main-content"><span aria-hidden="true">⚙</span><small>Settings</small></button>
     </nav>
   </div>
 
