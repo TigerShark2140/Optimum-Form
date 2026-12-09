@@ -107,3 +107,14 @@ test("Workout Centre starts a persistent rest countdown between planned sets", a
     assert.ok(source.includes(feature), `Workout rest timer is missing: ${feature}`);
   }
 });
+
+test("active workouts include optional warm-up and cool-down routines with saved completion state", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "function optionalPhaseMarkup", "Optional warm-up", "Optional cool-down",
+    "warmupCompleted", "cooldownCompleted", 'data-phase-complete="',
+    "Mark complete", "Mark not completed"
+  ]) {
+    assert.ok(source.includes(feature), `Workout preparation and recovery routines are missing: ${feature}`);
+  }
+});
