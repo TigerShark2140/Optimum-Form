@@ -129,3 +129,15 @@ export async function restoreRecords(recordsByStore, mode = "merge") {
     transaction.onabort = () => reject(transaction.error || new Error("The restore was cancelled."));
   });
 }
+
+
+export async function clearAllRecords() {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES, "readwrite");
+    for (const storeName of STORES) transaction.objectStore(storeName).clear();
+    transaction.oncomplete = () => resolve(true);
+    transaction.onerror = () => reject(transaction.error || new Error("Could not clear local app data."));
+    transaction.onabort = () => reject(transaction.error || new Error("The data deletion was cancelled."));
+  });
+}
