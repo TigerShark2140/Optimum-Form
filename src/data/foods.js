@@ -19,4 +19,14 @@ export const FOOD_DATABASE = [
  {id:"sweet-potato-baked",name:"Sweet potato, baked, flesh",fdcId:"168483",values:{calories:90,protein:2.01,carbs:20.7,fat:0.15,fibre:3.3,water:null,calcium:38,iron:0.69,potassium:475,sodium:36,magnesium:27,vitaminC:19.6,vitaminD:0,vitaminB12:0,folate:6}},
  {id:"peanut-butter-unsalted",name:"Peanut butter, smooth, without salt",fdcId:"172470",values:{calories:598,protein:22.2,carbs:22.3,fat:51.4,fibre:5,water:null,calcium:49,iron:1.74,potassium:558,sodium:17,magnesium:168,vitaminC:0,vitaminD:null,vitaminB12:null,folate:null}}
 
+ // Additional common protein and dairy choices; values are per 100 g.
+ // USDA SR Legacy references: tuna, light canned in water without salt (171986);
+ // Greek yogurt, plain nonfat (170894); 2% milk without added vitamins A/D (172205).
+ // Sources: https://rawpawiq.com/ingredient/fish-tuna-light-canned-in-water-without-salt-171986
+ // https://batchbase.com.au/usda-foods/170894
+ // https://food.openblog.com/food/milk-reduced-fat-fluid-2-milkfat-without-added-vitamin-a-and-vitamin-d
+ {id:"tuna-light-water",name:"Tuna, light, canned in water, no salt, drained",fdcId:"171986",values:{calories:116,protein:25.5,carbs:0,fat:0.82,fibre:0,water:null,calcium:11,iron:1.53,potassium:237,sodium:50,magnesium:27,vitaminC:null,vitaminD:null,vitaminB12:2.99,folate:4}},
+ {id:"greek-yogurt-nonfat",name:"Greek yogurt, plain, nonfat",fdcId:"170894",values:{calories:59,protein:10.2,carbs:3.6,fat:0.39,fibre:0,water:null,calcium:null,iron:null,potassium:null,sodium:36,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"milk-two-percent",name:"Milk, 2%, without added vitamins A and D",fdcId:"172205",values:{calories:50,protein:3.3,carbs:4.8,fat:2,fibre:0,water:null,calcium:120,iron:0.02,potassium:140,sodium:47,magnesium:11,vitaminC:0.2,vitaminD:0,vitaminB12:0.53,folate:5}}
+
 ];
