@@ -161,9 +161,9 @@ export async function renderSchedule(root) {
     if(!existing) weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
     editingId=null;editingDate=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
   }));
-  root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;editingDate=editingId?button.dataset.date:null;renderSchedule(root);}));
+  root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;editingDate=editingId?button.dataset.date:null;editingMode="series";renderSchedule(root);}));
   root.querySelectorAll("[data-edit-date]").forEach(button=>button.addEventListener("click",()=>{editingId=button.dataset.editDate;editingDate=button.dataset.date;editingMode="date";renderSchedule(root);}));
-  root.querySelectorAll("[data-cancel-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=null;renderSchedule(root);}));
+  root.querySelectorAll("[data-cancel-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=null;editingDate=null;editingMode="series";renderSchedule(root);}));
   root.querySelectorAll("[data-complete]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.complete);if(!record)return;
     const date=button.dataset.date,dates=new Set(record.completedDates||[]);
