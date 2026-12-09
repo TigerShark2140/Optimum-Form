@@ -466,3 +466,10 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .exercise-order-controls .button{min-width:36px;min-height:34px;padding:5px 9px}
 .exercise-order-controls .button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:560px){.builder-exercises{grid-template-columns:minmax(0,1fr)}}
+
+/* Individual optional warm-up and cool-down checklist steps */
+.workout-phase-card .phase-progress-count{margin:4px 0 8px;font-weight:600}
+.workout-phase-card .phase-checklist{list-style:none;padding:0;margin:10px 0}
+.workout-phase-card .phase-step{display:flex;align-items:flex-start;gap:10px;padding:8px 2px;cursor:pointer;line-height:1.4}
+.workout-phase-card .phase-step input{flex:0 0 auto;width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent)}
+.workout-phase-card .phase-step span{flex:1}
