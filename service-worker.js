@@ -1,10 +1,11 @@
-const CACHE_NAME = "optimum-form-shell-v2";
+const CACHE_NAME = "optimum-form-shell-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./styles/app.css",
   "./src/app.js",
+  "./src/modules/workout.js",
   "./src/core/database.js",
   "./assets/app-icon.svg"
 ];
