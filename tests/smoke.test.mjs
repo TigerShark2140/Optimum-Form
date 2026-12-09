@@ -522,6 +522,19 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   assert.ok(moduleSource.includes('known.length?known.reduce'), "Totals must not treat missing micronutrients as zero");
 });
 
+test("Dashboard reads local schedule, workout and nutrition records for a useful snapshot", async () => {
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ const css=await read("../styles/app.css");
+ assert.ok(app.includes('async function renderDashboard(root)'));
+ assert.ok(app.includes('getAllRecords("schedule")')&&app.includes('getAllRecords("workouts")')&&app.includes('getAllRecords("nutrition")'));
+ assert.ok(app.includes('item.kind==="session"&&item.completedAt'));
+ assert.ok(app.includes('item.kind==="meal"&&item.date===today'));
+ assert.ok(app.includes('data-go="schedule"')&&app.includes('data-go="nutrition"')&&app.includes('data-go="workout"'));
+ assert.ok(html.includes('id="dashboard-root"'));
+ assert.ok(css.includes(".dashboard-metrics")&&css.includes(".dashboard-agenda"));
+});
+
 test("Settings provide persistent user-selectable accent colour palettes", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
