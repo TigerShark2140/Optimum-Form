@@ -1898,13 +1898,18 @@ test("In-app schedule reminders respect time windows, opt-in, completion and Sic
  assert.deepEqual(completed,[]);
 });
 
-test("Dashboard refreshes local schedule reminders when the app returns to the foreground", async () => {
+test("Home and Dashboard refresh local schedule reminders when the app returns to the foreground", async () => {
  const app=await read("../src/app.js");
- assert.ok(app.includes("function refreshVisibleDashboard()"));
- assert.ok(app.includes('document.addEventListener("visibilitychange",refreshVisibleDashboard)'));
- assert.ok(app.includes('window.addEventListener("pageshow",refreshVisibleDashboard)'));
- assert.ok(app.includes('document.visibilityState!=="visible"||currentScreen!=="dashboard"'));
- assert.ok(app.includes('if(root)renderDashboard(root)'));
+ const html=await read("../index.html");
+ assert.ok(app.includes("function refreshVisibleHomeAndDashboard()"));
+ assert.ok(app.includes("async function renderHomeReminders(root)"));
+ assert.ok(app.includes('if(name==="home") renderHomeReminders(main.querySelector("#home-reminders-root"))'));
+ assert.ok(html.includes('id="home-reminders-root"'));
+ assert.ok(app.includes('document.addEventListener("visibilitychange",refreshVisibleHomeAndDashboard)'));
+ assert.ok(app.includes('window.addEventListener("pageshow",refreshVisibleHomeAndDashboard)'));
+ assert.ok(app.includes('if(document.visibilityState!=="visible")return'));
+ assert.ok(app.includes("if(root)renderHomeReminders(root)"));
+ assert.ok(app.includes("if(root)renderDashboard(root)"));
 });
 
 test("Schedule reminders stay local and in-app only, with no push service or permission flow", async () => {
