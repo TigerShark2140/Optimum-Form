@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
+import { posix as path } from "node:path";
 import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings } from "../src/modules/schedule.js";
@@ -2106,4 +2107,21 @@ test("local database detects unavailable IndexedDB without relying on the window
  const source = await read("../src/core/database.js");
  assert.ok(source.includes('typeof indexedDB === "undefined" || !indexedDB'));
  assert.ok(source.includes("This browser does not support local app storage."));
+});
+
+
+test("offline shell pre-caches every local JavaScript module imported by the app", async () => {
+ const worker=await read("../service-worker.js");
+ const files=await readdir(new URL("../src/",import.meta.url),{recursive:true});
+ const modules=files.filter(file=>file.endsWith(".js"));
+ const missing=[];
+ for(const file of modules){
+  const source=await read("../src/"+file);
+  const imports=source.matchAll(/(?:\\bfrom\\s*|\\bimport\\s*)["'](\\.{1,2}\\/[^"']+)["']/g);
+  for(const match of imports){
+   const resolved=path.normalize(path.join("src",path.dirname(file),match[1]));
+   if(!worker.includes('"./'+resolved+'"'))missing.push(resolved);
+  }
+ }
+ assert.deepEqual(missing,[],"Every local module dependency must be included in the offline app shell");
 });
