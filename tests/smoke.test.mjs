@@ -659,3 +659,12 @@ test("Edging privacy lock conceals the section on background and when navigating
  assert.ok(source.includes("does not encrypt the underlying browser database"),"The access lock must not be misrepresented as database encryption");
  assert.ok(app.includes("lockEdgingPrivacy()"),"Leaving the Edging section should lock it again");
 });
+
+
+test("Edging has separate locally saved audio preferences with honest playback status", async () => {
+ const source=await read("../src/modules/edging.js");
+ assert.ok(source.includes('getRecord("settings","edging-audio")'),"Edging audio preferences should load independently");
+ assert.ok(source.includes('id:"edging-audio",value:audioPrefs'),"Edging audio preferences should save locally");
+ for(const id of ["edging-audio-subtle","edging-audio-spoken","edging-audio-vibration"])assert.ok(source.includes(id),`missing Edging audio preference ${id}`);
+ assert.ok(source.includes("audio and vibration playback integration is still in development"),"Preference storage must not imply playback is implemented");
+});
