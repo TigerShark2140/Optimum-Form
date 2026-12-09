@@ -957,6 +957,8 @@ test("My Progress counts only explicitly opted-in completed schedule time as phy
  assert.equal(result.activity.physical.minutes,70,"scheduled minutes are summed; missing durations add no invented time");
  assert.deepEqual(result.activity.physical.byCategory,[["personal",2],["recovery",1]]);
  assert.equal(result.activity.physical.weeks.reduce((sum,item)=>sum+item.count,0),3);
+ assert.equal(result.activity.physical.minutesTrend.reduce((sum,item)=>sum+(item.value||0),0),70,"trend buckets should show scheduled minutes, not just activity counts");
+ assert.ok(result.activity.physical.minutesTrend.every(item=>item.value!=null),"empty periods should have an explicit zero-minute value");
 });
 test("Schedule activities make physical-activity progress explicitly optional",async()=>{
  const source=await read("../src/modules/schedule.js");
@@ -966,6 +968,13 @@ test("Schedule activities make physical-activity progress explicitly optional",a
  assert.ok(source.includes("Boolean(existing.countsAsPhysicalActivity)"),"Date-specific edits must preserve inherited opt-in state");
  assert.ok(progress.includes("countsAsPhysicalActivity===true"),"Only explicitly opted-in activities should contribute");
  assert.ok(progress.includes("not measured exercise time"),"Estimated scheduled minutes must be clearly disclosed");
+});
+
+test("My Progress visualizes opt-in scheduled physical minutes over the selected trend period",async()=>{
+ const source=await read("../src/modules/progress.js");
+ assert.ok(source.includes("minutesTrend:trendBuckets"),"Physical activity needs minute-based trend buckets");
+ assert.ok(source.includes("physicalMinutesTrendMarkup(activity.physical.minutesTrend)"),"The chart should display scheduled minutes, not occurrence counts");
+ assert.ok(source.includes("scheduled minutes"),"The chart must label minutes accurately");
 });
 
 test("My Progress is connected to navigation and provides independent date ranges", async () => {
@@ -1095,7 +1104,7 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v40"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v41"),"The cache version should change when the app shell expands");
 });
 
 
