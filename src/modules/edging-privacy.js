@@ -14,7 +14,7 @@ export async function createPrivacyCredential(pin){
  return {salt:hex(salt),hash:hex(await derive(String(pin),salt)),iterations:ITERATIONS,version:1};
 }
 export async function verifyPrivacyCredential(pin,credential){
- if(!credential?.salt||!credential?.hash||!/^\\d{6}$/.test(String(pin))||!globalThis.crypto?.subtle)return false;
+ if(!credential?.salt||!credential?.hash||!/^\d{6}$/.test(String(pin))||!globalThis.crypto?.subtle)return false;
  try{
   if(typeof credential.salt!=="string"||!/^(?:[0-9a-f]{2}){16}$/i.test(credential.salt))return false;
   if(typeof credential.hash!=="string"||!/^(?:[0-9a-f]{2}){32}$/i.test(credential.hash))return false;
