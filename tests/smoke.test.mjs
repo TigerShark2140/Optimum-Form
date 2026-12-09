@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
-import { occurrence, findConflicts } from "../src/modules/schedule.js";
+import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -1595,4 +1595,27 @@ test("Workout Centre offers effort ratings, recovery guidance and explicit user 
  for(const feature of ["data-tab=\"recovery\"","data-recovery-choice=\"suggested\"","data-recovery-choice=\"planned\"","data-recovery-choice=\"light\"","data-recovery-choice=\"rest\"","workout-recovery-checkin","workout-effort-form","effortRating","Your selection overrides the suggestion","Your workout plan and schedule were not changed"]){
   assert.ok(source.includes(feature),`Recovery system is missing: ${feature}`);
  }
+});
+
+test("recovery schedule suggestions are explicit, one-time and duplicate-safe", () => {
+ const rest=recoveryScheduleSuggestion({recommendation:"rest",reason:"Recovery is appropriate."},"2026-12-09",[]);
+ assert.deepEqual({title:rest.title,canAdd:rest.canAdd,dateKey:rest.dateKey,duration:rest.duration,category:rest.category,repeat:rest.repeat},{title:"Recovery day",canAdd:true,dateKey:"2026-12-09",duration:20,category:"recovery",repeat:"none"});
+ const duplicate=recoveryScheduleSuggestion({recommendation:"rest"},"2026-12-09",[{kind:"activity",date:"2026-12-09",category:"recovery",title:"Recovery day"}]);
+ assert.equal(duplicate.canAdd,false);
+ const light=recoveryScheduleSuggestion({recommendation:"light",reason:"Keep it easy."},"2026-12-09",[]);
+ assert.equal(light.title,"Gentle recovery and mobility");
+ assert.equal(light.canAdd,true);
+ const planned=recoveryScheduleSuggestion({recommendation:"planned"},"2026-12-09",[]);
+ assert.equal(planned.title,"");
+ assert.equal(planned.canAdd,false);
+});
+test("Weekly Review and Schedule connect recovery guidance without automatic changes", async () => {
+ const workout=await read("../src/modules/workout.js");
+ const schedule=await read("../src/modules/schedule.js");
+ assert.ok(workout.includes("Recovery recommendation"));
+ assert.ok(workout.includes("No schedule changes are made here."));
+ assert.ok(schedule.includes("data-add-recovery-suggestion"));
+ assert.ok(schedule.includes("if(!confirm("));
+ assert.ok(schedule.includes("repeat:\"none\""));
+ assert.ok(schedule.includes("Existing activities will not be changed."));
 });
