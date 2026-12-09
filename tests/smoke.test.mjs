@@ -1281,3 +1281,23 @@ test("Schedule conflict detection distinguishes overlaps, adjacent events and ov
  ]);
  assert.equal(unknownDuration.length,0,"Unknown durations should not create speculative conflicts");
 });
+
+
+test("Schedule supports daily, weekday and monthly recurrence without drifting its anchor", async () => {
+ const date=value=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12);};
+ const daily={date:"2026-06-01",repeat:"daily"};
+ const weekdays={date:"2026-06-01",repeat:"weekdays"};
+ const monthly={date:"2026-06-15",repeat:"monthly"};
+ const monthEnd={date:"2026-01-31",repeat:"monthly"};
+ assert.equal(occurrence(daily,date("2026-06-02")),true,"Daily activities recur on the following day");
+ assert.equal(occurrence(daily,date("2026-06-30")),true,"Daily activities continue across the month");
+ assert.equal(occurrence(weekdays,date("2026-06-05")),true,"Weekday activities include Friday");
+ assert.equal(occurrence(weekdays,date("2026-06-06")),false,"Weekday activities exclude Saturday");
+ assert.equal(occurrence(weekdays,date("2026-06-07")),false,"Weekday activities exclude Sunday");
+ assert.equal(occurrence(monthly,date("2026-07-15")),true,"Monthly activities recur on the same calendar date");
+ assert.equal(occurrence(monthly,date("2026-07-16")),false,"Monthly activities do not drift to adjacent dates");
+ assert.equal(occurrence(monthEnd,date("2026-02-28")),false,"A day-31 monthly series does not silently shift to the last day of a shorter month");
+ assert.equal(occurrence(monthly,date("2026-06-14")),false,"A recurring series never appears before its anchor date");
+ const source=await read("../src/modules/schedule.js");
+ for(const feature of ['value="daily"','value="weekdays"','value="monthly"',"Every month (same date)","· Weekdays","· Daily","· Monthly"]) assert.ok(source.includes(feature),"Schedule recurrence UI is missing: "+feature);
+});
