@@ -293,7 +293,7 @@ test("Weekly schedule occurrences can be edited independently of their series", 
   for (const feature of [
     "data-edit-date=", "Edit this date", "data-occurrence-date=",
     "occurrenceOverrides", "Only this occurrence will change",
-    "Only this occurrence was updated; unchanged details will continue following the weekly series.",
+    "Only this occurrence was updated; unchanged details will continue following the recurring series.",
     "editingMode==='date'", "Edit series"
   ]) assert.ok(source.includes(feature), `One-date schedule editing is missing: ${feature}`);
 });
@@ -336,7 +336,7 @@ test("Schedule can reset a one-date override to its recurring series", async () 
   assert.ok(source.includes("data-reset-date"), "A date with an override should offer a reset-to-series action");
   assert.ok(source.includes("delete overrides[button.dataset.date];"), "Reset should remove only the selected date override");
   assert.ok(source.includes("if(Object.keys(overrides).length) updated.occurrenceOverrides=overrides;"), "Other date overrides should be preserved");
-  assert.ok(source.includes("This date now follows the original weekly series again."), "The reset action should confirm the result");
+  assert.ok(source.includes("This date now follows the original recurring series again."), "The reset action should confirm the result");
 });
 
 
@@ -385,7 +385,7 @@ test("Schedule deletion requires an explicit confirmation, including recurring s
   const source = await read("../src/modules/schedule.js");
   assert.ok(source.includes("let pendingDeleteId = null;"), "Deletion confirmation state should be explicit");
   assert.ok(source.includes("data-confirm-delete="), "The activity card should show a separate confirm action");
-  assert.ok(source.includes("Delete this weekly activity and all future occurrences?"), "Recurring deletion should explain its full effect");
+  assert.ok(source.includes("Delete this recurring activity and all future occurrences?"), "Recurring deletion should explain its full effect");
   assert.ok(source.includes('root.querySelectorAll("[data-confirm-delete]")'), "Only the explicit confirm action should delete the record");
   assert.ok(source.includes('root.querySelectorAll("[data-cancel-delete]")'), "Users should be able to cancel without changing the activity");
 });
