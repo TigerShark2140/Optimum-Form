@@ -168,9 +168,10 @@ export async function renderSchedule(root) {
   root.querySelectorAll(".schedule-edit-form").forEach(form=>form.addEventListener("submit",async event=>{
     event.preventDefault();
     const fields=event.currentTarget.elements;
-    const title=fields.title.value.trim(),date=fields.date.value;
-    if(!title||!date){notice="Enter an activity name and date.";await renderSchedule(root);return;}
+    const title=fields.title.value.trim();
     const existing=records.find(x=>x.id===form.dataset.formId);
+    const date=fields.date?.value||form.dataset.occurrenceDate||existing?.date||"";
+    if(!title||(!form.dataset.occurrenceDate&&!date)){notice="Enter an activity name and date.";await renderSchedule(root);return;}
     if(existing&&form.dataset.occurrenceDate){
       const occurrenceDate=form.dataset.occurrenceDate;
       const values={title,category:fields.category.value,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,notes:fields.notes.value.trim()};
