@@ -297,3 +297,10 @@ test("Weekly schedule occurrences can be edited independently of their series", 
     "editingMode==='date'", "Edit series"
   ]) assert.ok(source.includes(feature), `One-date schedule editing is missing: ${feature}`);
 });
+
+
+test("Schedule conflict checks use date-specific occurrence overrides", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes("map(item=>({...item,...(item.occurrenceOverrides?.[localDate(date)]||{}),id:item.id}))"), "Daily activities should use their date-specific title, time, duration and category before conflict detection");
+  assert.ok(source.includes("findConflicts(items.filter(item=>!skipped(item,date)))"), "Conflict checks should ignore skipped occurrences");
+});
