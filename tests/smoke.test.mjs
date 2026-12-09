@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1519,4 +1519,25 @@ test("Workout history filters combine date range, plan and exercise without muta
  assert.deepEqual(filterWorkoutHistorySessions(sessions,{from:"2026-12-01",plan:"Upper Body",exercise:"push-up"}).map(x=>x.id),["a"]);
  assert.equal(filterWorkoutHistorySessions(sessions,{from:"2027-01-01"}).length,0);
  assert.equal(sessions.length,4);
+});
+
+test("Exercise progression history preserves chronological sessions, units and best sets", () => {
+ const sessions=[
+  {id:"s2",kind:"session",completedAt:"2026-12-08T12:00:00.000Z",planName:"Upper",entries:[{exerciseId:"push",settings:{mode:"reps"},sets:[{reps:8,load:10,unit:"kg"},{reps:10,load:8,unit:"kg"}]}]},
+  {id:"s1",kind:"session",completedAt:"2026-12-01T12:00:00.000Z",planName:"Full body",entries:[{exerciseId:"push",settings:{mode:"reps"},sets:[{reps:7,load:8,unit:"kg"}]}]},
+  {id:"s3",kind:"session",completedAt:"2026-12-09T12:00:00.000Z",entries:[{exerciseId:"plank",settings:{mode:"timed"},sets:[{seconds:25},{seconds:30}]}]},
+  {id:"active",kind:"active-session",completedAt:"2026-12-10T12:00:00.000Z",entries:[{exerciseId:"push",sets:[{reps:99}]}]}
+ ];
+ const push=buildExerciseProgressHistory("push",sessions);
+ assert.deepEqual(push.map(x=>x.sessionId),["s2","s1"]);
+ assert.equal(push[0].bestSet,10);
+ assert.equal(push[0].total,18);
+ assert.equal(push[0].maxLoad,10);
+ assert.equal(push[0].loadUnit,"kg");
+ const plank=buildExerciseProgressHistory("plank",sessions);
+ assert.equal(plank[0].mode,"timed");
+ assert.equal(plank[0].bestSet,30);
+ assert.equal(plank[0].unit,"sec");
+ assert.deepEqual(buildExerciseProgressHistory("missing",sessions),[]);
+ assert.deepEqual(buildExerciseProgressHistory("push",sessions,1).map(x=>x.sessionId),["s2"]);
 });
