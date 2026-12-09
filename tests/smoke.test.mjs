@@ -61,3 +61,15 @@ test("Workout plans support per-exercise prescriptions and optional substitution
     assert.ok(source.includes(feature), `Workout prescriptions are missing: ${feature}`);
   }
 });
+
+test("active workout sessions autosave and can be resumed after interruption", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    'kind==="active-session"', 'kind:"active-session"',
+    'await putRecord("workouts",active)', 'Would you like to resume it?',
+    'kind="session"', 'deleteRecord("workouts",sessionId)',
+    'you can resume it when you return'
+  ]) {
+    assert.ok(source.includes(feature), `Workout interruption recovery is missing: ${feature}`);
+  }
+});
