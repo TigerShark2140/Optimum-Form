@@ -38,3 +38,15 @@ test("Workout Centre includes saved plans, exercise guidance and session logging
     assert.ok(source.includes(feature), `Workout Centre is missing: ${feature}`);
   }
 });
+
+test("Workout Centre supports plan management, detailed history and monthly compaction", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    'data-plan-edit', 'data-plan-delete', 'data-session-detail',
+    'data-tab="history"', 'workout-monthly-summary',
+    'async function compactOldSessions', 'deleteRecord("workouts"',
+    'putRecord("progress"', '30*24*60*60*1000'
+  ]) {
+    assert.ok(source.includes(feature), `Workout Centre history/management is missing: ${feature}`);
+  }
+});
