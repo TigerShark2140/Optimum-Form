@@ -1053,3 +1053,12 @@ test("Nutrition offline catalogue adds verified tuna and dairy references withou
  assert.match(source,/id:"greek-yogurt-nonfat"[\s\S]*?calcium:null,iron:null,potassium:null/,"Unreported yogurt minerals should remain unknown");
  assert.match(source,/id:"milk-two-percent"[\s\S]*?vitaminC:0\.2,vitaminD:0/,"Milk values should match the specific no-added-vitamins reference");
 });
+
+test("Nutrition catalogue validation rejects duplicate IDs, invalid nutrient values and malformed entries", async () => {
+ const { FOOD_DATABASE, validateFoodDatabase } = await import("../src/data/foods.js");
+ assert.deepEqual(validateFoodDatabase(), [], "The shipped offline catalogue should pass validation");
+ assert.ok(validateFoodDatabase([{id:"x",name:"One",fdcId:"1",values:{protein:2}},{id:"x",name:"Two",fdcId:"2",values:{protein:1}}]).some(message=>message.includes("duplicates ID")));
+ assert.ok(validateFoodDatabase([{id:"x",name:"Invalid",fdcId:"3",values:{protein:-1}}]).some(message=>message.includes("invalid protein")));
+ assert.ok(validateFoodDatabase([{id:"x",name:"Invalid",fdcId:"not-a-number",values:{protein:1}}]).some(message=>message.includes("valid USDA reference")));
+ assert.ok(validateFoodDatabase([null]).some(message=>message.includes("not a record")));
+});
