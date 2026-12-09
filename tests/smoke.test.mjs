@@ -329,3 +329,12 @@ test("Schedule cards display the effective date-specific activity details", asyn
   assert.ok(source.includes("(displayItem.duration?' · '+displayItem.duration+' min':'')"), "Activity cards should show the overridden duration");
   assert.ok(source.includes("aria-label=\"Delete '+esc(displayItem.title)+'\""), "Accessible delete labels should match the displayed activity title");
 });
+
+
+test("Schedule can reset a one-date override to its recurring series", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes("data-reset-date"), "A date with an override should offer a reset-to-series action");
+  assert.ok(source.includes("delete overrides[button.dataset.date];"), "Reset should remove only the selected date override");
+  assert.ok(source.includes("if(Object.keys(overrides).length) updated.occurrenceOverrides=overrides;"), "Other date overrides should be preserved");
+  assert.ok(source.includes("This date now follows the original weekly series again."), "The reset action should confirm the result");
+});
