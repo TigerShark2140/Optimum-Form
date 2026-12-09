@@ -1042,3 +1042,14 @@ test("Nutrition offline catalogue includes additional USDA reference foods with 
  for(const fdcId of ['fdcId:"170093"','fdcId:"168483"','fdcId:"172470"'])assert.ok(source.includes(fdcId),"Missing USDA FoodData Central reference "+fdcId);
  assert.ok(source.includes("vitaminD:null,vitaminB12:null,folate:null"),"Unreported nutrients must remain unknown for peanut butter");
 });
+
+test("Nutrition offline catalogue adds verified tuna and dairy references without inventing missing nutrients", async () => {
+ const source=await read("../src/data/foods.js");
+ for(const [id,fdcId] of [["tuna-light-water","171986"],["greek-yogurt-nonfat","170894"],["milk-two-percent","172205"]]){
+  assert.ok(source.includes('id:"'+id+'"'),"Missing food "+id);
+  assert.ok(source.includes('fdcId:"'+fdcId+'"'),"Missing FDC reference "+fdcId);
+ }
+ assert.match(source,/id:"tuna-light-water"[\s\S]*?vitaminC:null,vitaminD:null/,"Unreported tuna vitamins should remain unknown");
+ assert.match(source,/id:"greek-yogurt-nonfat"[\s\S]*?calcium:null,iron:null,potassium:null/,"Unreported yogurt minerals should remain unknown");
+ assert.match(source,/id:"milk-two-percent"[\s\S]*?vitaminC:0\.2,vitaminD:0/,"Milk values should match the specific no-added-vitamins reference");
+});
