@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("all primary app sections have a home-screen destination", async () => {
+  const html = await read("../index.html");
+  for (const section of ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "progress", "settings"]) {
+    assert.match(html, new RegExp(`data-template="${section}"`), `missing ${section} template`);
+  }
+});
+
+test("the local database defines every approved feature store", async () => {
+  const source = await read("../src/core/database.js");
+  for (const store of ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"]) {
+    assert.match(source, new RegExp(`"${store}"`));
+  }
+  assert.match(source, /export async function getAllRecords/);
+  assert.match(source, /stable record ID is required/);
+});
+
+test("the service worker precaches the app entry points", async () => {
+  const source = await read("../service-worker.js");
+  for (const asset of ["./index.html", "./src/app.js", "./src/core/database.js", "./styles/app.css"]) {
+    assert.ok(source.includes(asset), `service worker does not precache ${asset}`);
+  }
+});
+
+test("the onboarding flow preserves values when a step is skipped", async () => {
+  const source = await read("../src/app.js");
+  assert.match(source, /setup-skip[sS]*?captureStep(); await saveDraft()/);
+});
