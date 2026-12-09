@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1428,4 +1428,25 @@ test("Workout history formats timed holds, repetitions, load and structure accur
  const source=await read("../src/modules/workout.js");
  assert.ok(source.includes('["Workout structure",workoutStructureLabel(session.workoutFormat)]'));
  assert.ok(source.includes("formatWorkoutExerciseResult(e,ex?.name||\"Exercise\")"));
+});
+
+test("Active workout preview lists the next exercises, rounds and targets", () => {
+ const entries=[
+  {exerciseId:"plank",settings:{sets:2,mode:"timed",durationSeconds:30,reps:10},sets:[]},
+  {exerciseId:"push-up",settings:{sets:2,mode:"reps",reps:12},sets:[]},
+  {exerciseId:"squat",settings:{sets:1,mode:"reps",reps:15},sets:[]}
+ ];
+ const sequence=buildWorkoutSequence(entries,"circuit");
+ const names={plank:"Plank", "push-up":"Push-up",squat:"Squat"};
+ const next=upcomingWorkoutSteps(sequence,0,entries,names,3);
+ assert.deepEqual(next.map(x=>[x.stepNumber,x.exerciseName,x.round,x.target]),[
+  [2,"Push-up",1,"12 reps"],
+  [3,"Squat",1,"15 reps"],
+  [4,"Plank",2,"30 sec hold"]
+ ]);
+ assert.equal(next[1].restAfter,true);
+ assert.deepEqual(upcomingWorkoutSteps(sequence,sequence.length-1,entries,names),[]);
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes("upcomingWorkoutSteps(sequence,active.sequenceIndex,active.entries"));
+ assert.ok(source.includes("<h4>Coming up</h4>"));
 });
