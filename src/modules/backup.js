@@ -1,5 +1,5 @@
 import { STORE_NAMES, getAllRecords, restoreRecords } from "../core/database.js";
-const ITERATIONS=310000, encoder=new TextEncoder(), decoder=new TextDecoder();
+const ITERATIONS=310000, MAX_BACKUP_FILE_BYTES=25*1024*1024, encoder=new TextEncoder(), decoder=new TextDecoder();
 const toHex=bytes=>Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
 const fromHex=value=>{if(typeof value!=="string"||value.length%2||!/^[0-9a-f]+$/i.test(value))throw new Error("Backup file is invalid.");return new Uint8Array(value.match(/.{2}/g).map(pair=>parseInt(pair,16)));};
 async function deriveKey(passphrase,salt){
@@ -9,9 +9,13 @@ async function deriveKey(passphrase,salt){
  return globalThis.crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:ITERATIONS},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
 export async function encryptAppBackup(payload,passphrase){
+ const plaintext=encoder.encode(JSON.stringify(payload));
+ if(plaintext.byteLength*2+1024>MAX_BACKUP_FILE_BYTES)throw new Error("This backup would exceed the 25 MB file limit. Remove some older progress photos or records before creating it.");
  const salt=globalThis.crypto.getRandomValues(new Uint8Array(16)),iv=globalThis.crypto.getRandomValues(new Uint8Array(12)),key=await deriveKey(passphrase,salt);
- const ciphertext=await globalThis.crypto.subtle.encrypt({name:"AES-GCM",iv},key,encoder.encode(JSON.stringify(payload)));
- return {format:"optimum-form-app-backup",version:1,kdf:"PBKDF2-SHA-256",iterations:ITERATIONS,cipher:"AES-256-GCM",salt:toHex(salt),iv:toHex(iv),ciphertext:toHex(new Uint8Array(ciphertext)),createdAt:new Date().toISOString()};
+ const ciphertext=await globalThis.crypto.subtle.encrypt({name:"AES-GCM",iv},key,plaintext);
+ const envelope={format:"optimum-form-app-backup",version:1,kdf:"PBKDF2-SHA-256",iterations:ITERATIONS,cipher:"AES-256-GCM",salt:toHex(salt),iv:toHex(iv),ciphertext:toHex(new Uint8Array(ciphertext)),createdAt:new Date().toISOString()};
+ if(encoder.encode(JSON.stringify(envelope)).byteLength>MAX_BACKUP_FILE_BYTES)throw new Error("This backup would exceed the 25 MB file limit. Remove some older progress photos or records before creating it.");
+ return envelope;
 }
 export async function decryptAppBackup(envelope,passphrase){
  if(!envelope||envelope.format!=="optimum-form-app-backup"||envelope.version!==1||envelope.kdf!=="PBKDF2-SHA-256"||envelope.iterations!==ITERATIONS||envelope.cipher!=="AES-256-GCM")throw new Error("This is not a supported Optimum Form backup file.");
@@ -33,7 +37,7 @@ export function renderBackup(root){
  if(!root)return;
  root.innerHTML=`<section class="settings-group backup-centre"><h3>Backup & Restore</h3>
  <p class="muted small-copy">Create an encrypted backup of your Optimum Form records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Edging records.</p>
- <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Edging privacy lock is device-specific and is never exported or replaced.</p>
+ <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Edging privacy lock is device-specific and is never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
  <label class="backup-field">Backup passphrase<input id="app-backup-passphrase" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></label>
  <button class="button primary" id="app-backup-export" type="button">Create encrypted backup</button><div class="backup-divider"></div>
  <label class="backup-field">Choose backup file<input id="app-backup-file" type="file" accept=".json,application/json"></label>
@@ -54,7 +58,7 @@ export function renderBackup(root){
  });
  importButton.addEventListener("click",async()=>{
   const file=fileInput.files?.[0];if(!file){status.textContent="Choose a backup file first.";return;}
-  if(file.size>25*1024*1024){status.textContent="This backup is larger than the 25 MB safety limit.";return;}
+  if(file.size>MAX_BACKUP_FILE_BYTES){status.textContent="This backup is larger than the 25 MB safety limit.";return;}
   const mode=root.querySelector("#app-backup-mode").value;
   if(mode==="replace"&&!window.confirm("Replace all current Optimum Form records with the contents of this backup? This cannot be undone. The current device's Edging privacy lock will be preserved."))return;
   importButton.disabled=true;
