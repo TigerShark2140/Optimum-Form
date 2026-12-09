@@ -1,0 +1,66 @@
+import { getAllRecords, getRecord } from "../core/database.js";
+
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const localDate=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+const parseDate=value=>{if(!value)return null;const date=new Date(value);return Number.isNaN(date.getTime())?null:date;};
+const inRange=(value,start,end)=>{const date=parseDate(value);return Boolean(date&&date>=start&&date<=end);};
+const sum=(items,key)=>items.reduce((total,item)=>total+(Number(item[key])||0),0);
+const duration=seconds=>{const value=Math.max(0,Math.round(seconds||0)),hours=Math.floor(value/3600),minutes=Math.floor(value%3600/60);return hours?hours+"h "+minutes+"m":minutes+"m";};
+const countLabel=(count,singular,plural=singular+"s")=>count+" "+(count===1?singular:plural);
+
+let selectedRange="30",customStart="",customEnd="",notice="";
+
+function dateWindow(){
+ const now=new Date();now.setHours(23,59,59,999);
+ if(selectedRange==="all")return {start:new Date(0),end:now};
+ if(selectedRange==="custom"&&customStart&&customEnd){const start=new Date(customStart+"T00:00:00"),end=new Date(customEnd+"T23:59:59.999");if(start<=end)return {start,end};}
+ const days=Number(selectedRange)||30,start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-(days-1));return {start,end:now};
+}
+function trendWeeks(records,startDateKey){
+ const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),monday=new Date(today);monday.setDate(monday.getDate()-((monday.getDay()+6)%7)-21);
+ return Array.from({length:4},(_,index)=>{const from=new Date(monday);from.setDate(from.getDate()+index*7);const to=new Date(from);to.setDate(to.getDate()+6);to.setHours(23,59,59,999);const items=records.filter(item=>inRange(item[startDateKey],from,to));return {label:from.toLocaleDateString(undefined,{month:"short",day:"numeric"}),count:items.length};});
+}
+export function buildProgressSnapshot({workouts=[],nutrition=[],kegel=[],edging=[],schedule=[],progress=[]},window=dateWindow()){
+ const sessions=workouts.filter(x=>x.kind==="session"&&inRange(x.completedAt,window.start,window.end));
+ const workoutSets=sessions.reduce((n,x)=>n+(Number(x.totalSets)||x.entries?.reduce((m,e)=>m+(e.sets?.length||0),0)||0),0);
+ const workoutReps=sessions.reduce((n,x)=>n+(x.entries||[]).reduce((m,e)=>m+(e.sets||[]).reduce((k,set)=>k+(Number(set.reps)||0),0),0),0);
+ const workoutMinutes=sum(sessions,"durationMinutes");
+ const archived=progress.filter(x=>x.kind==="workout-monthly-summary");
+ const meals=nutrition.filter(x=>x.kind==="meal"&&inRange(x.date,window.start,window.end));
+ const nutrientKeys=["calories","protein","carbs","fat","fibre","water"];
+ const nutrientTotals=Object.fromEntries(nutrientKeys.map(key=>[key,meals.reduce((total,item)=>total+(Number(item.values?.[key])||0),0)]));
+ const loggedDays=new Set(meals.map(x=>x.date)).size;
+ const kegelSessions=kegel.filter(x=>x.kind==="session"&&inRange(x.completedAt,window.start,window.end));
+ const kegelStrength=kegelSessions.filter(x=>x.mode==="strength"),kegelRelax=kegelSessions.filter(x=>x.mode==="relax");
+ const edgingSessions=edging.filter(x=>x.kind==="session"&&inRange(x.completedAt,window.start,window.end));
+ const challenges=edging.filter(x=>x.kind==="challenge-attempt"&&inRange(x.completedAt,window.start,window.end));
+ const edgingRelax=edging.filter(x=>x.kind==="relaxation"&&inRange(x.completedAt,window.start,window.end));
+ const completedSchedule=[];
+ for(const item of schedule.filter(x=>x.kind==="activity"))for(const day of item.completedDates||[])if(inRange(day,window.start,window.end))completedSchedule.push({date:day,category:item.category,title:item.title});
+ const assessments=progress.filter(x=>x.kind==="fitness-assessment"&&inRange(x.recordedAt,window.start,window.end)).sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
+ const latestAssessment=progress.filter(x=>x.kind==="fitness-assessment").sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt))[0]||null;
+ return {workout:{sessions:sessions.length,sets:workoutSets,reps:workoutReps,minutes:workoutMinutes,archivedMonths:archived.length,archivedSessions:sum(archived,"sessions"),weeks:trendWeeks(sessions,"completedAt")},nutrition:{meals:meals.length,days:loggedDays,totals:nutrientTotals,weeks:trendWeeks(meals,"date")},kegel:{sessions:kegelSessions.length,strength:kegelStrength.length,relax:kegelRelax.length,seconds:sum(kegelSessions,"durationSeconds"),weeks:trendWeeks(kegelSessions,"completedAt")},edging:{sessions:edgingSessions.length,challenges:challenges.length,relaxations:edgingRelax.length,active:sum(edgingSessions,"activeSeconds"),rest:sum(edgingSessions,"restSeconds"),weeks:trendWeeks(edgingSessions,"completedAt")},activity:{completed:completedSchedule.length,byCategory:Object.entries(completedSchedule.reduce((map,item)=>{map[item.category||"personal"]=(map[item.category||"personal"]||0)+1;return map;},{})).sort((a,b)=>b[1]-a[1])},fitness:{assessments:assessments.length,latest:latestAssessment},window};
+}
+function metric(label,value,detail=""){return '<div class="progress-metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>';}
+function weekMarkup(weeks){const max=Math.max(1,...weeks.map(x=>x.count));return '<div class="progress-week-trend">'+weeks.map(week=>'<div class="progress-week"><span>'+esc(week.label)+'</span><div class="progress-track" role="img" aria-label="'+week.count+' logged"><i style="width:'+Math.round(week.count/max*100)+'%"></i></div><strong>'+week.count+'</strong></div>').join("")+'</div>';}
+function section(title,description,body){return '<section class="progress-area"><div class="progress-area-heading"><h3>'+title+'</h3><p class="muted small-copy">'+description+'</p></div>'+body+'</section>';}
+export async function renderProgress(root){
+ const [workouts,nutrition,kegel,edging,schedule,progress,preferences]=await Promise.all([getAllRecords("workouts"),getAllRecords("nutrition"),getAllRecords("kegel"),getAllRecords("edging"),getAllRecords("schedule"),getAllRecords("progress"),getRecord("settings","preferences")]);
+ const snapshot=buildProgressSnapshot({workouts,nutrition,kegel,edging,schedule,progress});
+ const {workout,nutrition:food,kegel:pelvic,edging:privateTraining,activity,fitness}=snapshot;
+ const unit=preferences?.value?.units==="imperial"?"imperial":"metric";
+ const assessment=fitness.latest?.values||{};
+ const assessmentRows=[["pushUps","Comfortable push-ups","reps"],["squats","Comfortable squats","reps"],["plankSeconds","Plank hold","sec"],["balanceSeconds","Single-leg balance","sec"],["bodyweight","Bodyweight",unit==="imperial"?"lb":"kg"],["waist","Waist",unit==="imperial"?"in":"cm"]].filter(([key])=>assessment[key]!=null).map(([key,label,suffix])=>metric(label,assessment[key]+" "+suffix)).join("");
+ const nutrients=["calories","protein","carbs","fat","fibre","water"].filter(key=>food.totals[key]>0).map(key=>metric(({calories:"Calories",protein:"Protein",carbs:"Carbohydrates",fat:"Fat",fibre:"Fibre",water:"Water"})[key],Math.round(food.totals[key]*10)/10)).join("");
+ const rangeLabel=selectedRange==="all"?"All recorded time":selectedRange==="custom"?"Custom date range":"Last "+selectedRange+" days";
+ root.innerHTML='<section class="progress-centre"><p class="eyebrow">YOUR DEVELOPMENT</p><h2>My Progress</h2><p class="muted">Separate records and trends from each part of Optimum Form. There is no combined score, ranking or pressure to increase every measure.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="progress-filter"><label for="progress-range">Time period</label><select id="progress-range"><option value="7" '+(selectedRange==="7"?"selected":"")+'>Last 7 days</option><option value="30" '+(selectedRange==="30"?"selected":"")+'>Last 30 days</option><option value="90" '+(selectedRange==="90"?"selected":"")+'>Last 90 days</option><option value="all" '+(selectedRange==="all"?"selected":"")+'>All recorded time</option><option value="custom" '+(selectedRange==="custom"?"selected":"")+'>Choose dates</option></select></div>'+(selectedRange==="custom"?'<div class="progress-custom-range"><label>From<input id="progress-from" type="date" value="'+esc(customStart)+'"></label><label>To<input id="progress-to" type="date" value="'+esc(customEnd)+'"></label><button type="button" class="button secondary" id="progress-apply">Apply dates</button></div>':'')+'<p class="muted small-copy">Showing '+esc(rangeLabel)+'. Weekly bars show the most recent four calendar weeks; records outside the selected period are excluded from totals.</p>'+
+ section("Workout Progress","Completed workout sessions and the work you logged.",'<div class="progress-metrics">'+metric("Workouts",workout.sessions)+metric("Sets",workout.sets)+metric("Recorded reps",workout.reps)+metric("Training time",duration(workout.minutes*60))+'</div>'+weekMarkup(workout.weeks)+(workout.archivedSessions?'<p class="muted small-copy">Older archived workout summaries are retained separately: '+workout.archivedSessions+' sessions across '+workout.archivedMonths+' months. They are not mixed into the selected-period totals.</p>':'') )+
+ section("Fitness & Ability","Optional comfortable assessments. Measurements are shown in your selected units.",(fitness.latest?'<p class="muted small-copy">Most recent assessment: '+new Date(fitness.latest.recordedAt).toLocaleDateString()+' · '+fitness.assessments+' assessment(s) in this period.</p><div class="progress-metrics">'+assessmentRows+'</div>':'<p class="empty-state muted">No fitness assessment is recorded yet. Assessments are optional; you do not need to test maximum effort.</p>'))+
+ section("Recovery & Readiness","Readiness check-ins are shown only where you recorded them during a workout.",'<p class="muted small-copy">'+workouts.filter(x=>x.kind==="session"&&inRange(x.completedAt,snapshot.window.start,snapshot.window.end)&&x.readiness).length+' workout readiness check-ins in this period. No sleep, soreness or recovery score is inferred.</p>')+
+ section("Nutrition","Totals from meals with nutrient values you entered. Blank values remain unknown.",'<div class="progress-metrics">'+metric("Meals",food.meals)+metric("Days logged",food.days)+'</div>'+(nutrients?'<div class="progress-metrics">'+nutrients+'</div>':'<p class="empty-state muted">No nutrient values were logged in this period.</p>')+weekMarkup(food.weeks))+
+ section("Training Development","Kegel and Edging activity remain separate; relaxation and challenge records are not merged with regular sessions.",'<h4>Kegel</h4><div class="progress-metrics">'+metric("All sessions",pelvic.sessions)+metric("Strengthening",pelvic.strength)+metric("Relaxation",pelvic.relax)+metric("Recorded time",duration(pelvic.seconds))+'</div><h4>Edging</h4><div class="progress-metrics">'+metric("Regular sessions",privateTraining.sessions)+metric("Challenge attempts",privateTraining.challenges)+metric("Relaxation sessions",privateTraining.relaxations)+metric("Active time",duration(privateTraining.active)) + metric("Rest time",duration(privateTraining.rest))+'</div>')+
+ section("Activity & Consistency","Completed schedule activities only. Planned or skipped activities are not counted as completed.",'<div class="progress-metrics">'+metric("Completed activities",activity.completed)+'</div>'+(activity.byCategory.length?'<ul class="progress-category-list">'+activity.byCategory.map(([key,value])=>'<li><span>'+esc(key.charAt(0).toUpperCase()+key.slice(1))+'</span><strong>'+value+'</strong></li>').join("")+'</ul>':'<p class="empty-state muted">No schedule activities have been marked complete in this period.</p>'))+
+ '<p class="privacy-note">Progress is calculated from records stored on this device. This screen reads existing records and does not create duplicate history.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
+ root.querySelector("#progress-range").addEventListener("change",event=>{selectedRange=event.target.value;notice="";renderProgress(root);});
+ root.querySelector("#progress-apply")?.addEventListener("click",()=>{customStart=root.querySelector("#progress-from").value;customEnd=root.querySelector("#progress-to").value;if(!customStart||!customEnd||customStart>customEnd){notice="Choose a valid start and end date.";renderProgress(root);return;}selectedRange="custom";notice="Custom date range applied.";renderProgress(root);});
+}
