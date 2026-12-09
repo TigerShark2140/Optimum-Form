@@ -1101,10 +1101,28 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 });
 
 
+test("General backup preview reports per-store counts without exposing record contents",async()=>{
+ const {summarizeBackupContents}=await import("../src/modules/backup.js");
+ const records={settings:[{id:"theme"}],workouts:[{id:"w1"},{id:"w2"}],schedule:[],nutrition:[{id:"meal"}],kegel:[],edging:[],progress:[{id:"photo"}]};
+ const preview=summarizeBackupContents(records);
+ assert.equal(preview.total,5);
+ assert.deepEqual(preview.counts,{settings:1,workouts:2,schedule:0,nutrition:1,kegel:0,edging:0,progress:1});
+ assert.deepEqual(summarizeBackupContents({}).counts,{settings:0,workouts:0,schedule:0,nutrition:0,kegel:0,edging:0,progress:0});
+});
+test("Backup restore verifies and decrypts the selected file before offering destructive replacement",async()=>{
+ const source=await read("../src/modules/backup.js");
+ const decrypt=source.indexOf("const payload=await decryptAppBackup");
+ const confirm=source.indexOf('if(mode==="replace"&&!window.confirm');
+ const restore=source.indexOf("const result=await restoreRecords");
+ assert.ok(decrypt>=0&&confirm>decrypt&&restore>confirm,"A replacement must only be offered after successful decryption and preview");
+ assert.ok(source.includes("summarizeBackupContents(payload.records)")&&source.includes("Backup verified"));
+ assert.ok(source.includes("Created: "+'"+createdLabel'),"Confirmation should identify the backup creation date");
+});
+
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v42"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v43"),"The cache version should change when the app shell expands");
 });
 
 
