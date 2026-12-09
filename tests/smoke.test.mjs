@@ -992,3 +992,11 @@ test("Schedule templates preserve each recurring occurrence across the selected 
  assert.ok(source.includes("item.occurrenceOverrides?.[localDate(date)]"),"Templates should preserve per-date overrides");
  assert.ok(source.includes("return {offset:Math.round((fromDate(localDate(date))-fromDate(monday))/86400000)"),"Each saved occurrence should retain its weekday offset");
 });
+
+
+test("Schedule template duplicate detection respects deliberately skipped recurring dates", async () => {
+ const source=await read("../src/modules/schedule.js");
+ const matcher=source.slice(source.indexOf("const hasMatchingOccurrence"),source.indexOf("const findConflicts"));
+ assert.ok(matcher.includes('!occurrence(existing,date)'),"Duplicate detection should require a real occurrence on the target date");
+ assert.ok(!matcher.includes("skipped(existing,date)"),"A skipped occurrence should still prevent template application from recreating a duplicate");
+});
