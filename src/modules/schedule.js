@@ -92,7 +92,8 @@ function activityForm(item=null, occurrenceDate=null) {
 export async function renderSchedule(root) {
   const allRecords=await getAllRecords("schedule");
   const [workoutRecords,progressRecords]=await Promise.all([getAllRecords("workouts"),getAllRecords("progress")]);
-  const recoveryInsights=buildWorkoutRecoveryInsights(workoutRecords,progressRecords);\n  const trainingStatusRecord=allRecords.find(item=>item?.kind==="training-status")||null;\n  const trainingStatus=buildTrainingStatusGuidance(trainingStatusRecord);
+  const recoveryInsights=buildWorkoutRecoveryInsights(workoutRecords,progressRecords);
+  const trainingStatusRecord=allRecords.find(item=>item?.kind==="training-status")||null;\n  const trainingStatus=buildTrainingStatusGuidance(trainingStatusRecord);
   const recoveryDate=localDate(new Date());
   const savedRecoveryChoice=progressRecords.find(item=>item?.kind==="workout-recovery-choice"&&item.dateKey===recoveryDate)?.choice||"suggested";
   const recoverySuggestion=recoveryScheduleSuggestion(recoveryInsights,recoveryDate,allRecords,savedRecoveryChoice);
