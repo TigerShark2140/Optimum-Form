@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v57";
+const CACHE_NAME = "optimum-form-shell-v58";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -49,9 +49,12 @@ self.addEventListener("fetch", (event) => {
       const networkFetch = fetch(event.request).then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }
         return response;
+      }).catch((error) => {
+        if (cached) return cached;
+        throw error;
       });
       return cached || networkFetch;
     })
