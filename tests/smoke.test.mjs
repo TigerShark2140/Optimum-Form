@@ -1943,3 +1943,9 @@ test("Screen changes use concise accessible announcements without exposing priva
  assert.ok(app.includes('if(announcement)announcement.textContent=screenLabels[name]||"Screen opened"'));
  assert.ok(css.includes(".sr-only{position:absolute!important"));
 });
+
+test("All interactive controls receive a consistent visible keyboard focus indicator", async () => {
+ const css=await read("../styles/app.css");
+ assert.ok(css.includes(":where(button,a,input,select,textarea,summary,[tabindex]):focus-visible"));
+ assert.ok(css.includes("outline:2px solid #78bdff;outline-offset:3px"));
+});
