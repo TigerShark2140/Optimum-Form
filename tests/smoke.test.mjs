@@ -1920,7 +1920,7 @@ test("Home and Dashboard refresh local schedule reminders when the app returns t
  const html=await read("../index.html");
  assert.ok(app.includes("function refreshVisibleHomeAndDashboard()"));
  assert.ok(app.includes("async function renderHomeReminders(root)"));
- assert.ok(app.includes('if(name==="home") renderHomeReminders(main.querySelector("#home-reminders-root"))'));
+ assert.ok(app.includes('if(name==="home"){')&&app.includes('renderHomeReminders(root).catch(error=>'));
  assert.ok(html.includes('id="home-reminders-root"'));
  assert.ok(app.includes('document.addEventListener("visibilitychange",refreshVisibleHomeAndDashboard)'));
  assert.ok(app.includes('window.addEventListener("pageshow",refreshVisibleHomeAndDashboard)'));
