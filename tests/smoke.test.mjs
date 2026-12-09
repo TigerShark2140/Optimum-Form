@@ -900,6 +900,10 @@ test("My Progress calculates separate nutrient trends without filling unknown va
  assert.equal(result.nutrition.trends.calories[0].value,1150);
  assert.equal(result.nutrition.trends.protein[0].value,55);
  assert.equal(result.nutrition.trends.water[0].value,200);
+ assert.equal(result.nutrition.averages.calories,575,"Calories should average across two dates with recorded values");
+ assert.equal(result.nutrition.averages.protein,27.5,"A missing protein value on one meal must not count as zero");
+ assert.equal(result.nutrition.averageDays.water,1,"Water averages should use only dates with a recorded water value");
+ assert.equal(result.nutrition.averages.water,200);
  assert.ok(!("value" in result.nutrition.weeks[0]),"Meal-count trends should remain distinct from nutrient totals");
 });
 
