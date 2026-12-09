@@ -1156,3 +1156,14 @@ test("My Progress stores optional compressed photos locally with bounded size an
  assert.ok(source.includes('deleteRecord("progress",id)'),"Deleting a photo should remove only its local record");
  assert.ok(backup.includes("JSON.stringify(payload)"),"Photo data stored as a data URL remains compatible with encrypted JSON backups");
 });
+
+
+test("My Progress lets users compare two distinct saved photos side by side", async () => {
+ const source=await read("../src/modules/progress.js");
+ const styles=await read("../styles/app.css");
+ for(const feature of ["progress-photo-a","progress-photo-b","photoComparisonMarkup","progress-photo-comparison-grid","Choose two different saved photos","updatePhotoComparison"]) assert.ok(source.includes(feature), "Photo comparison is missing: "+feature);
+ assert.ok(source.includes('photoRecords.find(item=>item.id===comparePhotoA)'), "The first selected photo should be resolved from saved local records");
+ assert.ok(source.includes('photoRecords.find(item=>item.id===comparePhotoB)'), "The second selected photo should be resolved from saved local records");
+ assert.ok(source.includes('first.id===second.id'), "The same photo must not be compared against itself");
+ assert.ok(styles.includes(".progress-photo-comparison-grid"), "Side-by-side comparison layout styling is missing");
+});
