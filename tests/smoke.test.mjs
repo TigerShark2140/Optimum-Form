@@ -1115,3 +1115,19 @@ test("My Progress allows individual custom measurement deletion from local histo
  assert.ok(source.includes('import { getAllRecords, getRecord, deleteRecord, putRecord }'),"Progress should use the shared local database API");
  assert.ok(database.includes("export async function deleteRecord(storeName, id)"),"The database should expose individual record deletion");
 });
+
+
+test("My Progress compares repeated custom measurements by matching name and unit", () => {
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
+ const result=buildProgressSnapshot({progress:[
+  {id:"a",kind:"custom-measurement",label:"Upper arm",value:32,unit:"cm",recordedAt:"2026-05-02T12:00:00Z"},
+  {id:"b",kind:"custom-measurement",label:"Upper arm",value:34,unit:"cm",recordedAt:"2026-05-12T12:00:00Z"},
+  {id:"c",kind:"custom-measurement",label:"Upper arm",value:13,unit:"in",recordedAt:"2026-05-18T12:00:00Z"},
+  {id:"d",kind:"custom-measurement",label:"Thigh",value:55,unit:"cm",recordedAt:"2026-05-20T12:00:00Z"}
+ ]},window);
+ assert.equal(result.fitness.customMeasurementGroups.length,3,"Different units and measurement names must not be combined");
+ const arm=result.fitness.customMeasurementGroups.find(group=>group.label==="Upper arm"&&group.unit==="cm");
+ assert.equal(arm.entries.length,2);
+ assert.equal(arm.entries[0].value,32,"Comparison entries should be chronological");
+ assert.equal(arm.entries[1].value,34);
+});
