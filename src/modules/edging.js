@@ -94,7 +94,7 @@ async function endSession(){
 }
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){
-  if(session){stopClock();session=null;notice="Session interrupted. Incomplete sessions are not saved.";}
+  if(session||relaxation){stopClock();session=null;relaxation=null;notice="Session interrupted. Incomplete sessions are not saved.";}
   privacyUnlocked=false;
   if(rootNode)rootNode.innerHTML='<section class="edging-centre"><p class="eyebrow">PRIVATE TRAINING</p><h3>Optimum Form</h3><p class="muted">Your private section is concealed.</p></section>';
  }else if(rootNode)renderEdging(rootNode);
