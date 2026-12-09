@@ -5,6 +5,40 @@ import { renderSchedule } from "./modules/schedule.js";
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
 const screens = ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "progress", "settings"];
+
+let savedPreferences = {appearance:"dark",units:"metric"};
+function applyAppearance(value=savedPreferences.appearance) {
+  const systemLight=window.matchMedia?.("(prefers-color-scheme: light)").matches;
+  const theme=value==="system"?(systemLight?"light":"dark"):value;
+  document.documentElement.dataset.theme=theme;
+}
+async function loadPreferences() {
+  const saved=await getRecord("settings","preferences");
+  savedPreferences={...savedPreferences,...(saved?.value||{})};
+  applyAppearance();
+}
+async function savePreferences() {
+  await putRecord("settings",{id:"preferences",value:savedPreferences,updatedAt:new Date().toISOString()});
+  applyAppearance();
+}
+function wireSettings() {
+  const appearance=document.querySelector("#preference-appearance");
+  const units=document.querySelector("#preference-units");
+  if(!appearance||!units)return;
+  appearance.value=savedPreferences.appearance;
+  units.value=savedPreferences.units;
+  const status=document.querySelector("#settings-save-status");
+  const save=async()=>{
+    savedPreferences={appearance:appearance.value,units:units.value};
+    await savePreferences();
+    if(status)status.textContent="Preferences saved on this device.";
+  };
+  appearance.addEventListener("change",save);
+  units.addEventListener("change",save);
+}
+window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",()=>{
+  if(savedPreferences.appearance==="system")applyAppearance();
+});
 const choices = {
   goals: ["Build muscle", "Strength", "Endurance", "Agility", "Flexibility", "Balance", "General fitness", "Weight management", "Recovery", "Exercise abilities", "Nutrition"],
   experience: ["Beginner", "Intermediate", "Advanced"],
@@ -176,7 +210,7 @@ function showScreen(name) {
   });
   if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
   if(name==="schedule") renderSchedule(main);
-  if(name==="settings") document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); });
+  if(name==="settings"){ wireSettings(); document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); }); }
   main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"auto"});
 }
@@ -188,6 +222,7 @@ async function start() {
       getRecord("settings","setupComplete"),getRecord("settings","setupDraft"),getRecord("settings","profile")
     ]);
     setupComplete=Boolean(complete?.value);
+    await loadPreferences();
     setupData=draft?.value || profile?.value || {};
     if(!setupComplete){renderOnboarding();return;}
     showScreen("home");
