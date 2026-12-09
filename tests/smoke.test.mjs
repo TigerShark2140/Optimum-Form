@@ -442,3 +442,10 @@ test("Workout fitness assessments honor metric and imperial preferences", async 
   assert.ok(source.includes('value*=2.54'), "Inches entered by the user should be stored canonically as centimetres");
   assert.ok(source.includes("displayAssessment(key,x.values[key])"), "Assessment history should display converted values consistently");
 });
+
+
+test("Workout set logging defaults to the saved unit preference", async () => {
+  const source = await read("../src/modules/workout.js");
+  assert.ok(source.includes('option value="kg" \'+(imperial?"":"selected")+\'>kg'), "Metric should be selected by default when metric is preferred");
+  assert.ok(source.includes('option value="lb" \'+(imperial?"selected":"")+\' >lb'), "Imperial should be selected by default when imperial is preferred");
+});
