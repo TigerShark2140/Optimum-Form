@@ -1403,7 +1403,7 @@ test("Custom superset groups alternate chosen exercises and leave ungrouped exer
  assert.deepEqual(sequence.map(x=>[x.entryIndex,x.round]),[[0,0],[2,0],[0,1],[1,0],[4,0],[1,1],[4,1],[3,0]]);
  assert.equal(sequence[0].restAfter,false);
  assert.equal(sequence[1].restAfter,true);
- assert.equal(sequence[4].restAfter,false);
+ assert.equal(sequence[4].restAfter,true);
  assert.equal(sequence[6].restAfter,true);
  assert.equal(sequence.at(-1).restAfter,false);
  const legacy=buildWorkoutSequence([{settings:{sets:1}},{settings:{sets:1}},{settings:{sets:1}}],"superset");
