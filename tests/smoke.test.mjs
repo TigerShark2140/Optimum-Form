@@ -726,3 +726,47 @@ test("Edging displays saved private check-in reflections in the matching session
  assert.ok(source.includes('item.checkIn?'),"Session history should expose saved reflections");
  assert.ok(source.includes('esc(item.checkIn.note)'),"User-entered notes must be escaped before display");
 });
+
+
+import { buildProgressSnapshot } from "../src/modules/progress.js";
+
+test("My Progress aggregates existing records without combining separate training areas", () => {
+ const start=new Date("2026-05-01T00:00:00");
+ const end=new Date("2026-05-31T23:59:59");
+ const window={start,end};
+ const result=buildProgressSnapshot({
+  workouts:[{id:"w1",kind:"session",completedAt:"2026-05-10T12:00:00Z",durationMinutes:40,totalSets:8,entries:[{sets:[{reps:10},{reps:8}]}]}],
+  nutrition:[{id:"m1",kind:"meal",date:"2026-05-10",values:{calories:500,protein:30}},{id:"m2",kind:"meal",date:"2026-05-10",values:{calories:250}}],
+  kegel:[{id:"k1",kind:"session",mode:"strength",completedAt:"2026-05-11T12:00:00Z",durationSeconds:90},{id:"k2",kind:"session",mode:"relax",completedAt:"2026-05-12T12:00:00Z",durationSeconds:60}],
+  edging:[{id:"e1",kind:"session",completedAt:"2026-05-13T12:00:00Z",activeSeconds:120,restSeconds:240},{id:"e2",kind:"challenge-attempt",completedAt:"2026-05-14T12:00:00Z",activeSeconds:100,restSeconds:200},{id:"e3",kind:"relaxation",completedAt:"2026-05-15T12:00:00Z",durationSeconds:300}],
+  schedule:[{id:"s1",kind:"activity",category:"workout",completedDates:["2026-05-16","2026-04-30"]}],
+  progress:[{id:"a1",kind:"fitness-assessment",recordedAt:"2026-05-17T12:00:00Z",values:{pushUps:12}},{id:"archive",kind:"workout-monthly-summary",month:"2026-04",sessions:4,totalSets:20}]
+ },window);
+ assert.equal(result.workout.sessions,1);
+ assert.equal(result.workout.sets,8);
+ assert.equal(result.workout.reps,18);
+ assert.equal(result.workout.archivedSessions,4);
+ assert.equal(result.nutrition.meals,2);
+ assert.equal(result.nutrition.days,1);
+ assert.equal(result.nutrition.totals.calories,750);
+ assert.equal(result.kegel.strength,1);
+ assert.equal(result.kegel.relax,1);
+ assert.equal(result.edging.sessions,1);
+ assert.equal(result.edging.challenges,1);
+ assert.equal(result.edging.relaxations,1);
+ assert.equal(result.activity.completed,1);
+ assert.equal(result.fitness.latest.values.pushUps,12);
+});
+
+test("My Progress is connected to navigation and provides independent date ranges", async () => {
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ const source=await read("../src/modules/progress.js");
+ const styles=await read("../styles/app.css");
+ assert.ok(app.includes('import { renderProgress } from "./modules/progress.js"')&&app.includes('if(name==="progress") renderProgress(main)'),"Progress should render from the main navigation");
+ assert.ok(html.includes('id="progress-root"'),"The progress screen should have a module mount point");
+ for(const label of ['Last 7 days','Last 30 days','Last 90 days','All recorded time','Choose dates'])assert.ok(source.includes(label),"Missing period choice: "+label);
+ for(const area of ['Workout Progress','Fitness & Ability','Recovery & Readiness','Nutrition','Training Development','Activity & Consistency'])assert.ok(source.includes(area),"Missing progress area: "+area);
+ assert.ok(source.includes("There is no combined score")&&source.includes("does not create duplicate history"),"Progress should remain separate and read-only");
+ assert.ok(styles.includes(".progress-centre")&&styles.includes(".progress-week-trend"),"Progress should have responsive styles");
+});
