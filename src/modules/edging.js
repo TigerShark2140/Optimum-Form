@@ -71,7 +71,7 @@ async function endSession(){
 }
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden){
-  if(session)discard("Session interrupted. Incomplete sessions are not saved.");
+  if(session){stopClock();session=null;notice="Session interrupted. Incomplete sessions are not saved.";}
   privacyUnlocked=false;
   if(rootNode)rootNode.innerHTML='<section class="edging-centre"><p class="eyebrow">PRIVATE TRAINING</p><h3>Optimum Form</h3><p class="muted">Your private section is concealed.</p></section>';
  }else if(rootNode)renderEdging(rootNode);
@@ -104,7 +104,7 @@ export async function renderEdging(root){
  if(pin!==confirmPin){notice="The PIN entries do not match.";await renderEdging(root);return;}
  try{
   const credential=await createPrivacyCredential(pin);
-  privacy={enabled:true,discreet:root.querySelector("#edging-discreet")?.checked??true,credential};
+  privacy={enabled:true,discreet:true,credential};
   await putRecord("settings",{id:"edging-privacy",credential,discreet:privacy.discreet,updatedAt:new Date().toISOString()});
   privacyUnlocked=true;notice="Privacy lock enabled. Your PIN is never stored in readable form.";await renderEdging(root);
  }catch(error){notice=error.message;await renderEdging(root);}
