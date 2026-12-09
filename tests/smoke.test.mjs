@@ -93,7 +93,7 @@ test("Workout Centre compares exercise progression and keeps suggestions optiona
   const source = await read("../src/modules/workout.js");
   for (const feature of [
     'data-tab="progression"', "Exercise Progression",
-    "buildExerciseProgressHistory", "session-by-session history",
+    "buildExerciseProgressHistory", "first and latest best sets",
     "Best recorded", "automatic progression instructions", "session.entries"
   ]) {
     assert.ok(source.includes(feature), `Exercise progression is missing: ${feature}`);
