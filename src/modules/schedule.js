@@ -115,7 +115,9 @@ export async function renderSchedule(root) {
     for(const item of template.activities||[]){
       const date=localDate(shiftDate(weekStart,item.offset));
       if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}
-      await putRecord("schedule",{id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]});
+      const created={id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]};
+      await putRecord("schedule",created);
+      allRecords.push(created);
       added++;
     }
     notice=(useA?"Week A":"Week B")+" applied: "+template.title+". "+added+" added"+(duplicates?"; "+duplicates+" matching activities already existed and were left unchanged.":".");await renderSchedule(root);
