@@ -632,3 +632,30 @@ test("Edging challenge attempts are retained separately from regular sessions an
  assert.ok(source.includes("previousComparison"),"Each attempt should retain a comparison with the previous attempt");
  assert.ok(source.includes("Challenge history"),"Saved challenge summaries should be displayed separately");
 });
+
+
+test("Edging privacy PIN uses a salted PBKDF2 hash and verifies without storing the PIN", async () => {
+ const {webcrypto}=await import("node:crypto");
+ globalThis.crypto ||= webcrypto;
+ const {createPrivacyCredential,verifyPrivacyCredential}=await import("../src/modules/edging-privacy.js");
+ const credential=await createPrivacyCredential("482915");
+ assert.equal(typeof credential.salt,"string");
+ assert.equal(typeof credential.hash,"string");
+ assert.notEqual(credential.hash,"482915");
+ assert.equal(credential.iterations,210000);
+ assert.equal(await verifyPrivacyCredential("482915",credential),true);
+ assert.equal(await verifyPrivacyCredential("482916",credential),false);
+ await assert.rejects(()=>createPrivacyCredential("123"),/six-digit PIN/i);
+});
+
+test("Edging privacy lock conceals the section on background and when navigating away", async () => {
+ const source=await read("../src/modules/edging.js");
+ const app=await read("../src/app.js");
+ assert.ok(source.includes("function renderPrivacyLock"),"Locked state should replace the training UI");
+ assert.ok(source.includes("verifyPrivacyCredential(pin,privacy.credential)"),"Unlock requires verifying the stored credential");
+ assert.ok(source.includes("document.hidden"),"Backgrounding should trigger concealment");
+ assert.ok(source.includes("Your private section is concealed."),"Background app snapshots should not show training details");
+ assert.ok(source.includes("The section conceals itself when the app is backgrounded or you leave this section"),"The privacy scope should be explained");
+ assert.ok(source.includes("does not encrypt the underlying browser database"),"The access lock must not be misrepresented as database encryption");
+ assert.ok(app.includes("lockEdgingPrivacy()"),"Leaving the Edging section should lock it again");
+});
