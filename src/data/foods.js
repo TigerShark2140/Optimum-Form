@@ -55,7 +55,8 @@ const foodSearchToken = value => {
 export function searchFoodDatabase(query, foods = FOOD_DATABASE) {
  const tokens=String(query||"").trim().toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
  if(!tokens.length)return [...foods];
- const wanted=tokens.map(foodSearchToken);
+ const wanted=tokens.map(foodSearchToken).filter(term=>term.length>1);
+ if(!wanted.length)return [...foods];
  return foods.filter(food=>{
   const nameTokens=String(food?.name||"").toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
   return wanted.every(term=>nameTokens.some(candidate=>{
