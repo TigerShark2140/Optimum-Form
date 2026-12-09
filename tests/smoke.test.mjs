@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1483,4 +1483,25 @@ test("Completed workout notes can be edited without changing original results", 
  assert.equal(updateCompletedWorkoutNotes(original,"  ").notes,"");
  assert.equal(updateCompletedWorkoutNotes(original,"x".repeat(1200)).notes.length,1000);
  assert.throws(()=>updateCompletedWorkoutNotes({...original,kind:"active-session"}),/completed workouts/);
+});
+
+test("Workout history insights summarize four weeks and compare like-for-like exercise results", () => {
+ const now=new Date("2026-12-09T12:00:00.000Z").getTime();
+ const sessions=[
+  {kind:"session",completedAt:"2026-12-08T12:00:00.000Z",totalSets:6,durationMinutes:30,entries:[{exerciseId:"push-up",exerciseName:"Push-ups",settings:{mode:"reps"},sets:[{reps:10},{reps:12}]},{exerciseId:"plank",exerciseName:"Plank",settings:{mode:"timed"},sets:[{seconds:30}]}]},
+  {kind:"session",completedAt:"2026-12-02T12:00:00.000Z",totalSets:4,durationMinutes:20,entries:[{exerciseId:"push-up",exerciseName:"Push-ups",settings:{mode:"reps"},sets:[{reps:9}]},{exerciseId:"plank",exerciseName:"Plank",settings:{mode:"timed"},sets:[{seconds:35}]}]},
+  {kind:"session",completedAt:"2026-11-20T12:00:00.000Z",totalSets:3,durationMinutes:15,entries:[{exerciseId:"push-up",exerciseName:"Push-ups",settings:{mode:"reps"},sets:[{reps:8}]}]},
+  {kind:"active-session",completedAt:"2026-12-09T12:00:00.000Z",totalSets:99,durationMinutes:99,entries:[]}
+ ];
+ const result=buildWorkoutHistoryInsights(sessions,now);
+ assert.equal(result.weeks.length,4);
+ assert.equal(result.weeks.reduce((sum,week)=>sum+week.sessions,0),2);
+ assert.equal(result.weeks.reduce((sum,week)=>sum+week.sets,0),10);
+ const push=result.comparisons.find(item=>item.exerciseId==="push-up");
+ assert.equal(push.latest,12);
+ assert.equal(push.previous,9);
+ assert.equal(push.change,3);
+ const plank=result.comparisons.find(item=>item.exerciseId==="plank");
+ assert.equal(plank.unit,"sec");
+ assert.equal(plank.change,-5);
 });
