@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
+import { occurrence, findConflicts } from "../src/modules/schedule.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1241,4 +1242,42 @@ test("IndexedDB blocked upgrades release the failed open promise and close late 
  assert.match(source,/request\.onblocked = \(\) => \{\s*blocked = true;\s*databasePromise = undefined;\s*reject\(/,"A blocked upgrade must clear the cached rejected promise");
  assert.match(source,/if \(blocked\) \{\s*db\.close\(\);\s*return;/,"A connection arriving after the blocked rejection must be closed");
  assert.match(source,/Close other Optimum Form tabs, then try again/,"The user-facing recovery instruction must be actionable");
+});
+
+
+test("Schedule recurrence calculations follow their original calendar anchor", () => {
+ const date=value=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12);};
+ const weekly={date:"2026-06-01",repeat:"weekly"};
+ const biweekly={date:"2026-06-01",repeat:"biweekly"};
+ const once={date:"2026-06-01",repeat:"none"};
+ assert.equal(occurrence(weekly,date("2026-06-08")),true,"Weekly items recur on the same weekday");
+ assert.equal(occurrence(weekly,date("2026-06-09")),false,"Weekly items do not drift to another weekday");
+ assert.equal(occurrence(biweekly,date("2026-06-08")),false,"Biweekly items do not appear in the intervening week");
+ assert.equal(occurrence(biweekly,date("2026-06-15")),true,"Biweekly items recur every two anchored weeks");
+ assert.equal(occurrence(biweekly,date("2026-05-25")),false,"Recurring items do not appear before their start date");
+ assert.equal(occurrence(once,date("2026-06-08")),false,"One-time items do not recur");
+ assert.equal(occurrence(once,date("2026-06-01")),true,"A one-time item appears on its start date");
+});
+
+test("Schedule conflict detection distinguishes overlaps, adjacent events and overnight timing", () => {
+ const overlapping=findConflicts([
+  {title:"Workout",time:"09:00",duration:60},
+  {title:"Appointment",time:"09:45",duration:30}
+ ]);
+ assert.equal(overlapping.length,1,"Overlapping timed activities should be flagged");
+ const adjacent=findConflicts([
+  {title:"Workout",time:"09:00",duration:60},
+  {title:"Appointment",time:"10:00",duration:30}
+ ]);
+ assert.equal(adjacent.length,0,"Activities that meet exactly at an end time do not overlap");
+ const overnight=findConflicts([
+  {title:"Late shift",time:"23:30",duration:60},
+  {title:"Early task",time:"00:15",duration:30,dayOffset:1}
+ ]);
+ assert.equal(overnight.length,1,"An event crossing midnight should conflict with the following day's early event");
+ const unknownDuration=findConflicts([
+  {title:"Unscheduled duration",time:"09:00"},
+  {title:"Known duration",time:"09:15",duration:30}
+ ]);
+ assert.equal(unknownDuration.length,0,"Unknown durations should not create speculative conflicts");
 });
