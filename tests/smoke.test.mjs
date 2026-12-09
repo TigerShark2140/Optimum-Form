@@ -778,7 +778,7 @@ test("My Progress supports daily, weekly and monthly trend groupings across all 
  assert.ok(source.includes('selectedTrend="weekly"'),"Weekly should be the initial trend grouping");
  assert.ok(source.includes('selectedTrend==="daily"')&&source.includes('selectedTrend==="monthly"'),"Daily and monthly groupings should be supported");
  assert.ok(source.includes('id="progress-trend"')&&source.includes('option value="daily"')&&source.includes('option value="monthly"'),"The user should be able to change trend grouping");
- for(const phrase of ['weeks:trendBuckets(kegelSessions','weeks:trendBuckets(edgingSessions','weeks:trendBuckets(completedSchedule','weeks:trendBuckets(assessments','weeks:trendBuckets(workouts'])assert.ok(source.includes(phrase),"Missing trend series: "+phrase);
+ for(const phrase of ['weeks:trendBuckets(kegelSessions','weeks:trendBuckets(edgingSessions','weeks:trendBuckets(completedSchedule','weeks:trendBuckets(assessments','weeks:trendBuckets(entries'])assert.ok(source.includes(phrase),"Missing trend series: "+phrase);
  assert.ok(source.includes('trendMarkup(readiness.weeks)')&&source.includes('trendMarkup(activity.weeks)'),"Readiness and activity should also show separate trends");
  assert.ok(styles.includes(".progress-trend-filter"),"The trend selector should be styled");
 });
