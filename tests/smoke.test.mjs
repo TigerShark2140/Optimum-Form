@@ -129,3 +129,16 @@ test("active workout offers optional visual tempo coaching", async () => {
     assert.ok(source.includes(feature), `Visual tempo coaching is missing: ${feature}`);
   }
 });
+
+
+test("Workout substitutions are limited to explicitly matched movement families", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "const SUBSTITUTION_OPTIONS", '"pull-up": ["band-row","dumbbell-row"]',
+    '"glute-bridge": ["hip-hinge"]', "Matched movement alternative",
+    "No close substitute is listed", "Check equipment, comfort and technique"
+  ]) {
+    assert.ok(source.includes(feature), `Movement-matched substitutions are missing: ${feature}`);
+  }
+  assert.ok(!source.includes("EXERCISES.filter(x=>x.category===ex?.category)"), "category-only substitutions should not be offered");
+});
