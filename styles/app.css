@@ -154,3 +154,10 @@
 .schedule-event.is-skipped{opacity:.62;border-style:dashed;background:#171b25}
 .schedule-event.is-skipped>strong{text-decoration:line-through;text-decoration-color:var(--muted)}
 .schedule-event.is-skipped .schedule-category{filter:grayscale(.45)}
+
+.schedule-templates{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:#101a29}
+.schedule-templates h3{margin:0}
+.schedule-template-save,.schedule-template-apply{display:grid;gap:10px}
+.schedule-template-save label,.schedule-template-apply label{display:grid;gap:7px;font-size:.88rem;font-weight:650}
+.schedule-template-save input,.schedule-template-apply select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #34465e;border-radius:11px;background:#0d1522;color:var(--text)}
+.schedule-template-apply{padding-top:12px;border-top:1px solid var(--line)}
