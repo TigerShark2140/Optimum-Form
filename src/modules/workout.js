@@ -72,10 +72,10 @@ export async function renderWorkout(root) {
   const remove=event.target.closest("[data-plan-delete]");
   if(remove){const p=plans.find(x=>x.id===remove.dataset.planDelete);if(p&&confirm("Delete this saved plan? Completed workout history will remain.")){await deleteRecord("workouts",p.id);notice="Saved plan deleted. Workout history was kept.";await renderWorkout(root);}return;}
   const detailSession=event.target.closest("[data-session-detail]");
-  if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return (ex?.name||"Exercise")+": "+e.sets.map(z=>z.reps+" reps"+(z.load?" at "+z.load+" "+z.unit:"")).join(", ");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
+  if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Readiness",session.readiness?[session.readiness.energy+" energy",session.readiness.soreness+" soreness",session.readiness.recovery+" recovery"].join(", "):"Not recorded"],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return (ex?.name||"Exercise")+": "+e.sets.map(z=>z.reps+" reps"+(z.load?" at "+z.load+" "+z.unit:"")).join(", ");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
   if(event.target.closest("[data-refresh-history]")){await renderWorkout(root);return;}
   const start=event.target.closest("[data-plan-start]");
-  if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)await startWorkout(root,p);}
+  if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)showReadiness(root,p);}
  });
  panel.addEventListener("submit",async event=>{
   if(event.target.id!=="plan-builder")return;
@@ -93,8 +93,20 @@ function showDetail(root,title,rows){
  overlay.innerHTML='<div class="detail-sheet-inner" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(title)+'</h3>'+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
  root.append(overlay);overlay.querySelector("button").addEventListener("click",()=>overlay.remove());overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
 }
-async function startWorkout(root,plan){
- active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,startedAt:new Date().toISOString(),entries:plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}))};
+function showReadiness(root,plan){
+ const overlay=document.createElement("div");overlay.className="detail-sheet";
+ overlay.innerHTML='<form class="detail-sheet-inner readiness-form" id="readiness-form" role="dialog" aria-modal="true" aria-label="Workout readiness"><button type="button" class="detail-close" aria-label="Close">×</button><h3>Quick readiness check</h3><p class="muted small-copy">Optional check-in to help you decide how to approach today’s session. Suggestions never change your plan automatically.</p><label>Energy today<select name="energy"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></label><label>Muscle soreness<select name="soreness"><option value="none">None</option><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="high">High</option></select></label><label>Recovery feeling<select name="recovery"><option value="ready">Ready</option><option value="unsure">Not sure</option><option value="need-rest">Need more recovery</option></select></label><p class="readiness-guidance" id="readiness-guidance">Choose what best describes today. If you feel pain or unwell, pause and choose rest or an appropriate alternative.</p><div class="plan-actions"><button type="button" class="button secondary" id="skip-readiness">Skip</button><button type="submit" class="button primary">Continue</button></div></form>';
+ root.append(overlay);
+ const form=overlay.querySelector("#readiness-form");
+ const update=()=>{const sore=form.elements.soreness.value,energy=form.elements.energy.value,recovery=form.elements.recovery.value;const msg=(sore==="high"||recovery==="need-rest"||energy==="low")?"Your check-in suggests considering a lighter session or recovery day. Adjust or stop if movement feels uncomfortable.":"Use controlled technique and keep the session within a comfortable effort.";form.querySelector("#readiness-guidance").textContent=msg;};
+ form.addEventListener("change",update);
+ const close=()=>overlay.remove();
+ form.querySelector(".detail-close").addEventListener("click",close);
+ form.querySelector("#skip-readiness").addEventListener("click",()=>{close();startWorkout(root,plan,null);});
+ form.addEventListener("submit",event=>{event.preventDefault();const readiness={energy:form.elements.energy.value,soreness:form.elements.soreness.value,recovery:form.elements.recovery.value,checkedAt:new Date().toISOString()};close();startWorkout(root,plan,readiness);});
+}
+async function startWorkout(root,plan,readiness){
+ active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,readiness:readiness||null,startedAt:new Date().toISOString(),entries:plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}))};
  await putRecord("workouts",active);
  renderSession(root);
 }
