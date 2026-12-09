@@ -293,7 +293,7 @@ test("Weekly schedule occurrences can be edited independently of their series", 
   for (const feature of [
     "data-edit-date=", "Edit this date", "data-occurrence-date=",
     "occurrenceOverrides", "Only this occurrence will change",
-    "Only this occurrence was updated; the weekly series remains unchanged.",
+    "Only this occurrence was updated; unchanged details will continue following the weekly series.",
     "editingMode==='date'", "Edit series"
   ]) assert.ok(source.includes(feature), `One-date schedule editing is missing: ${feature}`);
 });
