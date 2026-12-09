@@ -170,10 +170,12 @@ function showScreen(name) {
     item.classList.toggle("selected",selected);
     if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
   });
-  document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click",()=>showScreen(button.dataset.go)));
+  if(name==="settings") document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); });
   main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"auto"});
 }
+document.addEventListener("click", event => { const button=event.target.closest("[data-go]"); if(button){event.preventDefault();showScreen(button.dataset.go);} });
+
 async function start() {
   try {
     const [complete,draft,profile]=await Promise.all([
