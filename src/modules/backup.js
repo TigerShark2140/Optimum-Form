@@ -1,4 +1,4 @@
-import { STORE_NAMES, getAllRecords, restoreRecords } from "../core/database.js";
+import { STORE_NAMES, getAllRecords, restoreRecords, validateRestoreRecords } from "../core/database.js";
 const ITERATIONS=310000, MAX_BACKUP_FILE_BYTES=25*1024*1024, encoder=new TextEncoder(), decoder=new TextDecoder();
 const toHex=bytes=>Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
 const fromHex=value=>{if(typeof value!=="string"||value.length%2||!/^[0-9a-f]+$/i.test(value))throw new Error("Backup file is invalid.");return new Uint8Array(value.match(/.{2}/g).map(pair=>parseInt(pair,16)));};
@@ -27,8 +27,7 @@ export async function decryptAppBackup(envelope,passphrase){
   if(salt.length!==16||iv.length!==12||ciphertext.length<16)throw new Error("Backup metadata is invalid.");
   const key=await deriveKey(passphrase,salt),plaintext=await globalThis.crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext),payload=JSON.parse(decoder.decode(plaintext));
   if(payload?.app!=="Optimum Form"||payload?.version!==1||!payload.records||typeof payload.records!=="object")throw new Error("Backup contents are invalid.");
-  for(const name of STORE_NAMES){if(!Array.isArray(payload.records[name]))throw new Error("Backup contents are invalid.");if(payload.records[name].some(record=>!record||typeof record.id!=="string"||!record.id))throw new Error("Backup records are invalid.");}
-  payload.records.settings=payload.records.settings.filter(record=>record.id!=="edging-privacy");
+  try{payload.records=validateRestoreRecords(payload.records);}catch{throw new Error("Backup records are invalid.");}
   return payload;
  }catch(error){if(["Backup contents are invalid.","Backup records are invalid."].includes(error.message))throw error;throw new Error("Unable to decrypt this backup. Check the passphrase and file.");}
 }
