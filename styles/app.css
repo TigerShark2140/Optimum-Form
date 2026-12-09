@@ -485,3 +485,7 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 
 /* Consistent keyboard and switch-control focus visibility across every screen */
 :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid #78bdff;outline-offset:3px}
+
+/* Keyboard users can bypass repeated navigation and jump to the active screen */
+.skip-link{position:fixed;z-index:20;top:8px;left:8px;transform:translateY(-160%);padding:12px 16px;border:2px solid #78bdff;border-radius:10px;background:var(--surface-raised);color:var(--text);font-weight:700}
+.skip-link:focus{transform:translateY(0);outline:2px solid #78bdff;outline-offset:3px}
