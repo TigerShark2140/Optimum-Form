@@ -1204,3 +1204,11 @@ test("Progress photo rendering accepts only bounded local raster data URLs", asy
  for(const unsafe of ["https://example.com/tracker.png","data:image/svg+xml;base64,PHN2Zz4=","data:text/html;base64,AAAA","data:image/jpeg;base64,","not-an-image"]) assert.equal(safeProgressPhotoDataUrl(unsafe),"","Non-local, active-content, or malformed image sources must not be rendered");
  assert.equal(safeProgressPhotoDataUrl("data:image/png;base64,"+"A".repeat(350001)),"","Oversized imported image data must be rejected");
 });
+
+test("General app backup refuses files that exceed the restore size limit", async () => {
+ const { webcrypto } = await import("node:crypto");
+ if (!globalThis.crypto) Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
+ const { encryptAppBackup } = await import("../src/modules/backup.js");
+ const payload={app:"Optimum Form",version:1,records:{settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],edging:[],progress:[{id:"large",kind:"progress-photo",dataUrl:"x".repeat(13*1024*1024)}]}};
+ await assert.rejects(()=>encryptAppBackup(payload,"correct horse battery"),/25 MB file limit/i,"An export larger than the restore limit must be stopped before encryption");
+});
