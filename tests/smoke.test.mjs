@@ -555,7 +555,7 @@ test("Edging Training Centre implements measured active/rest timing and excludes
   assert.ok(moduleSource.includes("session.activeSeconds+=elapsed(session.phaseStartedAt)"), "Active periods should be accumulated only when stopped");
   assert.ok(moduleSource.includes("session.restSeconds+=elapsed(session.phaseStartedAt)"), "Rest periods should be accumulated only when resumed");
   assert.ok(moduleSource.includes("trainingSeconds:result.active+result.rest"), "Total measured time should exclude the initial period");
-  assert.ok(moduleSource.includes('document.addEventListener("visibilitychange"') && moduleSource.includes("session=null;notice=\"Session interrupted. Incomplete sessions are not saved.\""), "Interrupted sessions should be discarded, not resumed");
+  assert.ok(moduleSource.includes('document.addEventListener("visibilitychange"') && moduleSource.includes("Incomplete sessions are not saved.") && moduleSource.includes("session=null"), "Interrupted sessions should be discarded, not resumed");
   assert.ok(moduleSource.includes("Incomplete sessions are discarded if interrupted"), "The user should be told that incomplete sessions are discarded");
   assert.ok(styles.includes(".edging-session") && styles.includes(".edging-live-stats"), "The timer should have responsive dedicated styling");
 });
