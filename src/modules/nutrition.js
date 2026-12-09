@@ -13,7 +13,7 @@ export async function renderNutrition(root) {
  const savedFoods=records.filter(x=>x.kind==="saved-food").sort((a,b)=>a.name.localeCompare(b.name));
  const selected=new Date(selectedDate+"T12:00:00"),monday=new Date(selected);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
  const weekStart=monday.toISOString().slice(0,10),weekEnd=new Date(monday.getTime()+6*86400000).toISOString().slice(0,10);
- const monthStart=selectedDate.slice(0,7)+"-01",monthEnd=new Date(selected.getFullYear(),selected.getMonth()+1,0).toISOString().slice(0,10);
+ const monthStart=selectedDate.slice(0,7)+"-01",monthEnd=new Date(selected.getFullYear(),selected.getMonth()+1,0,12).toISOString().slice(0,10);
  const aggregate=(start,end)=>{const period=records.filter(x=>x.kind==="meal"&&x.date>=start&&x.date<=end);return {days:new Set(period.map(x=>x.date)).size,values:Object.fromEntries(fields.map(key=>[key,period.reduce((sum,meal)=>sum+number(meal.values?.[key]),0)]))};};
  const weekly=aggregate(weekStart,weekEnd),monthly=aggregate(monthStart,monthEnd);
  const periodSummary=(label,data)=>'<details class="nutrition-period"><summary>'+label+' · '+data.days+' day(s) logged</summary><div class="nutrition-period-grid">'+fields.map(key=>'<div><span>'+esc(labels[key])+'</span><strong>'+Math.round(data.values[key]*10)/10+'</strong></div>').join("")+'</div></details>';
