@@ -35,7 +35,7 @@ function trendBuckets(records,dateKey,window,valueKey=null){
  return buckets.map(bucket=>{const items=records.filter(item=>inRange(item[dateKey],bucket.from,bucket.to)&&inRange(item[dateKey],window.start,window.end));const result={label:bucket.label,count:items.length};if(valueKey){const known=items.filter(item=>item.values?.[valueKey]!=null&&Number.isFinite(Number(item.values[valueKey])));result.value=known.length?known.reduce((total,item)=>total+Number(item.values[valueKey]),0):null;}return result;});
 }
 async function prepareProgressPhoto(file){
- if(!file||!/^image\\/(jpeg|png|webp|heic|heif)$/i.test(file.type))throw new Error("Choose a JPEG, PNG, or WebP image.");
+ if(!file||!["image/jpeg","image/png","image/webp","image/heic","image/heif"].includes(file.type))throw new Error("Choose a JPEG, PNG, or WebP image.");
  if(file.size>12*1024*1024)throw new Error("Choose an image smaller than 12 MB.");
  const image=await new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),element=new Image();element.onload=()=>{URL.revokeObjectURL(url);resolve(element);};element.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("This image format could not be opened. Try a JPEG or PNG photo."));};element.src=url;});
  const longest=Math.max(image.naturalWidth,image.naturalHeight);if(!longest)throw new Error("The selected image is not valid.");
