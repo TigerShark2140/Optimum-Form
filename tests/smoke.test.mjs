@@ -93,8 +93,8 @@ test("Workout Centre compares exercise progression and keeps suggestions optiona
   const source = await read("../src/modules/workout.js");
   for (const feature of [
     'data-tab="progression"', "Exercise Progression",
-    "Previous comparison:", "total ", "consecutive sessions",
-    "nothing changes automatically", "session.entries.find"
+    "buildExerciseProgressHistory", "session-by-session history",
+    "Best recorded", "nothing changes automatically", "session.entries"
   ]) {
     assert.ok(source.includes(feature), `Exercise progression is missing: ${feature}`);
   }
@@ -1335,7 +1335,7 @@ test("Workout plans support timed holds with seconds-based set logging and progr
   'currentEntry.settings.mode==="timed"?currentEntry.settings.durationSeconds',
   'Seconds held',
   'seconds:active.entries[index].settings.mode==="timed"?Number(data.get("seconds")):null',
-  'entry.settings?.mode==="timed"?(Number(set.seconds)||0)',
+  'const timed=entry.settings?.mode==="timed"',
   'seconds held'
  ]) assert.ok(source.includes(feature),"Timed workout support is missing: "+feature);
 });
