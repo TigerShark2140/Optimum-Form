@@ -3,6 +3,7 @@ import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule } from "./modules/schedule.js";
 import { renderNutrition } from "./modules/nutrition.js";
 import { renderKegel } from "./modules/kegel.js";
+import { renderEdging, discardEdgingSession } from "./modules/edging.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -216,6 +217,7 @@ function renderReview() {
   });
 }
 function showScreen(name) {
+  if(currentScreen==="edging"&&name!=="edging")discardEdgingSession();
   currentScreen=name;
   nav.hidden = ["workout","kegel","edging"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
@@ -226,6 +228,7 @@ function showScreen(name) {
   });
   if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
   if(name==="kegel") renderKegel(main.querySelector("#kegel-root"));
+  if(name==="edging") renderEdging(main.querySelector("#edging-root"));
   if(name==="schedule") renderSchedule(main);
   if(name==="nutrition") renderNutrition(main.querySelector("#nutrition-root"));
   if(name==="settings"){ wireSettings(); document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); }); }
