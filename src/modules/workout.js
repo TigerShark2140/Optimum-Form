@@ -33,6 +33,8 @@ function exerciseMarkup(ex) {
 }
 export async function renderWorkout(root) {
  await compactOldSessions();
+ const interrupted = (await getAllRecords("workouts")).find(x=>x.kind==="active-session");
+ if(interrupted){if(confirm("An unfinished workout was saved on this device. Would you like to resume it?")){active=interrupted;renderSession(root);return;}await deleteRecord("workouts",interrupted.id);active=null;}
  const saved = await getAllRecords("workouts");
  const progress = await getAllRecords("progress");
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
@@ -73,7 +75,7 @@ export async function renderWorkout(root) {
   if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return (ex?.name||"Exercise")+": "+e.sets.map(z=>z.reps+" reps"+(z.load?" at "+z.load+" "+z.unit:"")).join(", ");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
   if(event.target.closest("[data-refresh-history]")){await renderWorkout(root);return;}
   const start=event.target.closest("[data-plan-start]");
-  if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)startWorkout(root,p);}
+  if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)await startWorkout(root,p);}
  });
  panel.addEventListener("submit",async event=>{
   if(event.target.id!=="plan-builder")return;
@@ -91,8 +93,9 @@ function showDetail(root,title,rows){
  overlay.innerHTML='<div class="detail-sheet-inner" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(title)+'</h3>'+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
  root.append(overlay);overlay.querySelector("button").addEventListener("click",()=>overlay.remove());overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
 }
-function startWorkout(root,plan){
- active={id:id(),kind:"session",planId:plan.id,planName:plan.name,startedAt:new Date().toISOString(),entries:plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}))};
+async function startWorkout(root,plan){
+ active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,startedAt:new Date().toISOString(),entries:plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}))};
+ await putRecord("workouts",active);
  renderSession(root);
 }
 function renderSession(root){
@@ -100,15 +103,15 @@ function renderSession(root){
  root.innerHTML='<section class="screen-content active-workout"><p class="eyebrow">ACTIVE SESSION</p><h2>'+esc(active.planName)+'</h2><p class="muted">Elapsed time: '+minutes+' min · Record actual sets as you complete them.</p><div class="session-exercises">'+active.entries.map((entry,index)=>{
   const ex=EXERCISES.find(x=>x.id===entry.exerciseId);
   return '<article class="session-exercise"><h3>'+esc(ex?ex.name:"Exercise")+'</h3><p class="muted small-copy">Target: '+entry.settings.sets+' sets × '+entry.settings.reps+' reps · Rest '+entry.settings.restSeconds+' sec · Tempo '+esc(entry.settings.tempo||"self-paced")+'</p><label class="substitution-label">Substitute exercise<select data-substitute="'+index+'">'+EXERCISES.filter(x=>x.category===ex?.category).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===entry.exerciseId?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label><div>'+entry.sets.map((s,i)=>'<p class="set-line">Set '+(i+1)+': '+s.reps+' reps'+(s.load?' · '+s.load+' '+esc(s.unit):"")+'</p>').join("")+'</div><form class="set-entry" data-entry="'+index+'"><label>Reps<input name="reps" type="number" min="0" max="999" required placeholder="Reps" value="'+entry.settings.reps+'"></label><label>Load optional<input name="load" type="number" min="0" step="0.5" placeholder="Weight"></label><label>Unit<select name="unit"><option>kg</option><option>lb</option></select></label><button class="button secondary" type="submit">Log set</button></form></article>';
- }).join("")+'</div><div class="session-actions"><button class="button secondary" id="discard-session">Discard</button><button class="button primary" id="finish-session">Finish and save</button></div><p class="muted small-copy">Only completed sessions are saved. Leaving this screen before finishing discards this session.</p></section>';
- root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;renderSession(root);}));
+ }).join("")+'</div><div class="session-actions"><button class="button secondary" id="discard-session">Discard</button><button class="button primary" id="finish-session">Finish and save</button></div><p class="muted small-copy">Your session is saved on this device as you go. If the app closes or is interrupted, you can resume it when you return.</p></section>';
+ root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",async()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;await putRecord("workouts",active);renderSession(root);}));
  root.querySelectorAll(".set-entry").forEach(form=>form.addEventListener("submit",event=>{
   event.preventDefault();const data=new FormData(form),index=Number(form.dataset.entry);
-  active.entries[index].sets.push({reps:Number(data.get("reps")),load:data.get("load")?Number(data.get("load")):null,unit:data.get("unit"),loggedAt:new Date().toISOString()});renderSession(root);
+  active.entries[index].sets.push({reps:Number(data.get("reps")),load:data.get("load")?Number(data.get("load")):null,unit:data.get("unit"),loggedAt:new Date().toISOString()});putRecord("workouts",active).then(()=>renderSession(root)).catch(()=>{notice="Could not save this set. Check available device storage.";});
  }));
- root.querySelector("#discard-session").addEventListener("click",()=>{active=null;notice="Session discarded.";renderWorkout(root);});
+ root.querySelector("#discard-session").addEventListener("click",async()=>{const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
  root.querySelector("#finish-session").addEventListener("click",async()=>{
-  active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";
+  active.kind="session";active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";
   await putRecord("workouts",active);await compactOldSessions();active=null;notice="Workout saved to your local history.";await renderWorkout(root);
  });
 }
