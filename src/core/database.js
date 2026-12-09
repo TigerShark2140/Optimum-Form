@@ -88,20 +88,25 @@ export async function deleteRecord(storeName, id) {
 }
 
 
-export async function restoreRecords(recordsByStore, mode = "merge") {
-  if (!recordsByStore || typeof recordsByStore !== "object" || !["merge", "replace"].includes(mode)) throw new Error("Restore instructions are invalid.");
+export function validateRestoreRecords(recordsByStore) {
+  if (!recordsByStore || typeof recordsByStore !== "object" || Array.isArray(recordsByStore)) throw new Error("Backup records are invalid.");
   const normalized = {};
   for (const storeName of STORES) {
     const records = recordsByStore[storeName] ?? [];
-    if (!Array.isArray(records) || records.some(record => !record || typeof record !== "object" || typeof record.id !== "string" || !record.id)) throw new Error("Backup records are invalid.");
+    if (!Array.isArray(records)) throw new Error("Backup records are invalid.");
     const seen = new Set();
-    normalized[storeName] = records.filter(record => {
-      if (storeName === "settings" && record.id === "edging-privacy") return false;
-      if (seen.has(record.id)) return false;
+    for (const record of records) {
+      if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
       seen.add(record.id);
-      return true;
-    });
+    }
+    normalized[storeName] = records.filter(record => !(storeName === "settings" && record.id === "edging-privacy"));
   }
+  return normalized;
+}
+
+export async function restoreRecords(recordsByStore, mode = "merge") {
+  if (!["merge", "replace"].includes(mode)) throw new Error("Restore instructions are invalid.");
+  const normalized = validateRestoreRecords(recordsByStore);
   const devicePrivacy = mode === "replace" ? await getRecord("settings", "edging-privacy") : null;
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
