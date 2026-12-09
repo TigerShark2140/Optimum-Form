@@ -517,7 +517,7 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   for (const nutrient of ["calcium","iron","potassium","sodium","magnesium","vitaminC","vitaminD","vitaminB12","folate"]) {
     assert.ok(moduleSource.includes(nutrient), "Micronutrient support missing: "+nutrient);
   }
-  assert.ok(moduleSource.includes('value==null?null'), "Unavailable food values must remain unknown rather than being converted to zero");
+  assert.ok(moduleSource.includes('food.values[key]==null?null'), "Unavailable food values must remain unknown rather than being converted to zero");
   assert.ok(moduleSource.includes('known.length?known.reduce'), "Totals must not treat missing micronutrients as zero");
 });
 
