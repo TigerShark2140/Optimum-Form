@@ -1131,3 +1131,14 @@ test("My Progress compares repeated custom measurements by matching name and uni
  assert.equal(arm.entries[0].value,32,"Comparison entries should be chronological");
  assert.equal(arm.entries[1].value,34);
 });
+
+
+test("My Progress allows editing custom measurements while preserving their original history date", async () => {
+ const source=await read("../src/modules/progress.js");
+ assert.ok(source.includes("data-edit-measurement"),"Each custom measurement should have an edit action");
+ assert.ok(source.includes("const resetMeasurementForm"),"The editor should provide a reliable cancel/reset action");
+ assert.ok(source.includes("measurementForm.dataset.editId=record.id"),"Editing should load the selected local record");
+ assert.ok(source.includes("recordedAt:existing?.recordedAt||new Date().toISOString()"),"Editing must preserve the original measurement date");
+ assert.ok(source.includes("existing?\"Custom measurement updated; its original date was preserved.\""),"The user should be told that the original date was retained");
+ assert.ok(source.includes("await putRecord(\"progress\",record)"),"Edits should update the selected record in the local database");
+});
