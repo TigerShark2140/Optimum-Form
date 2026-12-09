@@ -4,6 +4,7 @@ import { renderSchedule } from "./modules/schedule.js";
 import { renderNutrition } from "./modules/nutrition.js";
 import { renderKegel } from "./modules/kegel.js";
 import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js";
+import { renderProgress } from "./modules/progress.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -231,6 +232,7 @@ function showScreen(name) {
   if(name==="edging") renderEdging(main.querySelector("#edging-root"));
   if(name==="schedule") renderSchedule(main);
   if(name==="nutrition") renderNutrition(main.querySelector("#nutrition-root"));
+  if(name==="progress") renderProgress(main);
   if(name==="settings"){ wireSettings(); document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); }); }
   main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"auto"});
