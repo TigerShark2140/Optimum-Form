@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -962,7 +962,7 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v16"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v17"),"The cache version should change when the app shell expands");
 });
 
 
@@ -1353,4 +1353,27 @@ test("editing a workout plan preserves its saved exercise order", async () => {
  assert.equal(ordered[0],exercises[3]);
  const source=await read("../src/modules/workout.js");
  assert.ok(source.includes("orderedExercises(EXERCISES,p?.exerciseIds||[])"),"Plan editor must render saved order first");
+});
+
+
+test("Workout structures generate real straight-set, superset and circuit sequences", async () => {
+ const entries=[
+  {exerciseId:"push-up",settings:{sets:2,restSeconds:30},sets:[]},
+  {exerciseId:"squat",settings:{sets:2,restSeconds:45},sets:[]},
+  {exerciseId:"row",settings:{sets:1,restSeconds:60},sets:[]}
+ ];
+ const straight=buildWorkoutSequence(entries,"straight");
+ assert.deepEqual(straight.map(x=>[x.entryIndex,x.round]),[[0,0],[0,1],[1,0],[1,1],[2,0]]);
+ const superset=buildWorkoutSequence(entries,"superset");
+ assert.deepEqual(superset.map(x=>[x.entryIndex,x.round]),[[0,0],[1,0],[0,1],[1,1],[2,0]]);
+ assert.equal(superset[0].restAfter,false);
+ assert.equal(superset[1].restAfter,true);
+ const circuit=buildWorkoutSequence(entries,"circuit");
+ assert.deepEqual(circuit.map(x=>[x.entryIndex,x.round]),[[0,0],[1,0],[2,0],[0,1],[1,1]]);
+ assert.equal(circuit[1].restAfter,false);
+ assert.equal(circuit[2].restAfter,true);
+ assert.equal(circuit.at(-1).restAfter,false);
+ assert.equal(buildWorkoutSequence(entries,"unknown").length,5);
+ const source=await read("../src/modules/workout.js");
+ for(const feature of ['id="plan-format"','value="superset"','value="circuit"','workoutFormat:root.querySelector("#plan-format").value','workoutFormat:plan.workoutFormat||"straight"','buildWorkoutSequence(active.entries,active.workoutFormat||"straight")','Step '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length']) assert.ok(source.includes(feature),"Structured workout UI is missing: "+feature);
 });
