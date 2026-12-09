@@ -52,7 +52,7 @@ function activityForm(item=null, occurrenceDate=null) {
   '<label>Date<input name="date" type="date" required value="'+esc(occurrenceDate||value.date||localDate(new Date()))+'"></label>'+
   '<label>Start time (optional)<input name="time" type="time" value="'+esc(value.time)+'"></label>'+
   '<label>Duration in minutes (optional)<input name="duration" type="number" min="1" max="1440" value="'+esc(value.duration||"")+'" placeholder="e.g. 45"></label>'+
-  '<label>Repeat<select name="repeat"><option value="none" '+(value.repeat!=="weekly"?'selected':'')+'>Does not repeat</option><option value="weekly" '+(value.repeat==="weekly"?'selected':'')+'>Every week</option></select></label></div>'+
+  (dateOnly?'':'<label>Repeat<select name="repeat"><option value="none" '+(value.repeat!=="weekly"?'selected':'')+'>Does not repeat</option><option value="weekly" '+(value.repeat==="weekly"?'selected':'')+'>Every week</option></select></label>')+'</div>'+
   '<label>Notes (optional)<textarea name="notes" rows="2" maxlength="300" placeholder="Optional details">'+esc(value.notes)+'</textarea></label>'+
   '<div class="plan-actions"><button class="button primary" type="submit">'+(item?"Save changes":"Save activity")+'</button>'+(item?'<button class="button secondary" type="button" data-cancel-edit>Cancel</button>':'')+'</div></form>';
 }
