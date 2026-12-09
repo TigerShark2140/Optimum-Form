@@ -44,6 +44,30 @@ export const buildWorkoutSequence=(entries,format="straight")=>{
  if(steps.length)steps[steps.length-1].restAfter=false;
  return steps;
 };
+export const buildWorkoutHistoryInsights=(sessions,now=Date.now())=>{
+ const valid=(Array.isArray(sessions)?sessions:[]).filter(item=>item?.kind==="session"&&Number.isFinite(new Date(item.completedAt).getTime()));
+ const current=new Date(now);current.setHours(0,0,0,0);const weekday=(current.getDay()+6)%7;current.setDate(current.getDate()-weekday);
+ const weeks=[];
+ for(let offset=3;offset>=0;offset--){
+  const start=new Date(current);start.setDate(start.getDate()-offset*7);
+  const end=new Date(start);end.setDate(end.getDate()+7);
+  const items=valid.filter(item=>{const date=new Date(item.completedAt);return date>=start&&date<end;});
+  weeks.push({start:start.toISOString().slice(0,10),label:start.toLocaleDateString(undefined,{month:"short",day:"numeric"}),sessions:items.length,sets:items.reduce((sum,item)=>sum+(Number(item.totalSets)||0),0),minutes:items.reduce((sum,item)=>sum+(Number(item.durationMinutes)||0),0)});
+ }
+ const byExercise=new Map();
+ for(const session of valid.sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt))){
+  for(const entry of session.entries||[]){
+   const key=entry.exerciseId||entry.exerciseName||"unknown";if(!byExercise.has(key))byExercise.set(key,[]);
+   const timed=entry.settings?.mode==="timed";
+   const values=(entry.sets||[]).map(set=>Number(timed?set.seconds:set.reps)).filter(value=>Number.isFinite(value)&&value>0);
+   if(!values.length)continue;
+   const history=byExercise.get(key);
+   if(history.length<2)history.push({exerciseId:key,name:entry.exerciseName||key,unit:timed?"sec":"reps",best:Math.max(...values),date:session.completedAt,planName:session.planName||"Workout"});
+  }
+ }
+ const comparisons=[...byExercise.values()].filter(history=>history.length===2).map(([latest,previous])=>({exerciseId:latest.exerciseId,name:latest.name,unit:latest.unit,latest:latest.best,previous:previous.best,change:latest.unit===previous.unit?latest.best-previous.best:null,latestDate:latest.date,previousDate:previous.date})).slice(0,6);
+ return {weeks,comparisons,totalSessions:valid.length};
+};
 export const updateCompletedWorkoutNotes=(session,notes)=>{
  if(!session||session.kind!=="session")throw new Error("Only completed workouts can be annotated.");
  return {...session,notes:String(notes??"").trim().slice(0,1000),notesUpdatedAt:new Date().toISOString()};
@@ -195,7 +219,10 @@ export async function renderWorkout(root) {
    const recent = sessions.filter(x=>new Date(x.completedAt).getTime()>=cutoff);
    const older = sessions.filter(x=>new Date(x.completedAt).getTime()<cutoff);
    const summaries = progress.filter(x=>x.kind==="workout-monthly-summary").sort((a,b)=>b.month.localeCompare(a.month));
-   panel.innerHTML='<div class="section-heading"><h3>Workout History</h3><p class="muted small-copy">Detailed completed sessions from the last 30 days. Older activity appears as compact monthly totals.</p></div><div class="history-summary"><div><strong>'+sessions.length+'</strong><span>Saved sessions</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.totalSets||0),0)+'</strong><span>Sets in last 30 days</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.durationMinutes||0),0)+'</strong><span>Minutes in last 30 days</span></div></div><h4>Recent sessions</h4>'+(recent.length?'<div class="history-list">'+recent.map(x=>'<article class="history-card"><div><strong>'+esc(x.planName)+'</strong><p class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</p></div><button class="button secondary" data-session-detail="'+esc(x.id)+'">Details</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed workouts in the last 30 days yet.</p>')+'<h4>Long-term monthly trends</h4>'+summaries.map(x=>'<article class="history-card"><div><strong>'+esc(x.month)+'</strong><p class="muted small-copy">'+x.sessions+' sessions · '+x.totalSets+' sets · '+x.totalMinutes+' minutes</p></div></article>').join("")+(older.length?'<p class="muted small-copy">'+older.length+' older detailed record(s) are awaiting monthly compaction.</p>':'')+'<button class="button secondary" type="button" data-refresh-history>Refresh history</button>';
+   const insights=buildWorkoutHistoryInsights(sessions);
+   const trendMarkup='<h4>Four-week activity trend</h4><div class="history-trend-grid">'+insights.weeks.map(week=>'<article class="history-card"><strong>'+esc(week.label)+'</strong><p class="muted small-copy">'+week.sessions+' workouts · '+week.sets+' sets · '+week.minutes+' min</p></article>').join("")+'</div><h4>Exercise comparisons</h4>'+(insights.comparisons.length?'<div class="history-list">'+insights.comparisons.map(item=>'<article class="history-card"><div><strong>'+esc(item.name)+'</strong><p class="muted small-copy">Most recent: '+item.latest+' '+item.unit+' · Previous: '+item.previous+' '+item.unit+'</p><p class="muted small-copy">'+(item.change>0?"+":"")+item.change+' '+item.unit+' on best set</p></div></article>').join("")+'</div>':'<p class="muted small-copy">Complete the same exercise in at least two sessions to see a comparison. Timed holds and repetitions are compared separately.</p>');
+
+   panel.innerHTML='<div class="section-heading"><h3>Workout History</h3><p class="muted small-copy">Detailed completed sessions from the last 30 days. Older activity appears as compact monthly totals.</p></div><div class="history-summary"><div><strong>'+sessions.length+'</strong><span>Saved sessions</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.totalSets||0),0)+'</strong><span>Sets in last 30 days</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.durationMinutes||0),0)+'</strong><span>Minutes in last 30 days</span></div></div>'+trendMarkup+'<h4>Recent sessions</h4>'+(recent.length?'<div class="history-list">'+recent.map(x=>'<article class="history-card"><div><strong>'+esc(x.planName)+'</strong><p class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</p></div><button class="button secondary" data-session-detail="'+esc(x.id)+'">Details</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed workouts in the last 30 days yet.</p>')+'<h4>Long-term monthly trends</h4>'+summaries.map(x=>'<article class="history-card"><div><strong>'+esc(x.month)+'</strong><p class="muted small-copy">'+x.sessions+' sessions · '+x.totalSets+' sets · '+x.totalMinutes+' minutes</p></div></article>').join("")+(older.length?'<p class="muted small-copy">'+older.length+' older detailed record(s) are awaiting monthly compaction.</p>':'')+'<button class="button secondary" type="button" data-refresh-history>Refresh history</button>';
   }
  }
  show("plans");
