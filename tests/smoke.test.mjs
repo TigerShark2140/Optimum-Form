@@ -2100,3 +2100,10 @@ test("Setup and settings surface local-storage save failures instead of leaving 
  assert.ok(app.includes("Settings save:"));
  assert.ok(app.includes("Your preference could not be saved"));
 });
+
+
+test("local database detects unavailable IndexedDB without relying on the window property existing", async () => {
+ const source = await read("../src/core/database.js");
+ assert.ok(source.includes('typeof indexedDB === "undefined" || !indexedDB'));
+ assert.ok(source.includes("This browser does not support local app storage."));
+});
