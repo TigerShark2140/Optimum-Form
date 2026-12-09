@@ -56,8 +56,13 @@ function wireSettings() {
   const status=document.querySelector("#settings-save-status");
   const save=async()=>{
     savedPreferences={...savedPreferences,appearance:appearance.value,units:units.value,accentColor:accentColor.value,audioCues:audioCues.checked,spokenCoaching:spokenCoaching.checked,vibration:vibration.checked,scheduleReminders:scheduleReminders.checked,largeText:largeText.checked,highContrast:highContrast.checked,reduceMotion:reduceMotion.checked};
-    await savePreferences();
-    if(status)status.textContent="Preferences saved on this device.";
+    try {
+      await savePreferences();
+      if(status)status.textContent="Preferences saved on this device.";
+    } catch(error) {
+      if(status)status.textContent="Your preference could not be saved. Check available device storage and try again.";
+      console.error("Settings save:",error);
+    }
   };
   [appearance,units,accentColor,audioCues,spokenCoaching,vibration,scheduleReminders,largeText,highContrast,reduceMotion].forEach(control=>control.addEventListener("change",save));
 }
@@ -195,15 +200,32 @@ function renderOnboarding() {
         </div>
         <button class="text-button" type="button" id="setup-skip">Skip optional fields</button>
       </form>
-      <p class="privacy-note"><span aria-hidden="true">●</span> Saved on this device. You can edit these choices later.</p>
+      <p id="setup-save-status" class="muted small-copy" role="status" aria-live="polite"></p><p class="privacy-note"><span aria-hidden="true">●</span> Saved on this device. You can edit these choices later.</p>
     </section>`;
   document.querySelector("#setup-form").addEventListener("submit", async event => {
-    event.preventDefault(); captureStep(); await saveDraft();
-    if (stepIndex < steps.length-1) { stepIndex++; renderOnboarding(); }
-    else renderReview();
+    event.preventDefault();
+    captureStep();
+    const submit=event.currentTarget.querySelector('[type="submit"]');
+    const status=document.querySelector("#setup-save-status");
+    submit.disabled=true;
+    try {
+      await saveDraft();
+      if (stepIndex < steps.length-1) { stepIndex++; renderOnboarding(); }
+      else renderReview();
+    } catch(error) {
+      submit.disabled=false;
+      if(status)status.textContent="This step could not be saved. Your progress is still on screen; check device storage and try again.";
+      console.error("Setup draft save:",error);
+    }
   });
   document.querySelector("#setup-back").addEventListener("click", () => { if(stepIndex>0){captureStep();stepIndex--;renderOnboarding();} });
-  document.querySelector("#setup-skip").addEventListener("click", async () => { captureStep(); await saveDraft(); if(stepIndex<steps.length-1){stepIndex++;renderOnboarding();}else renderReview(); });
+  document.querySelector("#setup-skip").addEventListener("click", async () => {
+    captureStep();
+    const skip=document.querySelector("#setup-skip"),status=document.querySelector("#setup-save-status");
+    skip.disabled=true;
+    try { await saveDraft(); if(stepIndex<steps.length-1){stepIndex++;renderOnboarding();}else renderReview(); }
+    catch(error) { skip.disabled=false;if(status)status.textContent="This step could not be saved. Your choices remain on screen; check device storage and try again.";console.error("Setup draft save:",error); }
+  });
 }
 function renderReview() {
   nav.hidden = true;
@@ -218,10 +240,20 @@ function renderReview() {
   main.innerHTML = `<section class="setup-wrap"><p class="eyebrow">FINAL STEP</p><h2>Review your setup</h2><p class="muted">Check your choices before creating your personal configuration. You can change everything later.</p><div class="review-list">${rows}</div><div class="setup-actions"><button class="button secondary" id="review-back">Back</button><button class="button primary" id="finish-setup">Save and continue</button></div></section>`;
   document.querySelectorAll(".edit-step").forEach(button => button.addEventListener("click", () => { stepIndex=Number(button.dataset.step); renderOnboarding(); }));
   document.querySelector("#review-back").addEventListener("click", () => {stepIndex=steps.length-1;renderOnboarding();});
-  document.querySelector("#finish-setup").addEventListener("click", async () => {
-    await putRecord("settings",{id:"profile",value:setupData,updatedAt:new Date().toISOString()});
-    await putRecord("settings",{id:"setupComplete",value:true,updatedAt:new Date().toISOString()});
-    setupComplete=true; showScreen("home");
+  document.querySelector("#finish-setup").addEventListener("click", async event => {
+    const button=event.currentTarget;
+    button.disabled=true;
+    try {
+      await putRecord("settings",{id:"profile",value:setupData,updatedAt:new Date().toISOString()});
+      await putRecord("settings",{id:"setupComplete",value:true,updatedAt:new Date().toISOString()});
+      setupComplete=true; showScreen("home");
+    } catch(error) {
+      button.disabled=false;
+      let status=document.querySelector("#setup-save-status");
+      if(!status){status=document.createElement("p");status.id="setup-save-status";status.className="muted small-copy";status.setAttribute("role","status");status.setAttribute("aria-live","polite");button.closest(".setup-wrap").append(status);}
+      status.textContent="Your setup could not be completed. Your choices remain available; check device storage and try again.";
+      console.error("Setup completion:",error);
+    }
   });
 }
 
