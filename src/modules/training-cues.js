@@ -5,13 +5,18 @@ const canVibrate=()=>typeof navigator!=="undefined"&&typeof navigator.vibrate===
 
 export async function playTrainingCue(message,{area="workout"}={}) {
  let preferences={audioCues:true,spokenCoaching:false,vibration:false};
- if(area==="edging"){
-  const saved=await getRecord("settings","edging-audio");
-  const value=saved?.value||{};
-  preferences={audioCues:value.subtle!==false,spokenCoaching:Boolean(value.spoken),vibration:Boolean(value.vibration)};
- }else{
-  const saved=await getRecord("settings","preferences");
-  preferences={...preferences,...(saved?.value||{})};
+ try {
+  if(area==="edging"){
+   const saved=await getRecord("settings","edging-audio");
+   const value=saved?.value||{};
+   preferences={audioCues:value.subtle!==false,spokenCoaching:Boolean(value.spoken),vibration:Boolean(value.vibration)};
+  }else{
+   const saved=await getRecord("settings","preferences");
+   preferences={...preferences,...(saved?.value||{})};
+  }
+ } catch {
+  // Optional cues must never interrupt a workout or timed session if storage is unavailable.
+  preferences={audioCues:false,spokenCoaching:false,vibration:false};
  }
  if(preferences.audioCues){
   try{
