@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1449,4 +1449,23 @@ test("Active workout preview lists the next exercises, rounds and targets", asyn
  const source=await read("../src/modules/workout.js");
  assert.ok(source.includes("upcomingWorkoutSteps(sequence,active.sequenceIndex,active.entries"));
  assert.ok(source.includes("<h4>Coming up</h4>"));
+});
+
+test("Interrupted workout recovery resumes at the first unlogged set and preserves valid rest", () => {
+ const record={id:"active-1",kind:"active-session",workoutFormat:"superset",startedAt:"2026-12-09T10:00:00.000Z",sequenceIndex:0,restEndsAt:20000,restExerciseIndex:1,entries:[
+  {exerciseId:"push-up",settings:{sets:2,supersetGroup:"A"},sets:[{reps:10}]},
+  {exerciseId:"row",settings:{sets:2,supersetGroup:"A"},sets:[{reps:8}]},
+  {exerciseId:"squat",settings:{sets:1},sets:[]}
+ ]};
+ const restored=restoreActiveWorkoutState(record,10000);
+ assert.equal(restored.sequenceIndex,2,"Both first-round sets are logged, so resume at the next pair round");
+ assert.equal(restored.restEndsAt,20000,"An unexpired rest timer should continue");
+ assert.equal(restored.restExerciseIndex,1);
+ assert.equal(restored.entries[0].sets.length,1);
+ assert.equal(record.sequenceIndex,0,"Recovery must not mutate the stored input object");
+ const expired=restoreActiveWorkoutState({...record,restEndsAt:9000},10000);
+ assert.equal(expired.restEndsAt,null);
+ assert.equal(expired.restExerciseIndex,null);
+ const completed=restoreActiveWorkoutState({...record,entries:record.entries.map(e=>({...e,sets:Array.from({length:e.settings.sets},()=>({reps:1}))}))},10000);
+ assert.equal(completed.sequenceIndex,buildWorkoutSequence(completed.entries,"superset").length);
 });
