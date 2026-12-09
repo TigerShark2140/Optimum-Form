@@ -593,6 +593,20 @@ test("Nutrition Centre includes compact weekly and monthly summaries", async () 
 });
 
 
+
+test("expanded offline nutrition catalogue adds common staples with explicit nutrient gaps", async () => {
+ const {FOOD_DATABASE,validateFoodDatabase}=await import("../src/data/foods.js");
+ const added=["black-beans-boiled","chickpeas-boiled","quinoa-cooked","almonds-raw","avocado-raw","turkey-breast-roasted","cottage-cheese-one-percent","ground-beef-93-cooked"];
+ for(const id of added)assert.ok(FOOD_DATABASE.some(food=>food.id===id),`Missing catalogue food: ${id}`);
+ assert.equal(FOOD_DATABASE.length,24);
+ assert.deepEqual(validateFoodDatabase(),[]);
+ const beans=FOOD_DATABASE.find(food=>food.id==="black-beans-boiled");
+ assert.equal(beans.values.protein,8.86);
+ assert.equal(beans.values.fibre,8.7);
+ const turkey=FOOD_DATABASE.find(food=>food.id==="turkey-breast-roasted");
+ assert.equal(turkey.values.protein,30.1);
+ assert.equal(turkey.values.fat,null,"unverified nutrient values must remain blank");
+});
 test("Nutrition Centre provides a searchable offline USDA food catalogue with gram scaling", async () => {
   const moduleSource = await read("../src/modules/nutrition.js");
   const foodsSource = await read("../src/data/foods.js");
