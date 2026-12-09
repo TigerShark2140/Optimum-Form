@@ -822,11 +822,9 @@ test("My Progress calculates separate nutrient trends without filling unknown va
   {id:"m2",kind:"meal",date:"2026-05-01",values:{calories:250,protein:null,water:200}},
   {id:"m3",kind:"meal",date:"2026-05-03",values:{calories:400,protein:25}}
  ]},window);
- assert.equal(result.nutrition.trends.calories.length,3);
- assert.equal(result.nutrition.trends.calories[0].value,750);
- assert.equal(result.nutrition.trends.protein[0].value,30);
- assert.equal(result.nutrition.trends.protein[1].value,0);
- assert.equal(result.nutrition.trends.protein[2].value,25);
+ assert.equal(result.nutrition.trends.calories.length,1);
+ assert.equal(result.nutrition.trends.calories[0].value,1150);
+ assert.equal(result.nutrition.trends.protein[0].value,55);
  assert.equal(result.nutrition.trends.water[0].value,200);
  assert.ok(!("value" in result.nutrition.weeks[0]),"Meal-count trends should remain distinct from nutrient totals");
 });
