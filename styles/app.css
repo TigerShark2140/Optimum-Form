@@ -359,3 +359,14 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .nutrition-food-search label{display:grid;gap:6px;font-size:.88rem}
 .nutrition-food-search input,.nutrition-food-search select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
 .nutrition-food-search button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* User-selectable accent palettes */
+html[data-accent="blue"]{--blue:#258cff;--blue-soft:#173b63}
+html[data-theme="light"][data-accent="blue"]{--blue:#086fd5;--blue-soft:#dcecff}
+html[data-accent="violet"]{--blue:#9a7bff;--blue-soft:#35265e}
+html[data-theme="light"][data-accent="violet"]{--blue:#6843d6;--blue-soft:#eee8ff}
+html[data-accent="green"]{--blue:#35bd8a;--blue-soft:#164b3a}
+html[data-theme="light"][data-accent="green"]{--blue:#16845b;--blue-soft:#d9f4e9}
+html[data-accent="orange"]{--blue:#f2a34a;--blue-soft:#5b381c}
+html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd9}
