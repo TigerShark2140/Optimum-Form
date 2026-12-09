@@ -984,3 +984,11 @@ test("Schedule monthly calendar keeps skipped recurring occurrences visible and 
  assert.ok(source.includes("schedule-month-skipped")&&source.includes("'+skippedCount+' skipped"),"Skipped dates should be labelled in the month view");
  assert.ok(styles.includes(".schedule-month-day.has-skipped")&&styles.includes(".schedule-month-skipped"),"Skipped month dates should have a distinct visual treatment");
 });
+
+
+test("Schedule templates preserve each recurring occurrence across the selected week", async () => {
+ const source=await read("../src/modules/schedule.js");
+ assert.ok(source.includes("const items=days.flatMap(date=>records.filter(item=>occurrence(item,date)&&!skipped(item,date)).map(item=>{"),"Templates should serialize each visible date, not only the first date of a recurring series");
+ assert.ok(source.includes("item.occurrenceOverrides?.[localDate(date)]"),"Templates should preserve per-date overrides");
+ assert.ok(source.includes("return {offset:Math.round((fromDate(localDate(date))-fromDate(monday))/86400000)"),"Each saved occurrence should retain its weekday offset");
+});
