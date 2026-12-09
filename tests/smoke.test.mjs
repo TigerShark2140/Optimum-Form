@@ -356,3 +356,10 @@ test("Schedule detects timed conflicts that cross midnight into the following da
   assert.ok(source.includes("map(item=>({...item,dayOffset:1}))"), "Following-day activities should be shifted into the same conflict timeline");
   assert.ok(source.includes("const conflictItems=[...items.filter(item=>!skipped(item,date)),...following.filter(item=>!skipped(item,activities[dayIndex+1].date))"), "Skipped activities should remain excluded from overnight conflict warnings");
 });
+
+
+test("Schedule checks overnight conflicts beyond the final displayed weekday", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes("activities[dayIndex+1]?.date||shiftDate(date,1)"), "The final displayed day should use the actual following calendar date");
+  assert.ok(source.includes("records.filter(item=>occurrence(item,followingDate)).map(item=>({...item,...(item.occurrenceOverrides?.[localDate(followingDate)]||{}),id:item.id}))"), "The next week's first-day activities should be loaded with their effective occurrence details");
+});
