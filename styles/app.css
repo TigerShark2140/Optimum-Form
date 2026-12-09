@@ -172,3 +172,16 @@
 .schedule-delete-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--warning,#b7791f);border-radius:12px;background:rgba(183,121,31,.08)}
 .schedule-delete-confirm p{flex:1 1 100%;margin:0}
 .schedule-delete-confirm .button{min-height:42px}
+
+
+html[data-theme="light"]{color-scheme:light;--bg:#f3f6fb;--surface:#ffffff;--surface-raised:#e8eef7;--blue:#086fd5;--blue-soft:#dcecff;--text:#172334;--muted:#58677a;--line:#cbd6e4}
+html[data-theme="light"] body{background:radial-gradient(ellipse at top,#dcecff 0,var(--bg) 48rem);color:var(--text)}
+html[data-theme="light"] .feature-tile{background:linear-gradient(145deg,#fff,#edf3fa)}
+html[data-theme="light"] .settings-group{background:#fff;border-color:var(--line)}
+html[data-theme="light"] .settings-field select{background:#f7f9fc;color:var(--text);border-color:#c3d0df}
+.settings-group{display:grid;gap:14px;margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.settings-group h3{margin:0}
+.settings-field{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.settings-field span{display:grid;gap:4px}
+.settings-field small{color:var(--muted);line-height:1.4}
+.settings-field select{min-width:138px;min-height:44px;padding:8px 10px;border:1px solid #34465e;border-radius:10px;background:#0d1522;color:var(--text)}
