@@ -27,7 +27,7 @@ export const FOOD_DATABASE = [
  // https://food.openblog.com/food/milk-reduced-fat-fluid-2-milkfat-without-added-vitamin-a-and-vitamin-d
  {id:"tuna-light-water",name:"Tuna, light, canned in water, no salt, drained",fdcId:"171986",values:{calories:116,protein:25.5,carbs:0,fat:0.82,fibre:0,water:null,calcium:11,iron:1.53,potassium:237,sodium:50,magnesium:27,vitaminC:null,vitaminD:null,vitaminB12:2.99,folate:4}},
  {id:"greek-yogurt-nonfat",name:"Greek yogurt, plain, nonfat",fdcId:"170894",values:{calories:59,protein:10.2,carbs:3.6,fat:0.39,fibre:0,water:null,calcium:null,iron:null,potassium:null,sodium:36,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
- {id:"milk-two-percent",name:"Milk, 2%, without added vitamins A and D",fdcId:"172205",values:{calories:50,protein:3.3,carbs:4.8,fat:2,fibre:0,water:null,calcium:120,iron:0.02,potassium:140,sodium:47,magnesium:11,vitaminC:0.2,vitaminD:0,vitaminB12:0.53,folate:5}}
+ {id:"milk-two-percent",name:"Milk, 2%, without added vitamins A and D",fdcId:"172205",values:{calories:50,protein:3.3,carbs:4.8,fat:2,fibre:0,water:null,calcium:120,iron:0.02,potassium:140,sodium:47,magnesium:11,vitaminC:0.2,vitaminD:0,vitaminB12:0.53,folate:5}},
 
  // Expanded everyday staples. Values are per 100 g; only verified nutrients are populated.
  // USDA SR Legacy FDC records: black beans 173735; chickpeas 173757; quinoa 168917;
