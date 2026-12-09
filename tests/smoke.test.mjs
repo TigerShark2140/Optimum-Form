@@ -1083,3 +1083,25 @@ test("My Progress preserves unknown nutrient totals and trend buckets separately
  assert.equal(noKnown.nutrition.averages.calories,null);
  assert.equal(noKnown.nutrition.trends.calories[0].value,null,"Unknown-only trend buckets should remain blank");
 });
+
+test("My Progress keeps optional custom measurements separate and within the selected period", () => {
+ const window={start:new Date("2026-05-02T00:00:00"),end:new Date("2026-05-08T23:59:59")};
+ const result=buildProgressSnapshot({progress:[
+  {id:"cm1",kind:"custom-measurement",label:"Upper arm",value:34,unit:"cm",recordedAt:"2026-05-03T12:00:00.000Z"},
+  {id:"cm2",kind:"custom-measurement",label:"Thigh",value:55,unit:"cm",recordedAt:"2026-05-09T12:00:00.000Z"},
+  {id:"fa1",kind:"fitness-assessment",recordedAt:"2026-05-04T12:00:00.000Z",values:{waist:80}}
+ ]},window);
+ assert.equal(result.fitness.customMeasurements.length,1);
+ assert.equal(result.fitness.customMeasurements[0].label,"Upper arm");
+ assert.equal(result.fitness.customMeasurements[0].value,34);
+ assert.equal(result.fitness.assessments,1,"Custom measurements must not be counted as fitness assessments");
+});
+
+test("My Progress provides a local-only custom measurement form with bounded input validation", async () => {
+ const source=await read("../src/modules/progress.js");
+ assert.ok(source.includes('id="custom-measurement-form"'));
+ assert.ok(source.includes('maxlength="40"')&&source.includes('maxlength="12"'));
+ assert.ok(source.includes('kind:"custom-measurement"'));
+ assert.ok(source.includes('putRecord("progress",record)')||source.includes(')).putRecord("progress",record)'));
+ assert.ok(source.includes("value<0||value>1000000000"));
+});
