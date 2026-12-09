@@ -395,3 +395,6 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .local-data-group>p{line-height:1.5}
 .button.danger{background:#8d2938;color:#fff;border:1px solid #b74b5c}
 .button.danger:disabled{opacity:.55}
+
+.schedule-month-day.has-skipped{border-style:dashed;border-color:var(--muted)}
+.schedule-month-skipped{font-size:.58rem;line-height:1;color:var(--muted)}
