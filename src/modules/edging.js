@@ -157,11 +157,12 @@ root.querySelector("#edging-backup-export")?.addEventListener("click",async()=>{
 root.querySelector("#edging-backup-import")?.addEventListener("click",async()=>{
  const file=root.querySelector("#edging-backup-file").files?.[0],passphrase=root.querySelector("#edging-backup-passphrase").value,mode=root.querySelector("#edging-backup-mode").value;
  if(!file){notice="Choose an encrypted Edging backup file first.";await renderEdging(root);return;}
+ if(file.size>25*1024*1024){notice="This backup is larger than the 25 MB safety limit.";await renderEdging(root);return;}
  try{
   const envelope=JSON.parse(await file.text()),payload=await decryptEdgingBackup(envelope,passphrase);
   const current=await getAllRecords("edging");
   if(mode==="replace"){
-   if(!window.confirm("Replace all current Edging records with the selected backup? This cannot be undone."))return;
+   if(!window.confirm("Replace all current Edging records with the selected backup? This cannot be undone.")){notice="Restore cancelled. No Edging records were changed.";await renderEdging(root);return;}
    for(const record of current)await deleteRecord("edging",record.id);
   }
   const existing=new Set(mode==="merge"?current.map(record=>record.id):[]);
