@@ -1898,6 +1898,15 @@ test("In-app schedule reminders respect time windows, opt-in, completion and Sic
  assert.deepEqual(completed,[]);
 });
 
+test("Dashboard refreshes local schedule reminders when the app returns to the foreground", async () => {
+ const app=await read("../src/app.js");
+ assert.ok(app.includes("function refreshVisibleDashboard()"));
+ assert.ok(app.includes('document.addEventListener("visibilitychange",refreshVisibleDashboard)'));
+ assert.ok(app.includes('window.addEventListener("pageshow",refreshVisibleDashboard)'));
+ assert.ok(app.includes('document.visibilityState!=="visible"||currentScreen!=="dashboard"'));
+ assert.ok(app.includes('if(root)renderDashboard(root)'));
+});
+
 test("Schedule reminders stay local and in-app only, with no push service or permission flow", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
