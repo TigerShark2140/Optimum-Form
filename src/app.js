@@ -3,7 +3,7 @@ import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule } from "./modules/schedule.js";
 import { renderNutrition } from "./modules/nutrition.js";
 import { renderKegel } from "./modules/kegel.js";
-import { renderEdging, discardEdgingSession } from "./modules/edging.js";
+import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -217,7 +217,7 @@ function renderReview() {
   });
 }
 function showScreen(name) {
-  if(currentScreen==="edging"&&name!=="edging")discardEdgingSession();
+  if(currentScreen==="edging"&&name!=="edging")lockEdgingPrivacy();
   currentScreen=name;
   nav.hidden = ["workout","kegel","edging"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
