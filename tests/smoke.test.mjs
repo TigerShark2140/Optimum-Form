@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1562,4 +1562,37 @@ test("Exercise progression summaries compare first and latest results across a l
  assert.equal(mixed.mode,"timed");
  assert.equal(mixed.best,35);
  assert.equal(mixed.change,null);
+});
+
+test("Workout recovery insights combine recent frequency, effort and current check-in", () => {
+ const now=new Date("2026-12-09T12:00:00.000Z").getTime();
+ const sessions=[
+  {id:"old",kind:"session",completedAt:"2026-11-20T12:00:00.000Z",totalSets:12,effortRating:10},
+  {id:"a",kind:"session",completedAt:"2026-12-03T12:00:00.000Z",totalSets:10,effortRating:8},
+  {id:"b",kind:"session",completedAt:"2026-12-06T12:00:00.000Z",totalSets:8,effortRating:7},
+  {id:"c",kind:"session",completedAt:"2026-12-08T12:00:00.000Z",totalSets:9,effortRating:9},
+  {id:"active",kind:"active-session",completedAt:"2026-12-09T11:00:00.000Z",totalSets:20,effortRating:10}
+ ];
+ const baseline=buildWorkoutRecoveryInsights(sessions,[],now);
+ assert.equal(baseline.sessions,3);
+ assert.equal(baseline.totalSets,27);
+ assert.equal(baseline.hardSessions,2);
+ assert.equal(baseline.averageEffort,8);
+ assert.equal(baseline.recommendation,"light");
+ const rest=buildWorkoutRecoveryInsights(sessions,[{kind:"workout-recovery-checkin",recordedAt:"2026-12-09T10:00:00.000Z",recovery:"need-rest"}],now);
+ assert.equal(rest.recommendation,"rest");
+ const highSoreness=buildWorkoutRecoveryInsights(sessions,[{kind:"workout-recovery-checkin",recordedAt:"2026-12-09T10:00:00.000Z",soreness:"high"}],now);
+ assert.equal(highSoreness.recommendation,"light");
+ const stale=buildWorkoutRecoveryInsights(sessions,[{kind:"workout-recovery-checkin",recordedAt:"2026-12-01T10:00:00.000Z",recovery:"need-rest"}],now);
+ assert.notEqual(stale.recommendation,"rest");
+});
+test("Recovery check-in dates use the device's local calendar day", () => {
+ const date=new Date(2026,11,9,23,45,0);
+ assert.equal(localWorkoutDateKey(date),"2026-12-09");
+});
+test("Workout Centre offers effort ratings, recovery guidance and explicit user overrides", async () => {
+ const source=await read("../src/modules/workout.js");
+ for(const feature of ["data-tab=\"recovery\"","data-recovery-choice=\"suggested\"","data-recovery-choice=\"planned\"","data-recovery-choice=\"light\"","data-recovery-choice=\"rest\"","workout-recovery-checkin","workout-effort-form","effortRating","Your selection overrides the suggestion","Your workout plan and schedule were not changed"]){
+  assert.ok(source.includes(feature),`Recovery system is missing: ${feature}`);
+ }
 });
