@@ -2071,3 +2071,17 @@ test("optional training cues cannot reject a timer transition when local prefere
   assert.ok(source.includes("Optional cues must never interrupt a workout or timed session"));
   assert.ok(source.includes("preferences={audioCues:false,spokenCoaching:false,vibration:false}"));
 });
+
+
+test("Timed training cues prepare iOS Safari audio during a user gesture", async () => {
+ const cues=await read("../src/modules/training-cues.js");
+ const workout=await read("../src/modules/workout.js");
+ const kegel=await read("../src/modules/kegel.js");
+ const edging=await read("../src/modules/edging.js");
+ assert.ok(cues.includes("export function prepareTrainingAudio()"));
+ assert.ok(cues.includes("audioContext.resume()"));
+ assert.ok(workout.includes("prepareTrainingAudio();\n active="));
+ assert.ok(kegel.includes("prepareTrainingAudio();\n const now="));
+ assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
+ assert.ok(!edging.includes("audio and vibration playback integration is still in development"));
+});
