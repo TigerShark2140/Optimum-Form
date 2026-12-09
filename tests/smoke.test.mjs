@@ -1105,3 +1105,13 @@ test("My Progress provides a local-only custom measurement form with bounded inp
  assert.ok(source.includes('putRecord("progress",record)')||source.includes(')).putRecord("progress",record)'));
  assert.ok(source.includes("value<0||value>1000000000"));
 });
+
+
+test("My Progress allows individual custom measurement deletion from local history", async () => {
+ const source=await read("../src/modules/progress.js");
+ const database=await read("../src/core/database.js");
+ assert.ok(source.includes("data-delete-measurement"),"Each custom measurement should have its own delete control");
+ assert.ok(source.includes('deleteRecord("progress",id)'),"Deleting a measurement should remove only its selected record");
+ assert.ok(source.includes('import { getAllRecords, getRecord, deleteRecord, putRecord }'),"Progress should use the shared local database API");
+ assert.ok(database.includes("export async function deleteRecord(storeName, id)"),"The database should expose individual record deletion");
+});
