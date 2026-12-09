@@ -24,16 +24,21 @@ export const buildWorkoutSequence=(entries,format="straight")=>{
   for(let start=0;start<entries.length;start+=2){
    const group=[start,start+1].filter(index=>index<entries.length);
    const rounds=Math.max(...group.map(index=>Math.max(1,Number(entries[index].settings?.sets)||1)));
-   for(let round=0;round<rounds;round++)group.forEach((index,position)=>{if(round<Math.max(1,Number(entries[index].settings?.sets)||1))add(index,round,position===group.length-1);});
+   for(let round=0;round<rounds;round++){
+    const activeGroup=group.filter(index=>round<Math.max(1,Number(entries[index].settings?.sets)||1));
+    activeGroup.forEach((index,position)=>add(index,round,position===activeGroup.length-1));
+   }
   }
  }else{
   const rounds=Math.max(1,...entries.map(entry=>Number(entry.settings?.sets)||1));
-  for(let round=0;round<rounds;round++)entries.forEach((entry,index)=>{if(round<Math.max(1,Number(entry.settings?.sets)||1))add(index,round,index===entries.length-1);});
+  for(let round=0;round<rounds;round++){
+   const activeRound=entries.map((entry,index)=>({entry,index})).filter(({entry})=>round<Math.max(1,Number(entry.settings?.sets)||1));
+   activeRound.forEach(({index},position)=>add(index,round,position===activeRound.length-1));
+  }
  }
  if(steps.length)steps[steps.length-1].restAfter=false;
  return steps;
 };
-
 export const orderedExercises=(exercises,selectedIds=[])=>{
  const byId=new Map(exercises.map(exercise=>[exercise.id,exercise]));
  const selected=selectedIds.map(id=>byId.get(id)).filter(Boolean);
