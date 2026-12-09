@@ -1,4 +1,5 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+import { playTrainingCue } from "./training-cues.js";
 
 const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
@@ -244,7 +245,7 @@ function renderSession(root){
   const updateRest=()=>{
    const remaining=Math.max(0,Math.ceil((active.restEndsAt-Date.now())/1000));
    if(countdown)countdown.textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
-   if(remaining===0){clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;putRecord("workouts",active).then(()=>renderSession(root)).catch(()=>{});}
+   if(remaining===0){clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;void playTrainingCue("Rest period complete. Continue when you are ready.",{area:"workout"});putRecord("workouts",active).then(()=>renderSession(root)).catch(()=>{});}
   };
   updateRest();restTicker=setInterval(updateRest,250);
   root.querySelector("#skip-rest").addEventListener("click",async()=>{clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;await putRecord("workouts",active);renderSession(root);});
