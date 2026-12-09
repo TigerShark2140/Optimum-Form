@@ -943,6 +943,8 @@ test("Edging UI provides encrypted backup, merge/replace restore and permanent d
  assert.ok(source.includes('id="edging-delete-all"'),"A separate Delete All Edging Data action should be available");
  assert.ok(source.includes("window.confirm(")&&source.includes('deleteRecord("settings","edging-privacy")'),"Permanent deletion should require confirmation and clear Edging privacy settings");
  assert.ok(source.includes("Your device privacy PIN was not changed"),"The local PIN should remain device-specific and not be restored from backup");
+ assert.ok(source.includes("file.size>25*1024*1024"),"Oversized files should be rejected before reading them");
+ assert.ok(source.includes("Restore cancelled. No Edging records were changed."),"Cancelling replacement should clear the sensitive form by rerendering without changing records");
 });
 
 test("Edging background concealment interrupts both training and relaxation timers", async () => {
@@ -1174,7 +1176,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v69"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v70"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
