@@ -598,8 +598,8 @@ test("Edging Ability Challenge uses the latest 15 regular sessions and all retai
   assert.equal(result.available,true);
   assert.equal(result.regularCount,15);
   assert.equal(result.attemptCount,2);
-  assert.equal(result.targets.activeSeconds,73);
-  assert.equal(result.targets.restSeconds,90);
+  assert.equal(result.targets.activeSeconds,60);
+  assert.equal(result.targets.restSeconds,96);
   assert.equal(result.targets.cycles,4);
 });
 
