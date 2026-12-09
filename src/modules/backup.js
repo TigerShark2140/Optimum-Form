@@ -31,6 +31,10 @@ export async function decryptAppBackup(envelope,passphrase){
   return payload;
  }catch(error){if(["Backup contents are invalid.","Backup records are invalid."].includes(error.message))throw error;throw new Error("Unable to decrypt this backup. Check the passphrase and file.");}
 }
+export function summarizeBackupContents(recordsByStore){
+ const counts=Object.fromEntries(STORE_NAMES.map(name=>[name,Array.isArray(recordsByStore?.[name])?recordsByStore[name].length:0]));
+ return {counts,total:Object.values(counts).reduce((sum,count)=>sum+count,0)};
+}
 async function collectBackupRecords(){
  const entries=await Promise.all(STORE_NAMES.map(async name=>[name,await getAllRecords(name)])),records=Object.fromEntries(entries);
  records.settings=records.settings.filter(record=>record.id!=="edging-privacy");return records;
@@ -62,11 +66,17 @@ export function renderBackup(root){
   const file=fileInput.files?.[0];if(!file){status.textContent="Choose a backup file first.";return;}
   if(file.size>MAX_BACKUP_FILE_BYTES){status.textContent="This backup is larger than the 25 MB safety limit.";return;}
   const mode=root.querySelector("#app-backup-mode").value;
-  if(mode==="replace"&&!window.confirm("Replace all current Optimum Form records with the contents of this backup? This cannot be undone. The current device's Edging privacy lock will be preserved."))return;
   importButton.disabled=true;
   try{
    status.textContent="Reading and decrypting backup…";
-   const payload=await decryptAppBackup(JSON.parse(await file.text()),passphrase.value),result=await restoreRecords(payload.records,mode);
+   const payload=await decryptAppBackup(JSON.parse(await file.text()),passphrase.value);
+   const preview=summarizeBackupContents(payload.records);
+   const detail=STORE_NAMES.map(name=>name+": "+preview.counts[name]).join("\\n");
+   const created=payload.createdAt?new Date(payload.createdAt):null;
+   const createdLabel=created&&!Number.isNaN(created.getTime())?created.toLocaleString():"date not recorded";
+   status.textContent="Backup verified · "+preview.total+" records · Created "+createdLabel+". "+detail.replaceAll("\\n"," · ");
+   if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Edging privacy lock will be preserved."))return;
+   const result=await restoreRecords(payload.records,mode);
    status.textContent=mode==="merge"?"Backup merged. "+result.inserted+" new records added; "+result.skipped+" existing records skipped.":"Backup restored. "+result.inserted+" records restored. Device privacy lock preserved.";
   }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{importButton.disabled=false;}
  });
