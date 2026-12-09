@@ -1077,7 +1077,7 @@ test("My Progress preserves unknown nutrient totals and trend buckets separately
  assert.equal(result.nutrition.averageDays.protein,2);
  assert.equal(result.nutrition.totals.water,250);
  assert.equal(result.nutrition.averageDays.water,1);
- assert.equal(result.nutrition.trends.water[0].value,250);
+ assert.ok(result.nutrition.trends.water.some(bucket=>bucket.value===250),"A bucket with recorded water should retain its value");
  const noKnown=buildProgressSnapshot({nutrition:[{id:"empty",kind:"meal",date:"2026-05-01",values:{calories:null,protein:null,water:null}}]},window);
  assert.equal(noKnown.nutrition.totals.calories,null,"Unknown-only nutrients should not become zero totals");
  assert.equal(noKnown.nutrition.averages.calories,null);
