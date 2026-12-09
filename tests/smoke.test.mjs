@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
@@ -2039,4 +2040,23 @@ test("service worker keeps cache refresh alive and falls back to network on cach
   assert.ok(source.includes(".catch(() => networkFetch)"));
   assert.ok(source.includes("if (cached) return cached;"));
   assert.ok(source.includes("return networkFetch;"));
+});
+
+
+test("Edging privacy credential verification safely rejects malformed local records", async () => {
+  assert.equal(await verifyPrivacyCredential("123456", {salt:"not-hex",hash:"bad",version:1,iterations:210000}), false);
+  assert.equal(await verifyPrivacyCredential("123456", {salt:"00".repeat(16),hash:"00".repeat(32),version:1,iterations:1}), false);
+  assert.equal(await verifyPrivacyCredential("12345", {salt:"00".repeat(16),hash:"00".repeat(32),version:1,iterations:210000}), false);
+});
+
+test("Edging privacy credentials verify a valid PIN and reject an incorrect PIN", async () => {
+  const credential = await createPrivacyCredential("482615");
+  assert.equal(await verifyPrivacyCredential("482615", credential), true);
+  assert.equal(await verifyPrivacyCredential("482614", credential), false);
+});
+
+test("optional training cues cannot reject a timer transition when local preferences fail", async () => {
+  const source = await read("../src/modules/training-cues.js");
+  assert.ok(source.includes("Optional cues must never interrupt a workout or timed session"));
+  assert.ok(source.includes("preferences={audioCues:false,spokenCoaching:false,vibration:false}"));
 });
