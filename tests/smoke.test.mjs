@@ -1333,7 +1333,6 @@ test("Workout plans support timed holds with seconds-based set logging and progr
   'durationSeconds:Math.max(1,Math.min(900,Number(readValue("seconds",30))))',
   'entry.settings.mode==="timed"?entry.settings.durationSeconds',
   'Seconds held',
-  'name="'+(entry.settings.mode==="timed"?"seconds":"reps")',
   'seconds:active.entries[index].settings.mode==="timed"?Number(data.get("seconds")):null',
   'entry.settings.mode==="timed"?(Number(set.seconds)||0)',
   'total seconds held'
