@@ -93,7 +93,7 @@ export async function renderSchedule(root) {
     const override=item.occurrenceOverrides?.[localDate(date)]||{};
     const displayItem={...item,...override};
     const isEditing=editingId===item.id && editingDate===localDate(date);
-    return '<article class="schedule-event '+(isDone?'is-complete':'')+(isSkipped?' is-skipped':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(displayItem.category)+'">'+esc(categoryName(displayItem.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit series</button>'+(item.repeat==='weekly'?'<button class="text-button" type="button" data-edit-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit this date</button>':'')+'<button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(displayItem.title)+'">Delete</button></div></div><strong>'+esc(displayItem.title)+'</strong><p class="muted small-copy">'+(displayItem.time?esc(displayItem.time):'Time not set')+(displayItem.duration?' · '+displayItem.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+(isSkipped?' · Skipped this date':'')+'</p>'+(displayItem.notes?'<p class="muted small-copy">'+esc(displayItem.notes)+'</p>':'')+
+    return '<article class="schedule-event '+(isDone?'is-complete':'')+(isSkipped?' is-skipped':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(displayItem.category)+'">'+esc(categoryName(displayItem.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit series</button>'+(item.repeat==='weekly'?'<button class="text-button" type="button" data-edit-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit this date</button>'+(item.occurrenceOverrides?.[localDate(date)]?'<button class="text-button" type="button" data-reset-date="'+esc(item.id)+'" data-date="'+localDate(date)+'">Reset to series</button>':''):'')+'<button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(displayItem.title)+'">Delete</button></div></div><strong>'+esc(displayItem.title)+'</strong><p class="muted small-copy">'+(displayItem.time?esc(displayItem.time):'Time not set')+(displayItem.duration?' · '+displayItem.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+(isSkipped?' · Skipped this date':'')+'</p>'+(displayItem.notes?'<p class="muted small-copy">'+esc(displayItem.notes)+'</p>':'')+
     '<div class="schedule-completion-row"><span class="muted small-copy">'+(isSkipped?'Occurrence skipped':isDone?'Completed':'Not completed')+'</span>'+(item.repeat==='weekly'?'<button class="button secondary" type="button" data-skip="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isSkipped?'Restore this date':'Skip this date')+'</button>':'')+(!isSkipped?'<button class="button '+(isDone?'secondary':'primary')+' schedule-complete" type="button" data-complete="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isDone?'Mark not completed':'Mark complete')+'</button>':'')+'</div>'+
     (isEditing?activityForm(editingMode==='date'?displayItem:item,editingMode==='date'?localDate(date):null):'')+'</article>';
   }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>';}).join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
@@ -180,6 +180,17 @@ export async function renderSchedule(root) {
   }));
   root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;editingDate=editingId?button.dataset.date:null;editingMode="series";renderSchedule(root);}));
   root.querySelectorAll("[data-edit-date]").forEach(button=>button.addEventListener("click",()=>{editingId=button.dataset.editDate;editingDate=button.dataset.date;editingMode="date";renderSchedule(root);}));
+  root.querySelectorAll("[data-reset-date]").forEach(button=>button.addEventListener("click",async()=>{
+    const record=records.find(x=>x.id===button.dataset.resetDate);if(!record)return;
+    const overrides={...(record.occurrenceOverrides||{})};
+    delete overrides[button.dataset.date];
+    const updated={...record};
+    if(Object.keys(overrides).length) updated.occurrenceOverrides=overrides;
+    else delete updated.occurrenceOverrides;
+    await putRecord("schedule",updated);
+    notice="This date now follows the original weekly series again.";
+    await renderSchedule(root);
+  }));
   root.querySelectorAll("[data-cancel-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=null;editingDate=null;editingMode="series";renderSchedule(root);}));
   root.querySelectorAll("[data-complete]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.complete);if(!record)return;
