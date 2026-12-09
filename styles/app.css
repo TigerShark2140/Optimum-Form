@@ -352,3 +352,10 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .backup-field input,.backup-field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
 .backup-divider{height:1px;background:var(--line);margin:4px 0}
 .backup-status{margin:0;padding:11px;border-radius:10px;background:var(--surface);font-size:.84rem;line-height:1.45}
+
+
+/* Offline nutrition food search */
+.nutrition-food-search{border-color:var(--accent);background:var(--panel)}
+.nutrition-food-search label{display:grid;gap:6px;font-size:.88rem}
+.nutrition-food-search input,.nutrition-food-search select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.nutrition-food-search button:disabled{opacity:.45;cursor:not-allowed}
