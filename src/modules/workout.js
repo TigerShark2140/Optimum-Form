@@ -44,6 +44,10 @@ export const buildWorkoutSequence=(entries,format="straight")=>{
  if(steps.length)steps[steps.length-1].restAfter=false;
  return steps;
 };
+export const updateCompletedWorkoutNotes=(session,notes)=>{
+ if(!session||session.kind!=="session")throw new Error("Only completed workouts can be annotated.");
+ return {...session,notes:String(notes??"").trim().slice(0,1000),notesUpdatedAt:new Date().toISOString()};
+};
 export const restoreActiveWorkoutState=(record,now=Date.now())=>{
  const restored={...record,entries:(Array.isArray(record?.entries)?record.entries:[]).map(entry=>({...entry,settings:{...(entry.settings||{})},sets:Array.isArray(entry.sets)?entry.sets:[]}))};
  const sequence=buildWorkoutSequence(restored.entries,restored.workoutFormat||"straight");
@@ -174,7 +178,7 @@ export async function renderWorkout(root) {
    const recoveryNeeded=readiness.filter(x=>x.readiness.recovery==="need-rest").length;
    const delta=recent.length-prior.length;
    const suggestion=recent.length===0?"No completed workouts are recorded in the last seven days. If you planned to train, review whether rest, schedule changes or a shorter session would be more appropriate.":(lowEnergy+highSoreness+recoveryNeeded>=2?"Several recent check-ins mentioned low energy, higher soreness or needing rest. Consider keeping the next session lighter or choosing recovery, based on how you feel.":(recent.length>=5?"You completed several sessions this week. Check that recovery days and comfortable movement quality are keeping pace with training.":"Your recent sessions are recorded. Keep building consistency at a pace that leaves room for recovery."));
-   panel.innerHTML='<div class="section-heading"><h3>Weekly Workout Review</h3><p class="muted small-copy">A simple look at completed workouts and your optional readiness check-ins. This review does not change your plan or schedule.</p></div><div class="weekly-review-grid"><article class="weekly-review-card"><span class="muted small-copy">Completed workouts</span><strong>'+recent.length+'</strong><p class="muted small-copy">Previous 7 days: '+prior.length+'</p></article><article class="weekly-review-card"><span class="muted small-copy">Sets completed</span><strong>'+totalSets(recent)+'</strong><p class="muted small-copy">Previous 7 days: '+totalSets(prior)+'</p></article><article class="weekly-review-card"><span class="muted small-copy">Training time</span><strong>'+minutes(recent)+' min</strong><p class="muted small-copy">Previous 7 days: '+minutes(prior)+' min</p></article></div><div class="assessment-guidance"><h4>Optional review note</h4><p>'+esc(suggestion)+'</p><p class="muted small-copy">Readiness check-ins in this period: '+readiness.length+' · low energy: '+lowEnergy+' · higher soreness: '+highSoreness+' · requested recovery: '+recoveryNeeded+'</p></div><h4>Recent completed sessions</h4>'+(recent.length?'<div class="weekly-session-list">'+recent.map(x=>'<article class="assessment-history-row"><span><strong>'+esc(x.planName||"Workout")+'</strong><br><span class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</span></span><button class="text-button" data-session-detail="'+esc(x.id)+'">Details</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed workouts in the last seven days. Rest days are valid; this is information, not a missed-target warning.</p>');
+   panel.innerHTML='<div class="section-heading"><h3>Weekly Workout Review</h3><p class="muted small-copy">A simple look at completed workouts and your optional readiness check-ins. This review does not change your plan or schedule.</p></div><div class="weekly-review-grid"><article class="weekly-review-card"><span class="muted small-copy">Completed workouts</span><strong>'+recent.length+'</strong><p class="muted small-copy">Previous 7 days: '+prior.length+'</p></article><article class="weekly-review-card"><span class="muted small-copy">Sets completed</span><strong>'+totalSets(recent)+'</strong><p class="muted small-copy">Previous 7 days: '+totalSets(prior)+'</p></article><article class="weekly-review-card"><span class="muted small-copy">Training time</span><strong>'+minutes(recent)+' min</strong><p class="muted small-copy">Previous 7 days: '+minutes(prior)+' min</p></article></div><div class="assessment-guidance"><h4>Optional review note</h4><p>'+esc(suggestion)+'</p><p class="muted small-copy">Readiness check-ins in this period: '+readiness.length+' · low energy: '+lowEnergy+' · higher soreness: '+highSoreness+' · requested recovery: '+recoveryNeeded+'</p></div><h4>Recent completed sessions</h4>'+(recent.length?'<div class="weekly-session-list">'+recent.map(x=>'<article class="assessment-history-row"><span><strong>'+esc(x.planName||"Workout")+'</strong><br><span class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</span></span><button class="text-button" data-session-detail="'+esc(x.id)+'">Details</button><button class="text-button" data-session-edit="'+esc(x.id)+'">Edit notes</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed workouts in the last seven days. Rest days are valid; this is information, not a missed-target warning.</p>');
   }
   if(tab==="assessment") {
    const assessments=progress.filter(x=>x.kind==="fitness-assessment").sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt));
@@ -207,6 +211,26 @@ export async function renderWorkout(root) {
   if(edit){editingPlan=plans.find(x=>x.id===edit.dataset.planEdit)||null;show("builder");return;}
   const remove=event.target.closest("[data-plan-delete]");
   if(remove){const p=plans.find(x=>x.id===remove.dataset.planDelete);if(p&&confirm("Delete this saved plan? Completed workout history will remain.")){await deleteRecord("workouts",p.id);notice="Saved plan deleted. Workout history was kept.";await renderWorkout(root);}return;}
+  const editSession=event.target.closest("[data-session-edit]");
+  if(editSession){
+   const session=saved.find(x=>x.id===editSession.dataset.sessionEdit);
+   if(session){
+    const overlay=document.createElement("div");overlay.className="detail-sheet";
+    overlay.innerHTML='<form class="detail-sheet-inner" id="workout-notes-form" role="dialog" aria-modal="true" aria-label="Edit workout notes"><button type="button" class="detail-close" aria-label="Close">×</button><h3>Edit workout notes</h3><p class="muted small-copy">Add context to this completed session. Exercise results, sets, timing and completion date will remain unchanged.</p><label>Session notes<textarea name="notes" rows="5" maxlength="1000" placeholder="How did the workout feel? Any observations?">'+esc(session.notes||"")+'</textarea></label><p class="muted small-copy">Up to 1,000 characters. Notes stay on this device.</p><div class="session-actions"><button type="button" class="button secondary" data-cancel-notes>Cancel</button><button type="submit" class="button primary">Save notes</button></div></form>';
+    root.append(overlay);
+    const close=()=>overlay.remove();
+    overlay.querySelector(".detail-close").addEventListener("click",close);
+    overlay.querySelector("[data-cancel-notes]").addEventListener("click",close);
+    overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+    overlay.querySelector("form").addEventListener("submit",async event=>{
+     event.preventDefault();
+     const updated=updateCompletedWorkoutNotes(session,overlay.querySelector('[name="notes"]').value);
+     try{await putRecord("workouts",updated);close();notice="Workout notes updated. Your original session results were preserved.";await renderWorkout(root);}
+     catch(error){overlay.querySelector(".muted.small-copy:last-of-type").textContent="Could not save notes. Please try again.";}
+    });
+   }
+   return;
+  }
   const detailSession=event.target.closest("[data-session-detail]");
   if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Workout structure",workoutStructureLabel(session.workoutFormat)],["Readiness",session.readiness?[session.readiness.energy+" energy",session.readiness.soreness+" soreness",session.readiness.recovery+" recovery"].join(", "):"Not recorded"],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return formatWorkoutExerciseResult(e,ex?.name||"Exercise");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
   const assessmentDetail=event.target.closest("[data-assessment-detail]");
