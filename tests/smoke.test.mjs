@@ -719,3 +719,10 @@ test("Edging background concealment interrupts both training and relaxation time
  const source=await read("../src/modules/edging.js");
  assert.ok(source.includes("if(session||relaxation){stopClock();session=null;relaxation=null;"),"Backgrounding should stop and discard either active timer");
 });
+
+
+test("Edging displays saved private check-in reflections in the matching session history", async () => {
+ const source=await read("../src/modules/edging.js");
+ assert.ok(source.includes('item.checkIn?'),"Session history should expose saved reflections");
+ assert.ok(source.includes('esc(item.checkIn.note)'),"User-entered notes must be escaped before display");
+});
