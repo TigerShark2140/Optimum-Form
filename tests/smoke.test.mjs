@@ -85,3 +85,14 @@ test("Workout Centre offers optional readiness check-ins without automatic plan 
     assert.ok(source.includes(feature), `Workout readiness feature is missing: ${feature}`);
   }
 });
+
+test("Workout Centre compares exercise progression and keeps suggestions optional", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    'data-tab="progression"', "Exercise Progression",
+    "Previous comparison:", "total reps", "consecutive sessions",
+    "nothing changes automatically", "session.entries.find"
+  ]) {
+    assert.ok(source.includes(feature), `Exercise progression is missing: ${feature}`);
+  }
+});
