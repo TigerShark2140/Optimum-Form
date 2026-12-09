@@ -3,6 +3,19 @@ import { getRecord } from "../core/database.js";
 let audioContext=null;
 const canVibrate=()=>typeof navigator!=="undefined"&&typeof navigator.vibrate==="function";
 
+// Call directly from a user-initiated session-start action. iOS Safari may
+// reject audio started later by a timer unless the AudioContext was unlocked
+// during a user gesture.
+export function prepareTrainingAudio(){
+ try{
+  const AudioContextClass=globalThis.AudioContext||globalThis.webkitAudioContext;
+  if(!AudioContextClass)return false;
+  audioContext=audioContext||new AudioContextClass();
+  if(audioContext.state==="suspended")void audioContext.resume().catch(()=>{});
+  return true;
+ }catch{return false;}
+}
+
 export async function playTrainingCue(message,{area="workout"}={}) {
  let preferences={audioCues:true,spokenCoaching:false,vibration:false};
  try {
