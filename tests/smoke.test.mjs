@@ -320,3 +320,12 @@ test("Schedule template application avoids duplicate matching activities", async
   assert.ok(source.includes("allRecords.push(created);"), "Newly applied activities should be tracked so duplicate entries within a template are also avoided");
   assert.ok(source.includes("matching activities already existed and were left unchanged."), "The user should be told when matching activities were skipped");
 });
+
+
+test("Schedule cards display the effective date-specific activity details", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes("<strong>'+esc(displayItem.title)+'</strong>"), "Activity cards should show the overridden title");
+  assert.ok(source.includes("(displayItem.time?esc(displayItem.time):'Time not set')"), "Activity cards should show the overridden time");
+  assert.ok(source.includes("(displayItem.duration?' · '+displayItem.duration+' min':'')"), "Activity cards should show the overridden duration");
+  assert.ok(source.includes("aria-label=\"Delete '+esc(displayItem.title)+'\""), "Accessible delete labels should match the displayed activity title");
+});
