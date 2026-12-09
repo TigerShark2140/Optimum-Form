@@ -144,7 +144,9 @@ function renderSession(root){
  root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",async()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;await putRecord("workouts",active);renderSession(root);}));
  root.querySelectorAll(".set-entry").forEach(form=>form.addEventListener("submit",event=>{
   event.preventDefault();const data=new FormData(form),index=Number(form.dataset.entry);
-  active.entries[index].sets.push({reps:Number(data.get("reps")),load:data.get("load")?Number(data.get("load")):null,unit:data.get("unit"),loggedAt:new Date().toISOString()});putRecord("workouts",active).then(()=>renderSession(root)).catch(()=>{notice="Could not save this set. Check available device storage.";});
+  active.entries[index].sets.push({reps:Number(data.get("reps")),load:data.get("load")?Number(data.get("load")):null,unit:data.get("unit"),loggedAt:new Date().toISOString()});
+  if(active.entries[index].sets.length<Number(active.entries[index].settings.sets||0)&&Number(active.entries[index].settings.restSeconds)>0){active.restEndsAt=Date.now()+Number(active.entries[index].settings.restSeconds)*1000;active.restExerciseIndex=index;}else{active.restEndsAt=null;active.restExerciseIndex=null;}
+  putRecord("workouts",active).then(()=>renderSession(root)).catch(()=>{notice="Could not save this set. Check available device storage.";});
  }));
  root.querySelector("#discard-session").addEventListener("click",async()=>{const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
  root.querySelector("#finish-session").addEventListener("click",async()=>{
