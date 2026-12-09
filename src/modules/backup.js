@@ -62,7 +62,7 @@ export function renderBackup(root){
    const blob=new Blob([JSON.stringify(envelope)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
    link.href=url;link.download="optimum-form-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
    status.textContent="Encrypted backup created. Save the file somewhere you can find it again.";
-  }catch(error){status.textContent=error.message||"Could not create the backup.";}finally{passphraseConfirm.value="";exportButton.disabled=false;}
+  }catch(error){status.textContent=error.message||"Could not create the backup.";}finally{passphrase.value="";passphraseConfirm.value="";exportButton.disabled=false;}
  });
  importButton.addEventListener("click",async()=>{
   const file=fileInput.files?.[0];if(!file){status.textContent="Choose a backup file first.";return;}
@@ -80,6 +80,6 @@ export function renderBackup(root){
    if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Edging privacy lock will be preserved."))return;
    const result=await restoreRecords(payload.records,mode);
    status.textContent=mode==="merge"?"Backup merged. "+result.inserted+" new records added; "+result.skipped+" existing records skipped.":"Backup restored. "+result.inserted+" records restored. Device privacy lock preserved.";
-  }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{importButton.disabled=false;}
+  }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";importButton.disabled=false;}
  });
 }
