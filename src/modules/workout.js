@@ -117,11 +117,21 @@ export async function renderWorkout(root) {
   if(remove){const p=plans.find(x=>x.id===remove.dataset.planDelete);if(p&&confirm("Delete this saved plan? Completed workout history will remain.")){await deleteRecord("workouts",p.id);notice="Saved plan deleted. Workout history was kept.";await renderWorkout(root);}return;}
   const detailSession=event.target.closest("[data-session-detail]");
   if(detailSession){const session=saved.find(x=>x.id===detailSession.dataset.sessionDetail);if(session){const rows=[["Completed",new Date(session.completedAt).toLocaleString()],["Duration",(session.durationMinutes||0)+" minutes"],["Total sets",String(session.totalSets||0)],["Readiness",session.readiness?[session.readiness.energy+" energy",session.readiness.soreness+" soreness",session.readiness.recovery+" recovery"].join(", "):"Not recorded"],["Exercise results",session.entries.map(e=>{const ex=EXERCISES.find(z=>z.id===e.exerciseId);return (ex?.name||"Exercise")+": "+e.sets.map(z=>z.reps+" reps"+(z.load?" at "+z.load+" "+z.unit:"")).join(", ");}).join(" · ")]];showDetail(root,session.planName,rows);}return;}
+  const assessmentDetail=event.target.closest("[data-assessment-detail]");
+  if(assessmentDetail){const item=progress.find(x=>x.id===assessmentDetail.dataset.assessmentDetail);if(item){const labels={pushUps:"Comfortable push-ups",squats:"Comfortable bodyweight squats",plankSeconds:"Plank hold",balanceSeconds:"Single-leg balance",bodyweight:"Bodyweight",waist:"Waist"};const units={pushUps:"reps",squats:"reps",plankSeconds:"seconds",balanceSeconds:"seconds",bodyweight:"kg",waist:"cm"};const rows=[["Recorded",new Date(item.recordedAt).toLocaleString()],...Object.entries(item.values).filter(([,value])=>value!=null).map(([key,value])=>[labels[key],value+" "+units[key]]),["Notes",item.notes||"None"]];showDetail(root,"Fitness assessment",rows);}return;}
   if(event.target.closest("[data-refresh-history]")){await renderWorkout(root);return;}
   const start=event.target.closest("[data-plan-start]");
   if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)showReadiness(root,p);}
  });
  panel.addEventListener("submit",async event=>{
+  if(event.target.id==="fitness-assessment-form"){
+   event.preventDefault();
+   const form=event.target,values={};
+   for(const key of ["pushUps","squats","plankSeconds","balanceSeconds","bodyweight","waist"]){const raw=form.elements[key].value;values[key]=raw===""?null:Number(raw);}
+   if(Object.values(values).every(value=>value===null)){notice="Enter at least one measurement before saving.";await renderWorkout(root);return;}
+   const record={id:"fitness-assessment-"+id(),kind:"fitness-assessment",recordedAt:new Date().toISOString(),values,notes:form.elements.notes.value.trim()};
+   await putRecord("progress",record);notice="Fitness assessment saved on this device.";await renderWorkout(root);return;
+  }
   if(event.target.id!=="plan-builder")return;
   event.preventDefault();
   const name=root.querySelector("#plan-name").value.trim();
