@@ -44,6 +44,14 @@ export const buildWorkoutSequence=(entries,format="straight")=>{
  if(steps.length)steps[steps.length-1].restAfter=false;
  return steps;
 };
+export const summarizeExerciseProgressHistory=(history)=>{
+ const valid=(Array.isArray(history)?history:[]).filter(item=>item&&Number.isFinite(Number(item.bestSet))&&Number(item.bestSet)>0);
+ if(!valid.length)return null;
+ const chronological=[...valid].sort((a,b)=>new Date(a.date)-new Date(b.date));
+ const latest=chronological[chronological.length-1],first=chronological[0];
+ const sameMode=chronological.filter(item=>item.mode===latest.mode);
+ return {sessions:valid.length,firstDate:first.date,latestDate:latest.date,firstBest:first.bestSet,latestBest:latest.bestSet,best:Math.max(...sameMode.map(item=>item.bestSet)),averageBest:Math.round(sameMode.reduce((sum,item)=>sum+item.bestSet,0)/sameMode.length*10)/10,change:first.mode===latest.mode?latest.bestSet-first.bestSet:null,unit:latest.unit,mode:latest.mode};
+};
 export const buildExerciseProgressHistory=(exerciseId,sessions,limit=8)=>{
  const valid=(Array.isArray(sessions)?sessions:[]).filter(x=>x?.kind==="session"&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(a.completedAt)-new Date(b.completedAt));
  const history=[];
@@ -184,6 +192,7 @@ export async function renderWorkout(root) {
  const panel = root.querySelector("#workout-panel");
  const tabs = Array.from(root.querySelectorAll("[data-tab]"));
  const historyFilters={from:"",to:"",plan:"",exercise:""};
+ let progressionRange="90";
  function show(tab) {
   tabs.forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
   if(tab==="plans") panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Templates are starting points. Adjust them to your ability and equipment.</p></div><div class="plan-list">'+plans.map(planMarkup).join("")+'</div>';
@@ -198,17 +207,22 @@ export async function renderWorkout(root) {
   }
 
   if(tab==="progression") {
-   const sessions=saved.filter(x=>x.kind==="session").sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+   const allSessions=saved.filter(x=>x.kind==="session"&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+   const days=progressionRange==="all"?null:Number(progressionRange);
+   const cutoff=days===null?null:Date.now()-days*24*60*60*1000;
+   const sessions=cutoff===null?allSessions:allSessions.filter(x=>new Date(x.completedAt).getTime()>=cutoff);
+   const rangeLabel=progressionRange==="all"?"All recorded history":"Last "+progressionRange+" days";
    const cards=EXERCISES.map(ex=>{
-    const history=buildExerciseProgressHistory(ex.id,sessions,8);
-    if(!history.length)return '<article class="progression-card"><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">No completed sets recorded yet.</p></article>';
+    const completeHistory=buildExerciseProgressHistory(ex.id,sessions,50);
+    if(!completeHistory.length)return '<article class="progression-card"><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">No completed sets recorded in this period.</p></article>';
+    const summary=summarizeExerciseProgressHistory(completeHistory);
+    const history=completeHistory.slice(0,8);
     const latest=history[0],previous=history[1];
-    const comparison=previous?(latest.mode!==previous.mode?"Set type changed since previous session":latest.bestSet>previous.bestSet?"Best set increased by "+(latest.bestSet-previous.bestSet)+" "+latest.unit:latest.bestSet<previous.bestSet?"Best set decreased by "+(previous.bestSet-latest.bestSet)+" "+latest.unit:"Best set unchanged"):"Record another session to see a comparison.";
+    const comparison=summary.change===null?"Set type changed within the period":summary.change>0?"Increased by "+summary.change+" "+summary.unit+" from first to latest recorded session":summary.change<0?"Decreased by "+Math.abs(summary.change)+" "+summary.unit+" from first to latest recorded session":"Same best set from first to latest recorded session";
     const rows=history.map(item=>'<article class="progression-history-row"><div><strong>'+new Date(item.date).toLocaleDateString()+'</strong><span class="muted small-copy">'+esc(item.planName)+'</span></div><div><strong>'+item.bestSet+' '+item.unit+'</strong><span class="muted small-copy">'+item.sets+' sets · '+item.total+' total '+(item.mode==="timed"?"seconds":"reps")+'</span></div>'+(item.maxLoad?'<div><strong>'+item.maxLoad+' '+esc(item.loadUnit)+'</strong><span class="muted small-copy">Highest load</span></div>':'')+'</article>').join("");
-    const peak=Math.max(...history.filter(x=>x.mode===latest.mode).map(x=>x.bestSet));
-    return '<article class="progression-card"><div class="progression-head"><h4>'+esc(ex.name)+'</h4><span class="pill">'+history.length+(history.length===8?"+":"")+' sessions shown</span></div><div class="progression-history-summary"><div><span class="muted small-copy">Latest best set</span><strong>'+latest.bestSet+' '+latest.unit+'</strong></div><div><span class="muted small-copy">Best recorded</span><strong>'+peak+' '+latest.unit+'</strong></div></div><p class="muted small-copy">'+esc(comparison)+' · Last trained '+new Date(latest.date).toLocaleDateString()+'</p><details class="progression-history-details"><summary>View session history ('+history.length+')</summary><div class="progression-history-list">'+rows+'</div></details></article>';
+    return '<article class="progression-card"><div class="progression-head"><h4>'+esc(ex.name)+'</h4><span class="pill">'+summary.sessions+' sessions</span></div><div class="progression-history-summary"><div><span class="muted small-copy">Latest best set</span><strong>'+summary.latestBest+' '+summary.unit+'</strong></div><div><span class="muted small-copy">Period best</span><strong>'+summary.best+' '+summary.unit+'</strong></div><div><span class="muted small-copy">Average best set</span><strong>'+summary.averageBest+' '+summary.unit+'</strong></div></div><p class="muted small-copy">'+esc(comparison)+' · First: '+new Date(summary.firstDate).toLocaleDateString()+' · Latest: '+new Date(summary.latestDate).toLocaleDateString()+'</p><details class="progression-history-details"><summary>View recent sessions ('+history.length+(summary.sessions>history.length?' of '+summary.sessions:'')+')</summary><div class="progression-history-list">'+rows+'</div></details></article>';
    }).join("");
-   panel.innerHTML='<div class="section-heading"><h3>Exercise Progression</h3><p class="muted small-copy">Each exercise now shows its recent session-by-session history, best set, total work and highest recorded load when available. Timed holds and repetitions remain separate. Comparisons are descriptive, not grades or automatic progression instructions.</p></div>'+(sessions.length?'<div class="progression-list">'+cards+'</div>':'<p class="muted small-copy">Complete a workout to begin building your exercise progress history.</p>');
+   panel.innerHTML='<div class="section-heading"><h3>Exercise Progression</h3><p class="muted small-copy">Compare the first and latest best sets across a longer period, see your period best and average, and expand recent sessions. Timed holds and repetitions are analysed separately.</p></div><div class="field progression-range-field"><label for="progression-range">Comparison period</label><select id="progression-range" data-progression-range><option value="30" '+(progressionRange==="30"?"selected":"")+'>Last 30 days</option><option value="90" '+(progressionRange==="90"?"selected":"")+'>Last 90 days</option><option value="365" '+(progressionRange==="365"?"selected":"")+'>Last 12 months</option><option value="all" '+(progressionRange==="all"?"selected":"")+'>All recorded history</option></select></div><p class="muted small-copy">'+rangeLabel+' · '+sessions.length+' completed workout sessions</p>'+(sessions.length?'<div class="progression-list">'+cards+'</div>':'<p class="muted small-copy">No completed workouts in this period. Choose a longer comparison period or complete a workout to build your history.</p>');
   }
 
   if(tab==="weekly") {
@@ -293,6 +307,8 @@ export async function renderWorkout(root) {
   if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)showReadiness(root,p);}
  });
  panel.addEventListener("change",event=>{
+  const range=event.target.closest("[data-progression-range]");
+  if(range){progressionRange=range.value;show("progression");return;}
   const field=event.target.closest("[data-history-filter]");
   if(!field)return;
   if(field.name==="from")historyFilters.from=field.value;
