@@ -65,7 +65,7 @@ export const buildExerciseProgressHistory=(exerciseId,sessions,limit=8)=>{
   const loadValues=entry.sets.map(x=>Number(x.load)).filter(x=>Number.isFinite(x)&&x>0);
   history.push({sessionId:session.id,date:session.completedAt,planName:session.planName||"Workout",mode:timed?"timed":"reps",unit:timed?"sec":"reps",sets:entry.sets.length,total:values.reduce((sum,x)=>sum+x,0),bestSet,maxLoad:loadValues.length?Math.max(...loadValues):null,loadUnit:entry.sets.find(x=>Number(x.load)===Math.max(...loadValues))?.unit||""});
  }
- return history.slice(-Math.max(1,Math.min(50,Number(limit)||8))).reverse();
+ return history.slice(-Math.max(1,Math.min(500,Number(limit)||8))).reverse();
 };
 export const filterWorkoutHistorySessions=(sessions,filters={})=>{
  const from=String(filters.from||"");const to=String(filters.to||"");
@@ -213,7 +213,7 @@ export async function renderWorkout(root) {
    const sessions=cutoff===null?allSessions:allSessions.filter(x=>new Date(x.completedAt).getTime()>=cutoff);
    const rangeLabel=progressionRange==="all"?"All recorded history":"Last "+progressionRange+" days";
    const cards=EXERCISES.map(ex=>{
-    const completeHistory=buildExerciseProgressHistory(ex.id,sessions,50);
+    const completeHistory=buildExerciseProgressHistory(ex.id,sessions,500);
     if(!completeHistory.length)return '<article class="progression-card"><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">No completed sets recorded in this period.</p></article>';
     const summary=summarizeExerciseProgressHistory(completeHistory);
     const history=completeHistory.slice(0,8);
