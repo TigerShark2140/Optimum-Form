@@ -550,6 +550,7 @@ test("Edging Training Centre implements measured active/rest timing and excludes
   assert.ok(app.includes('if(name==="edging") renderEdging(main.querySelector("#edging-root"))'), "Edging screen should render its module");
   assert.ok(html.includes('id="edging-root"'), "Edging screen should provide a module mount point");
   assert.ok(moduleSource.includes('phase:"initial"') && moduleSource.includes("beginMeasuredRest"), "The initial period should precede the measured session");
+  assert.ok(moduleSource.includes('session.phase==="initial"?elapsed(session.phaseStartedAt):0'), "The initial period should have a visible timer while remaining excluded from measurements");
   assert.ok(moduleSource.includes("session.measured=true"), "The first Stop action should begin measurement and rest");
   assert.ok(moduleSource.includes("session.activeSeconds+=elapsed(session.phaseStartedAt)"), "Active periods should be accumulated only when stopped");
   assert.ok(moduleSource.includes("session.restSeconds+=elapsed(session.phaseStartedAt)"), "Rest periods should be accumulated only when resumed");
