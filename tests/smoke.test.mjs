@@ -944,6 +944,30 @@ test("My Progress aggregates existing records without combining separate trainin
  assert.equal(result.fitness.latest.values.pushUps,12);
 });
 
+test("My Progress counts only explicitly opted-in completed schedule time as physical activity",()=>{
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
+ const result=buildProgressSnapshot({schedule:[
+  {id:"opt-in",kind:"activity",category:"personal",duration:35,countsAsPhysicalActivity:true,completedDates:["2026-05-04","2026-05-08"]},
+  {id:"not-opted",kind:"activity",category:"work",duration:480,completedDates:["2026-05-04"]},
+  {id:"skipped-only",kind:"activity",category:"workout",duration:45,countsAsPhysicalActivity:true,completedDates:[]},
+  {id:"no-duration",kind:"activity",category:"recovery",countsAsPhysicalActivity:true,completedDates:["2026-05-10"]}
+ ]},window);
+ assert.equal(result.activity.completed,3,"general activity history remains unchanged");
+ assert.equal(result.activity.physical.completed,3,"only opted-in completed occurrences count");
+ assert.equal(result.activity.physical.minutes,70,"scheduled minutes are summed; missing durations add no invented time");
+ assert.deepEqual(result.activity.physical.byCategory,[["personal",2],["recovery",1]]);
+ assert.equal(result.activity.physical.weeks.reduce((sum,item)=>sum+item.count,0),3);
+});
+test("Schedule activities make physical-activity progress explicitly optional",async()=>{
+ const source=await read("../src/modules/schedule.js");
+ const progress=await read("../src/modules/progress.js");
+ assert.ok(source.includes('name="countsAsPhysicalActivity"'),"The user must opt in per activity");
+ assert.ok(source.includes("countsAsPhysicalActivity:fields.countsAsPhysicalActivity.checked"),"The choice must be saved with the activity");
+ assert.ok(source.includes("Boolean(existing.countsAsPhysicalActivity)"),"Date-specific edits must preserve inherited opt-in state");
+ assert.ok(progress.includes("countsAsPhysicalActivity===true"),"Only explicitly opted-in activities should contribute");
+ assert.ok(progress.includes("not measured exercise time"),"Estimated scheduled minutes must be clearly disclosed");
+});
+
 test("My Progress is connected to navigation and provides independent date ranges", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
@@ -1071,7 +1095,7 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v39"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v40"),"The cache version should change when the app shell expands");
 });
 
 
