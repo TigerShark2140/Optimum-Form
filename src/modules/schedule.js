@@ -47,6 +47,7 @@ export async function renderSchedule(root) {
   const allRecords=await getAllRecords("schedule");
   const records=allRecords.filter(x=>x.kind==="activity");
   const templates=allRecords.filter(x=>x.kind==="template");
+  const rotations=allRecords.filter(x=>x.kind==="rotation");
   const today=new Date();
   const monthStart=new Date(today.getFullYear(),today.getMonth()+monthOffset,1,12);
   const monthGridStart=startOfWeek(monthStart);
@@ -63,6 +64,7 @@ export async function renderSchedule(root) {
   '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
   activityForm()+
   '<section class="schedule-templates"><h3>Schedule templates</h3><p class="muted small-copy">Save this week as a reusable pattern, then apply it to another week. Applying creates dated activities and does not alter your recurring series.</p><form id="schedule-template-save" class="schedule-template-save"><label>Template name<input name="templateName" maxlength="50" required placeholder="e.g. Work and training week"></label><button class="button secondary" type="submit">Save this week</button></form>'+(templates.length?'<div class="schedule-template-apply"><label>Saved template<select name="templateChoice" id="schedule-template-choice">'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></label><button class="button primary" type="button" id="schedule-template-apply">Apply to this week</button><button class="text-button" type="button" id="schedule-template-delete">Delete selected template</button></div>':'<p class="muted small-copy">No saved templates yet.</p>')+'</section>'+
+  (templates.length?'<section class="schedule-templates schedule-rotation"><h3>Alternating week rotation</h3><p class="muted small-copy">Pair two saved templates into a repeating Week A / Week B pattern. The start date anchors Week A; applying the rotation uses the correct pattern for the week you are viewing.</p><form id="schedule-rotation-save"><label>Week A template<select name="weekA">'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></label><label>Week B template<select name="weekB">'+templates.map((t,i)=>'<option value="'+esc(t.id)+'" '+(i===1?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select></label><label>Rotation starts on (Monday)<input name="startDate" type="date" required value="'+localDate(weekStart)+'"></label><button class="button secondary" type="submit">Save A/B rotation</button></form>'+(rotations.length?'<div class="schedule-template-apply"><label>Saved rotation<select id="schedule-rotation-choice">'+rotations.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>').join('')+'</select></label><button class="button primary" type="button" id="schedule-rotation-apply">Apply correct week</button><button class="text-button" type="button" id="schedule-rotation-delete">Delete rotation</button></div>':'')+'</section>':'')+
   '<div class="schedule-calendar"><h3>Week at a glance</h3>'+activities.map(({date,items})=>'<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+(items.length?items.map(item=>{
     const isDone=completed(item,date);
     const isSkipped=skipped(item,date);
@@ -72,6 +74,29 @@ export async function renderSchedule(root) {
     (isEditing?activityForm(item):'')+'</article>';
   }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>').join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
 
+  const rotationSave=root.querySelector("#schedule-rotation-save");
+  rotationSave?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const fields=event.currentTarget.elements,weekA=fields.weekA.value,weekB=fields.weekB.value,startDate=fields.startDate.value;
+    if(!weekA||!weekB||weekA===weekB||!startDate){notice="Choose two different templates and a rotation start date.";await renderSchedule(root);return;}
+    await putRecord("schedule",{id:id(),kind:"rotation",title:"Week A / Week B",weekA,weekB,startDate,createdAt:new Date().toISOString()});
+    notice="Alternating week rotation saved.";await renderSchedule(root);
+  });
+  root.querySelector("#schedule-rotation-apply")?.addEventListener("click",async()=>{
+    const rotation=rotations.find(item=>item.id===root.querySelector("#schedule-rotation-choice")?.value);if(!rotation)return;
+    const weeks=Math.floor((fromDate(localDate(weekStart))-fromDate(rotation.startDate))/604800000);
+    const useA=((weeks%2)+2)%2===0,template=templates.find(item=>item.id===(useA?rotation.weekA:rotation.weekB));
+    if(!template){notice="The template used by this rotation no longer exists.";await renderSchedule(root);return;}
+    for(const item of template.activities||[]){
+      const date=localDate(shiftDate(weekStart,item.offset));
+      await putRecord("schedule",{id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]});
+    }
+    notice=(useA?"Week A":"Week B")+" applied: "+template.title+".";await renderSchedule(root);
+  });
+  root.querySelector("#schedule-rotation-delete")?.addEventListener("click",async()=>{
+    const rotation=rotations.find(item=>item.id===root.querySelector("#schedule-rotation-choice")?.value);if(!rotation)return;
+    await deleteRecord("schedule",rotation.id);notice="Rotation deleted; saved templates and scheduled activities were not changed.";await renderSchedule(root);
+  });
   const templateSave=root.querySelector("#schedule-template-save");
   templateSave?.addEventListener("submit",async event=>{
     event.preventDefault();
