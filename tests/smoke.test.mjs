@@ -1608,12 +1608,21 @@ test("recovery schedule suggestions are explicit, one-time and duplicate-safe", 
  const planned=recoveryScheduleSuggestion({recommendation:"planned"},"2026-12-09",[]);
  assert.equal(planned.title,"");
  assert.equal(planned.canAdd,false);
+ const override=recoveryScheduleSuggestion({recommendation:"rest"},"2026-12-09",[],"planned");
+ assert.equal(override.recommendation,"rest");
+ assert.equal(override.effectiveChoice,"planned");
+ assert.equal(override.title,"");
+ const chosenRest=recoveryScheduleSuggestion({recommendation:"planned"},"2026-12-09",[],"rest");
+ assert.equal(chosenRest.title,"Recovery day");
+ assert.equal(chosenRest.canAdd,true);
 });
 test("Weekly Review and Schedule connect recovery guidance without automatic changes", async () => {
  const workout=await read("../src/modules/workout.js");
  const schedule=await read("../src/modules/schedule.js");
  assert.ok(workout.includes("Recovery recommendation"));
  assert.ok(workout.includes("No schedule changes are made here."));
+ assert.ok(workout.includes("Your selected approach today:"));
+ assert.ok(schedule.includes("Your selected approach today:"));
  assert.ok(schedule.includes("data-add-recovery-suggestion"));
  assert.ok(schedule.includes("if(!confirm("));
  assert.ok(schedule.includes("repeat:\"none\""));
