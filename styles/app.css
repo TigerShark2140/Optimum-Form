@@ -270,3 +270,12 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .edging-setting{display:grid;gap:7px;font-size:.85rem}
 .edging-setting input{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
 .edging-centre>.button{width:100%}
+
+/* Edging progress summaries */
+.edging-progress-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.edging-progress-summary article,.edging-week-trend article{display:grid;gap:5px;padding:11px;border:1px solid var(--border);border-radius:11px;background:var(--surface)}
+.edging-progress-summary article span,.edging-week-trend article span{color:var(--muted);font-size:.72rem}
+.edging-progress-summary article strong{font-size:1.05rem;color:var(--accent);overflow-wrap:anywhere}
+.edging-week-trend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.edging-week-trend article strong{font-size:.82rem}
+@media(min-width:650px){.edging-week-trend{grid-template-columns:repeat(4,minmax(0,1fr))}}
