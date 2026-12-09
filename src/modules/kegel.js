@@ -1,4 +1,5 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+import { playTrainingCue } from "./training-cues.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaults={longHold:5,longRelease:5,longReps:5,quickSqueeze:1,quickRelease:1,quickReps:10,relaxSeconds:120};
@@ -49,7 +50,7 @@ async function tick(){
  const now=Date.now(),last=active.lastTick||now,elapsed=Math.max(0,Math.floor((now-last)/1000));
  if(elapsed<1)return;
  active.lastTick=now;active.remaining-=elapsed;
- while(active&&active.remaining<=0){const overflow=-active.remaining;nextPhase();if(active)active.remaining-=overflow;}
+ while(active&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playTrainingCue(phaseLabel(active),{area:"kegel"});if(active)active.remaining-=overflow;}
  if(active){await persistActive();renderActive();}
 }
 function startClock(){clearInterval(timer);timer=setInterval(tick,250);}
