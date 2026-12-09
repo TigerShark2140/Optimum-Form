@@ -24,7 +24,7 @@
 .history-card{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
 .history-card .button{min-height:38px;padding:8px 12px}
 .workout-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(min-width:600px){.workout-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:600px){.workout-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.config-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
 /* Workout readiness check-in */
