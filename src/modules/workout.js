@@ -1,5 +1,5 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
-import { playTrainingCue } from "./training-cues.js";
+import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
 
 const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
@@ -547,6 +547,7 @@ function showReadiness(root,plan){
  form.addEventListener("submit",event=>{event.preventDefault();const readiness={energy:form.elements.energy.value,soreness:form.elements.soreness.value,recovery:form.elements.recovery.value,checkedAt:new Date().toISOString()};close();startWorkout(root,plan,readiness);});
 }
 async function startWorkout(root,plan,readiness){
+ prepareTrainingAudio();
  active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,workoutFormat:plan.workoutFormat||"straight",sequenceIndex:0,readiness:readiness||null,startedAt:new Date().toISOString(),entries:plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}))};
  await putRecord("workouts",active);
  renderSession(root);
