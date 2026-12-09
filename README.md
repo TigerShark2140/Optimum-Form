@@ -32,6 +32,11 @@ GitHub Actions runs these checks for pushes and pull requests targeting `develop
 
 The app is designed for local-first use. Do not add analytics, advertising, third-party tracking, cloud storage, or paid APIs without explicit approval. Browser storage is not a substitute for a user-managed backup; iOS may reclaim website storage under device storage pressure.
 
-## Project status
+## Current development status
 
-The current milestone contains the app shell, guided setup, IndexedDB foundation and initial offline caching. Feature screens are still under development and must not be treated as complete until their individual tests and iPhone checks pass.
+- My Progress includes separate training, fitness assessment, readiness, nutrition, private-training and activity summaries with selectable time windows and trend groupings.
+- General Backup & Restore supports encrypted whole-app exports and merge/replace restoration. The device-specific Edging privacy lock is not exported and is preserved during replacement.
+- The service worker pre-caches the app modules for first-install offline use and updates its cache version when the shell changes.
+- Development remains on the `development` branch. `main` is not changed without explicit approval.
+
+Features still require continued implementation, regression checks and final installation/testing on a physical iPhone. Browser-based CI does not establish real-device compatibility.
