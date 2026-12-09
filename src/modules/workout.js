@@ -44,6 +44,19 @@ export const buildWorkoutSequence=(entries,format="straight")=>{
  if(steps.length)steps[steps.length-1].restAfter=false;
  return steps;
 };
+export const filterWorkoutHistorySessions=(sessions,filters={})=>{
+ const from=String(filters.from||"");const to=String(filters.to||"");
+ const plan=String(filters.plan||"");const exercise=String(filters.exercise||"");
+ return (Array.isArray(sessions)?sessions:[]).filter(session=>{
+  if(session?.kind!=="session"||!session.completedAt)return false;
+  const date=new Date(session.completedAt);if(!Number.isFinite(date.getTime()))return false;
+  const day=date.toISOString().slice(0,10);
+  if(from&&day<from)return false;if(to&&day>to)return false;
+  if(plan&&String(session.planName||"")!==plan)return false;
+  if(exercise&&!(session.entries||[]).some(entry=>String(entry.exerciseId||"")===exercise))return false;
+  return true;
+ }).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+};
 export const buildWorkoutHistoryInsights=(sessions,now=Date.now())=>{
  const valid=(Array.isArray(sessions)?sessions:[]).filter(item=>item?.kind==="session"&&Number.isFinite(new Date(item.completedAt).getTime()));
  const current=new Date(now);current.setHours(0,0,0,0);const weekday=(current.getDay()+6)%7;current.setDate(current.getDate()-weekday);
@@ -155,6 +168,7 @@ export async function renderWorkout(root) {
  root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button><button class="workout-tab" data-tab="assessment">Assessment</button><button class="workout-tab" data-tab="weekly">Weekly Review</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
  const panel = root.querySelector("#workout-panel");
  const tabs = Array.from(root.querySelectorAll("[data-tab]"));
+ const historyFilters={from:"",to:"",plan:"",exercise:""};
  function show(tab) {
   tabs.forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
   if(tab==="plans") panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Templates are starting points. Adjust them to your ability and equipment.</p></div><div class="plan-list">'+plans.map(planMarkup).join("")+'</div>';
@@ -214,20 +228,24 @@ export async function renderWorkout(root) {
    panel.innerHTML='<div class="section-heading"><h3>Fitness Assessment Centre</h3><p class="muted small-copy">Optional, repeatable snapshots of comfortable ability and measurements. This is not a test of maximum effort.</p></div><div class="assessment-guidance"><strong>Keep it comfortable</strong><p class="muted small-copy">Use a familiar, pain-free movement and stop with several repetitions in reserve. For timed holds, stop while you can still maintain good form. Skip anything that causes pain, dizziness or unusual discomfort. These results are personal reference points, not grades.</p></div><form id="fitness-assessment-form" class="assessment-form"><h4>Record an assessment</h4><p class="muted small-copy">All fields are optional. Use the same movement variation and conditions when comparing results.</p><div class="assessment-grid"><label>Push-ups (comfortable reps)<input name="pushUps" type="number" min="0" max="200" placeholder="Optional"></label><label>Bodyweight squats (comfortable reps)<input name="squats" type="number" min="0" max="300" placeholder="Optional"></label><label>Plank hold (seconds)<input name="plankSeconds" type="number" min="0" max="600" placeholder="Optional"></label><label>Single-leg balance (seconds)<input name="balanceSeconds" type="number" min="0" max="300" placeholder="Optional"></label><label>Bodyweight ('+bodyUnit+')<input name="bodyweight" type="number" min="'+(imperial?44:20)+'" max="'+(imperial?882:400)+'" step="0.1" placeholder="Optional"></label><label>Waist ('+waistUnit+')<input name="waist" type="number" min="'+(imperial?12:30)+'" max="'+(imperial?98:250)+'" step="0.1" placeholder="Optional"></label></div><label>Notes (optional)<textarea name="notes" maxlength="300" rows="2" placeholder="Movement variation, conditions or observations"></textarea></label><button class="button primary" type="submit">Save assessment</button></form><h4>Latest comparison</h4>'+(latest?'<article class="assessment-card"><strong>'+new Date(latest.recordedAt).toLocaleDateString()+'</strong>'+metrics.filter(([key])=>latest.values[key]!=null).map(([key,label,unit])=>'<p>'+esc(label)+': '+esc(displayAssessment(key,latest.values[key]))+' '+esc(unit)+'</p>').join("")+comparison+'</article>':'<p class="muted small-copy">No assessments recorded yet.</p>')+'<h4>Measurement history</h4>'+(trends?'<div class="assessment-trend-grid">'+trends+'</div>':'<p class="muted small-copy">Record a measurement at least twice to see its history here. Only measurements you choose to enter are shown.</p>')+'<h4>Assessment history</h4>'+(assessments.length?assessments.map(x=>'<article class="assessment-history-row"><strong>'+new Date(x.recordedAt).toLocaleDateString()+'</strong><span class="muted small-copy">'+metrics.filter(([key])=>x.values[key]!=null).length+' measurements recorded</span><button class="text-button" data-assessment-detail="'+esc(x.id)+'">Details</button></article>').join(""):'<p class="muted small-copy">Your saved assessments will appear here.</p>');
   }
   if(tab==="history") {
-   const sessions = saved.filter(x=>x.kind==="session").sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
-   const cutoff = Date.now()-30*24*60*60*1000;
-   const recent = sessions.filter(x=>new Date(x.completedAt).getTime()>=cutoff);
-   const older = sessions.filter(x=>new Date(x.completedAt).getTime()<cutoff);
-   const summaries = progress.filter(x=>x.kind==="workout-monthly-summary").sort((a,b)=>b.month.localeCompare(a.month));
+   const sessions=saved.filter(x=>x.kind==="session").sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+   const cutoff=Date.now()-30*24*60*60*1000;
+   const recent=sessions.filter(x=>new Date(x.completedAt).getTime()>=cutoff);
+   const older=sessions.filter(x=>new Date(x.completedAt).getTime()<cutoff);
+   const summaries=progress.filter(x=>x.kind==="workout-monthly-summary").sort((a,b)=>b.month.localeCompare(a.month));
    const insights=buildWorkoutHistoryInsights(sessions);
+   const plansWithHistory=[...new Set(sessions.map(x=>x.planName||"Workout"))].sort((a,b)=>a.localeCompare(b));
+   const exercisesWithHistory=[...new Map(sessions.flatMap(x=>(x.entries||[]).map(e=>[e.exerciseId,e.exerciseName||EXERCISES.find(z=>z.id===e.exerciseId)?.name||e.exerciseId])).filter(([key])=>key)).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1])));
+   const filtered=filterWorkoutHistorySessions(sessions,historyFilters);
+   const filterMarkup='<form class="history-filter-form" id="workout-history-filters"><div class="history-filter-grid"><label>From<input type="date" name="from" data-history-filter value="'+esc(historyFilters.from)+'"></label><label>To<input type="date" name="to" data-history-filter value="'+esc(historyFilters.to)+'"></label><label>Workout plan<select name="plan" data-history-filter><option value="">All plans</option>'+plansWithHistory.map(name=>'<option value="'+esc(name)+'" '+(historyFilters.plan===name?'selected':'')+'>'+esc(name)+'</option>').join("")+'</select></label><label>Exercise<select name="exercise" data-history-filter><option value="">All exercises</option>'+exercisesWithHistory.map(([key,name])=>'<option value="'+esc(key)+'" '+(historyFilters.exercise===key?'selected':'')+'>'+esc(name)+'</option>').join("")+'</select></label></div><button class="button secondary" type="button" data-clear-history-filters>Clear filters</button></form>';
    const trendMarkup='<h4>Four-week activity trend</h4><div class="history-trend-grid">'+insights.weeks.map(week=>'<article class="history-card"><strong>'+esc(week.label)+'</strong><p class="muted small-copy">'+week.sessions+' workouts · '+week.sets+' sets · '+week.minutes+' min</p></article>').join("")+'</div><h4>Exercise comparisons</h4>'+(insights.comparisons.length?'<div class="history-list">'+insights.comparisons.map(item=>'<article class="history-card"><div><strong>'+esc(item.name)+'</strong><p class="muted small-copy">Most recent: '+item.latest+' '+item.unit+' · Previous: '+item.previous+' '+item.unit+'</p><p class="muted small-copy">'+(item.change>0?"+":"")+item.change+' '+item.unit+' on best set</p></div></article>').join("")+'</div>':'<p class="muted small-copy">Complete the same exercise in at least two sessions to see a comparison. Timed holds and repetitions are compared separately.</p>');
-
-   panel.innerHTML='<div class="section-heading"><h3>Workout History</h3><p class="muted small-copy">Detailed completed sessions from the last 30 days. Older activity appears as compact monthly totals.</p></div><div class="history-summary"><div><strong>'+sessions.length+'</strong><span>Saved sessions</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.totalSets||0),0)+'</strong><span>Sets in last 30 days</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.durationMinutes||0),0)+'</strong><span>Minutes in last 30 days</span></div></div>'+trendMarkup+'<h4>Recent sessions</h4>'+(recent.length?'<div class="history-list">'+recent.map(x=>'<article class="history-card"><div><strong>'+esc(x.planName)+'</strong><p class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</p></div><button class="button secondary" data-session-detail="'+esc(x.id)+'">Details</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed workouts in the last 30 days yet.</p>')+'<h4>Long-term monthly trends</h4>'+summaries.map(x=>'<article class="history-card"><div><strong>'+esc(x.month)+'</strong><p class="muted small-copy">'+x.sessions+' sessions · '+x.totalSets+' sets · '+x.totalMinutes+' minutes</p></div></article>').join("")+(older.length?'<p class="muted small-copy">'+older.length+' older detailed record(s) are awaiting monthly compaction.</p>':'')+'<button class="button secondary" type="button" data-refresh-history>Refresh history</button>';
+   panel.innerHTML='<div class="section-heading"><h3>Workout History</h3><p class="muted small-copy">Detailed completed sessions from the last 30 days. Older activity appears as compact monthly totals. Use filters to find sessions by date, plan or exercise.</p></div><div class="history-summary"><div><strong>'+sessions.length+'</strong><span>Saved sessions</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.totalSets||0),0)+'</strong><span>Sets in last 30 days</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.durationMinutes||0),0)+'</strong><span>Minutes in last 30 days</span></div></div>'+filterMarkup+'<p class="muted small-copy" aria-live="polite">Showing '+filtered.length+' of '+sessions.length+' completed sessions</p>'+trendMarkup+'<h4>Matching sessions</h4>'+(filtered.length?'<div class="history-list">'+filtered.map(x=>'<article class="history-card"><div><strong>'+esc(x.planName||"Workout")+'</strong><p class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</p></div><button class="button secondary" data-session-detail="'+esc(x.id)+'">Details</button><button class="text-button" data-session-edit="'+esc(x.id)+'">Edit notes</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed sessions match these filters. Try widening the date range or clearing a filter.</p>')+'<h4>Long-term monthly trends</h4>'+summaries.map(x=>'<article class="history-card"><div><strong>'+esc(x.month)+'</strong><p class="muted small-copy">'+x.sessions+' sessions · '+x.totalSets+' sets · '+x.totalMinutes+' minutes</p></div></article>').join("")+(older.length?'<p class="muted small-copy">'+older.length+' older detailed record(s) are awaiting monthly compaction.</p>':'')+'<button class="button secondary" type="button" data-refresh-history>Refresh history</button>';
   }
  }
  show("plans");
  tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
  panel.addEventListener("click",async event=>{
+  if(event.target.closest("[data-clear-history-filters]")){Object.assign(historyFilters,{from:"",to:"",plan:"",exercise:""});show("history");return;}
   const f=event.target.closest("[data-filter]");
   if(f){category=f.dataset.filter;show("library");return;}
   const exButton=event.target.closest("[data-exercise-info]");
@@ -265,6 +283,15 @@ export async function renderWorkout(root) {
   if(event.target.closest("[data-refresh-history]")){await renderWorkout(root);return;}
   const start=event.target.closest("[data-plan-start]");
   if(start){const p=plans.find(x=>x.id===start.dataset.planStart);if(p)showReadiness(root,p);}
+ });
+ panel.addEventListener("change",event=>{
+  const field=event.target.closest("[data-history-filter]");
+  if(!field)return;
+  if(field.name==="from")historyFilters.from=field.value;
+  if(field.name==="to")historyFilters.to=field.value;
+  if(field.name==="plan")historyFilters.plan=field.value;
+  if(field.name==="exercise")historyFilters.exercise=field.value;
+  show("history");
  });
  panel.addEventListener("submit",async event=>{
   if(event.target.id==="fitness-assessment-form"){
