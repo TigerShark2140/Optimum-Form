@@ -962,7 +962,7 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v17"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v18"),"The cache version should change when the app shell expands");
 });
 
 
@@ -1388,4 +1388,29 @@ test("Superset and circuit rest boundaries follow the last exercise actually per
  assert.deepEqual(superset.map(x=>[x.entryIndex,x.round,x.restAfter]),[[0,0,false],[1,0,true],[0,1,true],[2,0,true],[2,1,false]]);
  const circuit=buildWorkoutSequence(entries,"circuit");
  assert.deepEqual(circuit.map(x=>[x.entryIndex,x.round,x.restAfter]),[[0,0,false],[1,0,false],[2,0,true],[0,1,false],[2,1,false]]);
+});
+
+
+test("Custom superset groups alternate chosen exercises and leave ungrouped exercises independent", () => {
+ const entries=[
+  {settings:{sets:2,restSeconds:20,supersetGroup:"B"}},
+  {settings:{sets:2,restSeconds:30,supersetGroup:"A"}},
+  {settings:{sets:1,restSeconds:40,supersetGroup:"B"}},
+  {settings:{sets:1,restSeconds:50,supersetGroup:"none"}},
+  {settings:{sets:2,restSeconds:60,supersetGroup:"A"}}
+ ];
+ const sequence=buildWorkoutSequence(entries,"superset");
+ assert.deepEqual(sequence.map(x=>[x.entryIndex,x.round]),[[0,0],[2,0],[0,1],[1,0],[4,0],[1,1],[4,1],[3,0]]);
+ assert.equal(sequence[0].restAfter,false);
+ assert.equal(sequence[1].restAfter,true);
+ assert.equal(sequence[4].restAfter,false);
+ assert.equal(sequence[6].restAfter,true);
+ assert.equal(sequence.at(-1).restAfter,false);
+ const legacy=buildWorkoutSequence([{settings:{sets:1}},{settings:{sets:1}},{settings:{sets:1}}],"superset");
+ assert.deepEqual(legacy.map(x=>x.entryIndex),[0,1,2],"Old plans without group assignments retain adjacent-pair behaviour");
+});
+
+test("Workout plan builder stores and restores user-selected superset groups", async () => {
+ const source=await read("../src/modules/workout.js");
+ for(const feature of ['name="group-','value="none"','supersetGroup:["A","B","C","D"].includes(readValue("group","none"))','cfg.supersetGroup===group','For supersets, assign the same group letter']) assert.ok(source.includes(feature),"Superset grouping UI is missing: "+feature);
 });
