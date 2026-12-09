@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1540,4 +1540,26 @@ test("Exercise progression history preserves chronological sessions, units and b
  assert.equal(plank[0].unit,"sec");
  assert.deepEqual(buildExerciseProgressHistory("missing",sessions),[]);
  assert.deepEqual(buildExerciseProgressHistory("push",sessions,1).map(x=>x.sessionId),["s2"]);
+});
+
+test("Exercise progression summaries compare first and latest results across a longer period", () => {
+ const history=[
+  {date:"2026-09-01T12:00:00.000Z",mode:"reps",unit:"reps",bestSet:6},
+  {date:"2026-10-01T12:00:00.000Z",mode:"reps",unit:"reps",bestSet:8},
+  {date:"2026-11-01T12:00:00.000Z",mode:"reps",unit:"reps",bestSet:10},
+  {date:"2026-12-01T12:00:00.000Z",mode:"reps",unit:"reps",bestSet:9}
+ ];
+ const summary=summarizeExerciseProgressHistory(history);
+ assert.equal(summary.sessions,4);
+ assert.equal(summary.firstBest,6);
+ assert.equal(summary.latestBest,9);
+ assert.equal(summary.best,10);
+ assert.equal(summary.averageBest,8.3);
+ assert.equal(summary.change,3);
+ assert.equal(summary.unit,"reps");
+ assert.equal(summarizeExerciseProgressHistory([]),null);
+ const mixed=summarizeExerciseProgressHistory([...history,{date:"2026-12-02T12:00:00.000Z",mode:"timed",unit:"sec",bestSet:35}]);
+ assert.equal(mixed.mode,"timed");
+ assert.equal(mixed.best,35);
+ assert.equal(mixed.change,null);
 });
