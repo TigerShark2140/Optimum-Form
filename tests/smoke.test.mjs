@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1468,4 +1468,19 @@ test("Interrupted workout recovery resumes at the first unlogged set and preserv
  assert.equal(expired.restExerciseIndex,null);
  const completed=restoreActiveWorkoutState({...record,entries:record.entries.map(e=>({...e,sets:Array.from({length:e.settings.sets},()=>({reps:1}))}))},10000);
  assert.equal(completed.sequenceIndex,buildWorkoutSequence(completed.entries,"superset").length);
+});
+
+test("Completed workout notes can be edited without changing original results", () => {
+ const original={id:"session-1",kind:"session",planName:"Full Body",completedAt:"2026-12-09T10:00:00.000Z",durationMinutes:35,totalSets:12,entries:[{exerciseId:"push-up",settings:{sets:3,reps:10},sets:[{reps:10},{reps:9}]}],notes:""};
+ const updated=updateCompletedWorkoutNotes(original,"Felt strong; controlled pace.");
+ assert.equal(updated.notes,"Felt strong; controlled pace.");
+ assert.ok(updated.notesUpdatedAt);
+ assert.equal(updated.completedAt,original.completedAt);
+ assert.equal(updated.durationMinutes,original.durationMinutes);
+ assert.equal(updated.totalSets,original.totalSets);
+ assert.deepEqual(updated.entries,original.entries);
+ assert.equal(original.notes,"");
+ assert.equal(updateCompletedWorkoutNotes(original,"  ").notes,"");
+ assert.equal(updateCompletedWorkoutNotes(original,"x".repeat(1200)).notes.length,1000);
+ assert.throws(()=>updateCompletedWorkoutNotes({...original,kind:"active-session"}),/completed workouts/);
 });
