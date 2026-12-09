@@ -36,8 +36,8 @@ test("iPhone Safari layout accounts for safe areas and dynamic browser chrome", 
   const css = await read("../styles/app.css");
   assert.match(html, /viewport-fit=cover/);
   assert.match(css, /min-height:100vh;min-height:100svh;min-height:100dvh/);
-  assert.match(css, /env\\(safe-area-inset-top\\)/);
-  assert.match(css, /env\\(safe-area-inset-bottom\\)/);
+  assert.ok(css.includes("env(safe-area-inset-top)"));
+  assert.ok(css.includes("env(safe-area-inset-bottom)"));
 });
 
 test("Settings explains the iPhone Home Screen installation path", async () => {
