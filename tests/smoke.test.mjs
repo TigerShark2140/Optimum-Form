@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings } from "../src/modules/schedule.js";
+import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -1873,4 +1874,40 @@ test("Gradual return preferences validate stored limits and remain user-controll
  for(const feature of ["Gradual return schedule","Maximum training days per week","Review your return plan every","Save gradual return preferences","gradual-return-settings-form","Your existing activities and workout plans are never changed automatically","gradualNextReviewDate"]) {
   assert.ok(source.includes(feature),`Missing gradual return control: ${feature}`);
  }
+});
+
+test("In-app schedule reminders respect time windows, opt-in, completion and Sick / Away mode", () => {
+ const now=new Date(2026,11,9,9,0,0);
+ const records=[
+  {id:"workout",kind:"activity",title:"Workout",category:"workout",date:"2026-12-09",time:"09:30",reminderEnabled:true,repeat:"none"},
+  {id:"work",kind:"activity",title:"Work shift",category:"work",date:"2026-12-09",time:"09:15",reminderEnabled:true,repeat:"none"},
+  {id:"personal",kind:"activity",title:"Call",category:"personal",date:"2026-12-09",time:"10:30",reminderEnabled:true,repeat:"none"},
+  {id:"off",kind:"activity",title:"Not opted in",category:"workout",date:"2026-12-09",time:"09:10",repeat:"none"},
+  {id:"done",kind:"activity",title:"Completed",category:"work",date:"2026-12-09",time:"09:10",reminderEnabled:true,repeat:"none",completedDates:["2026-12-09"]},
+  {id:"skipped",kind:"activity",title:"Skipped",category:"work",date:"2026-12-09",time:"09:10",reminderEnabled:true,repeat:"none",skippedDates:["2026-12-09"]},
+  {id:"late",kind:"activity",title:"Outside window",category:"work",date:"2026-12-09",time:"11:00",reminderEnabled:true,repeat:"none"},
+  {id:"no-time",kind:"activity",title:"No time",category:"work",date:"2026-12-09",reminderEnabled:true,repeat:"none"}
+ ];
+ const active=buildInAppScheduleReminders(records,"active",now,60);
+ assert.deepEqual(active.map(x=>x.id),["work","workout","personal"]);
+ assert.equal(active[0].minutesUntil,15);
+ const paused=buildInAppScheduleReminders(records,"paused",now,60);
+ assert.deepEqual(paused.map(x=>x.id),["work","personal"]);
+ assert.deepEqual(buildInAppScheduleReminders(records,"active",now,10).map(x=>x.id),[]);
+ const completed=buildInAppScheduleReminders([{...records[0],completedDates:["2026-12-09"]}],"active",now,60);
+ assert.deepEqual(completed,[]);
+});
+
+test("Schedule reminder controls are private, opt-in and explicitly in-app only", async () => {
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ const schedule=await read("../src/modules/schedule.js");
+ const worker=await read("../service-worker.js");
+ assert.ok(app.includes("buildInAppScheduleReminders"));
+ assert.ok(app.includes("preference-schedule-reminders"));
+ assert.ok(app.includes("scheduleReminders:false"));
+ assert.ok(html.includes("These are not iPhone notifications"));
+ assert.ok(schedule.includes("name=\"reminderEnabled\""));
+ assert.ok(schedule.includes("reminderEnabled:fields.reminderEnabled.checked"));
+ assert.ok(worker.includes("./src/modules/reminders.js"));
 });
