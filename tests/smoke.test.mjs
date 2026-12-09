@@ -191,3 +191,16 @@ test("Fitness assessments show chronological per-measurement history", async () 
     assert.ok(source.includes(feature), `Assessment history is missing: ${feature}`);
   }
 });
+
+test("Schedule module supports local activity capture, weekly recurrence and week navigation", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const app = await read("../src/app.js");
+  for (const feature of [
+    'getAllRecords("schedule")', 'putRecord("schedule",record)',
+    'deleteRecord("schedule",record.id)', 'repeat==="weekly"',
+    'data-week="-1"', 'data-week="1"', 'schedule-add-form',
+    'workout','recovery','kegel','edging','nutrition','personal',
+    'Nothing planned.', 'stored locally on this device'
+  ]) assert.ok(source.includes(feature), `Schedule is missing: ${feature}`);
+  assert.ok(app.includes('renderSchedule(main)'), "Schedule screen is not connected");
+});
