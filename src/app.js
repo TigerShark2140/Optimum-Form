@@ -6,7 +6,7 @@ const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
 const screens = ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "progress", "settings"];
 
-let savedPreferences = {appearance:"dark",units:"metric",largeText:false,highContrast:false,reduceMotion:false};
+let savedPreferences = {appearance:"dark",units:"metric",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false};
 function applyAppearance(value=savedPreferences.appearance) {
   const systemLight=window.matchMedia?.("(prefers-color-scheme: light)").matches;
   const theme=value==="system"?(systemLight?"light":"dark"):value;
@@ -30,19 +30,25 @@ function wireSettings() {
   const largeText=document.querySelector("#preference-large-text");
   const highContrast=document.querySelector("#preference-high-contrast");
   const reduceMotion=document.querySelector("#preference-reduce-motion");
-  if(!appearance||!units||!largeText||!highContrast||!reduceMotion)return;
+  const audioCues=document.querySelector("#preference-audio-cues");
+  const spokenCoaching=document.querySelector("#preference-spoken-coaching");
+  const vibration=document.querySelector("#preference-vibration");
+  if(!appearance||!units||!largeText||!highContrast||!reduceMotion||!audioCues||!spokenCoaching||!vibration)return;
   appearance.value=savedPreferences.appearance;
   units.value=savedPreferences.units;
   largeText.checked=savedPreferences.largeText;
   highContrast.checked=savedPreferences.highContrast;
   reduceMotion.checked=savedPreferences.reduceMotion;
+  audioCues.checked=savedPreferences.audioCues;
+  spokenCoaching.checked=savedPreferences.spokenCoaching;
+  vibration.checked=savedPreferences.vibration;
   const status=document.querySelector("#settings-save-status");
   const save=async()=>{
-    savedPreferences={appearance:appearance.value,units:units.value,largeText:largeText.checked,highContrast:highContrast.checked,reduceMotion:reduceMotion.checked};
+    savedPreferences={...savedPreferences,appearance:appearance.value,units:units.value,audioCues:audioCues.checked,spokenCoaching:spokenCoaching.checked,vibration:vibration.checked,largeText:largeText.checked,highContrast:highContrast.checked,reduceMotion:reduceMotion.checked};
     await savePreferences();
     if(status)status.textContent="Preferences saved on this device.";
   };
-  [appearance,units,largeText,highContrast,reduceMotion].forEach(control=>control.addEventListener("change",save));
+  [appearance,units,audioCues,spokenCoaching,vibration,largeText,highContrast,reduceMotion].forEach(control=>control.addEventListener("change",save));
 }
 window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",()=>{
   if(savedPreferences.appearance==="system")applyAppearance();
