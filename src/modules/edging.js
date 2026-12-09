@@ -1,0 +1,57 @@
+import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+
+const defaults={restSeconds:120};
+let settings={...defaults},session=null,timer=null,rootNode=null,notice="";
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const elapsed=(from,to=Date.now())=>Math.max(0,Math.floor((to-new Date(from).getTime())/1000));
+function formatTime(seconds){const value=Math.max(0,Math.floor(seconds));return Math.floor(value/60)+":"+String(value%60).padStart(2,"0");}
+function currentElapsed(){if(!session)return 0;return session.phase==="active"?session.activeSeconds+elapsed(session.phaseStartedAt):session.phase==="rest"?session.restSeconds+elapsed(session.phaseStartedAt):0;}
+function totals(){if(!session)return {active:0,rest:0};return {active:session.activeSeconds+(session.phase==="active"?elapsed(session.phaseStartedAt):0),rest:session.restSeconds+(session.phase==="rest"?elapsed(session.phaseStartedAt):0)};}
+function stopClock(){clearInterval(timer);timer=null;}
+function discard(reason="Session interrupted. Incomplete sessions are not saved."){
+ stopClock();session=null;notice=reason;
+ if(rootNode)renderEdging(rootNode);
+}
+function startClock(){stopClock();timer=setInterval(renderActive,500);}
+function renderActive(){
+ if(!rootNode||!session)return;
+ const totalsNow=totals(),isInitial=session.phase==="initial",isRest=session.phase==="rest";
+ rootNode.innerHTML='<section class="edging-centre"><div class="edging-session"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+(isInitial?"Initial period":isRest?"Rest period":"Active period")+'</h3><div class="edging-clock" aria-live="off">'+formatTime(currentElapsed())+'</div><p class="muted">'+(isInitial?"This initial period is excluded from all measurements. Press Stop when you are ready to begin tracking.":isRest?"Rest is being measured. Resume whenever you choose.":"Active time is being measured. Press Stop to begin a rest period.")+'</p><div class="edging-live-stats"><span>Active <strong>'+formatTime(totalsNow.active)+'</strong></span><span>Rest <strong>'+formatTime(totalsNow.rest)+'</strong></span><span>Cycles <strong>'+session.cycles+'</strong></span></div></div>'+(isInitial?'<button class="button primary" id="edging-first-stop">Stop · Begin measuring</button>':isRest?'<button class="button primary" id="edging-resume">Resume</button>':'<button class="button primary" id="edging-stop">Stop · Begin rest</button>')+'<button class="button secondary" id="edging-end">End session</button><p class="privacy-note">Controls act immediately. If you leave this section or the app is interrupted, the incomplete session is discarded.</p></section>';
+ const first=rootNode.querySelector("#edging-first-stop");if(first)first.addEventListener("click",beginMeasuredRest);
+ const stop=rootNode.querySelector("#edging-stop");if(stop)stop.addEventListener("click",beginRest);
+ const resume=rootNode.querySelector("#edging-resume");if(resume)resume.addEventListener("click",resumeActive);
+ rootNode.querySelector("#edging-end").addEventListener("click",endSession);
+}
+function beginMeasuredRest(){
+ if(!session||session.phase!=="initial")return;
+ session.measured=true;session.phase="rest";session.phaseStartedAt=new Date().toISOString();renderActive();
+}
+function beginRest(){
+ if(!session||session.phase!=="active")return;
+ session.activeSeconds+=elapsed(session.phaseStartedAt);session.phase="rest";session.phaseStartedAt=new Date().toISOString();renderActive();
+}
+function resumeActive(){
+ if(!session||session.phase!=="rest")return;
+ session.restSeconds+=elapsed(session.phaseStartedAt);session.cycles++;session.phase="active";session.phaseStartedAt=new Date().toISOString();renderActive();
+}
+async function endSession(){
+ if(!session)return;
+ const result=totals(),completed={id:"edging-session-"+crypto.randomUUID(),kind:"session",startedAt:session.startedAt,completedAt:new Date().toISOString(),activeSeconds:result.active,restSeconds:result.rest,trainingSeconds:result.active+result.rest,cycles:session.cycles,restTargetSeconds:settings.restSeconds};
+ stopClock();session=null;
+ if(completed.activeSeconds>0||completed.restSeconds>0){await putRecord("edging",completed);notice="Completed session saved on this device.";}
+ else notice="No measured time was recorded, so nothing was saved.";
+ await renderEdging(rootNode);
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&session)discard();});
+export function discardEdgingSession(){if(session)discard();}
+export async function renderEdging(root){
+ rootNode=root;
+ const [records,saved]=await Promise.all([getAllRecords("edging"),getRecord("edging","quick-start")]);
+ settings={...defaults,...(saved?.value||{})};
+ if(session){renderActive();return;}
+ const history=records.filter(item=>item.kind==="session").sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
+ root.innerHTML='<section class="edging-centre"><p class="muted">A discreet, locally stored session timer. The initial period is excluded from measurements; nothing is saved until you end a measured session.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="kegel-panel"><h3>Quick Start</h3><label class="edging-setting">Rest target (seconds)<input id="edging-rest-target" type="number" min="30" max="600" step="15" value="'+settings.restSeconds+'"></label><p class="muted small-copy">The target is a reference only. Rest periods do not end automatically.</p><button class="button secondary" id="edging-save-settings">Save settings</button></div><button class="button primary" id="edging-start">Start session</button><div class="kegel-panel"><h3>Session history</h3><p class="muted small-copy">Only completed, measured sessions are listed. Incomplete sessions are discarded if interrupted.</p>'+(history.length?'<div class="kegel-history">'+history.map(item=>'<article class="kegel-history-item"><div><strong>'+new Date(item.completedAt).toLocaleString()+'</strong><p class="muted small-copy">'+item.cycles+' cycles · Active '+formatTime(item.activeSeconds)+' · Rest '+formatTime(item.restSeconds)+'</p><p class="muted small-copy">Total measured time: '+formatTime(item.trainingSeconds)+'</p></div><button class="button text-button" data-delete-edging="'+esc(item.id)+'">Delete</button></article>').join("")+'</div>':'<p class="empty-state muted">No completed sessions yet.</p>')+'</div><p class="privacy-note">Session records are stored locally in this browser. Encrypted backup and additional privacy controls are not yet implemented.</p></section>';
+ root.querySelector("#edging-save-settings").addEventListener("click",async()=>{const value=Number(root.querySelector("#edging-rest-target").value);if(!Number.isInteger(value)||value<30||value>600){notice="Choose a rest target between 30 and 600 seconds.";await renderEdging(root);return;}settings={restSeconds:value};await putRecord("edging",{id:"quick-start",kind:"settings",value:settings});notice="Edging Quick Start settings saved.";await renderEdging(root);});
+ root.querySelector("#edging-start").addEventListener("click",()=>{session={startedAt:new Date().toISOString(),phase:"initial",phaseStartedAt:new Date().toISOString(),measured:false,activeSeconds:0,restSeconds:0,cycles:0};notice="";renderActive();startClock();});
+ root.querySelectorAll("[data-delete-edging]").forEach(button=>button.addEventListener("click",async()=>{await deleteRecord("edging",button.dataset.deleteEdging);notice="Session removed from history.";await renderEdging(root);}));
+}
