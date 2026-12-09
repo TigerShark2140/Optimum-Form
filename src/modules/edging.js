@@ -1,8 +1,9 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 import { buildAbilityChallenge, summarizeChallengeAttempt } from "./edging-challenge.js";
+import { createPrivacyCredential, verifyPrivacyCredential } from "./edging-privacy.js";
 
 const defaults={restSeconds:120};
-let settings={...defaults},session=null,timer=null,rootNode=null,notice="";
+let settings={...defaults},session=null,timer=null,rootNode=null,notice="",privacy={enabled:false,discreet:false,credential:null},privacyUnlocked=false;
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const elapsed=(from,to=Date.now())=>Math.max(0,Math.floor((to-new Date(from).getTime())/1000));
 function formatTime(seconds){const value=Math.max(0,Math.floor(seconds));return Math.floor(value/60)+":"+String(value%60).padStart(2,"0");}
@@ -68,12 +69,30 @@ async function endSession(){
  }
  await renderEdging(rootNode);
 }
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&session)discard();});
-export function discardEdgingSession(){if(session)discard();}
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){
+  if(session)discard("Session interrupted. Incomplete sessions are not saved.");
+  privacyUnlocked=false;
+  if(rootNode)rootNode.innerHTML='<section class="edging-centre"><p class="eyebrow">PRIVATE TRAINING</p><h3>Optimum Form</h3><p class="muted">Your private section is concealed.</p></section>';
+ }else if(rootNode)renderEdging(rootNode);
+});
+window.addEventListener("pagehide",()=>{if(session)discard("Session interrupted. Incomplete sessions are not saved.");privacyUnlocked=false;});
+export function lockEdgingPrivacy(){privacyUnlocked=false;if(session)discard("Session interrupted. Incomplete sessions are not saved.");}
+function renderPrivacyLock(root){
+ root.innerHTML='<section class="edging-centre"><div class="kegel-panel"><p class="eyebrow">PRIVATE TRAINING</p><h3>Edging Training is locked</h3><p class="muted">Enter your six-digit PIN to unlock this section. Your training records remain stored locally on this device.</p><label class="edging-setting">Privacy PIN<input id="edging-unlock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="6-digit PIN"></label><button class="button primary" id="edging-unlock">Unlock</button><p class="muted small-copy" role="status">'+esc(notice||"")+'</p></div></section>';
+ root.querySelector("#edging-unlock").addEventListener("click",async()=>{
+  const pin=root.querySelector("#edging-unlock-pin").value;
+  if(await verifyPrivacyCredential(pin,privacy.credential)){privacyUnlocked=true;notice="";await renderEdging(root);}
+  else{notice="PIN not accepted. Try again.";renderPrivacyLock(root);}
+ });
+}
+
 export async function renderEdging(root){
  rootNode=root;
- const [records,saved]=await Promise.all([getAllRecords("edging"),getRecord("edging","quick-start")]);
+ const [records,saved,privacyRecord]=await Promise.all([getAllRecords("edging"),getRecord("edging","quick-start"),getRecord("settings","edging-privacy")]);
  settings={...defaults,...(saved?.value||{})};
+ privacy={enabled:Boolean(privacyRecord?.credential),discreet:Boolean(privacyRecord?.discreet),credential:privacyRecord?.credential||null};
+ if(privacy.enabled&&!privacyUnlocked){renderPrivacyLock(root);return;}
  if(session){renderActive();return;}
  const history=records.filter(item=>item.kind==="session").sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
  const attempts=records.filter(item=>item.kind==="challenge-attempt").sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
