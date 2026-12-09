@@ -216,3 +216,15 @@ test("Schedule supports editing activities and per-date completion for recurring
   ]) assert.ok(source.includes(feature), `Schedule management is missing: ${feature}`);
   assert.ok(source.includes("completedDates:[...dates].sort()"), "completion must be stored as individual calendar dates");
 });
+
+
+test("Schedule provides a monthly overview with navigation into the selected week", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const styles = await read("../styles/app.css");
+  for (const feature of [
+    "calendarMode = 'week'", "data-view=\"month\"", "data-month=\"-1\"",
+    "data-month=\"1\"", "schedule-month-grid", "data-month-day=",
+    "aria-label=\"Monthly calendar\"", "weekOffset=Math.round((startOfWeek(date)-startOfWeek(today))"
+  ]) assert.ok(source.includes(feature), `Monthly schedule is missing: ${feature}`);
+  assert.ok(styles.includes(".schedule-month-grid"), "Monthly calendar styling is missing");
+});
