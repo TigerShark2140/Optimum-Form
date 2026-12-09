@@ -518,3 +518,11 @@ test("Kegel Centre includes separate strengthening and relaxation flows with loc
   assert.ok(moduleSource.includes('Stop if you experience pain') && moduleSource.includes('3–4 days per week'), "The section should include approved safety guidance");
   assert.ok(styles.includes(".kegel-countdown") && styles.includes(".kegel-history"), "Kegel controls should have dedicated responsive styles");
 });
+
+
+test("Kegel active sessions pause safely when the app is hidden", async () => {
+  const moduleSource = await read("../src/modules/kegel.js");
+  assert.ok(moduleSource.includes('document.addEventListener("visibilitychange"'), "Kegel timer should respond to app visibility changes");
+  assert.ok(moduleSource.includes('if(document.hidden&&!active.paused)'), "An active Kegel session should pause when the app is hidden");
+  assert.ok(moduleSource.includes('await persistActive()'), "The paused session state should be saved locally");
+});
