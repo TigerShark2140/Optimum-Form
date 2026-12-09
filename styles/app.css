@@ -458,3 +458,5 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .progress-timeline-content>small{font-size:.72rem;color:var(--muted)}
 .progress-timeline-content>strong{font-size:.9rem;overflow-wrap:anywhere}
 .progress-timeline-content>p{margin:0;color:var(--muted);font-size:.82rem;line-height:1.4;overflow-wrap:anywhere}
+
+.progress-photo-card>.muted{padding:18px 10px;text-align:center;background:var(--surface-2,rgba(255,255,255,.04));border-radius:8px}
