@@ -91,6 +91,7 @@ function activityForm(item=null, occurrenceDate=null) {
   (dateOnly?'':'<label>Repeat<select name="repeat"><option value="none" '+(!["daily","weekdays","weekly","biweekly","monthly"].includes(value.repeat)?'selected':'')+'>Does not repeat</option><option value="daily" '+(value.repeat==="daily"?'selected':'')+'>Every day</option><option value="weekdays" '+(value.repeat==="weekdays"?'selected':'')+'>Weekdays (Monday–Friday)</option><option value="weekly" '+(value.repeat==="weekly"?'selected':'')+'>Every week</option><option value="biweekly" '+(value.repeat==="biweekly"?'selected':'')+'>Every 2 weeks</option><option value="monthly" '+(value.repeat==="monthly"?'selected':'')+'>Every month (same date)</option></select></label>')+'</div>'+
   '<label>Notes (optional)<textarea name="notes" rows="2" maxlength="300" placeholder="Optional details">'+esc(value.notes)+'</textarea></label>'+
   '<label class="schedule-physical-opt-in"><input type="checkbox" name="countsAsPhysicalActivity" '+(value.countsAsPhysicalActivity?'checked':'')+'> Include completed time in My Progress physical-activity totals (optional)</label>'+
+  '<label class="schedule-physical-opt-in"><input type="checkbox" name="reminderEnabled" '+(value.reminderEnabled?'checked':'')+'> Show an in-app reminder at the scheduled start time (requires a start time)</label>'+
   '<div class="plan-actions"><button class="button primary" type="submit">'+(item?"Save changes":"Save activity")+'</button>'+(item?'<button class="button secondary" type="button" data-cancel-edit>Cancel</button>':'')+'</div></form>';
 }
 
@@ -261,8 +262,8 @@ export async function renderSchedule(root) {
     if(!title||(!form.dataset.occurrenceDate&&!date)){notice="Enter an activity name and date.";await renderSchedule(root);return;}
     if(existing&&form.dataset.occurrenceDate){
       const occurrenceDate=form.dataset.occurrenceDate;
-      const values={title,category:fields.category.value,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,notes:fields.notes.value.trim(),countsAsPhysicalActivity:fields.countsAsPhysicalActivity.checked};
-      const base={title:existing.title,category:existing.category,time:existing.time||"",duration:existing.duration?Number(existing.duration):null,notes:existing.notes||"",countsAsPhysicalActivity:Boolean(existing.countsAsPhysicalActivity)};
+      const values={title,category:fields.category.value,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,notes:fields.notes.value.trim(),countsAsPhysicalActivity:fields.countsAsPhysicalActivity.checked,reminderEnabled:fields.reminderEnabled.checked};
+      const base={title:existing.title,category:existing.category,time:existing.time||"",duration:existing.duration?Number(existing.duration):null,notes:existing.notes||"",countsAsPhysicalActivity:Boolean(existing.countsAsPhysicalActivity),reminderEnabled:Boolean(existing.reminderEnabled)};
       const dateOverride={...(existing.occurrenceOverrides?.[occurrenceDate]||{})};
       for(const key of Object.keys(values)){
         if(values[key]===base[key]) delete dateOverride[key];
@@ -277,7 +278,7 @@ export async function renderSchedule(root) {
       await putRecord("schedule",updated);
       editingId=null;editingDate=null;editingMode='series';notice="Only this occurrence was updated; unchanged details will continue following the recurring series.";await renderSchedule(root);return;
     }
-    const record={...(existing||{}),id:existing?.id||id(),kind:"activity",title,category:fields.category.value,date,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,repeat:fields.repeat.value,notes:fields.notes.value.trim(),countsAsPhysicalActivity:fields.countsAsPhysicalActivity.checked,createdAt:existing?.createdAt||new Date().toISOString(),completedDates:existing?.completedDates||[],skippedDates:existing?.skippedDates||[]};
+    const record={...(existing||{}),id:existing?.id||id(),kind:"activity",title,category:fields.category.value,date,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,repeat:fields.repeat.value,notes:fields.notes.value.trim(),countsAsPhysicalActivity:fields.countsAsPhysicalActivity.checked,reminderEnabled:fields.reminderEnabled.checked,createdAt:existing?.createdAt||new Date().toISOString(),completedDates:existing?.completedDates||[],skippedDates:existing?.skippedDates||[]};
     await putRecord("schedule",record);
     if(!existing) weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
     editingId=null;editingDate=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
