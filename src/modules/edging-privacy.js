@@ -14,10 +14,17 @@ export async function createPrivacyCredential(pin){
  return {salt:hex(salt),hash:hex(await derive(String(pin),salt)),iterations:ITERATIONS,version:1};
 }
 export async function verifyPrivacyCredential(pin,credential){
- if(!credential?.salt||!credential?.hash||!/^\d{6}$/.test(String(pin))||!globalThis.crypto?.subtle)return false;
- const actual=hex(await derive(String(pin),bytes(credential.salt)));
- if(actual.length!==credential.hash.length)return false;
- let difference=0;
- for(let i=0;i<actual.length;i++)difference|=actual.charCodeAt(i)^credential.hash.charCodeAt(i);
- return difference===0;
+ if(!credential?.salt||!credential?.hash||!/^\\d{6}$/.test(String(pin))||!globalThis.crypto?.subtle)return false;
+ try{
+  if(typeof credential.salt!=="string"||!/^(?:[0-9a-f]{2}){16}$/i.test(credential.salt))return false;
+  if(typeof credential.hash!=="string"||!/^(?:[0-9a-f]{2}){32}$/i.test(credential.hash))return false;
+  if(credential.version!==1||credential.iterations!==ITERATIONS)return false;
+  const actual=hex(await derive(String(pin),bytes(credential.salt)));
+  if(actual.length!==credential.hash.length)return false;
+  let difference=0;
+  for(let i=0;i<actual.length;i++)difference|=actual.charCodeAt(i)^credential.hash.charCodeAt(i);
+  return difference===0;
+ }catch{
+  return false;
+ }
 }
