@@ -227,8 +227,13 @@ async function compactOldSessions() {
   const month=session.completedAt.slice(0,7);
   const summaryId="workout-month-"+month;
   const existing=await getRecord("progress",summaryId);
+  const compactedIds=Array.isArray(existing?.compactedSessionIds)?existing.compactedSessionIds:[];
+  if(compactedIds.includes(session.id)){
+   await deleteRecord("workouts",session.id);
+   continue;
+  }
   const reps=session.entries.reduce((n,e)=>n+e.sets.reduce((m,set)=>m+(Number(set.reps)||0),0),0);
-  const summary={id:summaryId,kind:"workout-monthly-summary",month,sessions:(existing?.sessions||0)+1,totalSets:(existing?.totalSets||0)+(session.totalSets||0),totalMinutes:(existing?.totalMinutes||0)+(session.durationMinutes||0),totalReps:(existing?.totalReps||0)+reps,updatedAt:new Date().toISOString()};
+  const summary={id:summaryId,kind:"workout-monthly-summary",month,sessions:(existing?.sessions||0)+1,totalSets:(existing?.totalSets||0)+(session.totalSets||0),totalMinutes:(existing?.totalMinutes||0)+(session.durationMinutes||0),totalReps:(existing?.totalReps||0)+reps,compactedSessionIds:[...compactedIds,session.id],updatedAt:new Date().toISOString()};
   await putRecord("progress",summary);
   await deleteRecord("workouts",session.id);
  }
