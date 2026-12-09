@@ -1,6 +1,7 @@
 const DB_NAME = "optimum-form";
 const DB_VERSION = 1;
 const STORES = ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"];
+export const STORE_NAMES = Object.freeze([...STORES]);
 
 let databasePromise;
 
@@ -83,5 +84,48 @@ export async function deleteRecord(storeName, id) {
     transaction.oncomplete = () => resolve(true);
     transaction.onerror = () => reject(transaction.error || new Error("Could not delete local data."));
     transaction.onabort = () => reject(transaction.error || new Error("The deletion was cancelled."));
+  });
+}
+
+
+export async function restoreRecords(recordsByStore, mode = "merge") {
+  if (!recordsByStore || typeof recordsByStore !== "object" || !["merge", "replace"].includes(mode)) throw new Error("Restore instructions are invalid.");
+  const normalized = {};
+  for (const storeName of STORES) {
+    const records = recordsByStore[storeName] ?? [];
+    if (!Array.isArray(records) || records.some(record => !record || typeof record !== "object" || typeof record.id !== "string" || !record.id)) throw new Error("Backup records are invalid.");
+    const seen = new Set();
+    normalized[storeName] = records.filter(record => {
+      if (storeName === "settings" && record.id === "edging-privacy") return false;
+      if (seen.has(record.id)) return false;
+      seen.add(record.id);
+      return true;
+    });
+  }
+  const devicePrivacy = mode === "replace" ? await getRecord("settings", "edging-privacy") : null;
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES, "readwrite");
+    let inserted = 0, skipped = 0;
+    for (const storeName of STORES) {
+      const store = transaction.objectStore(storeName), records = normalized[storeName];
+      if (mode === "replace") {
+        store.clear();
+        for (const record of records) { store.put(record); inserted++; }
+        if (storeName === "settings" && devicePrivacy) store.put(devicePrivacy);
+      } else {
+        const request = store.getAllKeys();
+        request.onsuccess = () => {
+          const existing = new Set(request.result);
+          for (const record of records) {
+            if (existing.has(record.id)) { skipped++; continue; }
+            existing.add(record.id); store.put(record); inserted++;
+          }
+        };
+      }
+    }
+    transaction.oncomplete = () => resolve({ mode, inserted, skipped, preservedDevicePrivacy: Boolean(devicePrivacy) });
+    transaction.onerror = () => reject(transaction.error || new Error("Could not restore the backup."));
+    transaction.onabort = () => reject(transaction.error || new Error("The restore was cancelled."));
   });
 }
