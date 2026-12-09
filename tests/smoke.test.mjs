@@ -522,6 +522,21 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   assert.ok(moduleSource.includes('known.length?known.reduce'), "Totals must not treat missing micronutrients as zero");
 });
 
+test("Training cues respect saved preferences and are connected to timed training phases", async () => {
+ const cues=await read("../src/modules/training-cues.js");
+ const kegel=await read("../src/modules/kegel.js");
+ const edging=await read("../src/modules/edging.js");
+ const workout=await read("../src/modules/workout.js");
+ const worker=await read("../service-worker.js");
+ assert.ok(cues.includes('getRecord("settings","preferences")'));
+ assert.ok(cues.includes('getRecord("settings","edging-audio")'));
+ assert.ok(cues.includes("AudioContextClass") && cues.includes("SpeechSynthesisUtterance") && cues.includes("navigator.vibrate"));
+ assert.ok(kegel.includes('playTrainingCue(phaseLabel(active),{area:"kegel"})'));
+ assert.ok(edging.includes('playTrainingCue("Rest phase",{area:"edging"})') && edging.includes('playTrainingCue("Active phase",{area:"edging"})'));
+ assert.ok(workout.includes('playTrainingCue("Rest period complete.'));
+ assert.ok(worker.includes('"./src/modules/training-cues.js"'));
+});
+
 test("Kegel Centre includes separate strengthening and relaxation flows with local history", async () => {
   const app = await read("../src/app.js");
   const html = await read("../index.html");
@@ -899,5 +914,5 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v5"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v6"),"The cache version should change when the app shell expands");
 });
