@@ -32,3 +32,13 @@
 .readiness-form>label{display:grid;gap:7px;color:#dce5f0;font-size:.86rem;font-weight:650}
 .readiness-form select{width:100%;min-height:44px;padding:9px 11px;border:1px solid #34465e;border-radius:10px;background:#0d1522;color:var(--text)}
 .readiness-guidance{padding:11px 12px;border:1px solid #34465e;border-radius:11px;background:#0d1827;color:#b8c9dc;font-size:.82rem;line-height:1.5}
+
+
+/* Exercise progression comparisons */
+.progression-list{display:grid;gap:10px}
+.progression-card{padding:15px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#142238,#101722)}
+.progression-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.progression-head h4{margin:0}
+.progression-card>p{line-height:1.5}
+.progression-suggestion{margin:12px 0 5px;padding:10px 11px;border-left:3px solid var(--blue);border-radius:7px;background:#10233a;color:#d5e8fb;font-size:.84rem;line-height:1.5}
+.workout-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
