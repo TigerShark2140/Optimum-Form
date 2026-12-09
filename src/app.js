@@ -1,4 +1,5 @@
 import { getRecord, putRecord } from "./core/database.js";
+import { renderWorkout } from "./modules/workout.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -172,6 +173,7 @@ function showScreen(name) {
     item.classList.toggle("selected",selected);
     if(selected)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
   });
+  if(name==="workout") renderWorkout(main.querySelector("#workout-root"));
   if(name==="settings") document.querySelector("#edit-profile")?.addEventListener("click", async()=>{ const saved=await getRecord("settings","profile"); setupData=saved?.value||{}; renderReview(); });
   main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"auto"});
