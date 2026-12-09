@@ -41,10 +41,10 @@ async function prepareProgressPhoto(file){
  const longest=Math.max(image.naturalWidth,image.naturalHeight);if(!longest)throw new Error("The selected image is not valid.");
  const scale=Math.min(1,1400/longest),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
  const context=canvas.getContext("2d");if(!context)throw new Error("Photo processing is unavailable in this browser.");context.drawImage(image,0,0,canvas.width,canvas.height);
- let dataUrl=canvas.toDataURL("image/jpeg",.78);
- if(dataUrl.length>1100000){const smaller=document.createElement("canvas"),factor=.78;smaller.width=Math.max(1,Math.round(canvas.width*factor));smaller.height=Math.max(1,Math.round(canvas.height*factor));smaller.getContext("2d").drawImage(canvas,0,0,smaller.width,smaller.height);dataUrl=smaller.toDataURL("image/jpeg",.68);}
- if(dataUrl.length>1100000)throw new Error("This photo is still too large after compression. Choose a smaller image.");
- return {dataUrl,width:canvas.width,height:canvas.height};
+ let working=canvas,dataUrl=working.toDataURL("image/jpeg",.76);
+ for(let attempt=0;dataUrl.length>350000&&attempt<3;attempt++){const smaller=document.createElement("canvas"),factor=.78;smaller.width=Math.max(1,Math.round(working.width*factor));smaller.height=Math.max(1,Math.round(working.height*factor));const smallerContext=smaller.getContext("2d");if(!smallerContext)break;smallerContext.drawImage(working,0,0,smaller.width,smaller.height);working=smaller;dataUrl=working.toDataURL("image/jpeg",attempt===2?.48:.62);}
+ if(dataUrl.length>350000)throw new Error("This photo is still too large after compression. Choose a smaller or simpler image.");
+ return {dataUrl,width:working.width,height:working.height};
 }
 
 export function buildProgressSnapshot({workouts=[],nutrition=[],kegel=[],edging=[],schedule=[],progress=[]},window=dateWindow()){
