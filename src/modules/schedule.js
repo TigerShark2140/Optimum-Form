@@ -7,6 +7,7 @@ const CATEGORIES = [
 let weekOffset = 0;
 let notice = "";
 let editingId = null;
+let editingDate = null;
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
@@ -47,15 +48,15 @@ export async function renderSchedule(root) {
   const weekEnd=days[6];
   const activities=days.map(date=>({date,items:records.filter(item=>occurrence(item,date)).sort((a,b)=>(a.time||"").localeCompare(b.time||""))}));
   const total=activities.reduce((n,day)=>n+day.items.length,0);
-  const done=activities.reduce((n,day)=>n+day.items.filter(x=>completed(x.item,day.date)).length,0);
+  const done=activities.reduce((n,day)=>n+day.items.filter(x=>completed(x,day.date)).length,0);
   root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+
   '<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
   '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
   activityForm()+
   '<div class="schedule-calendar"><h3>Week at a glance</h3>'+activities.map(({date,items})=>'<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+(items.length?items.map(item=>{
     const isDone=completed(item,date);
-    const isEditing=editingId===item.id;
-    return '<article class="schedule-event '+(isDone?'is-complete':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(item.category)+'">'+esc(categoryName(item.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'">Edit</button><button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(item.title)+'">Delete</button></div></div><strong>'+esc(item.title)+'</strong><p class="muted small-copy">'+(item.time?esc(item.time):'Time not set')+(item.duration?' · '+item.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+'</p>'+(item.notes?'<p class="muted small-copy">'+esc(item.notes)+'</p>':'')+
+    const isEditing=editingId===item.id && editingDate===localDate(date);
+    return '<article class="schedule-event '+(isDone?'is-complete':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(item.category)+'">'+esc(categoryName(item.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'" data-date="'+localDate(date)+'">Edit</button><button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(item.title)+'">Delete</button></div></div><strong>'+esc(item.title)+'</strong><p class="muted small-copy">'+(item.time?esc(item.time):'Time not set')+(item.duration?' · '+item.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+'</p>'+(item.notes?'<p class="muted small-copy">'+esc(item.notes)+'</p>':'')+
     '<div class="schedule-completion-row"><span class="muted small-copy">'+(isDone?'Completed':'Not completed')+'</span><button class="button '+(isDone?'secondary':'primary')+' schedule-complete" type="button" data-complete="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isDone?'Mark not completed':'Mark complete')+'</button></div>'+
     (isEditing?activityForm(item):'')+'</article>';
   }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>').join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
@@ -70,9 +71,9 @@ export async function renderSchedule(root) {
     const record={...(existing||{}),id:existing?.id||id(),kind:"activity",title,category:fields.category.value,date,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,repeat:fields.repeat.value,notes:fields.notes.value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),completedDates:existing?.completedDates||[]};
     await putRecord("schedule",record);
     if(!existing) weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
-    editingId=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
+    editingId=null;editingDate=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
   }));
-  root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;renderSchedule(root);}));
+  root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;editingDate=editingId?button.dataset.date:null;renderSchedule(root);}));
   root.querySelectorAll("[data-cancel-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=null;renderSchedule(root);}));
   root.querySelectorAll("[data-complete]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.complete);if(!record)return;
@@ -83,7 +84,7 @@ export async function renderSchedule(root) {
   }));
   root.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",async()=>{
     const record=records.find(x=>x.id===button.dataset.delete);if(!record)return;
-    await deleteRecord("schedule",record.id);editingId=null;
+    await deleteRecord("schedule",record.id);editingId=null;editingDate=null;
     notice=record.repeat==="weekly"?"Weekly activity and its future occurrences deleted.":"Activity deleted.";await renderSchedule(root);
   }));
 }
