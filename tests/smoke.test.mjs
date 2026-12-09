@@ -94,7 +94,7 @@ test("Workout Centre compares exercise progression and keeps suggestions optiona
   for (const feature of [
     'data-tab="progression"', "Exercise Progression",
     "buildExerciseProgressHistory", "first and latest best sets",
-    "Period best", "automatic progression instructions", "session.entries"
+    "Period best", "Comparisons are descriptive", "session.entries"
   ]) {
     assert.ok(source.includes(feature), `Exercise progression is missing: ${feature}`);
   }
