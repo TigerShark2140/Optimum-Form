@@ -28,7 +28,7 @@ const id = () => crypto.randomUUID ? crypto.randomUUID() : "schedule-"+Date.now(
 
 function activityForm(item=null) {
   const value=item||{};
-  return '<form class="schedule-form schedule-edit-form" data-form-id="'+esc(value.id||"")+'"><h3>'+(item?"Edit activity":"Add an activity")+'</h3>'+
+  return '<form id="'+(item?'schedule-edit-form':'schedule-add-form')+'" class="schedule-form schedule-edit-form" data-form-id="'+esc(value.id||"")+'"><h3>'+(item?"Edit activity":"Add an activity")+'</h3>'+
   (item&&item.repeat==="weekly"?'<p class="muted small-copy">Changes apply to this weekly activity and all its occurrences. Completion history is preserved.</p>':'')+
   '<div class="schedule-form-grid"><label>Activity name<input name="title" maxlength="70" required value="'+esc(value.title)+'" placeholder="e.g. Upper body workout"></label>'+
   '<label>Category<select name="category">'+CATEGORIES.map(([key,label])=>'<option value="'+key+'" '+(value.category===key?'selected':'')+'>'+label+'</option>').join("")+'</select></label>'+
