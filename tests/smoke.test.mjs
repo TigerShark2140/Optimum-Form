@@ -580,3 +580,35 @@ test("Edging Training Centre includes separate 30-day progress totals and four-w
   assert.ok(moduleSource.includes("There is no target to maximize either value"), "Progress must not encourage maximizing active or rest time");
   assert.ok(styles.includes(".edging-progress-summary") && styles.includes(".edging-week-trend"), "Edging progress should have responsive styles");
 });
+
+
+import { buildAbilityChallenge, summarizeChallengeAttempt } from "../src/modules/edging-challenge.js";
+
+test("Edging Ability Challenge waits for 15 regular completed sessions", () => {
+  const result=buildAbilityChallenge(Array.from({length:14},(_,index)=>({kind:"session",completedAt:new Date(Date.UTC(2026,0,index+1)).toISOString(),activeSeconds:60,restSeconds:120,cycles:3})),[]);
+  assert.equal(result.available,false);
+  assert.equal(result.regularCount,14);
+  assert.equal(result.targets,null);
+});
+
+test("Edging Ability Challenge uses the latest 15 regular sessions and all retained attempts", () => {
+  const regular=Array.from({length:20},(_,index)=>({kind:"session",completedAt:new Date(Date.UTC(2026,0,index+1)).toISOString(),activeSeconds:index<5?100:50,restSeconds:100,cycles:4}));
+  const attempts=[{kind:"challenge-attempt",activeSeconds:80,restSeconds:70,cycles:9},{kind:"challenge-attempt",activeSeconds:100,restSeconds:90,cycles:8}];
+  const result=buildAbilityChallenge(regular,attempts);
+  assert.equal(result.available,true);
+  assert.equal(result.regularCount,15);
+  assert.equal(result.attemptCount,2);
+  assert.equal(result.targets.activeSeconds,73);
+  assert.equal(result.targets.restSeconds,90);
+  assert.equal(result.targets.cycles,4);
+});
+
+test("Edging Ability Challenge enforces the safe minimum rest target and summarizes each attempt", () => {
+  const regular=Array.from({length:15},(_,index)=>({kind:"session",completedAt:new Date(Date.UTC(2026,0,index+1)).toISOString(),activeSeconds:20,restSeconds:10,cycles:2}));
+  const {targets}=buildAbilityChallenge(regular,[]);
+  assert.equal(targets.restSeconds,30);
+  const summary=summarizeChallengeAttempt({activeSeconds:30,restSeconds:25,cycles:2,completedAt:"2026-02-01T00:00:00.000Z"},targets);
+  assert.deepEqual(summary.results,{activeMet:true,restMet:true,cyclesMet:true});
+  assert.equal(summary.completedTargets,3);
+  assert.equal(summary.targets.restSeconds,30);
+});
