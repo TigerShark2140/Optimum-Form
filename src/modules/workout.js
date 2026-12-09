@@ -32,7 +32,9 @@ function exerciseMarkup(ex) {
  return '<article class="exercise-card"><span class="pill">'+esc(ex.category)+'</span><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">'+esc(ex.muscles)+'</p><button class="text-button" data-exercise-info="'+esc(ex.id)+'">View technique and safety</button></article>';
 }
 export async function renderWorkout(root) {
+ await compactOldSessions();
  const saved = await getAllRecords("workouts");
+ const progress = await getAllRecords("progress");
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
  root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
  const panel = root.querySelector("#workout-panel");
@@ -50,7 +52,7 @@ export async function renderWorkout(root) {
    const cutoff = Date.now()-30*24*60*60*1000;
    const recent = sessions.filter(x=>new Date(x.completedAt).getTime()>=cutoff);
    const older = sessions.filter(x=>new Date(x.completedAt).getTime()<cutoff);
-   const summaries = saved.filter(x=>x.kind==="workout-monthly-summary").sort((a,b)=>b.month.localeCompare(a.month));
+   const summaries = progress.filter(x=>x.kind==="workout-monthly-summary").sort((a,b)=>b.month.localeCompare(a.month));
    panel.innerHTML='<div class="section-heading"><h3>Workout History</h3><p class="muted small-copy">Detailed completed sessions from the last 30 days. Older activity appears as compact monthly totals.</p></div><div class="history-summary"><div><strong>'+sessions.length+'</strong><span>Saved sessions</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.totalSets||0),0)+'</strong><span>Sets in last 30 days</span></div><div><strong>'+recent.reduce((n,x)=>n+(x.durationMinutes||0),0)+'</strong><span>Minutes in last 30 days</span></div></div><h4>Recent sessions</h4>'+(recent.length?'<div class="history-list">'+recent.map(x=>'<article class="history-card"><div><strong>'+esc(x.planName)+'</strong><p class="muted small-copy">'+new Date(x.completedAt).toLocaleDateString()+' · '+(x.durationMinutes||0)+' min · '+(x.totalSets||0)+' sets</p></div><button class="button secondary" data-session-detail="'+esc(x.id)+'">Details</button></article>').join("")+'</div>':'<p class="muted small-copy">No completed workouts in the last 30 days yet.</p>')+'<h4>Long-term monthly trends</h4>'+summaries.map(x=>'<article class="history-card"><div><strong>'+esc(x.month)+'</strong><p class="muted small-copy">'+x.sessions+' sessions · '+x.totalSets+' sets · '+x.totalMinutes+' minutes</p></div></article>').join("")+(older.length?'<p class="muted small-copy">'+older.length+' older detailed record(s) are awaiting monthly compaction.</p>':'')+'<button class="button secondary" type="button" data-refresh-history>Refresh history</button>';
   }
  }
