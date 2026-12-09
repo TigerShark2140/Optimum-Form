@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="Optimum Form — your personal fitness and wellbeing companion.">
+  <title>Optimum Form</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles/app.css">
+  <link rel="icon" href="./assets/app-icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">OF</div>
+      <div class="brand-copy">
+        <p class="eyebrow">YOUR PERSONAL TRAINING SPACE</p>
+        <h1>Optimum Form</h1>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="screen active" data-screen="home" aria-labelledby="home-title">
+        <div class="welcome">
+          <p class="eyebrow">WELCOME</p>
+          <h2 id="home-title">Build your best form.</h2>
+          <p class="muted">Your training, recovery and progress — organized in one place.</p>
+        </div>
+        <div class="home-grid">
+          <button class="feature-tile" data-go="workout"><span class="tile-icon">↗</span><span>Workout Centre</span></button>
+          <button class="feature-tile" data-go="kegel"><span class="tile-icon">◎</span><span>Kegel Training</span></button>
+          <button class="feature-tile" data-go="edging"><span class="tile-icon">◉</span><span>Edging Training</span></button>
+          <button class="feature-tile" data-go="nutrition"><span class="tile-icon">◌</span><span>Nutrition Centre</span></button>
+          <button class="feature-tile" data-go="schedule"><span class="tile-icon">▦</span><span>My Schedule</span></button>
+          <button class="feature-tile" data-go="progress"><span class="tile-icon">⌁</span><span>My Progress</span></button>
+          <button class="feature-tile" data-go="settings"><span class="tile-icon">⚙</span><span>Settings</span></button>
+          <button class="feature-tile" data-go="dashboard"><span class="tile-icon">▤</span><span>Dashboard</span></button>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="dashboard"><div class="screen-heading"><p class="eyebrow">OVERVIEW</p><h2>Dashboard</h2><p class="muted">Your daily overview will appear here.</p></div></section>
+      <section class="screen" data-screen="workout"><div class="screen-heading"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Workout plans, exercise libraries and session tracking are coming in a later build stage.</p></div></section>
+      <section class="screen" data-screen="kegel"><div class="screen-heading"><p class="eyebrow">PRIVATE TRAINING</p><h2>Kegel Training</h2><p class="muted">Your private training space will be built in its own stage.</p></div></section>
+      <section class="screen" data-screen="edging"><div class="screen-heading"><p class="eyebrow">PRIVATE TRAINING</p><h2>Edging Training</h2><p class="muted">This section will be local-only and separately protected.</p></div></section>
+      <section class="screen" data-screen="nutrition"><div class="screen-heading"><p class="eyebrow">NUTRITION</p><h2>Nutrition Centre</h2><p class="muted">Food entries and nutrient tracking will be added in a later build stage.</p></div></section>
+      <section class="screen" data-screen="schedule"><div class="screen-heading"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">Your calendar and training schedule will be built here.</p></div></section>
+      <section class="screen" data-screen="progress"><div class="screen-heading"><p class="eyebrow">YOUR DEVELOPMENT</p><h2>My Progress</h2><p class="muted">Progress charts and trends will be added after the tracking foundations.</p></div></section>
+      <section class="screen" data-screen="settings"><div class="screen-heading"><p class="eyebrow">PREFERENCES</p><h2>Settings</h2><p class="muted">Appearance, units, accessibility, privacy and backup controls will be added here.</p></div></section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item selected" data-go="home"><span aria-hidden="true">⌂</span><small>Home</small></button>
+      <button class="nav-item" data-go="dashboard"><span aria-hidden="true">▤</span><small>Dashboard</small></button>
+      <button class="nav-item" data-go="schedule"><span aria-hidden="true">▦</span><small>Schedule</small></button>
+      <button class="nav-item" data-go="progress"><span aria-hidden="true">⌁</span><small>Progress</small></button>
+      <button class="nav-item" data-go="settings"><span aria-hidden="true">⚙</span><small>Settings</small></button>
+    </nav>
+  </div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
