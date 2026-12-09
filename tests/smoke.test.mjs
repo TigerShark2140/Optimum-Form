@@ -491,3 +491,14 @@ test("Nutrition Centre supports reusable foods and serving-size calculations", a
   assert.ok(moduleSource.includes('max="100"'), "Serving amount should have a sensible upper bound");
   assert.ok(styles.includes(".nutrition-save-choice") && styles.includes(".nutrition-saved"), "Saved-food controls should be styled for mobile");
 });
+
+
+test("Nutrition Centre includes compact weekly and monthly summaries", async () => {
+  const moduleSource = await read("../src/modules/nutrition.js");
+  const styles = await read("../styles/app.css");
+  assert.ok(moduleSource.includes('periodSummary("This week",weekly)'), "Weekly totals should be available");
+  assert.ok(moduleSource.includes('periodSummary("This month",monthly)'), "Monthly totals should be available");
+  assert.ok(moduleSource.includes('x.date>=start&&x.date<=end'), "Period totals should be restricted to their calendar date range");
+  assert.ok(moduleSource.includes('new Set(period.map(x=>x.date)).size'), "Summary should show how many distinct days have entries");
+  assert.ok(styles.includes(".nutrition-period-grid"), "Period summaries should use responsive compact layouts");
+});
