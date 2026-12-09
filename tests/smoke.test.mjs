@@ -857,3 +857,22 @@ test("Database restore validates records, supports merge and replace, and preser
  assert.ok(db.includes('record.id === "edging-privacy"'));
  assert.ok(db.includes("devicePrivacy")&&db.includes("store.getAllKeys()")&&db.includes("store.clear()"));
 });
+
+
+test("General app backup encrypts and decrypts all-store payloads with a passphrase", async () => {
+ const { webcrypto } = await import("node:crypto");
+ if (!globalThis.crypto) Object.defineProperty(globalThis,"crypto",{value:webcrypto,configurable:true});
+ const { encryptAppBackup, decryptAppBackup } = await import("../src/modules/backup.js");
+ const payload={app:"Optimum Form",version:1,records:{settings:[],workouts:[{id:"w1",kind:"session"}],schedule:[],nutrition:[],kegel:[],edging:[],progress:[]}};
+ const envelope=await encryptAppBackup(payload,"correct horse battery");
+ assert.equal(envelope.format,"optimum-form-app-backup");
+ assert.equal(envelope.cipher,"AES-256-GCM");
+ const restored=await decryptAppBackup(envelope,"correct horse battery");
+ assert.deepEqual(restored.records.workouts,payload.records.workouts);
+ await assert.rejects(()=>decryptAppBackup(envelope,"incorrect passphrase"),/Unable to decrypt/);
+});
+
+test("General app backup rejects unsupported or malformed encrypted envelopes", async () => {
+ const { decryptAppBackup } = await import("../src/modules/backup.js");
+ await assert.rejects(()=>decryptAppBackup({format:"wrong",version:1},"long enough passphrase"),/not a supported/);
+});
