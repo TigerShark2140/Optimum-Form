@@ -962,7 +962,7 @@ test("General app backup rejects unsupported or malformed encrypted envelopes", 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v29"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v30"),"The cache version should change when the app shell expands");
 });
 
 
@@ -1576,7 +1576,7 @@ test("Exercise progression trend keeps the latest chronological points and scale
   {date:"invalid",bestSet:99,unit:"reps"}
  ];
  const trend=buildExerciseProgressTrend(history,4);
- assert.deepEqual(trend.map(x=>x.bestSet),[12,6,15]);
+ assert.deepEqual(trend.map(x=>x.bestSet),[5,12,6,15]);
  assert.equal(trend.at(-1).barPercent,100);
  assert.ok(trend.every(x=>x.barPercent>=8&&x.barPercent<=100));
  assert.equal(buildExerciseProgressTrend(history,1).length,1);
