@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1562,6 +1562,38 @@ test("Exercise progression summaries compare first and latest results across a l
  assert.equal(mixed.mode,"timed");
  assert.equal(mixed.best,35);
  assert.equal(mixed.change,null);
+});
+
+test("Recovery history groups local-day check-ins, daily choices and workout effort", () => {
+ const sessions=[
+  {kind:"session",completedAt:"2026-12-08T15:00:00.000Z",effortRating:8},
+  {kind:"session",completedAt:"2026-12-08T19:00:00.000Z",effortRating:6},
+  {kind:"session",completedAt:"2026-12-07T16:00:00.000Z"}
+ ];
+ const records=[
+  {kind:"workout-recovery-checkin",dateKey:"2026-12-08",recordedAt:"2026-12-08T20:00:00.000Z",energy:"low",soreness:"moderate",recovery:"unsure"},
+  {kind:"workout-recovery-choice",dateKey:"2026-12-08",updatedAt:"2026-12-08T20:05:00.000Z",choice:"light"},
+  {kind:"workout-recovery-checkin",dateKey:"2026-12-07",recordedAt:"2026-12-07T21:00:00.000Z",energy:"normal",soreness:"mild",recovery:"ready"},
+  {kind:"unrelated-record",dateKey:"2026-12-09"}
+ ];
+ const history=buildWorkoutRecoveryHistory(sessions,records);
+ assert.equal(history.length,2);
+ assert.equal(history[0].dateKey,"2026-12-08");
+ assert.equal(history[0].sessions,2);
+ assert.equal(history[0].averageEffort,7);
+ assert.equal(history[0].checkin.energy,"low");
+ assert.equal(history[0].choice.choice,"light");
+ assert.equal(history[1].dateKey,"2026-12-07");
+ assert.equal(history[1].sessions,1);
+ assert.equal(history[1].averageEffort,null);
+ assert.equal(buildWorkoutRecoveryHistory(sessions,records,1).length,1);
+});
+
+test("Recovery tab presents a private recent recovery history", async () => {
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes("Recent recovery history"));
+ assert.ok(source.includes("buildWorkoutRecoveryHistory(sessions,progress,14)"));
+ assert.ok(source.includes("Your saved recovery check-ins and daily choices will appear here."));
 });
 
 test("Workout recovery insights combine recent frequency, effort and current check-in", () => {
