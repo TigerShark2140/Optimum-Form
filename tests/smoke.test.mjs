@@ -311,3 +311,12 @@ test("Schedule templates preserve date-specific occurrence edits", async () => {
   assert.ok(source.includes('const effective={...item,...(item.occurrenceOverrides?.[localDate(date)]||{})}'), "Template snapshots should merge the selected occurrence override");
   assert.ok(source.includes("title:effective.title,category:effective.category,time:effective.time||\"\",duration:effective.duration||null,notes:effective.notes||\"\""), "Template snapshots should store the effective activity details");
 });
+
+
+test("Schedule template application avoids duplicate matching activities", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes("const hasMatchingOccurrence = (records, candidate, date) => records.some"), "Template application should detect matching activities already on the target date");
+  assert.ok(source.includes("if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}"), "Matching activities should be skipped rather than duplicated");
+  assert.ok(source.includes("allRecords.push(created);"), "Newly applied activities should be tracked so duplicate entries within a template are also avoided");
+  assert.ok(source.includes("matching activities already existed and were left unchanged."), "The user should be told when matching activities were skipped");
+});
