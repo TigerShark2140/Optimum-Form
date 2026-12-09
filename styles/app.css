@@ -421,3 +421,13 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .custom-measurement-row-actions{flex:0 0 auto}
 .custom-measurement-actions [hidden]{display:none}
 @media(max-width:420px){.custom-measurement-history article{align-items:flex-start;flex-wrap:wrap}.custom-measurement-row-actions{width:100%}}
+
+.progress-photo-form{display:grid;gap:10px;padding:13px;margin:10px 0 16px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--surface,rgba(255,255,255,.03))}
+.progress-photo-form label{display:grid;gap:6px;font-size:.85rem}
+.progress-photo-form input{max-width:100%;min-width:0}
+.progress-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.progress-photo-card{display:grid;align-content:start;gap:8px;min-width:0;padding:9px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--surface,rgba(255,255,255,.03))}
+.progress-photo-card img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--surface)}
+.progress-photo-card>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.progress-photo-card small{font-size:.75rem;color:var(--muted)}
+.progress-photo-card .button{width:100%;white-space:normal}
