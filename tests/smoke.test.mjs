@@ -500,7 +500,7 @@ test("Nutrition Centre includes compact weekly and monthly summaries", async () 
   assert.ok(moduleSource.includes('periodSummary("This week",weekly)'), "Weekly totals should be available");
   assert.ok(moduleSource.includes('periodSummary("This month",monthly)'), "Monthly totals should be available");
   assert.ok(moduleSource.includes('x.date>=start&&x.date<=end'), "Period totals should be restricted to their calendar date range");
-  assert.ok(moduleSource.includes('new Set(period.map(x=>x.date)).size'), "Summary should show how many distinct days have entries");
+  assert.ok(moduleSource.includes('new Set(period.map(item=>item.date)).size'), "Summary should show how many distinct days have entries");
   assert.ok(styles.includes(".nutrition-period-grid"), "Period summaries should use responsive compact layouts");
 });
 
