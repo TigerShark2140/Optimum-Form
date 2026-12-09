@@ -338,3 +338,12 @@ test("Schedule can reset a one-date override to its recurring series", async () 
   assert.ok(source.includes("if(Object.keys(overrides).length) updated.occurrenceOverrides=overrides;"), "Other date overrides should be preserved");
   assert.ok(source.includes("This date now follows the original weekly series again."), "The reset action should confirm the result");
 });
+
+
+test("Date-specific schedule edits override only fields changed from the series", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes("const base={title:existing.title,category:existing.category,time:existing.time||\"\",duration:existing.duration?Number(existing.duration):null,notes:existing.notes||\"\"};"), "The date edit should compare entered values with the recurring series");
+  assert.ok(source.includes("if(values[key]===base[key]) delete dateOverride[key];"), "Fields matching the series should not remain overridden");
+  assert.ok(source.includes("else dateOverride[key]=values[key];"), "Only changed fields should be stored as date-specific overrides");
+  assert.ok(source.includes("else delete overrides[occurrenceDate];"), "Returning every field to the series value should remove the date override");
+});
