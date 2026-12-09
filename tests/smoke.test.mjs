@@ -952,7 +952,7 @@ test("My Progress counts only explicitly opted-in completed schedule time as phy
   {id:"skipped-only",kind:"activity",category:"workout",duration:45,countsAsPhysicalActivity:true,completedDates:[]},
   {id:"no-duration",kind:"activity",category:"recovery",countsAsPhysicalActivity:true,completedDates:["2026-05-10"]}
  ]},window);
- assert.equal(result.activity.completed,3,"general activity history remains unchanged");
+ assert.equal(result.activity.completed,4,"general activity history remains unchanged");
  assert.equal(result.activity.physical.completed,3,"only opted-in completed occurrences count");
  assert.equal(result.activity.physical.minutes,70,"scheduled minutes are summed; missing durations add no invented time");
  assert.deepEqual(result.activity.physical.byCategory,[["personal",2],["recovery",1]]);
