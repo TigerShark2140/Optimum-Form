@@ -24,6 +24,7 @@ let active = null;
 let category = "All";
 let editingPlan = null;
 let restTicker = null;
+let tempoTicker = null;
 
 function planMarkup(p) {
  const custom = p.kind === "plan";
@@ -143,11 +144,12 @@ function optionalPhaseMarkup(phase,completed){
 }
 function renderSession(root){
  if(restTicker){clearInterval(restTicker);restTicker=null;}
+ if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
  if(active.restEndsAt&&active.restEndsAt<=Date.now()){active.restEndsAt=null;active.restExerciseIndex=null;putRecord('workouts',active).catch(()=>{});}
  const minutes=Math.floor((Date.now()-new Date(active.startedAt).getTime())/60000);
  root.innerHTML='<section class="screen-content active-workout"><p class="eyebrow">ACTIVE SESSION</p><h2>'+esc(active.planName)+'</h2><p class="muted">Elapsed time: '+minutes+' min · Record actual sets as you complete them.</p>'+optionalPhaseMarkup("warmup",!!active.warmupCompleted)+'<div class="session-exercises">'+active.entries.map((entry,index)=>{
   const ex=EXERCISES.find(x=>x.id===entry.exerciseId);
-  return '<article class="session-exercise"><h3>'+esc(ex?ex.name:"Exercise")+'</h3><p class="muted small-copy">Target: '+entry.settings.sets+' sets × '+entry.settings.reps+' reps · Rest '+entry.settings.restSeconds+' sec · Tempo '+esc(entry.settings.tempo||"self-paced")+'</p><label class="substitution-label">Substitute exercise<select data-substitute="'+index+'">'+EXERCISES.filter(x=>x.category===ex?.category).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===entry.exerciseId?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label><div>'+entry.sets.map((s,i)=>'<p class="set-line">Set '+(i+1)+': '+s.reps+' reps'+(s.load?' · '+s.load+' '+esc(s.unit):"")+'</p>').join("")+'</div><form class="set-entry" data-entry="'+index+'"><label>Reps<input name="reps" type="number" min="0" max="999" required placeholder="Reps" value="'+entry.settings.reps+'"></label><label>Load optional<input name="load" type="number" min="0" step="0.5" placeholder="Weight"></label><label>Unit<select name="unit"><option>kg</option><option>lb</option></select></label><button class="button secondary" type="submit">Log set</button></form></article>';
+  return '<article class="session-exercise"><h3>'+esc(ex?ex.name:"Exercise")+'</h3><p class="muted small-copy">Target: '+entry.settings.sets+' sets × '+entry.settings.reps+' reps · Rest '+entry.settings.restSeconds+' sec · Tempo '+esc(entry.settings.tempo||"self-paced")+'</p><button type="button" class="button secondary tempo-coach-button" data-tempo-coach="'+index+'">Start visual tempo coach</button><label class="substitution-label">Substitute exercise<select data-substitute="'+index+'">'+EXERCISES.filter(x=>x.category===ex?.category).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===entry.exerciseId?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label><div>'+entry.sets.map((s,i)=>'<p class="set-line">Set '+(i+1)+': '+s.reps+' reps'+(s.load?' · '+s.load+' '+esc(s.unit):"")+'</p>').join("")+'</div><form class="set-entry" data-entry="'+index+'"><label>Reps<input name="reps" type="number" min="0" max="999" required placeholder="Reps" value="'+entry.settings.reps+'"></label><label>Load optional<input name="load" type="number" min="0" step="0.5" placeholder="Weight"></label><label>Unit<select name="unit"><option>kg</option><option>lb</option></select></label><button class="button secondary" type="submit">Log set</button></form></article>';
  }).join("")+'</div>'+optionalPhaseMarkup("cooldown",!!active.cooldownCompleted)+(active.restEndsAt?'<section class="rest-timer-card"><p class="eyebrow">REST TIMER</p><h3 id="rest-countdown">--:--</h3><p class="muted small-copy">Recover before your next set. The timer uses elapsed time, so it remains accurate if the screen pauses.</p><button class="button secondary" id="skip-rest">Skip rest</button></section>':'')+'<div class="session-actions"><button class="button secondary" id="discard-session">Discard</button><button class="button primary" id="finish-session">Finish and save</button></div><p class="muted small-copy">Your session is saved on this device as you go. If the app closes or is interrupted, you can resume it when you return.</p></section>';
  root.querySelectorAll("[data-phase-complete]").forEach(button=>button.addEventListener("click",async()=>{
   const phase=button.dataset.phaseComplete;
@@ -155,6 +157,29 @@ function renderSession(root){
   active[key]=!active[key];
   await putRecord("workouts",active);
   renderSession(root);
+ }));
+ root.querySelectorAll("[data-tempo-coach]").forEach(button=>button.addEventListener("click",()=>{
+  if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
+  root.querySelector("#tempo-coach-panel")?.remove();
+  const index=Number(button.dataset.tempoCoach),entry=active.entries[index];
+  const raw=String(entry.settings.tempo||"2-0-2").split("-").map(v=>Math.max(0,Math.min(10,Number(v)||0)));
+  const phases=[{label:"Lower",seconds:raw[0]||0},{label:"Hold",seconds:raw[1]||0},{label:"Lift",seconds:raw[2]||0}].filter(x=>x.seconds>0);
+  if(!phases.length){notice="Add a tempo such as 2-0-2 to this exercise to use visual coaching.";renderSession(root);return;}
+  const panel=document.createElement("section");panel.className="tempo-coach-card";panel.id="tempo-coach-panel";
+  panel.innerHTML='<p class="eyebrow">VISUAL TEMPO COACH</p><h3 id="tempo-phase-label">Ready</h3><p class="tempo-coach-count" id="tempo-phase-count">—</p><p class="muted small-copy">Follow the phase at a controlled, comfortable pace. One cycle represents one repetition. Stop if you feel pain.</p><button type="button" class="button secondary" id="stop-tempo-coach">Stop coaching</button>';
+  root.querySelector(".active-workout").insertBefore(panel,root.querySelector(".session-exercises"));
+  const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count");
+  const cycle=phases.reduce((total,phase)=>total+phase.seconds,0)*1000;
+  const started=Date.now();
+  const tick=()=>{
+   const elapsed=Date.now()-started,rep=Math.floor(elapsed/cycle)+1;
+   let position=(elapsed%cycle)/1000,phase=phases[phases.length-1];
+   for(const candidate of phases){if(position<candidate.seconds){phase=candidate;break;}position-=candidate.seconds;}
+   label.textContent=phase.label;
+   count.textContent="Rep "+rep+" · "+Math.max(1,Math.ceil(phase.seconds-position))+"s";
+  };
+  tick();tempoTicker=setInterval(tick,100);
+  panel.querySelector("#stop-tempo-coach").addEventListener("click",()=>{clearInterval(tempoTicker);tempoTicker=null;panel.remove();});
  }));
  root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",async()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;await putRecord("workouts",active);renderSession(root);}));
  root.querySelectorAll(".set-entry").forEach(form=>form.addEventListener("submit",event=>{
@@ -173,9 +198,9 @@ function renderSession(root){
   updateRest();restTicker=setInterval(updateRest,250);
   root.querySelector("#skip-rest").addEventListener("click",async()=>{clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;await putRecord("workouts",active);renderSession(root);});
  }
- root.querySelector("#discard-session").addEventListener("click",async()=>{if(restTicker){clearInterval(restTicker);restTicker=null;}const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
+ root.querySelector("#discard-session").addEventListener("click",async()=>{if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
  root.querySelector("#finish-session").addEventListener("click",async()=>{
-  if(restTicker){clearInterval(restTicker);restTicker=null;}active.restEndsAt=null;active.restExerciseIndex=null;
+  if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}active.restEndsAt=null;active.restExerciseIndex=null;
   active.kind="session";active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";
   await putRecord("workouts",active);await compactOldSessions();active=null;notice="Workout saved to your local history.";await renderWorkout(root);
  });
