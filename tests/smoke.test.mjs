@@ -929,6 +929,11 @@ test("Edging encrypted backups use AES-GCM and require the passphrase to restore
  assert.deepEqual(await decryptEdgingBackup(envelope,"a long private backup phrase"),payload);
  await assert.rejects(()=>decryptEdgingBackup(envelope,"incorrect backup phrase"),/Unable to decrypt/i);
  await assert.rejects(()=>encryptEdgingBackup(payload,"short"),/12 characters/i);
+ const oversized={...envelope,ciphertext:"0".repeat(26*1024*1024)};
+ await assert.rejects(()=>decryptEdgingBackup(oversized,"a long private backup phrase"),/25 MB safety limit/i);
+ const duplicatePayload={...payload,records:[{id:"same",kind:"session"},{id:"same",kind:"challenge"}]};
+ const duplicateEnvelope=await encryptEdgingBackup(duplicatePayload,"a long private backup phrase");
+ await assert.rejects(()=>decryptEdgingBackup(duplicateEnvelope,"a long private backup phrase"),/Backup records are invalid/i);
 });
 
 test("Edging UI provides encrypted backup, merge/replace restore and permanent delete-all", async () => {
