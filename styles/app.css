@@ -258,3 +258,15 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .kegel-week-trend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .kegel-week-trend article strong{font-size:.82rem}
 @media(min-width:650px){.kegel-week-trend{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Edging Training Centre — discreet session timer */
+.edging-centre{display:grid;gap:15px}
+.edging-session{display:grid;gap:13px;padding:22px 15px;border:1px solid var(--border);border-radius:17px;background:var(--panel);text-align:center}
+.edging-session h3{margin:0}
+.edging-clock{font-size:clamp(3.2rem,15vw,5rem);font-weight:750;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.edging-live-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.edging-live-stats span{display:grid;gap:5px;color:var(--muted);font-size:.75rem}
+.edging-live-stats strong{color:var(--text);font-size:1rem}
+.edging-setting{display:grid;gap:7px;font-size:.85rem}
+.edging-setting input{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.edging-centre>.button{width:100%}
