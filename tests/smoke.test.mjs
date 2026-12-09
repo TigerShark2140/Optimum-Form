@@ -1931,3 +1931,15 @@ test("Schedule reminders stay local and in-app only, with no push service or per
  assert.ok(!app.includes("PushManager"));
  assert.ok(!html.includes("push-readiness-status"));
 });
+test("Screen changes use concise accessible announcements without exposing private section names", async () => {
+ const html=await read("../index.html");
+ const app=await read("../src/app.js");
+ const css=await read("../styles/app.css");
+ assert.ok(html.includes('id="app-announcements" class="sr-only" role="status" aria-live="polite" aria-atomic="true"'));
+ assert.ok(html.includes('<main id="main-content" tabindex="-1"></main>'));
+ assert.ok(!html.includes('<main id="main-content" tabindex="-1" aria-live="polite"></main>'));
+ assert.ok(app.includes('const announcement=document.querySelector("#app-announcements")'));
+ assert.ok(app.includes('kegel:"Private training section opened",edging:"Private training section opened"'));
+ assert.ok(app.includes('if(announcement)announcement.textContent=screenLabels[name]||"Screen opened"'));
+ assert.ok(css.includes(".sr-only{position:absolute!important"));
+});
