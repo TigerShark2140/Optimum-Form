@@ -2087,3 +2087,13 @@ test("Timed training cues prepare iOS Safari audio during a user gesture", async
  assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
  assert.ok(!edging.includes("audio and vibration playback integration is still in development"));
 });
+
+
+test("Setup and settings surface local-storage save failures instead of leaving unhandled promises", async () => {
+ const app=await read("../src/app.js");
+ assert.ok(app.includes('id="setup-save-status"'));
+ assert.ok(app.includes("Setup draft save:"));
+ assert.ok(app.includes("Setup completion:"));
+ assert.ok(app.includes("Settings save:"));
+ assert.ok(app.includes("Your preference could not be saved"));
+});
