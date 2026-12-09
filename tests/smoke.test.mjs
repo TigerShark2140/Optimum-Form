@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -111,15 +111,27 @@ test("Workout Centre starts a persistent rest countdown between planned sets", a
   }
 });
 
-test("active workouts include optional warm-up and cool-down routines with saved completion state", async () => {
+test("workout preparation and cool-down checklists save individual steps", async () => {
   const source = await read("../src/modules/workout.js");
   for (const feature of [
     "function optionalPhaseMarkup", "Optional warm-up", "Optional cool-down",
-    "warmupCompleted", "cooldownCompleted", 'data-phase-complete="',
-    "Mark complete", "Mark not completed"
+    "warmupStepsCompleted", "cooldownStepsCompleted", 'data-phase-step="',
+    'data-phase-complete="', "Mark all complete", "Reset checklist",
+    "of '+progress.totalSteps+' steps completed"
   ]) {
-    assert.ok(source.includes(feature), `Workout preparation and recovery routines are missing: ${feature}`);
+    assert.ok(source.includes(feature), `Workout phase checklist is missing: ${feature}`);
   }
+  const empty=buildWorkoutPhaseProgress([],4);
+  assert.equal(empty.completedCount,0);
+  assert.equal(empty.isComplete,false);
+  const partial=buildWorkoutPhaseProgress([0,2,2,-1,9],4);
+  assert.deepEqual(partial.completedSteps,[0,2]);
+  assert.equal(partial.completedCount,2);
+  assert.equal(partial.isComplete,false);
+  const complete=buildWorkoutPhaseProgress([0,1,2,3,3],4);
+  assert.equal(complete.isComplete,true);
+  assert.equal(complete.completedCount,4);
+  assert.equal(buildWorkoutPhaseProgress([0,1],0).isComplete,false);
 });
 
 test("active workout offers optional visual tempo coaching", async () => {
