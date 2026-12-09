@@ -228,3 +228,18 @@ test("Schedule provides a monthly overview with navigation into the selected wee
   ]) assert.ok(source.includes(feature), `Monthly schedule is missing: ${feature}`);
   assert.ok(styles.includes(".schedule-month-grid"), "Monthly calendar styling is missing");
 });
+
+
+test("Weekly schedule activities support skipping and restoring individual dates", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const styles = await read("../styles/app.css");
+  for (const feature of [
+    "const skipped = (item,date)", "const isSkipped=skipped(item,date)",
+    "data-skip=", "Skip this date", "Restore this date",
+    "skippedDates:existing?.skippedDates||[]",
+    "skippedDates:[...dates].sort()",
+    "Future weekly activities remain scheduled",
+    "!skipped(item,date)"
+  ]) assert.ok(source.includes(feature), `Schedule exceptions are missing: ${feature}`);
+  assert.ok(styles.includes(".schedule-event.is-skipped"), "Skipped occurrence styling is missing");
+});
