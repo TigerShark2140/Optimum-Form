@@ -1233,3 +1233,12 @@ test("Backup restore validates plain records and unique IDs before any database 
  assert.throws(()=>validateRestoreRecords({...empty,progress:[{id:7}]}),/Backup records are invalid/i,"Non-string record IDs must be rejected");
  assert.throws(()=>validateRestoreRecords({...empty,progress:{id:"not-an-array"}}),/Backup records are invalid/i,"Each store must contain an array");
 });
+
+
+test("IndexedDB blocked upgrades release the failed open promise and close late connections", async () => {
+ const source=await read("../src/core/database.js");
+ assert.match(source,/let blocked = false/,"The open request must track a blocked upgrade");
+ assert.match(source,/request\.onblocked = \(\) => \{\s*blocked = true;\s*databasePromise = undefined;\s*reject\(/,"A blocked upgrade must clear the cached rejected promise");
+ assert.match(source,/if \(blocked\) \{\s*db\.close\(\);\s*return;/,"A connection arriving after the blocked rejection must be closed");
+ assert.match(source,/Close other Optimum Form tabs, then try again/,"The user-facing recovery instruction must be actionable");
+});
