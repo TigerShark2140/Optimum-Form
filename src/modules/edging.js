@@ -2,6 +2,7 @@ import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/datab
 import { buildAbilityChallenge, summarizeChallengeAttempt } from "./edging-challenge.js";
 import { createPrivacyCredential, verifyPrivacyCredential } from "./edging-privacy.js";
 import { encryptEdgingBackup, decryptEdgingBackup } from "./edging-backup.js";
+import { playTrainingCue } from "./training-cues.js";
 
 const defaults={restSeconds:120};
 let settings={...defaults},session=null,relaxation=null,timer=null,rootNode=null,notice="",pendingCheckInId=null,privacy={enabled:false,discreet:false,credential:null},privacyUnlocked=false,audioPrefs={subtle:true,spoken:false,vibration:false};
@@ -64,15 +65,15 @@ function renderActive(){
 }
 function beginMeasuredRest(){
  if(!session||session.phase!=="initial")return;
- session.measured=true;session.phase="rest";session.phaseStartedAt=new Date().toISOString();renderActive();
+ session.measured=true;session.phase="rest";session.phaseStartedAt=new Date().toISOString();void playTrainingCue("Rest phase",{area:"edging"});renderActive();
 }
 function beginRest(){
  if(!session||session.phase!=="active")return;
- session.activeSeconds+=elapsed(session.phaseStartedAt);session.phase="rest";session.phaseStartedAt=new Date().toISOString();renderActive();
+ session.activeSeconds+=elapsed(session.phaseStartedAt);session.phase="rest";session.phaseStartedAt=new Date().toISOString();void playTrainingCue("Rest phase",{area:"edging"});renderActive();
 }
 function resumeActive(){
  if(!session||session.phase!=="rest")return;
- session.restSeconds+=elapsed(session.phaseStartedAt);session.cycles++;session.phase="active";session.phaseStartedAt=new Date().toISOString();renderActive();
+ session.restSeconds+=elapsed(session.phaseStartedAt);session.cycles++;session.phase="active";session.phaseStartedAt=new Date().toISOString();void playTrainingCue("Active phase",{area:"edging"});renderActive();
 }
 async function endSession(){
  if(!session)return;
