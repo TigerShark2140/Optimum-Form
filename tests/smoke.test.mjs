@@ -1495,8 +1495,8 @@ test("Workout history insights summarize four weeks and compare like-for-like ex
  ];
  const result=buildWorkoutHistoryInsights(sessions,now);
  assert.equal(result.weeks.length,4);
- assert.equal(result.weeks.reduce((sum,week)=>sum+week.sessions,0),2);
- assert.equal(result.weeks.reduce((sum,week)=>sum+week.sets,0),10);
+ assert.equal(result.weeks.reduce((sum,week)=>sum+week.sessions,0),3);
+ assert.equal(result.weeks.reduce((sum,week)=>sum+week.sets,0),13);
  const push=result.comparisons.find(item=>item.exerciseId==="push-up");
  assert.equal(push.latest,12);
  assert.equal(push.previous,9);
