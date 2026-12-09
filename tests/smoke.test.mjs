@@ -31,6 +31,15 @@ test("iPhone Home Screen installation has a dedicated Apple touch icon", async (
  assert.ok(worker.includes('"./assets/apple-touch-icon.png"'));
 });
 
+test("the install manifest declares stable scope and compatible app icons", async () => {
+  const manifest = JSON.parse(await read("../manifest.json"));
+  assert.equal(manifest.id, "./");
+  assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.scope, "./");
+  assert.ok(manifest.icons.some(icon => icon.src === "./assets/app-icon.svg" && icon.sizes === "any"));
+  assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png" && icon.sizes === "180x180" && icon.type === "image/png"));
+});
+
 test("the service worker precaches the app entry points", async () => {
   const source = await read("../service-worker.js");
   for (const asset of ["./index.html", "./src/app.js", "./src/modules/workout.js", "./src/core/database.js", "./styles/app.css"]) {
