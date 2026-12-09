@@ -120,7 +120,8 @@ export async function renderSchedule(root) {
     const monday=localDate(weekStart);
     const items=records.filter(item=>days.some(date=>occurrence(item,date)&&!skipped(item,date))).map(item=>{
       const date=days.find(day=>occurrence(item,day)&&!skipped(item,day));
-      return {offset:Math.round((fromDate(localDate(date))-fromDate(monday))/86400000),title:item.title,category:item.category,time:item.time||"",duration:item.duration||null,notes:item.notes||""};
+      const effective={...item,...(item.occurrenceOverrides?.[localDate(date)]||{})};
+      return {offset:Math.round((fromDate(localDate(date))-fromDate(monday))/86400000),title:effective.title,category:effective.category,time:effective.time||"",duration:effective.duration||null,notes:effective.notes||""};
     });
     if(!items.length){notice="Add at least one activity to this week before saving a template.";await renderSchedule(root);return;}
     await putRecord("schedule",{id:id(),kind:"template",title:name,activities:items,createdAt:new Date().toISOString()});
