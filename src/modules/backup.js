@@ -9,6 +9,7 @@ async function deriveKey(passphrase,salt){
  return globalThis.crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:ITERATIONS},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
 export async function encryptAppBackup(payload,passphrase){
+ if(!globalThis.crypto?.subtle||typeof globalThis.crypto.getRandomValues!=="function")throw new Error("Secure encryption is unavailable. Open Optimum Form from its HTTPS address in Safari, then try again.");
  const plaintext=encoder.encode(JSON.stringify(payload));
  if(plaintext.byteLength*2+1024>MAX_BACKUP_FILE_BYTES)throw new Error("This backup would exceed the 25 MB file limit. Remove some older progress photos or records before creating it.");
  const salt=globalThis.crypto.getRandomValues(new Uint8Array(16)),iv=globalThis.crypto.getRandomValues(new Uint8Array(12)),key=await deriveKey(passphrase,salt);
