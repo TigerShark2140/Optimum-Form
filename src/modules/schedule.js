@@ -44,6 +44,12 @@ const hasMatchingOccurrence = (records, candidate, date) => records.some(existin
     (effective.time||"")===(candidate.time||"") &&
     Number(effective.duration||0)===Number(candidate.duration||0);
 });
+export const buildTrainingStatusGuidance = (record=null) => {
+ const status=["paused","gradual"].includes(record?.status)?record.status:"active";
+ if(status==="paused") return {status,title:"Sick / Away mode is on",message:"Training is paused while you recover or are away. Your saved plans and scheduled activities are preserved.",actions:["resume","gradual"]};
+ if(status==="gradual") return {status,title:"Gradual return is active",message:"Ease back in at a comfortable effort, allow extra recovery, and stop if symptoms or pain return. Your workout plans have not been changed.",actions:["resume"]};
+ return {status,title:"Training is active",message:"Your normal training schedule is available. You can pause it whenever illness or time away calls for a break.",actions:["pause"]};
+};
 export const recoveryScheduleSuggestion = (insights,dateKey,activities=[],choice="suggested") => {
  const recommendation=insights?.recommendation||"planned";
  const validChoice=["planned","light","rest"].includes(choice)?choice:"suggested";
@@ -86,7 +92,7 @@ function activityForm(item=null, occurrenceDate=null) {
 export async function renderSchedule(root) {
   const allRecords=await getAllRecords("schedule");
   const [workoutRecords,progressRecords]=await Promise.all([getAllRecords("workouts"),getAllRecords("progress")]);
-  const recoveryInsights=buildWorkoutRecoveryInsights(workoutRecords,progressRecords);
+  const recoveryInsights=buildWorkoutRecoveryInsights(workoutRecords,progressRecords);\n  const trainingStatusRecord=allRecords.find(item=>item?.kind==="training-status")||null;\n  const trainingStatus=buildTrainingStatusGuidance(trainingStatusRecord);
   const recoveryDate=localDate(new Date());
   const savedRecoveryChoice=progressRecords.find(item=>item?.kind==="workout-recovery-choice"&&item.dateKey===recoveryDate)?.choice||"suggested";
   const recoverySuggestion=recoveryScheduleSuggestion(recoveryInsights,recoveryDate,allRecords,savedRecoveryChoice);
@@ -120,6 +126,7 @@ export async function renderSchedule(root) {
     return '<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+conflictMarkup+eventMarkup+'</section>';
   }).join("");
   const recoveryPanelMarkup='<section class="schedule-templates recovery-schedule-suggestion"><h3>Workout recovery suggestion</h3><p class="muted small-copy">Based on your recent completed workouts, effort ratings and recovery check-in.</p><strong>App suggestion: '+esc(({planned:"Train as planned",light:"Consider a lighter session",rest:"Consider a recovery day"}[recoverySuggestion.recommendation]))+'</strong>'+(recoverySuggestion.choice!=="suggested"?'<p class="muted small-copy">Your selected approach today: '+esc(({planned:"Train as planned",light:"Lighter session",rest:"Recovery day"}[recoverySuggestion.effectiveChoice]))+'</p>':'')+'<p>'+esc(recoverySuggestion.reason)+'</p>'+(recoverySuggestion.title?(recoverySuggestion.canAdd?'<button class="button primary" type="button" data-add-recovery-suggestion>Add one-time 20-minute recovery activity today</button>':'<p class="muted small-copy">A matching recovery activity is already on today\'s schedule.</p>'):'<p class="muted small-copy">No additional recovery activity is suggested right now.</p>')+'<p class="muted small-copy">Nothing is added or changed unless you choose the button. This will create a single activity for today only.</p></section>';
+  const trainingStatusMarkup='<section class="schedule-templates training-status-panel"><h3>'+esc(trainingStatus.title)+'</h3><p>'+esc(trainingStatus.message)+'</p>'+(trainingStatus.status==="paused"?'<p class="muted small-copy">This app does not currently send training notifications, so there are no reminder alerts to suppress. This mode records your pause and preserves your schedule.</p>':'')+(trainingStatus.status==="active"?'<button class="button secondary" type="button" data-training-status="pause">Start Sick / Away mode</button>':trainingStatus.status==="paused"?'<div class="plan-actions"><button class="button primary" type="button" data-training-status="gradual">Begin gradual return</button><button class="button secondary" type="button" data-training-status="resume">Resume normally</button></div>':'<button class="button secondary" type="button" data-training-status="resume">Finish gradual return / resume normally</button>')+'</section>';
   const weekMarkup='<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
     '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
     recoveryPanelMarkup+
@@ -130,6 +137,18 @@ export async function renderSchedule(root) {
   const monthViewMarkup='<div class="schedule-week-nav"><button class="button secondary" type="button" data-month="-1" aria-label="Previous month">‹ Previous</button><strong>'+monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button class="button secondary" type="button" data-month="1" aria-label="Next month">Next ›</button></div>'+monthMarkup+'<p class="muted small-copy">Select a day to open its week and manage individual activities.</p>';
   root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="schedule-view-toggle"><button type="button" class="button '+(calendarMode==='week'?'primary':'secondary')+'" data-view="week">Week</button><button type="button" class="button '+(calendarMode==='month'?'primary':'secondary')+'" data-view="month">Month</button></div>'+(calendarMode==='month'?monthViewMarkup:weekMarkup)+'<button class="button secondary" data-go="home">Back to Home</button></section>';
 
+  root.querySelectorAll("[data-training-status]").forEach(button=>button.addEventListener("click",async()=>{
+    const action=button.dataset.trainingStatus;
+    const current=allRecords.find(item=>item?.kind==="training-status")||{id:"training-status",kind:"training-status"};
+    const updated=action==="pause"?{...current,status:"paused",updatedAt:new Date().toISOString(),startedAt:new Date().toISOString()}:
+      action==="gradual"?{...current,status:"gradual",updatedAt:new Date().toISOString(),returnStartedAt:new Date().toISOString()}:
+      {...current,status:"active",updatedAt:new Date().toISOString(),resumedAt:new Date().toISOString()};
+    await putRecord("schedule",updated);
+    notice=action==="pause"?"Sick / Away mode is on. Your saved plans and activities were preserved.":
+      action==="gradual"?"Gradual return is active. No workout plans or scheduled activities were changed.":
+      "Normal training status restored. Your saved plans and activities remain unchanged.";
+    await renderSchedule(root);
+  }));
   root.querySelector("[data-add-recovery-suggestion]")?.addEventListener("click",async()=>{
     const current=await getAllRecords("schedule");
     const latest=await getAllRecords("workouts");
