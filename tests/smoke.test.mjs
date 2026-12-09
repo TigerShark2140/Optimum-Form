@@ -526,3 +526,16 @@ test("Kegel active sessions pause safely when the app is hidden", async () => {
   assert.ok(moduleSource.includes('if(document.hidden&&!active.paused)'), "An active Kegel session should pause when the app is hidden");
   assert.ok(moduleSource.includes('await persistActive()'), "The paused session state should be saved locally");
 });
+
+
+test("Kegel Centre provides separate 30-day progress summaries and compact four-week trends", async () => {
+  const moduleSource = await read("../src/modules/kegel.js");
+  const styles = await read("../styles/app.css");
+  assert.ok(moduleSource.includes("function buildProgress(history)"), "Kegel progress should be calculated from completed local sessions");
+  assert.ok(moduleSource.includes('const progress=buildProgress(history),recentHistory=progress.recent'), "Detailed history should be limited to the recent 30-day window");
+  assert.ok(moduleSource.includes('My Progress · Last 30 days'), "A dedicated recent progress summary should be visible");
+  assert.ok(moduleSource.includes("progress.strength.count") && moduleSource.includes("progress.relaxation.count"), "Strengthening and relaxation must remain separate");
+  assert.ok(moduleSource.includes("Four-week trend") && moduleSource.includes("progress.weeks.map"), "Compact weekly trends should be shown");
+  assert.ok(moduleSource.includes("More time or more repetitions are not automatically better"), "Progress must not imply that higher volume is inherently better");
+  assert.ok(styles.includes(".kegel-progress-summary") && styles.includes(".kegel-week-trend"), "Kegel progress should have responsive summary styles");
+});
