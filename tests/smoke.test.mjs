@@ -56,7 +56,7 @@ test("Workout plans support per-exercise prescriptions and optional substitution
   for (const feature of [
     "exerciseSettings", 'name="sets-', 'name="reps-', 'name="rest-',
     'name="tempo-', "restSeconds", "data-substitute",
-    "Target:", "Substitute exercise"
+    "Target:", "Matched movement alternative"
   ]) {
     assert.ok(source.includes(feature), `Workout prescriptions are missing: ${feature}`);
   }
