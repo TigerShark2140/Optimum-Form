@@ -389,3 +389,11 @@ test("Schedule deletion requires an explicit confirmation, including recurring s
   assert.ok(source.includes('root.querySelectorAll("[data-confirm-delete]")'), "Only the explicit confirm action should delete the record");
   assert.ok(source.includes('root.querySelectorAll("[data-cancel-delete]")'), "Users should be able to cancel without changing the activity");
 });
+
+
+test("Date-specific schedule edits validate without requiring a hidden date field", async () => {
+  const source = await read("../src/modules/schedule.js");
+  assert.ok(source.includes('const date=fields.date?.value||form.dataset.occurrenceDate||existing?.date||"";'), "Date-only edits should use their fixed occurrence date instead of reading a missing form field");
+  assert.ok(source.includes('if(!title||(!form.dataset.occurrenceDate&&!date))'), "Only ordinary activity edits should require the editable date field");
+  assert.ok(source.includes("await putRecord(\"schedule\",updated);"), "The date-specific override should be saved");
+});
