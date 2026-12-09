@@ -1142,3 +1142,17 @@ test("My Progress allows editing custom measurements while preserving their orig
  assert.ok(source.includes("existing?\"Custom measurement updated; its original date was preserved.\""),"The user should be told that the original date was retained");
  assert.ok(source.includes("await putRecord(\"progress\",record)"),"Edits should update the selected record in the local database");
 });
+
+
+test("My Progress stores optional compressed photos locally with bounded size and individual deletion", async () => {
+ const source=await read("../src/modules/progress.js");
+ const backup=await read("../src/modules/backup.js");
+ assert.ok(source.includes('id="progress-photo-form"'),"The photo entry form should be available in My Progress");
+ assert.ok(source.includes('kind:"progress-photo"'),"Photos should use a distinct Progress record type");
+ assert.ok(source.includes("file.size>12*1024*1024"),"Original uploads should have a 12 MB limit");
+ assert.ok(source.includes("dataUrl.length>350000"),"Compressed photo data should be bounded to keep encrypted backups manageable");
+ assert.ok(source.includes('existingPhotos.length>=20'),"The gallery should cap stored photos at 20");
+ assert.ok(source.includes("data-delete-progress-photo"),"Each photo should have an individual delete control");
+ assert.ok(source.includes('deleteRecord("progress",id)'),"Deleting a photo should remove only its local record");
+ assert.ok(backup.includes("JSON.stringify(payload)"),"Photo data stored as a data URL remains compatible with encrypted JSON backups");
+});
