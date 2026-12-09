@@ -429,3 +429,16 @@ test("Settings accessibility preferences apply and persist locally", async () =>
   assert.ok(html.includes('id="preference-large-text"') && html.includes('id="preference-high-contrast"') && html.includes('id="preference-reduce-motion"'), "Accessibility controls should be available in Settings");
   assert.ok(styles.includes('html[data-motion="reduced"]'), "Reduced motion should suppress nonessential transitions");
 });
+
+
+test("Workout fitness assessments honor metric and imperial preferences", async () => {
+  const source = await read("../src/modules/workout.js");
+  assert.ok(source.includes('const imperial=preferenceRecord?.value?.units==="imperial";'), "Workout assessments should read the saved unit preference");
+  assert.ok(source.includes('bodyUnit=imperial?"lb":"kg"'), "Bodyweight labels should match the selected unit");
+  assert.ok(source.includes('waistUnit=imperial?"in":"cm"'), "Waist labels should match the selected unit");
+  assert.ok(source.includes('Number(value)*2.2046226218'), "Stored kilograms should display as pounds when imperial is selected");
+  assert.ok(source.includes('Number(value)/2.54'), "Stored centimetres should display as inches when imperial is selected");
+  assert.ok(source.includes('value/=2.2046226218'), "Pounds entered by the user should be stored canonically as kilograms");
+  assert.ok(source.includes('value*=2.54'), "Inches entered by the user should be stored canonically as centimetres");
+  assert.ok(source.includes("displayAssessment(key,x.values[key])"), "Assessment history should display converted values consistently");
+});
