@@ -568,3 +568,15 @@ test("Edging Training Centre stores only completed measured sessions and support
   assert.ok(moduleSource.includes('data-delete-edging'), "Completed sessions should be individually deletable");
   assert.ok(moduleSource.includes('getRecord("edging","quick-start")'), "Edging Quick Start preferences should persist locally");
 });
+
+
+test("Edging Training Centre includes separate 30-day progress totals and four-week trends", async () => {
+  const moduleSource = await read("../src/modules/edging.js");
+  const styles = await read("../styles/app.css");
+  assert.ok(moduleSource.includes("function buildProgress(history)"), "Edging progress should be calculated from completed sessions");
+  assert.ok(moduleSource.includes("My Progress · Last 30 days"), "A 30-day progress summary should be available");
+  assert.ok(moduleSource.includes("progress.active") && moduleSource.includes("progress.rest"), "Active and rest totals should remain separate");
+  assert.ok(moduleSource.includes("Four-week trend") && moduleSource.includes("progress.weeks.map"), "Compact four-week trends should be available");
+  assert.ok(moduleSource.includes("There is no target to maximize either value"), "Progress must not encourage maximizing active or rest time");
+  assert.ok(styles.includes(".edging-progress-summary") && styles.includes(".edging-week-trend"), "Edging progress should have responsive styles");
+});
