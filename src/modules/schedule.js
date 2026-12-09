@@ -44,7 +44,9 @@ function activityForm(item=null) {
 }
 
 export async function renderSchedule(root) {
-  const records=(await getAllRecords("schedule")).filter(x=>x.kind==="activity");
+  const allRecords=await getAllRecords("schedule");
+  const records=allRecords.filter(x=>x.kind==="activity");
+  const templates=allRecords.filter(x=>x.kind==="template");
   const today=new Date();
   const monthStart=new Date(today.getFullYear(),today.getMonth()+monthOffset,1,12);
   const monthGridStart=startOfWeek(monthStart);
@@ -60,6 +62,7 @@ export async function renderSchedule(root) {
   (calendarMode==='month'?'<div class="schedule-week-nav"><button class="button secondary" type="button" data-month="-1" aria-label="Previous month">‹ Previous</button><strong>'+monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button class="button secondary" type="button" data-month="1" aria-label="Next month">Next ›</button></div>'+monthMarkup+'<p class="muted small-copy">Select a day to open its week and manage individual activities.</p>': '<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
   '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
   activityForm()+
+  '<section class="schedule-templates"><h3>Schedule templates</h3><p class="muted small-copy">Save this week as a reusable pattern, then apply it to another week. Applying creates dated activities and does not alter your recurring series.</p><form id="schedule-template-save" class="schedule-template-save"><label>Template name<input name="templateName" maxlength="50" required placeholder="e.g. Work and training week"></label><button class="button secondary" type="submit">Save this week</button></form>'+(templates.length?'<div class="schedule-template-apply"><label>Saved template<select name="templateChoice" id="schedule-template-choice">'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></label><button class="button primary" type="button" id="schedule-template-apply">Apply to this week</button><button class="text-button" type="button" id="schedule-template-delete">Delete selected template</button></div>':'<p class="muted small-copy">No saved templates yet.</p>')+'</section>'+
   '<div class="schedule-calendar"><h3>Week at a glance</h3>'+activities.map(({date,items})=>'<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+(items.length?items.map(item=>{
     const isDone=completed(item,date);
     const isSkipped=skipped(item,date);
@@ -69,6 +72,33 @@ export async function renderSchedule(root) {
     (isEditing?activityForm(item):'')+'</article>';
   }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>').join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
 
+  const templateSave=root.querySelector("#schedule-template-save");
+  templateSave?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const name=event.currentTarget.elements.templateName.value.trim();
+    const monday=localDate(weekStart);
+    const items=records.filter(item=>days.some(date=>occurrence(item,date)&&!skipped(item,date))).map(item=>{
+      const date=days.find(day=>occurrence(item,day)&&!skipped(item,day));
+      return {offset:Math.round((fromDate(localDate(date))-fromDate(monday))/86400000),title:item.title,category:item.category,time:item.time||"",duration:item.duration||null,notes:item.notes||""};
+    });
+    if(!items.length){notice="Add at least one activity to this week before saving a template.";await renderSchedule(root);return;}
+    await putRecord("schedule",{id:id(),kind:"template",title:name,activities:items,createdAt:new Date().toISOString()});
+    notice="Schedule template saved.";await renderSchedule(root);
+  });
+  root.querySelector("#schedule-template-apply")?.addEventListener("click",async()=>{
+    const choice=root.querySelector("#schedule-template-choice")?.value;
+    const template=templates.find(item=>item.id===choice);if(!template)return;
+    for(const item of template.activities||[]){
+      const date=localDate(shiftDate(weekStart,item.offset));
+      await putRecord("schedule",{id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]});
+    }
+    notice=(template.activities||[]).length+" activities added from "+template.title+" to this week.";await renderSchedule(root);
+  });
+  root.querySelector("#schedule-template-delete")?.addEventListener("click",async()=>{
+    const choice=root.querySelector("#schedule-template-choice")?.value;
+    const template=templates.find(item=>item.id===choice);if(!template)return;
+    await deleteRecord("schedule",template.id);notice="Template deleted; existing scheduled activities were not changed.";await renderSchedule(root);
+  });
   root.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{calendarMode=button.dataset.view;editingId=null;editingDate=null;renderSchedule(root);}));
   root.querySelectorAll('[data-month]').forEach(button=>button.addEventListener('click',()=>{monthOffset+=Number(button.dataset.month);renderSchedule(root);}));
   root.querySelectorAll('[data-month-day]').forEach(button=>button.addEventListener('click',()=>{const date=fromDate(button.dataset.monthDay);weekOffset=Math.round((startOfWeek(date)-startOfWeek(today))/(7*86400000));calendarMode='week';renderSchedule(root);}));
