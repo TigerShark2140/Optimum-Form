@@ -836,3 +836,24 @@ test("My Progress renders separate nutrient trend cards with units and unknown-v
  assert.ok(source.includes("blank nutrient values are not estimated"),"Unknown values must remain explicit");
  assert.ok(styles.includes(".nutrient-trend-grid"),"Nutrient trend cards should have responsive styling");
 });
+
+
+test("General Backup & Restore is connected to Settings and covers all app stores", async () => {
+ const app=await read("../src/app.js"),html=await read("../index.html"),source=await read("../src/modules/backup.js"),db=await read("../src/core/database.js"),css=await read("../styles/app.css");
+ assert.ok(app.includes('import { renderBackup } from "./modules/backup.js"')&&app.includes('renderBackup(main.querySelector("#backup-root"))'));
+ assert.ok(html.includes('id="backup-root"'));
+ for(const store of ["settings","workouts","schedule","nutrition","kegel","edging","progress"])assert.ok(db.includes('"'+store+'"'),"Missing backup store "+store);
+ assert.ok(source.includes('format:"optimum-form-app-backup"')&&source.includes('AES-256-GCM')&&source.includes('PBKDF2-SHA-256'));
+ assert.ok(source.includes('record.id!=="edging-privacy"'),"Device privacy lock must not be exported");
+ assert.ok(source.includes('Merge — keep existing records')&&source.includes('Replace — restore backup contents'));
+ assert.ok(source.includes("restoreRecords(payload.records,mode)")&&source.includes("25*1024*1024"));
+ assert.ok(css.includes(".backup-centre")&&css.includes(".backup-status"));
+});
+
+test("Database restore validates records, supports merge and replace, and preserves device privacy lock", async () => {
+ const db=await read("../src/core/database.js");
+ assert.ok(db.includes('export async function restoreRecords(recordsByStore, mode = "merge")'));
+ assert.ok(db.includes('["merge", "replace"].includes(mode)'));
+ assert.ok(db.includes('record.id === "edging-privacy"'));
+ assert.ok(db.includes("devicePrivacy")&&db.includes("store.getAllKeys()")&&db.includes("store.clear()"));
+});
