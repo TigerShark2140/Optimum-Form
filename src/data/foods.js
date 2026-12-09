@@ -41,7 +41,7 @@ export function validateFoodDatabase(foods = FOOD_DATABASE) {
   else if (ids.has(food.id)) errors.push(label + " duplicates ID " + food.id + ".");
   else ids.add(food.id);
   if (typeof food.name !== "string" || !food.name.trim()) errors.push(label + " has no display name.");
-  if (!/^\\d+$/.test(String(food.fdcId || ""))) errors.push(label + " has no valid USDA reference ID.");
+  if (!String(food.fdcId || "").length || ![...String(food.fdcId)].every(character => character >= "0" && character <= "9")) errors.push(label + " has no valid USDA reference ID.");
   else if (references.has(String(food.fdcId))) errors.push(label + " duplicates USDA reference " + food.fdcId + ".");
   else references.add(String(food.fdcId));
   if (!food.values || typeof food.values !== "object" || Array.isArray(food.values)) { errors.push(label + " has no nutrient values object."); continue; }
