@@ -457,7 +457,7 @@ test("Settings expose and persist audio and training cue preferences", async () 
   assert.ok(html.includes('id="preference-audio-cues"') && html.includes('id="preference-spoken-coaching"') && html.includes('id="preference-vibration"'), "Audio cue controls should be available in Settings");
   assert.ok(app.includes('audioCues:true,spokenCoaching:false,vibration:false'), "Audio preferences should have the approved gentle defaults");
   assert.ok(app.includes('audioCues:audioCues.checked,spokenCoaching:spokenCoaching.checked,vibration:vibration.checked'), "Audio preferences should be persisted with other local settings");
-  assert.ok(app.includes('[appearance,units,audioCues,spokenCoaching,vibration,largeText,highContrast,reduceMotion]'), "Audio preference changes should save automatically");
+  assert.ok(app.includes('[appearance,units,accentColor,audioCues,spokenCoaching,vibration,largeText,highContrast,reduceMotion]'), "Audio preference changes should save automatically");
   assert.ok(html.includes("Workout set loads retain the unit recorded for each set."), "Settings should explain how unit changes affect saved workout loads");
 });
 
