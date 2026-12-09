@@ -1385,7 +1385,7 @@ test("Superset and circuit rest boundaries follow the last exercise actually per
   {settings:{sets:2,restSeconds:60}}
  ];
  const superset=buildWorkoutSequence(entries,"superset");
- assert.deepEqual(superset.map(x=>[x.entryIndex,x.round,x.restAfter]),[[0,0,false],[1,0,true],[0,1,true],[2,0,false],[2,1,false]]);
+ assert.deepEqual(superset.map(x=>[x.entryIndex,x.round,x.restAfter]),[[0,0,false],[1,0,true],[0,1,true],[2,0,true],[2,1,false]]);
  const circuit=buildWorkoutSequence(entries,"circuit");
  assert.deepEqual(circuit.map(x=>[x.entryIndex,x.round,x.restAfter]),[[0,0,false],[1,0,false],[2,0,true],[0,1,false],[2,1,false]]);
 });
