@@ -29,6 +29,9 @@ export function openDatabase() {
           db.close();
           databasePromise = undefined;
         };
+        db.onclose = () => {
+          databasePromise = undefined;
+        };
         resolve(db);
       };
       request.onerror = () => {
