@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -134,6 +134,17 @@ test("workout preparation and cool-down checklists save individual steps", async
   assert.equal(buildWorkoutPhaseProgress([0,1],0).isComplete,false);
 });
 
+
+test("completed workout history accurately distinguishes warm-up and cool-down status", () => {
+ const complete=buildWorkoutPhaseHistorySummary({warmupCompleted:true,cooldownSkipped:true});
+ assert.deepEqual(complete,{warmup:"Completed",cooldown:"Skipped"});
+ const partial=buildWorkoutPhaseHistorySummary({warmupStepsCompleted:[0,2],cooldownStepsCompleted:[0,1,2,3]});
+ assert.deepEqual(partial,{warmup:"In progress (2/4)",cooldown:"Completed"});
+ const legacy=buildWorkoutPhaseHistorySummary({});
+ assert.deepEqual(legacy,{warmup:"Not recorded",cooldown:"Not recorded"});
+ const skipped=buildWorkoutPhaseHistorySummary({warmupSkipped:true,warmupStepsCompleted:[0,1,2,3]});
+ assert.equal(skipped.warmup,"Skipped");
+});
 test("active workout offers optional visual tempo coaching", async () => {
   const source = await read("../src/modules/workout.js");
   for (const feature of [
