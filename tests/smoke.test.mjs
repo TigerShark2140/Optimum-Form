@@ -432,7 +432,7 @@ test("Schedule can reset a one-date override to its recurring series", async () 
 
 test("Date-specific schedule edits override only fields changed from the series", async () => {
   const source = await read("../src/modules/schedule.js");
-  assert.ok(source.includes("const base={title:existing.title,category:existing.category,time:existing.time||\"\",duration:existing.duration?Number(existing.duration):null,notes:existing.notes||\"\",countsAsPhysicalActivity:Boolean(existing.countsAsPhysicalActivity)};"), "The date edit should compare entered values with the recurring series");
+  assert.ok(source.includes("const base={title:existing.title,category:existing.category,time:existing.time||\"\",duration:existing.duration?Number(existing.duration):null,notes:existing.notes||\"\",countsAsPhysicalActivity:Boolean(existing.countsAsPhysicalActivity),reminderEnabled:Boolean(existing.reminderEnabled)};"), "The date edit should compare entered values with the recurring series");
   assert.ok(source.includes("if(values[key]===base[key]) delete dateOverride[key];"), "Fields matching the series should not remain overridden");
   assert.ok(source.includes("else dateOverride[key]=values[key];"), "Only changed fields should be stored as date-specific overrides");
   assert.ok(source.includes("else delete overrides[occurrenceDate];"), "Returning every field to the series value should remove the date override");
@@ -547,7 +547,7 @@ test("Settings expose and persist audio and training cue preferences", async () 
   assert.ok(html.includes('id="preference-audio-cues"') && html.includes('id="preference-spoken-coaching"') && html.includes('id="preference-vibration"'), "Audio cue controls should be available in Settings");
   assert.ok(app.includes('audioCues:true,spokenCoaching:false,vibration:false'), "Audio preferences should have the approved gentle defaults");
   assert.ok(app.includes('audioCues:audioCues.checked,spokenCoaching:spokenCoaching.checked,vibration:vibration.checked'), "Audio preferences should be persisted with other local settings");
-  assert.ok(app.includes('[appearance,units,accentColor,audioCues,spokenCoaching,vibration,largeText,highContrast,reduceMotion]'), "Audio preference changes should save automatically");
+  assert.ok(app.includes('[appearance,units,accentColor,audioCues,spokenCoaching,vibration,scheduleReminders,largeText,highContrast,reduceMotion]'), "Audio preference changes should save automatically");
   assert.ok(html.includes("Workout set loads retain the unit recorded for each set."), "Settings should explain how unit changes affect saved workout loads");
 });
 
@@ -1881,7 +1881,7 @@ test("In-app schedule reminders respect time windows, opt-in, completion and Sic
  const records=[
   {id:"workout",kind:"activity",title:"Workout",category:"workout",date:"2026-12-09",time:"09:30",reminderEnabled:true,repeat:"none"},
   {id:"work",kind:"activity",title:"Work shift",category:"work",date:"2026-12-09",time:"09:15",reminderEnabled:true,repeat:"none"},
-  {id:"personal",kind:"activity",title:"Call",category:"personal",date:"2026-12-09",time:"10:30",reminderEnabled:true,repeat:"none"},
+  {id:"personal",kind:"activity",title:"Call",category:"personal",date:"2026-12-09",time:"09:50",reminderEnabled:true,repeat:"none"},
   {id:"off",kind:"activity",title:"Not opted in",category:"workout",date:"2026-12-09",time:"09:10",repeat:"none"},
   {id:"done",kind:"activity",title:"Completed",category:"work",date:"2026-12-09",time:"09:10",reminderEnabled:true,repeat:"none",completedDates:["2026-12-09"]},
   {id:"skipped",kind:"activity",title:"Skipped",category:"work",date:"2026-12-09",time:"09:10",reminderEnabled:true,repeat:"none",skippedDates:["2026-12-09"]},
