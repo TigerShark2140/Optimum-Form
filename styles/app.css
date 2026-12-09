@@ -322,3 +322,6 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .progress-category-list li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border,rgba(255,255,255,.1));font-size:.86rem}
 .progress-area h4{margin:14px 0 7px}
 @media(min-width:600px){.progress-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.progress-trend-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.84rem;color:var(--muted)}
+.progress-trend-filter select{min-width:125px}
