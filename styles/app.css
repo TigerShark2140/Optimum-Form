@@ -48,3 +48,12 @@
 .rest-timer-card{margin:16px 0;padding:18px;border:1px solid #2c5d8c;border-radius:16px;background:linear-gradient(145deg,#122d49,#101a29);text-align:center}
 .rest-timer-card h3{margin:7px 0;font-size:2.5rem;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#a9d5ff}
 .rest-timer-card .button{min-width:150px;margin-top:8px}
+
+
+/* Optional workout preparation and recovery routines */
+.workout-phase-card{margin:14px 0;padding:15px;border:1px solid var(--line);border-radius:15px;background:#101a29}
+.phase-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phase-card-head h3{margin:3px 0 8px}
+.workout-phase-card ul{padding-left:20px;margin:10px 0}
+.workout-phase-card li{margin:7px 0;color:#dce5f0;font-size:.86rem;line-height:1.4}
+.workout-phase-card .button{min-height:40px}
