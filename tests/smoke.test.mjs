@@ -24,6 +24,13 @@ test("the local database defines every approved feature store", async () => {
   assert.ok(source.includes("stable record ID is required"));
 });
 
+test("iPhone Home Screen installation has a dedicated Apple touch icon", async () => {
+ const html=await read("../index.html");
+ const worker=await read("../service-worker.js");
+ assert.ok(html.includes('<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" sizes="180x180">'));
+ assert.ok(worker.includes('"./assets/apple-touch-icon.png"'));
+});
+
 test("the service worker precaches the app entry points", async () => {
   const source = await read("../service-worker.js");
   for (const asset of ["./index.html", "./src/app.js", "./src/modules/workout.js", "./src/core/database.js", "./styles/app.css"]) {
@@ -1131,7 +1138,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v60"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v61"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes(".catch((error) => {")&&sw.includes("if (cached) return cached;")&&sw.includes("throw error;"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });

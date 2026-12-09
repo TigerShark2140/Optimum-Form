@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v60";
+const CACHE_NAME = "optimum-form-shell-v61";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -19,7 +19,8 @@ const APP_SHELL = [
   "./src/modules/backup.js",
   "./src/modules/training-cues.js",
   "./src/core/database.js",
-  "./assets/app-icon.svg"
+  "./assets/app-icon.svg",
+  "./assets/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (event) => {
