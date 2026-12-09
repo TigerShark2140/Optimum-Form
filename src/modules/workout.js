@@ -33,6 +33,19 @@ function planMarkup(p) {
 function exerciseMarkup(ex) {
  return '<article class="exercise-card"><span class="pill">'+esc(ex.category)+'</span><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">'+esc(ex.muscles)+'</p><button class="text-button" data-exercise-info="'+esc(ex.id)+'">View technique and safety</button></article>';
 }
+
+const SUBSTITUTION_OPTIONS = {
+ "pull-up": ["band-row","dumbbell-row"],
+ "band-row": ["dumbbell-row","pull-up"],
+ "dumbbell-row": ["band-row","pull-up"],
+ "glute-bridge": ["hip-hinge"],
+ "hip-hinge": ["glute-bridge"]
+};
+function substitutionMarkup(entry,index,exercise) {
+ const alternatives=(SUBSTITUTION_OPTIONS[entry.exerciseId]||[]).map(key=>EXERCISES.find(x=>x.id===key)).filter(Boolean);
+ if(!alternatives.length)return '<p class="muted small-copy substitution-note">No close substitute is listed for this movement. Keep the original exercise or adjust your plan before starting.</p>';
+ return '<label class="substitution-label">Matched movement alternative<select data-substitute="'+index+'"><option value="'+esc(exercise.id)+'" selected>Keep '+esc(exercise.name)+'</option>'+alternatives.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><p class="muted small-copy substitution-note">Alternatives are grouped by a similar pulling or hip-extension emphasis. Check equipment, comfort and technique before switching.</p>';
+}
 export async function renderWorkout(root) {
  await compactOldSessions();
  const interrupted = (await getAllRecords("workouts")).find(x=>x.kind==="active-session");
@@ -149,7 +162,7 @@ function renderSession(root){
  const minutes=Math.floor((Date.now()-new Date(active.startedAt).getTime())/60000);
  root.innerHTML='<section class="screen-content active-workout"><p class="eyebrow">ACTIVE SESSION</p><h2>'+esc(active.planName)+'</h2><p class="muted">Elapsed time: '+minutes+' min · Record actual sets as you complete them.</p>'+optionalPhaseMarkup("warmup",!!active.warmupCompleted)+'<div class="session-exercises">'+active.entries.map((entry,index)=>{
   const ex=EXERCISES.find(x=>x.id===entry.exerciseId);
-  return '<article class="session-exercise"><h3>'+esc(ex?ex.name:"Exercise")+'</h3><p class="muted small-copy">Target: '+entry.settings.sets+' sets × '+entry.settings.reps+' reps · Rest '+entry.settings.restSeconds+' sec · Tempo '+esc(entry.settings.tempo||"self-paced")+'</p><button type="button" class="button secondary tempo-coach-button" data-tempo-coach="'+index+'">Start visual tempo coach</button><label class="substitution-label">Substitute exercise<select data-substitute="'+index+'">'+EXERCISES.filter(x=>x.category===ex?.category).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===entry.exerciseId?"selected":"")+'>'+esc(x.name)+'</option>').join("")+'</select></label><div>'+entry.sets.map((s,i)=>'<p class="set-line">Set '+(i+1)+': '+s.reps+' reps'+(s.load?' · '+s.load+' '+esc(s.unit):"")+'</p>').join("")+'</div><form class="set-entry" data-entry="'+index+'"><label>Reps<input name="reps" type="number" min="0" max="999" required placeholder="Reps" value="'+entry.settings.reps+'"></label><label>Load optional<input name="load" type="number" min="0" step="0.5" placeholder="Weight"></label><label>Unit<select name="unit"><option>kg</option><option>lb</option></select></label><button class="button secondary" type="submit">Log set</button></form></article>';
+  return '<article class="session-exercise"><h3>'+esc(ex?ex.name:"Exercise")+'</h3><p class="muted small-copy">Target: '+entry.settings.sets+' sets × '+entry.settings.reps+' reps · Rest '+entry.settings.restSeconds+' sec · Tempo '+esc(entry.settings.tempo||"self-paced")+'</p><button type="button" class="button secondary tempo-coach-button" data-tempo-coach="'+index+'">Start visual tempo coach</button>'+substitutionMarkup(entry,index,ex)+'<div>'+entry.sets.map((s,i)=>'<p class="set-line">Set '+(i+1)+': '+s.reps+' reps'+(s.load?' · '+s.load+' '+esc(s.unit):"")+'</p>').join("")+'</div><form class="set-entry" data-entry="'+index+'"><label>Reps<input name="reps" type="number" min="0" max="999" required placeholder="Reps" value="'+entry.settings.reps+'"></label><label>Load optional<input name="load" type="number" min="0" step="0.5" placeholder="Weight"></label><label>Unit<select name="unit"><option>kg</option><option>lb</option></select></label><button class="button secondary" type="submit">Log set</button></form></article>';
  }).join("")+'</div>'+optionalPhaseMarkup("cooldown",!!active.cooldownCompleted)+(active.restEndsAt?'<section class="rest-timer-card"><p class="eyebrow">REST TIMER</p><h3 id="rest-countdown">--:--</h3><p class="muted small-copy">Recover before your next set. The timer uses elapsed time, so it remains accurate if the screen pauses.</p><button class="button secondary" id="skip-rest">Skip rest</button></section>':'')+'<div class="session-actions"><button class="button secondary" id="discard-session">Discard</button><button class="button primary" id="finish-session">Finish and save</button></div><p class="muted small-copy">Your session is saved on this device as you go. If the app closes or is interrupted, you can resume it when you return.</p></section>';
  root.querySelectorAll("[data-phase-complete]").forEach(button=>button.addEventListener("click",async()=>{
   const phase=button.dataset.phaseComplete;
