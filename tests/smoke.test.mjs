@@ -154,3 +154,16 @@ test("older workout compaction is safe to retry without double-counting sessions
     assert.ok(source.includes(feature), `Retry-safe workout compaction is missing: ${feature}`);
   }
 });
+
+test("Fitness Assessment Centre records optional comfortable baselines and compares history", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    'data-tab="assessment"', "Fitness Assessment Centre",
+    'id="fitness-assessment-form"', 'name="pushUps"', 'name="squats"',
+    'name="plankSeconds"', 'name="balanceSeconds"', 'name="bodyweight"',
+    'name="waist"', "fitness-assessment", "data-assessment-detail",
+    "stop with several repetitions in reserve"
+  ]) {
+    assert.ok(source.includes(feature), `Fitness assessment is missing: ${feature}`);
+  }
+});
