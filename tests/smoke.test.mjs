@@ -1062,3 +1062,24 @@ test("Nutrition catalogue validation rejects duplicate IDs, invalid nutrient val
  assert.ok(validateFoodDatabase([{id:"x",name:"Invalid",fdcId:"not-a-number",values:{protein:1}}]).some(message=>message.includes("valid USDA reference")));
  assert.ok(validateFoodDatabase([null]).some(message=>message.includes("not a record")));
 });
+
+test("My Progress preserves unknown nutrient totals and trend buckets separately from recorded zero", () => {
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-10T23:59:59")};
+ const result=buildProgressSnapshot({nutrition:[
+  {id:"unknown",kind:"meal",date:"2026-05-01",values:{calories:null,protein:null,water:null}},
+  {id:"zero",kind:"meal",date:"2026-05-02",values:{calories:0,protein:0,water:null}},
+  {id:"positive",kind:"meal",date:"2026-05-08",values:{calories:450,protein:30,water:250}}
+ ]},window);
+ assert.equal(result.nutrition.totals.calories,450,"A known zero should be retained in the total");
+ assert.equal(result.nutrition.averageDays.calories,2);
+ assert.equal(result.nutrition.averages.calories,225);
+ assert.equal(result.nutrition.totals.protein,30);
+ assert.equal(result.nutrition.averageDays.protein,2);
+ assert.equal(result.nutrition.totals.water,250);
+ assert.equal(result.nutrition.averageDays.water,1);
+ assert.equal(result.nutrition.trends.water[0].value,250);
+ const noKnown=buildProgressSnapshot({nutrition:[{id:"empty",kind:"meal",date:"2026-05-01",values:{calories:null,protein:null,water:null}}]},window);
+ assert.equal(noKnown.nutrition.totals.calories,null,"Unknown-only nutrients should not become zero totals");
+ assert.equal(noKnown.nutrition.averages.calories,null);
+ assert.equal(noKnown.nutrition.trends.calories[0].value,null,"Unknown-only trend buckets should remain blank");
+});
