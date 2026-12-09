@@ -782,3 +782,17 @@ test("My Progress supports daily, weekly and monthly trend groupings across all 
  assert.ok(source.includes('trendMarkup(readiness.weeks)')&&source.includes('trendMarkup(activity.weeks)'),"Readiness and activity should also show separate trends");
  assert.ok(styles.includes(".progress-trend-filter"),"The trend selector should be styled");
 });
+
+
+test("My Progress keeps recovery check-in observations separate and explicit", () => {
+ const window={start:new Date("2026-05-01T00:00:00"),end:new Date("2026-05-31T23:59:59")};
+ const result=buildProgressSnapshot({workouts:[
+  {id:"r1",kind:"session",completedAt:"2026-05-10T12:00:00Z",readiness:{energy:"low",soreness:"high",recovery:"need-rest"}},
+  {id:"r2",kind:"session",completedAt:"2026-05-11T12:00:00Z",readiness:{energy:"normal",soreness:"mild",recovery:"ready"}},
+  {id:"r3",kind:"session",completedAt:"2026-05-12T12:00:00Z",readiness:null}
+ ]},window);
+ assert.equal(result.readiness.count,2);
+ assert.equal(result.readiness.lowEnergy,1);
+ assert.equal(result.readiness.highSoreness,1);
+ assert.equal(result.readiness.needRecovery,1);
+});
