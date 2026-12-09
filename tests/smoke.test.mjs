@@ -146,6 +146,7 @@ test("Workout substitution UI explains retained targets and actual effort loggin
  const source=await read("../src/modules/workout.js");
  for(const feature of ["SUBSTITUTION_REASONS","Your planned sets, reps or hold time, rest and tempo stay the same.","adjust the logged result to what you actually complete","buildWorkoutSubstitutionOptions(entry.exerciseId)"]){
   assert.ok(source.includes(feature),`Substitution guidance is missing: ${feature}`);
+  assert.ok(source.includes("Check equipment, comfort and technique before switching."));
  }
 });
 test("Workout substitutions are limited to explicitly matched movement families", async () => {
