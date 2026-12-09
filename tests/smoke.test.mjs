@@ -684,7 +684,7 @@ test("Edging relaxation is an independent pausable timer with separate history",
 test("Edging offers an optional user-opened Training Guide and session check-in", async () => {
  const source=await read("../src/modules/edging.js");
  assert.ok(source.includes('<details class="kegel-panel edging-guide">'),"Training Guide should be optional and user-opened");
- for(const topic of ["Session flow and controls","Timing and measurements","Ability Challenge","Progress and charts","Privacy and data","Comfort and safety"])assert.ok(source.includes(topic),`missing guide topic: ${topic}`);
+ for(const topic of ["Session flow and controls","Timing and measurements","Ability Challenge","Progress and trends","Privacy and data","Comfort and safety"])assert.ok(source.includes(topic),`missing guide topic: ${topic}`);
  assert.ok(source.includes("Optional session check-in"),"Completed regular sessions should offer an optional reflection");
  assert.ok(source.includes("checkIn:{feeling:"),"Check-in answers should be stored with the session record");
  assert.ok(source.includes('maxlength="1000"'),"Notes should have a sensible size limit");
