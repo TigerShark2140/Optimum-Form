@@ -50,3 +50,14 @@ test("Workout Centre supports plan management, detailed history and monthly comp
     assert.ok(source.includes(feature), `Workout Centre history/management is missing: ${feature}`);
   }
 });
+
+test("Workout plans support per-exercise prescriptions and optional substitutions", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "exerciseSettings", 'name="sets-', 'name="reps-', 'name="rest-',
+    'name="tempo-', "restSeconds", "data-substitute",
+    "Target:", "Substitute exercise"
+  ]) {
+    assert.ok(source.includes(feature), `Workout prescriptions are missing: ${feature}`);
+  }
+});
