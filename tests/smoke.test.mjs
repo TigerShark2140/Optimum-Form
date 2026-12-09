@@ -204,3 +204,15 @@ test("Schedule module supports local activity capture, weekly recurrence and wee
   ]) assert.ok(source.includes(feature), `Schedule is missing: ${feature}`);
   assert.ok(app.includes('renderSchedule(main)'), "Schedule screen is not connected");
 });
+
+
+test("Schedule supports editing activities and per-date completion for recurring items", async () => {
+  const source = await read("../src/modules/schedule.js");
+  for (const feature of [
+    "function activityForm", "data-edit=", "data-cancel-edit",
+    "completedDates", "data-complete=", "Mark complete",
+    "Mark not completed", "Changes apply to this weekly activity",
+    "Completion history is preserved", "completed(x,day.date)"
+  ]) assert.ok(source.includes(feature), `Schedule management is missing: ${feature}`);
+  assert.ok(source.includes("completedDates:[...dates].sort()"), "completion must be stored as individual calendar dates");
+});
