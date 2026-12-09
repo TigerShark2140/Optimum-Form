@@ -28,6 +28,14 @@ const occurrence = (item,date) => {
 };
 const completed = (item,date) => (item.completedDates||[]).includes(localDate(date));
 const skipped = (item,date) => (item.skippedDates||[]).includes(localDate(date));
+const hasMatchingOccurrence = (records, candidate, date) => records.some(existing => {
+  if(existing.kind!=="activity" || !occurrence(existing,date) || skipped(existing,date)) return false;
+  const effective={...existing,...(existing.occurrenceOverrides?.[localDate(date)]||{})};
+  return effective.title===candidate.title &&
+    effective.category===candidate.category &&
+    (effective.time||"")===(candidate.time||"") &&
+    Number(effective.duration||0)===Number(candidate.duration||0);
+});
 const findConflicts = items => {
   const timed=items.filter(item=>item.time&&Number(item.duration)>0).map(item=>{
     const [hours,minutes]=item.time.split(":").map(Number);
@@ -103,11 +111,14 @@ export async function renderSchedule(root) {
     const weeks=Math.floor((fromDate(localDate(weekStart))-fromDate(rotation.startDate))/604800000);
     const useA=((weeks%2)+2)%2===0,template=templates.find(item=>item.id===(useA?rotation.weekA:rotation.weekB));
     if(!template){notice="The template used by this rotation no longer exists.";await renderSchedule(root);return;}
+    let added=0,duplicates=0;
     for(const item of template.activities||[]){
       const date=localDate(shiftDate(weekStart,item.offset));
+      if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}
       await putRecord("schedule",{id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]});
+      added++;
     }
-    notice=(useA?"Week A":"Week B")+" applied: "+template.title+".";await renderSchedule(root);
+    notice=(useA?"Week A":"Week B")+" applied: "+template.title+". "+added+" added"+(duplicates?"; "+duplicates+" matching activities already existed and were left unchanged.":".");await renderSchedule(root);
   });
   root.querySelector("#schedule-rotation-delete")?.addEventListener("click",async()=>{
     const rotation=rotations.find(item=>item.id===root.querySelector("#schedule-rotation-choice")?.value);if(!rotation)return;
@@ -130,11 +141,14 @@ export async function renderSchedule(root) {
   root.querySelector("#schedule-template-apply")?.addEventListener("click",async()=>{
     const choice=root.querySelector("#schedule-template-choice")?.value;
     const template=templates.find(item=>item.id===choice);if(!template)return;
+    let added=0,duplicates=0;
     for(const item of template.activities||[]){
       const date=localDate(shiftDate(weekStart,item.offset));
+      if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}
       await putRecord("schedule",{id:id(),kind:"activity",title:item.title,category:item.category,date,time:item.time||"",duration:item.duration||null,repeat:"none",notes:item.notes||"",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]});
+      added++;
     }
-    notice=(template.activities||[]).length+" activities added from "+template.title+" to this week.";await renderSchedule(root);
+    notice=added+" activities added from "+template.title+(duplicates?"; "+duplicates+" matching activities already existed and were left unchanged.":".");await renderSchedule(root);
   });
   root.querySelector("#schedule-template-delete")?.addEventListener("click",async()=>{
     const choice=root.querySelector("#schedule-template-choice")?.value;
