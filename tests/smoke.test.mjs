@@ -681,6 +681,7 @@ test("Settings provide explicit whole-app local data deletion with double confir
  assert.ok(app.includes('window.location.reload()'));
  assert.ok(html.includes('id="delete-all-app-data"')&&html.includes('id="local-data-status"'));
  assert.ok(html.includes('The Edging privacy PIN is a local access barrier'));
+ assert.ok(html.includes("regular Safari tab rather than Private Browsing"),"iPhone users should be warned that private browsing storage may not persist");
  assert.ok(css.includes(".local-data-group")&&css.includes(".button.danger"));
 });
 
