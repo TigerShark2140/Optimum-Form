@@ -1898,7 +1898,7 @@ test("In-app schedule reminders respect time windows, opt-in, completion and Sic
  assert.deepEqual(completed,[]);
 });
 
-test("Schedule reminder controls are private, opt-in and explicitly in-app only", async () => {
+test("Schedule reminders stay local and in-app only, with no push service or permission flow", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
  const schedule=await read("../src/modules/schedule.js");
@@ -1907,19 +1907,13 @@ test("Schedule reminder controls are private, opt-in and explicitly in-app only"
  assert.ok(app.includes("preference-schedule-reminders"));
  assert.ok(app.includes("scheduleReminders:false"));
  assert.ok(html.includes("These are not iPhone notifications"));
- assert.ok(schedule.includes("name=\"reminderEnabled\""));
+ assert.ok(html.includes("appear only while you use Optimum Form"));
+ assert.ok(schedule.includes('name="reminderEnabled"'));
  assert.ok(schedule.includes("reminderEnabled:fields.reminderEnabled.checked"));
  assert.ok(worker.includes("./src/modules/reminders.js"));
- assert.ok(worker.includes('self.addEventListener("push"'));
- assert.ok(worker.includes('self.addEventListener("notificationclick"'));
- assert.ok(worker.includes('schedule.get("training-status")'));
- assert.ok(worker.includes('preferencesRequest.result?.value?.scheduleReminders'));
- assert.ok(worker.includes('status==="paused"&&training'));
- assert.ok(worker.includes('occurrenceOverrides?.[dateKey]?.reminderEnabled'));
- assert.ok(worker.includes('body:"A scheduled activity is due."'));
- assert.ok(worker.includes('if(!activityId||!(await readPushEligibility(activityId)))return'));
- assert.ok(app.includes("function updatePushReadiness()"));
- assert.ok(app.includes("No notification permission is requested yet"));
- assert.ok(html.includes('id="push-readiness-status"'));
- assert.ok(html.includes("A private push server still needs to be approved")||html.includes("approved delivery server"));
+ assert.ok(!worker.includes('self.addEventListener("push"'));
+ assert.ok(!worker.includes('self.addEventListener("notificationclick"'));
+ assert.ok(!app.includes("Notification.requestPermission"));
+ assert.ok(!app.includes("PushManager"));
+ assert.ok(!html.includes("push-readiness-status"));
 });
