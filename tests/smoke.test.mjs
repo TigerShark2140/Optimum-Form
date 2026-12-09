@@ -2117,7 +2117,7 @@ test("offline shell pre-caches every local JavaScript module imported by the app
  const missing=[];
  for(const file of modules){
   const source=await read("../src/"+file);
-  const imports=source.matchAll(/(?:\\bfrom\\s*|\\bimport\\s*)["'](\\.{1,2}\\/[^"']+)["']/g);
+  const imports=source.matchAll(/(?:\bfrom\s*|\bimport\s*)["'](\.{1,2}\/[^"']+)["']/g);
   for(const match of imports){
    const resolved=path.normalize(path.join("src",path.dirname(file),match[1]));
    if(!worker.includes('"./'+resolved+'"'))missing.push(resolved);
