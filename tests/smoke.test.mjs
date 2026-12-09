@@ -1165,5 +1165,6 @@ test("My Progress lets users compare two distinct saved photos side by side", as
  assert.ok(source.includes('photoRecords.find(item=>item.id===comparePhotoA)'), "The first selected photo should be resolved from saved local records");
  assert.ok(source.includes('photoRecords.find(item=>item.id===comparePhotoB)'), "The second selected photo should be resolved from saved local records");
  assert.ok(source.includes('first.id===second.id'), "The same photo must not be compared against itself");
+ assert.ok(source.includes('comparePhotoA="",comparePhotoB=""'), "Photo comparison selections should be initialized safely");
  assert.ok(styles.includes(".progress-photo-comparison-grid"), "Side-by-side comparison layout styling is missing");
 });
