@@ -274,3 +274,15 @@ test("Schedule supports anchored alternating Week A and Week B rotations", async
   ]) assert.ok(source.includes(feature), `Alternating schedule rotation is missing: ${feature}`);
   assert.ok(styles.includes(".schedule-rotation form"), "Rotation form styling is missing");
 });
+
+
+test("Schedule warns when timed activities with known durations overlap", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const styles = await read("../styles/app.css");
+  for (const feature of [
+    "const findConflicts = items =>", "Number(item.duration)>0",
+    "timed[j].start>=timed[i].end", "schedule-conflict",
+    "Time conflict:", "Check these activities before relying on this schedule."
+  ]) assert.ok(source.includes(feature), `Schedule conflict detection is missing: ${feature}`);
+  assert.ok(styles.includes(".schedule-conflict"), "Conflict warning styling is missing");
+});
