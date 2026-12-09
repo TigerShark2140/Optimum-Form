@@ -2,7 +2,7 @@ import { getAllRecords, getRecord } from "../core/database.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
-const parseDate=value=>{if(!value)return null;const date=/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))?new Date(value+"T12:00:00"):new Date(value);return Number.isNaN(date.getTime())?null:date;};
+const parseDate=value=>{if(!value)return null;const date=/^\d{4}-\d{2}-\d{2}$/.test(String(value))?new Date(value+"T12:00:00"):new Date(value);return Number.isNaN(date.getTime())?null:date;};
 const inRange=(value,start,end)=>{const date=parseDate(value);return Boolean(date&&date>=start&&date<=end);};
 const sum=(items,key)=>items.reduce((total,item)=>total+(Number(item[key])||0),0);
 const duration=seconds=>{const value=Math.max(0,Math.round(seconds||0)),hours=Math.floor(value/3600),minutes=Math.floor(value%3600/60);return hours?hours+"h "+minutes+"m":minutes+"m";};
