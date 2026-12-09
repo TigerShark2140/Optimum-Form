@@ -668,3 +668,25 @@ test("Edging has separate locally saved audio preferences with honest playback s
  for(const id of ["edging-audio-subtle","edging-audio-spoken","edging-audio-vibration"])assert.ok(source.includes(id),`missing Edging audio preference ${id}`);
  assert.ok(source.includes("audio and vibration playback integration is still in development"),"Preference storage must not imply playback is implemented");
 });
+
+
+test("Edging relaxation is an independent pausable timer with separate history", async () => {
+ const source=await read("../src/modules/edging.js");
+ assert.ok(source.includes('kind:"relaxation"'),"Relaxation records must use a separate type");
+ assert.ok(source.includes('id:"edging-relaxation-"+crypto.randomUUID()'),"Relaxation sessions should have unique records");
+ assert.ok(source.includes("relaxationRemaining()")&&source.includes('id="edging-relax-toggle"'),"The relaxation timer should support pause and resume");
+ assert.ok(source.includes('id="edging-relax-end"'),"The user should be able to end relaxation");
+ assert.ok(source.includes('data-delete-relax'),"Relaxation history entries should be individually deletable");
+ assert.ok(source.includes("Relaxation is tracked separately and never contributes to training or challenge benchmarks"),"Relaxation must not affect training metrics");
+ assert.ok(source.includes('minutes<1||minutes>30'),"Relaxation duration should be bounded");
+});
+
+test("Edging offers an optional user-opened Training Guide and session check-in", async () => {
+ const source=await read("../src/modules/edging.js");
+ assert.ok(source.includes('<details class="kegel-panel edging-guide">'),"Training Guide should be optional and user-opened");
+ for(const topic of ["Session flow and controls","Timing and measurements","Ability Challenge","Progress and charts","Privacy and data","Comfort and safety"])assert.ok(source.includes(topic),`missing guide topic: ${topic}`);
+ assert.ok(source.includes("Optional session check-in"),"Completed regular sessions should offer an optional reflection");
+ assert.ok(source.includes("checkIn:{feeling:"),"Check-in answers should be stored with the session record");
+ assert.ok(source.includes('maxlength="1000"'),"Notes should have a sensible size limit");
+ assert.ok(source.includes("Check-in skipped."),"Skipping the check-in should remain available");
+});
