@@ -1321,3 +1321,21 @@ test("Workout plan builder lets users arrange exercises in their saved performan
  assert.ok(styles.includes(".exercise-config-heading"),"Exercise ordering controls need a clear heading layout");
  assert.ok(styles.includes("@media(max-width:560px){.builder-exercises"),"Exercise ordering should remain usable on narrow iPhone screens");
 });
+
+
+test("Workout plans support timed holds with seconds-based set logging and progression", async () => {
+ const source=await read("../src/modules/workout.js");
+ for(const feature of [
+  'value="timed"',
+  'value="reps"',
+  'name="mode-',
+  'name="seconds-',
+  'durationSeconds:Math.max(1,Math.min(900,Number(readValue("seconds",30))))',
+  'entry.settings.mode==="timed"?entry.settings.durationSeconds',
+  'Seconds held',
+  'name="'+(entry.settings.mode==="timed"?"seconds":"reps")',
+  'seconds:active.entries[index].settings.mode==="timed"?Number(data.get("seconds")):null',
+  'entry.settings.mode==="timed"?(Number(set.seconds)||0)',
+  'total seconds held'
+ ]) assert.ok(source.includes(feature),"Timed workout support is missing: "+feature);
+});
