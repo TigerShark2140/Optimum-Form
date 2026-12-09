@@ -118,3 +118,14 @@ test("active workouts include optional warm-up and cool-down routines with saved
     assert.ok(source.includes(feature), `Workout preparation and recovery routines are missing: ${feature}`);
   }
 });
+
+test("active workout offers optional visual tempo coaching", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "data-tempo-coach", "VISUAL TEMPO COACH", "tempo-phase-label",
+    "tempo-phase-count", "Start visual tempo coach", "stop-tempo-coach",
+    "setInterval(tick,100)"
+  ]) {
+    assert.ok(source.includes(feature), `Visual tempo coaching is missing: ${feature}`);
+  }
+});
