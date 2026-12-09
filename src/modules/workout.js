@@ -44,6 +44,21 @@ export const buildWorkoutSequence=(entries,format="straight")=>{
  if(steps.length)steps[steps.length-1].restAfter=false;
  return steps;
 };
+export const buildExerciseProgressHistory=(exerciseId,sessions,limit=8)=>{
+ const valid=(Array.isArray(sessions)?sessions:[]).filter(x=>x?.kind==="session"&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(a.completedAt)-new Date(b.completedAt));
+ const history=[];
+ for(const session of valid){
+  const entry=(session.entries||[]).find(x=>x.exerciseId===exerciseId);
+  if(!entry||!Array.isArray(entry.sets)||!entry.sets.length)continue;
+  const timed=entry.settings?.mode==="timed";
+  const values=entry.sets.map(set=>Number(timed?set.seconds:set.reps)).filter(x=>Number.isFinite(x)&&x>0);
+  if(!values.length)continue;
+  const bestSet=Math.max(...values);
+  const loadValues=entry.sets.map(x=>Number(x.load)).filter(x=>Number.isFinite(x)&&x>0);
+  history.push({sessionId:session.id,date:session.completedAt,planName:session.planName||"Workout",mode:timed?"timed":"reps",unit:timed?"sec":"reps",sets:entry.sets.length,total:values.reduce((sum,x)=>sum+x,0),bestSet,maxLoad:loadValues.length?Math.max(...loadValues):null,loadUnit:entry.sets.find(x=>Number(x.load)===Math.max(...loadValues))?.unit||""});
+ }
+ return history.slice(-Math.max(1,Math.min(50,Number(limit)||8))).reverse();
+};
 export const filterWorkoutHistorySessions=(sessions,filters={})=>{
  const from=String(filters.from||"");const to=String(filters.to||"");
  const plan=String(filters.plan||"");const exercise=String(filters.exercise||"");
@@ -185,24 +200,17 @@ export async function renderWorkout(root) {
   if(tab==="progression") {
    const sessions=saved.filter(x=>x.kind==="session").sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
    const cards=EXERCISES.map(ex=>{
-    const history=sessions.map(session=>({session,entry:session.entries.find(e=>e.exerciseId===ex.id)})).filter(x=>x.entry&&x.entry.sets?.length);
+    const history=buildExerciseProgressHistory(ex.id,sessions,8);
+    if(!history.length)return '<article class="progression-card"><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">No completed sets recorded yet.</p></article>';
     const latest=history[0],previous=history[1];
-    if(!latest)return '<article class="progression-card"><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">No completed sets recorded yet.</p></article>';
-    const totalReps=entry=>entry.sets.reduce((n,set)=>n+(entry.settings?.mode==="timed"?(Number(set.seconds)||0):(Number(set.reps)||0)),0);
-    const latestReps=totalReps(latest.entry),previousReps=previous?totalReps(previous.entry):null;
-    const latestLoad=Math.max(0,...latest.entry.sets.map(x=>Number(x.load)||0));
-    const previousLoad=previous?Math.max(0,...previous.entry.sets.map(x=>Number(x.load)||0)):null;
-    const unit=latest.entry.settings?.mode==="timed"?"seconds":"reps";const comparison=previous?(latestReps>previousReps?"+"+(latestReps-previousReps)+" "+unit:(latestReps<previousReps?(latestReps-previousReps)+" "+unit:"Same "+unit)):"Need another session to compare";
-    const settings=latest.entry.settings||{};
-    const metTarget=Number(settings.sets)>0&&Number(settings.reps)>0&&latest.entry.sets.length>=Number(settings.sets)&&latest.entry.sets.slice(0,Number(settings.sets)).every(x=>Number(x.reps)>=Number(settings.reps));
-    const loadComparison=previous&&latestLoad&&previousLoad?(latestLoad>previousLoad?"Highest recorded load increased":latestLoad<previousLoad?"Highest recorded load decreased":"Highest recorded load unchanged"):"";
-    const previousSettings=previous?.entry.settings||{};
-    const previousMet=previous&&Number(previousSettings.sets)>0&&Number(previousSettings.reps)>0&&previous.entry.sets.length>=Number(previousSettings.sets)&&previous.entry.sets.slice(0,Number(previousSettings.sets)).every(x=>Number(x.reps)>=Number(previousSettings.reps));
-    const suggestion=history.length>=2&&metTarget&&previousMet?"You met the recorded target in consecutive sessions. If technique felt controlled and recovery is good, consider a small optional increase next time.":"Focus on consistent, comfortable technique and repeatable sets before increasing difficulty.";
-    return '<article class="progression-card"><div class="progression-head"><h4>'+esc(ex.name)+'</h4><span class="pill">'+history.length+' session'+(history.length===1?"":"s")+'</span></div><p><strong>'+latestReps+' total '+(latest.entry.settings?.mode==="timed"?"seconds held":"reps")+'</strong> · '+latest.entry.sets.length+' sets'+(latestLoad?' · highest load '+latestLoad+' '+esc(latest.entry.sets.find(x=>Number(x.load)===latestLoad)?.unit||""):"")+'</p><p class="muted small-copy">Previous comparison: '+esc(comparison)+(loadComparison?' · '+esc(loadComparison):'')+'</p><p class="progression-suggestion">'+esc(suggestion)+'</p><p class="muted small-copy">Last trained: '+new Date(latest.session.completedAt).toLocaleDateString()+'</p></article>';
+    const comparison=previous?(latest.mode!==previous.mode?"Set type changed since previous session":latest.bestSet>previous.bestSet?"Best set increased by "+(latest.bestSet-previous.bestSet)+" "+latest.unit:latest.bestSet<previous.bestSet?"Best set decreased by "+(previous.bestSet-latest.bestSet)+" "+latest.unit:"Best set unchanged"):"Record another session to see a comparison.";
+    const rows=history.map(item=>'<article class="progression-history-row"><div><strong>'+new Date(item.date).toLocaleDateString()+'</strong><span class="muted small-copy">'+esc(item.planName)+'</span></div><div><strong>'+item.bestSet+' '+item.unit+'</strong><span class="muted small-copy">'+item.sets+' sets · '+item.total+' total '+(item.mode==="timed"?"seconds":"reps")+'</span></div>'+(item.maxLoad?'<div><strong>'+item.maxLoad+' '+esc(item.loadUnit)+'</strong><span class="muted small-copy">Highest load</span></div>':'')+'</article>').join("");
+    const peak=Math.max(...history.filter(x=>x.mode===latest.mode).map(x=>x.bestSet));
+    return '<article class="progression-card"><div class="progression-head"><h4>'+esc(ex.name)+'</h4><span class="pill">'+history.length+(history.length===8?"+":"")+' sessions shown</span></div><div class="progression-history-summary"><div><span class="muted small-copy">Latest best set</span><strong>'+latest.bestSet+' '+latest.unit+'</strong></div><div><span class="muted small-copy">Best recorded</span><strong>'+peak+' '+latest.unit+'</strong></div></div><p class="muted small-copy">'+esc(comparison)+' · Last trained '+new Date(latest.date).toLocaleDateString()+'</p><details class="progression-history-details"><summary>View session history ('+history.length+')</summary><div class="progression-history-list">'+rows+'</div></details></article>';
    }).join("");
-   panel.innerHTML='<div class="section-heading"><h3>Exercise Progression</h3><p class="muted small-copy">Compare your two most recent recorded sessions for each exercise. Suggestions are optional; nothing changes automatically.</p></div>'+(sessions.length?'<div class="progression-list">'+cards+'</div>':'<p class="muted small-copy">Complete a workout to begin building your exercise progress history.</p>');
+   panel.innerHTML='<div class="section-heading"><h3>Exercise Progression</h3><p class="muted small-copy">Each exercise now shows its recent session-by-session history, best set, total work and highest recorded load when available. Timed holds and repetitions remain separate. Comparisons are descriptive, not grades or automatic progression instructions.</p></div>'+(sessions.length?'<div class="progression-list">'+cards+'</div>':'<p class="muted small-copy">Complete a workout to begin building your exercise progress history.</p>');
   }
+
   if(tab==="weekly") {
    const sessions=saved.filter(x=>x.kind==="session"&&x.completedAt).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
    const now=Date.now(),weekStart=now-7*24*60*60*1000,priorStart=now-14*24*60*60*1000;
