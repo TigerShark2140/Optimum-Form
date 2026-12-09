@@ -915,6 +915,9 @@ test("Edging offers an optional user-opened Training Guide and session check-in"
 
 
 test("Edging encrypted backups use AES-GCM and require the passphrase to restore", async () => {
+ const source=await read("../src/modules/edging-backup.js");
+ assert.ok(source.includes("MAX_BACKUP_FILE_BYTES=25*1024*1024"),"Edging backups should have the same 25 MB safety limit as general backups");
+ assert.ok(source.includes("larger than the 25 MB safety limit"),"Oversized envelopes should be rejected before hex decoding");
  const {webcrypto}=await import("node:crypto");
  globalThis.crypto ||= webcrypto;
  const {encryptEdgingBackup,decryptEdgingBackup}=await import("../src/modules/edging-backup.js");
