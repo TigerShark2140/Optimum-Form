@@ -85,3 +85,13 @@
 .weekly-review-card>strong{display:block;font-size:1.55rem;margin:7px 0}
 .weekly-review-card p{font-size:.72rem;line-height:1.35}
 @media(max-width:380px){.weekly-review-grid{grid-template-columns:1fr}.workout-tab{font-size:.76rem;padding:8px 5px}}
+
+/* Fitness assessment measurement timelines */
+.assessment-trend-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 20px}
+.assessment-trend-card{min-width:0;border:1px solid var(--line);border-radius:13px;padding:12px;background:#101a29}
+.assessment-trend-card h4{margin:0 0 9px;font-size:.92rem}
+.assessment-trend-list{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.assessment-trend-list li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);padding-top:7px;font-size:.78rem}
+.assessment-trend-list li span{color:var(--muted);min-width:0}
+.assessment-trend-list li strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.assessment-trend-grid{grid-template-columns:1fr}}
