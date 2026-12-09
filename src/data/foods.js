@@ -17,7 +17,7 @@ export const FOOD_DATABASE = [
  // USDA FoodData Central SR Legacy: baked potato (170093), baked sweet potato (168483), smooth unsalted peanut butter (172470).
  {id:"potato-baked",name:"Potato, baked, flesh and skin",fdcId:"170093",values:{calories:93,protein:2.5,carbs:21.15,fat:0.13,fibre:2.2,water:null,calcium:15,iron:1.08,potassium:535,sodium:10,magnesium:28,vitaminC:9.6,vitaminD:0,vitaminB12:0,folate:28}},
  {id:"sweet-potato-baked",name:"Sweet potato, baked, flesh",fdcId:"168483",values:{calories:90,protein:2.01,carbs:20.7,fat:0.15,fibre:3.3,water:null,calcium:38,iron:0.69,potassium:475,sodium:36,magnesium:27,vitaminC:19.6,vitaminD:0,vitaminB12:0,folate:6}},
- {id:"peanut-butter-unsalted",name:"Peanut butter, smooth, without salt",fdcId:"172470",values:{calories:598,protein:22.2,carbs:22.3,fat:51.4,fibre:5,water:null,calcium:49,iron:1.74,potassium:558,sodium:17,magnesium:168,vitaminC:0,vitaminD:null,vitaminB12:null,folate:null}}
+ {id:"peanut-butter-unsalted",name:"Peanut butter, smooth, without salt",fdcId:"172470",values:{calories:598,protein:22.2,carbs:22.3,fat:51.4,fibre:5,water:null,calcium:49,iron:1.74,potassium:558,sodium:17,magnesium:168,vitaminC:0,vitaminD:null,vitaminB12:null,folate:null}},
 
  // Additional common protein and dairy choices; values are per 100 g.
  // USDA SR Legacy references: tuna, light canned in water without salt (171986);
