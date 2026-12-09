@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v5";
+const CACHE_NAME = "optimum-form-shell-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -16,6 +16,7 @@ const APP_SHELL = [
   "./src/modules/edging-backup.js",
   "./src/modules/progress.js",
   "./src/modules/backup.js",
+  "./src/modules/training-cues.js",
   "./src/core/database.js",
   "./assets/app-icon.svg"
 ];
