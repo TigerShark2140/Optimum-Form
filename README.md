@@ -11,6 +11,22 @@ Optimum Form is an offline-first, installable personal fitness and wellbeing app
 - Offline app shell: Service Worker
 - Hosting target: GitHub Pages
 
+## iPhone compatibility target
+
+The current compatibility target is Safari 27.2 on iOS 27.2.1. The app uses standard web-platform features available in modern Safari: IndexedDB for local records, service workers and Cache Storage for the offline shell, and Web Crypto for encrypted backups. The layout includes the iPhone viewport and safe-area settings and uses dynamic viewport units with a legacy fallback.
+
+This is a code-level compatibility target, not a claim of completed physical-device certification. Final acceptance still requires testing on the actual iPhone after the app is hosted over HTTPS and installed from Safari. Browser storage can be reclaimed by iOS; users should keep an encrypted backup outside Safari.
+
+### Physical iPhone acceptance checks
+
+- Open the hosted app in Safari and add it to the Home Screen.
+- Confirm the Home Screen icon, standalone launch, portrait layout, status area and bottom navigation.
+- Complete setup, save a record in each major section, close/reopen the app and confirm records remain.
+- Load the app once, enable Airplane Mode, then relaunch and navigate through the cached app shell.
+- Exercise date/time pickers, number fields, file selection, audio controls where available, and on-screen keyboard scrolling.
+- Export an encrypted backup, then verify a test restore without replacing the only copy of important data.
+- Background and resume the app during ordinary use and confirm interrupted-session safeguards behave as designed.
+
 ## Local validation
 
 Run the smoke tests with Node.js 22 or later:
