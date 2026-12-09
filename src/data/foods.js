@@ -11,7 +11,7 @@ export const FOOD_DATABASE = [
  {id:"broccoli-boiled",name:"Broccoli, boiled",fdcId:"170379",values:{calories:35,protein:2.38,carbs:7.18,fat:0.41,fibre:3.3,water:null,calcium:40,iron:0.67,potassium:293,sodium:41,magnesium:21,vitaminC:64.9,vitaminD:null,vitaminB12:null,folate:108}},
  {id:"rice-white-cooked",name:"White rice, cooked",fdcId:"168878",values:{calories:130,protein:2.69,carbs:28.17,fat:0.28,fibre:0.4,water:null,calcium:10,iron:0.2,potassium:35,sodium:1,magnesium:12,vitaminC:0,vitaminD:null,vitaminB12:null,folate:3}},
  {id:"salmon-cooked",name:"Salmon, cooked",fdcId:"175168",values:{calories:206,protein:22.1,carbs:0,fat:12.35,fibre:0,water:null,calcium:15,iron:0.34,potassium:384,sodium:61,magnesium:30,vitaminC:0,vitaminD:13,vitaminB12:3.2,folate:25}},
- {id:"apple-raw",name:"Apple, with skin, raw",fdcId:"171688",values:{calories:52,protein:0.26,carbs:13.81,fat:0.17,fibre:2.4,water:null,calcium:6,iron:0.12,potassium:107,sodium:1,magnesium:5,vitaminC:4.6,vitaminD:null,vitaminB12:null,folate:3}}
+ {id:"apple-raw",name:"Apple, with skin, raw",fdcId:"171688",values:{calories:52,protein:0.26,carbs:13.81,fat:0.17,fibre:2.4,water:null,calcium:6,iron:0.12,potassium:107,sodium:1,magnesium:5,vitaminC:4.6,vitaminD:null,vitaminB12:null,folate:3}},
 
  // Additional generic foods; values are per 100 g and only recorded nutrients are populated.
  // USDA FoodData Central SR Legacy: baked potato (170093), baked sweet potato (168483), smooth unsalted peanut butter (172470).
