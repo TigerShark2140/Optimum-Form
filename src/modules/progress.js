@@ -8,7 +8,7 @@ const sum=(items,key)=>items.reduce((total,item)=>total+(Number(item[key])||0),0
 const duration=seconds=>{const value=Math.max(0,Math.round(seconds||0)),hours=Math.floor(value/3600),minutes=Math.floor(value%3600/60);return hours?hours+"h "+minutes+"m":minutes+"m";};
 const countLabel=(count,singular,plural=singular+"s")=>count+" "+(count===1?singular:plural);
 
-let selectedRange="30",selectedTrend="weekly",customStart="",customEnd="",notice="";
+let selectedRange="30",selectedTrend="weekly",customStart="",customEnd="",notice="",comparePhotoA="",comparePhotoB="";
 
 function dateWindow(){
  const now=new Date();now.setHours(23,59,59,999);
