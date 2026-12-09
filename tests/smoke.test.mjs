@@ -31,6 +31,14 @@ test("iPhone Home Screen installation has a dedicated Apple touch icon", async (
  assert.ok(worker.includes('"./assets/apple-touch-icon.png"'));
 });
 
+test("Settings explains the iPhone Home Screen installation path", async () => {
+  const html = await read("../index.html");
+  assert.match(html, /Install on iPhone/);
+  assert.match(html, /open it in Safari/);
+  assert.match(html, /Add to Home Screen/);
+  assert.match(html, /encrypted backup/);
+});
+
 test("the install manifest declares stable scope and compatible app icons", async () => {
   const manifest = JSON.parse(await read("../manifest.json"));
   assert.equal(manifest.id, "./");
