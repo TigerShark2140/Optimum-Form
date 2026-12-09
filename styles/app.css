@@ -221,3 +221,11 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .nutrition-save-choice{display:flex!important;align-items:center;gap:9px}
 .nutrition-save-choice input{width:auto!important;min-width:18px;accent-color:var(--accent)}
 .nutrition-saved{display:grid;gap:10px}
+
+.nutrition-period{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:12px}
+.nutrition-period summary{cursor:pointer;font-weight:600}
+.nutrition-period-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.nutrition-period-grid div{display:grid;gap:3px}
+.nutrition-period-grid span{font-size:.78rem;color:var(--muted)}
+.nutrition-period-grid strong{font-size:.95rem}
+@media(min-width:700px){.nutrition-period-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
