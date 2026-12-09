@@ -1,4 +1,5 @@
 import { getAllRecords, putRecord, deleteRecord } from "../core/database.js";
+import { buildWorkoutRecoveryInsights } from "./workout.js";
 
 const CATEGORIES = [
   ["work","Work"],["workout","Workout"],["recovery","Recovery"],
@@ -43,6 +44,12 @@ const hasMatchingOccurrence = (records, candidate, date) => records.some(existin
     (effective.time||"")===(candidate.time||"") &&
     Number(effective.duration||0)===Number(candidate.duration||0);
 });
+export const recoveryScheduleSuggestion = (insights,dateKey,activities=[]) => {
+ const recommendation=insights?.recommendation||"planned";
+ const title=recommendation==="rest"?"Recovery day":recommendation==="light"?"Gentle recovery and mobility":"";
+ const duplicate=Boolean(title&&(activities||[]).some(item=>item?.kind==="activity"&&item.date===dateKey&&item.category==="recovery"&&item.title===title));
+ return {recommendation,title,canAdd:Boolean(title)&&!duplicate,dateKey,duration:20,category:"recovery",repeat:"none",reason:insights?.reason||""};
+};
 export const findConflicts = items => {
   const timed=items.filter(item=>item.time&&Number(item.duration)>0).map(item=>{
     const [hours,minutes]=item.time.split(":").map(Number);
@@ -75,6 +82,10 @@ function activityForm(item=null, occurrenceDate=null) {
 
 export async function renderSchedule(root) {
   const allRecords=await getAllRecords("schedule");
+  const [workoutRecords,progressRecords]=await Promise.all([getAllRecords("workouts"),getAllRecords("progress")]);
+  const recoveryInsights=buildWorkoutRecoveryInsights(workoutRecords,progressRecords);
+  const recoveryDate=localDate(new Date());
+  const recoverySuggestion=recoveryScheduleSuggestion(recoveryInsights,recoveryDate,allRecords);
   const records=allRecords.filter(x=>x.kind==="activity");
   const templates=allRecords.filter(x=>x.kind==="template");
   const rotations=allRecords.filter(x=>x.kind==="rotation");
@@ -106,6 +117,7 @@ export async function renderSchedule(root) {
   }).join("");
   const weekMarkup='<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
     '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
+    '<section class="schedule-templates recovery-schedule-suggestion"><h3>Workout recovery suggestion</h3><p class="muted small-copy">Based on your recent completed workouts, effort ratings and recovery check-in.</p><strong>'+esc(({planned:"Train as planned",light:"Consider a lighter session",rest:"Consider a recovery day"}[recoverySuggestion.recommendation]))+'</strong><p>'+esc(recoverySuggestion.reason)+'</p>'+(recoverySuggestion.title?(recoverySuggestion.canAdd?'<button class="button primary" type="button" data-add-recovery-suggestion>Add one-time 20-minute recovery activity today</button>':'<p class="muted small-copy">A matching recovery activity is already on today\'s schedule.</p>'):'<p class="muted small-copy">No additional recovery activity is suggested right now.</p>')+'<p class="muted small-copy">Nothing is added or changed unless you choose the button. This will create a single activity for today only.</p></section>'+
     activityForm()+
     '<section class="schedule-templates"><h3>Schedule templates</h3><p class="muted small-copy">Save this week as a reusable pattern, then apply it to another week. Applying creates dated activities and does not alter your recurring series.</p><form id="schedule-template-save" class="schedule-template-save"><label>Template name<input name="templateName" maxlength="50" required placeholder="e.g. Work and training week"></label><button class="button secondary" type="submit">Save this week</button></form>'+(templates.length?'<div class="schedule-template-apply"><label>Saved template<select name="templateChoice" id="schedule-template-choice">'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></label><button class="button primary" type="button" id="schedule-template-apply">Apply to this week</button><button class="text-button" type="button" id="schedule-template-delete">Delete selected template</button></div>':'<p class="muted small-copy">No saved templates yet.</p>')+'</section>'+
     (templates.length?'<section class="schedule-templates schedule-rotation"><h3>Alternating week rotation</h3><p class="muted small-copy">Pair two saved templates into a repeating Week A / Week B pattern. The start date anchors Week A; applying the rotation uses the correct pattern for the week you are viewing.</p><form id="schedule-rotation-save"><label>Week A template<select name="weekA">'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></label><label>Week B template<select name="weekB">'+templates.map((t,i)=>'<option value="'+esc(t.id)+'" '+(i===1?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select></label><label>Rotation starts on (Monday)<input name="startDate" type="date" required value="'+localDate(weekStart)+'"></label><button class="button secondary" type="submit">Save A/B rotation</button></form>'+(rotations.length?'<div class="schedule-template-apply"><label>Saved rotation<select id="schedule-rotation-choice">'+rotations.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>').join('')+'</select></label><button class="button primary" type="button" id="schedule-rotation-apply">Apply correct week</button><button class="text-button" type="button" id="schedule-rotation-delete">Delete rotation</button></div>':'')+'</section>':'')+
@@ -113,6 +125,20 @@ export async function renderSchedule(root) {
   const monthViewMarkup='<div class="schedule-week-nav"><button class="button secondary" type="button" data-month="-1" aria-label="Previous month">‹ Previous</button><strong>'+monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button class="button secondary" type="button" data-month="1" aria-label="Next month">Next ›</button></div>'+monthMarkup+'<p class="muted small-copy">Select a day to open its week and manage individual activities.</p>';
   root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="schedule-view-toggle"><button type="button" class="button '+(calendarMode==='week'?'primary':'secondary')+'" data-view="week">Week</button><button type="button" class="button '+(calendarMode==='month'?'primary':'secondary')+'" data-view="month">Month</button></div>'+(calendarMode==='month'?monthViewMarkup:weekMarkup)+'<button class="button secondary" data-go="home">Back to Home</button></section>';
 
+  root.querySelector("[data-add-recovery-suggestion]")?.addEventListener("click",async()=>{
+    const current=await getAllRecords("schedule");
+    const latest=await getAllRecords("workouts");
+    const latestProgress=await getAllRecords("progress");
+    const insight=buildWorkoutRecoveryInsights(latest,latestProgress);
+    const suggestion=recoveryScheduleSuggestion(insight,localDate(new Date()),current);
+    if(!suggestion.canAdd){notice="There is no new recovery activity to add. The suggestion may have changed or a matching activity already exists.";await renderSchedule(root);return;}
+    const date=localDate(new Date());
+    if(!confirm("Add a one-time 20-minute "+suggestion.title.toLowerCase()+" activity to today's schedule? Existing activities will not be changed."))return;
+    const created={id:id(),kind:"activity",title:suggestion.title,category:"recovery",date,time:"",duration:20,repeat:"none",notes:"Added from the Workout Recovery suggestion. Adjust or delete it any time.",createdAt:new Date().toISOString(),completedDates:[],skippedDates:[]};
+    await putRecord("schedule",created);
+    notice="A one-time recovery activity was added to today's schedule. No other activities were changed.";
+    await renderSchedule(root);
+  });
   const rotationSave=root.querySelector("#schedule-rotation-save");
   rotationSave?.addEventListener("submit",async event=>{
     event.preventDefault();
