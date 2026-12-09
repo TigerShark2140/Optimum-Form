@@ -1071,6 +1071,9 @@ test("General Backup & Restore is connected to Settings and covers all app store
  assert.ok(source.includes('record.id!=="edging-privacy"'),"Device privacy lock must not be exported");
  assert.ok(source.includes('Merge — keep existing records')&&source.includes('Replace — restore backup contents'));
  assert.ok(source.includes("restoreRecords(payload.records,mode)")&&source.includes("25*1024*1024"));
+ assert.ok(source.includes('id="app-backup-passphrase-confirm"'),"Backup creation should ask users to confirm their passphrase");
+ assert.ok(source.includes("passphrase.value!==passphraseConfirm.value"),"Mismatched passphrases must block backup creation");
+ assert.ok(source.includes("passphraseConfirm.value=\"\""),"The confirmation field should clear after the export attempt");
  assert.ok(css.includes(".backup-centre")&&css.includes(".backup-status"));
 });
 
