@@ -243,3 +243,18 @@ test("Weekly schedule activities support skipping and restoring individual dates
   ]) assert.ok(source.includes(feature), `Schedule exceptions are missing: ${feature}`);
   assert.ok(styles.includes(".schedule-event.is-skipped"), "Skipped occurrence styling is missing");
 });
+
+
+test("Schedule supports reusable weekly templates without changing recurring series", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const styles = await read("../styles/app.css");
+  for (const feature of [
+    'kind==="template"', 'id="schedule-template-save"',
+    'id="schedule-template-choice"', 'id="schedule-template-apply"',
+    'id="schedule-template-delete"', 'kind:"template"',
+    'activities:items', 'offset:Math.round',
+    'repeat:"none"', 'Apply to this week',
+    'existing scheduled activities were not changed'
+  ]) assert.ok(source.includes(feature), `Schedule templates are missing: ${feature}`);
+  assert.ok(styles.includes(".schedule-templates"), "Schedule template styling is missing");
+});
