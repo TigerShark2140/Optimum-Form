@@ -1176,3 +1176,23 @@ test("My Progress can edit a saved photo date and note without replacing its ima
  assert.ok(source.includes('delete photoForm.dataset.editId'), "Cancel should clear the edit state");
  assert.ok(source.includes('existingPhotos.length>=20'), "Editing an existing photo should not count as adding another toward the photo cap");
 });
+
+test("My Progress builds a unified, date-filtered timeline without changing saved records", async () => {
+ const source=await read("../src/modules/progress.js");
+ const {buildProgressTimeline}=await import("../src/modules/progress.js");
+ const window={start:new Date("2026-06-01T00:00:00"),end:new Date("2026-06-30T23:59:59")};
+ const records=[
+  {id:"photo",kind:"progress-photo",photoDate:"2026-06-18",note:"Front view",dataUrl:"data:image/jpeg;base64,abc"},
+  {id:"measure",kind:"custom-measurement",label:"Upper arm",value:34,unit:"cm",recordedAt:"2026-06-12T12:00:00Z"},
+  {id:"assessment",kind:"fitness-assessment",values:{pushUps:15,plankSeconds:45},recordedAt:"2026-06-04T12:00:00Z"},
+  {id:"outside",kind:"custom-measurement",label:"Waist",value:80,unit:"cm",recordedAt:"2026-05-30T12:00:00Z"}
+ ];
+ const timeline=buildProgressTimeline(records,window);
+ assert.deepEqual(timeline.map(item=>item.id),["photo","measure","assessment"],"Timeline entries should be newest first and respect the selected date range");
+ assert.equal(timeline[0].detail,"Front view");
+ assert.equal(timeline[1].detail,"34 cm");
+ assert.match(timeline[2].detail,/Push-ups: 15/);
+ assert.ok(source.includes('section("Progress Timeline"'),"The timeline should be visible in My Progress");
+ assert.ok(source.includes("progress-timeline"),"Timeline markup and styling hooks should be present");
+ assert.equal(records.length,4,"Building a timeline must not mutate or duplicate source records");
+});
