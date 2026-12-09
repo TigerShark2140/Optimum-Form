@@ -22,7 +22,7 @@ test("the local database defines every approved feature store", async () => {
 
 test("the service worker precaches the app entry points", async () => {
   const source = await read("../service-worker.js");
-  for (const asset of ["./index.html", "./src/app.js", "./src/core/database.js", "./styles/app.css"]) {
+  for (const asset of ["./index.html", "./src/app.js", "./src/modules/workout.js", "./src/core/database.js", "./styles/app.css"]) {
     assert.ok(source.includes(asset), `service worker does not precache ${asset}`);
   }
 });
@@ -30,4 +30,11 @@ test("the service worker precaches the app entry points", async () => {
 test("the onboarding skip handler captures and saves current step values", async () => {
   const source = await read("../src/app.js");
   assert.ok(source.includes('document.querySelector("#setup-skip").addEventListener("click", async () => { captureStep(); await saveDraft();'));
+});
+
+test("Workout Centre includes saved plans, exercise guidance and session logging", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of ["Exercise Library", "Create a workout plan", "Technique", "Breathing", "Common mistakes", "Safety", "Finish and save", 'putRecord("workouts"']) {
+    assert.ok(source.includes(feature), `Workout Centre is missing: ${feature}`);
+  }
 });
