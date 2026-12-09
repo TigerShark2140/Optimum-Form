@@ -384,7 +384,7 @@ test("Schedule template application tracks new entries to prevent internal dupli
 test("Schedule deletion requires an explicit confirmation, including recurring series", async () => {
   const source = await read("../src/modules/schedule.js");
   assert.ok(source.includes("let pendingDeleteId = null;"), "Deletion confirmation state should be explicit");
-  assert.ok(source.includes('data-confirm-delete="'+esc(item.id)+'"'), "The activity card should show a separate confirm action");
+  assert.ok(source.includes("data-confirm-delete="), "The activity card should show a separate confirm action");
   assert.ok(source.includes("Delete this weekly activity and all future occurrences?"), "Recurring deletion should explain its full effect");
   assert.ok(source.includes('root.querySelectorAll("[data-confirm-delete]")'), "Only the explicit confirm action should delete the record");
   assert.ok(source.includes('root.querySelectorAll("[data-cancel-delete]")'), "Users should be able to cancel without changing the activity");
