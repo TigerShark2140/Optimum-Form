@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts } from "../src/modules/schedule.js";
+import { orderedExercises } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -1337,4 +1338,19 @@ test("Workout plans support timed holds with seconds-based set logging and progr
   'entry.settings?.mode==="timed"?(Number(set.seconds)||0)',
   'seconds held'
  ]) assert.ok(source.includes(feature),"Timed workout support is missing: "+feature);
+});
+
+
+test("editing a workout plan preserves its saved exercise order", async () => {
+ const exercises=[
+  {id:"push-up",name:"Push-up"},
+  {id:"squat",name:"Squat"},
+  {id:"lunge",name:"Lunge"},
+  {id:"row",name:"Row"}
+ ];
+ const ordered=orderedExercises(exercises,["row","push-up","missing","lunge"]);
+ assert.deepEqual(ordered.map(x=>x.id),["row","push-up","lunge","squat"]);
+ assert.equal(ordered[0],exercises[3]);
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes("orderedExercises(EXERCISES,p?.exerciseIds||[])"),"Plan editor must render saved order first");
 });
