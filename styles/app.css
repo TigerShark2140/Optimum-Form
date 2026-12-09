@@ -389,3 +389,9 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .dashboard-agenda li small,.dashboard-agenda li time{color:var(--muted);font-size:.72rem}
 .dashboard-agenda li time{text-align:right;flex:0 0 auto}
 @media(min-width:600px){.dashboard-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+.local-data-group{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface)}
+.local-data-group>p{line-height:1.5}
+.button.danger{background:#8d2938;color:#fff;border:1px solid #b74b5c}
+.button.danger:disabled{opacity:.55}
