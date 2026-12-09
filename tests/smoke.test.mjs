@@ -94,7 +94,7 @@ test("Workout Centre compares exercise progression and keeps suggestions optiona
   for (const feature of [
     'data-tab="progression"', "Exercise Progression",
     "buildExerciseProgressHistory", "session-by-session history",
-    "Best recorded", "nothing changes automatically", "session.entries"
+    "Best recorded", "automatic progression instructions", "session.entries"
   ]) {
     assert.ok(source.includes(feature), `Exercise progression is missing: ${feature}`);
   }
@@ -1333,10 +1333,10 @@ test("Workout plans support timed holds with seconds-based set logging and progr
   'name="seconds-',
   'durationSeconds:Math.max(1,Math.min(900,Number(readValue("seconds",30))))',
   'currentEntry.settings.mode==="timed"?currentEntry.settings.durationSeconds',
-  'Seconds held',
+  'unit:timed?"sec":"reps"',
   'seconds:active.entries[index].settings.mode==="timed"?Number(data.get("seconds")):null',
   'const timed=entry.settings?.mode==="timed"',
-  'seconds held'
+  'unit:timed?"sec":"reps"'
  ]) assert.ok(source.includes(feature),"Timed workout support is missing: "+feature);
 });
 
