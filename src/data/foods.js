@@ -29,6 +29,19 @@ export const FOOD_DATABASE = [
  {id:"greek-yogurt-nonfat",name:"Greek yogurt, plain, nonfat",fdcId:"170894",values:{calories:59,protein:10.2,carbs:3.6,fat:0.39,fibre:0,water:null,calcium:null,iron:null,potassium:null,sodium:36,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
  {id:"milk-two-percent",name:"Milk, 2%, without added vitamins A and D",fdcId:"172205",values:{calories:50,protein:3.3,carbs:4.8,fat:2,fibre:0,water:null,calcium:120,iron:0.02,potassium:140,sodium:47,magnesium:11,vitaminC:0.2,vitaminD:0,vitaminB12:0.53,folate:5}}
 
+ // Expanded everyday staples. Values are per 100 g; only verified nutrients are populated.
+ // USDA SR Legacy FDC records: black beans 173735; chickpeas 173757; quinoa 168917;
+ // almonds 170567; avocado 171705; turkey breast 171496; cottage cheese 173417;
+ // 93% lean cooked ground beef 174755.
+ {id:"black-beans-boiled",name:"Black beans, boiled without salt",fdcId:"173735",values:{calories:132,protein:8.86,carbs:23.71,fat:0.54,fibre:8.7,water:65.74,calcium:27,iron:2.1,potassium:355,sodium:1,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"chickpeas-boiled",name:"Chickpeas, boiled without salt",fdcId:"173757",values:{calories:164,protein:8.86,carbs:27.4,fat:2.59,fibre:7.6,water:null,calcium:null,iron:null,potassium:null,sodium:null,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"quinoa-cooked",name:"Quinoa, cooked",fdcId:"168917",values:{calories:120,protein:4.4,carbs:21.3,fat:1.9,fibre:2.8,water:null,calcium:null,iron:null,potassium:null,sodium:null,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"almonds-raw",name:"Almonds, raw",fdcId:"170567",values:{calories:579,protein:21.2,carbs:21.6,fat:49.9,fibre:12.5,water:null,calcium:null,iron:null,potassium:null,sodium:null,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"avocado-raw",name:"Avocado, raw",fdcId:"171705",values:{calories:160,protein:2,carbs:8.53,fat:14.7,fibre:6.7,water:null,calcium:null,iron:null,potassium:null,sodium:null,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"turkey-breast-roasted",name:"Turkey breast, roasted, skinless",fdcId:"171496",values:{calories:147,protein:30.1,carbs:null,fat:null,fibre:null,water:null,calcium:null,iron:null,potassium:null,sodium:null,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"cottage-cheese-one-percent",name:"Cottage cheese, 1% milkfat",fdcId:"173417",values:{calories:72,protein:12.4,carbs:null,fat:null,fibre:null,water:null,calcium:null,iron:null,potassium:null,sodium:null,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+ {id:"ground-beef-93-cooked",name:"Ground beef, 93% lean, pan-browned",fdcId:"174755",values:{calories:209,protein:28.9,carbs:null,fat:null,fibre:null,water:null,calcium:null,iron:null,potassium:null,sodium:null,magnesium:null,vitaminC:null,vitaminD:null,vitaminB12:null,folate:null}},
+
 ];
 
 export function validateFoodDatabase(foods = FOOD_DATABASE) {
