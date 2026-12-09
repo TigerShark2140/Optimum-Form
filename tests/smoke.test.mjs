@@ -96,3 +96,14 @@ test("Workout Centre compares exercise progression and keeps suggestions optiona
     assert.ok(source.includes(feature), `Exercise progression is missing: ${feature}`);
   }
 });
+
+test("Workout Centre starts a persistent rest countdown between planned sets", async () => {
+  const source = await read("../src/modules/workout.js");
+  for (const feature of [
+    "restEndsAt", "rest-countdown", "REST TIMER",
+    "setInterval(updateRest,250)", "data-substitute",
+    'id="skip-rest"', "Skip rest", "active.restExerciseIndex"
+  ]) {
+    assert.ok(source.includes(feature), `Workout rest timer is missing: ${feature}`);
+  }
+});
