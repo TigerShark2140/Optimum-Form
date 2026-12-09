@@ -258,3 +258,19 @@ test("Schedule supports reusable weekly templates without changing recurring ser
   ]) assert.ok(source.includes(feature), `Schedule templates are missing: ${feature}`);
   assert.ok(styles.includes(".schedule-templates"), "Schedule template styling is missing");
 });
+
+
+test("Schedule supports anchored alternating Week A and Week B rotations", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const styles = await read("../styles/app.css");
+  for (const feature of [
+    'kind==="rotation"', 'id="schedule-rotation-save"',
+    'id="schedule-rotation-choice"', 'id="schedule-rotation-apply"',
+    'id="schedule-rotation-delete"', 'kind:"rotation"',
+    'weekA,weekB,startDate', 'fromDate(startDate).getDay()!==1',
+    'const weeks=Math.floor(', 'const useA=((weeks%2)+2)%2===0',
+    'useA?rotation.weekA:rotation.weekB',
+    'Rotation deleted; saved templates and scheduled activities were not changed.'
+  ]) assert.ok(source.includes(feature), `Alternating schedule rotation is missing: ${feature}`);
+  assert.ok(styles.includes(".schedule-rotation form"), "Rotation form styling is missing");
+});
