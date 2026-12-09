@@ -27,6 +27,18 @@ const occurrence = (item,date) => {
 };
 const completed = (item,date) => (item.completedDates||[]).includes(localDate(date));
 const skipped = (item,date) => (item.skippedDates||[]).includes(localDate(date));
+const findConflicts = items => {
+  const timed=items.filter(item=>item.time&&Number(item.duration)>0).map(item=>{
+    const [hours,minutes]=item.time.split(":").map(Number);
+    return {...item,start:hours*60+minutes,end:hours*60+minutes+Number(item.duration)};
+  }).sort((a,b)=>a.start-b.start);
+  const conflicts=[];
+  for(let i=0;i<timed.length;i++) for(let j=i+1;j<timed.length;j++) {
+    if(timed[j].start>=timed[i].end) break;
+    conflicts.push([timed[i],timed[j]]);
+  }
+  return conflicts;
+};
 const id = () => crypto.randomUUID ? crypto.randomUUID() : "schedule-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 
 function activityForm(item=null) {
