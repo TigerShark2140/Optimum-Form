@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion } from "../src/modules/schedule.js";
-import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, localWorkoutDateKey } from "../src/modules/workout.js";
+import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -137,6 +137,23 @@ test("workout preparation and cool-down checklists save individual steps", async
 
 
 
+
+test("workout duration estimates include warm-up, work, rest, transitions and cool-down", () => {
+ const plan={exerciseIds:["a","b"],exerciseSettings:{a:{sets:2,reps:10,tempo:"2-0-2",restSeconds:60},b:{sets:2,mode:"timed",durationSeconds:30,restSeconds:30}},timeLimitMinutes:20};
+ const estimate=estimateWorkoutDuration(plan);
+ assert.equal(estimate.warmupMinutes,5);
+ assert.equal(estimate.cooldownMinutes,5);
+ assert.equal(estimate.workMinutes,3);
+ assert.equal(estimate.restMinutes,2);
+ assert.equal(estimate.transitionMinutes,1);
+ assert.equal(estimate.minutes,15);
+ assert.equal(estimate.fits,true);
+ const over=buildWorkoutTimeGuidance({...plan,timeLimitMinutes:10});
+ assert.equal(over.kind,"over");
+ assert.match(over.message,/shorter balanced version/);
+ assert.equal(buildWorkoutTimeGuidance({...plan,timeLimitMinutes:null}).kind,"estimate");
+ assert.equal(estimateWorkoutDuration({exerciseIds:[]}).minutes,0);
+});
 test("workout plan improvement suggestions are evidence-based and never modify plans", () => {
  const now=Date.parse("2026-12-09T12:00:00Z");
  const plan={id:"plan-a",name:"Plan A",exerciseIds:["push-up","squat"]};
