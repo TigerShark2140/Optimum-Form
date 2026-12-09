@@ -195,3 +195,25 @@ html[data-motion="reduced"] *,html[data-motion="reduced"] *::before,html[data-mo
 .settings-toggle span{display:grid;gap:4px}
 .settings-toggle small{color:var(--muted);line-height:1.4}
 .settings-toggle input{width:22px;height:22px;accent-color:var(--blue);flex:0 0 auto}
+
+
+/* Nutrition Centre */
+.nutrition-centre{display:grid;gap:16px}
+.nutrition-date{display:flex;align-items:center;gap:12px;max-width:420px}
+.nutrition-date label,.nutrition-form label{display:grid;gap:6px;font-size:.92rem}
+.nutrition-date input,.nutrition-form input,.nutrition-form textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);padding:11px;font:inherit}
+.nutrition-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.nutrition-total,.nutrition-form,.nutrition-meal{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:13px}
+.nutrition-total{display:grid;gap:5px}
+.nutrition-total span{font-size:.8rem;color:var(--muted)}
+.nutrition-total strong{font-size:1.05rem}
+.nutrition-total small{font-size:.75rem}
+.nutrition-form{display:grid;gap:12px}
+.nutrition-form h4{margin:0}
+.nutrition-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nutrition-fields label{font-size:.8rem}
+.nutrition-meal-list{display:grid;gap:9px}
+.nutrition-meal{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.nutrition-meal p{margin:6px 0 0}
+.nutrition-meal .text-button{flex-shrink:0}
+@media(min-width:700px){.nutrition-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.nutrition-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
