@@ -416,3 +416,8 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .custom-measurement-comparison-values span{display:grid;gap:3px}
 .custom-measurement-comparison-values span small{color:var(--muted);font-size:.72rem}
 .custom-measurement-comparison-values>strong{grid-column:1/-1;font-size:.82rem}
+
+.custom-measurement-actions,.custom-measurement-row-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.custom-measurement-row-actions{flex:0 0 auto}
+.custom-measurement-actions [hidden]{display:none}
+@media(max-width:420px){.custom-measurement-history article{align-items:flex-start;flex-wrap:wrap}.custom-measurement-row-actions{width:100%}}
