@@ -142,7 +142,7 @@ function renderOnboarding() {
     else renderReview();
   });
   document.querySelector("#setup-back").addEventListener("click", () => { if(stepIndex>0){captureStep();stepIndex--;renderOnboarding();} });
-  document.querySelector("#setup-skip").addEventListener("click", async () => { await saveDraft(); if(stepIndex<steps.length-1){stepIndex++;renderOnboarding();}else renderReview(); });
+  document.querySelector("#setup-skip").addEventListener("click", async () => { captureStep(); await saveDraft(); if(stepIndex<steps.length-1){stepIndex++;renderOnboarding();}else renderReview(); });
 }
 function renderReview() {
   nav.hidden = true;
