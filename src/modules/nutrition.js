@@ -6,6 +6,20 @@ const localDate = () => { const d=new Date(); return new Date(d.getTime()-d.getT
 const fields = ["calories","protein","carbs","fat","fibre","water","calcium","iron","potassium","sodium","magnesium","vitaminC","vitaminD","vitaminB12","folate"];
 const labels = {calories:"Calories (kcal)",protein:"Protein (g)",carbs:"Carbohydrates (g)",fat:"Fat (g)",fibre:"Fibre (g)",water:"Water (ml)",calcium:"Calcium (mg)",iron:"Iron (mg)",potassium:"Potassium (mg)",sodium:"Sodium (mg)",magnesium:"Magnesium (mg)",vitaminC:"Vitamin C (mg)",vitaminD:"Vitamin D (µg)",vitaminB12:"Vitamin B12 (µg)",folate:"Folate (µg)"};
 const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+
+export function summarizeNutritionPeriod(period) {
+ const days=new Set(period.map(item=>item.date)).size;
+ const values={},averageDays={},averages={};
+ for(const key of fields){
+  const known=period.filter(item=>item.values?.[key]!=null&&Number.isFinite(Number(item.values[key])));
+  const total=known.reduce((sum,item)=>sum+Number(item.values[key]),0);
+  const dates=new Set(known.map(item=>item.date)).size;
+  values[key]=known.length?total:null;
+  averageDays[key]=dates;
+  averages[key]=dates?total/dates:null;
+ }
+ return {days,values,averageDays,averages};
+}
 let selectedDate=localDate(), notice="";
 
 export async function renderNutrition(root) {
@@ -15,9 +29,9 @@ export async function renderNutrition(root) {
  const selected=new Date(selectedDate+"T12:00:00"),monday=new Date(selected);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
  const weekStart=monday.toISOString().slice(0,10),weekEnd=new Date(monday.getTime()+6*86400000).toISOString().slice(0,10);
  const monthStart=selectedDate.slice(0,7)+"-01",monthEnd=new Date(selected.getFullYear(),selected.getMonth()+1,0,12).toISOString().slice(0,10);
- const aggregate=(start,end)=>{const period=records.filter(x=>x.kind==="meal"&&x.date>=start&&x.date<=end);return {days:new Set(period.map(x=>x.date)).size,values:Object.fromEntries(fields.map(key=>{const known=period.map(meal=>meal.values?.[key]).filter(value=>value!=null&&Number.isFinite(Number(value)));return [key,known.length?known.reduce((sum,value)=>sum+Number(value),0):null];}))};};
+ const aggregate=(start,end)=>summarizeNutritionPeriod(records.filter(x=>x.kind==="meal"&&x.date>=start&&x.date<=end));
  const weekly=aggregate(weekStart,weekEnd),monthly=aggregate(monthStart,monthEnd);
- const periodSummary=(label,data)=>'<details class="nutrition-period"><summary>'+label+' · '+data.days+' day(s) logged</summary><div class="nutrition-period-grid">'+fields.map(key=>'<div><span>'+esc(labels[key])+'</span><strong>'+(data.values[key]==null?"—":Math.round(data.values[key]*10)/10)+'</strong></div>').join("")+'</div></details>';
+ const periodSummary=(label,data)=>'<details class="nutrition-period"><summary>'+label+' · '+data.days+' day(s) logged</summary><div class="nutrition-period-grid">'+fields.map(key=>'<div><span>'+esc(labels[key])+'</span><strong>'+(data.values[key]==null?"—":Math.round(data.values[key]*10)/10)+'</strong><small class="muted">'+(data.averages[key]==null?"No recorded values":Math.round(data.averages[key]*10)/10+" avg / day · "+data.averageDays[key]+" day(s)")+'</small></div>').join("")+'</div><p class="muted small-copy">Totals are for the full period. Each average uses only days where that nutrient was recorded.</p></details>';
  const targets=targetRecord?.values||{};
  const totals=Object.fromEntries(fields.map(key=>{const known=meals.map(meal=>meal.values?.[key]).filter(value=>value!=null&&Number.isFinite(Number(value)));return [key,known.length?known.reduce((sum,value)=>sum+Number(value),0):null];}));
  const summary=fields.map(key=>{const goal=number(targets[key]),total=totals[key],remaining=goal>0&&total!=null?goal-total:null;return '<div class="nutrition-total"><span>'+esc(labels[key])+'</span><strong>'+(total==null?'—':Math.round(total*10)/10)+(goal>0?' / '+goal:'')+'</strong>'+(remaining!==null?'<small class="muted">'+(remaining>=0?Math.round(remaining*10)/10+' remaining':Math.abs(Math.round(remaining*10)/10)+' over target')+'</small>':'<small class="muted">No target set</small>')+'</div>';}).join("");
