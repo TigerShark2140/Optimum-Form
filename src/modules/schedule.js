@@ -6,6 +6,7 @@ const CATEGORIES = [
 ];
 let weekOffset = 0;
 let notice = "";
+let editingId = null;
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
@@ -15,11 +16,28 @@ const startOfWeek = date => { const day=date.getDay();return shiftDate(new Date(
 const categoryName = key => CATEGORIES.find(x=>x[0]===key)?.[1] || "Personal";
 const dateLabel = date => date.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
 const occurrence = (item,date) => {
-  if(item.date===localDate(date)) return true;
-  if(item.repeat!=="weekly" || localDate(date)<item.date) return false;
-  return Math.round((date-fromDate(item.date))/(7*86400000))>=0;
+  const day=localDate(date);
+  if(day===item.date) return true;
+  if(item.repeat!=="weekly" || day<item.date) return false;
+  const anchor=fromDate(item.date);
+  return Math.round((fromDate(day)-anchor)/86400000)%7===0;
 };
+const completed = (item,date) => (item.completedDates||[]).includes(localDate(date));
 const id = () => crypto.randomUUID ? crypto.randomUUID() : "schedule-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+
+function activityForm(item=null) {
+  const value=item||{};
+  return '<form class="schedule-form schedule-edit-form" data-form-id="'+esc(value.id||"")+'"><h3>'+(item?"Edit activity":"Add an activity")+'</h3>'+
+  (item&&item.repeat==="weekly"?'<p class="muted small-copy">Changes apply to this weekly activity and all its occurrences. Completion history is preserved.</p>':'')+
+  '<div class="schedule-form-grid"><label>Activity name<input name="title" maxlength="70" required value="'+esc(value.title)+'" placeholder="e.g. Upper body workout"></label>'+
+  '<label>Category<select name="category">'+CATEGORIES.map(([key,label])=>'<option value="'+key+'" '+(value.category===key?'selected':'')+'>'+label+'</option>').join("")+'</select></label>'+
+  '<label>Date<input name="date" type="date" required value="'+esc(value.date||localDate(new Date()))+'"></label>'+
+  '<label>Start time (optional)<input name="time" type="time" value="'+esc(value.time)+'"></label>'+
+  '<label>Duration in minutes (optional)<input name="duration" type="number" min="1" max="1440" value="'+esc(value.duration||"")+'" placeholder="e.g. 45"></label>'+
+  '<label>Repeat<select name="repeat"><option value="none" '+(value.repeat!=="weekly"?'selected':'')+'>Does not repeat</option><option value="weekly" '+(value.repeat==="weekly"?'selected':'')+'>Every week</option></select></label></div>'+
+  '<label>Notes (optional)<textarea name="notes" rows="2" maxlength="300" placeholder="Optional details">'+esc(value.notes)+'</textarea></label>'+
+  '<div class="plan-actions"><button class="button primary" type="submit">'+(item?"Save changes":"Save activity")+'</button>'+(item?'<button class="button secondary" type="button" data-cancel-edit>Cancel</button>':'')+'</div></form>';
+}
 
 export async function renderSchedule(root) {
   const records=(await getAllRecords("schedule")).filter(x=>x.kind==="activity");
@@ -29,36 +47,43 @@ export async function renderSchedule(root) {
   const weekEnd=days[6];
   const activities=days.map(date=>({date,items:records.filter(item=>occurrence(item,date)).sort((a,b)=>(a.time||"").localeCompare(b.time||""))}));
   const total=activities.reduce((n,day)=>n+day.items.length,0);
+  const done=activities.reduce((n,day)=>n+day.items.filter(x=>completed(x.item,day.date)).length,0);
   root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+
   '<div class="schedule-week-nav"><button class="button secondary" type="button" data-week="-1" aria-label="Previous week">‹ Previous</button><strong>'+weekStart.toLocaleDateString(undefined,{month:"short",day:"numeric"})+' – '+weekEnd.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</strong><button class="button secondary" type="button" data-week="1" aria-label="Next week">Next ›</button></div>'+
-  '<div class="schedule-week-summary"><strong>'+total+'</strong><span>scheduled activities this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
-  '<form id="schedule-add-form" class="schedule-form"><h3>Add an activity</h3><p class="muted small-copy">Activities are saved on this device. Weekly repeats continue until you delete them.</p><div class="schedule-form-grid">'+
-  '<label>Activity name<input name="title" maxlength="70" required placeholder="e.g. Upper body workout"></label>'+
-  '<label>Category<select name="category">'+CATEGORIES.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join("")+'</select></label>'+
-  '<label>Date<input name="date" type="date" required value="'+localDate(today)+'"></label>'+
-  '<label>Start time (optional)<input name="time" type="time"></label>'+
-  '<label>Duration in minutes (optional)<input name="duration" type="number" min="1" max="1440" placeholder="e.g. 45"></label>'+
-  '<label>Repeat<select name="repeat"><option value="none">Does not repeat</option><option value="weekly">Every week</option></select></label></div>'+
-  '<label>Notes (optional)<textarea name="notes" rows="2" maxlength="300" placeholder="Optional details"></textarea></label><button class="button primary" type="submit">Save activity</button></form>'+
-  '<div class="schedule-calendar"><h3>Week at a glance</h3>'+activities.map(({date,items})=>'<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+(items.length?items.map(item=>'<article class="schedule-event"><div class="schedule-event-top"><span class="schedule-category category-'+esc(item.category)+'">'+esc(categoryName(item.category))+'</span><button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(item.title)+'">Delete</button></div><strong>'+esc(item.title)+'</strong><p class="muted small-copy">'+(item.time?esc(item.time):'Time not set')+(item.duration?' · '+item.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+'</p>'+(item.notes?'<p class="muted small-copy">'+esc(item.notes)+'</p>':'')+'</article>').join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>').join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
-  root.querySelectorAll("[data-week]").forEach(button=>button.addEventListener("click",()=>{weekOffset+=Number(button.dataset.week);renderSchedule(root);}));
-  root.querySelector("#schedule-add-form").addEventListener("submit",async event=>{
+  '<div class="schedule-week-summary"><strong>'+total+'</strong><span>'+done+' of '+total+' completed this week</span><button class="text-button" type="button" data-week="0">This week</button></div>'+
+  activityForm()+
+  '<div class="schedule-calendar"><h3>Week at a glance</h3>'+activities.map(({date,items})=>'<section class="schedule-day '+(localDate(date)===localDate(today)?'is-today':'')+'"><div class="schedule-day-heading"><strong>'+esc(dateLabel(date))+'</strong><span>'+items.length+' '+(items.length===1?'activity':'activities')+'</span></div>'+(items.length?items.map(item=>{
+    const isDone=completed(item,date);
+    const isEditing=editingId===item.id;
+    return '<article class="schedule-event '+(isDone?'is-complete':'')+'"><div class="schedule-event-top"><span class="schedule-category category-'+esc(item.category)+'">'+esc(categoryName(item.category))+'</span><div class="schedule-event-actions"><button class="text-button" type="button" data-edit="'+esc(item.id)+'">Edit</button><button class="text-button schedule-delete" type="button" data-delete="'+esc(item.id)+'" aria-label="Delete '+esc(item.title)+'">Delete</button></div></div><strong>'+esc(item.title)+'</strong><p class="muted small-copy">'+(item.time?esc(item.time):'Time not set')+(item.duration?' · '+item.duration+' min':'')+(item.repeat==='weekly'?' · Weekly':'')+'</p>'+(item.notes?'<p class="muted small-copy">'+esc(item.notes)+'</p>':'')+
+    '<div class="schedule-completion-row"><span class="muted small-copy">'+(isDone?'Completed':'Not completed')+'</span><button class="button '+(isDone?'secondary':'primary')+' schedule-complete" type="button" data-complete="'+esc(item.id)+'" data-date="'+localDate(date)+'">'+(isDone?'Mark not completed':'Mark complete')+'</button></div>'+
+    (isEditing?activityForm(item):'')+'</article>';
+  }).join(""):'<p class="muted small-copy schedule-empty">Nothing planned.</p>')+'</section>').join("")+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p><button class="button secondary" data-go="home">Back to Home</button></section>';
+
+  root.querySelectorAll("[data-week]").forEach(button=>button.addEventListener("click",()=>{weekOffset+=Number(button.dataset.week);editingId=null;renderSchedule(root);}));
+  root.querySelectorAll(".schedule-edit-form").forEach(form=>form.addEventListener("submit",async event=>{
     event.preventDefault();
-    const form=event.currentTarget;
-    const title=form.elements.title.value.trim();
-    const date=form.elements.date.value;
+    const fields=event.currentTarget.elements;
+    const title=fields.title.value.trim(),date=fields.date.value;
     if(!title||!date){notice="Enter an activity name and date.";await renderSchedule(root);return;}
-    const record={id:id(),kind:"activity",title,category:form.elements.category.value,date,time:form.elements.time.value||"",duration:form.elements.duration.value?Number(form.elements.duration.value):null,repeat:form.elements.repeat.value,notes:form.elements.notes.value.trim(),createdAt:new Date().toISOString()};
+    const existing=records.find(x=>x.id===form.dataset.formId);
+    const record={...(existing||{}),id:existing?.id||id(),kind:"activity",title,category:fields.category.value,date,time:fields.time.value||"",duration:fields.duration.value?Number(fields.duration.value):null,repeat:fields.repeat.value,notes:fields.notes.value.trim(),createdAt:existing?.createdAt||new Date().toISOString(),completedDates:existing?.completedDates||[]};
     await putRecord("schedule",record);
-    weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
-    notice="Activity saved to your schedule.";
-    await renderSchedule(root);
-  });
+    if(!existing) weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
+    editingId=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
+  }));
+  root.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=editingId===button.dataset.edit?null:button.dataset.edit;renderSchedule(root);}));
+  root.querySelectorAll("[data-cancel-edit]").forEach(button=>button.addEventListener("click",()=>{editingId=null;renderSchedule(root);}));
+  root.querySelectorAll("[data-complete]").forEach(button=>button.addEventListener("click",async()=>{
+    const record=records.find(x=>x.id===button.dataset.complete);if(!record)return;
+    const date=button.dataset.date,dates=new Set(record.completedDates||[]);
+    if(dates.has(date)) dates.delete(date); else dates.add(date);
+    await putRecord("schedule",{...record,completedDates:[...dates].sort()});
+    notice=dates.has(date)?"Occurrence marked complete.":"Completion status reopened.";await renderSchedule(root);
+  }));
   root.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",async()=>{
-    const record=records.find(x=>x.id===button.dataset.delete);
-    if(!record)return;
-    await deleteRecord("schedule",record.id);
-    notice=record.repeat==="weekly"?"Weekly activity and its future occurrences deleted.":"Activity deleted.";
-    await renderSchedule(root);
+    const record=records.find(x=>x.id===button.dataset.delete);if(!record)return;
+    await deleteRecord("schedule",record.id);editingId=null;
+    notice=record.repeat==="weekly"?"Weekly activity and its future occurrences deleted.":"Activity deleted.";await renderSchedule(root);
   }));
 }
