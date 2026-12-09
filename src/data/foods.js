@@ -46,18 +46,18 @@ export const FOOD_DATABASE = [
 
 // Forgiving local search: token prefixes and common singular/plural forms work offline.
 const foodSearchToken = value => {
- const token=String(value||"").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]/gu,"");
+ const token=String(value||"").toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
  if(token.length>4&&token.endsWith("ies"))return token.slice(0,-3)+"y";
  if(token.length>4&&token.endsWith("es"))return token.slice(0,-2);
  if(token.length>3&&token.endsWith("s"))return token.slice(0,-1);
  return token;
 };
 export function searchFoodDatabase(query, foods = FOOD_DATABASE) {
- const tokens=String(query||"").trim().toLocaleLowerCase().match(/[\\p{L}\\p{N}]+/gu)||[];
+ const tokens=String(query||"").trim().toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
  if(!tokens.length)return [...foods];
  const wanted=tokens.map(foodSearchToken);
  return foods.filter(food=>{
-  const nameTokens=String(food?.name||"").toLocaleLowerCase().match(/[\\p{L}\\p{N}]+/gu)||[];
+  const nameTokens=String(food?.name||"").toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
   return wanted.every(term=>nameTokens.some(candidate=>{
    const normalized=foodSearchToken(candidate);
    return normalized.startsWith(term)||term.startsWith(normalized);
