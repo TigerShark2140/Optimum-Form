@@ -504,6 +504,23 @@ test("Nutrition Centre includes compact weekly and monthly summaries", async () 
 });
 
 
+test("Nutrition Centre provides a searchable offline USDA food catalogue with gram scaling", async () => {
+  const moduleSource = await read("../src/modules/nutrition.js");
+  const foodsSource = await read("../src/data/foods.js");
+  const worker = await read("../service-worker.js");
+  assert.ok(moduleSource.includes('import { FOOD_DATABASE, FOOD_DATABASE_SOURCE } from "../data/foods.js"'));
+  assert.ok(moduleSource.includes('id="nutrition-food-query"') && moduleSource.includes('id="nutrition-food-grams"'));
+  assert.ok(moduleSource.includes('food.values[key]*grams/100'));
+  assert.ok(moduleSource.includes('source:"offline-food-database"'));
+  assert.ok(foodsSource.includes('fdcId:') && foodsSource.includes('FOOD_DATABASE_SOURCE'));
+  assert.ok(worker.includes('"./src/data/foods.js"'), "Food data must be available offline");
+  for (const nutrient of ["calcium","iron","potassium","sodium","magnesium","vitaminC","vitaminD","vitaminB12","folate"]) {
+    assert.ok(moduleSource.includes(nutrient), "Micronutrient support missing: "+nutrient);
+  }
+  assert.ok(moduleSource.includes('value==null?null'), "Unavailable food values must remain unknown rather than being converted to zero");
+  assert.ok(moduleSource.includes('known.length?known.reduce'), "Totals must not treat missing micronutrients as zero");
+});
+
 test("Kegel Centre includes separate strengthening and relaxation flows with local history", async () => {
   const app = await read("../src/app.js");
   const html = await read("../index.html");
