@@ -1076,6 +1076,7 @@ test("General Backup & Restore is connected to Settings and covers all app store
  assert.ok(source.includes("passphraseConfirm.value=\"\""),"The confirmation field should clear after the export attempt");
  assert.ok(source.includes('finally{passphrase.value="";passphraseConfirm.value="";exportButton.disabled=false;}'),"Both export passphrase fields should clear after the attempt");
  assert.ok(source.includes('finally{passphrase.value="";importButton.disabled=false;}'),"Restore passphrase should clear after the attempt");
+ assert.ok(source.includes('finally{passphrase.value="";fileInput.value="";importButton.disabled=false;}'),"Selected backup file should clear after the restore attempt");
  assert.ok(css.includes(".backup-centre")&&css.includes(".backup-status"));
 });
 
