@@ -42,3 +42,9 @@
 .progression-card>p{line-height:1.5}
 .progression-suggestion{margin:12px 0 5px;padding:10px 11px;border-left:3px solid var(--blue);border-radius:7px;background:#10233a;color:#d5e8fb;font-size:.84rem;line-height:1.5}
 .workout-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+
+/* Active workout rest countdown */
+.rest-timer-card{margin:16px 0;padding:18px;border:1px solid #2c5d8c;border-radius:16px;background:linear-gradient(145deg,#122d49,#101a29);text-align:center}
+.rest-timer-card h3{margin:7px 0;font-size:2.5rem;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#a9d5ff}
+.rest-timer-card .button{min-width:150px;margin-top:8px}
