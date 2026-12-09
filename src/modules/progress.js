@@ -2,7 +2,7 @@ import { getAllRecords, getRecord } from "../core/database.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
-const parseDate=value=>{if(!value)return null;const date=new Date(value);return Number.isNaN(date.getTime())?null:date;};
+const parseDate=value=>{if(!value)return null;const date=/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value))?new Date(value+"T12:00:00"):new Date(value);return Number.isNaN(date.getTime())?null:date;};
 const inRange=(value,start,end)=>{const date=parseDate(value);return Boolean(date&&date>=start&&date<=end);};
 const sum=(items,key)=>items.reduce((total,item)=>total+(Number(item[key])||0),0);
 const duration=seconds=>{const value=Math.max(0,Math.round(seconds||0)),hours=Math.floor(value/3600),minutes=Math.floor(value%3600/60);return hours?hours+"h "+minutes+"m":minutes+"m";};
@@ -49,7 +49,8 @@ export async function renderProgress(root){
  const snapshot=buildProgressSnapshot({workouts,nutrition,kegel,edging,schedule,progress});
  const {workout,nutrition:food,kegel:pelvic,edging:privateTraining,activity,fitness}=snapshot;
  const unit=preferences?.value?.units==="imperial"?"imperial":"metric";
- const assessment=fitness.latest?.values||{};
+ const assessment={...(fitness.latest?.values||{})};
+ if(unit==="imperial"){if(assessment.bodyweight!=null)assessment.bodyweight=Math.round(Number(assessment.bodyweight)*2.2046226218*10)/10;if(assessment.waist!=null)assessment.waist=Math.round(Number(assessment.waist)/2.54*10)/10;}
  const assessmentRows=[["pushUps","Comfortable push-ups","reps"],["squats","Comfortable squats","reps"],["plankSeconds","Plank hold","sec"],["balanceSeconds","Single-leg balance","sec"],["bodyweight","Bodyweight",unit==="imperial"?"lb":"kg"],["waist","Waist",unit==="imperial"?"in":"cm"]].filter(([key])=>assessment[key]!=null).map(([key,label,suffix])=>metric(label,assessment[key]+" "+suffix)).join("");
  const nutrients=["calories","protein","carbs","fat","fibre","water"].filter(key=>food.totals[key]>0).map(key=>metric(({calories:"Calories",protein:"Protein",carbs:"Carbohydrates",fat:"Fat",fibre:"Fibre",water:"Water"})[key],Math.round(food.totals[key]*10)/10)).join("");
  const rangeLabel=selectedRange==="all"?"All recorded time":selectedRange==="custom"?"Custom date range":"Last "+selectedRange+" days";
