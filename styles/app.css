@@ -460,3 +460,9 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .progress-timeline-content>p{margin:0;color:var(--muted);font-size:.82rem;line-height:1.4;overflow-wrap:anywhere}
 
 .progress-photo-card>.muted{padding:18px 10px;text-align:center;background:var(--surface-2,rgba(255,255,255,.04));border-radius:8px}
+
+.exercise-config-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.exercise-order-controls{display:flex;gap:5px;flex-shrink:0}
+.exercise-order-controls .button{min-width:36px;min-height:34px;padding:5px 9px}
+.exercise-order-controls .button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:560px){.builder-exercises{grid-template-columns:minmax(0,1fr)}}
