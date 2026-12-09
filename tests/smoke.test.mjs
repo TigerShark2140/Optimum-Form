@@ -522,6 +522,22 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   assert.ok(moduleSource.includes('known.length?known.reduce'), "Totals must not treat missing micronutrients as zero");
 });
 
+test("Settings provide explicit whole-app local data deletion with double confirmation", async () => {
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ const db=await read("../src/core/database.js");
+ const css=await read("../styles/app.css");
+ assert.ok(db.includes('export async function clearAllRecords()'));
+ assert.ok(db.includes('db.transaction(STORES, "readwrite")')&&db.includes('transaction.objectStore(storeName).clear()'));
+ assert.ok(app.includes('await clearAllRecords()'));
+ assert.ok(app.includes('Permanently delete all Optimum Form data on this device?'));
+ assert.ok(app.includes('Final confirmation: this cannot be undone.'));
+ assert.ok(app.includes('window.location.reload()'));
+ assert.ok(html.includes('id="delete-all-app-data"')&&html.includes('id="local-data-status"'));
+ assert.ok(html.includes('The Edging privacy PIN is a local access barrier'));
+ assert.ok(css.includes(".local-data-group")&&css.includes(".button.danger"));
+});
+
 test("Dashboard reads local schedule, workout and nutrition records for a useful snapshot", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
