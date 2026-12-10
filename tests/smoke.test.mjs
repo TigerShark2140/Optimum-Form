@@ -102,11 +102,13 @@ test("automatic weekly planner groups selected exercises by focus and respects a
 test("automatic weekly planner shortens set counts to fit daily time limits", () => {
  const exercises=[
   {id:"a",name:"Push-up",category:"Chest Development"},
-  {id:"b",name:"Close-grip push-up",category:"Chest Development"}
+  {id:"b",name:"Close-grip push-up",category:"Chest Development"},
+  {id:"c",name:"Diamond push-up",category:"Chest Development"},
+  {id:"d",name:"Incline push-up",category:"Chest Development"}
  ];
- const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["a","b"],days:[{day:"Tuesday",enabled:true,minutes:15}]});
+ const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["a","b","c","d"],days:[{day:"Tuesday",enabled:true,minutes:25}]});
  assert.equal(result.assignments.length,1);
- assert.ok(result.assignments[0].minutes<=15);
+ assert.ok(result.assignments[0].minutes<=25);
  assert.ok(result.assignments[0].shortened);
  assert.equal(estimateWeeklyPlannerSessionMinutes(result.assignments[0].exercises,result.assignments[0].settingsById),result.assignments[0].minutes);
 });
