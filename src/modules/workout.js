@@ -13,7 +13,394 @@ const EXERCISES = [
 {id:"hip-hinge",name:"Hip-hinge drill",category:"Mobility & Recovery",muscles:"Hip extensors, trunk control",technique:"Stand with knees soft. Push hips back with a neutral spine, then return upright.",breathing:"Breathe naturally.",mistakes:"Turning it into a squat or rounding the back.",safety:"Keep range small and comfortable.",easier:"Practice facing a wall.",harder:"Use a dowel to check spine position."},
 {id:"cat-cow",name:"Cat-cow mobility",category:"Mobility & Recovery",muscles:"Gentle spinal mobility",technique:"On hands and knees, slowly round your back, then gently move toward a comfortable extended position.",breathing:"Inhale into gentle extension; exhale rounding.",mistakes:"Forcing end ranges or moving quickly.",safety:"Keep it gentle and stop if symptoms worsen.",easier:"Smaller range or seated.",harder:"Pause briefly at each comfortable position."}
 ];
-
+// Complete exercise additions from the FITNESS & PERFORMANCE PROGRAM.
+const EXPANDED_PROGRAM_EXERCISES = [
+  {
+    "id": "underhand-inverted-row",
+    "name": "Underhand inverted row",
+    "category": "Arms & Shoulders",
+    "muscles": "Upper back, biceps",
+    "technique": "Lie beneath a secure low bar with palms facing you. Keep your body straight, pull chest toward bar, then lower slowly.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "bench-dip",
+    "name": "Bench dip",
+    "category": "Arms & Shoulders",
+    "muscles": "Triceps, chest, front shoulders",
+    "technique": "Place hands on a stable bench. Move hips forward, bend elbows only as far as comfortable, then press up.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "close-grip-push-up",
+    "name": "Close-grip push-up",
+    "category": "Arms & Shoulders",
+    "muscles": "Triceps, chest, shoulders",
+    "technique": "Set hands just inside shoulder width. Keep elbows close, lower chest under control, then press up.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "diamond-push-up",
+    "name": "Diamond push-up",
+    "category": "Arms & Shoulders",
+    "muscles": "Triceps, chest",
+    "technique": "Place hands close beneath chest in a diamond shape if wrists allow. Keep body aligned, lower and press.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "pike-push-up",
+    "name": "Pike push-up",
+    "category": "Arms & Shoulders",
+    "muscles": "Shoulders, triceps",
+    "technique": "Start in an inverted V. Bend elbows and lower head between hands, then press away.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "elevated-pike-push-up",
+    "name": "Elevated pike push-up",
+    "category": "Arms & Shoulders",
+    "muscles": "Shoulders, triceps",
+    "technique": "Place feet on a stable low platform, lift hips high, lower head between hands, then press up.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "abdominal-crunch",
+    "name": "Abdominal crunch",
+    "category": "Abs & Core",
+    "muscles": "Rectus abdominis",
+    "technique": "Lie with knees bent. Curl shoulder blades off the floor toward pelvis, then lower slowly.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "tuck-crunch",
+    "name": "Tuck crunch",
+    "category": "Abs & Core",
+    "muscles": "Upper and lower abs",
+    "technique": "With knees lifted, curl shoulders toward pelvis while drawing knees slightly toward chest, then return slowly.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "reverse-crunch",
+    "name": "Reverse crunch",
+    "category": "Abs & Core",
+    "muscles": "Lower abdominals",
+    "technique": "With knees bent above hips, curl pelvis gently off the floor toward ribs, then lower without swinging.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "bent-knee-leg-raise",
+    "name": "Bent-knee leg raise",
+    "category": "Abs & Core",
+    "muscles": "Lower abs, hip flexors",
+    "technique": "Lie on back, brace, raise bent knees toward vertical, then lower only as far as your back stays comfortable.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "side-plank",
+    "name": "Side plank",
+    "category": "Abs & Core",
+    "muscles": "Obliques, deep core",
+    "technique": "With elbow under shoulder, lift hips into a straight side line and hold while breathing steadily.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "bicycle-crunch",
+    "name": "Bicycle crunch",
+    "category": "Abs & Core",
+    "muscles": "Abs, obliques",
+    "technique": "Rotate ribs toward opposite knee while extending the other leg; alternate smoothly without pulling your neck.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "bird-dog",
+    "name": "Bird dog",
+    "category": "Abs & Core",
+    "muscles": "Deep core, back extensors, glutes",
+    "technique": "On hands and knees, extend opposite arm and leg while keeping hips level; return and switch.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "walking-lunge",
+    "name": "Walking lunge",
+    "category": "Legs & Glutes",
+    "muscles": "Quadriceps, glutes",
+    "technique": "Step forward into a comfortable lunge, lower under control, then push through front foot to step through.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "split-squat",
+    "name": "Split squat",
+    "category": "Legs & Glutes",
+    "muscles": "Quadriceps, glutes",
+    "technique": "Use a staggered stance with both feet planted. Lower straight down comfortably, then press through front foot.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "single-leg-glute-bridge",
+    "name": "Single-leg glute bridge",
+    "category": "Legs & Glutes",
+    "muscles": "Glutes, hamstrings",
+    "technique": "With one foot planted and other leg lifted, raise hips without rotating, then lower slowly and switch.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "donkey-kick",
+    "name": "Donkey kick",
+    "category": "Legs & Glutes",
+    "muscles": "Glutes, core",
+    "technique": "On hands and knees, lift one bent leg toward ceiling without arching back; lower and switch.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "hamstring-walkout",
+    "name": "Hamstring walkout",
+    "category": "Legs & Glutes",
+    "muscles": "Hamstrings, glutes",
+    "technique": "Start in a bridge. Take small alternating heel steps away while hips stay lifted, then walk feet back.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "single-leg-hip-hinge",
+    "name": "Single-leg hip hinge",
+    "category": "Legs & Glutes",
+    "muscles": "Glutes, hamstrings, balance",
+    "technique": "Stand on one leg, hinge at hip as free leg reaches back, keep spine long and hips square, then rise.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "standing-calf-raise",
+    "name": "Standing calf raise",
+    "category": "Legs & Glutes",
+    "muscles": "Calves",
+    "technique": "Rise onto balls of both feet, pause, then lower heels slowly.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "single-leg-calf-raise",
+    "name": "Single-leg calf raise",
+    "category": "Legs & Glutes",
+    "muscles": "Calves, ankle stabilizers",
+    "technique": "Holding support, rise onto one forefoot, pause and lower slowly; switch sides.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "feet-elevated-push-up",
+    "name": "Feet-elevated push-up",
+    "category": "Chest Development",
+    "muscles": "Upper chest, shoulders, triceps",
+    "technique": "Place feet on stable low platform, keep body aligned, lower chest under control, then press up.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "wide-grip-push-up",
+    "name": "Wide-grip push-up",
+    "category": "Chest Development",
+    "muscles": "Chest, shoulders, triceps",
+    "technique": "Set hands wider than shoulders without forcing range. Keep body straight, lower chest, then press.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "incline-push-up",
+    "name": "Incline push-up",
+    "category": "Chest Development",
+    "muscles": "Chest, triceps, shoulders",
+    "technique": "Place hands on a secure bench or counter, keep body straight, lower chest toward edge, then press away.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "chest-dip",
+    "name": "Chest-focused dip",
+    "category": "Chest Development",
+    "muscles": "Chest, triceps, front shoulders",
+    "technique": "On stable parallel bars, lean slightly forward, lower elbows to comfortable depth, then press up.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "wide-grip-pull-up",
+    "name": "Wide-grip pull-up",
+    "category": "Back Development",
+    "muscles": "Lats, upper back, biceps",
+    "technique": "Grip a secure bar wider than shoulders, pull upward without swinging, then lower smoothly.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "chin-up",
+    "name": "Chin-up",
+    "category": "Back Development",
+    "muscles": "Lats, biceps, upper back",
+    "technique": "Grip secure bar with palms facing you. Pull until chin reaches bar height, then lower under control.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "inverted-row",
+    "name": "Inverted row",
+    "category": "Back Development",
+    "muscles": "Mid-back, lats, biceps",
+    "technique": "Lie beneath a secure low bar with overhand grip. Keep body straight, pull chest to bar, then lower.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "scapular-pull-up",
+    "name": "Scapular pull-up",
+    "category": "Back Development",
+    "muscles": "Lower traps, lats",
+    "technique": "Hang with elbows straight. Draw shoulder blades down to lift slightly, then relax to a controlled hang.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "reverse-snow-angel",
+    "name": "Reverse snow angel",
+    "category": "Back Development",
+    "muscles": "Rear shoulders, upper back",
+    "technique": "Lie face down, lift hands slightly and sweep arms from sides toward overhead, then return slowly.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "modified-superman-hold",
+    "name": "Modified superman hold",
+    "category": "Back Development",
+    "muscles": "Back extensors, glutes, shoulders",
+    "technique": "Lie face down. Lift one arm and opposite leg a small distance, hold, lower and alternate.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  },
+  {
+    "id": "hanging-knee-raise",
+    "name": "Hanging knee raise",
+    "category": "Back Development",
+    "muscles": "Abs, hip flexors, grip",
+    "technique": "Hang from secure bar, raise bent knees without swinging, then lower slowly.",
+    "breathing": "Breathe steadily; exhale during the effort and inhale on the return.",
+    "mistakes": "Using momentum, losing alignment, or rushing the movement.",
+    "safety": "Use stable equipment and a comfortable, pain-free range. Stop if you feel sharp pain.",
+    "easier": "Use a shorter range or supported version.",
+    "harder": "Increase range or control gradually while maintaining form."
+  }
+];
+EXERCISES.push(...EXPANDED_PROGRAM_EXERCISES);
 
 export const buildWorkoutSequence=(entries,format="straight")=>{
  const steps=[],mode=["superset","circuit"].includes(format)?format:"straight";
@@ -294,6 +681,7 @@ const EXERCISE_POSES = {
  "hip-hinge":{labels:["Stand with soft knees","Push hips back, spine neutral","Return to standing"],poses:[[[112,16],[112,30,112,61,112,88,112,113],[112,43,87,57,82,75],[112,43,137,57,142,75],[112,88,99,103,96,119],[112,88,125,103,128,119]],[[112,16],[112,30,128,55,151,72,175,91],[128,55,101,62,88,80],[128,55,151,40,166,42],[151,72,139,98,133,119],[151,72,180,89,195,111]],[[112,16],[112,30,112,61,112,88,112,113],[112,43,87,57,82,75],[112,43,137,57,142,75],[112,88,99,103,96,119],[112,88,125,103,128,119]]]},
  "cat-cow":{labels:["Start on hands and knees","Gently round your back","Move into a comfortable extension"],poses:[[[67,30],[78,43,112,49,146,43,171,30],[78,43,68,70,62,96],[171,30,180,60,188,96],[112,49,102,75,94,97],[146,43,156,70,166,97]],[[67,30],[78,43,112,34,146,43,171,30],[78,43,68,70,62,96],[171,30,180,60,188,96],[112,34,102,68,94,97],[146,43,156,70,166,97]],[[67,30],[78,43,112,58,146,43,171,30],[78,43,68,70,62,96],[171,30,180,60,188,96],[112,58,102,75,94,97],[146,43,156,70,166,97]]]}
 };
+const EXERCISE_POSE_FAMILY = {"underhand-inverted-row":"band-row","bench-dip":"push-up","close-grip-push-up":"push-up","diamond-push-up":"push-up","pike-push-up":"push-up","elevated-pike-push-up":"push-up","abdominal-crunch":"dead-bug","tuck-crunch":"dead-bug","reverse-crunch":"dead-bug","bent-knee-leg-raise":"dead-bug","side-plank":"push-up","bicycle-crunch":"dead-bug","bird-dog":"cat-cow","walking-lunge":"reverse-lunge","split-squat":"reverse-lunge","single-leg-glute-bridge":"glute-bridge","donkey-kick":"cat-cow","hamstring-walkout":"glute-bridge","single-leg-hip-hinge":"hip-hinge","standing-calf-raise":"squat","single-leg-calf-raise":"squat","feet-elevated-push-up":"push-up","wide-grip-push-up":"push-up","incline-push-up":"push-up","chest-dip":"push-up","wide-grip-pull-up":"pull-up","chin-up":"pull-up","inverted-row":"band-row","scapular-pull-up":"pull-up","reverse-snow-angel":"cat-cow","modified-superman-hold":"dead-bug","hanging-knee-raise":"pull-up"};
 const EXERCISE_MOTION = {
  "push-up":["Set your plank","↓ Lower your chest","↑ Press the floor away"],
  "squat":["Stand tall","↓ Sit hips down and back","↑ Drive through your feet"],
@@ -308,19 +696,21 @@ const EXERCISE_MOTION = {
 };
 function exercisePoseSvg(pose,exerciseId,index){
  const [head,body,...limbs]=pose;
- const joints=[body.slice(0,2),body.slice(2,4),body.slice(4,6),...limbs.map(points=>points.slice(0,2)),...limbs.map(points=>points.slice(-2))];
- const jointMarks=joints.map(([x,y])=>'<circle class="guide-joint" cx="'+x+'" cy="'+y+'" r="5"/>').join("");
- const limbLines=limbs.map(points=>'<polyline class="guide-limb" points="'+points.join(" ")+'"/>').join("");
+ const [sx,sy,ux,uy,hx,hy]=body;
+ const dx=hx-sx,dy=hy-sy,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+ const torsoPoints=[[sx+nx*13,sy+ny*13],[sx-nx*13,sy-ny*13],[ux-nx*10,uy-ny*10],[hx-nx*12,hy-ny*12],[hx+nx*12,hy+ny*12],[ux+nx*10,uy+ny*10]].map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
+ const joints=limbs.flatMap(points=>[points.slice(0,2),points.slice(2,4),points.slice(4,6)]).map(([x,y])=>'<circle class="guide-joint" cx="'+x+'" cy="'+y+'" r="6"/>').join("");
+ const limbsSvg=limbs.map((points,i)=>'<polyline class="'+(i<2?'guide-arm':'guide-leg')+'" points="'+points.join(" ")+'"/>').join("");
  let equipment='<path class="guide-floor" d="M10 124H220"/>';
- if(exerciseId==="pull-up") equipment+='<path class="guide-equipment" d="M61 9H163 M66 9V17 M158 9V17"/>';
- if(exerciseId==="band-row") equipment+='<path class="guide-equipment" d="M211 64H158 M211 64V77"/>';
- if(exerciseId==="dumbbell-row") equipment+='<g class="guide-weight"><path d="M108 63V76 M104 63H112 M104 76H112"/></g>';
- if(["push-up","dead-bug","glute-bridge","cat-cow"].includes(exerciseId)) equipment+='<rect class="guide-mat" x="18" y="116" width="194" height="8" rx="4"/>';
+ if(exerciseId.includes("pull-up")||exerciseId==="chin-up"||exerciseId.includes("hanging"))equipment+='<path class="guide-equipment" d="M61 9H163 M66 9V17 M158 9V17"/>';
+ if(exerciseId.includes("row"))equipment+='<path class="guide-equipment" d="M32 20V108 M32 20H202 M32 108H202"/>';
+ if(exerciseId.includes("dip"))equipment+='<path class="guide-equipment" d="M70 49V111 M160 49V111 M70 49H160"/>';
+ if(/push-up|crunch|bug|bridge|plank|snow|superman|bird|dog/.test(exerciseId))equipment+='<rect class="guide-mat" x="18" y="116" width="194" height="8" rx="4"/>';
  const arrow=index===1?'<g class="guide-arrow"><path d="M190 29V54 M182 46L190 54L198 46"/></g>':index===2?'<g class="guide-arrow"><path d="M190 54V29 M182 37L190 29L198 37"/></g>':"";
- return '<svg viewBox="0 0 230 140" role="img" aria-label="Human body position for '+exerciseId+'">'+equipment+'<polyline class="guide-torso" points="'+body.join(" ")+'"/>'+limbLines+jointMarks+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/>'+arrow+'</svg>';
+ return '<svg viewBox="0 0 230 140" role="img" aria-label="Blue athletic-clothing demonstrator showing '+exerciseId+' position"><polygon class="guide-shirt" points="'+torsoPoints+'"/>'+limbsSvg+joints+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/><path class="guide-hair" d="M'+(head[0]-9)+' '+(head[1]-2)+' Q'+(head[0]-7)+' '+(head[1]-14)+' '+(head[0]+4)+' '+(head[1]-9)+' Q'+(head[0]+11)+' '+(head[1]-5)+' '+(head[0]+9)+' '+(head[1]+1)+'"/>'+equipment+arrow+'</svg>';
 }
 function exerciseGuideMarkup(ex){
- const guide=EXERCISE_POSES[ex.id]||EXERCISE_POSES["push-up"];
+ const guide=EXERCISE_POSES[ex.id]||EXERCISE_POSES[EXERCISE_POSE_FAMILY[ex.id]]||EXERCISE_POSES["push-up"];
  const motion=EXERCISE_MOTION[ex.id]||["Starting position","↓ Move smoothly","↑ Return with control"];
  return '<section class="exercise-guide"><p class="eyebrow">HOW TO DO IT</p><p class="exercise-guide-intro">Follow the three pictures in order. The arrows show the direction of the movement.</p><div class="exercise-guide-stages">'+guide.poses.map((pose,index)=>'<article class="exercise-guide-stage"><div class="exercise-guide-stage-heading"><span class="exercise-guide-number">'+(index+1)+'</span><strong>'+(index===0?"START":index===1?"MOVE":"FINISH")+'</strong></div><div class="exercise-guide-art">'+exercisePoseSvg(pose,ex.id,index)+'</div><p class="exercise-guide-action">'+esc(motion[index])+'</p><p class="exercise-guide-caption">'+esc(guide.labels[index])+'</p></article>').join("")+'</div><p class="muted small-copy">Use a slow, comfortable range. Stop if you feel sharp pain. The illustrations are visual cues; follow the written technique below too.</p></section>';
 }
