@@ -22,12 +22,13 @@ test("section navigation uses a floating fixed back button instead of bottom ret
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.match(html, /class="screen-back" id="screen-back"/);
+  assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
   assert.match(app, /screenHistory\.pop\(\)\|\|"home"/);
-  assert.match(css, /\.screen-back\{position:fixed;z-index:30/);
+  assert.match(css, /\.screen-back\{position:fixed;z-index:100/);
   assert.match(css, /\.screen-back\[hidden\]\{display:none\}/);
+  assert.match(css, /body:has\(\.screen-back:not\(\[hidden\]\)\) \.topbar\{padding-left:92px\}/);
   assert.match(css, /top:calc\(env\(safe-area-inset-top\) \+ 12px\)/);
 });
 
