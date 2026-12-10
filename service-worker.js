@@ -3,7 +3,7 @@ const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./styles/app.css",
+  "./styles/app.css?v=95",
   "./src/app.js",
   "./src/modules/workout.js",
   "./src/modules/weekly-planner.js",
