@@ -2376,3 +2376,15 @@ test("Progress photo save accepts a normal YYYY-MM-DD date before writing the re
  assert.ok(source.includes('savedRecord.dataUrl!==record.dataUrl'));
  assert.ok(source.includes('could not verify that the photo was stored'));
 });
+
+test("Photo Library has a separate six-digit PIN gate and locks when the app is backgrounded", async () => {
+ const source=await read("../src/modules/progress.js");
+ const app=await read("../src/app.js");
+ const db=await read("../src/core/database.js");
+ const backup=await read("../src/modules/backup.js");
+ for(const feature of ["photo-library-privacy","createPrivacyCredential(pin)","verifyPrivacyCredential(pin,credential)","photoLibraryUnlocked","lockProgressPhotoLibrary","photo-library-pin-form",'inputmode="numeric"']) assert.ok(source.includes(feature),`Photo Library PIN is missing: ${feature}`);
+ assert.ok(app.includes('currentScreen==="progress"&&name!=="progress"'));
+ assert.ok(source.includes('document.visibilityState==="hidden"'));
+ assert.ok(db.includes('["edging-privacy","photo-library-privacy"]'));
+ assert.ok(backup.includes('["edging-privacy","photo-library-privacy"]'));
+});
