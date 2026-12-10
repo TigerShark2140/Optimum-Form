@@ -10,16 +10,15 @@ function nextMonday(){
  date.setDate(date.getDate()+offset);
  return localDate(date);
 }
-function chooseDays(available,count,offset=0){
+function chooseDays(available,count){
  if(!available.length)return [];
- const total=Math.min(count,available.length);
- const picked=[];
- for(let i=0;i<total;i++){
-  const index=Math.floor(i*available.length/total+offset)%available.length;
-  if(!picked.includes(available[index]))picked.push(available[index]);
- }
- for(const day of available)if(picked.length<total&&!picked.includes(day))picked.push(day);
- return picked;
+ const total=Math.min(count,available.length),last=available.length-1;
+ let positions=[];
+ if(total===1)positions=[Math.round(last/2)];
+ else if(total===2)positions=last<=1?[0,last]:[Math.round(last/3),Math.round(2*last/3)];
+ else if(total===3&&last>=3)positions=[0,Math.round(last/2),last];
+ else positions=Array.from({length:total},(_,i)=>Math.round(i*last/Math.max(1,total-1)));
+ return [...new Set(positions.map(index=>available[index]))];
 }
 function timeFor(profile){
  const value=profile.preferredTime||"";
@@ -48,10 +47,11 @@ export function buildTrainingRecommendations(profile={},history={}){
  if(completedWorkouts>0&&completedWorkouts<3)workouts=Math.min(2,workouts);
  if(completedWorkouts>=8)workouts=Math.min(4,workouts+1);
  const kegel=Array.isArray(history.kegel)&&history.kegel.length>=3?3:2;
- const personal=Array.isArray(history.personal)&&history.personal.length>=2?2:1;
- const workoutDays=chooseDays(available,workouts,0);
- const kegelDays=chooseDays(available,kegel,1);
- const personalDays=chooseDays(available,personal,2);
+ const personal=2;
+ const workoutDays=chooseDays(available,workouts);
+ const nonWorkoutDays=available.filter(day=>!workoutDays.includes(day));
+ const kegelDays=chooseDays(nonWorkoutDays.length?nonWorkoutDays:available,kegel);
+ const personalDays=chooseDays(nonWorkoutDays.length?nonWorkoutDays:available,personal);
  const time=timeFor(profile);
  const sessionLength=profile.sessionLength||"";
  const workoutMinutes=sessionLength.includes("15–20")?25:sessionLength.includes("30")?35:sessionLength.includes("45")?45:sessionLength.includes("60")?60:45;
@@ -76,8 +76,7 @@ export async function renderRecommendations(root){
  const recentSince=new Date();recentSince.setDate(recentSince.getDate()-28);
  const recentWorkouts=history.filter(item=>item.kind==="session"&&item.completedAt&&new Date(item.completedAt)>=recentSince);
  const recentKegel=(await getAllRecords("kegel")).filter(item=>item.completedAt&&new Date(item.completedAt)>=recentSince);
- const recentPersonal=(await getAllRecords("edging")).filter(item=>item.completedAt&&new Date(item.completedAt)>=recentSince);
- const recommendation=buildTrainingRecommendations(profile,{workouts:recentWorkouts,kegel:recentKegel,personal:recentPersonal});
+ const recommendation=buildTrainingRecommendations(profile,{workouts:recentWorkouts,kegel:recentKegel});
  const grouped=recommendation.entries.map(item=>'<article class="recommendation-item"><div><strong>'+esc(item.day)+' · '+esc(item.title)+'</strong><small>'+item.minutes+' minutes · '+esc(item.reason)+'</small></div><span class="pill">'+esc(item.time)+'</span></article>').join("");
  const prior=stored?.value?.batchId;
  const priorCount=prior?existing.filter(item=>item?.recommendationBatchId===prior).length:0;
