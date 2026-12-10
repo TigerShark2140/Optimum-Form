@@ -520,3 +520,17 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .exercise-guide-caption{margin:0;color:#d3deeb;font-size:.91rem;line-height:1.4}
 @media(min-width:560px){.exercise-guide-stages{grid-template-columns:repeat(3,minmax(0,1fr))}.exercise-guide-stage{padding:9px}.exercise-guide-art svg{min-height:120px}.exercise-guide-action{font-size:.9rem}}
 @media(max-width:380px){.exercise-guide{padding:10px}.exercise-guide-stage{padding:9px}.exercise-guide-art svg{min-height:140px}}
+
+.daily-training-target-grid{display:grid;gap:7px;margin:12px 0 14px}
+.daily-training-target-heading,.daily-training-target-row{display:grid;grid-template-columns:minmax(88px,1.2fr) repeat(3,minmax(0,1fr));gap:7px;align-items:center}
+.daily-training-target-heading{font-size:.72rem;color:var(--muted);text-align:center;font-weight:700}
+.daily-training-target-heading span:first-child{text-align:left}
+.daily-training-target-row{padding:7px 0;border-top:1px solid var(--line)}
+.daily-training-target-row strong{font-size:.86rem}
+.daily-training-target-row input{width:100%;min-width:0;text-align:center;padding:8px 3px}
+.schedule-training-targets{display:grid;gap:7px;margin:10px 0;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.schedule-training-targets p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0;flex-wrap:wrap}
+.schedule-training-targets strong{font-size:.88rem}
+.schedule-training-targets span{font-size:.78rem;color:var(--muted)}
+.schedule-month-target{display:block;font-size:.58rem;line-height:1.15;color:var(--accent);font-weight:700}
+@media(max-width:380px){.daily-training-target-heading,.daily-training-target-row{grid-template-columns:minmax(74px,1.1fr) repeat(3,minmax(0,1fr));gap:4px}.daily-training-target-heading{font-size:.64rem}.daily-training-target-row strong{font-size:.77rem}.daily-training-target-row input{font-size:.86rem;padding:7px 1px}}
