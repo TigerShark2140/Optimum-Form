@@ -274,7 +274,7 @@ function wireLocalDataControls() {
   const status=document.querySelector("#local-data-status");
   if(!button)return;
   button.addEventListener("click",async()=>{
-    if(!window.confirm("Permanently delete all Optimum Form data on this device? This includes workouts, schedules, nutrition, progress, settings and all Edging records. Export a backup first if you may need this information."))return;
+    if(!window.confirm("Permanently delete all Optimum Form data on this device? This includes workouts, schedules, nutrition, progress, settings and all Personal Training records. Export a backup first if you may need this information."))return;
     if(!window.confirm("Final confirmation: this cannot be undone. Delete every local Optimum Form record now?"))return;
     button.disabled=true;
     if(status)status.textContent="Deleting local records…";
@@ -352,7 +352,7 @@ function showScreen(name) {
   }
   if(name==="workout") runSectionRenderer(renderWorkout,main.querySelector("#workout-root"),"Workout Centre");
   if(name==="kegel") runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training");
-  if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Edging Training");
+  if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training");
   if(name==="schedule") runSectionRenderer(renderSchedule,main,"Schedule");
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress");
