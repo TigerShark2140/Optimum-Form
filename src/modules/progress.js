@@ -212,14 +212,14 @@ export async function renderProgress(root){
    const closeButton=event.target?.closest?.("#progress-photo-library-close");
    if(!closeButton)return;
    event.preventDefault();
-   lockProgressPhotoLibrary(root);renderProgress(root).then(()=>root.querySelector("#progress-photo-library-open")?.scrollIntoView({behavior:"smooth",block:"center"}));
+   lockProgressPhotoLibrary(root);root.querySelector("#progress-photo-library-open")?.scrollIntoView({behavior:"smooth",block:"center"});
   };
   root.addEventListener("pointerup",closePhotoLibrary,true);
   root.addEventListener("click",closePhotoLibrary,true);
   root.dataset.progressPhotoLibraryCloseCapture="true";
  }
  root.querySelector("#progress-photo-library-open")?.addEventListener("click",()=>{photoLibraryPanelOpen=true;renderProgress(root).then(()=>root.querySelector("#progress-photo-library-panel")?.scrollIntoView({behavior:"smooth",block:"start"}));});
- root.querySelector("#progress-photo-library-close")?.addEventListener("click",()=>{lockProgressPhotoLibrary(root);renderProgress(root).then(()=>root.querySelector("#progress-photo-library-open")?.scrollIntoView({behavior:"smooth",block:"center"}));});
+
  root.querySelector("#photo-library-pin-form")?.addEventListener("submit",async event=>{
   event.preventDefault();const form=event.currentTarget,pin=form.elements.pin.value,status=form.querySelector("#photo-library-pin-status"),credential=await getRecord("settings","photo-library-privacy");
   try{
