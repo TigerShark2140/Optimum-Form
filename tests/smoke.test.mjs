@@ -27,7 +27,8 @@ test("section navigation uses a floating fixed back button instead of bottom ret
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
   assert.match(app, /screenHistory\.pop\(\)\|\|"home"/);
   assert.match(css, /\.screen-back\{position:fixed;z-index:30/);
-  assert.match(css, /\.screen-back\[hidden\]\{display:none\}/);\n  assert.match(css, /top:calc\(env\(safe-area-inset-top\) \+ 12px\)/);
+  assert.match(css, /\.screen-back\[hidden\]\{display:none\}/);
+  assert.match(css, /top:calc\(env\(safe-area-inset-top\) \+ 12px\)/);
 });
 
 test("the local database defines every approved feature store", async () => {
