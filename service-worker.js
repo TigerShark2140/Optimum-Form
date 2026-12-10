@@ -1,0 +1,72 @@
+const CACHE_NAME = "optimum-form-shell-v109";
+const APP_SHELL = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./styles/app.css",
+  "./src/app.js",
+  "./src/modules/workout.js",
+  "./src/modules/weekly-planner.js",
+  "./src/modules/recommendations.js",
+  "./src/modules/goals.js",
+  "./src/modules/schedule.js",
+  "./src/modules/reminders.js",
+  "./src/modules/nutrition.js",
+  "./src/data/foods.js",
+  "./src/modules/kegel.js",
+  "./src/modules/edging.js",
+  "./src/modules/edging-challenge.js",
+  "./src/modules/edging-privacy.js",
+  "./src/modules/edging-backup.js",
+  "./src/modules/progress.js",
+  "./src/modules/backup.js",
+  "./src/modules/training-cues.js",
+  "./src/modules/screen-wake.js",
+  "./src/core/database.js",
+  "./assets/app-icon.svg",
+  "./assets/apple-touch-icon.png"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+    )
+  );
+  self.clients.claim();
+});
+
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin !== self.location.origin) return;
+
+  const networkFetch = fetch(event.request).then((response) => {
+    if (response && response.ok) {
+      const copy = response.clone();
+      return caches.open(CACHE_NAME)
+        .then((cache) => cache.put(event.request, copy))
+        .catch(() => {})
+        .then(() => response);
+    }
+    return response;
+  });
+
+  // Keep the refresh alive after a cache-first response has been returned.
+  event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined));
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return networkFetch;
+    }).catch(() => networkFetch)
+  );
+});

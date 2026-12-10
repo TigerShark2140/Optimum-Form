@@ -1,0 +1,160 @@
+const DB_NAME = "optimum-form";
+const DB_VERSION = 1;
+const STORES = ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"];
+export const STORE_NAMES = Object.freeze([...STORES]);
+
+let databasePromise;
+
+export function openDatabase() {
+  if (typeof indexedDB === "undefined" || !indexedDB) {
+    return Promise.reject(new Error("This browser does not support local app storage."));
+  }
+  if (!databasePromise) {
+    databasePromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        for (const name of STORES) {
+          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: "id" });
+        }
+      };
+      let blocked = false;
+      request.onsuccess = () => {
+        const db = request.result;
+        if (blocked) {
+          db.close();
+          return;
+        }
+        db.onversionchange = () => {
+          db.close();
+          databasePromise = undefined;
+        };
+        db.onclose = () => {
+          databasePromise = undefined;
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        databasePromise = undefined;
+        reject(request.error || new Error("Could not open local storage."));
+      };
+      request.onblocked = () => {
+        blocked = true;
+        databasePromise = undefined;
+        reject(new Error("A storage update is waiting for another open Optimum Form tab to close. Close other Optimum Form tabs, then try again."));
+      };
+    });
+  }
+  return databasePromise;
+}
+
+function assertStore(storeName) {
+  if (!STORES.includes(storeName)) throw new Error("Unknown local data category.");
+}
+
+export async function getRecord(storeName, id) {
+  assertStore(storeName);
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(storeName, "readonly").objectStore(storeName).get(id);
+    request.onsuccess = () => resolve(request.result ?? null);
+    request.onerror = () => reject(request.error || new Error("Could not read local data."));
+  });
+}
+
+export async function getAllRecords(storeName) {
+  assertStore(storeName);
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(storeName, "readonly").objectStore(storeName).getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error || new Error("Could not read local records."));
+  });
+}
+
+export async function putRecord(storeName, record) {
+  assertStore(storeName);
+  if (!record || record.id === undefined || record.id === null || record.id === "") {
+    throw new Error("A stable record ID is required before saving.");
+  }
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, "readwrite");
+    transaction.objectStore(storeName).put(record);
+    transaction.oncomplete = () => resolve(record);
+    transaction.onerror = () => reject(transaction.error || new Error("Could not save local data."));
+    transaction.onabort = () => reject(transaction.error || new Error("The save was cancelled."));
+  });
+}
+
+export async function deleteRecord(storeName, id) {
+  assertStore(storeName);
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(storeName, "readwrite");
+    transaction.objectStore(storeName).delete(id);
+    transaction.oncomplete = () => resolve(true);
+    transaction.onerror = () => reject(transaction.error || new Error("Could not delete local data."));
+    transaction.onabort = () => reject(transaction.error || new Error("The deletion was cancelled."));
+  });
+}
+
+
+export function validateRestoreRecords(recordsByStore) {
+  if (!recordsByStore || typeof recordsByStore !== "object" || Array.isArray(recordsByStore)) throw new Error("Backup records are invalid.");
+  const normalized = {};
+  for (const storeName of STORES) {
+    const records = recordsByStore[storeName] ?? [];
+    if (!Array.isArray(records)) throw new Error("Backup records are invalid.");
+    const seen = new Set();
+    for (const record of records) {
+      if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
+      seen.add(record.id);
+    }
+    normalized[storeName] = records.filter(record => !(storeName === "settings" && record.id === "edging-privacy"));
+  }
+  return normalized;
+}
+
+export async function restoreRecords(recordsByStore, mode = "merge") {
+  if (!["merge", "replace"].includes(mode)) throw new Error("Restore instructions are invalid.");
+  const normalized = validateRestoreRecords(recordsByStore);
+  const devicePrivacy = mode === "replace" ? await getRecord("settings", "edging-privacy") : null;
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES, "readwrite");
+    let inserted = 0, skipped = 0;
+    for (const storeName of STORES) {
+      const store = transaction.objectStore(storeName), records = normalized[storeName];
+      if (mode === "replace") {
+        store.clear();
+        for (const record of records) { store.put(record); inserted++; }
+        if (storeName === "settings" && devicePrivacy) store.put(devicePrivacy);
+      } else {
+        const request = store.getAllKeys();
+        request.onsuccess = () => {
+          const existing = new Set(request.result);
+          for (const record of records) {
+            if (existing.has(record.id)) { skipped++; continue; }
+            existing.add(record.id); store.put(record); inserted++;
+          }
+        };
+      }
+    }
+    transaction.oncomplete = () => resolve({ mode, inserted, skipped, preservedDevicePrivacy: Boolean(devicePrivacy) });
+    transaction.onerror = () => reject(transaction.error || new Error("Could not restore the backup."));
+    transaction.onabort = () => reject(transaction.error || new Error("The restore was cancelled."));
+  });
+}
+
+
+export async function clearAllRecords() {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORES, "readwrite");
+    for (const storeName of STORES) transaction.objectStore(storeName).clear();
+    transaction.oncomplete = () => resolve(true);
+    transaction.onerror = () => reject(transaction.error || new Error("Could not clear local app data."));
+    transaction.onabort = () => reject(transaction.error || new Error("The data deletion was cancelled."));
+  });
+}
