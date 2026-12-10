@@ -93,6 +93,14 @@ test("daily calendar reminders count completed sessions from all three training 
   ["workout",2,2,0],["kegel",3,1,2],["personal",2,2,0]
  ]);
 });
+test("weekly planner supports separate individual exercise sessions with selectable times", async () => {
+ const source=await read("../src/modules/weekly-planner.js");
+ assert.ok(source.includes('id="weekly-planner-split-mode"'));
+ assert.ok(source.includes('class="weekly-planner-exercise-slot"'));
+ assert.ok(source.includes("individualExerciseSession:true"));
+ assert.ok(source.includes("exerciseId:exercise.id"));
+ assert.ok(source.includes("Complete all prescribed sets for this exercise."));
+});
 test("automatic weekly planner groups selected exercises by focus and respects available days", () => {
  const exercises=[
   {id:"push",name:"Push-up",category:"Chest Development"},
