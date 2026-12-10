@@ -2285,7 +2285,7 @@ test("personal goals screen provides an adult healthy-weight reference and edita
  const app=await read("../src/app.js");
  const html=await read("../index.html");
  const worker=await read("../service-worker.js");
- for(const feature of ["healthyRange","18.5*metres*metres","24.9*metres*metres","goalWeight","energyLevel","targetEnergyLevel","strengthLevel","targetStrengthLevel","enduranceLevel","targetEnduranceLevel","goalTracking","goal.paused","Save my goals and statistics","BMI does not distinguish muscle from fat"]) assert.ok(source.includes(feature),feature);
+ for(const feature of ["healthyRange","18.5*metres*metres","24.9*metres*metres","goalWeight","energyLevel","targetEnergyLevel","strengthLevel","targetStrengthLevel","enduranceLevel","targetEnduranceLevel","goalTracking","goal.paused","goalRowsMarkup","data-goal-current","data-goal-target","updateRange","Save my goals and statistics","BMI does not distinguish muscle from fat"]) assert.ok(source.includes(feature),feature);
  assert.ok(app.includes('import { renderGoals } from "./modules/goals.js"'));
  assert.ok(app.includes('if(name==="goals") runSectionRenderer(renderGoals'));
  assert.ok(html.includes('data-template="goals"'));
@@ -2295,12 +2295,16 @@ test("personal goals screen provides an adult healthy-weight reference and edita
 test("Personal Training portal is embedded at the bottom of Kegel Training and home tiles follow the requested order", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
- const home=html.match(/<template data-template="home">[\\s\\S]*?<\\/template>/)?.[0]||"";
- const kegel=html.match(/<template data-template="kegel">[\\s\\S]*?<\\/template>/)?.[0]||"";
+ const homeStart=html.indexOf('<template data-template="home">');
+ const homeEnd=html.indexOf("</template>",homeStart)+11;
+ const home=html.slice(homeStart,homeEnd);
+ const kegelStart=html.indexOf('<template data-template="kegel">');
+ const kegelEnd=html.indexOf("</template>",kegelStart)+11;
+ const kegel=html.slice(kegelStart,kegelEnd);
  for(const tile of ['data-go="workout"','data-go="kegel"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);
  assert.ok(!home.includes('data-go="edging"'));
  assert.ok(kegel.includes('id="personal-training-root"'));
  assert.ok(app.includes('await renderEdging(personalRoot)'));
  assert.ok(app.includes('personalTraining:category==="personal"'));
- assert.ok(app.includes('if(currentScreen==="kegel"&&name!=="kegel")lockEdgingPrivacy()'));
+ assert.ok(app.includes('if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy()'));
 });
