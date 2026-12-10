@@ -6,7 +6,7 @@ import { renderGoals } from "./modules/goals.js";
 import { renderNutrition } from "./modules/nutrition.js";
 import { renderKegel } from "./modules/kegel.js";
 import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js";
-import { renderProgress } from "./modules/progress.js";
+import { renderProgress, lockProgressPhotoLibrary } from "./modules/progress.js";
 import { renderBackup } from "./modules/backup.js";
 import { buildInAppScheduleReminders } from "./modules/reminders.js";
 import { playTrainingTestTone } from "./modules/training-cues.js";
@@ -344,6 +344,7 @@ function runSectionRenderer(renderer,root,label) {
 }
 
 function showScreen(name, options={}) {
+  if(currentScreen==="progress"&&name!=="progress")lockProgressPhotoLibrary(main);
   if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy();
   if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
   currentScreen=name;
