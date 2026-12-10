@@ -698,16 +698,17 @@ function exercisePoseSvg(pose,exerciseId,index){
  const [head,body,...limbs]=pose;
  const [sx,sy,ux,uy,hx,hy]=body;
  const dx=hx-sx,dy=hy-sy,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
- const torsoPoints=[[sx+nx*13,sy+ny*13],[sx-nx*13,sy-ny*13],[ux-nx*10,uy-ny*10],[hx-nx*12,hy-ny*12],[hx+nx*12,hy+ny*12],[ux+nx*10,uy+ny*10]].map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
- const joints=limbs.flatMap(points=>[points.slice(0,2),points.slice(2,4),points.slice(4,6)]).map(([x,y])=>'<circle class="guide-joint" cx="'+x+'" cy="'+y+'" r="6"/>').join("");
- const limbsSvg=limbs.map((points,i)=>'<polyline class="'+(i<2?'guide-arm':'guide-leg')+'" points="'+points.join(" ")+'"/>').join("");
+ const torsoPoints=[[sx+nx*15,sy+ny*15],[sx-nx*15,sy-ny*15],[ux-nx*11,uy-ny*11],[hx-nx*14,hy-ny*14],[hx+nx*14,hy+ny*14],[ux+nx*11,uy+ny*11]].map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ");
+ const segment=(p1,p2,r1,r2,cls)=>{const vx=p2[0]-p1[0],vy=p2[1]-p1[1],l=Math.hypot(vx,vy)||1,px=-vy/l,py=vx/l;const n1=[p1[0]+px*r1,p1[1]+py*r1],n2=[p2[0]+px*r2,p2[1]+py*r2],n3=[p2[0]-px*r2,p2[1]-py*r2],n4=[p1[0]-px*r1,p1[1]-py*r1];return '<path class="'+cls+'" d="M'+n1.join(' ' )+' Q'+(p1[0]+vx*.18+px*r1*1.2)+' '+(p1[1]+vy*.18+py*r1*1.2)+' '+n2.join(' ')+' Q'+(p2[0]+vx*.08)+' '+(p2[1]+vy*.08)+' '+n3.join(' ')+' Q'+(p1[0]+vx*.82-px*r1*1.2)+' '+(p1[1]+vy*.82-py*r1*1.2)+' '+n4.join(' ')+' Q'+p1.join(' ')+' '+n1.join(' ')+'Z"/>';};
+ let limbShapes='',joints='',hands='',shoes='';
+ limbs.forEach((points,i)=>{const p=[points.slice(0,2),points.slice(2,4),points.slice(4,6)],arm=i<2;limbShapes+=segment(p[0],p[1],arm?8:10,arm?7:9,arm?'guide-arm-segment':'guide-leg-segment')+segment(p[1],p[2],arm?7:8,arm?5.5:6.5,arm?'guide-arm-segment':'guide-leg-segment');joints+='<circle class="guide-joint" cx="'+p[1][0]+'" cy="'+p[1][1]+'" r="'+(arm?7:8)+'"/>';if(arm)hands+='<circle class="guide-hand" cx="'+p[2][0]+'" cy="'+p[2][1]+'" r="5"/>';else shoes+='<ellipse class="guide-shoe" cx="'+(p[2][0]+4)+'" cy="'+(p[2][1]+1)+'" rx="9" ry="4.5" transform="rotate(0 '+p[2][0]+' '+p[2][1]+')"/>';});
  let equipment='<path class="guide-floor" d="M10 124H220"/>';
  if(exerciseId.includes("pull-up")||exerciseId==="chin-up"||exerciseId.includes("hanging"))equipment+='<path class="guide-equipment" d="M61 9H163 M66 9V17 M158 9V17"/>';
  if(exerciseId.includes("row"))equipment+='<path class="guide-equipment" d="M32 20V108 M32 20H202 M32 108H202"/>';
  if(exerciseId.includes("dip"))equipment+='<path class="guide-equipment" d="M70 49V111 M160 49V111 M70 49H160"/>';
  if(/push-up|crunch|bug|bridge|plank|snow|superman|bird|dog/.test(exerciseId))equipment+='<rect class="guide-mat" x="18" y="116" width="194" height="8" rx="4"/>';
  const arrow=index===1?'<g class="guide-arrow"><path d="M190 29V54 M182 46L190 54L198 46"/></g>':index===2?'<g class="guide-arrow"><path d="M190 54V29 M182 37L190 29L198 37"/></g>':"";
- return '<svg viewBox="0 0 230 140" role="img" aria-label="Blue athletic-clothing demonstrator showing '+exerciseId+' position"><polygon class="guide-shirt" points="'+torsoPoints+'"/>'+limbsSvg+joints+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/><path class="guide-hair" d="M'+(head[0]-9)+' '+(head[1]-2)+' Q'+(head[0]-7)+' '+(head[1]-14)+' '+(head[0]+4)+' '+(head[1]-9)+' Q'+(head[0]+11)+' '+(head[1]-5)+' '+(head[0]+9)+' '+(head[1]+1)+'"/>'+equipment+arrow+'</svg>';
+ return '<svg viewBox="0 0 230 140" role="img" aria-label="Blue athletic demonstrator showing '+exerciseId+' position"><polygon class="guide-shirt" points="'+torsoPoints+'"/><path class="guide-neck" d="M'+(head[0]-4)+' '+(head[1]+7)+'L'+(head[0]-4)+' '+(head[1]+15)+'L'+(head[0]+4)+' '+(head[1]+15)+'L'+(head[0]+4)+' '+(head[1]+7)+'Z"/>'+limbShapes+joints+hands+shoes+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/><path class="guide-hair" d="M'+(head[0]-9)+' '+(head[1]-2)+' Q'+(head[0]-7)+' '+(head[1]-14)+' '+(head[0]+4)+' '+(head[1]-9)+' Q'+(head[0]+11)+' '+(head[1]-5)+' '+(head[0]+9)+' '+(head[1]+1)+'"/>'+equipment+arrow+'</svg>';
 }
 function exerciseGuideMarkup(ex){
  const guide=EXERCISE_POSES[ex.id]||EXERCISE_POSES[EXERCISE_POSE_FAMILY[ex.id]]||EXERCISE_POSES["push-up"];
