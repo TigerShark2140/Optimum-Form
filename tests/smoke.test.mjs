@@ -237,6 +237,7 @@ test("active workout offers optional visual tempo coaching", async () => {
   for (const feature of [
     "data-tempo-coach", "VISUAL TEMPO COACH", "tempo-phase-label",
     "tempo-phase-count", "Start visual tempo coach", "stop-tempo-coach",
+    "lastCuePhase", 'playTrainingCue(phase.label,{area:"workout",tone:phase.label==="Lower"?"lower":"lift"})',
     "setInterval(tick,100)"
   ]) {
     assert.ok(source.includes(feature), `Visual tempo coaching is missing: ${feature}`);
@@ -727,6 +728,8 @@ test("Training cues respect saved preferences and are connected to timed trainin
  assert.ok(kegel.includes('playTrainingCue(phaseLabel(active),{area:"kegel"})'));
  assert.ok(edging.includes('playTrainingCue("Rest phase",{area:"edging"})') && edging.includes('playTrainingCue("Active phase",{area:"edging"})'));
  assert.ok(workout.includes('playTrainingCue("Rest period complete.'));
+ assert.ok(workout.includes('tone:phase.label==="Lower"?"lower":"lift"'),"Tempo coaching should cue both lowering and lifting phases");
+ assert.ok(cues.includes('tone==="lower"?520:tone==="lift"?820'),"Lowering and lifting cues should use distinct pitches");
  assert.ok(worker.includes('"./src/modules/training-cues.js"'));
 });
 
@@ -1183,7 +1186,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v76"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v77"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
