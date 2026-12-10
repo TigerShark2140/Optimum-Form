@@ -609,6 +609,8 @@ function renderSession(root){
   renderSession(root);
  }));
  root.querySelectorAll("[data-tempo-coach]").forEach(button=>button.addEventListener("click",()=>{
+  // Unlock/resume Web Audio directly in the Tempo Coach tap gesture (important on iOS).
+  prepareTrainingAudio();
   if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
   root.querySelector("#tempo-coach-panel")?.remove();
   const index=Number(button.dataset.tempoCoach),entry=active.entries[index];
