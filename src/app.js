@@ -2,6 +2,7 @@ import { getRecord, getAllRecords, putRecord, clearAllRecords } from "./core/dat
 import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule } from "./modules/schedule.js";
 import { renderRecommendations } from "./modules/recommendations.js";
+import { renderGoals } from "./modules/goals.js";
 import { renderNutrition } from "./modules/nutrition.js";
 import { renderKegel } from "./modules/kegel.js";
 import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js";
@@ -12,7 +13,7 @@ import { playTrainingTestTone } from "./modules/training-cues.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
-const screens = ["home", "dashboard", "workout", "kegel", "edging", "nutrition", "schedule", "recommendations", "progress", "settings"];
+const screens = ["home", "dashboard", "workout", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings"];
 
 let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
 function applyAppearance(value=savedPreferences.appearance) {
@@ -334,14 +335,14 @@ function runSectionRenderer(renderer,root,label) {
 }
 
 function showScreen(name, options={}) {
-  if(currentScreen==="edging"&&name!=="edging")lockEdgingPrivacy();
+  if(currentScreen==="kegel"&&name!=="kegel")lockEdgingPrivacy();
   if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
   currentScreen=name;
   const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
-  nav.hidden = ["workout","kegel","edging"].includes(name);
+  nav.hidden = ["workout","kegel"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Private training section opened",edging:"Private training section opened",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Kegel Training and Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -357,10 +358,15 @@ function showScreen(name, options={}) {
     renderDashboard(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
   }
   if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre");}
-  if(name==="kegel") {main.querySelector("#kegel-root").__startMode=options.trainingLaunch?.startMode||null;runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training");}
+  if(name==="kegel") {
+    const kegelRoot=main.querySelector("#kegel-root"),personalRoot=main.querySelector("#personal-training-root");
+    kegelRoot.__startMode=options.trainingLaunch?.startMode||null;
+    runSectionRenderer(async root=>{await renderKegel(root);await renderEdging(personalRoot);if(options.trainingLaunch?.personalTraining)personalRoot?.scrollIntoView({behavior:"smooth",block:"start"});},kegelRoot,"Kegel Training");
+  }
   if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training");
   if(name==="recommendations") runSectionRenderer(renderRecommendations,main.querySelector("#recommendations-root"),"Recommendations");
-  if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"edging":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category,{trainingLaunch:{planId:activity.planId||null,startMode}});};runSectionRenderer(renderSchedule,main,"Schedule");}
+  if(name==="goals") runSectionRenderer(renderGoals,main.querySelector("#goals-root"),"Goals");
+  if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(renderSchedule,main,"Schedule");}
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress");
   if(name==="settings") runSectionRenderer(async()=>{
@@ -379,13 +385,14 @@ document.addEventListener("click", event => {
   const back=event.target.closest("#screen-back");
   if(back){event.preventDefault();const previous=screenHistory.pop()||"home";showScreen(previous,{fromBack:true});return;}
   const trainingButton=event.target.closest("[data-dashboard-training]");
-  if(trainingButton){event.preventDefault();const category=trainingButton.dataset.dashboardTraining;showScreen(category==="kegel"?"kegel":category==="personal"?"edging":"workout",{trainingLaunch:{startMode:category==="kegel"?"strength":null}});return;}
+  if(trainingButton){event.preventDefault();const category=trainingButton.dataset.dashboardTraining;showScreen(category==="kegel"||category==="personal"?"kegel":"workout",{trainingLaunch:{startMode:category==="kegel"?"strength":null,personalTraining:category==="personal"}});return;}
   const scheduledTraining=event.target.closest("[data-dashboard-open-training]");
   if(scheduledTraining){event.preventDefault();const category=scheduledTraining.dataset.trainingCategory;showScreen(category==="kegel"?"kegel":category==="personal"?"edging":"workout",{trainingLaunch:{planId:scheduledTraining.dataset.planId||null,startMode:category==="kegel"?"strength":null}});return;}
   const button=event.target.closest("[data-go]");
   if(button){event.preventDefault();showScreen(button.dataset.go);}
 });
 
+window.addEventListener("optimum-form-goals-updated",()=>{if(currentScreen==="recommendations"){const root=main.querySelector("#recommendations-root");if(root)renderRecommendations(root).catch(error=>console.error("Recommendations refresh after goals update:",error));}});
 window.addEventListener("optimum-form-schedule-updated",()=>{if(currentScreen==="dashboard"){const root=main.querySelector("#dashboard-root");if(root)renderDashboard(root).catch(error=>console.error("Dashboard refresh after schedule update:",error));}});
 
 function refreshVisibleHomeAndDashboard() {
