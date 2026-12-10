@@ -82,8 +82,9 @@ export async function putRecord(storeName, record) {
     const transaction = db.transaction(storeName, "readwrite");
     transaction.objectStore(storeName).put(record);
     transaction.oncomplete = () => resolve(record);
-    transaction.onerror = () => reject(transaction.error || new Error("Could not save local data."));
-    transaction.onabort = () => reject(transaction.error || new Error("The save was cancelled."));
+    const rejectSaveError=()=>{const error=transaction.error;if(error?.name==="QuotaExceededError"){const friendly=new Error("Optimum Form could not save because the browser storage allowance appears to be full. Delete a few old progress photos, then try again. Your existing photos have not been intentionally deleted.");friendly.name="QuotaExceededError";reject(friendly);return;}reject(error||new Error("Could not save local data."));};
+    transaction.onerror = rejectSaveError;
+    transaction.onabort = rejectSaveError;
   });
 }
 

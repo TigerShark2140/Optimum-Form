@@ -623,3 +623,13 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .progress-photo-library-panel[hidden]{display:none!important}
 
 .photo-library-pin-form{display:grid;gap:10px;padding:14px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--surface,rgba(255,255,255,.03))}.photo-library-pin-form h4,.photo-library-pin-form p{margin:0}.photo-library-pin-form label{display:grid;gap:6px;font-size:.88rem}.photo-library-pin-form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;letter-spacing:.25em}
+
+
+/* Photo Library storage estimate */
+.photo-storage-meter{margin:14px 0 18px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#0e1826}
+.photo-storage-meter-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.photo-storage-meter-heading strong:last-child{color:#a9d5ff;font-variant-numeric:tabular-nums}
+.photo-storage-track{height:11px;margin-top:10px;overflow:hidden;border-radius:99px;background:#263448}
+.photo-storage-track span{display:block;width:0;height:100%;border-radius:99px;background:var(--blue);transition:width .2s}
+.photo-storage-track span.near-limit{background:#e5a33b}
+.photo-storage-meter p{margin:9px 0 0;font-size:.74rem;line-height:1.5}

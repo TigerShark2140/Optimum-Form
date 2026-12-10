@@ -1275,7 +1275,8 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v115"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v116"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("./styles/app.css?v=96"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2387,4 +2388,20 @@ test("Photo Library has a separate six-digit PIN gate and locks when the app is 
  assert.ok(source.includes('document.visibilityState==="hidden"'));
  assert.ok(db.includes('["edging-privacy","photo-library-privacy"]'));
  assert.ok(backup.includes('["edging-privacy","photo-library-privacy"]'));
+});
+
+
+test("Photo Library shows a browser-reported storage percentage and explains its limits", async () => {
+ const source=await read("../src/modules/progress.js");
+ const css=await read("../styles/app.css");
+ for(const feature of ["navigator?.storage","storage.estimate()","photo-storage-value","photo-storage-bar","estimated website storage allowance","not a measure of all free space on your iPhone"]) assert.ok(source.includes(feature),feature);
+ assert.ok(css.includes(".photo-storage-meter{"));
+ assert.ok(css.includes(".photo-storage-track span.near-limit{"));
+});
+
+test("local database turns storage quota failures into a clear photo cleanup warning", async () => {
+ const source=await read("../src/core/database.js");
+ assert.ok(source.includes('error?.name==="QuotaExceededError"'));
+ assert.ok(source.includes("browser storage allowance appears to be full"));
+ assert.ok(source.includes("Delete a few old progress photos"));
 });
