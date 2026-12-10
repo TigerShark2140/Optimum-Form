@@ -827,7 +827,7 @@ test("Kegel Centre includes separate strengthening and relaxation flows with loc
   const html = await read("../index.html");
   const moduleSource = await read("../src/modules/kegel.js");
   const styles = await read("../styles/app.css");
-  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('if(name==="kegel") runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training")'), "Kegel module should be connected to app navigation");
+  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training")') && app.includes(".__startMode=options.trainingLaunch?.startMode"), "Kegel module should be connected to app navigation");
   assert.ok(html.includes('id="kegel-root"'), "Kegel screen should provide a module mount point");
   for (const setting of ["longHold","longRelease","longReps","quickSqueeze","quickRelease","quickReps","relaxSeconds"]) assert.ok(moduleSource.includes(setting), "Kegel settings should include "+setting);
   assert.ok(moduleSource.includes('startSession("strength")') && moduleSource.includes('startSession("relax")'), "Strengthening and relaxation should be separate session types");
