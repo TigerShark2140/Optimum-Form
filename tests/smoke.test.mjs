@@ -1474,6 +1474,11 @@ test("My Progress stores optional compressed photos locally with bounded size an
  assert.ok(source.includes("Save copy to Camera Roll"),"Saved photos should offer an explicit Camera Roll export option");
  assert.ok(source.includes("navigator.share"),"Camera Roll export should use the native share sheet when available");
  assert.ok(source.includes("data-delete-progress-photo"),"Each photo should have an individual delete control");
+ assert.ok(source.includes('id="progress-photo-library-open"')&&source.includes('Open Photo Library ('),"Users should have a dedicated button to open the saved-photo library");
+ assert.ok(source.includes('id="progress-photo-library-panel"')&&source.includes("Your saved progress photos"),"The photo library should reveal a browsable gallery");
+ assert.ok(source.includes('id="progress-camera-countdown"')&&source.includes('id="progress-camera-cancel-countdown"'),"The camera should show and allow cancellation of its countdown");
+ assert.ok(source.includes("cameraCountdownValue=10")&&source.includes("Start 10-second countdown"),"The in-app camera should use a ten-second self-timer");
+
  assert.ok(source.includes('deleteRecord("progress",id)'),"Deleting a photo should remove only its local record");
  assert.ok(backup.includes("JSON.stringify(payload)"),"Photo data stored as a data URL remains compatible with encrypted JSON backups");
 });
