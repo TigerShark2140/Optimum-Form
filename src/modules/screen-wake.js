@@ -23,10 +23,10 @@ export async function allowScreenToSleep(){
  if(lock){try{await lock.release();}catch{}}
 }
 
-document.addEventListener("visibilitychange",()=>{
+if(typeof document!=="undefined")document.addEventListener("visibilitychange",()=>{
  if(wanted&&document.visibilityState==="visible")void keepScreenAwake();
 });
-window.addEventListener("pagehide",()=>{
+if(typeof window!=="undefined")window.addEventListener("pagehide",()=>{
  wanted=false;
  const lock=wakeLock;
  wakeLock=null;
