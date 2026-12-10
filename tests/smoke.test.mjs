@@ -238,7 +238,7 @@ test("active workout offers optional visual tempo coaching", async () => {
     "data-tempo-coach", "VISUAL TEMPO COACH", "tempo-phase-label",
     "tempo-phase-count", "Start visual tempo coach", "stop-tempo-coach",
     "lastCuePhase", 'playTrainingCue(phase.label,{area:"workout",tone:phase.label==="Lower"?"lower":"lift"})',
-    "setInterval(tick,100)", "Get ready", "Pause rest", "Resume rest", "prepareTrainingAudio();", "recordedBy:\"tempo-coach\"", "programmedReps:true", "completedStep.entryIndex===index",
+    "setInterval(tick,100)", "count.textContent=phaseSeconds+\"s\"", "Rep \"+(completed+1)+\" of \"+targetReps+\" · \"+phase.label", "Get ready", "Pause rest", "Resume rest", "prepareTrainingAudio();", "recordedBy:\"tempo-coach\"", "programmedReps:true", "completedStep.entryIndex===index",
     'root.querySelector(".tempo-coach-button")?.insertAdjacentElement("afterend",panel)'
   ]) {
     assert.ok(source.includes(feature), `Visual tempo coaching is missing: ${feature}`);
@@ -1187,7 +1187,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v81"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v82"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
