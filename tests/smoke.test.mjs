@@ -22,7 +22,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.match(html, /<link rel="stylesheet" href="\.\/styles\/app\.css\?v=89">/);
+  assert.match(html, /<link rel="stylesheet" href="\.\/styles\/app\.css\?v=90">/);
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
