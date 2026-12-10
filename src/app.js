@@ -335,7 +335,7 @@ function runSectionRenderer(renderer,root,label) {
 }
 
 function showScreen(name, options={}) {
-  if(currentScreen==="kegel"&&name!=="kegel")lockEdgingPrivacy();
+  if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy();
   if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
   currentScreen=name;
   const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
