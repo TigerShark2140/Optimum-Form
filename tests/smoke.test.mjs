@@ -2309,3 +2309,20 @@ test("Personal Training portal is embedded at the bottom of Kegel Training and h
  assert.ok(app.includes('personalTraining:category==="personal"'));
  assert.ok(app.includes('if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy()'));
 });
+
+
+test("Goals support selecting multiple main goals and save the chosen activity level", async () => {
+ const source=await read("../src/modules/goals.js");
+ const css=await read("../styles/app.css");
+ for(const feature of ["data-main-goal-choice","Select one or more main goals","Add selected goals","forEach(input=>addGoal(input.value))",'name="activityLevel"','"activityLevel"']) assert.ok(source.includes(feature),feature);
+ assert.ok(css.includes(".goal-choice-grid{"));
+});
+
+test("Nutrition shows personalized daily recommendations from profile stats and selected goals", async () => {
+ const source=await read("../src/modules/nutrition.js");
+ const goals=await read("../src/modules/goals.js");
+ const css=await read("../styles/app.css");
+ for(const feature of ["nutritionRecommendations","nutrition-recommendations","Mifflin","activityLevel","protein","carbs","calorieNote","nutrition-use-recommendations","daily-targets","getRecord(\"settings\",\"profile\")"]) assert.ok(source.includes(feature),feature);
+ assert.ok(goals.includes('name="activityLevel"'));
+ assert.ok(css.includes(".nutrition-recommendation-grid{"));
+});
