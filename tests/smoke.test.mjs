@@ -574,8 +574,8 @@ test("Workout fitness assessments honor metric and imperial preferences", async 
 
 test("Workout set logging defaults to the saved unit preference", async () => {
   const source = await read("../src/modules/workout.js");
-  assert.ok(source.includes('option value="kg"') && source.includes('(imperial?"":"selected")'), "Metric unit selection should follow saved preference");
-  assert.ok(source.includes('option value="lb"') && source.includes('(imperial?"selected":"")'), "Imperial unit selection should follow saved preference");
+  assert.ok(source.includes('option value="kg"') && source.includes('(sessionImperialUnits?"":"selected")'), "Metric unit selection should follow saved preference");
+  assert.ok(source.includes('option value="lb"') && source.includes('(sessionImperialUnits?"selected":"")'), "Imperial unit selection should follow saved preference");
 });
 
 
