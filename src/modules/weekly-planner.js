@@ -96,7 +96,7 @@ export async function renderWeeklyPlanner(root, exercises) {
   let preview=null;
   root.innerHTML='<div class="section-heading"><h3>Automatic Weekly Planner</h3><p class="muted small-copy">Choose the exercises you want to include, select your available training days and set a time limit for each day. Optimum Form will organize a suggested weekly split.</p></div>'+
     '<form id="weekly-planner-form" class="plan-builder"><h4>1. Choose your exercises</h4><p class="muted small-copy">Select the movements you want in your routine. The planner groups them by the muscle focus already listed in the Exercise Library.</p><div class="weekly-planner-exercise-groups">'+exerciseGroups(exercises,selectedIds)+'</div>'+
-    '<h4>2. Set your available days</h4><p class="muted small-copy">Only checked days will be used. Each time limit includes a 5-minute warm-up, working sets, rest, exercise transitions and a 5-minute cool-down.</p><div class="weekly-planner-days">'+days.map((day,index)=>'<div class="weekly-planner-day"><label class="check-option"><input type="checkbox" name="day-enabled" value="'+index+'" '+(day.enabled?"checked":"")+'><span>'+day.day+'</span></label><label>Minutes available<input type="number" name="day-minutes" min="15" max="180" step="5" value="'+day.minutes+'"></label></div>').join("")+'</div>'+
+    '<label class="check-option weekly-planner-split-toggle"><input type="checkbox" id="weekly-planner-split-mode" name="split-mode"><span><strong>Flexible split sessions</strong><small class="muted">Create a separate plan for each exercise, so you can complete one in the morning, another at lunch, and continue later. Each exercise keeps its own sets, rest and completion history.</small></span></label><h4>2. Set your available days</h4><p class="muted small-copy">Only checked days will be used. Each time limit includes a 5-minute warm-up, working sets, rest, exercise transitions and a 5-minute cool-down.</p><div class="weekly-planner-days">'+days.map((day,index)=>'<div class="weekly-planner-day"><label class="check-option"><input type="checkbox" name="day-enabled" value="'+index+'" '+(day.enabled?"checked":"")+'><span>'+day.day+'</span></label><label>Minutes available<input type="number" name="day-minutes" min="15" max="180" step="5" value="'+day.minutes+'"></label></div>').join("")+'</div>'+
     '<div class="plan-actions"><button type="submit" class="button primary">Generate weekly routine</button></div><p class="muted small-copy" id="weekly-planner-status" role="status" aria-live="polite"></p></form><div id="weekly-planner-preview"></div>';
   const form=root.querySelector("#weekly-planner-form");
   const status=root.querySelector("#weekly-planner-status");
@@ -118,7 +118,9 @@ export async function renderWeeklyPlanner(root, exercises) {
     preview=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:value.exerciseIds,days:value.days});
     const cards=preview.assignments.map(item=>'<article class="history-card weekly-planner-preview-card"><div class="progression-head"><h4>'+esc(item.day)+' · '+esc(item.focus)+'</h4><span class="pill">'+item.minutes+' / '+item.minutesAvailable+' min</span></div><p class="muted small-copy">'+item.exercises.length+' exercises'+(item.shortened?' · reduced sets to fit your time':'')+'</p><ol>'+item.exercises.map(exercise=>'<li>'+esc(exercise.name)+' · '+item.settingsById[exercise.id].sets+' set(s)</li>').join("")+'</ol></article>').join("");
     const unassigned=preview.unassigned.length?'<section class="feature-panel"><h4>Not included in this draft</h4><p class="muted small-copy">These selected exercises could not be fitted into the available days and time. Add another training day, increase a time limit, or deselect exercises and generate again.</p><ul>'+preview.unassigned.map(item=>'<li>'+esc(item.exercise.name)+' — '+esc(item.reason)+'</li>').join("")+'</ul></section>':'';
-    previewRoot.innerHTML='<section class="feature-panel weekly-planner-results"><h3>Your suggested week</h3><p class="muted small-copy">'+preview.scheduledCount+' of '+preview.selectedCount+' selected exercises fitted. Review the days and durations before adding this routine to My Schedule.</p>'+cards+unassigned+(preview.assignments.length?'<button type="button" class="button primary" id="weekly-planner-approve">Save plans and add to My Schedule</button>':'')+'<p class="muted small-copy">Nothing is added to My Schedule until you approve the draft.</p></section>';
+    preview.splitMode=form.querySelector("#weekly-planner-split-mode").checked;
+    const splitCards=preview.splitMode?'<div class="weekly-planner-split-list">'+preview.assignments.flatMap(item=>item.exercises.map((exercise,index)=>'<article class="history-card weekly-planner-preview-card"><div class="progression-head"><h4>'+esc(item.day)+' · '+esc(exercise.name)+'</h4><span class="pill">'+Math.ceil(estimateWeeklyPlannerExerciseMinutes(exercise,item.settingsById[exercise.id])+10)+' min</span></div><p class="muted small-copy">'+item.focus+' · '+item.settingsById[exercise.id].sets+' set(s), '+(item.settingsById[exercise.id].mode==="timed"?item.settingsById[exercise.id].durationSeconds+' sec':item.settingsById[exercise.id].reps+' reps')+' each · '+item.settingsById[exercise.id].restSeconds+' sec rest</p><label>When would you like to do this exercise?<select class="weekly-planner-exercise-slot" data-exercise-id="'+esc(exercise.id)+'"><option value="07:00" '+((index%4)===0?'selected':'')+'>Morning</option><option value="12:00" '+((index%4)===1?'selected':'')+'>Lunch</option><option value="15:30" '+((index%4)===2?'selected':'')+'>Afternoon</option><option value="19:00" '+((index%4)===3?'selected':'')+'>Evening</option></select></label></article>')).join("")+'</div>':cards;
+    previewRoot.innerHTML='<section class="feature-panel weekly-planner-results"><h3>Your suggested week</h3><p class="muted small-copy">'+preview.scheduledCount+' of '+preview.selectedCount+' selected exercises fitted. '+(preview.splitMode?'Each exercise will be saved as its own short workout, with a separate calendar reminder and completion record. You can choose a different time of day for each exercise.':'Review the days and durations before adding this routine to My Schedule.')+'</p>'+splitCards+unassigned+(preview.assignments.length?'<button type="button" class="button primary" id="weekly-planner-approve">Save plans and add to My Schedule</button>':'')+'<p class="muted small-copy">Nothing is added to My Schedule until you approve the draft.</p></section>';
     status.textContent="Your draft has been saved on this device. Review the suggested week below.";
   });
   previewRoot.addEventListener("click",async event=>{
@@ -131,14 +133,28 @@ export async function renderWeeklyPlanner(root, exercises) {
       const batchId=id();
       const scheduleRecords=[];
       for(const assignment of preview.assignments) {
-        const planId=id();
-        const plan={id:planId,kind:"plan",name:assignment.day+" "+assignment.focus+" (Weekly Planner)",goal:"General fitness",workoutFormat:"straight",equipment:"Varies",exerciseIds:assignment.exercises.map(ex=>ex.id),exerciseSettings:assignment.settingsById,timeLimitMinutes:assignment.minutes,createdAt:stamp,updatedAt:stamp,weeklyPlannerBatchId:batchId};
-        await putRecord("workouts",plan);
-        const activityId=id();
-        scheduleRecords.push({id:activityId,kind:"activity",title:assignment.day+" · "+assignment.focus,category:"workout",date:weekStart,time:"",duration:assignment.minutes,repeat:"weekly",notes:"Generated by Automatic Weekly Planner. Saved workout plan: "+plan.name,planId,weeklyPlannerBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp});
+        if(preview.splitMode) {
+          for(const exercise of assignment.exercises) {
+            const settings=assignment.settingsById[exercise.id];
+            const planId=id();
+            const planName=assignment.day+" "+exercise.name+" (Individual Session)";
+            const duration=Math.ceil(estimateWeeklyPlannerExerciseMinutes(exercise,settings)+10);
+            const plan={id:planId,kind:"plan",name:planName,goal:"General fitness",workoutFormat:"straight",equipment:"Varies",exerciseIds:[exercise.id],exerciseSettings:{[exercise.id]:settings},timeLimitMinutes:duration,createdAt:stamp,updatedAt:stamp,weeklyPlannerBatchId:batchId,individualExerciseSession:true};
+            await putRecord("workouts",plan);
+            const activityId=id();
+            const selectedTime=previewRoot.querySelector('[data-exercise-id="'+CSS.escape(exercise.id)+'"]')?.value||"07:00";
+            scheduleRecords.push({id:activityId,kind:"activity",title:assignment.day+" · "+exercise.name,category:"workout",date:weekStart,time:selectedTime,duration,repeat:"weekly",notes:"Individual exercise session generated by Automatic Weekly Planner. Complete all prescribed sets for this exercise. Saved workout plan: "+planName,planId,exerciseId:exercise.id,weeklyPlannerBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp});
+          }
+        } else {
+          const planId=id();
+          const plan={id:planId,kind:"plan",name:assignment.day+" "+assignment.focus+" (Weekly Planner)",goal:"General fitness",workoutFormat:"straight",equipment:"Varies",exerciseIds:assignment.exercises.map(ex=>ex.id),exerciseSettings:assignment.settingsById,timeLimitMinutes:assignment.minutes,createdAt:stamp,updatedAt:stamp,weeklyPlannerBatchId:batchId};
+          await putRecord("workouts",plan);
+          const activityId=id();
+          scheduleRecords.push({id:activityId,kind:"activity",title:assignment.day+" · "+assignment.focus,category:"workout",date:weekStart,time:"",duration:assignment.minutes,repeat:"weekly",notes:"Generated by Automatic Weekly Planner. Saved workout plan: "+plan.name,planId,weeklyPlannerBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp});
+        }
       }
       for(const activity of scheduleRecords) await putRecord("schedule",activity);
-      status.textContent="Your weekly workout plans were saved and added to My Schedule, starting "+weekStart+". Existing activities and workout history were left unchanged.";
+      status.textContent=(preview.splitMode?"Your individual exercise plans and separate reminders":"Your weekly workout plans")+" were saved and added to My Schedule, starting "+weekStart+". Existing activities and workout history were left unchanged.";
       button.textContent="Added to My Schedule";
       previewRoot.querySelectorAll("#weekly-planner-approve").forEach(node=>node.remove());
     } catch(error) {
