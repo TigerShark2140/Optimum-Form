@@ -86,7 +86,7 @@ export function buildProgressTimeline(records=[],window=dateWindow()){
  const entries=[];
  for(const item of records){
   // Saved photos and their identifying notes are displayed only inside the Photo Library.
-  else if(item.kind==="custom-measurement"&&inRange(item.recordedAt,window.start,window.end))entries.push({id:item.id,kind:"measurement",date:item.recordedAt,title:String(item.label||"Custom measurement"),detail:String(item.value)+(item.unit?" "+item.unit:"")});
+  if(item.kind==="custom-measurement"&&inRange(item.recordedAt,window.start,window.end))entries.push({id:item.id,kind:"measurement",date:item.recordedAt,title:String(item.label||"Custom measurement"),detail:String(item.value)+(item.unit?" "+item.unit:"")});
   else if(item.kind==="fitness-assessment"&&inRange(item.recordedAt,window.start,window.end)){
    const labels={pushUps:"Push-ups",squats:"Squats",plankSeconds:"Plank",balanceSeconds:"Balance",bodyweight:"Bodyweight",waist:"Waist"};
    const detail=Object.entries(item.values||{}).filter(([key,value])=>labels[key]&&value!=null&&Number.isFinite(Number(value))).map(([key,value])=>labels[key]+": "+value).join(" · ");
