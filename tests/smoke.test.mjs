@@ -827,7 +827,7 @@ test("Kegel Centre includes separate strengthening and relaxation flows with loc
   const html = await read("../index.html");
   const moduleSource = await read("../src/modules/kegel.js");
   const styles = await read("../styles/app.css");
-  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training")') && app.includes(".__startMode=options.trainingLaunch?.startMode"), "Kegel module should be connected to app navigation");
+  assert.ok(app.includes('import { renderKegel } from "./modules/kegel.js"') && app.includes('if(name==="kegel")') && app.includes("await renderKegel(root)") && app.includes("await renderEdging(personalRoot)") && app.includes(".__startMode=options.trainingLaunch?.startMode"), "Kegel and embedded Personal Training modules should be connected to app navigation");
   assert.ok(html.includes('id="kegel-root"'), "Kegel screen should provide a module mount point");
   for (const setting of ["longHold","longRelease","longReps","quickSqueeze","quickRelease","quickReps","relaxSeconds"]) assert.ok(moduleSource.includes(setting), "Kegel settings should include "+setting);
   assert.ok(moduleSource.includes('startSession("strength")') && moduleSource.includes('startSession("relax")'), "Strengthening and relaxation should be separate session types");
@@ -2101,7 +2101,7 @@ test("Screen changes use concise accessible announcements without exposing priva
  assert.ok(html.includes('<main id="main-content" tabindex="-1"></main>'));
  assert.ok(!html.includes('<main id="main-content" tabindex="-1" aria-live="polite"></main>'));
  assert.ok(app.includes('const announcement=document.querySelector("#app-announcements")'));
- assert.ok(app.includes('kegel:"Private training section opened",edging:"Private training section opened"'));
+ assert.ok(app.includes('kegel:"Kegel Training and Personal Training",edging:"Private training section opened"'));
  assert.ok(app.includes('if(announcement)announcement.textContent=screenLabels[name]||"Screen opened"'));
  assert.ok(css.includes(".sr-only{position:absolute!important"));
 });
@@ -2127,9 +2127,10 @@ test("feature sections recover with a clear message when local rendering or stor
   assert.ok(source.includes("function runSectionRenderer(renderer,root,label)"));
   assert.ok(source.includes('role="alert"'));
   assert.ok(source.includes("Your saved information has not been intentionally changed."));
-  for (const section of ["renderWorkout", "renderKegel", "renderEdging", "renderSchedule", "renderNutrition", "renderProgress"]) {
+  for (const section of ["renderWorkout", "renderEdging", "renderSchedule", "renderNutrition", "renderProgress"]) {
     assert.ok(source.includes("runSectionRenderer(" + section), section + " must use the safe renderer");
   }
+  assert.ok(source.includes("await renderKegel(root)"), "Kegel must render inside the safe async renderer");
   assert.ok(source.includes('runSectionRenderer(async()=>'));
   assert.ok(source.includes("await renderBackup"));
 });
