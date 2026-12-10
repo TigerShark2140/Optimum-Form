@@ -2322,7 +2322,7 @@ test("Nutrition shows personalized daily recommendations from profile stats and 
  const source=await read("../src/modules/nutrition.js");
  const goals=await read("../src/modules/goals.js");
  const css=await read("../styles/app.css");
- for(const feature of ["nutritionRecommendations","nutrition-recommendations","Mifflin","activityLevel","protein","carbs","calorieNote","nutrition-use-recommendations","daily-targets","getRecord(\"settings\",\"profile\")"]) assert.ok(source.includes(feature),feature);
+ for(const feature of ["nutritionRecommendations","nutrition-recommendations","6.25*height*100","activityLevel","protein","carbs","calorieNote","nutrition-use-recommendations","daily-targets","getRecord(\"settings\",\"profile\")"]) assert.ok(source.includes(feature),feature);
  assert.ok(goals.includes('name="activityLevel"'));
  assert.ok(css.includes(".nutrition-recommendation-grid{"));
 });
