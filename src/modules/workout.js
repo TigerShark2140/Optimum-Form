@@ -659,7 +659,7 @@ function renderSession(root){
     if(completed>=targetReps){void finishSet();return;}
     let position=(elapsed%cycle)/1000,phase=phases[phases.length-1];
     for(const candidate of phases){if(position<candidate.seconds){phase=candidate;break;}position-=candidate.seconds;}
-    label.textContent=phase.label;count.textContent="Rep "+(completed+1)+" of "+targetReps+" · "+Math.max(1,Math.ceil(phase.seconds-position))+"s";
+    label.textContent=phase.label;const phaseSeconds=Math.max(1,Math.ceil(phase.seconds-position));count.textContent=phaseSeconds+"s";status.textContent="Rep "+(completed+1)+" of "+targetReps+" · "+phase.label;
     if(phase.label!==lastCuePhase){lastCuePhase=phase.label;if(phase.label==="Lower"||phase.label==="Lift")void playTrainingCue(phase.label,{area:"workout",tone:phase.label==="Lower"?"lower":"lift"});}
    }
    if(stage==="resting"){
