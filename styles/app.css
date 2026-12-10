@@ -602,3 +602,10 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .nutrition-recommendation-grid article span{font-size:.78rem;color:var(--muted)}
 .nutrition-recommendation-grid article strong{font-size:1.05rem;overflow-wrap:anywhere}
 @media(max-width:360px){.goal-choice-grid{grid-template-columns:1fr}.nutrition-recommendation-grid{gap:6px}.nutrition-recommendation-grid article{padding:9px}.nutrition-recommendation-grid article strong{font-size:.94rem}}
+
+
+/* Dashboard daily activity tabs */
+.dashboard-activity-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.75rem 0 1rem}
+.dashboard-activity-tabs .button{flex:1 1 9rem;min-width:0;white-space:normal;line-height:1.25}
+.dashboard-activity-panel{min-height:2.5rem}
+.dashboard-activity-state{display:inline-block;margin:.25rem .4rem 0 0;color:var(--success,#55b987);font-weight:600}
