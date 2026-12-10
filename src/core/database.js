@@ -119,7 +119,7 @@ export function validateRestoreRecords(recordsByStore) {
 export async function restoreRecords(recordsByStore, mode = "merge") {
   if (!["merge", "replace"].includes(mode)) throw new Error("Restore instructions are invalid.");
   const normalized = validateRestoreRecords(recordsByStore);
-  const devicePrivacy = mode === "replace" ? await getRecord("settings", "edging-privacy") : null;
+  const devicePrivacy = mode === "replace" ? await Promise.all(["edging-privacy","photo-library-privacy"].map(id => getRecord("settings", id))) : [];
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(STORES, "readwrite");
@@ -129,7 +129,7 @@ export async function restoreRecords(recordsByStore, mode = "merge") {
       if (mode === "replace") {
         store.clear();
         for (const record of records) { store.put(record); inserted++; }
-        if (storeName === "settings" && devicePrivacy) store.put(devicePrivacy);
+        if (storeName === "settings") for (const credential of devicePrivacy) if (credential) store.put(credential);
       } else {
         const request = store.getAllKeys();
         request.onsuccess = () => {
@@ -141,7 +141,7 @@ export async function restoreRecords(recordsByStore, mode = "merge") {
         };
       }
     }
-    transaction.oncomplete = () => resolve({ mode, inserted, skipped, preservedDevicePrivacy: Boolean(devicePrivacy) });
+    transaction.oncomplete = () => resolve({ mode, inserted, skipped, preservedDevicePrivacy: devicePrivacy.some(Boolean) });
     transaction.onerror = () => reject(transaction.error || new Error("Could not restore the backup."));
     transaction.onabort = () => reject(transaction.error || new Error("The restore was cancelled."));
   });
