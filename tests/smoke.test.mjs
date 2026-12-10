@@ -687,7 +687,7 @@ test("Settings provide explicit whole-app local data deletion with double confir
  assert.ok(app.includes('Final confirmation: this cannot be undone.'));
  assert.ok(app.includes('window.location.reload()'));
  assert.ok(html.includes('id="delete-all-app-data"')&&html.includes('id="local-data-status"'));
- assert.ok(html.includes('The Edging privacy PIN is a local access barrier'));
+ assert.ok(html.includes('The Personal Training privacy PIN is a local access barrier'));
  assert.ok(html.includes("regular Safari tab rather than Private Browsing"),"iPhone users should be warned that private browsing storage may not persist");
  assert.ok(css.includes(".local-data-group")&&css.includes(".button.danger"));
 });
@@ -777,7 +777,7 @@ test("Edging Training Centre implements measured active/rest timing and excludes
   const moduleSource = await read("../src/modules/edging.js");
   const styles = await read("../styles/app.css");
   assert.ok(app.includes('import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js"'), "Edging module should be connected to the app");
-  assert.ok(app.includes('if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Edging Training")'), "Edging screen should render its module");
+  assert.ok(app.includes('if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training")'), "Edging screen should render its module");
   assert.ok(html.includes('id="edging-root"'), "Edging screen should provide a module mount point");
   assert.ok(moduleSource.includes('phase:"initial"') && moduleSource.includes("beginMeasuredRest"), "The initial period should precede the measured session");
   assert.ok(moduleSource.includes('session.phase==="initial"?elapsed(session.phaseStartedAt):0'), "The initial period should have a visible timer while remaining excluded from measurements");
@@ -954,7 +954,7 @@ test("Edging UI provides encrypted backup, merge/replace restore and permanent d
  assert.ok(source.includes("window.confirm(")&&source.includes('deleteRecord("settings","edging-privacy")'),"Permanent deletion should require confirmation and clear Edging privacy settings");
  assert.ok(source.includes("Your device privacy PIN was not changed"),"The local PIN should remain device-specific and not be restored from backup");
  assert.ok(source.includes("file.size>25*1024*1024"),"Oversized files should be rejected before reading them");
- assert.ok(source.includes("Restore cancelled. No Edging records were changed."),"Cancelling replacement should clear the sensitive form by rerendering without changing records");
+ assert.ok(source.includes("Restore cancelled. No Personal Training records were changed."),"Cancelling replacement should clear the sensitive form by rerendering without changing records");
 });
 
 test("Edging background concealment interrupts both training and relaxation timers", async () => {
@@ -1187,7 +1187,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v82"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v83"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
