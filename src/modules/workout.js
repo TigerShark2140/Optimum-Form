@@ -1,5 +1,6 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
+import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 
 const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
@@ -990,6 +991,7 @@ function showReadiness(root,plan){
  form.addEventListener("submit",event=>{event.preventDefault();const readiness={energy:form.elements.energy.value,soreness:form.elements.soreness.value,recovery:form.elements.recovery.value,checkedAt:new Date().toISOString()};close();startWorkout(root,plan,readiness);});
 }
 async function startWorkout(root,plan,readiness){
+ void keepScreenAwake();
  prepareTrainingAudio();
  active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,workoutFormat:plan.workoutFormat||"straight",sequenceIndex:0,readiness:readiness||null,startedAt:new Date().toISOString(),entries:plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}))};
  await putRecord("workouts",active);
@@ -1007,6 +1009,7 @@ function optionalPhaseMarkup(phase,completed,completedSteps=[],skipped=false){
  return '<section class="workout-phase-card"><div class="phase-card-head"><div><p class="eyebrow">'+(warmup?"PREPARE":"RECOVER")+'</p><h3>'+title+'</h3></div><span class="pill">'+status+'</span></div>'+(skipped?'<p class="muted small-copy phase-progress-count">You chose to skip this optional routine.</p>':'<p class="muted small-copy phase-progress-count">'+progress.completedCount+' of '+progress.totalSteps+' steps completed</p><ul class="phase-checklist">'+steps.map((step,index)=>'<li><label class="phase-step"><input type="checkbox" data-phase-step="'+phase+'" value="'+index+'" '+(progress.completedSteps.includes(index)?"checked":"")+'><span>'+esc(step)+'</span></label></li>').join("")+'</ul>')+'<p class="muted small-copy">'+(warmup?"Move gently and build toward your planned effort. Skip anything uncomfortable.":"Keep stretches gentle; no bouncing or forcing range. Stop if you feel pain.")+'</p>'+(skipped?'<button type="button" class="button secondary" data-phase-skip="'+phase+'">Undo skip</button>':'<div class="phase-actions"><button type="button" class="button secondary" data-phase-complete="'+phase+'">'+(progress.isComplete?"Reset checklist":"Mark all complete")+'</button><button type="button" class="text-button" data-phase-skip="'+phase+'">Skip routine</button></div>')+'</section>';
 }
 function renderSession(root){
+ void keepScreenAwake();
  if(restTicker){clearInterval(restTicker);restTicker=null;}
  if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
  if(active.restEndsAt&&active.restEndsAt<=Date.now()){active.restEndsAt=null;active.restExerciseIndex=null;putRecord('workouts',active).catch(()=>{});}
@@ -1135,7 +1138,7 @@ function renderSession(root){
   updateRest();restTicker=setInterval(updateRest,250);
   root.querySelector("#skip-rest").addEventListener("click",async()=>{clearInterval(restTicker);restTicker=null;active.restEndsAt=null;active.restExerciseIndex=null;await putRecord("workouts",active);renderSession(root);});
  }
- root.querySelector("#discard-session").addEventListener("click",async()=>{if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
+ root.querySelector("#discard-session").addEventListener("click",async()=>{if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}void allowScreenToSleep();const sessionId=active.id;active=null;await deleteRecord("workouts",sessionId);notice="Session discarded.";renderWorkout(root);});
  root.querySelector("#finish-session").addEventListener("click",()=>{
   if(restTicker){clearInterval(restTicker);restTicker=null;}if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}active.restEndsAt=null;active.restExerciseIndex=null;
   const overlay=document.createElement("div");overlay.className="detail-sheet";
@@ -1144,7 +1147,7 @@ function renderSession(root){
   const form=overlay.querySelector("#workout-effort-form");
   const save=async rating=>{
    active.kind="session";active.completedAt=new Date().toISOString();active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));active.totalSets=active.entries.reduce((n,x)=>n+x.sets.length,0);active.notes="";active.effortRating=rating;
-   try{await putRecord("workouts",active);await compactOldSessions();active=null;overlay.remove();notice="Workout saved to your local history.";await renderWorkout(root);}
+   try{await putRecord("workouts",active);await compactOldSessions();void allowScreenToSleep();active=null;overlay.remove();notice="Workout saved to your local history.";await renderWorkout(root);}
    catch(error){form.querySelector(".muted.small-copy:last-of-type").textContent="Could not save the workout. Please try again.";}
   };
   form.querySelector(".detail-close").addEventListener("click",()=>overlay.remove());
