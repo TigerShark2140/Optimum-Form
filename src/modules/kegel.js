@@ -74,8 +74,9 @@ function startSession(sessionMode){
  active={mode:sessionMode,startedAt:now,lastTick:Date.now(),paused:false,settings:{...settings},phase:sessionMode==="relax"?"relax":"longHold",remaining:sessionMode==="relax"?settings.relaxSeconds:settings.longHold,longDone:0,quickDone:0};
  persistActive();renderActive();startClock();
 }
-export async function renderKegel(root,{startMode=null}={}){
+export async function renderKegel(root,options={}){
  rootNode=root;
+ const startMode=options.startMode||root.__startMode||null;
  const [records,saved,activeRecord]=await Promise.all([getAllRecords("kegel"),getRecord("kegel","quick-start"),getRecord("kegel","active-session")]);
  settings={...defaults,...(saved?.value||{})};
  if(!active&&activeRecord?.value){active=activeRecord.value;active.paused=true;active.lastTick=Date.now();}
