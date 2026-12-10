@@ -1476,6 +1476,8 @@ test("My Progress stores optional compressed photos locally with bounded size an
  assert.ok(source.includes("data-delete-progress-photo"),"Each photo should have an individual delete control");
  assert.ok(source.includes('id="progress-photo-library-open"')&&source.includes('Open Photo Library ('),"Users should have a dedicated button to open the saved-photo library");
  assert.ok(source.includes('id="progress-photo-library-panel"')&&source.includes("Your saved progress photos"),"The photo library should reveal a browsable gallery");
+ assert.ok(source.indexOf('id="progress-photo-library-panel"')<source.indexOf('class="progress-photo-compare"'),"Photo comparison images must be contained inside the hidden Photo Library panel");
+ assert.ok(source.includes('// Saved photos and their identifying notes are displayed only inside the Photo Library.'),"Saved photo thumbnails and notes must be excluded from the general timeline");
  assert.ok(source.includes('id="progress-camera-countdown"')&&source.includes('id="progress-camera-cancel-countdown"'),"The camera should show and allow cancellation of its countdown");
  assert.ok(source.includes("cameraCountdownValue=10")&&source.includes("Start 10-second countdown"),"The in-app camera should use a ten-second self-timer");
 
@@ -1514,10 +1516,10 @@ test("My Progress builds a unified, date-filtered timeline without changing save
   {id:"outside",kind:"custom-measurement",label:"Waist",value:80,unit:"cm",recordedAt:"2026-05-30T12:00:00Z"}
  ];
  const timeline=buildProgressTimeline(records,window);
- assert.deepEqual(timeline.map(item=>item.id),["photo","measure","assessment"],"Timeline entries should be newest first and respect the selected date range");
- assert.equal(timeline[0].detail,"Front view");
- assert.equal(timeline[1].detail,"34 cm");
- assert.match(timeline[2].detail,/Push-ups: 15/);
+ assert.deepEqual(timeline.map(item=>item.id),["measure","assessment"],"The general timeline should omit saved photos and retain dated non-photo entries");
+ assert.equal(timeline[0].detail,"34 cm");
+ assert.match(timeline[1].detail,/Push-ups: 15/);
+ assert.ok(!timeline.some(item=>item.kind==="photo"),"Saved photos must never appear in the general Progress timeline");
  assert.ok(source.includes('section("Progress Timeline"'),"The timeline should be visible in My Progress");
  assert.ok(source.includes("progress-timeline"),"Timeline markup and styling hooks should be present");
  assert.equal(records.length,4,"Building a timeline must not mutate or duplicate source records");
