@@ -1275,7 +1275,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v104"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v105"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2277,4 +2277,30 @@ test("weekly training recommendations create an approval-only recurring calendar
  assert.ok(app.includes('data-go="recommendations"'));
  assert.ok(html.includes('data-template="recommendations"'));
  assert.ok(worker.includes('"./src/modules/recommendations.js"'));
+});
+
+
+test("personal goals screen provides an adult healthy-weight reference and editable performance goals", async () => {
+ const source=await read("../src/modules/goals.js");
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ const worker=await read("../service-worker.js");
+ for(const feature of ["healthyRange","18.5*metres*metres","24.9*metres*metres","goalWeight","energyLevel","targetEnergyLevel","strengthLevel","targetStrengthLevel","enduranceLevel","targetEnduranceLevel","goalTracking","goal.paused","Save my goals and statistics","BMI does not distinguish muscle from fat"]) assert.ok(source.includes(feature),feature);
+ assert.ok(app.includes('import { renderGoals } from "./modules/goals.js"'));
+ assert.ok(app.includes('if(name==="goals") runSectionRenderer(renderGoals'));
+ assert.ok(html.includes('data-template="goals"'));
+ assert.ok(worker.includes('"./src/modules/goals.js"'));
+});
+
+test("Personal Training portal is embedded at the bottom of Kegel Training and home tiles follow the requested order", async () => {
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ const home=html.match(/<template data-template="home">[\\s\\S]*?<\\/template>/)?.[0]||"";
+ const kegel=html.match(/<template data-template="kegel">[\\s\\S]*?<\\/template>/)?.[0]||"";
+ for(const tile of ['data-go="workout"','data-go="kegel"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);
+ assert.ok(!home.includes('data-go="edging"'));
+ assert.ok(kegel.includes('id="personal-training-root"'));
+ assert.ok(app.includes('await renderEdging(personalRoot)'));
+ assert.ok(app.includes('personalTraining:category==="personal"'));
+ assert.ok(app.includes('if(currentScreen==="kegel"&&name!=="kegel")lockEdgingPrivacy()'));
 });
