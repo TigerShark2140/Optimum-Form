@@ -18,7 +18,7 @@ test("all primary app sections have a home-screen destination", async () => {
 });
 
 
-test("section navigation uses a floating fixed back button instead of bottom return buttons", async () => {
+test("section navigation uses a side-positioned floating back button instead of bottom return buttons", async () => {
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
@@ -26,10 +26,10 @@ test("section navigation uses a floating fixed back button instead of bottom ret
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
   assert.match(app, /screenHistory\.pop\(\)\|\|"home"/);
-  assert.match(css, /\.screen-back\{position:fixed;z-index:100/);
+  assert.match(css, /\.screen-back\{position:fixed;z-index:100;top:50%;left:/);
+  assert.match(css, /transform:translateY\(-50%\)/);
   assert.match(css, /\.screen-back\[hidden\]\{display:none\}/);
-  assert.match(css, /body:has\(\.screen-back:not\(\[hidden\]\)\) \.topbar\{padding-left:92px\}/);
-  assert.match(css, /top:calc\(env\(safe-area-inset-top\) \+ 12px\)/);
+  assert.doesNotMatch(css, /body:has\(\.screen-back:not\(\[hidden\]\)\) \.topbar/);
 });
 
 test("the local database defines every approved feature store", async () => {
