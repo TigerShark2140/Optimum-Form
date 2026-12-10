@@ -1,6 +1,7 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
+import { renderWeeklyPlanner } from "./weekly-planner.js";
 
 const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
@@ -762,7 +763,7 @@ export async function renderWorkout(root) {
  const saved = await getAllRecords("workouts");
  const progress = await getAllRecords("progress");
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
- root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button><button class="workout-tab" data-tab="assessment">Assessment</button><button class="workout-tab" data-tab="weekly">Weekly Review</button><button class="workout-tab" data-tab="recovery">Recovery</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
+ root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="weekly-planner">Automatic Weekly Planner</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button><button class="workout-tab" data-tab="assessment">Assessment</button><button class="workout-tab" data-tab="weekly">Weekly Review</button><button class="workout-tab" data-tab="recovery">Recovery</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
  const panel = root.querySelector("#workout-panel");
  const tabs = Array.from(root.querySelectorAll("[data-tab]"));
  const historyFilters={from:"",to:"",plan:"",exercise:""};
@@ -796,6 +797,8 @@ export async function renderWorkout(root) {
    panel.querySelectorAll("#plan-builder input,#plan-builder select").forEach(input=>input.addEventListener("input",updatePlanTimeEstimate));
    updatePlanTimeEstimate();
   }
+
+  if(tab==="weekly-planner") { panel.innerHTML="<p class=\"muted small-copy\">Loading your planner…</p>"; renderWeeklyPlanner(panel,EXERCISES).catch(error=>{console.error("Weekly planner:",error);panel.innerHTML="<p class=\"muted\" role=\"alert\">The weekly planner could not be loaded. Your saved workouts and schedule have not been changed.</p>";}); }
 
   if(tab==="progression") {
    const allSessions=saved.filter(x=>x.kind==="session"&&Number.isFinite(new Date(x.completedAt).getTime())).sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
