@@ -115,7 +115,8 @@ function activityForm(item=null, occurrenceDate=null) {
   '<div class="plan-actions"><button class="button primary" type="submit">'+(item?"Save changes":"Save activity")+'</button>'+(item?'<button class="button secondary" type="button" data-cancel-edit>Cancel</button>':'')+'</div></form>';
 }
 
-export async function renderSchedule(root, {onOpenTraining=()=>{}} = {}) {
+export async function renderSchedule(root, options = {}) {
+  const onOpenTraining=options.onOpenTraining||root.__onOpenTraining||(()=>{});
   const allRecords=await getAllRecords("schedule");
   const [workoutRecords,progressRecords,kegelRecords,personalRecords,targetRecord]=await Promise.all([getAllRecords("workouts"),getAllRecords("progress"),getAllRecords("kegel"),getAllRecords("edging"),getRecord("settings","dailyTrainingTargets")]);
   const dailyTargets=normalizeDailyTrainingTargets(targetRecord?.value);
