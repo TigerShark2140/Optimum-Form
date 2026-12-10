@@ -27,7 +27,7 @@ export async function decryptEdgingBackup(envelope,passphrase){
  let serialized;
  try{serialized=JSON.stringify(envelope);}catch{throw new Error("Backup file is invalid.");}
  if(typeof serialized!=="string"||encoder.encode(serialized).byteLength>MAX_BACKUP_FILE_BYTES)throw new Error("This backup is larger than the 25 MB safety limit.");
- if(!envelope||envelope.format!=="optimum-form-edging-backup"||envelope.version!==1||envelope.kdf!=="PBKDF2-SHA-256"||envelope.cipher!=="AES-256-GCM"||envelope.iterations!==ITERATIONS)throw new Error("This is not a supported Edging backup file.");
+ if(!envelope||envelope.format!=="optimum-form-edging-backup"||envelope.version!==1||envelope.kdf!=="PBKDF2-SHA-256"||envelope.cipher!=="AES-256-GCM"||envelope.iterations!==ITERATIONS)throw new Error("This is not a supported Personal Training backup file.");
  if(!globalThis.crypto?.subtle)throw new Error("Secure decryption is not supported in this browser.");
  try{
   const salt=fromHex(envelope.salt),iv=fromHex(envelope.iv),ciphertext=fromHex(envelope.ciphertext);
