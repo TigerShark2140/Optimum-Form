@@ -2271,7 +2271,7 @@ test("weekly training recommendations create an approval-only recurring calendar
  const app=await read("../src/app.js");
  const html=await read("../index.html");
  const worker=await read("../service-worker.js");
- for(const feature of ["buildTrainingRecommendations","availableDays","workouts:workoutDays.length","kegel:kegelDays.length","personal:personalDays.length","repeat:\"weekly\"","recommendationBatchId","Accept and add to My Schedule & Dashboard","Nothing is added until you accept","deleteRecord(\"schedule\",item.id)"]) assert.ok(source.includes(feature),feature);
+ for(const feature of ["buildTrainingRecommendations","availableDays","workouts:workoutDays.length","kegel:kegelDays.length","personal:personalDays.length","repeat:\"weekly\"","recommendationBatchId","Accept and add to My Schedule & Dashboard","nothing is added until you accept","deleteRecord(\"schedule\",item.id)"]) assert.ok(source.includes(feature),feature);
  assert.ok(app.includes('import { renderRecommendations } from "./modules/recommendations.js"'));
  assert.ok(app.includes('if(name==="recommendations") runSectionRenderer(renderRecommendations'));
  assert.ok(app.includes('data-go="recommendations"'));
