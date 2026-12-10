@@ -621,12 +621,17 @@ function renderSession(root){
   const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count");
   const cycle=phases.reduce((total,phase)=>total+phase.seconds,0)*1000;
   const started=Date.now();
+  let lastCuePhase=null;
   const tick=()=>{
    const elapsed=Date.now()-started,rep=Math.floor(elapsed/cycle)+1;
    let position=(elapsed%cycle)/1000,phase=phases[phases.length-1];
    for(const candidate of phases){if(position<candidate.seconds){phase=candidate;break;}position-=candidate.seconds;}
    label.textContent=phase.label;
    count.textContent="Rep "+rep+" · "+Math.max(1,Math.ceil(phase.seconds-position))+"s";
+   if(phase.label!==lastCuePhase){
+    lastCuePhase=phase.label;
+    if(phase.label==="Lower"||phase.label==="Lift")void playTrainingCue(phase.label,{area:"workout",tone:phase.label==="Lower"?"lower":"lift"});
+   }
   };
   tick();tempoTicker=setInterval(tick,100);
   panel.querySelector("#stop-tempo-coach").addEventListener("click",()=>{clearInterval(tempoTicker);tempoTicker=null;panel.remove();});
