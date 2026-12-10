@@ -26,7 +26,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
   assert.match(app, /screenHistory\.pop\(\)\|\|"home"/);
-  assert.match(css, /\.screen-back\{position:fixed;z-index:100;top:calc\(env\(\-\-?safe-area-inset-top\) \+ 12px\);left:/);
+  assert.ok(css.includes(".screen-back{position:fixed;z-index:100;top:calc(env(safe-area-inset-top) + 12px);left:"),"Back button should sit near the top safe area");
   assert.doesNotMatch(css, /\.screen-back\{[^}]*transform:translateY\(-50%\)/);
   assert.match(css, /\.screen-back\[hidden\]\{display:none\}/);
   assert.doesNotMatch(css, /body:has\(\.screen-back:not\(\[hidden\]\)\) \.topbar/);
