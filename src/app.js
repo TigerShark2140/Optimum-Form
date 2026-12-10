@@ -156,6 +156,7 @@ const steps = [
 ];
 
 let currentScreen = "home";
+const screenHistory = [];
 let stepIndex = 0;
 let setupData = {};
 let setupComplete = false;
@@ -198,6 +199,7 @@ async function saveDraft() {
 }
 function renderOnboarding() {
   nav.hidden = true;
+  const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=true;
   const step = steps[stepIndex];
   const percent = Math.round(((stepIndex + 1) / (steps.length + 1)) * 100);
   main.innerHTML = `
@@ -240,6 +242,7 @@ function renderOnboarding() {
 }
 function renderReview() {
   nav.hidden = true;
+  const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=true;
   const rows = steps.map(step => {
     const stepFields = step.fields.map(field => {
       const v = setupData[field.id];
@@ -329,9 +332,11 @@ function runSectionRenderer(renderer,root,label) {
   });
 }
 
-function showScreen(name) {
+function showScreen(name, options={}) {
   if(currentScreen==="edging"&&name!=="edging")lockEdgingPrivacy();
+  if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
   currentScreen=name;
+  const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
   nav.hidden = ["workout","kegel","edging"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   const announcement=document.querySelector("#app-announcements");
@@ -368,7 +373,12 @@ function showScreen(name) {
   main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:"auto"});
 }
-document.addEventListener("click", event => { const button=event.target.closest("[data-go]"); if(button){event.preventDefault();showScreen(button.dataset.go);} });
+document.addEventListener("click", event => {
+  const back=event.target.closest("#screen-back");
+  if(back){event.preventDefault();const previous=screenHistory.pop()||"home";showScreen(previous,{fromBack:true});return;}
+  const button=event.target.closest("[data-go]");
+  if(button){event.preventDefault();showScreen(button.dataset.go);}
+});
 
 function refreshVisibleHomeAndDashboard() {
  if(document.visibilityState!=="visible")return;
