@@ -188,6 +188,19 @@ export async function renderProgress(root){
  root.querySelector("#progress-camera-close")?.addEventListener("click",()=>{stopCameraCountdown();stopProgressCamera();cameraPanel.hidden=true;});
  photoForm.elements.photo.addEventListener("change",()=>{cameraCaptureFile=null;photoForm.elements.photo.required=true;if(cameraPreviewUrl){URL.revokeObjectURL(cameraPreviewUrl);cameraPreviewUrl="";}cameraPanel.hidden=true;stopProgressCamera();});
  const photoLibraryPanel=root.querySelector("#progress-photo-library-panel");
+ // Capture the close tap at the Progress screen as a fallback for mobile Safari.
+ // Register once because renderProgress rebuilds the screen repeatedly.
+ if(!root.dataset.progressPhotoLibraryCloseCapture){
+  const closePhotoLibrary=event=>{
+   const closeButton=event.target?.closest?.("#progress-photo-library-close");
+   if(!closeButton)return;
+   event.preventDefault();
+   if(photoLibraryPanel){photoLibraryPanel.hidden=true;root.querySelector("#progress-photo-library-open")?.scrollIntoView({behavior:"smooth",block:"center"});}
+  };
+  root.addEventListener("pointerup",closePhotoLibrary,true);
+  root.addEventListener("click",closePhotoLibrary,true);
+  root.dataset.progressPhotoLibraryCloseCapture="true";
+ }
  root.querySelector("#progress-photo-library-open")?.addEventListener("click",()=>{if(photoLibraryPanel){photoLibraryPanel.hidden=false;photoLibraryPanel.scrollIntoView({behavior:"smooth",block:"start"});}});
  root.querySelector("#progress-photo-library-close")?.addEventListener("click",()=>{if(photoLibraryPanel){photoLibraryPanel.hidden=true;root.querySelector("#progress-photo-library-open")?.scrollIntoView({behavior:"smooth",block:"center"});}});
  root.querySelectorAll("[data-export-progress-photo]").forEach(button=>button.addEventListener("click",async()=>{const item=photoRecords.find(record=>record.id===button.dataset.exportProgressPhoto);if(!item||!safeProgressPhotoDataUrl(item.dataUrl))return;try{const binary=atob(item.dataUrl.split(",")[1]),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);const file=new File([bytes],"optimum-form-progress-"+item.photoDate+".jpg",{type:"image/jpeg"});if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file],title:"Optimum Form progress photo"});notice="Choose Save Image in the iPhone share sheet to add a copy to your Camera Roll.";}else{const link=document.createElement("a");link.href=item.dataUrl;link.download=file.name;document.body.append(link);link.click();link.remove();notice="The photo was exported. Your browser may save it to Downloads; use its share options to add it to Photos."; }root.querySelector(".inline-notice")?.replaceChildren(document.createTextNode(notice));}catch(error){if(error.name!=="AbortError"){notice="The photo could not be exported. Please try again.";root.querySelector(".inline-notice")?.replaceChildren(document.createTextNode(notice));}}}));
