@@ -617,7 +617,7 @@ function renderSession(root){
   if(!phases.length){notice="Add a tempo such as 2-0-2 to this exercise to use visual coaching.";renderSession(root);return;}
   const panel=document.createElement("section");panel.className="tempo-coach-card";panel.id="tempo-coach-panel";
   panel.innerHTML='<p class="eyebrow">VISUAL TEMPO COACH</p><h3 id="tempo-phase-label">Ready</h3><p class="tempo-coach-count" id="tempo-phase-count">—</p><p class="muted small-copy">Follow the phase at a controlled, comfortable pace. One cycle represents one repetition. Stop if you feel pain.</p><button type="button" class="button secondary" id="stop-tempo-coach">Stop coaching</button>';
-  root.querySelector(".active-workout").insertBefore(panel,root.querySelector(".session-exercises"));
+  root.querySelector(".tempo-coach-button")?.insertAdjacentElement("afterend",panel);
   const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count");
   const cycle=phases.reduce((total,phase)=>total+phase.seconds,0)*1000;
   const started=Date.now();
