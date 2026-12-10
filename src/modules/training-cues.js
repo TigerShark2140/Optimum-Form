@@ -16,7 +16,7 @@ export function prepareTrainingAudio(){
  }catch{return false;}
 }
 
-export async function playTrainingCue(message,{area="workout"}={}) {
+export async function playTrainingCue(message,{area="workout",tone="default"}={}) {
  let preferences={audioCues:true,spokenCoaching:false,vibration:false};
  try {
   if(area==="edging"){
@@ -39,7 +39,7 @@ export async function playTrainingCue(message,{area="workout"}={}) {
     if(audioContext.state==="suspended")await audioContext.resume();
     const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
     oscillator.type="sine";
-    oscillator.frequency.value=area==="kegel"?520:660;
+    oscillator.frequency.value=tone==="lower"?520:tone==="lift"?820:area==="kegel"?520:660;
     gain.gain.setValueAtTime(0.0001,audioContext.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.035,audioContext.currentTime+0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001,audioContext.currentTime+0.13);
