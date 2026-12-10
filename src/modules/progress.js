@@ -195,7 +195,7 @@ export async function renderProgress(root){
    const closeButton=event.target?.closest?.("#progress-photo-library-close");
    if(!closeButton)return;
    event.preventDefault();
-   const panel=root.querySelector("#progress-photo-library-panel");if(panel){panel.hidden=true;root.querySelector("#progress-photo-library-open")?.scrollIntoView({behavior:"smooth",block:"center");}
+   const panel=root.querySelector("#progress-photo-library-panel");if(panel){panel.hidden=true;root.querySelector("#progress-photo-library-open")?.scrollIntoView({behavior:"smooth",block:"center"});}
   };
   root.addEventListener("pointerup",closePhotoLibrary,true);
   root.addEventListener("click",closePhotoLibrary,true);
