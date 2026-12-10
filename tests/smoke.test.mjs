@@ -17,6 +17,19 @@ test("all primary app sections have a home-screen destination", async () => {
   }
 });
 
+
+test("section navigation uses a sticky top back button instead of bottom return buttons", async () => {
+  const html = await read("../index.html");
+  const app = await read("../src/app.js");
+  const css = await read("../styles/app.css");
+  assert.match(html, /class="screen-back" id="screen-back"/);
+  assert.doesNotMatch(html, /Back to Home/);
+  assert.match(app, /screenHistory\.push\(currentScreen\)/);
+  assert.match(app, /screenHistory\.pop\(\)\|\|"home"/);
+  assert.match(css, /\.topbar\{position:sticky;top:0/);
+  assert.match(css, /\.screen-back\[hidden\]\{display:none\}/);
+});
+
 test("the local database defines every approved feature store", async () => {
   const source = await read("../src/core/database.js");
   for (const store of ["settings", "workouts", "schedule", "nutrition", "kegel", "edging", "progress"]) {
