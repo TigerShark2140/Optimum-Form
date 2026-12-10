@@ -619,9 +619,9 @@ function renderSession(root){
   const setsAlreadyLogged=entry.sets.length,setsToCoach=Math.max(0,targetSets-setsAlreadyLogged);
   if(!setsToCoach){notice="All planned sets for this exercise are already recorded.";renderSession(root);return;}
   const panel=document.createElement("section");panel.className="tempo-coach-card";panel.id="tempo-coach-panel";
-  panel.innerHTML='<p class="eyebrow">VISUAL TEMPO COACH</p><h3 id="tempo-phase-label">Get ready</h3><p class="tempo-coach-count" id="tempo-phase-count">10</p><p class="muted small-copy" id="tempo-coach-status">Get into position. Your first set starts in 10 seconds.</p><p class="muted small-copy">One complete Lower / Hold / Lift cycle is one programmed repetition. Completed sets are recorded automatically; the app cannot verify physical repetitions. Stop if you feel pain.</p><div class="plan-actions"><button type="button" class="button secondary" id="tempo-rest-control" hidden>Pause rest</button><button type="button" class="button secondary" id="stop-tempo-coach">Stop coaching</button></div>';
+  panel.innerHTML='<p class="eyebrow">VISUAL TEMPO COACH</p><h3 id="tempo-phase-label">Get ready</h3><p class="tempo-coach-count" id="tempo-phase-count">10</p><p class="muted small-copy" id="tempo-coach-status">Get into position. Your first set starts in 10 seconds.</p><p class="muted small-copy">One complete Lower / Hold / Lift cycle is one programmed repetition. Completed sets are recorded automatically; the app cannot verify physical repetitions. Stop if you feel pain.</p><div class="plan-actions"><button type="button" class="button secondary" id="tempo-rest-control" hidden>Pause rest</button><button type="button" class="button secondary" id="tempo-continue" hidden>Continue workout</button><button type="button" class="button secondary" id="stop-tempo-coach">Stop coaching</button></div>';
   root.querySelector(".tempo-coach-button")?.insertAdjacentElement("afterend",panel);
-  const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count"),status=panel.querySelector("#tempo-coach-status"),restControl=panel.querySelector("#tempo-rest-control");
+  const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count"),status=panel.querySelector("#tempo-coach-status"),restControl=panel.querySelector("#tempo-rest-control"),continueControl=panel.querySelector("#tempo-continue");
   const cycle=phases.reduce((total,phase)=>total+phase.seconds,0)*1000;
   let stage="preparing",stageEndsAt=Date.now()+10000,workingStartedAt=0,pausedRemaining=0,lastCuePhase=null,setsCompleted=0,transitioning=false;
   const formatTime=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
@@ -637,7 +637,7 @@ function renderSession(root){
    await save();
    transitioning=false;
    if(setsCompleted>=setsToCoach){
-    stage="completed";label.textContent="Exercise sets complete";count.textContent=setsCompleted+" set"+(setsCompleted===1?"":"s")+" recorded";status.textContent="All "+targetSets+" planned sets are complete. Your records have been saved.";restControl.hidden=true;
+    stage="completed";label.textContent="Exercise sets complete";count.textContent=setsCompleted+" set"+(setsCompleted===1?"":"s")+" recorded";status.textContent="All "+targetSets+" planned sets are complete. Your records have been saved.";restControl.hidden=true;continueControl.hidden=false;
     void playTrainingCue("Workout set complete.",{area:"workout"});
     return;
    }
@@ -671,6 +671,7 @@ function renderSession(root){
    if(stage==="resting"){pausedRemaining=Math.max(0,stageEndsAt-Date.now());stage="paused";restControl.textContent="Resume rest";status.textContent="Continue any extra reps you need, then resume your rest countdown.";tick();}
    else if(stage==="paused"){stage="resting";stageEndsAt=Date.now()+pausedRemaining;restControl.textContent="Pause rest";status.textContent="Rest countdown resumed.";tick();}
   });
+  continueControl.addEventListener("click",()=>{if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}renderSession(root);});
   panel.querySelector("#stop-tempo-coach").addEventListener("click",()=>{if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}stage="stopped";panel.remove();});
  }));
  root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",async()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;await putRecord("workouts",active);renderSession(root);}));
