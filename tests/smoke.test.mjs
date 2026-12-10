@@ -2160,3 +2160,10 @@ test("offline shell pre-caches every local JavaScript module imported by the app
  }
  assert.deepEqual(missing,[],"Every local module dependency must be included in the offline app shell");
 });
+
+
+test("exercise library opens illustrated movement guidance for every listed exercise", async () => {
+ const source=await read("../src/modules/workout.js");
+ for(const id of ["push-up","squat","reverse-lunge","pull-up","dead-bug","band-row","dumbbell-row","glute-bridge","hip-hinge","cat-cow"]) assert.ok(source.includes('"'+id+'"'),`missing illustrated exercise guide: ${id}`);
+ for(const feature of ["EXERCISE_POSES","exerciseGuideMarkup","Starting position","MOVEMENT GUIDE","Muscles worked","Common mistakes","showExerciseDetail"]) assert.ok(source.includes(feature),`exercise guidance is missing: ${feature}`);
+});
