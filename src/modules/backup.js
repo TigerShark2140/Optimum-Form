@@ -38,13 +38,13 @@ export function summarizeBackupContents(recordsByStore){
 }
 async function collectBackupRecords(){
  const entries=await Promise.all(STORE_NAMES.map(async name=>[name,await getAllRecords(name)])),records=Object.fromEntries(entries);
- records.settings=records.settings.filter(record=>record.id!=="edging-privacy");return records;
+ records.settings=records.settings.filter(record=>!["edging-privacy","photo-library-privacy"].includes(record.id));return records;
 }
 export function renderBackup(root){
  if(!root)return;
  root.innerHTML=`<section class="settings-group backup-centre"><h3>Backup & Restore</h3>
  <p class="muted small-copy">Create an encrypted backup of your Optimum Form records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Personal Training records.</p>
- <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Personal Training privacy lock is device-specific and is never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
+ <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Personal Training and Photo Library privacy PINs are device-specific and are never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
  <label class="backup-field">Backup passphrase<input id="app-backup-passphrase" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></label>
  <label class="backup-field">Confirm backup passphrase<input id="app-backup-passphrase-confirm" type="password" minlength="12" autocomplete="new-password" placeholder="Re-enter the same passphrase"></label>
  <button class="button primary" id="app-backup-export" type="button">Create encrypted backup</button><div class="backup-divider"></div>

@@ -1,9 +1,9 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development]
+    branches: [development, main]
   pull_request:
-    branches: [development]
+    branches: [development, main]
   workflow_dispatch:
 
 jobs:

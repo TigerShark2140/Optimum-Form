@@ -23,7 +23,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.match(html, /<link rel="stylesheet" href="\.\/styles\/app\.css\?v=94">/);
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=95">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -775,7 +775,7 @@ test("Settings provide explicit whole-app local data deletion with double confir
  assert.ok(app.includes('Final confirmation: this cannot be undone.'));
  assert.ok(app.includes('window.location.reload()'));
  assert.ok(html.includes('id="delete-all-app-data"')&&html.includes('id="local-data-status"'));
- assert.ok(html.includes('The Personal Training privacy PIN is a local access barrier'));
+ assert.ok(html.includes('The Personal Training and Photo Library PINs are local access barriers'));
  assert.ok(html.includes("regular Safari tab rather than Private Browsing"),"iPhone users should be warned that private browsing storage may not persist");
  assert.ok(css.includes(".local-data-group")&&css.includes(".button.danger"));
 });
@@ -1126,7 +1126,7 @@ test("My Progress is connected to navigation and provides independent date range
  const html=await read("../index.html");
  const source=await read("../src/modules/progress.js");
  const styles=await read("../styles/app.css");
- assert.ok(app.includes('import { renderProgress } from "./modules/progress.js"')&&app.includes('if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress")'),"Progress should render from the main navigation");
+  assert.ok(/import\s*\{[^}]*\brenderProgress\b[^}]*\}\s*from\s*["']\.\/modules\/progress\.js["']/.test(app)&&app.includes('if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress")'),"Progress should render from the main navigation");
  assert.ok(html.includes('id="progress-root"'),"The progress screen should have a module mount point");
  for(const label of ['Last 7 days','Last 30 days','Last 90 days','All recorded time','Choose dates'])assert.ok(source.includes(label),"Missing period choice: "+label);
  for(const area of ['Workout Progress','Fitness & Ability','Recovery & Readiness','Nutrition','Training Development','Activity & Consistency'])assert.ok(source.includes(area),"Missing progress area: "+area);
@@ -1212,7 +1212,7 @@ test("General Backup & Restore is connected to Settings and covers all app store
  for(const store of ["settings","workouts","schedule","nutrition","kegel","edging","progress"])assert.ok(db.includes('"'+store+'"'),"Missing backup store "+store);
  assert.ok(source.includes('format:"optimum-form-app-backup"')&&source.includes('AES-256-GCM')&&source.includes('PBKDF2-SHA-256'));
  assert.ok(source.includes("Secure encryption is unavailable. Open Optimum Form from its HTTPS address in Safari"),"Export should explain secure-context requirements before requesting random values");
- assert.ok(source.includes('record.id!=="edging-privacy"'),"Device privacy lock must not be exported");
+ assert.ok(source.includes('!["edging-privacy","photo-library-privacy"].includes(record.id)'),"Device privacy lock must not be exported");
  assert.ok(source.includes('Merge — keep existing records')&&source.includes('Replace — restore backup contents'));
  assert.ok(source.includes("restoreRecords(payload.records,mode)")&&source.includes("25*1024*1024"));
  assert.ok(source.includes('id="app-backup-passphrase-confirm"'),"Backup creation should ask users to confirm their passphrase");
@@ -1230,7 +1230,7 @@ test("Database restore validates records, supports merge and replace, and preser
  const db=await read("../src/core/database.js");
  assert.ok(db.includes('export async function restoreRecords(recordsByStore, mode = "merge")'));
  assert.ok(db.includes('["merge", "replace"].includes(mode)'));
- assert.ok(db.includes('record.id === "edging-privacy"'));
+ assert.ok(db.includes('["edging-privacy","photo-library-privacy"].includes(record.id)'));
  assert.ok(db.includes("devicePrivacy")&&db.includes("store.getAllKeys()")&&db.includes("store.clear()"));
 });
 
@@ -1275,7 +1275,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v111"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v115"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2375,4 +2375,16 @@ test("Progress photo save accepts a normal YYYY-MM-DD date before writing the re
  assert.ok(source.includes('const savedRecord=await getRecord("progress",record.id)'));
  assert.ok(source.includes('savedRecord.dataUrl!==record.dataUrl'));
  assert.ok(source.includes('could not verify that the photo was stored'));
+});
+
+test("Photo Library has a separate six-digit PIN gate and locks when the app is backgrounded", async () => {
+ const source=await read("../src/modules/progress.js");
+ const app=await read("../src/app.js");
+ const db=await read("../src/core/database.js");
+ const backup=await read("../src/modules/backup.js");
+ for(const feature of ["photo-library-privacy","createPrivacyCredential(pin)","verifyPrivacyCredential(pin,credential)","photoLibraryUnlocked","lockProgressPhotoLibrary","photo-library-pin-form",'inputmode="numeric"']) assert.ok(source.includes(feature),`Photo Library PIN is missing: ${feature}`);
+ assert.ok(app.includes('currentScreen==="progress"&&name!=="progress"'));
+ assert.ok(source.includes('document.visibilityState==="hidden"'));
+ assert.ok(db.includes('["edging-privacy","photo-library-privacy"]'));
+ assert.ok(backup.includes('["edging-privacy","photo-library-privacy"]'));
 });
