@@ -489,3 +489,17 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 /* Keyboard users can bypass repeated navigation and jump to the active screen */
 .skip-link{position:fixed;z-index:20;top:8px;left:8px;transform:translateY(-160%);padding:12px 16px;border:2px solid #78bdff;border-radius:10px;background:var(--surface-raised);color:var(--text);font-weight:700}
 .skip-link:focus{transform:translateY(0);outline:2px solid #78bdff;outline-offset:3px}
+
+
+/* Illustrated exercise guidance */
+.exercise-detail-inner{max-height:88vh;padding-bottom:34px}
+.exercise-guide{margin:16px 0 22px;padding:14px;border:1px solid #2b4562;border-radius:16px;background:linear-gradient(145deg,#13243a,#0d1725)}
+.exercise-guide-stages{display:grid;grid-template-columns:1fr;gap:10px}
+.exercise-guide-stage{min-width:0;padding:10px;border:1px solid #263d58;border-radius:12px;background:#0b1421}
+.exercise-guide-stage strong{display:block;font-size:.86rem;line-height:1.35}
+.exercise-guide-art{display:grid;place-items:center;margin-bottom:7px;border-radius:9px;background:linear-gradient(180deg,#152c45,#0e1a2a)}
+.exercise-guide-art svg{display:block;width:100%;max-width:300px;height:auto;overflow:visible}
+.exercise-guide-art polyline{fill:none;stroke:#a9d5ff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.exercise-guide-art .guide-head{fill:#a9d5ff;stroke:#d8ecff;stroke-width:1.5}
+.exercise-guide-art .guide-floor{fill:none;stroke:#536b86;stroke-width:2;stroke-linecap:round}
+@media(min-width:560px){.exercise-guide-stages{grid-template-columns:repeat(3,minmax(0,1fr))}.exercise-guide-stage{padding:8px}.exercise-guide-stage strong{font-size:.78rem}}
