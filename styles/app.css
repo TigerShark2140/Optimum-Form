@@ -618,3 +618,6 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .progress-photo-library-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .progress-photo-library-heading h4{margin:0}
 .progress-camera-countdown{font-size:clamp(2.5rem,14vw,4.5rem);font-weight:800;line-height:1;text-align:center;margin:12px 0;padding:12px;border-radius:12px;background:var(--surface,rgba(255,255,255,.08));font-variant-numeric:tabular-nums}
+
+/* Keep the photo library genuinely closed even though its panel uses grid layout. */
+.progress-photo-library-panel[hidden]{display:none!important}
