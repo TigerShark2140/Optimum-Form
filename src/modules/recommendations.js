@@ -1,4 +1,4 @@
-import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecord } from "../core/database.js";
 
 const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const id=()=>globalThis.crypto?.randomUUID?.()||"recommendation-"+Date.now()+"-"+Math.random().toString(16).slice(2);
@@ -86,7 +86,7 @@ export async function renderRecommendations(root){
   button.disabled=true;status.textContent="Saving your recommended week…";
   try{
    const batchId=id(),startDate=nextMonday(),stamp=new Date().toISOString();
-   if(prior)for(const item of existing.filter(record=>record?.recommendationBatchId===prior))await deleteRecord("schedule",item.id);
+   if(prior)for(const item of existing.filter(record=>record?.recommendationBatchId===prior))await putRecord("schedule",{...item,repeat:"none",recommendationArchived:true,archivedAt:stamp});
    for(const item of recommendation.entries){
     await putRecord("schedule",{id:id(),kind:"activity",title:item.title,category:item.category,date:startDate,time:item.time,duration:item.minutes,repeat:"weekly",notes:"Added from Optimum Form weekly training recommendations. This activity can be edited or removed in My Schedule.",recommendationBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp});
    }
