@@ -356,7 +356,7 @@ function showScreen(name, options={}) {
     renderDashboard(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
   }
   if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre");}
-  if(name==="kegel") {const renderKegelWithLaunch=root=>renderKegel(root,{startMode:options.trainingLaunch?.startMode});runSectionRenderer(renderKegelWithLaunch,main.querySelector("#kegel-root"),"Kegel Training");}
+  if(name==="kegel") {main.querySelector("#kegel-root").__startMode=options.trainingLaunch?.startMode||null;runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training");}
   if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training");
   if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"edging":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category,{trainingLaunch:{planId:activity.planId||null,startMode}});};runSectionRenderer(renderSchedule,main,"Schedule");}
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre");
