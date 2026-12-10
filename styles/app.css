@@ -534,3 +534,11 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .schedule-training-targets span{font-size:.78rem;color:var(--muted)}
 .schedule-month-target{display:block;font-size:.58rem;line-height:1.15;color:var(--accent);font-weight:700}
 @media(max-width:380px){.daily-training-target-heading,.daily-training-target-row{grid-template-columns:minmax(74px,1.1fr) repeat(3,minmax(0,1fr));gap:4px}.daily-training-target-heading{font-size:.64rem}.daily-training-target-row strong{font-size:.77rem}.daily-training-target-row input{font-size:.86rem;padding:7px 1px}}
+
+.weekly-planner-split-toggle{display:flex;align-items:flex-start;gap:11px;margin:16px 0;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.weekly-planner-split-toggle input{margin-top:4px;flex:0 0 auto}
+.weekly-planner-split-toggle span{display:grid;gap:5px}
+.weekly-planner-split-toggle small{line-height:1.45}
+.weekly-planner-split-list{display:grid;gap:9px}
+.weekly-planner-preview-card label{display:grid;gap:6px;margin-top:10px;font-size:.88rem}
+.weekly-planner-preview-card select{width:100%;min-height:42px}
