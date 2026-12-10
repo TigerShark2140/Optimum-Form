@@ -7,6 +7,7 @@ import { renderEdging, lockEdgingPrivacy } from "./modules/edging.js";
 import { renderProgress } from "./modules/progress.js";
 import { renderBackup } from "./modules/backup.js";
 import { buildInAppScheduleReminders } from "./modules/reminders.js";
+import { playTrainingTestTone } from "./modules/training-cues.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -65,6 +66,16 @@ function wireSettings() {
     }
   };
   [appearance,units,accentColor,audioCues,spokenCoaching,vibration,scheduleReminders,largeText,highContrast,reduceMotion].forEach(control=>control.addEventListener("change",save));
+  const testAudio=document.querySelector("#test-audio-cue");
+  const testAudioStatus=document.querySelector("#test-audio-status");
+  testAudio?.addEventListener("click",()=>{
+    if(!audioCues.checked){
+      if(testAudioStatus)testAudioStatus.textContent="Turn on Subtle audio cues first, then test again.";
+      return;
+    }
+    const started=playTrainingTestTone();
+    if(testAudioStatus)testAudioStatus.textContent=started?"Test tone requested. If you cannot hear it, the iPhone is not playing the app's audio output.":"This browser does not provide Web Audio support.";
+  });
 }
 window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",()=>{
   if(savedPreferences.appearance==="system")applyAppearance();
