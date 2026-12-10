@@ -355,10 +355,10 @@ function showScreen(name, options={}) {
     const root=main.querySelector("#dashboard-root");
     renderDashboard(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
   }
-  if(name==="workout") runSectionRenderer(renderWorkout,main.querySelector("#workout-root"),"Workout Centre");
-  if(name==="kegel") runSectionRenderer(renderKegel,main.querySelector("#kegel-root"),"Kegel Training");
+  if(name==="workout") runSectionRenderer(root=>renderWorkout(root,{planId:options.trainingLaunch?.planId}),main.querySelector("#workout-root"),"Workout Centre");
+  if(name==="kegel") runSectionRenderer(root=>renderKegel(root,{startMode:options.trainingLaunch?.startMode}),main.querySelector("#kegel-root"),"Kegel Training");
   if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training");
-  if(name==="schedule") runSectionRenderer(renderSchedule,main,"Schedule");
+  if(name==="schedule") runSectionRenderer(root=>renderSchedule(root,{onOpenTraining:activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"edging":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category,{trainingLaunch:{planId:activity.planId||null,startMode}});}}),main,"Schedule");
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress");
   if(name==="settings") runSectionRenderer(async()=>{
