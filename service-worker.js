@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v94";
+const CACHE_NAME = "optimum-form-shell-v95";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -18,6 +18,7 @@ const APP_SHELL = [
   "./src/modules/progress.js",
   "./src/modules/backup.js",
   "./src/modules/training-cues.js",
+  "./src/modules/screen-wake.js",
   "./src/core/database.js",
   "./assets/app-icon.svg",
   "./assets/apple-touch-icon.png"
