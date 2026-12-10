@@ -2350,6 +2350,15 @@ test("dashboard separates outstanding today activities from the next day", async
 });
 
 
+test("Progress Timeline is contained inside the closed-by-default Photo Library", async () => {
+ const source=await read("../src/modules/progress.js");
+ const libraryStart=source.indexOf('id="progress-photo-library-panel"');
+ const timeline=source.indexOf('section("Progress Timeline"');
+ const recovery=source.indexOf('section("Recovery & Readiness"');
+ assert.ok(libraryStart>=0 && timeline>libraryStart && timeline<recovery,"Timeline must be rendered inside the Photo Library before its closing panel markup");
+ assert.equal((source.match(/section\("Progress Timeline"/g)||[]).length,1,"There must be only one Progress Timeline");
+});
+
 test("Progress photo deletion requires explicit confirmation before permanent removal", async () => {
  const source=await read("../src/modules/progress.js");
  assert.ok(source.includes('window.confirm("Are you sure you want to permanently delete this progress photo? This action cannot be undone.")'));
