@@ -615,26 +615,63 @@ function renderSession(root){
   const raw=String(entry.settings.tempo||"2-0-2").split("-").map(v=>Math.max(0,Math.min(10,Number(v)||0)));
   const phases=[{label:"Lower",seconds:raw[0]||0},{label:"Hold",seconds:raw[1]||0},{label:"Lift",seconds:raw[2]||0}].filter(x=>x.seconds>0);
   if(!phases.length){notice="Add a tempo such as 2-0-2 to this exercise to use visual coaching.";renderSession(root);return;}
+  const targetSets=Math.max(1,Number(entry.settings.sets)||1),targetReps=Math.max(1,Number(entry.settings.reps)||1);
+  const setsAlreadyLogged=entry.sets.length,setsToCoach=Math.max(0,targetSets-setsAlreadyLogged);
+  if(!setsToCoach){notice="All planned sets for this exercise are already recorded.";renderSession(root);return;}
   const panel=document.createElement("section");panel.className="tempo-coach-card";panel.id="tempo-coach-panel";
-  panel.innerHTML='<p class="eyebrow">VISUAL TEMPO COACH</p><h3 id="tempo-phase-label">Ready</h3><p class="tempo-coach-count" id="tempo-phase-count">—</p><p class="muted small-copy">Follow the phase at a controlled, comfortable pace. One cycle represents one repetition. Stop if you feel pain.</p><button type="button" class="button secondary" id="stop-tempo-coach">Stop coaching</button>';
+  panel.innerHTML='<p class="eyebrow">VISUAL TEMPO COACH</p><h3 id="tempo-phase-label">Get ready</h3><p class="tempo-coach-count" id="tempo-phase-count">10</p><p class="muted small-copy" id="tempo-coach-status">Get into position. Your first set starts in 10 seconds.</p><p class="muted small-copy">One complete Lower / Hold / Lift cycle is one programmed repetition. Completed sets are recorded automatically; the app cannot verify physical repetitions. Stop if you feel pain.</p><div class="plan-actions"><button type="button" class="button secondary" id="tempo-rest-control" hidden>Pause rest</button><button type="button" class="button secondary" id="stop-tempo-coach">Stop coaching</button></div>';
   root.querySelector(".tempo-coach-button")?.insertAdjacentElement("afterend",panel);
-  const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count");
+  const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count"),status=panel.querySelector("#tempo-coach-status"),restControl=panel.querySelector("#tempo-rest-control");
   const cycle=phases.reduce((total,phase)=>total+phase.seconds,0)*1000;
-  const started=Date.now();
-  let lastCuePhase=null;
-  const tick=()=>{
-   const elapsed=Date.now()-started,rep=Math.floor(elapsed/cycle)+1;
-   let position=(elapsed%cycle)/1000,phase=phases[phases.length-1];
-   for(const candidate of phases){if(position<candidate.seconds){phase=candidate;break;}position-=candidate.seconds;}
-   label.textContent=phase.label;
-   count.textContent="Rep "+rep+" · "+Math.max(1,Math.ceil(phase.seconds-position))+"s";
-   if(phase.label!==lastCuePhase){
-    lastCuePhase=phase.label;
-    if(phase.label==="Lower"||phase.label==="Lift")void playTrainingCue(phase.label,{area:"workout",tone:phase.label==="Lower"?"lower":"lift"});
+  let stage="preparing",stageEndsAt=Date.now()+10000,workingStartedAt=0,pausedRemaining=0,lastCuePhase=null,setsCompleted=0,transitioning=false;
+  const formatTime=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
+  const save=()=>putRecord("workouts",active).catch(()=>{notice="Could not save a completed Tempo Coach set. Check available device storage.";});
+  const beginSet=()=>{stage="working";workingStartedAt=Date.now();lastCuePhase=null;stageEndsAt=0;status.textContent="Set "+(setsAlreadyLogged+setsCompleted+1)+" of "+targetSets+" · "+targetReps+" programmed reps";restControl.hidden=true;};
+  const finishSet=async()=>{
+   if(transitioning||stage!=="working")return;
+   transitioning=true;
+   entry.sets.push({reps:targetReps,seconds:null,load:null,unit:null,loggedAt:new Date().toISOString(),recordedBy:"tempo-coach",programmedReps:true});
+   setsCompleted++;
+   const completedStep=sequence[active.sequenceIndex];
+   if(completedStep&&completedStep.entryIndex===index)active.sequenceIndex=Math.min(sequence.length,active.sequenceIndex+1);
+   await save();
+   transitioning=false;
+   if(setsCompleted>=setsToCoach){
+    stage="completed";label.textContent="Exercise sets complete";count.textContent=setsCompleted+" set"+(setsCompleted===1?"":"s")+" recorded";status.textContent="All "+targetSets+" planned sets are complete. Your records have been saved.";restControl.hidden=true;
+    void playTrainingCue("Workout set complete.",{area:"workout"});
+    return;
    }
+   const restSeconds=Math.max(0,Number(entry.settings.restSeconds)||0);
+   if(restSeconds>0){stage="resting";stageEndsAt=Date.now()+restSeconds*1000;restControl.hidden=false;restControl.textContent="Pause rest";label.textContent="Rest";status.textContent="Set "+(setsAlreadyLogged+setsCompleted)+" recorded. Rest before the next set.";}
+   else beginSet();
+  };
+  const tick=()=>{
+   const now=Date.now();
+   if(stage==="preparing"){
+    const remaining=stageEndsAt-now;
+    label.textContent="Get ready";count.textContent=String(Math.max(0,Math.ceil(remaining/1000)));status.textContent="Get into position. Your first set starts in "+Math.max(0,Math.ceil(remaining/1000))+" seconds.";
+    if(remaining<=0)beginSet();
+   }
+   if(stage==="working"){
+    const elapsed=Math.max(0,now-workingStartedAt),completed=Math.floor(elapsed/cycle);
+    if(completed>=targetReps){void finishSet();return;}
+    let position=(elapsed%cycle)/1000,phase=phases[phases.length-1];
+    for(const candidate of phases){if(position<candidate.seconds){phase=candidate;break;}position-=candidate.seconds;}
+    label.textContent=phase.label;count.textContent="Rep "+(completed+1)+" of "+targetReps+" · "+Math.max(1,Math.ceil(phase.seconds-position))+"s";
+    if(phase.label!==lastCuePhase){lastCuePhase=phase.label;if(phase.label==="Lower"||phase.label==="Lift")void playTrainingCue(phase.label,{area:"workout",tone:phase.label==="Lower"?"lower":"lift"});}
+   }
+   if(stage==="resting"){
+    const remaining=stageEndsAt-now;label.textContent="Rest";count.textContent=formatTime(remaining);
+    if(remaining<=0){void playTrainingCue("Rest period complete. Continue when you are ready.",{area:"workout"});beginSet();}
+   }
+   if(stage==="paused"){label.textContent="Rest paused";count.textContent=formatTime(pausedRemaining);status.textContent="You can continue extra reps now. Resume the rest timer when you are ready.";restControl.textContent="Resume rest";restControl.hidden=false;}
   };
   tick();tempoTicker=setInterval(tick,100);
-  panel.querySelector("#stop-tempo-coach").addEventListener("click",()=>{clearInterval(tempoTicker);tempoTicker=null;panel.remove();});
+  restControl.addEventListener("click",()=>{
+   if(stage==="resting"){pausedRemaining=Math.max(0,stageEndsAt-Date.now());stage="paused";restControl.textContent="Resume rest";status.textContent="Continue any extra reps you need, then resume your rest countdown.";tick();}
+   else if(stage==="paused"){stage="resting";stageEndsAt=Date.now()+pausedRemaining;restControl.textContent="Pause rest";status.textContent="Rest countdown resumed.";tick();}
+  });
+  panel.querySelector("#stop-tempo-coach").addEventListener("click",()=>{if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}stage="stopped";panel.remove();});
  }));
  root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",async()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;await putRecord("workouts",active);renderSession(root);}));
  root.querySelectorAll(".set-entry").forEach(form=>form.addEventListener("submit",event=>{
