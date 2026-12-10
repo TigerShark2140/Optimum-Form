@@ -2326,3 +2326,14 @@ test("Nutrition shows personalized daily recommendations from profile stats and 
  assert.ok(goals.includes('name="activityLevel"'));
  assert.ok(css.includes(".nutrition-recommendation-grid{"));
 });
+
+
+test("dashboard separates outstanding today activities from the next day", async () => {
+  const app = await read("../src/app.js");
+  const css = await read("../styles/app.css");
+  assert.match(app, /data-dashboard-activity-tab="today"/);
+  assert.match(app, /data-dashboard-activity-tab="tomorrow"/);
+  assert.match(app, /outstandingToday=todayActivities\.filter\(item=>!isCompleted\(item,today\)&&!isSkipped\(item,today\)\)/);
+  assert.match(app, /occurrence\(item,date\)/);
+  assert.match(css, /\.dashboard-activity-tabs/);
+});
