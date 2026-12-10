@@ -4,7 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { posix as path } from "node:path";
 import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
-import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings } from "../src/modules/schedule.js";
+import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
 import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
@@ -76,6 +76,23 @@ test("the install manifest declares stable scope and compatible app icons", asyn
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png" && icon.sizes === "180x180" && icon.type === "image/png"));
 });
 
+test("daily training targets normalize per-day counts and default to zero", () => {
+ const targets=normalizeDailyTrainingTargets({1:{workout:2,kegel:3,personal:1},4:{workout:9,kegel:-2,personal:1.8}});
+ assert.deepEqual(targets[1],{workout:2,kegel:3,personal:1});
+ assert.deepEqual(targets[4],{workout:5,kegel:0,personal:1});
+ assert.deepEqual(targets[0],{workout:0,kegel:0,personal:0});
+});
+test("daily calendar reminders count completed sessions from all three training areas", () => {
+ const date=new Date(2026,11,10,12),stamp=hour=>new Date(2026,11,10,hour).toISOString();
+ const targets=normalizeDailyTrainingTargets({4:{workout:2,kegel:3,personal:2}});
+ const summary=buildDailyTrainingTargetSummary(date,targets,
+  [{kind:"session",completedAt:stamp(8)},{kind:"session",completedAt:stamp(9)}],
+  [{kind:"session",completedAt:stamp(10)}],
+  [{kind:"challenge-attempt",completedAt:stamp(11)},{kind:"relaxation",completedAt:stamp(12)}]);
+ assert.deepEqual(summary.map(item=>[item.key,item.target,item.completed,item.remaining]),[
+  ["workout",2,2,0],["kegel",3,1,2],["personal",2,2,0]
+ ]);
+});
 test("automatic weekly planner groups selected exercises by focus and respects available days", () => {
  const exercises=[
   {id:"push",name:"Push-up",category:"Chest Development"},
