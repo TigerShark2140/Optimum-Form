@@ -502,13 +502,15 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .exercise-guide-number{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#24496c;color:#fff;font-weight:800}
 .exercise-guide-art{display:grid;place-items:center;margin:0 auto 8px;width:100%;border-radius:10px;background:radial-gradient(ellipse at 50% 45%,#1c3853,#101e30 72%)}
 .exercise-guide-art svg{display:block;width:100%;max-width:430px;height:auto;min-height:155px;overflow:visible}
-.exercise-guide-art .guide-shirt{fill:#258cff;stroke:#8bc8ff;stroke-width:1.6;stroke-linejoin:round}
-.exercise-guide-art .guide-arm{fill:none;stroke:#258cff;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
-.exercise-guide-art .guide-leg{fill:none;stroke:#173b63;stroke-width:18;stroke-linecap:round;stroke-linejoin:round}
-.exercise-guide-art .guide-joint{fill:#258cff;stroke:#9bd1ff;stroke-width:1.5}
+.exercise-guide-art .guide-shirt{fill:#258cff;stroke:#8bc8ff;stroke-width:1.8;stroke-linejoin:round}
+.exercise-guide-art .guide-arm-segment{fill:#258cff;stroke:#8bc8ff;stroke-width:1.1;stroke-linejoin:round}
+.exercise-guide-art .guide-leg-segment{fill:#173b63;stroke:#4d8bc9;stroke-width:1.1;stroke-linejoin:round}
+.exercise-guide-art .guide-neck{fill:#d9a17f;stroke:#704b3a;stroke-width:1}
+.exercise-guide-art .guide-joint{fill:#258cff;stroke:#a6d7ff;stroke-width:1.5}
+.exercise-guide-art .guide-hand{fill:#d9a17f;stroke:#704b3a;stroke-width:1}
+.exercise-guide-art .guide-shoe{fill:#cbd7e5;stroke:#64758a;stroke-width:1}
 .exercise-guide-art .guide-head{fill:#d9a17f;stroke:#704b3a;stroke-width:1.5}
 .exercise-guide-art .guide-hair{fill:#47352e;stroke:#30231f;stroke-width:1}
-.exercise-guide-art .guide-torso,.exercise-guide-art .guide-limb{display:none}
 .exercise-guide-art .guide-floor{fill:none;stroke:#718ba6;stroke-width:2;stroke-linecap:round}
 .exercise-guide-art .guide-mat{fill:#29415a;opacity:.9}
 .exercise-guide-art .guide-equipment{fill:none;stroke:#f4c65f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
