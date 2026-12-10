@@ -4,7 +4,7 @@ const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sun
 const DAY_MINUTES = 30;
 const id = () => globalThis.crypto?.randomUUID?.() || "weekly-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const categoryOrder = ["Chest Development","Back Development","Legs & Glutes","Arms & Shoulders","Abs & Core","Calisthenics","Gym Equipment","Mobility & Recovery"];
+const categoryOrder = ["Chest Development","Back Development","Legs & Glutes","Abs & Core","Arms & Shoulders","Calisthenics","Gym Equipment","Mobility & Recovery"];
 const exerciseFocus = exercise => exercise.category || "Other";
 const workSeconds = (exercise, settings) => settings.mode === "timed" ? settings.durationSeconds : Math.max(15, settings.reps * 3);
 export function estimateWeeklyPlannerExerciseMinutes(exercise, settings) {
