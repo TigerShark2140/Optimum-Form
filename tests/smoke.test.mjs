@@ -2245,3 +2245,16 @@ test("exercise library opens illustrated movement guidance for every listed exer
  for(const id of ["push-up","squat","reverse-lunge","pull-up","dead-bug","band-row","dumbbell-row","glute-bridge","hip-hinge","cat-cow","underhand-inverted-row","bench-dip","close-grip-push-up","diamond-push-up","pike-push-up","elevated-pike-push-up","abdominal-crunch","tuck-crunch","reverse-crunch","bent-knee-leg-raise","side-plank","bicycle-crunch","bird-dog","walking-lunge","split-squat","single-leg-glute-bridge","donkey-kick","hamstring-walkout","single-leg-hip-hinge","standing-calf-raise","single-leg-calf-raise","feet-elevated-push-up","wide-grip-push-up","incline-push-up","chest-dip","wide-grip-pull-up","chin-up","inverted-row","scapular-pull-up","reverse-snow-angel","modified-superman-hold","hanging-knee-raise"]) assert.ok(source.includes('"'+id+'"'),`missing illustrated exercise guide: ${id}`);
  for(const feature of ["EXERCISE_POSES","EXERCISE_MOTION","exercisePoseSvg","exerciseGuideMarkup","Start in a straight plank","HOW TO DO IT","guide-arrow","Muscles worked","Common mistakes","showExerciseDetail"]) assert.ok(source.includes(feature),`exercise guidance is missing: ${feature}`);
 });
+
+
+test("calendar training entries open the matching workout, Kegel or Personal Training screen", async () => {
+ const schedule=await read("../src/modules/schedule.js");
+ const app=await read("../src/app.js");
+ const workout=await read("../src/modules/workout.js");
+ const kegel=await read("../src/modules/kegel.js");
+ for(const feature of ['data-open-training','data-open-target','onOpenTraining({...record,date:button.dataset.date})','schedule-open-training']) assert.ok(schedule.includes(feature),feature);
+ assert.ok(app.includes('trainingLaunch?.planId'));
+ assert.ok(app.includes('trainingLaunch?.startMode'));
+ assert.ok(workout.includes('if(planId){'));
+ assert.ok(kegel.includes('if(startMode==="strength"||startMode==="relax"){startSession(startMode);return;}'));
+});
