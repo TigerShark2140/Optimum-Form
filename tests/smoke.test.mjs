@@ -2361,4 +2361,7 @@ test("Progress photo save accepts a normal YYYY-MM-DD date before writing the re
  assert.ok(source.includes('!/^\\d{4}-\\d{2}-\\d{2}$/.test(photoDate)'));
  assert.ok(!source.includes('!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(photoDate)'));
  assert.ok(source.includes('await putRecord("progress",record);'));
+ assert.ok(source.includes('const savedRecord=await getRecord("progress",record.id)'));
+ assert.ok(source.includes('savedRecord.dataUrl!==record.dataUrl'));
+ assert.ok(source.includes('could not verify that the photo was stored'));
 });
