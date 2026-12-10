@@ -111,7 +111,7 @@ export function validateRestoreRecords(recordsByStore) {
       if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
       seen.add(record.id);
     }
-    normalized[storeName] = records.filter(record => !(storeName === "settings" && record.id === "edging-privacy"));
+    normalized[storeName] = records.filter(record => !(storeName === "settings" && ["edging-privacy","photo-library-privacy"].includes(record.id)));
   }
   return normalized;
 }
