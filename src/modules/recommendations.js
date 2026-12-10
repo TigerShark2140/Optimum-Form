@@ -35,7 +35,7 @@ export function buildTrainingRecommendations(profile={},history={}){
  if(!available.length)available=DAYS.filter(day=>!rest.includes(day));
  if(!available.length)available=[...DAYS];
  const experience=profile.calisthenics||profile.experience||"Intermediate";
- const goals=Array.isArray(profile.goals)?profile.goals:[];
+ const goals=Array.isArray(profile.goalTracking)?profile.goalTracking.filter(goal=>!goal.paused).sort((a,b)=>(a.priority||99)-(b.priority||99)).map(goal=>goal.name):Array.isArray(profile.goals)?profile.goals:[];
  const strengthFocus=goals.some(goal=>/build muscle|strength|agility|endurance/i.test(goal));
  const recoveryFocus=goals.some(goal=>/recovery|flexibility/i.test(goal));
  const requested=Number(profile.weeklyFrequency);
@@ -46,6 +46,8 @@ export function buildTrainingRecommendations(profile={},history={}){
  const completedWorkouts=Array.isArray(history.workouts)?history.workouts.length:0;
  if(completedWorkouts>0&&completedWorkouts<3)workouts=Math.min(2,workouts);
  if(completedWorkouts>=8)workouts=Math.min(4,workouts+1);
+ const energy=Number(profile.energyLevel);
+ if(Number.isFinite(energy)&&energy>0&&energy<=3)workouts=Math.min(2,workouts);
  const kegel=Array.isArray(history.kegel)&&history.kegel.length>=3?3:2;
  const personal=2;
  const workoutDays=chooseDays(available,workouts);
@@ -63,6 +65,9 @@ export function buildTrainingRecommendations(profile={},history={}){
  entries.sort((a,b)=>DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||["workout","kegel","personal"].indexOf(a.category)-["workout","kegel","personal"].indexOf(b.category));
  return {availableDays:available,workouts:workoutDays.length,kegel:kegelDays.length,personal:personalDays.length,entries,notes:[
   "Goal emphasis: "+(goals.length?goals.join(", "):"general fitness")+".",
+  (profile.targetStrengthLevel?"Strength target: "+profile.targetStrengthLevel+"/10.":""),
+  (profile.targetEnduranceLevel?"Endurance target: "+profile.targetEnduranceLevel+"/10.":""),
+  (profile.targetEnergyLevel?"Energy target: "+profile.targetEnergyLevel+"/10.":"") ,
   "Keep at least one easier or complete-rest day each week.",
   "Workout days are spaced to support muscle recovery; adjust effort if your physically demanding day is leaving you unusually fatigued.",
   "Kegel sessions should stay comfortable and controlled. Do not train through pelvic pain, pressure, or persistent tightness."
