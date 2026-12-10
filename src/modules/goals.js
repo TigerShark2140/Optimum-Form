@@ -59,16 +59,17 @@ export async function renderGoals(root){
  list.addEventListener("input",event=>{const current=event.target.closest("[data-goal-current]");const target=event.target.closest("[data-goal-target]");if(current){const goal=goals.find(g=>g.id===current.dataset.goalCurrent);if(goal)goal.current=current.value;}if(target){const goal=goals.find(g=>g.id===target.dataset.goalTarget);if(goal)goal.target=target.value;}});
  list.addEventListener("change",event=>{const priority=event.target.closest("[data-goal-priority]");const paused=event.target.closest("[data-goal-paused]");if(priority){const goal=goals.find(g=>g.id===priority.dataset.goalPriority);if(goal)goal.priority=Number(priority.value);}if(paused){const goal=goals.find(g=>g.id===paused.dataset.goalPaused);if(goal)goal.paused=paused.checked;}});
  list.addEventListener("click",event=>{const button=event.target.closest("[data-goal-remove]");if(button){goals=goals.filter(g=>g.id!==button.dataset.goalRemove);drawGoals();}});
- root.querySelector("#goals-form").addEventListener("submit",async event=>{
+ const goalsForm=root.querySelector("#goals-form");
+ const ageField=goalsForm.elements.age,heightField=goalsForm.elements.height,rangeNode=root.querySelector("#goal-range-display");
+ const updateRange=()=>{const currentRange=healthyRange({age:ageField.value,height:heightField.value});const displayUnit=goalsForm.elements.goalWeightUnit.value;rangeNode.innerHTML=currentRange?'<div class="goal-weight-range"><strong>'+formatWeight(currentRange.low,displayUnit)+' – '+formatWeight(currentRange.high,displayUnit)+'</strong><span>General adult BMI reference range (18.5–24.9)</span></div>':'<p class="muted small-copy">Enter a valid height and an age of 18 or older to see the general adult reference range.</p>';};
+ ageField.addEventListener("input",updateRange);heightField.addEventListener("input",updateRange);goalsForm.elements.goalWeightUnit.addEventListener("change",updateRange);
+ goalsForm.addEventListener("submit",async event=>{
   event.preventDefault();
   const form=event.currentTarget,status=root.querySelector("#goals-save-status"),button=form.querySelector('button[type="submit"]');
   const data=new FormData(form);
   const next={...profile};
-  const ageField=form.elements.age,heightField=form.elements.height,rangeNode=root.querySelector("#goal-range-display");
-  const updateRange=()=>{const currentRange=healthyRange({age:ageField.value,height:heightField.value});rangeNode.innerHTML=currentRange?'<div class="goal-weight-range"><strong>'+formatWeight(currentRange.low,unit)+' – '+formatWeight(currentRange.high,unit)+'</strong><span>General adult BMI reference range (18.5–24.9)</span></div>':'<p class="muted small-copy">Enter a valid height and an age of 18 or older to see the general adult reference range.</p>';};
-  ageField.addEventListener("input",updateRange);heightField.addEventListener("input",updateRange);
   for(const key of ["age","height","weight","sex","goalWeight","goalWeightUnit","energyLevel","targetEnergyLevel","strengthLevel","targetStrengthLevel","enduranceLevel","targetEnduranceLevel","agilityLevel","targetAgilityLevel","flexibilityLevel","targetFlexibilityLevel","goalNotes"])next[key]=String(data.get(key)||"").trim();
-  for(const key of ["age","goalWeight","energyLevel","targetEnergyLevel","strengthLevel","targetStrengthLevel","enduranceLevel","targetEnduranceLevel"]){if(next[key]!==""&&!Number.isFinite(Number(next[key]))){status.textContent="Please check the number entered for "+key+".";return;}}
+  for(const key of ["age","goalWeight","energyLevel","targetEnergyLevel","strengthLevel","targetStrengthLevel","enduranceLevel","targetEnduranceLevel","agilityLevel","targetAgilityLevel","flexibilityLevel","targetFlexibilityLevel"]){if(next[key]!==""&&!Number.isFinite(Number(next[key]))){status.textContent="Please check the number entered for "+key+".";return;}}
   if(next.age!==""&&(Number(next.age)<1||Number(next.age)>120)){status.textContent="Age must be between 1 and 120.";return;}
   for(const key of ["energyLevel","targetEnergyLevel","strengthLevel","targetStrengthLevel","enduranceLevel","targetEnduranceLevel","agilityLevel","targetAgilityLevel","flexibilityLevel","targetFlexibilityLevel"])if(next[key]!==""&&(Number(next[key])<1||Number(next[key])>10)){status.textContent="Performance ratings must be between 1 and 10.";return;}
   next.goalTracking=goals.map((goal,index)=>({...goal,priority:Number(goal.priority)||index+1,current:String(goal.current||""),target:String(goal.target||"")}));
