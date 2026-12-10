@@ -2388,3 +2388,19 @@ test("Photo Library has a separate six-digit PIN gate and locks when the app is 
  assert.ok(db.includes('["edging-privacy","photo-library-privacy"]'));
  assert.ok(backup.includes('["edging-privacy","photo-library-privacy"]'));
 });
+
+
+test("Photo Library shows a browser-reported storage percentage and explains its limits", async () => {
+ const source=await read("../src/modules/progress.js");
+ const css=await read("../styles/app.css");
+ for(const feature of ["navigator?.storage","storage.estimate()","photo-storage-value","photo-storage-bar","estimated website storage allowance","not a measure of all free space on your iPhone"]) assert.ok(source.includes(feature),feature);
+ assert.ok(css.includes(".photo-storage-meter{"));
+ assert.ok(css.includes(".photo-storage-track span.near-limit{"));
+});
+
+test("local database turns storage quota failures into a clear photo cleanup warning", async () => {
+ const source=await read("../src/core/database.js");
+ assert.ok(source.includes('error?.name==="QuotaExceededError"'));
+ assert.ok(source.includes("browser storage allowance appears to be full"));
+ assert.ok(source.includes("Delete a few old progress photos"));
+});
