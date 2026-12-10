@@ -6,6 +6,7 @@ import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
+import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -73,6 +74,50 @@ test("the install manifest declares stable scope and compatible app icons", asyn
   assert.equal(manifest.scope, "./");
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/app-icon.svg" && icon.sizes === "any"));
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png" && icon.sizes === "180x180" && icon.type === "image/png"));
+});
+
+test("automatic weekly planner groups selected exercises by focus and respects available days", () => {
+ const exercises=[
+  {id:"push",name:"Push-up",category:"Chest Development"},
+  {id:"press",name:"Pike push-up",category:"Arms & Shoulders"},
+  {id:"squat",name:"Squat",category:"Legs & Glutes"},
+  {id:"core",name:"Dead bug",category:"Abs & Core"}
+ ];
+ const result=generateWeeklyWorkoutPlan({
+  exercises,
+  selectedExerciseIds:["push","press","squat","core"],
+  days:[
+   {day:"Monday",enabled:true,minutes:30},
+   {day:"Wednesday",enabled:true,minutes:30},
+   {day:"Friday",enabled:true,minutes:30}
+  ]
+ });
+ assert.equal(result.assignments.length,3);
+ assert.equal(result.scheduledCount,3);
+ assert.equal(result.unassigned.length,1);
+ assert.ok(result.assignments.every(item=>item.minutes<=item.minutesAvailable));
+ assert.ok(result.assignments.every(item=>item.minutes>=10));
+});
+
+test("automatic weekly planner shortens set counts to fit daily time limits", () => {
+ const exercises=[
+  {id:"a",name:"Push-up",category:"Chest Development"},
+  {id:"b",name:"Close-grip push-up",category:"Chest Development"}
+ ];
+ const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["a","b"],days:[{day:"Tuesday",enabled:true,minutes:15}]});
+ assert.equal(result.assignments.length,1);
+ assert.ok(result.assignments[0].minutes<=15);
+ assert.ok(result.assignments[0].shortened);
+ assert.equal(estimateWeeklyPlannerSessionMinutes(result.assignments[0].exercises,result.assignments[0].settingsById),result.assignments[0].minutes);
+});
+
+test("automatic weekly planner ignores unselected exercises and disabled days", () => {
+ const exercises=[{id:"a",name:"Squat",category:"Legs & Glutes"},{id:"b",name:"Push-up",category:"Chest Development"}];
+ const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["a"],days:[{day:"Monday",enabled:false,minutes:60},{day:"Thursday",enabled:true,minutes:30}]});
+ assert.equal(result.selectedCount,1);
+ assert.equal(result.scheduledCount,1);
+ assert.equal(result.assignments[0].day,"Thursday");
+ assert.equal(result.unassigned.length,0);
 });
 
 test("the service worker precaches the app entry points", async () => {
@@ -1203,7 +1248,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v95"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v96"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
