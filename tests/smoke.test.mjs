@@ -1203,7 +1203,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v91"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v92"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2165,5 +2165,5 @@ test("offline shell pre-caches every local JavaScript module imported by the app
 test("exercise library opens illustrated movement guidance for every listed exercise", async () => {
  const source=await read("../src/modules/workout.js");
  for(const id of ["push-up","squat","reverse-lunge","pull-up","dead-bug","band-row","dumbbell-row","glute-bridge","hip-hinge","cat-cow","underhand-inverted-row","bench-dip","close-grip-push-up","diamond-push-up","pike-push-up","elevated-pike-push-up","abdominal-crunch","tuck-crunch","reverse-crunch","bent-knee-leg-raise","side-plank","bicycle-crunch","bird-dog","walking-lunge","split-squat","single-leg-glute-bridge","donkey-kick","hamstring-walkout","single-leg-hip-hinge","standing-calf-raise","single-leg-calf-raise","feet-elevated-push-up","wide-grip-push-up","incline-push-up","chest-dip","wide-grip-pull-up","chin-up","inverted-row","scapular-pull-up","reverse-snow-angel","modified-superman-hold","hanging-knee-raise"]) assert.ok(source.includes('"'+id+'"'),`missing illustrated exercise guide: ${id}`);
- for(const feature of ["EXERCISE_POSES","EXERCISE_MOTION","exercisePoseSvg","exerciseGuideMarkup","Start in a straight plank","HOW TO DO IT","Human body position","guide-arrow","Muscles worked","Common mistakes","showExerciseDetail"]) assert.ok(source.includes(feature),`exercise guidance is missing: ${feature}`);
+ for(const feature of ["EXERCISE_POSES","EXERCISE_MOTION","exercisePoseSvg","exerciseGuideMarkup","Start in a straight plank","HOW TO DO IT","Blue athletic-clothing demonstrator","guide-arrow","Muscles worked","Common mistakes","showExerciseDetail"]) assert.ok(source.includes(feature),`exercise guidance is missing: ${feature}`);
 });
