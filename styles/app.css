@@ -63,7 +63,7 @@
 .tempo-coach-button{min-height:38px;margin:2px 0 8px;font-size:.8rem}
 .tempo-coach-card{margin:14px 0;padding:18px;border:1px solid #2c5d8c;border-radius:16px;background:#122238;text-align:center}
 .tempo-coach-card h3{margin:8px 0;font-size:1.5rem;color:#a9d5ff}
-.tempo-coach-count{margin:4px 0;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.tempo-coach-count{margin:8px 0;font-size:clamp(3.4rem,15vw,5rem);font-weight:700;line-height:1.05;color:#a9d5ff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 
 
 /* Clear guidance for conservative exercise substitutions */
