@@ -751,7 +751,7 @@ function substitutionMarkup(entry,index,exercise) {
  if(!alternatives.length)return '<p class="muted small-copy substitution-note">No close substitute is listed for this movement. Keep the original exercise or adjust your plan before starting.</p>';
  return '<label class="substitution-label">Matched movement alternative<select data-substitute="'+index+'"><option value="'+esc(exercise.id)+'" selected>Keep '+esc(exercise.name)+'</option>'+alternatives.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><p class="muted small-copy substitution-note">'+esc(SUBSTITUTION_REASONS[entry.exerciseId]||"Related movement alternative.")+'</p><div class="substitution-detail"><strong>'+esc(exercise.category)+' · '+esc(exercise.muscles)+'</strong><p class="muted small-copy">'+esc(exercise.safety)+'</p><p class="muted small-copy">Your planned sets, reps or hold time, rest and tempo stay the same. The movement may feel different, so adjust the logged result to what you actually complete. Check equipment, comfort and technique before switching.</p></div>';
 }
-export async function renderWorkout(root) {
+export async function renderWorkout(root, {planId=null} = {}) {
  const preferenceRecord=await getRecord("settings","preferences");
  const imperial=preferenceRecord?.value?.units==="imperial";
  sessionImperialUnits=imperial;
@@ -1157,6 +1157,11 @@ function renderSession(root){
   form.querySelector("[data-skip-effort]").addEventListener("click",()=>save(null));
   form.addEventListener("submit",event=>{event.preventDefault();const value=form.elements.effortRating.value;save(value===""?null:Number(value));});
  });
+ if(planId){
+  const launchPlan=plans.find(plan=>plan.id===planId);
+  if(launchPlan){show("plans");showReadiness(root,launchPlan);}
+  else notice="That saved workout plan could not be found. Your calendar entry is still available.";
+ }
 }
 
 async function compactOldSessions() {
