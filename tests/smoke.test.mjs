@@ -1468,7 +1468,11 @@ test("My Progress stores optional compressed photos locally with bounded size an
  assert.ok(source.includes('kind:"progress-photo"'),"Photos should use a distinct Progress record type");
  assert.ok(source.includes("file.size>12*1024*1024"),"Original uploads should have a 12 MB limit");
  assert.ok(source.includes("dataUrl.length>350000"),"Compressed photo data should be bounded to keep encrypted backups manageable");
- assert.ok(source.includes('existingPhotos.length>=20'),"The gallery should cap stored photos at 20");
+ assert.ok(source.includes('existingPhotos.length>=100'),"The gallery should cap stored photos at 100");
+ assert.ok(source.includes("navigator.mediaDevices?.getUserMedia"),"Users should be able to capture a photo directly inside the app");
+ assert.ok(source.includes("facingMode:{ideal:\"environment\"}"),"The in-app camera should prefer the rear-facing camera");
+ assert.ok(source.includes("Save copy to Camera Roll"),"Saved photos should offer an explicit Camera Roll export option");
+ assert.ok(source.includes("navigator.share"),"Camera Roll export should use the native share sheet when available");
  assert.ok(source.includes("data-delete-progress-photo"),"Each photo should have an individual delete control");
  assert.ok(source.includes('deleteRecord("progress",id)'),"Deleting a photo should remove only its local record");
  assert.ok(backup.includes("JSON.stringify(payload)"),"Photo data stored as a data URL remains compatible with encrypted JSON backups");
@@ -1491,7 +1495,7 @@ test("My Progress can edit a saved photo date and note without replacing its ima
  const source=await read("../src/modules/progress.js");
  for(const feature of ["data-edit-progress-photo","progress-photo-cancel","resetPhotoForm","photoForm.dataset.editId=record.id","photoForm.elements.date.value=record.photoDate","photoForm.elements.note.value=record.note||\"\"","photoForm.elements.photo.required=false","dataUrl:prepared?.dataUrl||existing?.dataUrl","recordedAt:existing?.recordedAt||new Date().toISOString()","Progress photo details updated on this device."]) assert.ok(source.includes(feature), "Photo detail editing is missing: "+feature);
  assert.ok(source.includes('delete photoForm.dataset.editId'), "Cancel should clear the edit state");
- assert.ok(source.includes('existingPhotos.length>=20'), "Editing an existing photo should not count as adding another toward the photo cap");
+ assert.ok(source.includes('existingPhotos.length>=100'), "Editing an existing photo should not count as adding another toward the photo cap");
 });
 
 test("My Progress builds a unified, date-filtered timeline without changing saved records", async () => {
