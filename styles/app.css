@@ -491,15 +491,27 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .skip-link:focus{transform:translateY(0);outline:2px solid #78bdff;outline-offset:3px}
 
 
-/* Illustrated exercise guidance */
-.exercise-detail-inner{max-height:88vh;padding-bottom:34px}
-.exercise-guide{margin:16px 0 22px;padding:14px;border:1px solid #2b4562;border-radius:16px;background:linear-gradient(145deg,#13243a,#0d1725)}
-.exercise-guide-stages{display:grid;grid-template-columns:1fr;gap:10px}
-.exercise-guide-stage{min-width:0;padding:10px;border:1px solid #263d58;border-radius:12px;background:#0b1421}
-.exercise-guide-stage strong{display:block;font-size:.86rem;line-height:1.35}
-.exercise-guide-art{display:grid;place-items:center;margin-bottom:7px;border-radius:9px;background:linear-gradient(180deg,#152c45,#0e1a2a)}
-.exercise-guide-art svg{display:block;width:100%;max-width:300px;height:auto;overflow:visible}
-.exercise-guide-art polyline{fill:none;stroke:#a9d5ff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
-.exercise-guide-art .guide-head{fill:#a9d5ff;stroke:#d8ecff;stroke-width:1.5}
-.exercise-guide-art .guide-floor{fill:none;stroke:#536b86;stroke-width:2;stroke-linecap:round}
-@media(min-width:560px){.exercise-guide-stages{grid-template-columns:repeat(3,minmax(0,1fr))}.exercise-guide-stage{padding:8px}.exercise-guide-stage strong{font-size:.78rem}}
+/* Clear, human-shaped exercise demonstrations */
+.exercise-detail-inner{max-height:88vh;padding:18px 16px 34px}
+.exercise-guide{margin:16px 0 22px;padding:14px;border:1px solid #38516d;border-radius:16px;background:linear-gradient(145deg,#13243a,#0d1725)}
+.exercise-guide-intro{margin:4px 0 14px;color:var(--muted);font-size:.92rem;line-height:1.45}
+.exercise-guide-stages{display:grid;grid-template-columns:1fr;gap:14px}
+.exercise-guide-stage{min-width:0;padding:12px;border:1px solid #38516d;border-radius:14px;background:#091522}
+.exercise-guide-stage-heading{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.exercise-guide-stage-heading strong{font-size:.82rem;letter-spacing:.09em;color:#c8e4ff}
+.exercise-guide-number{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#24496c;color:#fff;font-weight:800}
+.exercise-guide-art{display:grid;place-items:center;margin:0 auto 8px;width:100%;border-radius:10px;background:radial-gradient(ellipse at 50% 45%,#1c3853,#101e30 72%)}
+.exercise-guide-art svg{display:block;width:100%;max-width:430px;height:auto;min-height:155px;overflow:visible}
+.exercise-guide-art .guide-torso{fill:none;stroke:#e8b18e;stroke-width:19;stroke-linecap:round;stroke-linejoin:round}
+.exercise-guide-art .guide-limb{fill:none;stroke:#e8b18e;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.exercise-guide-art .guide-joint{fill:#f1c3a0;stroke:#a96e53;stroke-width:1.5}
+.exercise-guide-art .guide-head{fill:#e8b18e;stroke:#a96e53;stroke-width:1.5}
+.exercise-guide-art .guide-floor{fill:none;stroke:#718ba6;stroke-width:2;stroke-linecap:round}
+.exercise-guide-art .guide-mat{fill:#29415a;opacity:.9}
+.exercise-guide-art .guide-equipment{fill:none;stroke:#f4c65f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.exercise-guide-art .guide-weight{fill:none;stroke:#f4c65f;stroke-width:4;stroke-linecap:round}
+.exercise-guide-art .guide-arrow{fill:none;stroke:#8fe0b2;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.exercise-guide-action{margin:4px 0;font-size:1.02rem;font-weight:800;color:#a9d5ff}
+.exercise-guide-caption{margin:0;color:#d3deeb;font-size:.91rem;line-height:1.4}
+@media(min-width:560px){.exercise-guide-stages{grid-template-columns:repeat(3,minmax(0,1fr))}.exercise-guide-stage{padding:9px}.exercise-guide-art svg{min-height:120px}.exercise-guide-action{font-size:.9rem}}
+@media(max-width:380px){.exercise-guide{padding:10px}.exercise-guide-stage{padding:9px}.exercise-guide-art svg{min-height:140px}}
