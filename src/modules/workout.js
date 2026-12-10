@@ -294,14 +294,35 @@ const EXERCISE_POSES = {
  "hip-hinge":{labels:["Stand with soft knees","Push hips back, spine neutral","Return to standing"],poses:[[[112,16],[112,30,112,61,112,88,112,113],[112,43,87,57,82,75],[112,43,137,57,142,75],[112,88,99,103,96,119],[112,88,125,103,128,119]],[[112,16],[112,30,128,55,151,72,175,91],[128,55,101,62,88,80],[128,55,151,40,166,42],[151,72,139,98,133,119],[151,72,180,89,195,111]],[[112,16],[112,30,112,61,112,88,112,113],[112,43,87,57,82,75],[112,43,137,57,142,75],[112,88,99,103,96,119],[112,88,125,103,128,119]]]},
  "cat-cow":{labels:["Start on hands and knees","Gently round your back","Move into a comfortable extension"],poses:[[[67,30],[78,43,112,49,146,43,171,30],[78,43,68,70,62,96],[171,30,180,60,188,96],[112,49,102,75,94,97],[146,43,156,70,166,97]],[[67,30],[78,43,112,34,146,43,171,30],[78,43,68,70,62,96],[171,30,180,60,188,96],[112,34,102,68,94,97],[146,43,156,70,166,97]],[[67,30],[78,43,112,58,146,43,171,30],[78,43,68,70,62,96],[171,30,180,60,188,96],[112,58,102,75,94,97],[146,43,156,70,166,97]]]}
 };
-function exercisePoseSvg(pose){
+const EXERCISE_MOTION = {
+ "push-up":["Set your plank","↓ Lower your chest","↑ Press the floor away"],
+ "squat":["Stand tall","↓ Sit hips down and back","↑ Drive through your feet"],
+ "reverse-lunge":["Stand with feet hip-width","↙ Step back and lower","↑ Push through the front foot"],
+ "pull-up":["Hang from the bar","↑ Pull your chest toward the bar","↓ Lower with control"],
+ "dead-bug":["Lie on your back, knees raised","↔ Reach opposite arm and leg away","↩ Bring them back slowly"],
+ "band-row":["Stand tall with band stretched","← Pull elbows toward your ribs","→ Let arms reach forward slowly"],
+ "dumbbell-row":["Hinge with one hand supported","↑ Pull the weight toward your hip","↓ Lower the weight slowly"],
+ "glute-bridge":["Lie down with knees bent","↑ Lift hips by squeezing glutes","↓ Lower hips with control"],
+ "hip-hinge":["Stand with knees soft","← Push hips back, keep back long","→ Bring hips forward to stand"],
+ "cat-cow":["Start on hands and knees","↑ Gently round your back","↓ Ease into a comfortable arch"]
+};
+function exercisePoseSvg(pose,exerciseId,index){
  const [head,body,...limbs]=pose;
- const lines=[body,...limbs].map(points=>'<polyline points="'+points.join(" ")+'" />').join("");
- return '<svg viewBox="0 0 230 132" role="img" aria-label="Exercise body-position illustration"><path class="guide-floor" d="M12 120H218"/>'+lines.replace(/<polyline/g,'<polyline')+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/></svg>';
+ const joints=[body.slice(0,2),body.slice(2,4),body.slice(4,6),...limbs.map(points=>points.slice(0,2)),...limbs.map(points=>points.slice(-2))];
+ const jointMarks=joints.map(([x,y])=>'<circle class="guide-joint" cx="'+x+'" cy="'+y+'" r="5"/>').join("");
+ const limbLines=limbs.map(points=>'<polyline class="guide-limb" points="'+points.join(" ")+'"/>').join("");
+ let equipment='<path class="guide-floor" d="M10 124H220"/>';
+ if(exerciseId==="pull-up") equipment+='<path class="guide-equipment" d="M61 9H163 M66 9V17 M158 9V17"/>';
+ if(exerciseId==="band-row") equipment+='<path class="guide-equipment" d="M211 64H158 M211 64V77"/>';
+ if(exerciseId==="dumbbell-row") equipment+='<g class="guide-weight"><path d="M108 63V76 M104 63H112 M104 76H112"/></g>';
+ if(["push-up","dead-bug","glute-bridge","cat-cow"].includes(exerciseId)) equipment+='<rect class="guide-mat" x="18" y="116" width="194" height="8" rx="4"/>';
+ const arrow=index===1?'<g class="guide-arrow"><path d="M190 29V54 M182 46L190 54L198 46"/></g>':index===2?'<g class="guide-arrow"><path d="M190 54V29 M182 37L190 29L198 37"/></g>':"";
+ return '<svg viewBox="0 0 230 140" role="img" aria-label="Human body position for '+exerciseId+'">'+equipment+'<polyline class="guide-torso" points="'+body.join(" ")+'"/>'+limbLines+jointMarks+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/>'+arrow+'</svg>';
 }
 function exerciseGuideMarkup(ex){
  const guide=EXERCISE_POSES[ex.id]||EXERCISE_POSES["push-up"];
- return '<section class="exercise-guide"><p class="eyebrow">MOVEMENT GUIDE</p><div class="exercise-guide-stages">'+guide.poses.map((pose,index)=>'<article class="exercise-guide-stage"><div class="exercise-guide-art">'+exercisePoseSvg(pose)+'</div><strong>'+(index+1)+'. '+esc(guide.labels[index])+'</strong></article>').join("")+'</div><p class="muted small-copy">Illustrations are movement cues, not a substitute for a comfortable, controlled range. Move smoothly and stop if you feel sharp pain.</p></section>';
+ const motion=EXERCISE_MOTION[ex.id]||["Starting position","↓ Move smoothly","↑ Return with control"];
+ return '<section class="exercise-guide"><p class="eyebrow">HOW TO DO IT</p><p class="exercise-guide-intro">Follow the three pictures in order. The arrows show the direction of the movement.</p><div class="exercise-guide-stages">'+guide.poses.map((pose,index)=>'<article class="exercise-guide-stage"><div class="exercise-guide-stage-heading"><span class="exercise-guide-number">'+(index+1)+'</span><strong>'+(index===0?"START":index===1?"MOVE":"FINISH")+'</strong></div><div class="exercise-guide-art">'+exercisePoseSvg(pose,ex.id,index)+'</div><p class="exercise-guide-action">'+esc(motion[index])+'</p><p class="exercise-guide-caption">'+esc(guide.labels[index])+'</p></article>').join("")+'</div><p class="muted small-copy">Use a slow, comfortable range. Stop if you feel sharp pain. The illustrations are visual cues; follow the written technique below too.</p></section>';
 }
 function showExerciseDetail(root,ex){
  const overlay=document.createElement("div");overlay.className="detail-sheet";
