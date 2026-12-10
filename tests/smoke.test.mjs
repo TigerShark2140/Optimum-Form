@@ -1126,7 +1126,7 @@ test("My Progress is connected to navigation and provides independent date range
  const html=await read("../index.html");
  const source=await read("../src/modules/progress.js");
  const styles=await read("../styles/app.css");
- assert.ok(app.includes('import { renderProgress } from "./modules/progress.js"')&&app.includes('if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress")'),"Progress should render from the main navigation");
+  assert.ok(/import\s*\{[^}]*\brenderProgress\b[^}]*\}\s*from\s*["']\.\/modules\/progress\.js["']/.test(app)&&app.includes('if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress")'),"Progress should render from the main navigation");
  assert.ok(html.includes('id="progress-root"'),"The progress screen should have a module mount point");
  for(const label of ['Last 7 days','Last 30 days','Last 90 days','All recorded time','Choose dates'])assert.ok(source.includes(label),"Missing period choice: "+label);
  for(const area of ['Workout Progress','Fitness & Ability','Recovery & Readiness','Nutrition','Training Development','Activity & Consistency'])assert.ok(source.includes(area),"Missing progress area: "+area);
