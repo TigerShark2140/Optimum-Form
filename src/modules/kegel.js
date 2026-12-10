@@ -1,5 +1,6 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
+import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaults={longHold:5,longRelease:5,longReps:5,quickSqueeze:1,quickRelease:1,quickReps:10,relaxSeconds:120};
@@ -43,7 +44,7 @@ function nextPhase(){
 async function finishSession(){
  if(!active)return;
  const completed={id:"kegel-session-"+crypto.randomUUID(),kind:"session",mode:active.mode,startedAt:active.startedAt,completedAt:new Date().toISOString(),settings:active.settings,completedLongReps:active.longDone||0,completedQuickReps:active.quickDone||0,durationSeconds:Math.max(0,Math.round((Date.now()-new Date(active.startedAt).getTime())/1000))};
- clearInterval(timer);timer=null;active=null;await persistActive();await putRecord("kegel",completed);notice="Session saved to your private history.";await renderKegel(rootNode);
+ clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();await putRecord("kegel",completed);notice="Session saved to your private history.";await renderKegel(rootNode);
 }
 async function tick(){
  if(!active||active.paused)return;
@@ -56,17 +57,18 @@ async function tick(){
 function startClock(){clearInterval(timer);timer=setInterval(tick,250);}
 document.addEventListener("visibilitychange",async()=>{
  if(!active)return;
- if(document.hidden&&!active.paused){active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;await persistActive();}
+ if(document.hidden&&!active.paused){active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;void allowScreenToSleep();await persistActive();}
  else if(!document.hidden&&active){renderActive();}
 });
 function renderActive(){
  if(!rootNode||!active)return;
  const s=active,relax=s.mode==="relax";
  rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3><div class="kegel-countdown" aria-live="polite">'+(relax?Math.max(0,s.remaining):Math.max(0,s.remaining))+'<span>seconds</span></div><p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.":"Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button><p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
- rootNode.querySelector("#kegel-pause").addEventListener("click",async()=>{active.paused=!active.paused;active.lastTick=Date.now();await persistActive();if(active.paused)clearInterval(timer);else startClock();renderActive();});
- rootNode.querySelector("#kegel-end").addEventListener("click",async()=>{clearInterval(timer);timer=null;active=null;await persistActive();notice="Session ended. Incomplete sessions are not added to history.";await renderKegel(rootNode);});
+ rootNode.querySelector("#kegel-pause").addEventListener("click",async()=>{active.paused=!active.paused;active.lastTick=Date.now();await persistActive();if(active.paused)clearInterval(timer);else{void keepScreenAwake();startClock();}renderActive();});
+ rootNode.querySelector("#kegel-end").addEventListener("click",async()=>{clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();notice="Session ended. Incomplete sessions are not added to history.";await renderKegel(rootNode);});
 }
 function startSession(sessionMode){
+ void keepScreenAwake();
  prepareTrainingAudio();
  const now=new Date().toISOString();
  active={mode:sessionMode,startedAt:now,lastTick:Date.now(),paused:false,settings:{...settings},phase:sessionMode==="relax"?"relax":"longHold",remaining:sessionMode==="relax"?settings.relaxSeconds:settings.longHold,longDone:0,quickDone:0};
