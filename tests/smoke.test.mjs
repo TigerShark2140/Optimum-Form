@@ -2355,3 +2355,10 @@ test("Progress photo deletion requires explicit confirmation before permanent re
  assert.ok(source.includes('await deleteRecord("progress",id);'));
  assert.ok(source.includes('Progress photo permanently deleted from this device.'));
 });
+
+test("Progress photo save accepts a normal YYYY-MM-DD date before writing the record", async () => {
+ const source=await read("../src/modules/progress.js");
+ assert.ok(source.includes('!/^\\d{4}-\\d{2}-\\d{2}$/.test(photoDate)'));
+ assert.ok(!source.includes('!/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/.test(photoDate)'));
+ assert.ok(source.includes('await putRecord("progress",record);'));
+});
