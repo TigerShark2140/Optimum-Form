@@ -1275,7 +1275,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v99"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v100"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2248,6 +2248,12 @@ test("exercise library opens illustrated movement guidance for every listed exer
 
 
 test("calendar training entries open the matching workout, Kegel or Personal Training screen", async () => {
+ const scheduleImport=await read("../src/modules/schedule.js");
+ const appDashboard=await read("../src/app.js");
+ assert.ok(scheduleImport.includes("getAllRecords, getRecord, putRecord, deleteRecord"),"Schedule must import getRecord for daily targets");
+ assert.ok(appDashboard.includes("data-dashboard-open-training"),"Dashboard scheduled training entries need direct launch controls");
+ assert.ok(appDashboard.includes("data-dashboard-training=\"kegel\""),"Dashboard needs a direct Kegel launch");
+ assert.ok(appDashboard.includes("data-dashboard-training=\"personal\""),"Dashboard needs a direct Personal Training launch");
  const schedule=await read("../src/modules/schedule.js");
  const app=await read("../src/app.js");
  const workout=await read("../src/modules/workout.js");
