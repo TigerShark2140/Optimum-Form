@@ -2083,6 +2083,20 @@ test("optional training cues cannot reject a timer transition when local prefere
 });
 
 
+test("Audio output test starts directly from the Settings tap and recovers interrupted contexts", async () => {
+ const cues=await read("../src/modules/training-cues.js");
+ const app=await read("../src/app.js");
+ const html=await read("../index.html");
+ assert.ok(cues.includes('audioContext.state==="closed"'));
+ assert.ok(cues.includes('context.state!=="running"'));
+ assert.ok(cues.includes("export function playTrainingTestTone()"));
+ assert.ok(cues.includes("emitTrainingTone(660,0.14,0.24)"));
+ assert.ok(app.includes('testAudio?.addEventListener("click"'));
+ assert.ok(app.includes("playTrainingTestTone()"));
+ assert.ok(html.includes('id="test-audio-cue"'));
+ assert.ok(html.includes('id="test-audio-status"'));
+});
+
 test("Timed training cues prepare iOS Safari audio during a user gesture", async () => {
  const cues=await read("../src/modules/training-cues.js");
  const workout=await read("../src/modules/workout.js");
