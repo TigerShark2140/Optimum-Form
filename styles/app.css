@@ -621,3 +621,5 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 
 /* Keep the photo library genuinely closed even though its panel uses grid layout. */
 .progress-photo-library-panel[hidden]{display:none!important}
+
+.photo-library-pin-form{display:grid;gap:10px;padding:14px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--surface,rgba(255,255,255,.03))}.photo-library-pin-form h4,.photo-library-pin-form p{margin:0}.photo-library-pin-form label{display:grid;gap:6px;font-size:.88rem}.photo-library-pin-form input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;letter-spacing:.25em}
