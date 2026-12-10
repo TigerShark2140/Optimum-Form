@@ -2341,3 +2341,12 @@ test("dashboard separates outstanding today activities from the next day", async
   assert.match(app, /occurrence\(item,date\)/);
   assert.match(css, /\.dashboard-activity-tabs/);
 });
+
+
+test("Progress photo deletion requires explicit confirmation before permanent removal", async () => {
+ const source=await read("../src/modules/progress.js");
+ assert.ok(source.includes('window.confirm("Are you sure you want to permanently delete this progress photo? This action cannot be undone.")'));
+ assert.ok(source.includes('if(!confirmed)return;'));
+ assert.ok(source.includes('await deleteRecord("progress",id);'));
+ assert.ok(source.includes('Progress photo permanently deleted from this device.'));
+});
