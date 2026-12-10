@@ -43,15 +43,15 @@ async function collectBackupRecords(){
 export function renderBackup(root){
  if(!root)return;
  root.innerHTML=`<section class="settings-group backup-centre"><h3>Backup & Restore</h3>
- <p class="muted small-copy">Create an encrypted backup of your Optimum Form records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Edging records.</p>
- <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Edging privacy lock is device-specific and is never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
+ <p class="muted small-copy">Create an encrypted backup of your Optimum Form records and save it to the Files app. Includes workouts, schedules, nutrition, progress, settings and Personal Training records.</p>
+ <p class="muted small-copy">AES-256-GCM encryption protects the backup. Your six-digit Personal Training privacy lock is device-specific and is never exported or replaced. Backup files are limited to 25 MB so every exported file can be restored by this app.</p>
  <label class="backup-field">Backup passphrase<input id="app-backup-passphrase" type="password" minlength="12" autocomplete="new-password" placeholder="At least 12 characters"></label>
  <label class="backup-field">Confirm backup passphrase<input id="app-backup-passphrase-confirm" type="password" minlength="12" autocomplete="new-password" placeholder="Re-enter the same passphrase"></label>
  <button class="button primary" id="app-backup-export" type="button">Create encrypted backup</button><div class="backup-divider"></div>
  <label class="backup-field">Choose backup file<input id="app-backup-file" type="file" accept=".json,application/json"></label>
  <label class="backup-field">Restore method<select id="app-backup-mode"><option value="merge">Merge — keep existing records</option><option value="replace">Replace — restore backup contents</option></select></label>
  <button class="button secondary" id="app-backup-import" type="button">Restore backup</button>
- <p class="muted small-copy">Merge skips records whose IDs already exist. Replace clears app records before restoring the backup, but preserves this device's Edging privacy lock. Keep your passphrase safe; it cannot be recovered.</p>
+ <p class="muted small-copy">Merge skips records whose IDs already exist. Replace clears app records before restoring the backup, but preserves this device's Personal Training privacy lock. Keep your passphrase safe; it cannot be recovered.</p>
  <p class="backup-status" id="app-backup-status" role="status" aria-live="polite">Backup files are encrypted before they leave this device.</p></section>`;
  const passphrase=root.querySelector("#app-backup-passphrase"),passphraseConfirm=root.querySelector("#app-backup-passphrase-confirm"),fileInput=root.querySelector("#app-backup-file"),status=root.querySelector("#app-backup-status"),exportButton=root.querySelector("#app-backup-export"),importButton=root.querySelector("#app-backup-import");
  exportButton.addEventListener("click",async()=>{
@@ -78,7 +78,7 @@ export function renderBackup(root){
    const created=payload.createdAt?new Date(payload.createdAt):null;
    const createdLabel=created&&!Number.isNaN(created.getTime())?created.toLocaleString():"date not recorded";
    status.textContent="Backup verified · "+preview.total+" records · Created "+createdLabel+". "+detail.replaceAll("\\n"," · ");
-   if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Edging privacy lock will be preserved."))return;
+   if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Personal Training privacy lock will be preserved."))return;
    const result=await restoreRecords(payload.records,mode);
    status.textContent=mode==="merge"?"Backup merged. "+result.inserted+" new records added; "+result.skipped+" existing records skipped.":"Backup restored. "+result.inserted+" records restored. Device privacy lock preserved.";
   }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";fileInput.value="";importButton.disabled=false;}
