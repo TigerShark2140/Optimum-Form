@@ -2165,5 +2165,5 @@ test("offline shell pre-caches every local JavaScript module imported by the app
 test("exercise library opens illustrated movement guidance for every listed exercise", async () => {
  const source=await read("../src/modules/workout.js");
  for(const id of ["push-up","squat","reverse-lunge","pull-up","dead-bug","band-row","dumbbell-row","glute-bridge","hip-hinge","cat-cow"]) assert.ok(source.includes('"'+id+'"'),`missing illustrated exercise guide: ${id}`);
- for(const feature of ["EXERCISE_POSES","exerciseGuideMarkup","Start in a straight plank","MOVEMENT GUIDE","Muscles worked","Common mistakes","showExerciseDetail"]) assert.ok(source.includes(feature),`exercise guidance is missing: ${feature}`);
+ for(const feature of ["EXERCISE_POSES","EXERCISE_MOTION","exercisePoseSvg","exerciseGuideMarkup","Start in a straight plank","HOW TO DO IT","Human body position","guide-arrow","Muscles worked","Common mistakes","showExerciseDetail"]) assert.ok(source.includes(feature),`exercise guidance is missing: ${feature}`);
 });
