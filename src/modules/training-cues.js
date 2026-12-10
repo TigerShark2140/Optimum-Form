@@ -3,15 +3,48 @@ import { getRecord } from "../core/database.js";
 let audioContext=null;
 const canVibrate=()=>typeof navigator!=="undefined"&&typeof navigator.vibrate==="function";
 
-// Call directly from a user-initiated session-start action. iOS Safari may
-// reject audio started later by a timer unless the AudioContext was unlocked
-// during a user gesture.
+function getTrainingAudioContext(){
+ const AudioContextClass=globalThis.AudioContext||globalThis.webkitAudioContext;
+ if(!AudioContextClass)return null;
+ if(!audioContext||audioContext.state==="closed")audioContext=new AudioContextClass();
+ return audioContext;
+}
+
+function emitTrainingTone(frequency=660,peak=0.12,duration=0.18){
+ if(!audioContext||audioContext.state!=="running")return false;
+ const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+ const now=audioContext.currentTime;
+ oscillator.type="sine";
+ oscillator.frequency.value=frequency;
+ gain.gain.setValueAtTime(0.0001,now);
+ gain.gain.exponentialRampToValueAtTime(peak,now+0.015);
+ gain.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+ oscillator.connect(gain);
+ gain.connect(audioContext.destination);
+ oscillator.start(now);
+ oscillator.stop(now+duration+0.01);
+ return true;
+}
+
+// Call directly from a user-initiated action. Resume any non-running context,
+// including an iOS-interrupted one, and recreate it if the browser closed it.
 export function prepareTrainingAudio(){
  try{
-  const AudioContextClass=globalThis.AudioContext||globalThis.webkitAudioContext;
-  if(!AudioContextClass)return false;
-  audioContext=audioContext||new AudioContextClass();
-  if(audioContext.state==="suspended")void audioContext.resume().catch(()=>{});
+  const context=getTrainingAudioContext();
+  if(!context)return false;
+  if(context.state!=="running")void context.resume().catch(()=>{});
+  return true;
+ }catch{return false;}
+}
+
+// This test tone is deliberately started from the Test Sound button's tap,
+// without waiting for IndexedDB or another asynchronous operation.
+export function playTrainingTestTone(){
+ try{
+  const context=getTrainingAudioContext();
+  if(!context)return false;
+  if(context.state==="running")return emitTrainingTone(660,0.14,0.24);
+  void context.resume().then(()=>emitTrainingTone(660,0.14,0.24)).catch(()=>{});
   return true;
  }catch{return false;}
 }
@@ -33,18 +66,11 @@ export async function playTrainingCue(message,{area="workout",tone="default"}={}
  }
  if(preferences.audioCues){
   try{
-   const AudioContextClass=globalThis.AudioContext||globalThis.webkitAudioContext;
-   if(AudioContextClass){
-    audioContext=audioContext||new AudioContextClass();
-    if(audioContext.state==="suspended")await audioContext.resume();
-    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
-    oscillator.type="sine";
-    oscillator.frequency.value=tone==="lower"?520:tone==="lift"?820:area==="kegel"?520:660;
-    gain.gain.setValueAtTime(0.0001,audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.035,audioContext.currentTime+0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001,audioContext.currentTime+0.13);
-    oscillator.connect(gain);gain.connect(audioContext.destination);
-    oscillator.start();oscillator.stop(audioContext.currentTime+0.14);
+   const context=getTrainingAudioContext();
+   if(context){
+    if(context.state!=="running")await context.resume();
+    const frequency=tone==="lower"?520:tone==="lift"?820:area==="kegel"?520:660;
+    emitTrainingTone(frequency,0.12,0.18);
    }
   }catch{}
  }
