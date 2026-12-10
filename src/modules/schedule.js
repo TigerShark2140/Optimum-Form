@@ -1,4 +1,4 @@
-import { getAllRecords, putRecord, deleteRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
 import { buildWorkoutRecoveryInsights } from "./workout.js";
 
 const CATEGORIES = [
