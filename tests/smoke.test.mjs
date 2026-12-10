@@ -238,7 +238,8 @@ test("active workout offers optional visual tempo coaching", async () => {
     "data-tempo-coach", "VISUAL TEMPO COACH", "tempo-phase-label",
     "tempo-phase-count", "Start visual tempo coach", "stop-tempo-coach",
     "lastCuePhase", 'playTrainingCue(phase.label,{area:"workout",tone:phase.label==="Lower"?"lower":"lift"})',
-    "setInterval(tick,100)"
+    "setInterval(tick,100)",
+    'root.querySelector(".tempo-coach-button")?.insertAdjacentElement("afterend",panel)'
   ]) {
     assert.ok(source.includes(feature), `Visual tempo coaching is missing: ${feature}`);
   }
