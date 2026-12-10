@@ -2162,6 +2162,12 @@ test("offline shell pre-caches every local JavaScript module imported by the app
 });
 
 
+test("exercise library exposes a filter for every category used by its exercises", async () => {
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes('const libraryCategories=["All",...new Set(EXERCISES.map(ex=>ex.category).filter(Boolean))]'));
+ assert.ok(source.includes("libraryCategories.map(x=>"));
+});
+
 test("exercise library opens illustrated movement guidance for every listed exercise", async () => {
  const source=await read("../src/modules/workout.js");
  for(const id of ["push-up","squat","reverse-lunge","pull-up","dead-bug","band-row","dumbbell-row","glute-bridge","hip-hinge","cat-cow","underhand-inverted-row","bench-dip","close-grip-push-up","diamond-push-up","pike-push-up","elevated-pike-push-up","abdominal-crunch","tuck-crunch","reverse-crunch","bent-knee-leg-raise","side-plank","bicycle-crunch","bird-dog","walking-lunge","split-squat","single-leg-glute-bridge","donkey-kick","hamstring-walkout","single-leg-hip-hinge","standing-calf-raise","single-leg-calf-raise","feet-elevated-push-up","wide-grip-push-up","incline-push-up","chest-dip","wide-grip-pull-up","chin-up","inverted-row","scapular-pull-up","reverse-snow-angel","modified-superman-hold","hanging-knee-raise"]) assert.ok(source.includes('"'+id+'"'),`missing illustrated exercise guide: ${id}`);
