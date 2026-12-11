@@ -42,17 +42,26 @@ function nextPhase(){
  if(s.phase==="quickRelease"){s.quickDone++;if(s.quickDone>=s.settings.quickReps){finishSession();return;}s.phase="quickSqueeze";s.remaining=s.settings.quickSqueeze;}
 }
 async function finishSession(){
- if(!active)return;
- const completed={id:"kegel-session-"+crypto.randomUUID(),kind:"session",mode:active.mode,startedAt:active.startedAt,completedAt:new Date().toISOString(),settings:active.settings,completedLongReps:active.longDone||0,completedQuickReps:active.quickDone||0,durationSeconds:Number.isFinite(active.elapsedSeconds)?Math.max(0,Math.round(active.elapsedSeconds)):Math.max(0,Math.round((Date.now()-new Date(active.startedAt).getTime())/1000))};
- clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();await putRecord("kegel",completed);notice="Session saved to your private history.";await renderKegel(rootNode);
+ if(!active||active.finishing)return;
+ if(!active.pendingCompletion)active.pendingCompletion={id:"kegel-session-"+crypto.randomUUID(),kind:"session",mode:active.mode,startedAt:active.startedAt,completedAt:new Date().toISOString(),settings:active.settings,completedLongReps:active.longDone||0,completedQuickReps:active.quickDone||0,durationSeconds:Number.isFinite(active.elapsedSeconds)?Math.max(0,Math.round(active.elapsedSeconds)):Math.max(0,Math.round((Date.now()-new Date(active.startedAt).getTime())/1000))};
+ active.paused=true;active.finishing=true;clearInterval(timer);timer=null;void allowScreenToSleep();
+ try{
+  await persistActive();
+  await putRecord("kegel",active.pendingCompletion);
+  await deleteRecord("kegel","active-session");
+  active=null;notice="Session saved to your private history.";await renderKegel(rootNode);
+ }catch(error){
+  console.error("Kegel session save:",error);
+  if(active){active.finishing=false;active.paused=true;notice="Your session is complete, but it could not be saved yet. Please retry.";renderActive();}
+ }
 }
 async function tick(){
  if(!active||active.paused)return;
  const now=Date.now(),last=active.lastTick||now,elapsed=Math.max(0,Math.floor((now-last)/1000));
  if(elapsed<1)return;
  active.lastTick=now;active.elapsedSeconds=(Number(active.elapsedSeconds)||0)+elapsed;active.remaining-=elapsed;
- while(active&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playKegelPhaseCue(active.phase);if(active)active.remaining-=overflow;}
- if(active){await persistActive();renderActive();}
+ while(active&&!active.pendingCompletion&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playKegelPhaseCue(active.phase);if(active&&!active.pendingCompletion)active.remaining-=overflow;}
+ if(active&&!active.pendingCompletion){await persistActive();renderActive();}else if(active)renderActive();
 }
 function startClock(){clearInterval(timer);timer=setInterval(tick,250);}
 document.addEventListener("visibilitychange",async()=>{
@@ -80,10 +89,11 @@ function renderActive(){
   : quick
    ? '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie '+(release?'kegel-quick-release':'kegel-quick-squeeze')+'" style="--phase-duration:'+duration+'s" role="img" aria-label="'+(release?'Quick release: colour filling upward':'Quick squeeze: colour draining from top to bottom')+'"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>'
    : '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie '+(release?'reverse':'')+'" style="--phase-duration:'+duration+'s;--kegel-sweep:'+(release?'360':'0')+'deg" role="img" aria-label="'+esc(phaseLabel(s))+' timer progress"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>';
- rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3>'+visual+'<p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.": "Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button><p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
+ rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3>'+visual+'<p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.": "Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+(s.pendingCompletion?'<p class="inline-notice" role="status">Session complete. Save it to your private history.</p><button class="button primary" id="kegel-save-retry">Retry saving completed session</button>':'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button>')+'<p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
  const animated=rootNode.querySelector(".kegel-pie, .kegel-water-level");if(animated&&s.paused)animated.style.animationPlayState="paused";
- rootNode.querySelector("#kegel-pause").addEventListener("click",async()=>{active.paused=!active.paused;active.lastTick=Date.now();await persistActive();if(active.paused)clearInterval(timer);else{void keepScreenAwake();startClock();}renderActive();});
- rootNode.querySelector("#kegel-end").addEventListener("click",async()=>{clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();notice="Session ended. Incomplete sessions are not added to history.";await renderKegel(rootNode);});
+ const retryButton=rootNode.querySelector("#kegel-save-retry");if(retryButton)retryButton.addEventListener("click",()=>void finishSession());
+ const pauseButton=rootNode.querySelector("#kegel-pause");if(pauseButton)pauseButton.addEventListener("click",async()=>{active.paused=!active.paused;active.lastTick=Date.now();await persistActive();if(active.paused){clearInterval(timer);timer=null;void allowScreenToSleep();}else{void keepScreenAwake();startClock();}renderActive();});
+ const endButton=rootNode.querySelector("#kegel-end");if(endButton)endButton.addEventListener("click",async()=>{clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();notice="Session ended. Incomplete sessions are not added to history.";await renderKegel(rootNode);});
 }
 function startSession(sessionMode){
  void keepScreenAwake();
