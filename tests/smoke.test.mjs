@@ -2319,7 +2319,7 @@ test("Timed training cues prepare iOS Safari audio during a user gesture", async
  const edging=await read("../src/modules/edging.js");
  assert.ok(cues.includes("export function prepareTrainingAudio()"));
  assert.ok(cues.includes("context.resume()"));
- assert.ok(workout.includes("prepareTrainingAudio();\n active="));
+ assert.ok(workout.includes("prepareTrainingAudio();\n const entries="));
  assert.ok(kegel.includes("prepareTrainingAudio();\n const now="));
  assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
  assert.ok(!edging.includes("audio and vibration playback integration is still in development"));
