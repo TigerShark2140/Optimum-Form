@@ -10,6 +10,7 @@ import { renderProgress, lockProgressPhotoLibrary } from "./modules/progress.js"
 import { renderBackup } from "./modules/backup.js";
 import { buildInAppScheduleReminders } from "./modules/reminders.js";
 import { playTrainingTestTone } from "./modules/training-cues.js";
+import { applyPageLayout } from "./modules/layout.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -361,24 +362,24 @@ function showScreen(name, options={}) {
   });
   if(name==="home"){
     const root=main.querySelector("#home-reminders-root");
-    renderHomeReminders(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Reminders could not be loaded. Open your Schedule to review activities.</p>';console.error("Home reminders:",error);});
+    renderHomeReminders(root).then(()=>applyPageLayout(main,"home")).catch(error=>{if(root)root.innerHTML='<p class="muted">Reminders could not be loaded. Open your Schedule to review activities.</p>';console.error("Home reminders:",error);});
   }
   if(name==="dashboard"){
     const root=main.querySelector("#dashboard-root");
-    renderDashboard(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
+    renderDashboard(root).then(()=>applyPageLayout(root,"dashboard")).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
   }
-  if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId,routinePlan:options.trainingLaunch?.routinePlan||null});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre");}
+  if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId,routinePlan:options.trainingLaunch?.routinePlan||null});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre","workout");}
   if(name==="kegel") {
     const kegelRoot=main.querySelector("#kegel-root"),personalRoot=main.querySelector("#personal-training-root");
     kegelRoot.__startMode=options.trainingLaunch?.startMode||null;
-    runSectionRenderer(async root=>{await renderKegel(root);await renderEdging(personalRoot);if(options.trainingLaunch?.personalTraining)personalRoot?.scrollIntoView({behavior:"smooth",block:"start"});},kegelRoot,"Personal Training");
+    runSectionRenderer(async root=>{await renderKegel(root);await renderEdging(personalRoot);if(options.trainingLaunch?.personalTraining)personalRoot?.scrollIntoView({behavior:"smooth",block:"start"});},kegelRoot,"Personal Training","kegel");
   }
   if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training");
-  if(name==="recommendations") runSectionRenderer(renderRecommendations,main.querySelector("#recommendations-root"),"Recommendations");
-  if(name==="goals") runSectionRenderer(renderGoals,main.querySelector("#goals-root"),"Goals");
-  if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(renderSchedule,main,"Schedule");}
-  if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre");
-  if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress");
+  if(name==="recommendations") runSectionRenderer(renderRecommendations,main.querySelector("#recommendations-root"),"Recommendations","recommendations");
+  if(name==="goals") runSectionRenderer(renderGoals,main.querySelector("#goals-root"),"Goals","goals");
+  if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(renderSchedule,main,"Schedule","schedule");}
+  if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition");
+  if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress");
   if(name==="settings") runSectionRenderer(async()=>{
     wireSettings();
     await renderBackup(main.querySelector("#backup-root"));
