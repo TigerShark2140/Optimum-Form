@@ -659,3 +659,13 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .guided-routine-card h3{margin:10px 0;font-size:1.45rem}
 .guided-routine-count{margin:16px 0;font-size:clamp(3.4rem,15vw,5rem);font-weight:750;line-height:1.05;color:#a9d5ff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .guided-routine-screen .session-actions{justify-content:center}
+
+.exercise-personal-photo{margin:14px 0;padding:10px;border:1px solid var(--blue);border-radius:14px;background:var(--panel);text-align:center}
+.exercise-personal-photo img{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:9px;background:#080d16}
+.exercise-personal-photo figcaption{padding:9px 4px 2px;color:var(--blue);font-size:.72rem;font-weight:750;letter-spacing:.08em}
+.exercise-photo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.exercise-photo-input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}
+.exercise-photo-privacy{margin:8px 0 16px}
+.exercise-photo-motion-notes{display:grid;gap:8px;margin:12px 0}
+.exercise-photo-motion-notes p{margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel)}
+.exercise-photo-motion-notes strong{color:var(--blue)}

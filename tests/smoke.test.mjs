@@ -23,7 +23,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=97">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=98">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -1380,7 +1380,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v119"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v120"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=97"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -1902,6 +1902,20 @@ test("Interrupted workout recovery resumes at the first unlogged set and preserv
  assert.equal(completed.sequenceIndex,buildWorkoutSequence(completed.entries,"superset").length);
 });
 
+
+test("Exercise guides support private local photo overrides, replacement and reset", async () => {
+ const workout=await read("../src/modules/workout.js");
+ const database=await read("../src/core/database.js");
+ assert.ok(workout.includes('kind:"exercise-reference-photo"'));
+ assert.ok(workout.includes('getRecord("progress",exercisePhotoRecordId(ex.id))'));
+ assert.ok(workout.includes('putRecord("progress"'));
+ assert.ok(workout.includes('deleteRecord("progress",exercisePhotoRecordId(ex.id))'));
+ assert.ok(workout.includes('accept="image/*"'));
+ assert.ok(workout.includes("Choose / Take Photo"));
+ assert.ok(workout.includes("Your personal photo is shown below"));
+ assert.ok(workout.includes("1400/Math.max(image.naturalWidth,image.naturalHeight)"));
+ assert.ok(database.includes('"progress"'));
+});
 test("Interrupted guided daily routines restore paused with their remaining phase time", () => {
  const record={id:"guided-1",kind:"active-session",guidedRoutine:true,startedAt:"2026-12-10T10:00:00.000Z",guidedState:{stage:"working",stageEndsAt:15000,repIndex:2,phaseIndex:1},entries:[{exerciseId:"push-up",settings:{sets:2,reps:8},sets:[]} ]};
  const restored=restoreActiveWorkoutState(record,10000);
