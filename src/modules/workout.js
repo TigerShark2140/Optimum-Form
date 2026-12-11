@@ -732,7 +732,7 @@ function exerciseGuideMarkup(ex,photoRecord=null){
 }
 async function optimizeExercisePhoto(file){
  if(!file||!file.type?.startsWith("image/"))throw new Error("Please choose an image file.");
- if(file.size>15*1024*1024)throw new Error("Choose a photo smaller than 15 MB. Optimum Form will resize it before saving.");
+ if(file.size>15*1024*1024)throw new Error("Choose a photo smaller than 15 MB. Optimum Form HER will resize it before saving.");
  const dataUrl=await new Promise((resolve,reject)=>{
   const reader=new FileReader();reader.onerror=()=>reject(new Error("The selected photo could not be read."));reader.onload=()=>resolve(String(reader.result||""));reader.readAsDataURL(file);
  });
@@ -741,7 +741,16 @@ async function optimizeExercisePhoto(file){
  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
  const context=canvas.getContext("2d");if(!context)throw new Error("Photo resizing is not available in this browser.");
  context.drawImage(image,0,0,canvas.width,canvas.height);
- return canvas.toDataURL("image/jpeg",0.82);
+ let working=canvas,dataUrlOut=working.toDataURL("image/jpeg",0.76);
+ for(let attempt=0;dataUrlOut.length>350000&&attempt<4;attempt++){
+  const smaller=document.createElement("canvas"),factor=0.78;
+  smaller.width=Math.max(1,Math.round(working.width*factor));smaller.height=Math.max(1,Math.round(working.height*factor));
+  const smallerContext=smaller.getContext("2d");if(!smallerContext)break;
+  smallerContext.drawImage(working,0,0,smaller.width,smaller.height);working=smaller;
+  dataUrlOut=working.toDataURL("image/jpeg",attempt===3?0.48:0.62);
+ }
+ if(dataUrlOut.length>350000)throw new Error("This photo is still too large after compression. Choose a smaller or simpler image.");
+ return dataUrlOut;
 }
 
 const TRAINING_LIBRARIES=["Calisthenics","Gym Equipment","Mobility & Recovery"];
