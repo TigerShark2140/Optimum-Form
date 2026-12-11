@@ -23,7 +23,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=98">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=99">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -2553,4 +2553,25 @@ test("barcode product lookup displays available nutrition facts before adding fo
   assert.ok(source.includes('Nutrition facts (per 100 g)'));
   assert.ok(source.includes('This product is listed, but the food database has no nutrition values'));
   assert.ok(source.includes('energyKj!==null?energyKj/4.184:null'));
+});
+
+
+test("universal layout editor supports every main page and saves per-page arrangements locally", async () => {
+  const layout = await read("../src/modules/layout.js");
+  const app = await read("../src/app.js");
+  const worker = await read("../service-worker.js");
+  for (const page of ["home", "dashboard", "workout", "kegel", "nutrition", "schedule", "goals", "progress", "settings"]) {
+    assert.match(layout, new RegExp("\\b" + page + ":"));
+  }
+  assert.match(layout, /id: recordId, value/);
+  assert.match(layout, /layout:\\" \\+ page/);
+  assert.match(layout, /pointerdown/);
+  assert.match(layout, /pointermove/);
+  assert.match(layout, /layout-reset/);
+  assert.match(layout, /layout-toggle/);
+  assert.match(layout, /ArrowUp.*ArrowDown/);
+  assert.match(app, /applyPageLayout/);
+  assert.match(app, /main\\.dataset\\.currentScreen=name/);
+  assert.match(worker, /src\\/modules\\/layout\\.js/);
+  assert.match(worker, /optimum-form-shell-v121/);
 });
