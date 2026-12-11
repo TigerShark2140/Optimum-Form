@@ -14,6 +14,7 @@ const PAGE_WIDGETS = {
 };
 
 const layoutObservers = new WeakMap();
+const layoutPending = new WeakMap();
 
 const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleFor = element => {
@@ -39,8 +40,12 @@ function candidateNodes(root, page) {
 
 export async function applyPageLayout(root, page) {
   if (!root || !PAGE_WIDGETS[page] || root.querySelector(`[data-layout-canvas="${page}"]`)) return false;
+  let pending = layoutPending.get(root);
+  if (!pending) { pending = new Set(); layoutPending.set(root, pending); }
+  if (pending.has(page)) return false;
+  pending.add(page);
   const nodes = candidateNodes(root, page);
-  if (nodes.length < 2) return false;
+  if (nodes.length < 2) { pending.delete(page); return false; }
 
   const recordId = "layout:" + page;
   let saved = {};
@@ -73,7 +78,7 @@ export async function applyPageLayout(root, page) {
   widgets.className = "layout-widgets";
   canvas.append(toolbar, widgets);
   entries[0].widget.parentElement.insertBefore(canvas, entries[0].widget);
-  for (const entry of entries) widgets.append(entry.widget);
+  for (const id of order) widgets.append(byId.get(id).widget);
   const save = async () => {
     const value = {
       order: [...widgets.querySelectorAll(":scope > [data-layout-widget]")].map(node => node.dataset.layoutWidget),
@@ -195,6 +200,7 @@ export async function applyPageLayout(root, page) {
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
   toolbar.append(status);
+  pending.delete(page);
   if (typeof MutationObserver !== "undefined") {
     let observers = layoutObservers.get(root);
     if (!observers) { observers = new Map(); layoutObservers.set(root, observers); }
