@@ -56,18 +56,45 @@ export async function applyPageLayout(root, page) {
   const entries = nodes.map((node, index) => {
     const id = node.id || node.dataset.layoutId || slug(node.classList[0]) + "-" + index;
     node.dataset.layoutId = id;
+    const title = titleFor(node);
     const widget = document.createElement("div");
     widget.className = "layout-widget";
     widget.dataset.layoutWidget = id;
-    widget.dataset.layoutTitle = titleFor(node);
+    widget.dataset.layoutTitle = title;
+    const header = document.createElement("div");
+    header.className = "layout-widget-header";
+    const heading = node.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
+    if (heading) header.append(heading);
+    else {
+      const label = document.createElement("strong");
+      label.className = "layout-widget-title";
+      label.textContent = title;
+      header.append(label);
+    }
+    const actions = document.createElement("div");
+    actions.className = "layout-widget-primary-actions";
+    for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
+      const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
+      if (/^(start|begin)\\b/i.test(label)) actions.append(action);
+    }
+    if (actions.childElementCount) header.append(actions);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "layout-collapse-toggle";
+    toggle.dataset.layoutCollapse = id;
+    toggle.setAttribute("aria-label", (saved.collapsed || []).includes(id) ? "Expand " + title : "Collapse " + title);
+    toggle.textContent = (saved.collapsed || []).includes(id) ? "＋" : "−";
+    header.append(toggle);
+    node.classList.add("layout-widget-content");
     node.parentElement.insertBefore(widget, node);
-    widget.append(node);
-    return { id, widget, node, title: titleFor(node), index };
+    widget.append(header, node);
+    return { id, widget, node, title, index };
   });
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const order = Array.isArray(saved.order) ? saved.order.filter(id => byId.has(id)) : [];
   for (const entry of entries) if (!order.includes(entry.id)) order.push(entry.id);
   const hidden = new Set(Array.isArray(saved.hidden) ? saved.hidden.filter(id => byId.has(id)) : []);
+  const collapsed = new Set(Array.isArray(saved.collapsed) ? saved.collapsed.filter(id => byId.has(id)) : []);
 
   const canvas = document.createElement("div");
   canvas.className = "layout-canvas";
@@ -83,7 +110,8 @@ export async function applyPageLayout(root, page) {
   const save = async () => {
     const value = {
       order: [...widgets.querySelectorAll(":scope > [data-layout-widget]")].map(node => node.dataset.layoutWidget),
-      hidden: [...hidden]
+      hidden: [...hidden],
+      collapsed: [...collapsed]
     };
     try { await putRecord("settings", { id: recordId, value, updatedAt: new Date().toISOString() }); }
     catch (error) { announce("Your layout could not be saved. Check available device storage and try again."); console.error("Layout save:", error); }
@@ -95,7 +123,16 @@ export async function applyPageLayout(root, page) {
     if (live) live.textContent = message;
   };
   const applyVisibility = () => {
-    for (const entry of entries) entry.widget.hidden = hidden.has(entry.id);
+    for (const entry of entries) {
+      entry.widget.hidden = hidden.has(entry.id);
+      entry.node.hidden = collapsed.has(entry.id);
+      const toggle = entry.widget.querySelector("[data-layout-collapse]");
+      if (toggle) {
+        toggle.textContent = collapsed.has(entry.id) ? "＋" : "−";
+        toggle.setAttribute("aria-expanded", String(!collapsed.has(entry.id)));
+        toggle.setAttribute("aria-label", (collapsed.has(entry.id) ? "Expand " : "Collapse ") + entry.title);
+      }
+    }
   };
   const updateMoveButtons = () => {
     const visible = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")];
@@ -183,6 +220,15 @@ export async function applyPageLayout(root, page) {
     }
   });
   widgets.addEventListener("click", async event => {
+    const collapseButton = event.target.closest("[data-layout-collapse]");
+    if (collapseButton) {
+      const id = collapseButton.dataset.layoutCollapse;
+      if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
+      applyVisibility();
+      await save();
+      announce((collapsed.has(id) ? "Collapsed " : "Expanded ") + (byId.get(id)?.title || "section") + ". Layout saved.");
+      return;
+    }
     const button = event.target.closest("[data-layout-move]");
     if (!editing || !button) return;
     const widget = button.closest("[data-layout-widget]");
