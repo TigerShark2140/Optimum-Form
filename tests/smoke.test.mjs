@@ -4,7 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { posix as path } from "node:path";
 import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
-import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine } from "../src/modules/schedule.js";
+import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine, calendarWeeksBetween } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
 import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWeeklyPlannerReadiness } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
@@ -2710,4 +2710,11 @@ test("layout widgets can collapse independently while Start and Begin actions re
   assert.ok(css.includes(".layout-widget-header{"));
   assert.ok(css.includes(".layout-widget-content[hidden]{display:none!important}"));
   assert.ok(css.includes(".layout-widget-primary-actions{"));
+});
+
+test("alternating schedule rotation uses calendar weeks across daylight-saving transitions", () => {
+ assert.equal(calendarWeeksBetween("2026-03-02","2026-03-09"),1);
+ assert.equal(calendarWeeksBetween("2026-10-26","2026-11-02"),1);
+ assert.equal(calendarWeeksBetween("2026-03-09","2026-03-02"),-1);
+ assert.equal(calendarWeeksBetween("2026-03-02","2026-03-16"),2);
 });

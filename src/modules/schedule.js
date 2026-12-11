@@ -17,6 +17,8 @@ let monthOffset = 0;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const localDate = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const fromDate = value => { const [y,m,d]=value.split("-").map(Number); return new Date(y,m-1,d,12); };
+const calendarDayNumber=value=>{const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value));if(!match)throw new Error("A valid calendar date is required.");const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]),stamp=Date.UTC(year,month-1,day),date=new Date(stamp);if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)throw new Error("A valid calendar date is required.");return stamp/86400000;};
+export const calendarWeeksBetween=(startDate,endDate)=>Math.floor((calendarDayNumber(endDate)-calendarDayNumber(startDate))/7);
 const shiftDate = (date,days) => { const next=new Date(date);next.setDate(next.getDate()+days);return next; };
 const startOfWeek = date => { const day=date.getDay();return shiftDate(new Date(date.getFullYear(),date.getMonth(),date.getDate(),12),-((day+6)%7)); };
 const categoryName = key => CATEGORIES.find(x=>x[0]===key)?.[1] || "Personal";
@@ -269,7 +271,7 @@ export async function renderSchedule(root, options = {}) {
   });
   root.querySelector("#schedule-rotation-apply")?.addEventListener("click",async()=>{
     const rotation=rotations.find(item=>item.id===root.querySelector("#schedule-rotation-choice")?.value);if(!rotation)return;
-    const weeks=Math.floor((fromDate(localDate(weekStart))-fromDate(rotation.startDate))/604800000);
+    const weeks=calendarWeeksBetween(rotation.startDate,localDate(weekStart));
     const useA=((weeks%2)+2)%2===0,template=templates.find(item=>item.id===(useA?rotation.weekA:rotation.weekB));
     if(!template){notice="The template used by this rotation no longer exists.";await renderSchedule(root);return;}
     let added=0,duplicates=0;
