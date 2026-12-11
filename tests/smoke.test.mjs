@@ -2663,7 +2663,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   for (const protectedArea of ["Photo Library", "Personal Training (Kegel and Edging)", "Private files", "Backups", "PINs, passwords and credentials"]) assert.ok(coach.includes(protectedArea));
   assert.ok(coach.includes("Manual one-way import"));
   assert.ok(coach.includes("No account linking, API key, subscription or network transfer"));
-  assert.doesNotMatch(coach, /\\bfetch\\s*\\(/);
+  assert.doesNotMatch(coach, /\bfetch\s*\(/);
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
