@@ -2564,7 +2564,7 @@ test("universal layout editor supports every main page and saves per-page arrang
     assert.match(layout, new RegExp("\\b" + page + ":"));
   }
   assert.match(layout, /id: recordId, value/);
-  assert.match(layout, /layout:\\" \\+ page/);
+  assert.match(layout, /const recordId = "layout:" \\+ page/);
   assert.match(layout, /pointerdown/);
   assert.match(layout, /pointermove/);
   assert.match(layout, /layout-reset/);
