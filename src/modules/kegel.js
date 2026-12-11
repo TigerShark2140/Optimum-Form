@@ -1,5 +1,5 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
-import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
+import { playKegelPhaseCue, prepareTrainingAudio } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -51,7 +51,7 @@ async function tick(){
  const now=Date.now(),last=active.lastTick||now,elapsed=Math.max(0,Math.floor((now-last)/1000));
  if(elapsed<1)return;
  active.lastTick=now;active.remaining-=elapsed;
- while(active&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playTrainingCue(phaseLabel(active),{area:"kegel"});if(active)active.remaining-=overflow;}
+ while(active&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playKegelPhaseCue(active.phase);if(active)active.remaining-=overflow;}
  if(active){await persistActive();renderActive();}
 }
 function startClock(){clearInterval(timer);timer=setInterval(tick,250);}
@@ -63,8 +63,18 @@ document.addEventListener("visibilitychange",async()=>{
 function renderActive(){
  if(!rootNode||!active)return;
  const s=active,relax=s.mode==="relax",duration=phaseDuration(s),progress=relax?0:Math.max(0,Math.min(1,1-(s.remaining/duration))),sweep=Math.round(progress*360),release=s.phase==="longRelease"||s.phase==="quickRelease";
+ const existingPie=rootNode.querySelector(".kegel-pie");
+ const needsRebuild=!existingPie||existingPie.dataset.phase!==s.phase||existingPie.dataset.paused!==String(s.paused)||existingPie.dataset.mode!==s.mode;
+ if(!needsRebuild){
+  existingPie.style.setProperty("--kegel-sweep",sweep+"deg");
+  existingPie.setAttribute("aria-label",phaseLabel(s)+" timer progress");
+  const countdown=existingPie.querySelector(".kegel-countdown");
+  if(countdown)countdown.firstChild.textContent=String(Math.max(0,s.remaining));
+  const heading=rootNode.querySelector(".kegel-session-head h3");if(heading)heading.textContent=phaseLabel(s);
+  return;
+ }
  const pieStyle='--kegel-sweep:'+sweep+'deg';
- rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3><div class="kegel-pie '+(release?'reverse':'')+'" style="'+pieStyle+'" role="img" aria-label="'+esc(phaseLabel(s))+' timer progress"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div><p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.": "Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button><p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
+ rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3><div class="kegel-pie '+(release?'reverse':'')+'" data-phase="'+esc(s.phase)+'" data-paused="'+String(s.paused)+'" data-mode="'+esc(s.mode)+'" style="'+pieStyle+'" role="img" aria-label="'+esc(phaseLabel(s))+' timer progress"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div><p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.": "Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button><p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
  rootNode.querySelector("#kegel-pause").addEventListener("click",async()=>{active.paused=!active.paused;active.lastTick=Date.now();await persistActive();if(active.paused)clearInterval(timer);else{void keepScreenAwake();startClock();}renderActive();});
  rootNode.querySelector("#kegel-end").addEventListener("click",async()=>{clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();notice="Session ended. Incomplete sessions are not added to history.";await renderKegel(rootNode);});
 }
@@ -73,7 +83,7 @@ function startSession(sessionMode){
  prepareTrainingAudio();
  const now=new Date().toISOString();
  active={mode:sessionMode,startedAt:now,lastTick:Date.now(),paused:false,settings:{...settings},phase:sessionMode==="relax"?"relax":"longHold",remaining:sessionMode==="relax"?settings.relaxSeconds:settings.longHold,longDone:0,quickDone:0};
- persistActive();renderActive();startClock();
+ persistActive();renderActive();if(sessionMode==="strength")void playKegelPhaseCue("longHold");startClock();
 }
 export async function renderKegel(root,options={}){
  rootNode=root;

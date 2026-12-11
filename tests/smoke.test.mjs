@@ -919,7 +919,7 @@ test("Training cues respect saved preferences and are connected to timed trainin
  assert.ok(cues.includes('getRecord("settings","preferences")'));
  assert.ok(cues.includes('getRecord("settings","edging-audio")'));
  assert.ok(cues.includes("AudioContextClass") && cues.includes("SpeechSynthesisUtterance") && cues.includes("navigator.vibrate"));
- assert.ok(kegel.includes('playTrainingCue(phaseLabel(active),{area:"kegel"})'));
+ assert.ok(kegel.includes("playKegelPhaseCue(active.phase)") && cues.includes("playKegelPhaseCue") && cues.includes("squeezing?[784,988,1175]:[523,440,349]"),"Kegel phases should use ascending higher squeeze chimes and descending lower release chimes");
  assert.ok(edging.includes('playTrainingCue("Rest phase",{area:"edging"})') && edging.includes('playTrainingCue("Active phase",{area:"edging"})'));
  assert.ok(workout.includes('playTrainingCue("Rest period complete.'));
  assert.ok(workout.includes('tone:phase.label==="Lower"?"lower":"lift"'),"Tempo coaching should cue both lowering and lifting phases");
