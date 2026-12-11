@@ -2692,3 +2692,21 @@ test("layout editor provides accessible tap controls to move sections and saves 
   assert.ok(css.includes(".layout-move-controls{"));
   assert.ok(css.includes(".layout-move-button{"));
 });
+
+
+test("layout widgets can collapse independently while Start and Begin actions remain visible", async () => {
+  const layout = await read("../src/modules/layout.js");
+  const css = await read("../styles/app.css");
+  assert.ok(layout.includes('header.className = "layout-widget-header"'));
+  assert.ok(layout.includes('toggle.dataset.layoutCollapse = id'));
+  assert.ok(layout.includes('const collapsed = new Set(Array.isArray(saved.collapsed)'));
+  assert.ok(layout.includes('collapsed: [...collapsed]'));
+  assert.ok(layout.includes('entry.node.hidden = collapsed.has(entry.id)'));
+  assert.ok(layout.includes('const collapseButton = event.target.closest("[data-layout-collapse]")'));
+  assert.ok(layout.includes('/^(start|begin)\\\\b/i.test(label)'));
+  assert.ok(layout.includes('actions.append(action)'));
+  assert.ok(layout.includes('toggle.setAttribute("aria-expanded"'));
+  assert.ok(css.includes(".layout-widget-header{"));
+  assert.ok(css.includes(".layout-widget-content[hidden]{display:none!important}"));
+  assert.ok(css.includes(".layout-widget-primary-actions{"));
+});
