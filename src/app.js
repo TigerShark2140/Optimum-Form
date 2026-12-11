@@ -352,7 +352,7 @@ function showScreen(name, options={}) {
   nav.hidden = ["workout","kegel"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Kegel Training and Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -371,7 +371,7 @@ function showScreen(name, options={}) {
   if(name==="kegel") {
     const kegelRoot=main.querySelector("#kegel-root"),personalRoot=main.querySelector("#personal-training-root");
     kegelRoot.__startMode=options.trainingLaunch?.startMode||null;
-    runSectionRenderer(async root=>{await renderKegel(root);await renderEdging(personalRoot);if(options.trainingLaunch?.personalTraining)personalRoot?.scrollIntoView({behavior:"smooth",block:"start"});},kegelRoot,"Kegel Training");
+    runSectionRenderer(async root=>{await renderKegel(root);await renderEdging(personalRoot);if(options.trainingLaunch?.personalTraining)personalRoot?.scrollIntoView({behavior:"smooth",block:"start"});},kegelRoot,"Personal Training");
   }
   if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training");
   if(name==="recommendations") runSectionRenderer(renderRecommendations,main.querySelector("#recommendations-root"),"Recommendations");
@@ -397,7 +397,7 @@ document.addEventListener("click", event => {
   const trainingButton=event.target.closest("[data-dashboard-training]");
   if(trainingButton){event.preventDefault();const category=trainingButton.dataset.dashboardTraining;showScreen(category==="kegel"||category==="personal"?"kegel":"workout",{trainingLaunch:{startMode:category==="kegel"?"strength":null,personalTraining:category==="personal"}});return;}
   const scheduledTraining=event.target.closest("[data-dashboard-open-training]");
-  if(scheduledTraining){event.preventDefault();const category=scheduledTraining.dataset.trainingCategory;showScreen(category==="kegel"?"kegel":category==="personal"?"edging":"workout",{trainingLaunch:{planId:scheduledTraining.dataset.planId||null,startMode:category==="kegel"?"strength":null}});return;}
+  if(scheduledTraining){event.preventDefault();const category=scheduledTraining.dataset.trainingCategory;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:scheduledTraining.dataset.planId||null,startMode:category==="kegel"?"strength":null,personalTraining:category==="personal"}});return;}
   const button=event.target.closest("[data-go]");
   if(button){event.preventDefault();showScreen(button.dataset.go);}
 });
