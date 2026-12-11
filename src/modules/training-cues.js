@@ -49,6 +49,38 @@ export function playTrainingTestTone(){
  }catch{return false;}
 }
 
+
+export async function playKegelPhaseCue(phase){
+ let preferences={audioCues:true,spokenCoaching:false,vibration:false};
+ try{const saved=await getRecord("settings","preferences");preferences={...preferences,...(saved?.value||{})};}
+ catch{preferences={audioCues:false,spokenCoaching:false,vibration:false};}
+ const squeezing=phase==="longHold"||phase==="quickSqueeze";
+ if(preferences.audioCues){
+  try{
+   const context=getTrainingAudioContext();
+   if(context){
+    if(context.state!=="running")await context.resume();
+    const notes=squeezing?[784,988,1175]:[523,440,349];
+    notes.forEach((frequency,index)=>{
+     const start=context.currentTime+index*0.16;
+     const oscillator=context.createOscillator(),gain=context.createGain();
+     oscillator.type="sine";oscillator.frequency.setValueAtTime(frequency,start);
+     gain.gain.setValueAtTime(0.0001,start);
+     gain.gain.exponentialRampToValueAtTime(0.12,start+0.012);
+     gain.gain.exponentialRampToValueAtTime(0.0001,start+0.13);
+     oscillator.connect(gain);gain.connect(context.destination);
+     oscillator.start(start);oscillator.stop(start+0.14);
+    });
+   }
+  }catch{}
+ }
+ const message=squeezing?"Gently squeeze":"Release completely";
+ if(preferences.spokenCoaching&&typeof speechSynthesis!=="undefined"&&typeof SpeechSynthesisUtterance!=="undefined"){
+  try{speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(message);utterance.rate=0.92;utterance.volume=0.75;speechSynthesis.speak(utterance);}catch{}
+ }
+ if(preferences.vibration&&canVibrate()){try{navigator.vibrate([35,45,35]);}catch{}}
+}
+
 export async function playTrainingCue(message,{area="workout",tone="default"}={}) {
  let preferences={audioCues:true,spokenCoaching:false,vibration:false};
  try {
