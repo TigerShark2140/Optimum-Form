@@ -404,6 +404,8 @@ const EXPANDED_PROGRAM_EXERCISES = [
 ];
 EXERCISES.push(...EXPANDED_PROGRAM_EXERCISES);
 
+export const getWorkoutExerciseCatalog=()=>EXERCISES.map(({id,name,category,muscles})=>({id,name,category,muscles}));
+
 export const buildWorkoutSequence=(entries,format="straight")=>{
  const steps=[],mode=["superset","circuit"].includes(format)?format:"straight";
  const add=(entryIndex,round,restAfter)=>steps.push({entryIndex,round,restAfter,restSeconds:Math.max(0,Number(entries[entryIndex]?.settings?.restSeconds)||0)});
