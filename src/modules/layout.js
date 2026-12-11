@@ -111,7 +111,10 @@ export async function applyPageLayout(root, page) {
     const button = toolbar.querySelector(".layout-edit-toggle");
     button.textContent = editing ? "Done" : "Edit layout";
     toolbar.querySelector(".layout-editor")?.remove();
-    if (!editing) return;
+    if (!editing) {
+      widgets.querySelectorAll(".layout-move-controls").forEach(controls => controls.remove());
+      return;
+    }
     const editor = document.createElement("div");
     editor.className = "layout-editor";
     editor.innerHTML = '<p class="muted small-copy">Use the up and down arrows to move sections. You can also drag the handle. Hide sections you do not need, or add them back below.</p><div class="layout-hidden-list"></div><button type="button" class="text-button layout-reset">Reset this page to default</button>';
