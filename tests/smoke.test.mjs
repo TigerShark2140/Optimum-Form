@@ -4,7 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { posix as path } from "node:path";
 import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
-import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary } from "../src/modules/schedule.js";
+import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
 import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWeeklyPlannerReadiness } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
@@ -76,6 +76,23 @@ test("the install manifest declares stable scope and compatible app icons", asyn
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png" && icon.sizes === "180x180" && icon.type === "image/png"));
 });
 
+test("My Schedule combines today's unfinished linked workout plans into one ordered routine", () => {
+ const activities=[
+  {id:"a1",kind:"activity",category:"workout",planId:"p1",completedDates:[]},
+  {id:"a2",kind:"activity",category:"workout",planId:"p2",completedDates:[]},
+  {id:"a3",kind:"activity",category:"workout",planId:"p1",completedDates:["2026-12-10"]},
+  {id:"a4",kind:"activity",category:"workout",planId:"p2",skippedDates:["2026-12-10"]}
+ ];
+ const plans=[
+  {id:"p1",kind:"plan",exerciseIds:["push-up"],exerciseSettings:{"push-up":{sets:2,reps:8,restSeconds:45}}},
+  {id:"p2",kind:"plan",exerciseIds:["squat"],exerciseSettings:{squat:{sets:3,reps:10,tempo:"3-0-2"}}}
+ ];
+ const routine=buildScheduledWorkoutRoutine(activities,plans,"2026-12-10");
+ assert.deepEqual(routine.entries.map(entry=>entry.exerciseId),["push-up","squat"]);
+ assert.equal(routine.entries[0].settings.sets,2);
+ assert.equal(routine.entries[1].settings.tempo,"3-0-2");
+ assert.deepEqual(routine.scheduleActivityIds,["a1","a2"]);
+});
 test("daily training targets normalize per-day counts and default to zero", () => {
  const targets=normalizeDailyTrainingTargets({1:{workout:2,kegel:3,personal:1},4:{workout:9,kegel:-2,personal:1.8}});
  assert.deepEqual(targets[1],{workout:2,kegel:3,personal:1});
