@@ -1104,6 +1104,27 @@ function guidedPhases(entry){
  return [{label:"Lower",seconds:raw[0],tone:"lower"},{label:"Hold",seconds:raw[1],tone:null},{label:"Lift",seconds:raw[2],tone:"lift"}].filter(phase=>phase.seconds>0);
 }
 let rootForGuidedSession=null;
+export const pauseGuidedStateForBackground=(state,now=Date.now())=>{
+ if(!state||["paused","complete"].includes(state.stage))return false;
+ const end=Number(state.stageEndsAt);
+ state.pausedFromStage=state.stage;
+ state.pausedRemainingMs=Number.isFinite(end)?Math.max(0,end-now):0;
+ state.stage="paused";
+ return true;
+};
+async function handleGuidedVisibilityChange(){
+ if(!active?.guidedRoutine||!active.guidedState)return;
+ const state=active.guidedState;
+ if(document.hidden&&pauseGuidedStateForBackground(state)){
+  if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
+  void allowScreenToSleep();
+  try{await putRecord("workouts",active);}catch{notice="Your guided routine paused, but its latest state could not be saved. Check available device storage.";}
+ }else if(!document.hidden&&state.stage==="paused"&&rootForGuidedSession?.isConnected){
+  renderGuidedSession(rootForGuidedSession);
+ }
+}
+if(typeof document!=="undefined")document.addEventListener("visibilitychange",handleGuidedVisibilityChange);
+
 async function saveGuidedRoutine(){
  if(!active||active.guidedState?.saving)return;
  active.guidedState.saving=true;
