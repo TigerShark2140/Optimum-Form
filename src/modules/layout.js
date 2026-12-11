@@ -155,32 +155,62 @@ export async function applyPageLayout(root, page) {
     }
   });
   const doc = widgets.ownerDocument;
-  let dragPointerId = null, activeHandle = null;
-  const moveToPointer = event => {
-    if (!dragging || event.pointerId !== dragPointerId) return;
+  let dragPointerId = null, activeHandle = null, touchIdentifier = null;
+  const reorderAtY = clientY => {
+    if (!dragging) return;
     const target = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")].find(node => {
       if (node === dragging) return false;
       const rect = node.getBoundingClientRect();
-      return event.clientY < rect.top + rect.height / 2;
+      return clientY < rect.top + rect.height / 2;
     });
     if (target) widgets.insertBefore(dragging, target);
     else widgets.append(dragging);
   };
+  const moveToPointer = event => {
+    if (!dragging || event.pointerId !== dragPointerId) return;
+    reorderAtY(event.clientY);
+  };
+  const moveToTouch = event => {
+    if (!dragging || touchIdentifier === null) return;
+    const touch = [...event.changedTouches, ...event.touches].find(item => item.identifier === touchIdentifier);
+    if (!touch) return;
+    event.preventDefault();
+    reorderAtY(touch.clientY);
+  };
   const finishDrag = async event => {
-    if (!dragging || (event && event.pointerId !== dragPointerId)) return;
-    const completed = dragging;
-    completed.classList.remove("layout-dragging");
+    if (!dragging || (event && event.pointerId !== undefined && event.pointerId !== dragPointerId)) return;
+    dragging.classList.remove("layout-dragging");
     dragging = null;
     dragPointerId = null;
+    touchIdentifier = null;
     if (activeHandle) activeHandle.removeEventListener("lostpointercapture", finishDrag);
     activeHandle = null;
     doc.removeEventListener("pointermove", moveToPointer, true);
     doc.removeEventListener("pointerup", finishDrag, true);
     doc.removeEventListener("pointercancel", finishDrag, true);
+    doc.removeEventListener("touchmove", moveToTouch, true);
+    doc.removeEventListener("touchend", finishDrag, true);
+    doc.removeEventListener("touchcancel", finishDrag, true);
     await save();
     announce("Page layout saved.");
   };
+  widgets.addEventListener("touchstart", event => {
+    const handle = event.target.closest(".layout-drag-handle");
+    if (!editing || !handle || event.touches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const widget = handle.closest("[data-layout-widget]");
+    if (!widget || !touch) return;
+    dragging = widget;
+    touchIdentifier = touch.identifier;
+    activeHandle = handle;
+    widget.classList.add("layout-dragging");
+    doc.addEventListener("touchmove", moveToTouch, { capture: true, passive: false });
+    doc.addEventListener("touchend", finishDrag, true);
+    doc.addEventListener("touchcancel", finishDrag, true);
+    event.preventDefault();
+  }, { passive: false });
   widgets.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch") return;
     const handle = event.target.closest(".layout-drag-handle");
     if (!editing || !handle || event.isPrimary === false) return;
     const widget = handle.closest("[data-layout-widget]");
