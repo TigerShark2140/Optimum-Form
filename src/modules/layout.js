@@ -75,7 +75,7 @@ export async function applyPageLayout(root, page) {
     actions.className = "layout-widget-primary-actions";
     for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
       const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
-      if (/^(start|begin)\b/i.test(label)) actions.append(action);
+      if (/\b(start|begin)\b/i.test(label)) actions.append(action);
     }
     if (actions.childElementCount) header.append(actions);
     const toggle = document.createElement("button");
@@ -212,6 +212,8 @@ export async function applyPageLayout(root, page) {
     }
     if (event.target.closest(".layout-reset")) {
       hidden.clear();
+      collapsed.clear();
+      applyVisibility();
       for (const entry of entries.sort((a,b) => a.index-b.index)) widgets.append(entry.widget);
       applyVisibility();
       await save();
