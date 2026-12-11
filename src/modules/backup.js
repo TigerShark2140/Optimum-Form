@@ -66,8 +66,8 @@ export function renderBackup(root){
   }catch(error){status.textContent=error.message||"Could not create the backup.";}finally{passphrase.value="";passphraseConfirm.value="";exportButton.disabled=false;}
  });
  importButton.addEventListener("click",async()=>{
-  const file=fileInput.files?.[0];if(!file){passphrase.value="";status.textContent="Choose a backup file first. The passphrase was cleared.";return;}
-  if(file.size>MAX_BACKUP_FILE_BYTES){passphrase.value="";fileInput.value="";status.textContent="This backup is larger than the 25 MB safety limit. The selected file and passphrase were cleared.";return;}
+  const file=fileInput.files?.[0];if(!file){passphrase.value="";passphraseConfirm.value="";status.textContent="Choose a backup file first. The passphrase was cleared.";return;}
+  if(file.size>MAX_BACKUP_FILE_BYTES){passphrase.value="";passphraseConfirm.value="";fileInput.value="";status.textContent="This backup is larger than the 25 MB safety limit. The selected file and passphrase were cleared.";return;}
   const mode=root.querySelector("#app-backup-mode").value;
   importButton.disabled=true;
   try{
@@ -81,6 +81,6 @@ export function renderBackup(root){
    if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Personal Training privacy lock will be preserved."))return;
    const result=await restoreRecords(payload.records,mode);
    status.textContent=mode==="merge"?"Backup merged. "+result.inserted+" new records added; "+result.skipped+" existing records skipped.":"Backup restored. "+result.inserted+" records restored. Device privacy lock preserved.";
-  }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";fileInput.value="";importButton.disabled=false;}
+  }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";passphraseConfirm.value="";fileInput.value="";importButton.disabled=false;}
  });
 }
