@@ -688,7 +688,7 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .kegel-pie.kegel-quick-squeeze,.kegel-pie.kegel-quick-release{overflow:hidden;background:#36bd83;animation:none}
 .kegel-pie.kegel-quick-squeeze::before,.kegel-pie.kegel-quick-release::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--blue,#3988e8);z-index:0}
 .kegel-pie.kegel-quick-squeeze::before{clip-path:inset(0 0 0 0);animation:kegel-drain-top-down var(--phase-duration,1s) linear forwards}
-.kegel-pie.kegel-quick-release::before{clip-path:inset(0 0 100% 0);animation:kegel-fill-bottom-up var(--phase-duration,1s) linear forwards}
+.kegel-pie.kegel-quick-release::before{clip-path:inset(100% 0 0 0);animation:kegel-fill-bottom-up var(--phase-duration,1s) linear forwards}
 @keyframes kegel-drain-top-down{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(100% 0 0 0)}}
 @keyframes kegel-fill-bottom-up{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
 .kegel-pie.kegel-quick-squeeze .kegel-pie-centre,.kegel-pie.kegel-quick-release .kegel-pie-centre{z-index:1}
