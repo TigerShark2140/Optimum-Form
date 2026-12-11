@@ -649,3 +649,13 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .weekly-planner-day-card.active-recovery{border-left:3px solid #39b889}
 .weekly-planner-day-card.rest{border-left:3px solid var(--muted)}
 @media(max-width:360px){.weekly-planner-summary{gap:4px}.weekly-planner-summary span{padding:8px 3px;font-size:.65rem}.weekly-planner-summary strong{font-size:1.1rem}}
+
+
+.schedule-daily-routine{margin:14px 0 8px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
+.schedule-start-routine{width:100%;min-height:48px}
+.schedule-start-routine:disabled{opacity:.55}
+.schedule-daily-routine p{margin:8px 0 0}
+.guided-routine-card{margin:18px 0;padding:22px 16px;text-align:center;border:1px solid var(--border);border-radius:18px;background:var(--panel)}
+.guided-routine-card h3{margin:10px 0;font-size:1.45rem}
+.guided-routine-count{margin:16px 0;font-size:clamp(3.4rem,15vw,5rem);font-weight:750;line-height:1.05;color:#a9d5ff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.guided-routine-screen .session-actions{justify-content:center}
