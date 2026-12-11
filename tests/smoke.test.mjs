@@ -23,7 +23,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=98">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=99">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -525,7 +525,7 @@ test("Schedule module supports local activity capture, weekly recurrence and wee
     'workout','recovery','kegel','edging','nutrition','personal',
     'Nothing planned.', 'stored locally on this device'
   ]) assert.ok(source.includes(feature), `Schedule is missing: ${feature}`);
-  assert.ok(app.includes('runSectionRenderer(renderSchedule,main,"Schedule")'), "Schedule screen is not connected");
+  assert.ok(app.includes('runSectionRenderer(renderSchedule,main,"Schedule","schedule")'), "Schedule screen is not connected");
 });
 
 
@@ -791,7 +791,7 @@ test("Nutrition Centre provides local meal logging, daily totals and editable ta
   const moduleSource = await read("../src/modules/nutrition.js");
   const styles = await read("../styles/app.css");
   assert.ok(app.includes('import { renderNutrition } from "./modules/nutrition.js"'), "Nutrition module should be imported by the app");
-  assert.ok(app.includes('if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre")'), "Nutrition screen should render the live module");
+  assert.ok(app.includes('if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition")'), "Nutrition screen should render the live module");
   assert.ok(html.includes('id="nutrition-root"'), "Nutrition template should provide a mount point");
   assert.ok(moduleSource.includes('getAllRecords("nutrition")') && moduleSource.includes('putRecord("nutrition"'), "Meal and target data should be stored locally");
   assert.ok(moduleSource.includes('deleteRecord("nutrition"'), "Users should be able to remove a meal entry");
@@ -1231,7 +1231,7 @@ test("My Progress is connected to navigation and provides independent date range
  const html=await read("../index.html");
  const source=await read("../src/modules/progress.js");
  const styles=await read("../styles/app.css");
-  assert.ok(/import\s*\{[^}]*\brenderProgress\b[^}]*\}\s*from\s*["']\.\/modules\/progress\.js["']/.test(app)&&app.includes('if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress")'),"Progress should render from the main navigation");
+  assert.ok(/import\s*\{[^}]*\brenderProgress\b[^}]*\}\s*from\s*["']\.\/modules\/progress\.js["']/.test(app)&&app.includes('if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress")'),"Progress should render from the main navigation");
  assert.ok(html.includes('id="progress-root"'),"The progress screen should have a module mount point");
  for(const label of ['Last 7 days','Last 30 days','Last 90 days','All recorded time','Choose dates'])assert.ok(source.includes(label),"Missing period choice: "+label);
  for(const area of ['Workout Progress','Fitness & Ability','Recovery & Readiness','Nutrition','Training Development','Activity & Consistency'])assert.ok(source.includes(area),"Missing progress area: "+area);
@@ -1380,8 +1380,8 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v120"),"The cache version should change when the app shell expands");
- assert.ok(sw.includes("./styles/app.css?v=98"),"The stylesheet cache version should change with the storage meter styles");
+ assert.ok(sw.includes("optimum-form-shell-v121"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("./styles/app.css?v=99"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2194,8 +2194,8 @@ test("In-app schedule reminders respect time windows, opt-in, completion and Sic
 
 test("Home and Dashboard show a helpful fallback if local data cannot be loaded", async () => {
  const app=await read("../src/app.js");
- assert.ok(app.includes('renderHomeReminders(root).catch(error=>{if(root)root.innerHTML='));
- assert.ok(app.includes('renderDashboard(root).catch(error=>{if(root)root.innerHTML='));
+ assert.ok(app.includes('renderHomeReminders(root).then(()=>applyPageLayout(main,"home")).catch(error=>{if(root)root.innerHTML='));
+ assert.ok(app.includes('renderDashboard(root).then(()=>applyPageLayout(root,"dashboard")).catch(error=>{if(root)root.innerHTML='));
  assert.ok(app.includes("Reminders could not be loaded. Open your Schedule to review activities."));
  assert.ok(app.includes("Your dashboard could not be loaded. Please try opening it again."));
 });
@@ -2264,7 +2264,7 @@ test("Navigation provides a skip-to-content link and explicit main-content relat
 
 test("feature sections recover with a clear message when local rendering or storage fails", async () => {
   const source = await read("../src/app.js");
-  assert.ok(source.includes("function runSectionRenderer(renderer,root,label)"));
+  assert.ok(source.includes("function runSectionRenderer(renderer,root,label,page)"));
   assert.ok(source.includes('role="alert"'));
   assert.ok(source.includes("Your saved information has not been intentionally changed."));
   for (const section of ["renderWorkout", "renderEdging", "renderSchedule", "renderNutrition", "renderProgress"]) {
@@ -2553,4 +2553,25 @@ test("barcode product lookup displays available nutrition facts before adding fo
   assert.ok(source.includes('Nutrition facts (per 100 g)'));
   assert.ok(source.includes('This product is listed, but the food database has no nutrition values'));
   assert.ok(source.includes('energyKj!==null?energyKj/4.184:null'));
+});
+
+
+test("universal layout editor supports every main page and saves per-page arrangements locally", async () => {
+  const layout = await read("../src/modules/layout.js");
+  const app = await read("../src/app.js");
+  const worker = await read("../service-worker.js");
+  for (const page of ["home", "dashboard", "workout", "kegel", "nutrition", "schedule", "goals", "progress", "settings", "recommendations"]) {
+    assert.match(layout, new RegExp("\\b" + page + ":"));
+  }
+  assert.match(layout, /id: recordId, value/);
+  assert.ok(layout.includes('const recordId = "layout:" + page'));
+  assert.match(layout, /pointerdown/);
+  assert.match(layout, /pointermove/);
+  assert.match(layout, /layout-reset/);
+  assert.match(layout, /layout-toggle/);
+  assert.match(layout, /ArrowUp.*ArrowDown/);
+  assert.match(app, /applyPageLayout/);
+  assert.ok(app.includes("main.dataset.currentScreen=name"));
+  assert.ok(worker.includes('"./src/modules/layout.js"'));
+  assert.match(worker, /optimum-form-shell-v121/);
 });

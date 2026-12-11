@@ -10,6 +10,7 @@ import { renderProgress, lockProgressPhotoLibrary } from "./modules/progress.js"
 import { renderBackup } from "./modules/backup.js";
 import { buildInAppScheduleReminders } from "./modules/reminders.js";
 import { playTrainingTestTone } from "./modules/training-cues.js";
+import { applyPageLayout } from "./modules/layout.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -332,12 +333,12 @@ async function renderDashboard(root) {
   const remindersMarkup=savedPreferences.scheduleReminders?'<section class="dashboard-panel in-app-reminders"><div class="dashboard-panel-heading"><h3>Upcoming reminders</h3><span class="muted small-copy">In this app only</span></div>'+(inAppReminders.length?'<ul class="dashboard-agenda">'+inAppReminders.map(item=>'<li><span><strong>'+escapeHtml(item.title)+'</strong><small>'+escapeHtml(item.category)+'</small></span><time>'+(item.minutesUntil===0?'Due now':'In '+item.minutesUntil+' min')+'</time></li>').join('')+'</ul>':'<p class="muted">No enabled reminders are due in the next hour.</p>')+(trainingStatus==="paused"?'<p class="muted small-copy">Training reminders are paused by Sick / Away mode. Work, personal and nutrition reminders remain available.</p>':'')+'</section>':'';
 
   root.innerHTML='<section class="screen-content dashboard-screen"><p class="eyebrow">YOUR SNAPSHOT</p><h2>Dashboard</h2><p class="muted">A quick look at your saved activity. Your records stay on this device.</p><div class="dashboard-metrics"><article><span>Workouts · last 7 days</span><strong>'+recentSessions.length+'</strong></article><article><span>Meals logged today</span><strong>'+meals.length+'</strong></article><article><span>Calories today</span><strong>'+dashboardNumber(sumKnown("calories"))+'</strong><small>kcal</small></article><article><span>Protein today</span><strong>'+dashboardNumber(sumKnown("protein"),1)+'</strong><small>g</small></article></div>'+activityTabs+remindersMarkup+'<section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Weekly training recommendations</h3><button class="text-button" type="button" data-go="recommendations">View recommendations</button></div><p class="muted">Get a suggested weekly balance for workouts, Kegel training and Personal Training, then add it to your calendar when you are ready.</p></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Today’s nutrition</h3><button class="text-button" type="button" data-go="nutrition">Open nutrition</button></div><p class="muted small-copy">'+(meals.length?meals.length+" meal entr"+(meals.length===1?"y":"ies")+" logged today.":"No meals logged today yet.")+' Unknown nutrient values are not estimated.</p></section><section class="dashboard-panel"><div class="dashboard-panel-heading"><h3>Training</h3><button class="text-button" type="button" data-go="workout">Open workout centre</button></div><p class="muted">'+(recentSessions.length?recentSessions.length+" completed workout session"+(recentSessions.length===1?"":"s")+" recorded in the last seven days.":"No completed workout sessions recorded in the last seven days.")+'</p><div class="dashboard-training-actions"><button class="button primary" type="button" data-dashboard-training="workout">Open Workout Centre</button><button class="button secondary" type="button" data-dashboard-training="kegel">Start Kegel session</button><button class="button secondary" type="button" data-dashboard-training="personal">Open Personal Training</button></div></section></section>';
-  root.querySelectorAll("[data-dashboard-activity-tab]").forEach(button=>button.addEventListener("click",()=>{dashboardActivityTab=button.dataset.dashboardActivityTab==="tomorrow"?"tomorrow":"today";renderDashboard(root).catch(error=>console.error("Dashboard activity tab refresh:",error));}));
+  root.querySelectorAll("[data-dashboard-activity-tab]").forEach(button=>button.addEventListener("click",()=>{dashboardActivityTab=button.dataset.dashboardActivityTab==="tomorrow"?"tomorrow":"today";renderDashboard(root).then(()=>applyPageLayout(root,"dashboard")).catch(error=>console.error("Dashboard activity tab refresh:",error));}));
 }
 
-function runSectionRenderer(renderer,root,label) {
+function runSectionRenderer(renderer,root,label,page) {
   if(!root)return;
-  Promise.resolve().then(()=>renderer(root)).catch(error=>{
+  Promise.resolve().then(()=>renderer(root)).then(()=>page?applyPageLayout(page==="kegel"?main:root,page):undefined).catch(error=>{
     console.error(label+" failed to load:",error);
     root.innerHTML='<section class="feature-panel" role="alert"><h3>'+escapeHtml(label)+' could not be loaded</h3><p class="muted">Your saved information has not been intentionally changed. Return to Home and try again. If the problem continues, close and reopen Optimum Form.</p></section>';
   });
@@ -348,6 +349,7 @@ function showScreen(name, options={}) {
   if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy();
   if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
   currentScreen=name;
+  main.dataset.currentScreen=name;
   const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
   nav.hidden = ["workout","kegel"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
@@ -361,28 +363,29 @@ function showScreen(name, options={}) {
   });
   if(name==="home"){
     const root=main.querySelector("#home-reminders-root");
-    renderHomeReminders(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Reminders could not be loaded. Open your Schedule to review activities.</p>';console.error("Home reminders:",error);});
+    renderHomeReminders(root).then(()=>applyPageLayout(main,"home")).catch(error=>{if(root)root.innerHTML='<p class="muted">Reminders could not be loaded. Open your Schedule to review activities.</p>';console.error("Home reminders:",error);});
   }
   if(name==="dashboard"){
     const root=main.querySelector("#dashboard-root");
-    renderDashboard(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
+    renderDashboard(root).then(()=>applyPageLayout(root,"dashboard")).catch(error=>{if(root)root.innerHTML='<p class="muted">Your dashboard could not be loaded. Please try opening it again.</p>';console.error("Dashboard:",error);});
   }
-  if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId,routinePlan:options.trainingLaunch?.routinePlan||null});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre");}
+  if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId,routinePlan:options.trainingLaunch?.routinePlan||null});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre","workout");}
   if(name==="kegel") {
     const kegelRoot=main.querySelector("#kegel-root"),personalRoot=main.querySelector("#personal-training-root");
     kegelRoot.__startMode=options.trainingLaunch?.startMode||null;
-    runSectionRenderer(async root=>{await renderKegel(root);await renderEdging(personalRoot);if(options.trainingLaunch?.personalTraining)personalRoot?.scrollIntoView({behavior:"smooth",block:"start"});},kegelRoot,"Personal Training");
+    runSectionRenderer(async root=>{await renderKegel(root);await renderEdging(personalRoot);if(options.trainingLaunch?.personalTraining)personalRoot?.scrollIntoView({behavior:"smooth",block:"start"});},kegelRoot,"Personal Training","kegel");
   }
   if(name==="edging") runSectionRenderer(renderEdging,main.querySelector("#edging-root"),"Personal Training");
-  if(name==="recommendations") runSectionRenderer(renderRecommendations,main.querySelector("#recommendations-root"),"Recommendations");
-  if(name==="goals") runSectionRenderer(renderGoals,main.querySelector("#goals-root"),"Goals");
-  if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(renderSchedule,main,"Schedule");}
-  if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre");
-  if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress");
+  if(name==="recommendations") runSectionRenderer(renderRecommendations,main.querySelector("#recommendations-root"),"Recommendations","recommendations");
+  if(name==="goals") runSectionRenderer(renderGoals,main.querySelector("#goals-root"),"Goals","goals");
+  if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(renderSchedule,main,"Schedule","schedule");}
+  if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition");
+  if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress");
   if(name==="settings") runSectionRenderer(async()=>{
     wireSettings();
     await renderBackup(main.querySelector("#backup-root"));
     wireLocalDataControls();
+    await applyPageLayout(main,"settings");
     document.querySelector("#edit-profile")?.addEventListener("click",async()=>{
       try{const saved=await getRecord("settings","profile");setupData=saved?.value||{};renderReview();}
       catch(error){console.error("Profile settings:",error);const status=document.querySelector("#settings-save-status");if(status)status.textContent="Your saved setup could not be loaded. Please try again.";}
@@ -413,7 +416,7 @@ function refreshVisibleHomeAndDashboard() {
  }
  if(currentScreen==="dashboard"){
   const root=main.querySelector("#dashboard-root");
-  if(root)renderDashboard(root).catch(error=>{root.innerHTML='<p class="muted">Your dashboard could not be refreshed. Please try opening it again.</p>';console.error("Dashboard refresh:",error);});
+  if(root)renderDashboard(root).then(()=>applyPageLayout(root,"dashboard")).catch(error=>{root.innerHTML='<p class="muted">Your dashboard could not be refreshed. Please try opening it again.</p>';console.error("Dashboard refresh:",error);});
  }
 }
 document.addEventListener("visibilitychange",refreshVisibleHomeAndDashboard);
