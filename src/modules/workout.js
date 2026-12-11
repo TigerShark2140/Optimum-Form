@@ -947,6 +947,14 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
  }
  show("plans");
  tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+ panel.addEventListener("change",async event=>{
+  const librarySelect=event.target.closest("[data-exercise-library]");
+  if(!librarySelect)return;
+  const exercise=EXERCISES.find(item=>item.id===librarySelect.dataset.exerciseLibrary);
+  if(!exercise)return;
+  librarySelect.disabled=true;
+  try{await saveExerciseTrainingLibrary(exercise.id,librarySelect.value);notice=exercise.name+" moved to "+librarySelect.value+".";}catch(error){librarySelect.value=exerciseTrainingLibrary(exercise);notice="The training library could not be saved. Check available device storage.";}finally{librarySelect.disabled=false;}
+ });
  panel.addEventListener("click",async event=>{
   if(event.target.closest("[data-assessment-review-postpone]")){
    const nextReviewAt=new Date(Date.now()+14*86400000).toISOString();
@@ -964,8 +972,6 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
   if(event.target.closest("[data-clear-history-filters]")){Object.assign(historyFilters,{from:"",to:"",plan:"",exercise:""});show("history");return;}
   const f=event.target.closest("[data-filter]");
   if(f){category=f.dataset.filter;show("library");return;}
-  const librarySelect=event.target.closest("[data-exercise-library]");
-  if(librarySelect){const exercise=EXERCISES.find(item=>item.id===librarySelect.dataset.exerciseLibrary);if(exercise){librarySelect.disabled=true;try{await saveExerciseTrainingLibrary(exercise.id,librarySelect.value);notice=exercise.name+" moved to "+librarySelect.value+".";}catch(error){librarySelect.value=exerciseTrainingLibrary(exercise);notice="The training library could not be saved. Check available device storage.";}finally{librarySelect.disabled=false;}}return;}
   const exButton=event.target.closest("[data-exercise-info]");
   if(exButton){const ex=EXERCISES.find(x=>x.id===exButton.dataset.exerciseInfo);if(ex)showExerciseDetail(root,ex);return;}
   const pButton=event.target.closest("[data-plan-info]");
