@@ -11,10 +11,11 @@ import { renderBackup } from "./modules/backup.js";
 import { buildInAppScheduleReminders } from "./modules/reminders.js";
 import { playTrainingTestTone } from "./modules/training-cues.js";
 import { applyPageLayout } from "./modules/layout.js";
+import { renderAiCoach } from "./modules/ai-coach.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
-const screens = ["home", "dashboard", "workout", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings"];
+const screens = ["home", "dashboard", "workout", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach"];
 
 let dashboardActivityTab = "today";
 let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
@@ -354,7 +355,7 @@ function showScreen(name, options={}) {
   nav.hidden = ["workout","kegel"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"AI Personal Coach"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -381,6 +382,7 @@ function showScreen(name, options={}) {
   if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(renderSchedule,main,"Schedule","schedule");}
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress");
+  if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach");
   if(name==="settings") runSectionRenderer(async()=>{
     wireSettings();
     await renderBackup(main.querySelector("#backup-root"));
