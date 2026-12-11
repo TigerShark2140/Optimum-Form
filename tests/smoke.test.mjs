@@ -2564,14 +2564,14 @@ test("universal layout editor supports every main page and saves per-page arrang
     assert.match(layout, new RegExp("\\b" + page + ":"));
   }
   assert.match(layout, /id: recordId, value/);
-  assert.match(layout, /const recordId = "layout:" \\+ page/);
+  assert.ok(layout.includes('const recordId = "layout:" + page'));
   assert.match(layout, /pointerdown/);
   assert.match(layout, /pointermove/);
   assert.match(layout, /layout-reset/);
   assert.match(layout, /layout-toggle/);
   assert.match(layout, /ArrowUp.*ArrowDown/);
   assert.match(app, /applyPageLayout/);
-  assert.match(app, /main\\.dataset\\.currentScreen=name/);
-  assert.match(worker, /src\\/modules\\/layout\\.js/);
+  assert.ok(app.includes("main.dataset.currentScreen=name"));
+  assert.ok(worker.includes('"./src/modules/layout.js"'));
   assert.match(worker, /optimum-form-shell-v121/);
 });
