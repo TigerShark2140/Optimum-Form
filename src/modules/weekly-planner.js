@@ -141,7 +141,7 @@ function allocateRecoveryDays(trainingDays, mobilityCount=0) {
   }
   return DAYS.map(day=>({day,type:training.has(day)?"training":active.has(day)?"active-recovery":"rest"}));
 }
-export function generateWeeklyWorkoutPlan({exercises,selectedExerciseIds,days,profile={},sessions=[],checkins=[],assessments=[],now=Date.now()}) {
+export function generateWeeklyWorkoutPlan({exercises,selectedExerciseIds,days,profile={},sessions=[],checkins=[],assessments=[],includeRecoveryDays=true,now=Date.now()}) {
   const byId = new Map((exercises||[]).map(exercise => [exercise.id, exercise]));
   const selected = [...new Set(selectedExerciseIds||[])].map(key => byId.get(key)).filter(Boolean);
   const availableDays = (days||[]).filter(day => day.enabled && Number(day.minutes) >= 15).map(day => ({...day,minutes:Math.max(15,Math.min(180,Number(day.minutes)||DAY_MINUTES))}));
@@ -192,6 +192,7 @@ export function generateWeeklyWorkoutPlan({exercises,selectedExerciseIds,days,pr
   const mobilityNames=mobility.map(item=>item.name);
   const dayTypes=allocateRecoveryDays(assignments.map(item=>({day:item.day})),mobility.length);
   const week=dayTypes.map(item=>{
+    if(!includeRecoveryDays&&item.type!=="training")return {...item,type:"not-scheduled",minutes:0,mobilityExercises:[]};
     if(item.type==="training") {
       const assignment=assignments.find(value=>value.day===item.day);
       return {...item,assignment,focus:assignment?.focus||"Training",minutes:assignment?.minutes||0};
@@ -205,7 +206,8 @@ export function generateWeeklyWorkoutPlan({exercises,selectedExerciseIds,days,pr
   if(readiness.load!=="normal")notes.push(readiness.reason);
   if(availableDays.length>trainingDays.length)notes.push("Your selected days are treated as availability, not a requirement to train every available day. The remaining days are deliberately used for recovery.");
   if(mobility.length)notes.push("Selected mobility exercises are placed on active recovery days rather than added to demanding strength sessions.");
-  if(!orderedGroups.length)notes.push("No strength or resistance exercises were selected. The draft uses your selected mobility movements for active recovery and schedules complete rest days.");
+  if(!orderedGroups.length)notes.push(includeRecoveryDays?"No strength or resistance exercises were selected. The draft uses your selected mobility movements for active recovery and schedules complete rest days.":"No strength or resistance exercises were selected. Recovery recommendations are switched off.");
+  if(!includeRecoveryDays)notes.push("Rest-day and active-recovery recommendations are off. Unassigned days will be left for you to decide and will not be added to My Schedule.");
   return {
     assignments,week,unassigned,selectedCount:selected.length,scheduledCount:assignments.reduce((sum,item)=>sum+item.exercises.length,0),
     readiness,trainingDayCount:assignments.length,activeRecoveryDays:activeCount,restDays:restCount,
@@ -253,6 +255,7 @@ function profileSummaryMarkup(readiness) {
   return '<section class="feature-panel weekly-planner-intelligence"><h4>What this plan considers</h4><p class="muted small-copy">'+(fields.length?esc(fields.join(" · ")):"No current/goal statistics saved yet. Add them in Goals for more tailored planning.")+'</p><p class="muted small-copy">'+esc(assessmentText)+' · '+esc(workload)+'</p><p class="muted small-copy">'+esc(readiness.reason)+'</p>'+(readiness.goals.length?'<p class="muted small-copy">Current priorities: '+esc(readiness.goals.join(", "))+'</p>':'')+'</section>';
 }
 function dayCardMarkup(day) {
+  if(day.type==="not-scheduled")return '<article class="history-card weekly-planner-day-card"><div class="progression-head"><h4>'+esc(day.day)+' · No recommendation</h4><span class="pill">Your choice</span></div><p class="muted small-copy">Rest and active-recovery suggestions are switched off. Decide how you want to use this day.</p></article>';
   if(day.type==="training") {
     const item=day.assignment;
     return '<article class="history-card weekly-planner-day-card training"><div class="progression-head"><h4>'+esc(day.day)+' · Training</h4><span class="pill">'+item.minutes+' / '+item.minutesAvailable+' min</span></div><p class="muted small-copy">'+esc(item.focus)+' · '+item.exercises.length+' exercise(s)'+(item.shortened?' · sets reduced to fit':'')+'</p><ol>'+item.exercises.map(exercise=>'<li>'+esc(exercise.name)+' · '+item.settingsById[exercise.id].sets+' set(s)</li>').join("")+'</ol></article>';
@@ -273,10 +276,11 @@ export async function renderWeeklyPlanner(root,exercises) {
   const assessments=progressRecords.filter(item=>item.kind==="fitness-assessment");
   const selectedIds=Array.isArray(saved?.exerciseIds)?saved.exerciseIds.filter(key=>exercises.some(ex=>ex.id===key)):[];
   const days=defaultDays(saved);
+  const includeRecoveryDays=saved?.recoveryDaysEnabled!==false;
   let preview=null;
   root.innerHTML='<div class="section-heading"><h3>Automatic Weekly Planner</h3><p class="muted small-copy">Build a balanced week with training, active recovery and complete rest. Your available days are not treated as a requirement to train every day.</p></div>'+
     profileSummaryMarkup(buildWeeklyPlannerReadiness({profile,sessions,checkins,assessments}))+
-    '<form id="weekly-planner-form" class="plan-builder"><h4>1. Choose your exercises</h4><p class="muted small-copy">Select the exercises you want considered. The planner separates strength work from mobility movements and groups strength exercises by muscle focus.</p><div class="weekly-planner-exercise-groups">'+exerciseGroups(exercises,selectedIds)+'</div>'+
+    '<form id="weekly-planner-form" class="plan-builder"><h4>1. Choose your exercises</h4><p class="muted small-copy">Select the exercises you want considered. The planner separates strength work from mobility movements and groups strength exercises by muscle focus.</p><div class="weekly-planner-exercise-groups">'+exerciseGroups(exercises,selectedIds)+'</div><label class="check-option weekly-planner-recovery-toggle"><input type="checkbox" name="include-recovery-days" '+(includeRecoveryDays?'checked':'')+'><span><strong>Include rest-day and active-recovery recommendations</strong><small class="muted">When on, the planner suggests active recovery and complete rest for the remaining days. When off, those days are left for you to decide and are not added to My Schedule.</small></span></label>'+ 
     '<label class="check-option weekly-planner-split-toggle"><input type="checkbox" id="weekly-planner-split-mode" name="split-mode"><span><strong>Flexible split sessions</strong><small class="muted">Create a separate plan for each exercise, so you can complete one in the morning, another at lunch, and continue later. Each exercise keeps its own sets, rest and completion history.</small></span></label><h4>2. Set your available training days</h4><p class="muted small-copy">Choose days when training could fit and set a time limit. Optimum Form will choose a manageable number of training days and use the rest for active recovery or complete rest. Training estimates include warm-up, sets, rest, transitions and cool-down.</p><div class="weekly-planner-days">'+days.map((day,index)=>'<div class="weekly-planner-day"><label class="check-option"><input type="checkbox" name="day-enabled" value="'+index+'" '+(day.enabled?"checked":"")+'><span>'+day.day+'</span></label><label>Minutes available<input type="number" name="day-minutes" min="15" max="180" step="5" value="'+day.minutes+'"></label></div>').join("")+'</div>'+
     '<div class="plan-actions"><button type="submit" class="button primary">Generate weekly routine</button></div><p class="muted small-copy" id="weekly-planner-status" role="status" aria-live="polite"></p></form><div id="weekly-planner-preview"></div>';
   const form=root.querySelector("#weekly-planner-form"),status=root.querySelector("#weekly-planner-status"),previewRoot=root.querySelector("#weekly-planner-preview");
@@ -284,7 +288,7 @@ export async function renderWeeklyPlanner(root,exercises) {
     const chosen=[...form.querySelectorAll('[name="weekly-exercise"]:checked')].map(input=>input.value);
     const enabled=[...form.querySelectorAll('[name="day-enabled"]')].map(input=>input.checked);
     const minutes=[...form.querySelectorAll('[name="day-minutes"]')].map(input=>Number(input.value));
-    return {exerciseIds:chosen,days:DAYS.map((day,index)=>({day,enabled:enabled[index],minutes:minutes[index]}))};
+    return {exerciseIds:chosen,days:DAYS.map((day,index)=>({day,enabled:enabled[index],minutes:minutes[index]})),recoveryDaysEnabled:form.querySelector('[name="include-recovery-days"]').checked};
   };
   const savePreferences=async value=>putRecord("settings",{id:"weeklyPlannerPreferences",value,exerciseIds:value.exerciseIds,days:value.days,updatedAt:new Date().toISOString()});
   form.addEventListener("submit",async event=>{
@@ -300,7 +304,8 @@ export async function renderWeeklyPlanner(root,exercises) {
       exercises,selectedExerciseIds:value.exerciseIds,days:value.days,profile,
       sessions:latestWorkoutRecords.filter(item=>item.kind==="session"),
       checkins:latestProgressRecords.filter(item=>item.kind==="workout-recovery-checkin"),
-      assessments:latestProgressRecords.filter(item=>item.kind==="fitness-assessment")
+      assessments:latestProgressRecords.filter(item=>item.kind==="fitness-assessment"),
+      includeRecoveryDays:value.recoveryDaysEnabled
     });
     preview.splitMode=form.querySelector("#weekly-planner-split-mode").checked;
     const cards=preview.week.map(dayCardMarkup).join("");
@@ -338,12 +343,12 @@ export async function renderWeeklyPlanner(root,exercises) {
         } else if(day.type==="active-recovery") {
           const mobilityNote=day.mobilityExercises.length?" Optional selected mobility: "+day.mobilityExercises.join(", ")+".":"";
           scheduleRecords.push({id:id(),kind:"activity",title:"Active Recovery",category:"recovery",date,time:"",duration:20,repeat:"weekly",notes:"Keep this easy: relaxed walking and gentle, comfortable mobility. Do not turn this into another demanding workout."+mobilityNote,weeklyPlannerBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp});
-        } else {
+        } else if(day.type==="rest") {
           scheduleRecords.push({id:id(),kind:"activity",title:"Complete Rest Day",category:"recovery",date,time:"",duration:null,repeat:"weekly",notes:"No scheduled training today. Prioritize sleep, adequate food and hydration. Normal everyday movement is fine; no workout is required.",weeklyPlannerBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp});
         }
       }
       for(const activity of scheduleRecords)await putRecord("schedule",activity);
-      status.textContent="Your full seven-day program was saved. Training, active recovery and complete rest days have been added to My Schedule starting "+weekStart+". Existing activities and workout history were left unchanged.";
+      status.textContent="Your weekly program was saved to My Schedule starting "+weekStart+". "+(preview.activeRecoveryDays+preview.restDays?"Training, active recovery and complete rest days were added.":"Only training days were added; other days were left unscheduled.")+" Existing activities and workout history were left unchanged.";
       button.textContent="Full week added to My Schedule";
       button.disabled=true;
     } catch(error) {
