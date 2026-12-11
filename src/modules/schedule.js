@@ -163,8 +163,8 @@ export async function renderSchedule(root, options = {}) {
   const calendarMarkup=activities.map(({date,items},dayIndex)=>{
     const followingDate=activities[dayIndex+1]?.date||shiftDate(date,1);
     const following=activities[dayIndex+1]?.items||records.filter(item=>occurrence(item,followingDate)).map(item=>({...item,...(item.occurrenceOverrides?.[localDate(followingDate)]||{}),id:item.id}));
-    const conflictItems=calendarMode==="today"?items.filter(item=>!skipped(item,date)):[...items.filter(item=>!skipped(item,date)),...following.filter(item=>!skipped(item,followingDate)).map(item=>({...item,dayOffset:1}))];
-    const dayConflicts=findConflicts(conflictItems);
+    const conflictItems=[...items.filter(item=>!skipped(item,date)),...following.filter(item=>!skipped(item,followingDate)).map(item=>({...item,dayOffset:1}))];
+    const dayConflicts=findConflicts(calendarMode==="today"?items.filter(item=>!skipped(item,date)):conflictItems);
     const conflictMarkup=dayConflicts.length?'<p class="schedule-conflict" role="status"><strong>Time conflict:</strong> '+dayConflicts.map(pair=>esc(pair[0].title)+' overlaps '+esc(pair[1].title)).join('; ')+'. Check these activities before relying on this schedule.</p>':'';
     const eventMarkup=items.length?items.map(item=>{
       const isDone=completed(item,date),isSkipped=skipped(item,date);
