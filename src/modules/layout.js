@@ -35,7 +35,7 @@ function candidateNodes(root, page) {
 }
 
 export async function applyPageLayout(root, page) {
-  if (!root || !PAGE_WIDGETS[page] || root.querySelector("[data-layout-canvas]")) return false;
+  if (!root || !PAGE_WIDGETS[page] || root.querySelector(`[data-layout-canvas="${page}"]`)) return false;
   const nodes = candidateNodes(root, page);
   if (nodes.length < 2) return false;
 
