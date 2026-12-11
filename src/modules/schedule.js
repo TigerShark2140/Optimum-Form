@@ -144,12 +144,12 @@ export async function renderSchedule(root, options = {}) {
   const savedRecoveryChoice=progressRecords.find(item=>item?.kind==="workout-recovery-choice"&&item.dateKey===recoveryDate)?.choice||"suggested";
   const recoverySuggestion=recoveryScheduleSuggestion(recoveryInsights,recoveryDate,allRecords,savedRecoveryChoice);
   const records=allRecords.filter(x=>x.kind==="activity");
+  const today=new Date();
   const todayKey=localDate(today);
   const todayWorkoutActivities=records.filter(item=>item.category==="workout"&&occurrence(item,today)&&!skipped(item,today)&&!completed(item,today));
   const todayRoutine=buildScheduledWorkoutRoutine(todayWorkoutActivities,workoutRecords,todayKey);
   const templates=allRecords.filter(x=>x.kind==="template");
   const rotations=allRecords.filter(x=>x.kind==="rotation");
-  const today=new Date();
   const monthStart=new Date(today.getFullYear(),today.getMonth()+monthOffset,1,12);
   const monthGridStart=startOfWeek(monthStart);
   const monthDays=Array.from({length:42},(_,i)=>shiftDate(monthGridStart,i));
