@@ -741,14 +741,27 @@ async function optimizeExercisePhoto(file){
  context.drawImage(image,0,0,canvas.width,canvas.height);
  return canvas.toDataURL("image/jpeg",0.82);
 }
+
+const TRAINING_LIBRARIES=["Calisthenics","Gym Equipment","Mobility & Recovery"];
+const exerciseLibraryRecordId="exercise-training-library-categories";
+let exerciseLibraryOverrides={};
+function exerciseTrainingLibrary(ex){return exerciseLibraryOverrides[ex.id]||((ex.category==="Gym Equipment"?"Gym Equipment":ex.category==="Mobility & Recovery"?"Mobility & Recovery":"Calisthenics"));}
+async function saveExerciseTrainingLibrary(exerciseId,value){
+ if(!TRAINING_LIBRARIES.includes(value))return;
+ exerciseLibraryOverrides={...exerciseLibraryOverrides,[exerciseId]:value};
+ await putRecord("workouts",{id:exerciseLibraryRecordId,kind:"exercise-training-library-categories",value:exerciseLibraryOverrides,updatedAt:new Date().toISOString()});
+}
+
 async function showExerciseDetail(root,ex){
  const overlay=document.createElement("div");overlay.className="detail-sheet";
  const rows=[["Muscles worked",ex.muscles],["Technique",ex.technique],["Breathing",ex.breathing],["Common mistakes",ex.mistakes],["Safety",ex.safety],["Easier variation",ex.easier],["Harder variation",ex.harder]];
  let photoRecord=null;
  try{photoRecord=await getRecord("progress",exercisePhotoRecordId(ex.id));}catch(error){console.warn("Exercise photo lookup:",error);}
- overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(ex.name)+' exercise guide"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(ex.name)+'</h3>'+exerciseGuideMarkup(ex,photoRecord)+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
+ overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(ex.name)+' exercise guide"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(ex.name)+'</h3><div class="field exercise-library-field"><label for="exercise-library-'+esc(ex.id)+'">Training library</label><select id="exercise-library-'+esc(ex.id)+'" data-exercise-library="'+esc(ex.id)+'">'+TRAINING_LIBRARIES.map(value=>'<option value="'+esc(value)+'" '+(exerciseTrainingLibrary(ex)===value?'selected':'')+'>'+esc(value)+'</option>').join("")+'</select><p class="muted small-copy">Choose which training library this exercise belongs to. Your choice is saved on this device.</p></div>'+exerciseGuideMarkup(ex,photoRecord)+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
  root.append(overlay);
  const close=()=>overlay.remove();
+ const librarySelect=overlay.querySelector("[data-exercise-library]");
+ librarySelect?.addEventListener("change",async()=>{librarySelect.disabled=true;try{await saveExerciseTrainingLibrary(ex.id,librarySelect.value);notice="Exercise library updated.";}catch(error){librarySelect.value=exerciseTrainingLibrary(ex);alert("The category could not be saved. Check available device storage.");}finally{librarySelect.disabled=false;}});
  overlay.querySelector(".detail-close").addEventListener("click",close);overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
  const picker=overlay.querySelector("[data-exercise-photo-pick]"),input=overlay.querySelector("[data-exercise-photo-input]");
  picker?.addEventListener("click",()=>input?.click());
@@ -769,7 +782,7 @@ async function showExerciseDetail(root,ex){
 }
 
 function exerciseMarkup(ex) {
- return '<article class="exercise-card"><span class="pill">'+esc(ex.category)+'</span><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">'+esc(ex.muscles)+'</p><button class="text-button" data-exercise-info="'+esc(ex.id)+'">View technique and safety</button></article>';
+ return '<article class="exercise-card"><span class="pill">'+esc(ex.category)+'</span><h4>'+esc(ex.name)+'</h4><p class="muted small-copy">'+esc(ex.muscles)+'</p><label class="exercise-library-inline">Training library<select data-exercise-library="'+esc(ex.id)+'">'+TRAINING_LIBRARIES.map(value=>'<option value="'+esc(value)+'" '+(exerciseTrainingLibrary(ex)===value?'selected':'')+'>'+esc(value)+'</option>').join("")+'</select></label><button class="text-button" data-exercise-info="'+esc(ex.id)+'">View technique and safety</button></article>';
 }
 
 const SUBSTITUTION_OPTIONS = {
@@ -796,6 +809,8 @@ function substitutionMarkup(entry,index,exercise) {
  return '<label class="substitution-label">Matched movement alternative<select data-substitute="'+index+'"><option value="'+esc(exercise.id)+'" selected>Keep '+esc(exercise.name)+'</option>'+alternatives.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><p class="muted small-copy substitution-note">'+esc(SUBSTITUTION_REASONS[entry.exerciseId]||"Related movement alternative.")+'</p><div class="substitution-detail"><strong>'+esc(exercise.category)+' · '+esc(exercise.muscles)+'</strong><p class="muted small-copy">'+esc(exercise.safety)+'</p><p class="muted small-copy">Your planned sets, reps or hold time, rest and tempo stay the same. The movement may feel different, so adjust the logged result to what you actually complete. Check equipment, comfort and technique before switching.</p></div>';
 }
 export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
+ const libraryRecord=await getRecord("workouts",exerciseLibraryRecordId);
+ exerciseLibraryOverrides=libraryRecord?.value&&typeof libraryRecord.value==="object"?libraryRecord.value:{};
  const preferenceRecord=await getRecord("settings","preferences");
  const imperial=preferenceRecord?.value?.units==="imperial";
  sessionImperialUnits=imperial;
@@ -932,6 +947,14 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
  }
  show("plans");
  tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+ panel.addEventListener("change",async event=>{
+  const librarySelect=event.target.closest("[data-exercise-library]");
+  if(!librarySelect)return;
+  const exercise=EXERCISES.find(item=>item.id===librarySelect.dataset.exerciseLibrary);
+  if(!exercise)return;
+  librarySelect.disabled=true;
+  try{await saveExerciseTrainingLibrary(exercise.id,librarySelect.value);notice=exercise.name+" moved to "+librarySelect.value+".";}catch(error){librarySelect.value=exerciseTrainingLibrary(exercise);notice="The training library could not be saved. Check available device storage.";}finally{librarySelect.disabled=false;}
+ });
  panel.addEventListener("click",async event=>{
   if(event.target.closest("[data-assessment-review-postpone]")){
    const nextReviewAt=new Date(Date.now()+14*86400000).toISOString();
