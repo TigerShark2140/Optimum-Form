@@ -1889,6 +1889,15 @@ test("Interrupted workout recovery resumes at the first unlogged set and preserv
  assert.equal(completed.sequenceIndex,buildWorkoutSequence(completed.entries,"superset").length);
 });
 
+test("Interrupted guided daily routines restore paused with their remaining phase time", () => {
+ const record={id:"guided-1",kind:"active-session",guidedRoutine:true,startedAt:"2026-12-10T10:00:00.000Z",guidedState:{stage:"working",stageEndsAt:15000,repIndex:2,phaseIndex:1},entries:[{exerciseId:"push-up",settings:{sets:2,reps:8},sets:[]} ]};
+ const restored=restoreActiveWorkoutState(record,10000);
+ assert.equal(restored.guidedState.stage,"paused");
+ assert.equal(restored.guidedState.pausedFromStage,"working");
+ assert.equal(restored.guidedState.pausedRemainingMs,5000);
+ assert.equal(restored.guidedState.repIndex,2);
+ assert.equal(restored.guidedState.phaseIndex,1);
+});
 test("Completed workout notes can be edited without changing original results", () => {
  const original={id:"session-1",kind:"session",planName:"Full Body",completedAt:"2026-12-09T10:00:00.000Z",durationMinutes:35,totalSets:12,entries:[{exerciseId:"push-up",settings:{sets:3,reps:10},sets:[{reps:10},{reps:9}]}],notes:""};
  const updated=updateCompletedWorkoutNotes(original,"Felt strong; controlled pace.");
