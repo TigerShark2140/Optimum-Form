@@ -2573,7 +2573,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-shell-v122/);
+  assert.match(worker, /optimum-form-shell-v123/);
 });
 
 
