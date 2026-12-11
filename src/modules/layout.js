@@ -12,7 +12,7 @@ const PAGE_WIDGETS = {
   settings: ".settings-group"
 };
 
-const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const layoutObservers = new WeakMap();\n\nconst slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleFor = element => {
   const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
   return (heading?.textContent || element.getAttribute("aria-label") || element.id || "Section").trim().slice(0, 70);
