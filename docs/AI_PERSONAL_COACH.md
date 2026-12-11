@@ -38,4 +38,7 @@ OpenAI's Sign in with ChatGPT documentation describes separate identity and opti
 
 ## Current status
 
-Phase 1 privacy groundwork only. This document and the in-memory controller do not yet connect an AI provider, read app records, or expose protected content. Do not describe AI chat or ChatGPT account linking as operational until those later phases are implemented and tested.
+- Phase 1 privacy groundwork is merged and deployed: default-deny scopes, protected-area verification gate, and volatile temporary grants.
+- Phase 2 interface is proposed in PR #33: an AI Personal Coach entry point, locally saved ordinary-data sharing choices (off by default), a protected-area exclusion list, a clearly disconnected chat placeholder, and per-page layout customization.
+- Phase 2 does not connect an AI provider, send data, read fitness records, or expose protected content. The chat composer remains disabled until a supported connection is configured.
+- Phase 3 must verify current supported ChatGPT sign-in/plan-use permissions and configure a secure request path before enabling chat. Do not describe AI chat or ChatGPT account linking as operational until those later phases are implemented and tested.
