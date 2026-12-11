@@ -1928,6 +1928,11 @@ test("Interrupted guided daily routines restore paused and completed saves remai
  assert.equal(completed.guidedState.stage,"complete");
  assert.equal(completed.guidedState.saving,false,"An interrupted final save must be retryable after reopening");
  assert.notEqual(completed.guidedState,record.guidedState,"Recovery must not mutate the stored guided-state object");
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes('id="guided-save-retry"'),"A completed routine must expose a retry action if its final save fails");
+ assert.ok(source.includes('root.querySelector("#guided-save-retry")?.addEventListener'),"The retry action must invoke the save operation");
+ assert.ok(source.includes("renderGuidedSession(rootForGuidedSession)"),"A failed save must re-render the retry action");
+
 });
 test("Completed workout notes can be edited without changing original results", () => {
  const original={id:"session-1",kind:"session",planName:"Full Body",completedAt:"2026-12-09T10:00:00.000Z",durationMinutes:35,totalSets:12,entries:[{exerciseId:"push-up",settings:{sets:3,reps:10},sets:[{reps:10},{reps:9}]}],notes:""};
