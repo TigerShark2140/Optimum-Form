@@ -674,10 +674,10 @@ let restTicker = null;
 let tempoTicker = null;
 let guidedTicker = null;
 
-function planMarkup(p) {
+function planMarkup(p,isActive=false) {
  const timeGuidance=buildWorkoutTimeGuidance(p);
  const custom = p.kind === "plan";
- return '<article class="plan-card"><span class="pill">'+esc(p.goal || "Custom plan")+'</span><h3>'+esc(p.name)+'</h3><p class="muted small-copy">'+esc(p.description || p.exerciseIds.length+" exercises")+'</p><p class="muted small-copy">'+p.exerciseIds.length+' exercises · '+esc(p.equipment || "Flexible equipment")+'</p><p class="muted small-copy">Estimated duration: '+timeGuidance.estimate.minutes+' min</p><p class="muted small-copy">'+esc(timeGuidance.message)+'</p><div class="plan-actions"><button class="button secondary" data-plan-info="'+esc(p.id)+'">View</button><button class="button primary" data-plan-start="'+esc(p.id)+'">Start</button></div>'+(custom?'<div class="plan-actions"><button class="button secondary" data-plan-edit="'+esc(p.id)+'">Edit</button><button class="button secondary" data-plan-delete="'+esc(p.id)+'">Delete</button></div>':'')+'</article>';
+ return '<article class="plan-card"><span class="pill">'+esc(p.goal || "Custom plan")+'</span>'+(isActive?'<span class="pill active-plan-pill">Active</span>':'')+'<h3>'+esc(p.name)+'</h3><p class="muted small-copy">'+esc(p.description || p.exerciseIds.length+" exercises")+'</p><p class="muted small-copy">'+p.exerciseIds.length+' exercises · '+esc(p.equipment || "Flexible equipment")+'</p><p class="muted small-copy">Estimated duration: '+timeGuidance.estimate.minutes+' min</p><p class="muted small-copy">'+esc(timeGuidance.message)+'</p><div class="plan-actions"><button class="button secondary" data-plan-info="'+esc(p.id)+'">View</button><button class="button primary" data-plan-start="'+esc(p.id)+'">Start</button></div><div class="plan-actions"><button class="button secondary" data-plan-toggle="'+esc(p.id)+'">'+(isActive?'Deactivate plan':'Activate plan')+'</button></div>'+(custom?'<div class="plan-actions"><button class="button secondary" data-plan-edit="'+esc(p.id)+'">Edit</button><button class="button secondary" data-plan-delete="'+esc(p.id)+'">Delete</button></div>':'')+'</article>';
 }
 
 const EXERCISE_POSES = {
@@ -824,19 +824,24 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
  if(interrupted){if(confirm(interrupted.guidedRoutine?"An unfinished guided daily routine was saved on this device. Would you like to resume where you paused?":"An unfinished workout was saved on this device. Would you like to resume it?")){active=restoreActiveWorkoutState(interrupted);await putRecord("workouts",active);notice=interrupted.guidedRoutine?"Your guided routine was restored at the paused exercise and timer.":"Your workout was restored at the next uncompleted set.";renderSession(root);return;}await deleteRecord("workouts",interrupted.id);active=null;}
  const saved = await getAllRecords("workouts");
  const progress = await getAllRecords("progress");
+ const activePlanRecord=await getRecord("settings","activeWorkoutPlans");
+ let activePlanIds=Array.isArray(activePlanRecord?.value)?activePlanRecord.value.filter(value=>typeof value==="string"):[];
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
- root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="weekly-planner">Automatic Weekly Planner</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button><button class="workout-tab" data-tab="assessment">Assessment</button><button class="workout-tab" data-tab="weekly">Weekly Review</button><button class="workout-tab" data-tab="recovery">Recovery</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
+ root.innerHTML = '<section class="screen-content workout-screen"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Choose a plan, explore exercise technique, or build a session of your own.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="workout-tabs"><button class="workout-tab selected" data-tab="plans">Plans</button><button class="workout-tab" data-tab="active-plans">Active Plans</button><button class="workout-tab" data-tab="library">Exercise Library</button><button class="workout-tab" data-tab="builder">Create Plan</button><button class="workout-tab" data-tab="weekly-planner">Automatic Weekly Planner</button><button class="workout-tab" data-tab="history">History</button><button class="workout-tab" data-tab="progression">Progress</button><button class="workout-tab" data-tab="assessment">Assessment</button><button class="workout-tab" data-tab="weekly">Weekly Review</button><button class="workout-tab" data-tab="recovery">Recovery</button></div><div id="workout-panel"></div><button class="button secondary workout-home" data-go="home">Back to Home</button></section>';
  const panel = root.querySelector("#workout-panel");
  const tabs = Array.from(root.querySelectorAll("[data-tab]"));
  const historyFilters={from:"",to:"",plan:"",exercise:""};
  let progressionRange="90";
+ let currentTab="plans";
  function show(tab) {
+  currentTab=tab;
   tabs.forEach(b=>b.classList.toggle("selected",b.dataset.tab===tab));
   if(tab==="plans") {
    const sessions=saved.filter(x=>x.kind==="session");
    const planReviews=plans.map(plan=>({plan,suggestions:buildWorkoutPlanImprovementSuggestions(plan,sessions)}));
-   panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Templates are starting points. Adjust them to your ability and equipment. Optional review suggestions are based on your own completed sessions; nothing changes automatically.</p></div><div class="plan-list">'+plans.map(planMarkup).join("")+'</div><h4>Optional plan-improvement reviews</h4><div class="history-list">'+planReviews.map(({plan,suggestions})=>'<article class="history-card"><strong>'+esc(plan.name)+'</strong>'+suggestions.map(item=>'<p class="muted small-copy">'+esc(item.message)+'</p>').join("")+'<button class="text-button" data-plan-review="'+esc(plan.id)+'">Review plan</button></article>').join("")+'</div>';
+   panel.innerHTML='<div class="section-heading"><h3>Recommended and saved plans</h3><p class="muted small-copy">Activate the plans you are currently following. You can activate more than one; saved plans remain available whether active or not. Optional review suggestions use your completed sessions; nothing changes automatically.</p></div><div class="plan-list">'+plans.map(plan=>planMarkup(plan,activePlanIds.includes(plan.id))).join("")+'</div><h4>Optional plan-improvement reviews</h4><div class="history-list">'+planReviews.map(({plan,suggestions})=>'<article class="history-card"><strong>'+esc(plan.name)+'</strong>'+suggestions.map(item=>'<p class="muted small-copy">'+esc(item.message)+'</p>').join("")+'<button class="text-button" data-plan-review="'+esc(plan.id)+'">Review plan</button></article>').join("")+'</div>';
   }
+  if(tab==="active-plans") { const activePlans=plans.filter(plan=>activePlanIds.includes(plan.id)); panel.innerHTML='<div class="section-heading"><h3>Active Plans</h3><p class="muted small-copy">Only plans you have activated appear here. Deactivating a plan removes it from this list without deleting it or changing its history.</p></div>'+(activePlans.length?'<div class="plan-list">'+activePlans.map(plan=>planMarkup(plan,true)).join("")+'</div>':'<section class="empty-state"><h3>No active plans yet</h3><p class="muted small-copy">Open Plans and choose Activate plan on any starter or saved workout plan.</p></section>'); }
   if(tab==="library") { const libraryCategories=["All",...TRAINING_LIBRARIES]; panel.innerHTML='<div class="section-heading"><h3>Exercise Library</h3><p class="muted small-copy">Browse every exercise by training library. Use the drop-down on each exercise to move it between Calisthenics, Gym Equipment, and Mobility & Recovery.</p></div><div class="filter-row">'+libraryCategories.map(x=>'<button class="filter-chip '+(category===x?"selected":"")+'" data-filter="'+esc(x)+'">'+esc(x)+'</button>').join("")+'</div><div class="exercise-list">'+EXERCISES.filter(x=>category==="All"||exerciseTrainingLibrary(x)===category).map(exerciseMarkup).join("")+'</div>'; }
   if(tab==="builder") {
    const p = editingPlan;
@@ -964,6 +969,8 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
    await putRecord("progress",{id:"workout-assessment-review-preference",kind:"workout-assessment-review-preference",nextReviewAt,updatedAt:new Date().toISOString()});
    notice="Optional assessment suggestion postponed for 14 days. No workout plan or schedule was changed.";await renderWorkout(root);return;
   }
+  const togglePlan=event.target.closest("[data-plan-toggle]");
+  if(togglePlan){const plan=plans.find(item=>item.id===togglePlan.dataset.planToggle);if(!plan)return;const next=new Set(activePlanIds);if(next.has(plan.id))next.delete(plan.id);else next.add(plan.id);activePlanIds=[...next];await putRecord("settings",{id:"activeWorkoutPlans",value:activePlanIds,updatedAt:new Date().toISOString()});notice=activePlanIds.includes(plan.id)?plan.name+" activated.":plan.name+" deactivated. The saved plan and workout history were kept.";show(currentTab);return;}
   const planReview=event.target.closest("[data-plan-review]");
   if(planReview){editingPlan=plans.find(plan=>plan.id===planReview.dataset.planReview)||null;if(editingPlan)show("builder");return;}
   const recoveryChoice=event.target.closest("[data-recovery-choice]");
@@ -982,7 +989,7 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
   const edit=event.target.closest("[data-plan-edit]");
   if(edit){editingPlan=plans.find(x=>x.id===edit.dataset.planEdit)||null;show("builder");return;}
   const remove=event.target.closest("[data-plan-delete]");
-  if(remove){const p=plans.find(x=>x.id===remove.dataset.planDelete);if(p&&confirm("Delete this saved plan? Completed workout history will remain.")){await deleteRecord("workouts",p.id);notice="Saved plan deleted. Workout history was kept.";await renderWorkout(root);}return;}
+  if(remove){const p=plans.find(x=>x.id===remove.dataset.planDelete);if(p&&confirm("Delete this saved plan? Completed workout history will remain.")){await deleteRecord("workouts",p.id);activePlanIds=activePlanIds.filter(value=>value!==p.id);await putRecord("settings",{id:"activeWorkoutPlans",value:activePlanIds,updatedAt:new Date().toISOString()});notice="Saved plan deleted. Workout history was kept.";await renderWorkout(root);}return;}
   const editSession=event.target.closest("[data-session-edit]");
   if(editSession){
    const session=saved.find(x=>x.id===editSession.dataset.sessionEdit);
