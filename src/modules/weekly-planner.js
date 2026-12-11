@@ -290,7 +290,7 @@ export async function renderWeeklyPlanner(root,exercises) {
     const minutes=[...form.querySelectorAll('[name="day-minutes"]')].map(input=>Number(input.value));
     return {exerciseIds:chosen,days:DAYS.map((day,index)=>({day,enabled:enabled[index],minutes:minutes[index]})),recoveryDaysEnabled:form.querySelector('[name="include-recovery-days"]').checked};
   };
-  const savePreferences=async value=>putRecord("settings",{id:"weeklyPlannerPreferences",value,exerciseIds:value.exerciseIds,days:value.days,updatedAt:new Date().toISOString()});
+  const savePreferences=async value=>putRecord("settings",{id:"weeklyPlannerPreferences",value,exerciseIds:value.exerciseIds,days:value.days,recoveryDaysEnabled:value.recoveryDaysEnabled,updatedAt:new Date().toISOString()});
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const value=readInput();
