@@ -10,7 +10,8 @@ const PAGE_WIDGETS = {
   schedule: ".schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel",
   progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
-  settings: ".settings-group"
+  settings: ".settings-group",
+  "ai-coach": ".ai-coach-screen > .ai-coach-panel"
 };
 
 const layoutObservers = new WeakMap();
