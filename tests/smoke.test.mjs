@@ -2575,3 +2575,70 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.ok(worker.includes('"./src/modules/layout.js"'));
   assert.match(worker, /optimum-form-shell-v121/);
 });
+
+
+import { createAiPrivacyController, AI_DATA_SCOPES, AI_PROTECTED_AREAS } from "../src/modules/ai-privacy.js";
+
+test("AI privacy denies all data and protected areas by default", () => {
+  const controller = createAiPrivacyController({ documentRef: null, windowRef: null });
+  for (const scope of AI_DATA_SCOPES) assert.equal(controller.canShare(scope), false);
+  for (const area of AI_PROTECTED_AREAS) assert.equal(controller.canAccessProtected(area), false);
+  assert.deepEqual(controller.getConsent(), []);
+  controller.dispose();
+});
+
+test("AI privacy consent accepts only explicitly approved ordinary data scopes", () => {
+  const controller = createAiPrivacyController({ documentRef: null, windowRef: null });
+  assert.deepEqual(controller.setConsent(["profile", "workouts"]), ["profile", "workouts"]);
+  assert.equal(controller.canShare("profile"), true);
+  assert.equal(controller.canShare("workouts"), true);
+  assert.equal(controller.canShare("nutrition"), false);
+  assert.throws(() => controller.setConsent(["photo-library"]), /not supported/);
+  assert.throws(() => controller.setConsent(["credentials"]), /not supported/);
+  controller.dispose();
+});
+
+test("AI protected-area access requires successful verification by the existing lock", async () => {
+  const controller = createAiPrivacyController({ documentRef: null, windowRef: null });
+  assert.equal(await controller.requestProtectedAccess("photo-library"), false);
+  assert.equal(await controller.requestProtectedAccess("photo-library", async () => false), false);
+  assert.equal(controller.canAccessProtected("photo-library"), false);
+  assert.equal(await controller.requestProtectedAccess("photo-library", async () => true), true);
+  assert.equal(controller.canAccessProtected("photo-library"), true);
+  controller.dispose();
+  assert.equal(controller.canAccessProtected("photo-library"), false);
+});
+
+test("AI temporary protected grants are revoked when the app is backgrounded or closed", async () => {
+  const listeners = new Map();
+  const fakeDocument = {
+    visibilityState: "visible",
+    addEventListener: (name, callback) => listeners.set("document:" + name, callback),
+    removeEventListener: name => listeners.delete("document:" + name)
+  };
+  const fakeWindow = {
+    addEventListener: (name, callback) => listeners.set("window:" + name, callback),
+    removeEventListener: name => listeners.delete("window:" + name)
+  };
+  const controller = createAiPrivacyController({ documentRef: fakeDocument, windowRef: fakeWindow });
+  assert.equal(await controller.requestProtectedAccess("private-files", async () => true), true);
+  assert.equal(controller.canAccessProtected("private-files"), true);
+  fakeDocument.visibilityState = "hidden";
+  listeners.get("document:visibilitychange")();
+  assert.equal(controller.canAccessProtected("private-files"), false);
+  assert.equal(await controller.requestProtectedAccess("backups", async () => true), true);
+  listeners.get("window:pagehide")();
+  assert.equal(controller.canAccessProtected("backups"), false);
+  controller.dispose();
+  assert.equal(listeners.size, 0);
+});
+
+test("AI permission controller never persists a protected-area grant", async () => {
+  const controller = createAiPrivacyController({ documentRef: null, windowRef: null });
+  await controller.requestProtectedAccess("private-training", async () => true);
+  assert.equal(controller.canAccessProtected("private-training"), true);
+  controller.dispose();
+  const reopenedController = createAiPrivacyController({ documentRef: null, windowRef: null });
+  assert.equal(reopenedController.canAccessProtected("private-training"), false);
+  reopenedController.dispose();
+});

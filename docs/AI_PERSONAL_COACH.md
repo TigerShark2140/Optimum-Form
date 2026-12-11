@@ -1,0 +1,41 @@
+# Optimum Form — AI Personal Coach
+
+## Agreed product direction
+
+AI Personal Coach will have two complementary experiences:
+
+1. An in-app coaching conversation inside Optimum Form.
+2. An optional ChatGPT-connected experience that can exchange only user-approved fitness information and proposed routine changes with Optimum Form.
+
+The app must remain useful without AI, without an account, and offline. AI is an optional service and must never become a dependency for core training, records, backups, or navigation.
+
+## Privacy rules
+
+- AI receives no information by default. The user explicitly chooses each ordinary data category to share.
+- Ordinary shareable categories are limited to profile, workouts, schedule, nutrition, and non-sensitive progress summaries.
+- Protected areas are denied by default: Photo Library, private training, private files, backups, and credentials.
+- PIN/password-protected areas must continue to enforce their own existing lock. AI must never bypass or replace that lock.
+- A user-requested protected-area exception must call the existing area's own PIN/password verification flow. A successful check grants access only in volatile memory.
+- Temporary protected access is revoked on document hide/background, page freeze, page exit, reload, app close, or explicit lock. The user must authenticate again after reopening.
+- Never persist protected-area grants, PINs, passwords, tokens, or raw private content in AI permission preferences.
+- Disconnecting AI removes its authorization and prevents further data sharing.
+- AI may draft recommendations and routines, but it cannot activate, overwrite, or delete user data without a separate explicit confirmation.
+- All outbound AI context must be assembled from a strict allowlist. Do not serialize the full IndexedDB database or entire records as a shortcut.
+
+## Integration and deployment constraints
+
+Optimum Form is currently a static, offline-first GitHub Pages app. A production AI connection needs a supported authentication and request path; secrets must never be embedded in browser JavaScript, the public repository, or the service worker. Any API-key-based route requires a trusted server-side component with secrets stored outside the client.
+
+OpenAI's Sign in with ChatGPT documentation describes separate identity and optional plan-usage permissions. Access is not equivalent to reading a user's ChatGPT conversations or memories. The open-source integration path and OAuth client registration must be verified and configured before claiming ChatGPT-plan connection is available. Until then, the UI must describe connection as unavailable/not configured rather than simulate a successful link.
+
+## Implementation sequence
+
+1. Establish the privacy controller and automated tests for default-deny scopes, allowlist validation, PIN-verification gating, and automatic temporary-grant revocation.
+2. Add user-facing consent and AI Coach settings/chat shell, without transmitting data until a supported provider is configured.
+3. Configure the approved ChatGPT connection and/or a separately hosted secure AI gateway; test account linking, disconnect, quotas, errors, and offline behavior.
+4. Add explicit, schema-limited fitness summaries and user-approved routine proposal/import workflows.
+5. Complete iPhone testing, privacy review, and recovery/backup regression testing.
+
+## Current status
+
+Phase 1 privacy groundwork only. This document and the in-memory controller do not yet connect an AI provider, read app records, or expose protected content. Do not describe AI chat or ChatGPT account linking as operational until those later phases are implemented and tested.
