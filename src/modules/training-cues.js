@@ -60,16 +60,18 @@ export async function playKegelPhaseCue(phase){
    const context=getTrainingAudioContext();
    if(context){
     if(context.state!=="running")await context.resume();
-    const notes=squeezing?[784,988,1175]:[523,440,349];
+    // Clearly separated three-note signatures: bright rising squeeze, warm falling release.
+    const notes=squeezing?[880,1108.73,1396.91]:[392,311.13,261.63];
     notes.forEach((frequency,index)=>{
-     const start=context.currentTime+index*0.16;
+     const start=context.currentTime+index*0.22;
      const oscillator=context.createOscillator(),gain=context.createGain();
-     oscillator.type="sine";oscillator.frequency.setValueAtTime(frequency,start);
+     oscillator.type=squeezing?"sine":"triangle";
+     oscillator.frequency.setValueAtTime(frequency,start);
      gain.gain.setValueAtTime(0.0001,start);
-     gain.gain.exponentialRampToValueAtTime(0.12,start+0.012);
-     gain.gain.exponentialRampToValueAtTime(0.0001,start+0.13);
+     gain.gain.exponentialRampToValueAtTime(squeezing?0.13:0.15,start+0.018);
+     gain.gain.exponentialRampToValueAtTime(0.0001,start+0.19);
      oscillator.connect(gain);gain.connect(context.destination);
-     oscillator.start(start);oscillator.stop(start+0.14);
+     oscillator.start(start);oscillator.stop(start+0.205);
     });
    }
   }catch{}
