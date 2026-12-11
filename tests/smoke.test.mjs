@@ -2437,6 +2437,7 @@ test("personal goals screen provides an adult healthy-weight reference and edita
  assert.ok(worker.includes('"./src/modules/goals.js"'));
 });
 
+// Keep both training tools covered within the renamed portal.
 test("Personal Training portal contains separate Kegel and Edging sections and home tiles follow the requested order", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
