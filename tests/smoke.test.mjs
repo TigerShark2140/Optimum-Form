@@ -93,6 +93,19 @@ test("My Schedule combines today's unfinished linked workout plans into one orde
  assert.equal(routine.entries[1].settings.tempo,"3-0-2");
  assert.deepEqual(routine.scheduleActivityIds,["a1","a2"]);
 });
+test("My Schedule exposes the guided daily routine and the player supports timed coaching and pause/resume", async () => {
+ const schedule=await read("../src/modules/schedule.js");
+ const workout=await read("../src/modules/workout.js");
+ const app=await read("../src/app.js");
+ assert.ok(schedule.includes("Start My Routine for Today"));
+ assert.ok(schedule.includes("buildScheduledWorkoutRoutine(todayWorkoutActivities,workoutRecords,todayKey)"));
+ assert.ok(app.includes("routinePlan:activity.routinePlan||null"));
+ assert.ok(workout.includes("stageEndsAt:Date.now()+10000"));
+ assert.ok(workout.includes('id="guided-pause"'));
+ assert.ok(workout.includes('id="guided-resume"'));
+ assert.ok(workout.includes('playTrainingCue(phase.label'));
+ assert.ok(workout.includes("guidedState"));
+});
 test("daily training targets normalize per-day counts and default to zero", () => {
  const targets=normalizeDailyTrainingTargets({1:{workout:2,kegel:3,personal:1},4:{workout:9,kegel:-2,personal:1.8}});
  assert.deepEqual(targets[1],{workout:2,kegel:3,personal:1});
