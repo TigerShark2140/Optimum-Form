@@ -3,6 +3,7 @@ import { getRecord, putRecord } from "../core/database.js";
 const PAGE_WIDGETS = {
   home: ".welcome, #home-reminders-root, .home-grid",
   dashboard: ".dashboard-panel, .dashboard-section, .dashboard-card, .feature-panel",
+  recommendations: ".recommendation-screen > .recommendation-summary, .recommendation-screen > .feature-panel, .recommendation-screen > .recommendation-actions",
   workout: "#workout-panel > *",
   kegel: ".personal-training-portal",
   nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading",
@@ -17,7 +18,7 @@ const layoutObservers = new WeakMap();
 const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleFor = element => {
   const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
-  return (heading?.textContent || element.getAttribute("aria-label") || element.id || "Section").trim().slice(0, 70);
+  return (heading?.textContent || element.getAttribute("aria-label") || element.id || (element.classList[0] || "Section").replace(/[-_]+/g, " ")).trim().slice(0, 70);
 };
 const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head, .edging-session");
 
