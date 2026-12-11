@@ -1,5 +1,5 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
-import { playKegelPhaseCue, prepareTrainingAudio } from "./training-cues.js";
+import { playKegelPhaseCue, prepareTrainingAudio, primeTrainingAudioPreferences } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -62,19 +62,26 @@ document.addEventListener("visibilitychange",async()=>{
 });
 function renderActive(){
  if(!rootNode||!active)return;
- const s=active,relax=s.mode==="relax",duration=phaseDuration(s),progress=relax?0:Math.max(0,Math.min(1,1-(s.remaining/duration))),sweep=Math.round(progress*360),release=s.phase==="longRelease"||s.phase==="quickRelease";
- const existingPie=rootNode.querySelector(".kegel-pie");
- const needsRebuild=!existingPie||existingPie.dataset.phase!==s.phase||existingPie.dataset.paused!==String(s.paused)||existingPie.dataset.mode!==s.mode;
+ const s=active,relax=s.mode==="relax",duration=phaseDuration(s),release=s.phase==="longRelease"||s.phase==="quickRelease",quick=s.phase==="quickSqueeze"||s.phase==="quickRelease";
+ const existingVisual=rootNode.querySelector(".kegel-phase-visual");
+ const needsRebuild=!existingVisual||existingVisual.dataset.phase!==s.phase||existingVisual.dataset.mode!==s.mode;
  if(!needsRebuild){
-  existingPie.style.setProperty("--kegel-sweep",sweep+"deg");
-  existingPie.setAttribute("aria-label",phaseLabel(s)+" timer progress");
-  const countdown=existingPie.querySelector(".kegel-countdown");
+  existingVisual.dataset.paused=String(s.paused);
+  const animated=existingVisual.querySelector(".kegel-pie, .kegel-water-level");
+  if(animated)animated.style.animationPlayState=s.paused?"paused":"running";
+  const countdown=existingVisual.querySelector(".kegel-countdown");
   if(countdown)countdown.firstChild.textContent=String(Math.max(0,s.remaining));
   const heading=rootNode.querySelector(".kegel-session-head h3");if(heading)heading.textContent=phaseLabel(s);
+  const pauseButton=rootNode.querySelector("#kegel-pause");if(pauseButton)pauseButton.textContent=s.paused?"Resume":"Pause";
   return;
  }
- const pieStyle='--kegel-sweep:'+sweep+'deg';
- rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3><div class="kegel-pie '+(release?'reverse':'')+'" data-phase="'+esc(s.phase)+'" data-paused="'+String(s.paused)+'" data-mode="'+esc(s.mode)+'" style="'+pieStyle+'" role="img" aria-label="'+esc(phaseLabel(s))+' timer progress"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div><p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.": "Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button><p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
+ const visual=relax
+  ? '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie kegel-relax-static" style="--phase-duration:'+duration+'s;--kegel-sweep:0deg"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>'
+  : quick
+   ? '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie '+(release?'kegel-quick-release':'kegel-quick-squeeze')+'" style="--phase-duration:'+duration+'s" role="img" aria-label="'+(release?'Quick release: colour filling upward':'Quick squeeze: colour draining from top to bottom')+'"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>'
+   : '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie '+(release?'reverse':'')+'" style="--phase-duration:'+duration+'s;--kegel-sweep:'+(release?'360':'0')+'deg" role="img" aria-label="'+esc(phaseLabel(s))+' timer progress"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>';
+ rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3>'+visual+'<p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.": "Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button><p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
+ const animated=rootNode.querySelector(".kegel-pie, .kegel-water-level");if(animated&&s.paused)animated.style.animationPlayState="paused";
  rootNode.querySelector("#kegel-pause").addEventListener("click",async()=>{active.paused=!active.paused;active.lastTick=Date.now();await persistActive();if(active.paused)clearInterval(timer);else{void keepScreenAwake();startClock();}renderActive();});
  rootNode.querySelector("#kegel-end").addEventListener("click",async()=>{clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();notice="Session ended. Incomplete sessions are not added to history.";await renderKegel(rootNode);});
 }
@@ -88,8 +95,9 @@ function startSession(sessionMode){
 export async function renderKegel(root,options={}){
  rootNode=root;
  const startMode=options.startMode||root.__startMode||null;
- const [records,saved,activeRecord]=await Promise.all([getAllRecords("kegel"),getRecord("kegel","quick-start"),getRecord("kegel","active-session")]);
+ const [records,saved,activeRecord,audioPreferences]=await Promise.all([getAllRecords("kegel"),getRecord("kegel","quick-start"),getRecord("kegel","active-session"),getRecord("settings","preferences")]);
  settings={...defaults,...(saved?.value||{})};
+ primeTrainingAudioPreferences(audioPreferences?.value||{});
  if(!active&&activeRecord?.value){active=activeRecord.value;active.paused=true;active.lastTick=Date.now();}
  const history=records.filter(x=>x.kind==="session").sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
  const progress=buildProgress(history),recentHistory=progress.recent.sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
