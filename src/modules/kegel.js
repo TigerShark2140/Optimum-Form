@@ -73,7 +73,7 @@ function renderActive(){
  if(!rootNode||!active)return;
  const s=active,relax=s.mode==="relax",duration=phaseDuration(s),release=s.phase==="longRelease"||s.phase==="quickRelease",quick=s.phase==="quickSqueeze"||s.phase==="quickRelease";
  const existingVisual=rootNode.querySelector(".kegel-phase-visual");
- const needsRebuild=!existingVisual||existingVisual.dataset.phase!==s.phase||existingVisual.dataset.mode!==s.mode;
+ const needsRebuild=Boolean(s.pendingCompletion)||!existingVisual||existingVisual.dataset.phase!==s.phase||existingVisual.dataset.mode!==s.mode;
  if(!needsRebuild){
   existingVisual.dataset.paused=String(s.paused);
   const animated=existingVisual.querySelector(".kegel-pie, .kegel-water-level");
@@ -108,7 +108,7 @@ export async function renderKegel(root,options={}){
  const [records,saved,activeRecord,audioPreferences]=await Promise.all([getAllRecords("kegel"),getRecord("kegel","quick-start"),getRecord("kegel","active-session"),getRecord("settings","preferences")]);
  settings={...defaults,...(saved?.value||{})};
  primeTrainingAudioPreferences(audioPreferences?.value||{});
- if(!active&&activeRecord?.value){active=activeRecord.value;active.paused=true;active.lastTick=Date.now();}
+ if(!active&&activeRecord?.value){active=activeRecord.value;active.paused=true;active.finishing=false;active.lastTick=Date.now();}
  const history=records.filter(x=>x.kind==="session").sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
  const progress=buildProgress(history),recentHistory=progress.recent.sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
  if(active){renderActive();return;}
