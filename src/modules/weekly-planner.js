@@ -38,6 +38,11 @@ export function buildWeeklyPlannerReadiness({profile={},sessions=[],checkins=[],
   const totalSets=recent.reduce((sum,item)=>sum+(Number(item.totalSets)||item.entries?.reduce((n,entry)=>n+(entry.sets?.length||0),0)||0),0);
   const latestCheckin=latestByDate((checkins||[]).filter(item=>item?.kind==="workout-recovery-checkin"&&(!item.dateKey||new Date(item.recordedAt||0).getTime()>=end-48*3600000)),"recordedAt");
   const latestAssessment=latestByDate(assessments,"recordedAt");
+  const assessmentValues=latestAssessment?.values||{};
+  const assessmentNeedsGradualStart=
+    (assessmentValues.pushUps!=null&&Number(assessmentValues.pushUps)<=5)||
+    (assessmentValues.squats!=null&&Number(assessmentValues.squats)<=8)||
+    (assessmentValues.plankSeconds!=null&&Number(assessmentValues.plankSeconds)<=20);
   const age=Number(profile.age);
   const strength=Number(profile.strengthLevel);
   const energy=Number(profile.energyLevel);
@@ -57,9 +62,11 @@ export function buildWeeklyPlannerReadiness({profile={},sessions=[],checkins=[],
     reason="Your recent training load is elevated, so this draft uses a conservative number of training days and more recovery.";
   }
   const lowBaseline=(Number.isFinite(strength)&&strength>0&&strength<=3)||(Number.isFinite(energy)&&energy>0&&energy<=3)||profile.activityLevel==="sedentary";
-  if(lowBaseline&&load==="normal") {
+  if((lowBaseline||assessmentNeedsGradualStart)&&load==="normal") {
     load="moderate";
-    reason="Your saved current performance or activity information suggests starting with a manageable workload and building gradually.";
+    reason=assessmentNeedsGradualStart
+      ?"Your latest comfortable fitness assessment suggests starting with a manageable workload and building gradually."
+      :"Your saved current performance or activity information suggests starting with a manageable workload and building gradually.";
   }
   if(Number.isFinite(age)&&age>=60&&load==="normal") {
     load="moderate";
@@ -69,7 +76,7 @@ export function buildWeeklyPlannerReadiness({profile={},sessions=[],checkins=[],
   const goals=(Array.isArray(profile.goalTracking)?profile.goalTracking.filter(item=>!item.paused).sort((a,b)=>(Number(a.priority)||99)-(Number(b.priority)||99)).map(item=>item.name):Array.isArray(profile.goals)?profile.goals:[]);
   return {
     load,reason,recentSessions:recent.length,hardSessions,totalSets,
-    latestCheckin,latestAssessment,baseSets,goals,
+    latestCheckin,latestAssessment,assessmentNeedsGradualStart,baseSets,goals,
     profileSummary:{
       age:Number.isFinite(age)&&age>0?age:null,
       currentWeight:profile.weight||latestAssessment?.values?.bodyweight||null,
@@ -89,11 +96,32 @@ function chooseSpread(items,count) {
   for(let i=0;i<count;i++)indices.add(Math.round(i*(items.length-1)/(count-1)));
   return [...indices].sort((a,b)=>a-b).map(index=>items[index]);
 }
+function spacedDayCombination(items,count) {
+  let best=null,bestScore=Infinity;
+  const visit=(start,chosen)=>{
+    if(chosen.length===count) {
+      const indexes=chosen.map(item=>DAYS.indexOf(item.day)).sort((a,b)=>a-b);
+      const gaps=indexes.map((value,index)=>index===indexes.length-1?indexes[0]+7-value:indexes[index+1]-value);
+      if(gaps.some(gap=>gap<2))return;
+      const ideal=7/count;
+      const score=gaps.reduce((sum,gap)=>sum+(gap-ideal)*(gap-ideal),0);
+      if(score<bestScore){bestScore=score;best=[...chosen];}
+      return;
+    }
+    for(let i=start;i<items.length;i++)visit(i+1,[...chosen,items[i]]);
+  };
+  visit(0,[]);
+  return best;
+}
 function chooseTrainingDays(available,groupCount,readiness) {
   if(!available.length||!groupCount)return [];
   const limit=readiness.load==="normal"?3:2;
   const target=Math.min(available.length,groupCount,limit);
-  return chooseSpread(available,target);
+  for(let count=target;count>=1;count--) {
+    const choice=spacedDayCombination(available,count);
+    if(choice)return choice;
+  }
+  return [];
 }
 function allocateRecoveryDays(trainingDays, mobilityCount=0) {
   const training=new Set(trainingDays.map(item=>item.day));
