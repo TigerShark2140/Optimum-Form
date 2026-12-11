@@ -1115,6 +1115,23 @@ export const pauseGuidedStateForBackground=(state,now=Date.now())=>{
  state.stage="paused";
  return true;
 };
+
+async function handleWorkoutScreenChange(event){
+ if(event.detail?.previous!=="workout"||event.detail?.screen==="workout"||!active)return;
+ if(restTicker){clearInterval(restTicker);restTicker=null;}
+ if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
+ if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
+ if(active.restEndsAt){
+  active.restPausedRemainingMs=Math.max(0,active.restEndsAt-Date.now());
+  active.restEndsAt=null;
+ }
+ if(active.guidedRoutine&&active.guidedState)pauseGuidedStateForBackground(active.guidedState);
+ void allowScreenToSleep();
+ try{await putRecord("workouts",active);}
+ catch(error){notice="Your workout was paused, but its latest state could not be saved. Check available device storage.";console.error("Workout pause save:",error);}
+}
+if(typeof window!=="undefined")window.addEventListener("optimum-form-screen-change",handleWorkoutScreenChange);
+
 async function handleGuidedVisibilityChange(){
  if(!active?.guidedRoutine||!active.guidedState)return;
  const state=active.guidedState;
@@ -1270,6 +1287,7 @@ function renderGuidedSession(root){
  if(!["paused","complete"].includes(state.stage)){guidedTicker=setInterval(update,100);}
 }
 function renderSession(root){
+ if(active?.restPausedRemainingMs!=null){active.restEndsAt=Date.now()+Math.max(0,active.restPausedRemainingMs);delete active.restPausedRemainingMs;putRecord("workouts",active).catch(()=>{});}
  void keepScreenAwake();
  if(active?.guidedRoutine){renderGuidedSession(root);return;}
  if(restTicker){clearInterval(restTicker);restTicker=null;}

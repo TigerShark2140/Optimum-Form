@@ -13,6 +13,14 @@ import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, wo
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
 
+test("leaving an active workout pauses its timers, preserves remaining rest, and releases screen wake", async () => {
+ const source=await read("../src/modules/workout.js");
+ assert.ok(source.includes('window.addEventListener("optimum-form-screen-change",handleWorkoutScreenChange)'));
+ assert.ok(source.includes('active.restPausedRemainingMs=Math.max(0,active.restEndsAt-Date.now())'));
+ assert.ok(source.includes('if(active.guidedRoutine&&active.guidedState)pauseGuidedStateForBackground(active.guidedState)'));
+ assert.ok(source.includes('void allowScreenToSleep();'));
+ assert.ok(source.includes('active.restEndsAt=Date.now()+Math.max(0,active.restPausedRemainingMs)'));
+});
 test("screen wake lock requests resolving after sleep is requested are immediately released", async () => {
  let resolveRequest,releases=0;
  const documentRef={visibilityState:"visible",addEventListener(){}};
@@ -1398,7 +1406,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v133"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v134"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=102"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -2609,7 +2617,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-shell-v133/);
+  assert.match(worker, /optimum-form-shell-v134/);
 });
 
 
@@ -2703,7 +2711,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-shell-v133"));
+  assert.ok(worker.includes("optimum-form-shell-v134"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
