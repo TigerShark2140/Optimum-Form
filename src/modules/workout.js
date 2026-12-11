@@ -766,7 +766,7 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
  const displayAssessment=(key,value)=>{if(value==null)return "";const converted=key==="bodyweight"&&imperial?Number(value)*2.2046226218:key==="waist"&&imperial?Number(value)/2.54:Number(value);return (Math.round(converted*10)/10).toString();};
  await compactOldSessions();
  const interrupted = (await getAllRecords("workouts")).find(x=>x.kind==="active-session");
- if(interrupted){if(confirm(interrupted.guidedRoutine?"An unfinished guided daily routine was saved on this device. Would you like to resume where you paused?":"An unfinished workout was saved on this device. Would you like to resume it?")){active=restoreActiveWorkoutState(interrupted);await putRecord("workouts",active);notice="Your workout was restored at the next uncompleted set.";renderSession(root);return;}await deleteRecord("workouts",interrupted.id);active=null;}
+ if(interrupted){if(confirm(interrupted.guidedRoutine?"An unfinished guided daily routine was saved on this device. Would you like to resume where you paused?":"An unfinished workout was saved on this device. Would you like to resume it?")){active=restoreActiveWorkoutState(interrupted);await putRecord("workouts",active);notice=interrupted.guidedRoutine?"Your guided routine was restored at the paused exercise and timer.":"Your workout was restored at the next uncompleted set.";renderSession(root);return;}await deleteRecord("workouts",interrupted.id);active=null;}
  const saved = await getAllRecords("workouts");
  const progress = await getAllRecords("progress");
  const plans = STARTER.concat(saved.filter(x=>x.kind==="plan"));
@@ -1042,7 +1042,7 @@ async function saveGuidedRoutine(){
   if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
   void allowScreenToSleep();
   active=null;
-  await compactOldSessions();
+  try{await compactOldSessions();}catch(compactError){console.error("Workout history compaction:",compactError);}
   notice="Today's guided routine is complete and saved to your workout history.";
   await renderWorkout(rootForGuidedSession);
  }catch(error){
@@ -1162,7 +1162,7 @@ function renderGuidedSession(root){
   delete current.pausedFromStage;delete current.pausedRemainingMs;
   await putRecord("workouts",active);renderSession(root);
  });
- if(!["paused","complete"].includes(state.stage)){update();guidedTicker=setInterval(update,100);}
+ if(!["paused","complete"].includes(state.stage)){guidedTicker=setInterval(update,100);}
 }
 function renderSession(root){
  void keepScreenAwake();
