@@ -137,7 +137,7 @@
 @media(max-width:390px){.schedule-completion-row{align-items:flex-start;flex-direction:column}.schedule-event-actions{gap:0}}
 
 /* Monthly schedule overview */
-.schedule-view-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 10px}
+.schedule-view-toggle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 10px}
 .schedule-view-toggle .button{min-height:42px}
 .schedule-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:14px 0}
 .schedule-month-weekday{padding:7px 0;text-align:center;color:var(--muted);font-size:.7rem;font-weight:700}
@@ -752,3 +752,6 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .error-text{color:#ff9b9b;line-height:1.5}
 .ai-coach-screen .backup-field{display:grid;gap:8px;margin:14px 0;font-weight:650}
 .ai-coach-screen input[type=file]{width:100%;max-width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0b1420}
+
+/* Active workout plan status */
+.active-plan-pill{margin-left:6px;background:#173f35;color:#b9f2d3}
