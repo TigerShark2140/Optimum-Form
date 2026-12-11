@@ -684,14 +684,12 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 @keyframes kegel-release{from{--kegel-sweep:360deg}to{--kegel-sweep:0deg}}
 .kegel-pie .kegel-countdown{font-size:clamp(2.8rem,13vw,4.2rem);line-height:1}
 .kegel-pie .kegel-countdown span{font-size:.82rem}
-.kegel-water-glass{position:relative;width:124px;height:166px;margin:18px auto 14px}
-.kegel-water-glass svg{display:block;width:100%;height:100%;overflow:visible}
-.kegel-water-level{fill:url(#kegel-water-gradient);fill:#258cff;transform-box:fill-box;transform-origin:50% 100%;animation:kegel-water-empty var(--phase-duration,1s) linear forwards}
-.kegel-water-glass.fill .kegel-water-level{transform:scaleY(0);animation-name:kegel-water-fill}
-.kegel-water-glass.empty .kegel-water-level{transform:scaleY(1);animation-name:kegel-water-empty}
-.kegel-glass-outline{fill:rgba(160,205,245,.08);stroke:#b9dfff;stroke-width:5;stroke-linejoin:round;filter:drop-shadow(0 5px 10px rgba(0,0,0,.25))}
-.kegel-water-glass .kegel-countdown{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;font-size:clamp(2.5rem,12vw,3.6rem);font-weight:800;line-height:1;text-shadow:0 2px 8px #07111dcc}
-.kegel-water-glass .kegel-countdown span{font-size:.82rem;font-weight:500}
-@keyframes kegel-water-empty{from{transform:scaleY(1)}to{transform:scaleY(0)}}
-@keyframes kegel-water-fill{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){.kegel-pie,.kegel-water-level{animation:none}}
+/* Quick repetitions use a vertical colour wipe instead of the long-hold circular sweep. */
+.kegel-pie.kegel-quick-squeeze,.kegel-pie.kegel-quick-release{overflow:hidden;background:#36bd83;animation:none}
+.kegel-pie.kegel-quick-squeeze::before,.kegel-pie.kegel-quick-release::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--blue,#3988e8);z-index:0}
+.kegel-pie.kegel-quick-squeeze::before{clip-path:inset(0 0 0 0);animation:kegel-drain-top-down var(--phase-duration,1s) linear forwards}
+.kegel-pie.kegel-quick-release::before{clip-path:inset(0 0 100% 0);animation:kegel-fill-bottom-up var(--phase-duration,1s) linear forwards}
+@keyframes kegel-drain-top-down{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(100% 0 0 0)}}
+@keyframes kegel-fill-bottom-up{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.kegel-pie.kegel-quick-squeeze .kegel-pie-centre,.kegel-pie.kegel-quick-release .kegel-pie-centre{z-index:1}
+@media(prefers-reduced-motion:reduce){.kegel-pie,.kegel-pie::before{animation:none}}
