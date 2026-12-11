@@ -2537,3 +2537,12 @@ test("local database turns storage quota failures into a clear photo cleanup war
  assert.ok(source.includes("browser storage allowance appears to be full"));
  assert.ok(source.includes("Delete a few old progress photos"));
 });
+
+
+test("barcode product lookup displays available nutrition facts before adding food", async () => {
+  const source = await read("../src/modules/nutrition.js");
+  assert.ok(source.includes('const nutritionRows=fields.filter(key=>per100[key]!==null&&Number.isFinite(per100[key]))'));
+  assert.ok(source.includes('Nutrition facts (per 100 g)'));
+  assert.ok(source.includes('This product is listed, but the food database has no nutrition values'));
+  assert.ok(source.includes('energyKj!==null?energyKj/4.184:null'));
+});
