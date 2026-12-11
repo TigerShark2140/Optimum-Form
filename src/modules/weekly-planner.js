@@ -72,7 +72,7 @@ export function buildWeeklyPlannerReadiness({profile={},sessions=[],checkins=[],
     load="moderate";
     reason="This draft uses a more conservative training frequency and extra recovery based on your saved age and current training information.";
   }
-  const baseSets=load==="high"?1:(Number.isFinite(strength)&&strength>=7&&recent.length>=3?3:2);
+  const baseSets=load==="high"?1:(load==="moderate"?2:(Number.isFinite(strength)&&strength>=7&&recent.length>=3?3:2));
   const goals=(Array.isArray(profile.goalTracking)?profile.goalTracking.filter(item=>!item.paused).sort((a,b)=>(Number(a.priority)||99)-(Number(b.priority)||99)).map(item=>item.name):Array.isArray(profile.goals)?profile.goals:[]);
   return {
     load,reason,recentSessions:recent.length,hardSessions,totalSets,
