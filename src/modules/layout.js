@@ -171,7 +171,7 @@ export async function applyPageLayout(root, page) {
     if (!widget) return;
     dragging = widget;
     widget.classList.add("layout-dragging");
-    handle.setPointerCapture?.(event.pointerId);
+    widgets.setPointerCapture?.(event.pointerId);
     event.preventDefault();
   });
   widgets.addEventListener("pointermove", event => { if (dragging) moveToPointer(event); });
@@ -184,6 +184,7 @@ export async function applyPageLayout(root, page) {
   };
   widgets.addEventListener("pointerup", finishDrag);
   widgets.addEventListener("pointercancel", finishDrag);
+  widgets.addEventListener("lostpointercapture", finishDrag);
   widgets.addEventListener("keydown", async event => {
     const handle = event.target.closest(".layout-drag-handle");
     if (!editing || !handle || !["ArrowUp","ArrowDown"].includes(event.key)) return;
