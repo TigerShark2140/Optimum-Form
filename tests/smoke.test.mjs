@@ -262,7 +262,8 @@ test("the service worker precaches the app entry points", async () => {
 test("the onboarding skip handler captures and saves current step values", async () => {
   const source = await read("../src/app.js");
   assert.ok(source.includes('document.querySelector("#setup-skip").addEventListener("click", async () => {'));
-  assert.ok(source.includes('captureStep();\n    const skip=document.querySelector("#setup-skip")'));
+  assert.ok(source.includes('captureStep();
+    const skip=document.querySelector("#setup-skip")'));
   assert.ok(source.includes("await saveDraft(); if(stepIndex<steps.length-1)"));
   assert.ok(source.includes("This step could not be saved. Your choices remain on screen"));
 });
@@ -2333,8 +2334,10 @@ test("Timed training cues prepare iOS Safari audio during a user gesture", async
  const edging=await read("../src/modules/edging.js");
  assert.ok(cues.includes("export function prepareTrainingAudio()"));
  assert.ok(cues.includes("context.resume()"));
- assert.ok(workout.includes("prepareTrainingAudio();\n const entries="));
- assert.ok(kegel.includes("prepareTrainingAudio();\n const now="));
+ assert.ok(workout.includes("prepareTrainingAudio();
+ const entries="));
+ assert.ok(kegel.includes("prepareTrainingAudio();
+ const now="));
  assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
  assert.ok(!edging.includes("audio and vibration playback integration is still in development"));
  assert.ok(edging.includes("stopTrainingSpeech();"),"Private spoken coaching should stop when Edging is concealed or locked");
@@ -2446,11 +2449,18 @@ test("Personal Training portal contains separate Kegel and Edging sections and h
  const kegelStart=html.indexOf('<template data-template="kegel">');
  const kegelEnd=html.indexOf("</template>",kegelStart)+11;
  const kegel=html.slice(kegelStart,kegelEnd);
- for(const tile of ['data-go="workout"','data-go="kegel"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);\n assert.ok(home.includes("Personal Training"));\n assert.ok(!home.includes("Kegel Training"));
+ for(const tile of ['data-go="workout"','data-go="kegel"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);
+ assert.ok(home.includes("Personal Training"));
+ assert.ok(!home.includes("Kegel Training"));
  assert.ok(!home.includes('data-go="edging"'));
- assert.ok(kegel.includes("<h2>Personal Training</h2>"));\n assert.ok(kegel.includes("<h3>Kegel Training</h3>"));\n assert.ok(kegel.includes("<h3>Edging Training</h3>"));\n assert.ok(kegel.includes('id="kegel-root"'));\n assert.ok(kegel.includes('id="personal-training-root"'));
+ assert.ok(kegel.includes("<h2>Personal Training</h2>"));
+ assert.ok(kegel.includes("<h3>Kegel Training</h3>"));
+ assert.ok(kegel.includes("<h3>Edging Training</h3>"));
+ assert.ok(kegel.includes('id="kegel-root"'));
+ assert.ok(kegel.includes('id="personal-training-root"'));
  assert.ok(app.includes('await renderEdging(personalRoot)'));
- assert.ok(app.includes('personalTraining:category==="personal"'));\n assert.ok(app.includes('category==="workout"?"workout":"kegel"'));
+ assert.ok(app.includes('personalTraining:category==="personal"'));
+ assert.ok(app.includes('category==="workout"?"workout":"kegel"'));
  assert.ok(app.includes('if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy()'));
 });
 
