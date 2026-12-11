@@ -1,4 +1,4 @@
-import { getAllRecords, putRecord } from "../core/database.js";
+import { addRecords } from "../core/database.js";
 
 export const COACH_PLAN_FORMAT = "optimum-form-coach-plan";
 export const COACH_PLAN_VERSION = 1;
@@ -54,29 +54,24 @@ export async function readCoachPlanFile(file, exerciseCatalog) {
   return validateCoachPlan(payload,exerciseCatalog);
 }
 export async function saveApprovedCoachPlan(plan) {
-  const stamp=new Date().toISOString(),batchId=makeId(),existing=await getAllRecords("workouts");
-  const existingIds=new Set(existing.map(record=>record.id));
-  const scheduleExisting=await getAllRecords("schedule");
-  const scheduleIds=new Set(scheduleExisting.map(record=>record.id));
-  const created=[];
+  const stamp=new Date().toISOString(),batchId=makeId(),entries=[];
   for(const day of plan.days) {
     const date=dateForDay(plan.weekStart,day.day);
     if(day.type==="training") {
       const planId=makeId();
       const exerciseSettings=Object.fromEntries(day.exercises.map(item=>[item.exerciseId,{mode:item.mode,sets:item.sets,reps:item.reps??10,durationSeconds:item.durationSeconds??30,restSeconds:item.restSeconds,tempo:item.tempo}]));
       const workout={id:planId,kind:"plan",name:plan.name+" — "+day.day,goal:plan.goal,workoutFormat:"straight",equipment:"Varies",exerciseIds:day.exercises.map(item=>item.exerciseId),exerciseSettings,timeLimitMinutes:day.minutes,createdAt:stamp,updatedAt:stamp,coachPlanBatchId:batchId,source:"chatgpt-coach-import"};
-      if(existingIds.has(planId))throw new Error("A plan ID collision occurred. Nothing was imported; please try again.");
-      await putRecord("workouts",workout);created.push(workout);
+      entries.push({storeName:"workouts",record:workout});
       const schedule={id:makeId(),kind:"activity",title:day.title,category:"workout",date,time:"",duration:day.minutes,repeat:"none",notes:"Imported Coach Plan: "+plan.name+". Review your exercise instructions and use controlled, pain-free technique.",planId,coachPlanBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp};
-      if(scheduleIds.has(schedule.id))throw new Error("A schedule ID collision occurred. Please try importing again.");
-      await putRecord("schedule",schedule);created.push(schedule);
+      entries.push({storeName:"schedule",record:schedule});
     } else {
       const recovery=day.type==="active-recovery";
       const schedule={id:makeId(),kind:"activity",title:recovery?"Active Recovery":"Complete Rest Day",category:"recovery",date,time:"",duration:recovery?20:null,repeat:"none",notes:recovery?"Keep effort light: easy walking and gentle, comfortable mobility. This is not another workout.":"No scheduled training today. Prioritize rest and recovery.",coachPlanBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp};
-      await putRecord("schedule",schedule);created.push(schedule);
+      entries.push({storeName:"schedule",record:schedule});
     }
   }
-  return {batchId,createdCount:created.length,weekStart:plan.weekStart};
+  const createdCount=await addRecords(entries);
+  return {batchId,createdCount,weekStart:plan.weekStart};
 }
 export function downloadCoachPlanTemplate() {
   return {format:COACH_PLAN_FORMAT,version:COACH_PLAN_VERSION,plan:{name:"My weekly plan",goal:"General fitness",weekStart:"YYYY-MM-DD",days:DAYS.map(day=>({day,type:"rest"}))}};
