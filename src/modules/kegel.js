@@ -43,14 +43,14 @@ function nextPhase(){
 }
 async function finishSession(){
  if(!active)return;
- const completed={id:"kegel-session-"+crypto.randomUUID(),kind:"session",mode:active.mode,startedAt:active.startedAt,completedAt:new Date().toISOString(),settings:active.settings,completedLongReps:active.longDone||0,completedQuickReps:active.quickDone||0,durationSeconds:Math.max(0,Math.round((Date.now()-new Date(active.startedAt).getTime())/1000))};
+ const completed={id:"kegel-session-"+crypto.randomUUID(),kind:"session",mode:active.mode,startedAt:active.startedAt,completedAt:new Date().toISOString(),settings:active.settings,completedLongReps:active.longDone||0,completedQuickReps:active.quickDone||0,durationSeconds:Number.isFinite(active.elapsedSeconds)?Math.max(0,Math.round(active.elapsedSeconds)):Math.max(0,Math.round((Date.now()-new Date(active.startedAt).getTime())/1000))};
  clearInterval(timer);timer=null;void allowScreenToSleep();active=null;await persistActive();await putRecord("kegel",completed);notice="Session saved to your private history.";await renderKegel(rootNode);
 }
 async function tick(){
  if(!active||active.paused)return;
  const now=Date.now(),last=active.lastTick||now,elapsed=Math.max(0,Math.floor((now-last)/1000));
  if(elapsed<1)return;
- active.lastTick=now;active.remaining-=elapsed;
+ active.lastTick=now;active.elapsedSeconds=(Number(active.elapsedSeconds)||0)+elapsed;active.remaining-=elapsed;
  while(active&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playKegelPhaseCue(active.phase);if(active)active.remaining-=overflow;}
  if(active){await persistActive();renderActive();}
 }
@@ -89,7 +89,7 @@ function startSession(sessionMode){
  void keepScreenAwake();
  prepareTrainingAudio();
  const now=new Date().toISOString();
- active={mode:sessionMode,startedAt:now,lastTick:Date.now(),paused:false,settings:{...settings},phase:sessionMode==="relax"?"relax":"longHold",remaining:sessionMode==="relax"?settings.relaxSeconds:settings.longHold,longDone:0,quickDone:0};
+ active={mode:sessionMode,startedAt:now,lastTick:Date.now(),elapsedSeconds:0,paused:false,settings:{...settings},phase:sessionMode==="relax"?"relax":"longHold",remaining:sessionMode==="relax"?settings.relaxSeconds:settings.longHold,longDone:0,quickDone:0};
  persistActive();renderActive();if(sessionMode==="strength")void playKegelPhaseCue("longHold");startClock();
 }
 export async function renderKegel(root,options={}){
