@@ -180,6 +180,20 @@ test("weekly planner adds active recovery and complete rest days and caps traini
  assert.equal(result.readiness.profileSummary.currentWeight,"190 lb");
  assert.equal(result.readiness.profileSummary.goalWeight,"200");
 });
+test("weekly planner can switch off rest and active-recovery recommendations without scheduling those days", async () => {
+ const exercises=[{id:"push",name:"Push-up",category:"Chest Development",muscles:"Chest, triceps"}];
+ const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(day=>({day,enabled:true,minutes:30}));
+ const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["push"],days,includeRecoveryDays:false});
+ assert.equal(result.week.length,7);
+ assert.equal(result.activeRecoveryDays,0);
+ assert.equal(result.restDays,0);
+ assert.ok(result.week.filter(day=>day.type!=="training").every(day=>day.type==="not-scheduled"));
+ const source=await read("../src/modules/weekly-planner.js");
+ assert.ok(source.includes('name="include-recovery-days"'));
+ assert.ok(source.includes("recoveryDaysEnabled:value.recoveryDaysEnabled"));
+ assert.ok(source.includes('else if(day.type==="rest")'));
+});
+
 test("weekly planner readiness uses recent sessions, check-ins, assessments and saved goals", () => {
  const now=Date.parse("2026-12-10T12:00:00Z");
  const readiness=buildWeeklyPlannerReadiness({
