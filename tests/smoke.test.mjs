@@ -180,6 +180,20 @@ test("weekly planner adds active recovery and complete rest days and caps traini
  assert.equal(result.readiness.profileSummary.currentWeight,"190 lb");
  assert.equal(result.readiness.profileSummary.goalWeight,"200");
 });
+test("weekly planner can switch off rest and active-recovery recommendations without scheduling those days", async () => {
+ const exercises=[{id:"push",name:"Push-up",category:"Chest Development",muscles:"Chest, triceps"}];
+ const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(day=>({day,enabled:true,minutes:30}));
+ const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["push"],days,includeRecoveryDays:false});
+ assert.equal(result.week.length,7);
+ assert.equal(result.activeRecoveryDays,0);
+ assert.equal(result.restDays,0);
+ assert.ok(result.week.filter(day=>day.type!=="training").every(day=>day.type==="not-scheduled"));
+ const source=await read("../src/modules/weekly-planner.js");
+ assert.ok(source.includes('name="include-recovery-days"'));
+ assert.ok(source.includes("recoveryDaysEnabled:value.recoveryDaysEnabled"));
+ assert.ok(source.includes('else if(day.type==="rest")'));
+});
+
 test("weekly planner readiness uses recent sessions, check-ins, assessments and saved goals", () => {
  const now=Date.parse("2026-12-10T12:00:00Z");
  const readiness=buildWeeklyPlannerReadiness({
@@ -1336,7 +1350,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v117"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v118"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=97"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
