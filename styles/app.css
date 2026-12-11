@@ -633,3 +633,19 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .photo-storage-track span{display:block;width:0;height:100%;border-radius:99px;background:var(--blue);transition:width .2s}
 .photo-storage-track span.near-limit{background:#e5a33b}
 .photo-storage-meter p{margin:9px 0 0;font-size:.74rem;line-height:1.5}
+
+
+/* Integrated weekly training and recovery plan */
+.weekly-planner-intelligence{display:grid;gap:7px}
+.weekly-planner-intelligence h4,.weekly-planner-intelligence p{margin:0}
+.weekly-planner-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.weekly-planner-summary span{display:grid;gap:4px;padding:10px 7px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-align:center;font-size:.72rem;color:var(--muted)}
+.weekly-planner-summary strong{font-size:1.25rem;color:var(--text);font-variant-numeric:tabular-nums}
+.weekly-planner-day-card{display:grid;gap:7px;margin:9px 0}
+.weekly-planner-day-card h4{margin:0;font-size:.94rem}
+.weekly-planner-day-card p{margin:0}
+.weekly-planner-day-card ol{margin:0;padding-left:22px;font-size:.83rem;line-height:1.55}
+.weekly-planner-day-card.training{border-left:3px solid var(--accent)}
+.weekly-planner-day-card.active-recovery{border-left:3px solid #39b889}
+.weekly-planner-day-card.rest{border-left:3px solid var(--muted)}
+@media(max-width:360px){.weekly-planner-summary{gap:4px}.weekly-planner-summary span{padding:8px 3px;font-size:.65rem}.weekly-planner-summary strong{font-size:1.1rem}}

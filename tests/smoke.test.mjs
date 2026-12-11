@@ -6,7 +6,7 @@ import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
-import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes } from "../src/modules/weekly-planner.js";
+import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWeeklyPlannerReadiness } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -23,7 +23,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=95">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=97">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -100,6 +100,9 @@ test("weekly planner supports separate individual exercise sessions with selecta
  assert.ok(source.includes("individualExerciseSession:true"));
  assert.ok(source.includes("exerciseId:exercise.id"));
  assert.ok(source.includes("Complete all prescribed sets for this exercise."));
+ assert.ok(source.includes("dateForDay(weekStart,day.day)"));
+ assert.ok(source.includes("Complete Rest Day"));
+ assert.ok(source.includes("Active Recovery"));
 });
 test("automatic weekly planner groups selected exercises by focus and respects available days", () => {
  const exercises=[
@@ -118,8 +121,12 @@ test("automatic weekly planner groups selected exercises by focus and respects a
   ]
  });
  assert.equal(result.assignments.length,3);
- assert.equal(result.scheduledCount,3);
- assert.equal(result.unassigned.length,1);
+ assert.equal(result.scheduledCount,4);
+ assert.equal(result.unassigned.length,0);
+ assert.equal(result.week.length,7);
+ assert.equal(result.trainingDayCount,3);
+ assert.ok(result.activeRecoveryDays>=1);
+ assert.ok(result.restDays>=1);
  assert.ok(result.assignments.every(item=>item.minutes<=item.minutesAvailable));
  assert.ok(result.assignments.every(item=>item.minutes>=10));
 });
@@ -127,13 +134,13 @@ test("automatic weekly planner groups selected exercises by focus and respects a
 test("automatic weekly planner shortens set counts to fit daily time limits", () => {
  const exercises=[
   {id:"a",name:"Push-up",category:"Chest Development"},
-  {id:"b",name:"Close-grip push-up",category:"Chest Development"},
-  {id:"c",name:"Diamond push-up",category:"Chest Development"},
-  {id:"d",name:"Incline push-up",category:"Chest Development"}
+  {id:"b",name:"Close-grip push-up",category:"Chest Development"}
  ];
- const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["a","b","c","d"],days:[{day:"Tuesday",enabled:true,minutes:25}]});
+ const now=Date.parse("2026-12-10T12:00:00Z");
+ const sessions=[1,2,3].map(daysAgo=>({kind:"session",completedAt:new Date(now-daysAgo*86400000).toISOString()}));
+ const result=generateWeeklyWorkoutPlan({exercises,selectedExerciseIds:["a","b"],days:[{day:"Tuesday",enabled:true,minutes:18}],profile:{strengthLevel:"8"},sessions,now});
  assert.equal(result.assignments.length,1);
- assert.ok(result.assignments[0].minutes<=25);
+ assert.ok(result.assignments[0].minutes<=18);
  assert.ok(result.assignments[0].shortened);
  assert.equal(estimateWeeklyPlannerSessionMinutes(result.assignments[0].exercises,result.assignments[0].settingsById),result.assignments[0].minutes);
 });
@@ -147,6 +154,60 @@ test("automatic weekly planner ignores unselected exercises and disabled days", 
  assert.equal(result.unassigned.length,0);
 });
 
+test("weekly planner adds active recovery and complete rest days and caps training when recovery is poor", () => {
+ const exercises=[
+  {id:"push",name:"Push-up",category:"Chest Development",muscles:"Chest, triceps"},
+  {id:"pull",name:"Pull-up",category:"Back Development",muscles:"Lats, upper back"},
+  {id:"legs",name:"Squat",category:"Legs & Glutes",muscles:"Quadriceps, glutes"},
+  {id:"mobility",name:"Cat-cow",category:"Mobility & Recovery",muscles:"Gentle spinal mobility"}
+ ];
+ const now=Date.parse("2026-12-10T12:00:00Z");
+ const checkins=[{kind:"workout-recovery-checkin",recordedAt:new Date(now-3600000).toISOString(),energy:"normal",soreness:"moderate",recovery:"need-rest"}];
+ const result=generateWeeklyWorkoutPlan({
+  exercises,selectedExerciseIds:["push","pull","legs","mobility"],
+  days:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(day=>({day,enabled:true,minutes:45})),
+  profile:{age:"42",weight:"190 lb",goalWeight:"200",strengthLevel:"6",targetStrengthLevel:"8",goals:["Build muscle","Strength"]},
+  checkins,now
+ });
+ assert.equal(result.trainingDayCount,2);
+ assert.ok(result.activeRecoveryDays>=1);
+ assert.ok(result.restDays>=1);
+ assert.equal(result.week.length,7);
+ assert.ok(result.week.some(day=>day.type==="active-recovery"&&day.mobilityExercises.includes("Cat-cow")));
+ assert.ok(result.week.some(day=>day.type==="rest"));
+ assert.equal(result.readiness.load,"high");
+ assert.equal(result.readiness.baseSets,1);
+ assert.equal(result.readiness.profileSummary.currentWeight,"190 lb");
+ assert.equal(result.readiness.profileSummary.goalWeight,"200");
+});
+test("weekly planner readiness uses recent sessions, check-ins, assessments and saved goals", () => {
+ const now=Date.parse("2026-12-10T12:00:00Z");
+ const readiness=buildWeeklyPlannerReadiness({
+  profile:{age:"42",weight:"190 lb",goalWeight:"200",strengthLevel:"7",targetStrengthLevel:"9",goals:["Build muscle"]},
+  sessions:[{kind:"session",completedAt:new Date(now-86400000).toISOString(),effortRating:9,totalSets:12}],
+  checkins:[{kind:"workout-recovery-checkin",recordedAt:new Date(now-3600000).toISOString(),energy:"low",soreness:"high",recovery:"ready"}],
+  assessments:[{kind:"fitness-assessment",recordedAt:new Date(now-86400000).toISOString(),values:{pushUps:20}}],
+  now
+ });
+ assert.equal(readiness.load,"high");
+ assert.equal(readiness.recentSessions,1);
+ assert.equal(readiness.hardSessions,1);
+ assert.equal(readiness.latestAssessment.values.pushUps,20);
+ assert.deepEqual(readiness.goals,["Build muscle"]);
+ assert.equal(readiness.profileSummary.targetStrengthLevel,"9");
+});
+test("weekly planner uses a low comfortable fitness assessment as a gradual-start signal", () => {
+ const now=Date.parse("2026-12-10T12:00:00Z");
+ const readiness=buildWeeklyPlannerReadiness({
+  profile:{strengthLevel:"8",targetStrengthLevel:"9"},
+  sessions:[1,2,3].map(daysAgo=>({kind:"session",completedAt:new Date(now-daysAgo*86400000).toISOString()})),
+  assessments:[{kind:"fitness-assessment",recordedAt:new Date(now-86400000).toISOString(),values:{pushUps:4,squats:20,plankSeconds:45}}],
+  now
+ });
+ assert.equal(readiness.assessmentNeedsGradualStart,true);
+ assert.equal(readiness.load,"moderate");
+ assert.equal(readiness.baseSets,2);
+});
 test("the service worker precaches the app entry points", async () => {
   const source = await read("../service-worker.js");
   for (const asset of ["./index.html", "./src/app.js", "./src/modules/workout.js", "./src/core/database.js", "./styles/app.css"]) {
@@ -1275,8 +1336,8 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v116"),"The cache version should change when the app shell expands");
- assert.ok(sw.includes("./styles/app.css?v=96"),"The stylesheet cache version should change with the storage meter styles");
+ assert.ok(sw.includes("optimum-form-shell-v117"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("./styles/app.css?v=97"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
