@@ -1,0 +1,196 @@
+import { getRecord, putRecord } from "../core/database.js";
+
+const PAGE_WIDGETS = {
+  home: ".welcome, #home-reminders-root, .home-grid",
+  dashboard: ".dashboard-panel, .dashboard-section, .dashboard-card, .feature-panel",
+  workout: ".workout-home > section, .workout-home > .feature-panel, .workout-home > .plan-card, .workout-home > article",
+  kegel: ".personal-training-portal",
+  nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading",
+  schedule: ".schedule-screen > section, .schedule-screen > .feature-panel, .schedule-screen > .schedule-calendar, .schedule-screen > .schedule-daily-routine, .schedule-screen > .training-status-panel, .schedule-screen > .daily-training-target-panel, .schedule-screen > .schedule-templates, .schedule-screen > .schedule-rotation",
+  goals: ".goals-screen > form > .feature-panel",
+  progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
+  settings: ".settings-group"
+};
+
+const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const titleFor = element => {
+  const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
+  return (heading?.textContent || element.getAttribute("aria-label") || element.id || "Section").trim().slice(0, 70);
+};
+const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head, .edging-session");
+
+function candidateNodes(root, page) {
+  const selector = PAGE_WIDGETS[page];
+  if (!selector || !root) return [];
+  let matches = [...root.querySelectorAll(selector)].filter(node => !node.closest("[data-layout-widget]"));
+  if (page === "workout" && isSessionScreen(root)) return [];
+  if (page === "kegel" && isSessionScreen(root)) return [];
+  if (!matches.length) return [];
+  const parentCounts = new Map();
+  for (const node of matches) parentCounts.set(node.parentElement, (parentCounts.get(node.parentElement) || 0) + 1);
+  const parent = [...parentCounts.entries()].sort((a,b) => b[1]-a[1])[0]?.[0];
+  if (!parent || parentCounts.get(parent) < 2) return [];
+  matches = matches.filter(node => node.parentElement === parent);
+  return matches;
+}
+
+export async function applyPageLayout(root, page) {
+  if (!root || !PAGE_WIDGETS[page] || root.querySelector("[data-layout-canvas]")) return false;
+  const nodes = candidateNodes(root, page);
+  if (nodes.length < 2) return false;
+
+  const recordId = "layout:" + page;
+  let saved = {};
+  try { saved = (await getRecord("settings", recordId))?.value || {}; }
+  catch (error) { console.warn("Layout preferences could not be loaded:", error); }
+
+  const entries = nodes.map((node, index) => {
+    const id = node.id || node.dataset.layoutId || slug(node.classList[0]) + "-" + index;
+    node.dataset.layoutId = id;
+    const widget = document.createElement("div");
+    widget.className = "layout-widget";
+    widget.dataset.layoutWidget = id;
+    widget.dataset.layoutTitle = titleFor(node);
+    node.parentElement.insertBefore(widget, node);
+    widget.append(node);
+    return { id, widget, node, title: titleFor(node), index };
+  });
+  const byId = new Map(entries.map(entry => [entry.id, entry]));
+  const order = Array.isArray(saved.order) ? saved.order.filter(id => byId.has(id)) : [];
+  for (const entry of entries) if (!order.includes(entry.id)) order.push(entry.id);
+  const hidden = new Set(Array.isArray(saved.hidden) ? saved.hidden.filter(id => byId.has(id)) : []);
+
+  const canvas = document.createElement("div");
+  canvas.className = "layout-canvas";
+  canvas.dataset.layoutCanvas = page;
+  const toolbar = document.createElement("div");
+  toolbar.className = "layout-toolbar";
+  toolbar.innerHTML = '<div><strong>Page layout</strong><small>Arrange sections the way you like.</small></div><button type="button" class="button secondary layout-edit-toggle">Edit layout</button>';
+  const widgets = document.createElement("div");
+  widgets.className = "layout-widgets";
+  canvas.append(toolbar, widgets);
+  entries[0].widget.parentElement.insertBefore(canvas, entries[0].widget);
+  for (const entry of entries) widgets.append(entry.widget);
+  const save = async () => {
+    const value = {
+      order: [...widgets.querySelectorAll(":scope > [data-layout-widget]")].map(node => node.dataset.layoutWidget),
+      hidden: [...hidden]
+    };
+    try { await putRecord("settings", { id: recordId, value, updatedAt: new Date().toISOString() }); }
+    catch (error) { announce("Your layout could not be saved. Check available device storage and try again."); console.error("Layout save:", error); }
+  };
+  const announce = message => {
+    const status = canvas.querySelector(".layout-status");
+    if (status) status.textContent = message;
+    const live = document.querySelector("#app-announcements");
+    if (live) live.textContent = message;
+  };
+  const applyVisibility = () => {
+    for (const entry of entries) entry.widget.hidden = hidden.has(entry.id);
+  };
+  const renderEditor = editing => {
+    canvas.classList.toggle("layout-editing", editing);
+    const button = toolbar.querySelector(".layout-edit-toggle");
+    button.textContent = editing ? "Done" : "Edit layout";
+    toolbar.querySelector(".layout-editor")?.remove();
+    if (!editing) return;
+    const editor = document.createElement("div");
+    editor.className = "layout-editor";
+    editor.innerHTML = '<p class="muted small-copy">Drag the handles to move sections. Hide sections you do not need, or add them back below.</p><div class="layout-hidden-list"></div><button type="button" class="text-button layout-reset">Reset this page to default</button>';
+    const hiddenList = editor.querySelector(".layout-hidden-list");
+    for (const entry of entries) {
+      const controls = document.createElement("div");
+      controls.className = "layout-widget-controls";
+      controls.innerHTML = '<span></span><button type="button" class="text-button layout-hide"></button>';
+      controls.querySelector("span").textContent = entry.title;
+      controls.querySelector("button").textContent = hidden.has(entry.id) ? "Add back" : "Hide";
+      controls.querySelector("button").dataset.layoutToggle = entry.id;
+      hiddenList.append(controls);
+    }
+    toolbar.append(editor);
+    widgets.querySelectorAll(".layout-drag-handle").forEach(handle => handle.remove());
+    for (const entry of entries) {
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "layout-drag-handle";
+      handle.textContent = "⠿";
+      handle.setAttribute("aria-label", "Move " + entry.title + " section");
+      handle.title = "Drag to rearrange";
+      entry.widget.prepend(handle);
+    }
+  };
+  applyVisibility();
+  let editing = false, dragging = null;
+  toolbar.querySelector(".layout-edit-toggle").addEventListener("click", () => {
+    editing = !editing;
+    renderEditor(editing);
+  });
+  toolbar.addEventListener("click", async event => {
+    const toggle = event.target.closest("[data-layout-toggle]");
+    if (toggle) {
+      const id = toggle.dataset.layoutToggle;
+      if (hidden.has(id)) hidden.delete(id); else hidden.add(id);
+      applyVisibility();
+      await save();
+      renderEditor(true);
+      announce(hidden.has(id) ? "Section hidden. Its information is still saved." : "Section added back.");
+      return;
+    }
+    if (event.target.closest(".layout-reset")) {
+      hidden.clear();
+      for (const entry of entries.sort((a,b) => a.index-b.index)) widgets.append(entry.widget);
+      applyVisibility();
+      await save();
+      renderEditor(true);
+      announce("This page has been reset to its default layout.");
+    }
+  });
+  const moveToPointer = event => {
+    if (!dragging) return;
+    const target = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")].find(node => {
+      if (node === dragging) return false;
+      const rect = node.getBoundingClientRect();
+      return event.clientY < rect.top + rect.height / 2;
+    });
+    if (target) widgets.insertBefore(dragging, target);
+    else widgets.append(dragging);
+  };
+  widgets.addEventListener("pointerdown", event => {
+    const handle = event.target.closest(".layout-drag-handle");
+    if (!editing || !handle) return;
+    const widget = handle.closest("[data-layout-widget]");
+    if (!widget) return;
+    dragging = widget;
+    widget.classList.add("layout-dragging");
+    handle.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  });
+  widgets.addEventListener("pointermove", event => { if (dragging) moveToPointer(event); });
+  const finishDrag = async () => {
+    if (!dragging) return;
+    dragging.classList.remove("layout-dragging");
+    dragging = null;
+    await save();
+    announce("Page layout saved.");
+  };
+  widgets.addEventListener("pointerup", finishDrag);
+  widgets.addEventListener("pointercancel", finishDrag);
+  widgets.addEventListener("keydown", async event => {
+    const handle = event.target.closest(".layout-drag-handle");
+    if (!editing || !handle || !["ArrowUp","ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const widget = handle.closest("[data-layout-widget]");
+    const siblings = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")];
+    const index = siblings.indexOf(widget), next = siblings[index + (event.key === "ArrowUp" ? -1 : 1)];
+    if (!next) return;
+    widgets.insertBefore(widget, event.key === "ArrowUp" ? next : next.nextSibling);
+    await save();
+    announce("Page layout saved.");
+  });
+  const status = document.createElement("p");
+  status.className = "layout-status muted small-copy";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  toolbar.append(status);
+  return true;
+}
