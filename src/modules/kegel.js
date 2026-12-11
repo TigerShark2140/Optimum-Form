@@ -1,5 +1,5 @@
 import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
-import { playKegelPhaseCue, prepareTrainingAudio } from "./training-cues.js";
+import { playKegelPhaseCue, prepareTrainingAudio, primeTrainingAudioPreferences } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -78,7 +78,7 @@ function renderActive(){
  const visual=relax
   ? '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie kegel-relax-static" style="--phase-duration:'+duration+'s;--kegel-sweep:0deg"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>'
   : quick
-   ? '<div class="kegel-phase-visual kegel-water-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'" style="--phase-duration:'+duration+'s"><div class="kegel-water-glass '+(release?'fill':'empty')+'"><svg viewBox="0 0 120 160" role="img" aria-label="'+(release?'Glass filling with water':'Glass emptying')+'"><defs><clipPath id="kegel-glass-clip"><path d="M25 12 H95 L83 148 H37 Z"/></clipPath></defs><rect class="kegel-water-level" x="25" y="12" width="70" height="136" clip-path="url(#kegel-glass-clip)"/><path class="kegel-glass-outline" d="M25 12 H95 L83 148 H37 Z"/></svg><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div>'
+   ? '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie '+(release?'kegel-quick-release':'kegel-quick-squeeze')+'" style="--phase-duration:'+duration+'s" role="img" aria-label="'+(release?'Quick release: colour filling upward':'Quick squeeze: colour draining from top to bottom')+'"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>'
    : '<div class="kegel-phase-visual" data-phase="'+esc(s.phase)+'" data-mode="'+esc(s.mode)+'" data-paused="'+String(s.paused)+'"><div class="kegel-pie '+(release?'reverse':'')+'" style="--phase-duration:'+duration+'s;--kegel-sweep:'+(release?'360':'0')+'deg" role="img" aria-label="'+esc(phaseLabel(s))+' timer progress"><div class="kegel-pie-centre"><div class="kegel-countdown" aria-live="polite">'+Math.max(0,s.remaining)+'<span>seconds</span></div></div></div></div>';
  rootNode.innerHTML='<section class="kegel-centre"><div class="kegel-session-head"><p class="eyebrow">SESSION IN PROGRESS</p><h3>'+esc(phaseLabel(s))+'</h3>'+visual+'<p class="muted">'+(relax?"Let the pelvic floor soften; do not squeeze.": "Keep the effort gentle. Let go fully during every release.")+'</p></div>'+(relax?'<p class="kegel-progress">Relaxation session</p>':'<div class="kegel-progress"><span>Long squeezes: '+s.longDone+' / '+s.settings.longReps+'</span><span>Quick squeezes: '+s.quickDone+' / '+s.settings.quickReps+'</span></div>')+'<button class="button secondary" id="kegel-pause">'+(s.paused?"Resume":"Pause")+'</button><button class="button text-button" id="kegel-end">End session</button><p class="privacy-note">Keep breathing normally. Stop if you feel pain, discomfort, or cannot fully relax.</p></section>';
  const animated=rootNode.querySelector(".kegel-pie, .kegel-water-level");if(animated&&s.paused)animated.style.animationPlayState="paused";
@@ -95,8 +95,9 @@ function startSession(sessionMode){
 export async function renderKegel(root,options={}){
  rootNode=root;
  const startMode=options.startMode||root.__startMode||null;
- const [records,saved,activeRecord]=await Promise.all([getAllRecords("kegel"),getRecord("kegel","quick-start"),getRecord("kegel","active-session")]);
+ const [records,saved,activeRecord,audioPreferences]=await Promise.all([getAllRecords("kegel"),getRecord("kegel","quick-start"),getRecord("kegel","active-session"),getRecord("settings","preferences")]);
  settings={...defaults,...(saved?.value||{})};
+ primeTrainingAudioPreferences(audioPreferences?.value||{});
  if(!active&&activeRecord?.value){active=activeRecord.value;active.paused=true;active.lastTick=Date.now();}
  const history=records.filter(x=>x.kind==="session").sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
  const progress=buildProgress(history),recentHistory=progress.recent.sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
