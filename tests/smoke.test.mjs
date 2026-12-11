@@ -2382,7 +2382,7 @@ test("exercise library filters and labels exercises by their saved training libr
  assert.ok(source.includes("libraryCategories.map(x=>"));
  assert.ok(source.includes("EXERCISES.filter(x=>category===\"All\"||exerciseTrainingLibrary(x)===category)"));
  assert.ok(source.includes('const library=exerciseTrainingLibrary(ex)'));
- assert.ok(source.includes('data-training-library'));
+ assert.ok(source.includes('data-exercise-library'));
 });
 
 test("exercise library opens illustrated movement guidance for every listed exercise", async () => {
