@@ -1,117 +1,92 @@
-import { getRecord, putRecord } from "../core/database.js";
-import { createAiPrivacyController, AI_DATA_SCOPES, AI_PROTECTED_AREAS } from "./ai-privacy.js";
+import { getWorkoutExerciseCatalog } from "./workout.js";
+import { readCoachPlanFile, saveApprovedCoachPlan } from "./coach-plan-import.js";
 
-const privacyController = createAiPrivacyController();
-
-const SCOPE_LABELS = Object.freeze({
-  profile: ["Personal profile", "Age range, measurements and selected fitness goals."],
-  workouts: ["Workout history", "Completed sessions, exercises, sets and training performance."],
-  schedule: ["Schedule", "Availability, planned workouts and recovery days."],
-  nutrition: ["Nutrition", "Logged meals and nutrient totals you choose to track."],
-  "progress-summary": ["Progress summaries", "Non-sensitive progress trends and summaries only — never progress photos."]
-});
-
-const PROTECTED_LABELS = Object.freeze([
-  ["photo-library", "Photo Library"],
-  ["private-training", "Personal Training (Kegel and Edging)"],
-  ["private-files", "Private files"],
-  ["backups", "Backups"],
-  ["credentials", "PINs, passwords and credentials"]
-]);
-
-const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-}[char]));
+const PROTECTED_LABELS = [
+  "Photo Library",
+  "Personal Training (Kegel and Edging)",
+  "Private files",
+  "Backups",
+  "PINs, passwords and credentials"
+];
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+const DAY_ORDER = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 
 export async function renderAiCoach(root) {
   if (!root) return;
-  let savedScopes = [];
-  try {
-    const saved = await getRecord("settings", "ai-consent");
-    savedScopes = Array.isArray(saved?.value?.scopes)
-      ? saved.value.scopes.filter(scope => AI_DATA_SCOPES.includes(scope))
-      : [];
-    privacyController.setConsent(savedScopes);
-  } catch (error) {
-    console.warn("AI sharing preferences could not be loaded:", error);
-  }
-
   root.innerHTML = `
     <section class="screen-content ai-coach-screen">
       <section class="ai-coach-panel feature-panel">
-        <p class="eyebrow">OPTIONAL COACHING</p>
-        <h2>AI Personal Coach</h2>
-        <p class="muted">A future coaching companion for training plans, recovery, nutrition and progress. Optimum Form's normal features continue to work without AI.</p>
-        <div class="ai-connection-status" role="status"><span class="ai-status-dot" aria-hidden="true"></span><span><strong>Not connected</strong><small>No AI provider is configured. Nothing is being sent.</small></span></div>
+        <p class="eyebrow">CHATGPT-ASSISTED PLANNING</p>
+        <h2>Coach Plan Import</h2>
+        <p class="muted">Talk with Aiden in ChatGPT. When your routine is ready, ask for an Optimum Form Coach Plan JSON file and import it here. Optimum Form does not contain a chat window or connect to an AI service.</p>
+        <ol class="ai-coach-steps">
+          <li>Discuss your goals, availability and training with ChatGPT.</li>
+          <li>Ask for your finished weekly routine as an Optimum Form Coach Plan file.</li>
+          <li>Choose the file below, review all seven days, then approve the import.</li>
+        </ol>
+        <div class="ai-connection-status" role="status"><span class="ai-status-dot" aria-hidden="true"></span><span><strong>Manual one-way import</strong><small>No account linking, API key, subscription or network transfer is used.</small></span></div>
       </section>
 
-      <section class="ai-coach-panel settings-group" aria-labelledby="ai-sharing-title">
-        <h3 id="ai-sharing-title">Choose what AI may use</h3>
-        <p class="muted small-copy">Everything is off by default. These choices are saved on this device for a future connection. They do not send information or connect an AI service in this phase.</p>
-        <div class="ai-consent-list">
-          ${AI_DATA_SCOPES.map(scope => {
-            const [label, description] = SCOPE_LABELS[scope];
-            return `<label class="ai-consent-option"><input type="checkbox" data-ai-scope="${escapeHtml(scope)}" ${savedScopes.includes(scope) ? "checked" : ""}><span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(description)}</small></span></label>`;
-          }).join("")}
-        </div>
-        <p class="muted small-copy" id="ai-consent-status" role="status" aria-live="polite">No information is shared until a supported connection is configured and you choose to use it.</p>
-        <button class="button secondary" type="button" data-ai-clear-consent>Clear all sharing choices</button>
+      <section class="ai-coach-panel settings-group" aria-labelledby="coach-import-title">
+        <h3 id="coach-import-title">Import a prepared routine</h3>
+        <label class="backup-field" for="coach-plan-file">Choose Coach Plan file (.json)
+          <input id="coach-plan-file" type="file" accept=".json,application/json">
+        </label>
+        <p class="muted small-copy">Files are read locally on this device. The plan must use exercises from the Optimum Form exercise library. Maximum file size: 1 MB.</p>
+        <div id="coach-plan-preview" class="coach-plan-preview" aria-live="polite"><p class="muted small-copy">No plan selected yet.</p></div>
+        <button class="button primary" id="coach-plan-approve" type="button" disabled>Approve and import plan</button>
+        <p id="coach-plan-status" class="muted small-copy" role="status" aria-live="polite">Nothing will be saved until you approve a valid plan.</p>
       </section>
 
       <section class="ai-coach-panel settings-group" aria-labelledby="ai-protected-title">
-        <h3 id="ai-protected-title">Always protected</h3>
-        <p class="muted small-copy">These areas are excluded from ordinary AI sharing. Their existing PIN or password protections remain separate and cannot be bypassed by AI.</p>
-        <ul class="ai-protected-list">${PROTECTED_LABELS.map(([key, label]) => `<li><span>${escapeHtml(label)}</span><strong>Locked</strong></li>`).join("")}</ul>
+        <h3 id="ai-protected-title">Protected information</h3>
+        <p class="muted small-copy">This import is one-way. It does not read or send your app records. The following areas are not part of Coach Plan files and remain protected by their existing controls:</p>
+        <ul class="ai-protected-list">${PROTECTED_LABELS.map(label => `<li><span>${escapeHtml(label)}</span><strong>Excluded</strong></li>`).join("")}</ul>
       </section>
-
-      <section class="ai-coach-panel settings-group ai-chat-placeholder" aria-labelledby="ai-chat-title">
-        <h3 id="ai-chat-title">Coach chat</h3>
-        <div class="ai-chat-empty">
-          <span class="ai-chat-mark" aria-hidden="true">✦</span>
-          <strong>Your Coach will be here</strong>
-          <p class="muted">The in-app chat and optional ChatGPT connection are the next build phase. We will only enable them after a secure, supported connection is ready.</p>
-          <small>No messages have been sent. No account or connection is required to use Optimum Form.</small>
-        </div>
-        <label class="ai-chat-disabled-label" for="ai-chat-message">Message your Coach</label>
-        <textarea id="ai-chat-message" rows="3" placeholder="Chat will be available after connection setup…" disabled></textarea>
-        <button class="button primary" type="button" disabled>Chat unavailable until connected</button>
+      <section class="ai-coach-panel settings-group">
+        <h3>Your data stays yours</h3>
+        <p class="muted small-copy">Imported routines are saved locally as new workout plans and schedule activities. Existing plans, completed workouts and personal records are not overwritten or deleted. You can review and manage the imported routine using the normal Workout Centre and My Schedule features.</p>
       </section>
     </section>`;
 
-  const status = root.querySelector("#ai-consent-status");
-  const checkboxes = [...root.querySelectorAll("[data-ai-scope]")];
-  const saveScopes = async scopes => {
-    const validScopes = scopes.filter(scope => AI_DATA_SCOPES.includes(scope));
-    try {
-      await putRecord("settings", {
-        id: "ai-consent",
-        value: { scopes: validScopes },
-        updatedAt: new Date().toISOString()
-      });
-      privacyController.setConsent(validScopes);
-      if (status) status.textContent = validScopes.length
-        ? "Your choices are saved on this device. No information is being sent."
-        : "All sharing choices are off. No information is being sent.";
-      return true;
-    } catch (error) {
-      if (status) status.textContent = "Your choices could not be saved. Nothing has been shared; please try again.";
-      console.error("AI sharing preferences:", error);
-      return false;
+  const fileInput=root.querySelector("#coach-plan-file");
+  const preview=root.querySelector("#coach-plan-preview");
+  const approve=root.querySelector("#coach-plan-approve");
+  const status=root.querySelector("#coach-plan-status");
+  let pendingPlan=null;
+  fileInput.addEventListener("change",async()=>{
+    pendingPlan=null;approve.disabled=true;preview.innerHTML='<p class="muted small-copy">Checking selected file…</p>';
+    const file=fileInput.files?.[0];
+    if(!file){preview.innerHTML='<p class="muted small-copy">No plan selected yet.</p>';status.textContent="Nothing has been imported.";return;}
+    try{
+      pendingPlan=await readCoachPlanFile(file,getWorkoutExerciseCatalog());
+      const rows=pendingPlan.days.map(day=>{
+        if(day.type==="rest")return `<li><strong>${day.day} · Complete rest</strong></li>`;
+        if(day.type==="active-recovery")return `<li><strong>${day.day} · Active recovery</strong></li>`;
+        const exercises=day.exercises.map(item=>{
+          const found=getWorkoutExerciseCatalog().find(ex=>ex.id===item.exerciseId);
+          return `<li>${escapeHtml(found?.name||item.exerciseId)} · ${item.sets} sets · ${item.mode==="timed"?item.durationSeconds+" sec":" "+item.reps+" reps"} · ${item.restSeconds}s rest</li>`;
+        }).join("");
+        return `<li><strong>${escapeHtml(day.day)} · ${escapeHtml(day.title)} (${day.minutes} min)</strong><ul>${exercises}</ul></li>`;
+      }).join("");
+      preview.innerHTML=`<h4>${escapeHtml(pendingPlan.name)}</h4><p class="muted small-copy">${escapeHtml(pendingPlan.goal)} · Week starting ${escapeHtml(pendingPlan.weekStart)}</p><ol class="coach-plan-days">${rows}</ol><p class="muted small-copy">Seven days validated. ${pendingPlan.days.filter(day=>day.type==="training").length} training days · ${pendingPlan.days.filter(day=>day.type==="active-recovery").length} active-recovery days · ${pendingPlan.days.filter(day=>day.type==="rest").length} rest days.</p>`;
+      approve.disabled=false;status.textContent="Plan validated. Review the full week before approving.";
+    }catch(error){
+      preview.innerHTML=`<p class="error-text">${escapeHtml(error.message||"This plan file could not be read.")}</p>`;
+      status.textContent="No information was imported. Choose a corrected Coach Plan file.";
     }
-  };
-
-  checkboxes.forEach(input => input.addEventListener("change", async () => {
-    const previous = savedScopes;
-    const next = checkboxes.filter(item => item.checked).map(item => item.dataset.aiScope);
-    if (await saveScopes(next)) savedScopes = next;
-    else {
-      input.checked = previous.includes(input.dataset.aiScope);
+  });
+  approve.addEventListener("click",async()=>{
+    if(!pendingPlan)return;
+    approve.disabled=true;
+    try{
+      const result=await saveApprovedCoachPlan(pendingPlan);
+      pendingPlan=null;fileInput.value="";
+      preview.innerHTML='<p class="muted small-copy">Your approved routine has been saved. Open Workout Centre and My Schedule to review it.</p>';
+      status.textContent=`Imported successfully. ${result.createdCount} new plan and schedule records saved for the week starting ${result.weekStart}. Existing records were preserved.`;
+    }catch(error){
+      status.textContent=error.message||"The plan could not be fully imported. Check Workout Centre and My Schedule before trying again.";
+      approve.disabled=false;
     }
-  }));
-
-  root.querySelector("[data-ai-clear-consent]")?.addEventListener("click", async () => {
-    checkboxes.forEach(input => { input.checked = false; });
-    if (await saveScopes([])) savedScopes = [];
-    else checkboxes.forEach(input => { input.checked = savedScopes.includes(input.dataset.aiScope); });
   });
 }
