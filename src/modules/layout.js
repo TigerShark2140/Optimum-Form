@@ -75,7 +75,7 @@ export async function applyPageLayout(root, page) {
     actions.className = "layout-widget-primary-actions";
     for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
       const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
-      if (/^(start|begin)\\b/i.test(label)) actions.append(action);
+      if (/^(start|begin)\b/i.test(label)) actions.append(action);
     }
     if (actions.childElementCount) header.append(actions);
     const toggle = document.createElement("button");
