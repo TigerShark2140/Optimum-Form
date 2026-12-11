@@ -4,7 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { posix as path } from "node:path";
 import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
-import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary } from "../src/modules/schedule.js";
+import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
 import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWeeklyPlannerReadiness } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
@@ -76,6 +76,36 @@ test("the install manifest declares stable scope and compatible app icons", asyn
   assert.ok(manifest.icons.some(icon => icon.src === "./assets/apple-touch-icon.png" && icon.sizes === "180x180" && icon.type === "image/png"));
 });
 
+test("My Schedule combines today's unfinished linked workout plans into one ordered routine", () => {
+ const activities=[
+  {id:"a1",kind:"activity",category:"workout",planId:"p1",completedDates:[]},
+  {id:"a2",kind:"activity",category:"workout",planId:"p2",completedDates:[]},
+  {id:"a3",kind:"activity",category:"workout",planId:"p1",completedDates:["2026-12-10"]},
+  {id:"a4",kind:"activity",category:"workout",planId:"p2",skippedDates:["2026-12-10"]}
+ ];
+ const plans=[
+  {id:"p1",kind:"plan",exerciseIds:["push-up"],exerciseSettings:{"push-up":{sets:2,reps:8,restSeconds:45}}},
+  {id:"p2",kind:"plan",exerciseIds:["squat"],exerciseSettings:{squat:{sets:3,reps:10,tempo:"3-0-2"}}}
+ ];
+ const routine=buildScheduledWorkoutRoutine(activities,plans,"2026-12-10");
+ assert.deepEqual(routine.entries.map(entry=>entry.exerciseId),["push-up","squat"]);
+ assert.equal(routine.entries[0].settings.sets,2);
+ assert.equal(routine.entries[1].settings.tempo,"3-0-2");
+ assert.deepEqual(routine.scheduleActivityIds,["a1","a2"]);
+});
+test("My Schedule exposes the guided daily routine and the player supports timed coaching and pause/resume", async () => {
+ const schedule=await read("../src/modules/schedule.js");
+ const workout=await read("../src/modules/workout.js");
+ const app=await read("../src/app.js");
+ assert.ok(schedule.includes("Start My Routine for Today"));
+ assert.ok(schedule.includes("buildScheduledWorkoutRoutine(todayWorkoutActivities,workoutRecords,todayKey)"));
+ assert.ok(app.includes("routinePlan:activity.routinePlan||null"));
+ assert.ok(workout.includes("stageEndsAt:Date.now()+10000"));
+ assert.ok(workout.includes('id="guided-pause"'));
+ assert.ok(workout.includes('id="guided-resume"'));
+ assert.ok(workout.includes('playTrainingCue(phase.label'));
+ assert.ok(workout.includes("guidedState"));
+});
 test("daily training targets normalize per-day counts and default to zero", () => {
  const targets=normalizeDailyTrainingTargets({1:{workout:2,kegel:3,personal:1},4:{workout:9,kegel:-2,personal:1.8}});
  assert.deepEqual(targets[1],{workout:2,kegel:3,personal:1});
@@ -1350,7 +1380,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v118"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v119"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=97"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -1872,6 +1902,15 @@ test("Interrupted workout recovery resumes at the first unlogged set and preserv
  assert.equal(completed.sequenceIndex,buildWorkoutSequence(completed.entries,"superset").length);
 });
 
+test("Interrupted guided daily routines restore paused with their remaining phase time", () => {
+ const record={id:"guided-1",kind:"active-session",guidedRoutine:true,startedAt:"2026-12-10T10:00:00.000Z",guidedState:{stage:"working",stageEndsAt:15000,repIndex:2,phaseIndex:1},entries:[{exerciseId:"push-up",settings:{sets:2,reps:8},sets:[]} ]};
+ const restored=restoreActiveWorkoutState(record,10000);
+ assert.equal(restored.guidedState.stage,"paused");
+ assert.equal(restored.guidedState.pausedFromStage,"working");
+ assert.equal(restored.guidedState.pausedRemainingMs,5000);
+ assert.equal(restored.guidedState.repIndex,2);
+ assert.equal(restored.guidedState.phaseIndex,1);
+});
 test("Completed workout notes can be edited without changing original results", () => {
  const original={id:"session-1",kind:"session",planName:"Full Body",completedAt:"2026-12-09T10:00:00.000Z",durationMinutes:35,totalSets:12,entries:[{exerciseId:"push-up",settings:{sets:3,reps:10},sets:[{reps:10},{reps:9}]}],notes:""};
  const updated=updateCompletedWorkoutNotes(original,"Felt strong; controlled pace.");
@@ -2280,7 +2319,7 @@ test("Timed training cues prepare iOS Safari audio during a user gesture", async
  const edging=await read("../src/modules/edging.js");
  assert.ok(cues.includes("export function prepareTrainingAudio()"));
  assert.ok(cues.includes("context.resume()"));
- assert.ok(workout.includes("prepareTrainingAudio();\n active="));
+ assert.ok(workout.includes("prepareTrainingAudio();\n const entries="));
  assert.ok(kegel.includes("prepareTrainingAudio();\n const now="));
  assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
  assert.ok(!edging.includes("audio and vibration playback integration is still in development"));

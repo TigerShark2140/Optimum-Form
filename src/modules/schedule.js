@@ -60,6 +60,23 @@ const TRAINING_TARGET_TYPES = [
  {key:"kegel",label:"Kegel",records:"kegel"},
  {key:"personal",label:"Personal Training",records:"personal"}
 ];
+export function buildScheduledWorkoutRoutine(activities=[],workoutRecords=[],dateKey=localDate(new Date())) {
+ const plans=new Map((workoutRecords||[]).filter(item=>item?.kind==="plan").map(plan=>[plan.id,plan]));
+ const eligible=(activities||[]).filter(item=>item?.kind==="activity"&&item.category==="workout"&&item.planId&&!(item.skippedDates||[]).includes(dateKey)&&!(item.completedDates||[]).includes(dateKey));
+ const entries=[];
+ const scheduleActivityIds=[];
+ for(const activity of eligible){
+  const plan=plans.get(activity.planId);
+  if(!plan||!Array.isArray(plan.exerciseIds))continue;
+  for(const exerciseId of plan.exerciseIds){
+   entries.push({exerciseId,settings:{sets:3,reps:10,restSeconds:60,tempo:"2-0-2",...(plan.exerciseSettings?.[exerciseId]||{})},sourcePlanId:plan.id});
+  }
+  if(plan.exerciseIds.length)scheduleActivityIds.push(activity.id);
+ }
+ if(!entries.length)return null;
+ return {id:"daily-routine-"+dateKey,name:"Today's Scheduled Routine",goal:"Scheduled daily routine",workoutFormat:"straight",entries,scheduleActivityIds,scheduledDate:dateKey};
+}
+
 export function normalizeDailyTrainingTargets(value={}) {
  const result={};
  for(let day=0;day<7;day++) {
@@ -127,9 +144,12 @@ export async function renderSchedule(root, options = {}) {
   const savedRecoveryChoice=progressRecords.find(item=>item?.kind==="workout-recovery-choice"&&item.dateKey===recoveryDate)?.choice||"suggested";
   const recoverySuggestion=recoveryScheduleSuggestion(recoveryInsights,recoveryDate,allRecords,savedRecoveryChoice);
   const records=allRecords.filter(x=>x.kind==="activity");
+  const today=new Date();
+  const todayKey=localDate(today);
+  const todayWorkoutActivities=records.filter(item=>item.category==="workout"&&occurrence(item,today)&&!skipped(item,today)&&!completed(item,today));
+  const todayRoutine=buildScheduledWorkoutRoutine(todayWorkoutActivities,workoutRecords,todayKey);
   const templates=allRecords.filter(x=>x.kind==="template");
   const rotations=allRecords.filter(x=>x.kind==="rotation");
-  const today=new Date();
   const monthStart=new Date(today.getFullYear(),today.getMonth()+monthOffset,1,12);
   const monthGridStart=startOfWeek(monthStart);
   const monthDays=Array.from({length:42},(_,i)=>shiftDate(monthGridStart,i));
@@ -172,7 +192,7 @@ export async function renderSchedule(root, options = {}) {
     (templates.length?'<section class="schedule-templates schedule-rotation"><h3>Alternating week rotation</h3><p class="muted small-copy">Pair two saved templates into a repeating Week A / Week B pattern. The start date anchors Week A; applying the rotation uses the correct pattern for the week you are viewing.</p><form id="schedule-rotation-save"><label>Week A template<select name="weekA">'+templates.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></label><label>Week B template<select name="weekB">'+templates.map((t,i)=>'<option value="'+esc(t.id)+'" '+(i===1?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select></label><label>Rotation starts on (Monday)<input name="startDate" type="date" required value="'+localDate(weekStart)+'"></label><button class="button secondary" type="submit">Save A/B rotation</button></form>'+(rotations.length?'<div class="schedule-template-apply"><label>Saved rotation<select id="schedule-rotation-choice">'+rotations.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.title)+'</option>').join('')+'</select></label><button class="button primary" type="button" id="schedule-rotation-apply">Apply correct week</button><button class="text-button" type="button" id="schedule-rotation-delete">Delete rotation</button></div>':'')+'</section>':'')+
     '<div class="schedule-calendar"><h3>Week at a glance</h3>'+calendarMarkup+'</div><p class="privacy-note">Your schedule is stored locally on this device. Repeating activities have independent completion status for each date. Suggested plans will not be added automatically.</p>';
   const monthViewMarkup='<div class="schedule-week-nav"><button class="button secondary" type="button" data-month="-1" aria-label="Previous month">‹ Previous</button><strong>'+monthStart.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</strong><button class="button secondary" type="button" data-month="1" aria-label="Next month">Next ›</button></div>'+monthMarkup+'<p class="muted small-copy">Select a day to open its week and manage individual activities.</p>';
-  root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<div class="schedule-view-toggle"><button type="button" class="button '+(calendarMode==='week'?'primary':'secondary')+'" data-view="week">Week</button><button type="button" class="button '+(calendarMode==='month'?'primary':'secondary')+'" data-view="month">Month</button></div>'+(calendarMode==='month'?monthViewMarkup:weekMarkup)+'<button class="button secondary" data-go="home">Back to Home</button></section>';
+  root.innerHTML='<section class="screen-content schedule-screen"><p class="eyebrow">PLANNING</p><h2>My Schedule</h2><p class="muted">One local calendar for work, training, recovery and personal activities.</p>'+(notice?'<p class="inline-notice" role="status">'+esc(notice)+'</p>':'')+'<section class="schedule-daily-routine"><button type="button" class="button primary schedule-start-routine" id="start-day-routine" '+(todayRoutine?'':'disabled')+'>Start My Routine for Today</button><p class="muted small-copy">'+(todayRoutine?todayRoutine.entries.length+' scheduled exercise entries will run in one coached session.':'No unfinished Workout Centre plans are scheduled for today.')+'</p></section><div class="schedule-view-toggle"><button type="button" class="button '+(calendarMode==='week'?'primary':'secondary')+'" data-view="week">Week</button><button type="button" class="button '+(calendarMode==='month'?'primary':'secondary')+'" data-view="month">Month</button></div>'+(calendarMode==='month'?monthViewMarkup:weekMarkup)+'<button class="button secondary" data-go="home">Back to Home</button></section>';
 
   root.querySelector("#daily-training-target-form")?.addEventListener("submit",async event=>{
     event.preventDefault();
@@ -323,6 +343,9 @@ export async function renderSchedule(root, options = {}) {
     if(!existing) weekOffset=Math.round((startOfWeek(fromDate(date))-startOfWeek(today))/(7*86400000));
     editingId=null;editingDate=null;notice=existing?"Activity updated.":"Activity saved to your schedule.";await renderSchedule(root);
   }));
+  root.querySelector("#start-day-routine")?.addEventListener("click",()=>{
+    if(todayRoutine)onOpenTraining({category:"workout",routinePlan:todayRoutine});
+  });
   root.querySelectorAll("[data-open-training]").forEach(button=>button.addEventListener("click",()=>{
     const record=records.find(item=>item.id===button.dataset.openTraining);
     if(record)onOpenTraining({...record,date:button.dataset.date});
