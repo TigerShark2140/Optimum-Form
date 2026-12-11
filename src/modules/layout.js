@@ -154,8 +154,10 @@ export async function applyPageLayout(root, page) {
       announce("This page has been reset to its default layout.");
     }
   });
+  const doc = widgets.ownerDocument;
+  let dragPointerId = null, activeHandle = null;
   const moveToPointer = event => {
-    if (!dragging) return;
+    if (!dragging || event.pointerId !== dragPointerId) return;
     const target = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")].find(node => {
       if (node === dragging) return false;
       const rect = node.getBoundingClientRect();
@@ -164,27 +166,38 @@ export async function applyPageLayout(root, page) {
     if (target) widgets.insertBefore(dragging, target);
     else widgets.append(dragging);
   };
-  widgets.addEventListener("pointerdown", event => {
-    const handle = event.target.closest(".layout-drag-handle");
-    if (!editing || !handle) return;
-    const widget = handle.closest("[data-layout-widget]");
-    if (!widget) return;
-    dragging = widget;
-    widget.classList.add("layout-dragging");
-    widgets.setPointerCapture?.(event.pointerId);
-    event.preventDefault();
-  });
-  widgets.addEventListener("pointermove", event => { if (dragging) moveToPointer(event); });
-  const finishDrag = async () => {
-    if (!dragging) return;
-    dragging.classList.remove("layout-dragging");
+  const finishDrag = async event => {
+    if (!dragging || (event && event.pointerId !== dragPointerId)) return;
+    const completed = dragging;
+    completed.classList.remove("layout-dragging");
     dragging = null;
+    dragPointerId = null;
+    if (activeHandle) activeHandle.removeEventListener("lostpointercapture", finishDrag);
+    activeHandle = null;
+    doc.removeEventListener("pointermove", moveToPointer, true);
+    doc.removeEventListener("pointerup", finishDrag, true);
+    doc.removeEventListener("pointercancel", finishDrag, true);
     await save();
     announce("Page layout saved.");
   };
-  widgets.addEventListener("pointerup", finishDrag);
-  widgets.addEventListener("pointercancel", finishDrag);
-  widgets.addEventListener("lostpointercapture", finishDrag);
+  widgets.addEventListener("pointerdown", event => {
+    const handle = event.target.closest(".layout-drag-handle");
+    if (!editing || !handle || event.isPrimary === false) return;
+    const widget = handle.closest("[data-layout-widget]");
+    if (!widget) return;
+    dragging = widget;
+    dragPointerId = event.pointerId;
+    activeHandle = handle;
+    widget.classList.add("layout-dragging");
+    doc.addEventListener("pointermove", moveToPointer, true);
+    doc.addEventListener("pointerup", finishDrag, true);
+    doc.addEventListener("pointercancel", finishDrag, true);
+    handle.addEventListener("lostpointercapture", finishDrag, { once: true });
+    try { handle.setPointerCapture?.(event.pointerId); } catch (error) {
+      console.warn("Widget drag pointer capture was unavailable:", error);
+    }
+    event.preventDefault();
+  });
   widgets.addEventListener("keydown", async event => {
     const handle = event.target.closest(".layout-drag-handle");
     if (!editing || !handle || !["ArrowUp","ArrowDown"].includes(event.key)) return;

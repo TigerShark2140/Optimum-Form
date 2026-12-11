@@ -2567,8 +2567,11 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.ok(layout.includes('const recordId = "layout:" + page'));
   assert.match(layout, /pointerdown/);
   assert.match(layout, /pointermove/);
-  assert.ok(layout.includes("widgets.setPointerCapture?.(event.pointerId)"),"Touch drag capture must be held by the widget container so its move and release handlers receive the gesture");
-  assert.ok(layout.includes('widgets.addEventListener("lostpointercapture", finishDrag)'),"A cancelled or interrupted drag must always finish cleanly");
+  assert.ok(layout.includes('doc.addEventListener("pointermove", moveToPointer, true)'),"Pointer movement must be tracked at the document capture phase during a drag");
+  assert.ok(layout.includes('doc.addEventListener("pointerup", finishDrag, true)'),"Pointer release must be tracked at the document capture phase during a drag");
+  assert.ok(layout.includes('handle.setPointerCapture?.(event.pointerId)'),"The selected drag handle must capture its own pointer");
+  assert.ok(layout.includes('handle.addEventListener("lostpointercapture", finishDrag'),"A cancelled or interrupted handle capture must finish the drag cleanly");
+  assert.ok(layout.includes("event.pointerId !== dragPointerId"),"Only the active drag pointer may move the widget");
   assert.match(layout, /layout-reset/);
   assert.match(layout, /layout-toggle/);
   assert.match(layout, /ArrowUp.*ArrowDown/);
