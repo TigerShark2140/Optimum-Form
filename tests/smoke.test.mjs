@@ -2678,3 +2678,17 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(worker.includes("optimum-form-shell-v125"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
+
+
+test("layout editor provides accessible tap controls to move sections and saves the new order", async () => {
+  const layout = await read("../src/modules/layout.js");
+  const css = await read("../styles/app.css");
+  assert.ok(layout.includes('up.dataset.layoutMove = "up"'));
+  assert.ok(layout.includes('down.dataset.layoutMove = "down"'));
+  assert.ok(layout.includes('widgets.addEventListener("click", async event => {'));
+  assert.ok(layout.includes("updateMoveButtons();"));
+  assert.ok(layout.includes("await save();"));
+  assert.ok(layout.includes('announce("Moved "'));
+  assert.ok(css.includes(".layout-move-controls{"));
+  assert.ok(css.includes(".layout-move-button{"));
+});

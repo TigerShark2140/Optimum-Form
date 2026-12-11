@@ -755,3 +755,11 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 
 /* Active workout plan status */
 .active-plan-pill{margin-left:6px;background:#173f35;color:#b9f2d3}
+
+/* Accessible tap controls for rearranging layout sections on touch screens. */
+.layout-editing .layout-widget{padding-top:48px}
+.layout-move-controls{position:absolute;z-index:4;top:7px;left:8px;display:flex;align-items:center;gap:6px}
+.layout-move-button{display:grid;place-items:center;width:38px;height:32px;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--accent);font-size:1.15rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+.layout-move-button:disabled{opacity:.3;cursor:not-allowed}
+.layout-move-controls .layout-drag-handle{position:static;flex:0 0 auto;touch-action:none}
+.layout-move-button:focus-visible,.layout-drag-handle:focus-visible{outline:2px solid #78bdff;outline-offset:2px}

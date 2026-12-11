@@ -97,15 +97,27 @@ export async function applyPageLayout(root, page) {
   const applyVisibility = () => {
     for (const entry of entries) entry.widget.hidden = hidden.has(entry.id);
   };
+  const updateMoveButtons = () => {
+    const visible = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")];
+    visible.forEach((widget, index) => {
+      const up = widget.querySelector("[data-layout-move=\"up\"]");
+      const down = widget.querySelector("[data-layout-move=\"down\"]");
+      if (up) up.disabled = index === 0;
+      if (down) down.disabled = index === visible.length - 1;
+    });
+  };
   const renderEditor = editing => {
     canvas.classList.toggle("layout-editing", editing);
     const button = toolbar.querySelector(".layout-edit-toggle");
     button.textContent = editing ? "Done" : "Edit layout";
     toolbar.querySelector(".layout-editor")?.remove();
-    if (!editing) return;
+    if (!editing) {
+      widgets.querySelectorAll(".layout-move-controls").forEach(controls => controls.remove());
+      return;
+    }
     const editor = document.createElement("div");
     editor.className = "layout-editor";
-    editor.innerHTML = '<p class="muted small-copy">Drag the handles to move sections. Hide sections you do not need, or add them back below.</p><div class="layout-hidden-list"></div><button type="button" class="text-button layout-reset">Reset this page to default</button>';
+    editor.innerHTML = '<p class="muted small-copy">Use the up and down arrows to move sections. You can also drag the handle. Hide sections you do not need, or add them back below.</p><div class="layout-hidden-list"></div><button type="button" class="text-button layout-reset">Reset this page to default</button>';
     const hiddenList = editor.querySelector(".layout-hidden-list");
     for (const entry of entries) {
       const controls = document.createElement("div");
@@ -117,16 +129,32 @@ export async function applyPageLayout(root, page) {
       hiddenList.append(controls);
     }
     toolbar.append(editor);
-    widgets.querySelectorAll(".layout-drag-handle").forEach(handle => handle.remove());
+    widgets.querySelectorAll(".layout-move-controls").forEach(controls => controls.remove());
     for (const entry of entries) {
+      const controls = document.createElement("div");
+      controls.className = "layout-move-controls";
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "layout-move-button";
+      up.dataset.layoutMove = "up";
+      up.textContent = "↑";
+      up.setAttribute("aria-label", "Move " + entry.title + " up");
+      const down = document.createElement("button");
+      down.type = "button";
+      down.className = "layout-move-button";
+      down.dataset.layoutMove = "down";
+      down.textContent = "↓";
+      down.setAttribute("aria-label", "Move " + entry.title + " down");
       const handle = document.createElement("button");
       handle.type = "button";
       handle.className = "layout-drag-handle";
       handle.textContent = "⠿";
-      handle.setAttribute("aria-label", "Move " + entry.title + " section");
+      handle.setAttribute("aria-label", "Drag " + entry.title + " section");
       handle.title = "Drag to rearrange";
-      entry.widget.prepend(handle);
+      controls.append(up, down, handle);
+      entry.widget.prepend(controls);
     }
+    updateMoveButtons();
   };
   applyVisibility();
   let editing = false, dragging = null;
@@ -153,6 +181,21 @@ export async function applyPageLayout(root, page) {
       renderEditor(true);
       announce("This page has been reset to its default layout.");
     }
+  });
+  widgets.addEventListener("click", async event => {
+    const button = event.target.closest("[data-layout-move]");
+    if (!editing || !button) return;
+    const widget = button.closest("[data-layout-widget]");
+    const visible = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")];
+    const index = visible.indexOf(widget);
+    const direction = button.dataset.layoutMove;
+    const neighbour = visible[index + (direction === "up" ? -1 : 1)];
+    if (!widget || !neighbour) return;
+    if (direction === "up") widgets.insertBefore(widget, neighbour);
+    else widgets.insertBefore(widget, neighbour.nextSibling);
+    updateMoveButtons();
+    await save();
+    announce("Moved " + (widget.dataset.layoutTitle || "section") + (direction === "up" ? " up." : " down.") + " Layout saved.");
   });
   const doc = widgets.ownerDocument;
   let dragPointerId = null, activeHandle = null, touchIdentifier = null;
@@ -237,6 +280,7 @@ export async function applyPageLayout(root, page) {
     const index = siblings.indexOf(widget), next = siblings[index + (event.key === "ArrowUp" ? -1 : 1)];
     if (!next) return;
     widgets.insertBefore(widget, event.key === "ArrowUp" ? next : next.nextSibling);
+    updateMoveButtons();
     await save();
     announce("Page layout saved.");
   });
