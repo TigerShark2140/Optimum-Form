@@ -88,6 +88,23 @@ export async function putRecord(storeName, record) {
   });
 }
 
+export async function addRecords(entries) {
+  if (!Array.isArray(entries) || !entries.length) throw new Error("At least one record is required.");
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object" || !STORES.includes(entry.storeName) || !entry.record || typeof entry.record !== "object" || !entry.record.id) {
+      throw new Error("The records to import are invalid.");
+    }
+  }
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([...new Set(entries.map(entry => entry.storeName))], "readwrite");
+    for (const entry of entries) transaction.objectStore(entry.storeName).add(entry.record);
+    transaction.oncomplete = () => resolve(entries.length);
+    transaction.onerror = () => reject(transaction.error || new Error("Could not save the imported records."));
+    transaction.onabort = () => reject(transaction.error || new Error("The import was cancelled. No records were saved."));
+  });
+}
+
 export async function deleteRecord(storeName, id) {
   assertStore(storeName);
   const db = await openDatabase();
