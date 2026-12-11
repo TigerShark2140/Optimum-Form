@@ -2241,7 +2241,7 @@ test("Screen changes use concise accessible announcements without exposing priva
  assert.ok(html.includes('<main id="main-content" tabindex="-1"></main>'));
  assert.ok(!html.includes('<main id="main-content" tabindex="-1" aria-live="polite"></main>'));
  assert.ok(app.includes('const announcement=document.querySelector("#app-announcements")'));
- assert.ok(app.includes('kegel:"Kegel Training and Personal Training",edging:"Private training section opened"'));
+ assert.ok(app.includes('kegel:"Personal Training",edging:"Private training section opened"'));
  assert.ok(app.includes('if(announcement)announcement.textContent=screenLabels[name]||"Screen opened"'));
  assert.ok(css.includes(".sr-only{position:absolute!important"));
 });
@@ -2437,7 +2437,8 @@ test("personal goals screen provides an adult healthy-weight reference and edita
  assert.ok(worker.includes('"./src/modules/goals.js"'));
 });
 
-test("Personal Training portal is embedded at the bottom of Kegel Training and home tiles follow the requested order", async () => {
+// Keep both training tools covered within the renamed portal.
+test("Personal Training portal contains separate Kegel and Edging sections and home tiles follow the requested order", async () => {
  const app=await read("../src/app.js");
  const html=await read("../index.html");
  const homeStart=html.indexOf('<template data-template="home">');
@@ -2447,10 +2448,17 @@ test("Personal Training portal is embedded at the bottom of Kegel Training and h
  const kegelEnd=html.indexOf("</template>",kegelStart)+11;
  const kegel=html.slice(kegelStart,kegelEnd);
  for(const tile of ['data-go="workout"','data-go="kegel"','data-go="schedule"','data-go="dashboard"','data-go="goals"','data-go="progress"','data-go="settings"','data-go="nutrition"']) assert.ok(home.includes(tile),tile);
+ assert.ok(home.includes("Personal Training"));
+ assert.ok(!home.includes("Kegel Training"));
  assert.ok(!home.includes('data-go="edging"'));
+ assert.ok(kegel.includes("<h2>Personal Training</h2>"));
+ assert.ok(kegel.includes("<h3>Kegel Training</h3>"));
+ assert.ok(kegel.includes("<h3>Edging Training</h3>"));
+ assert.ok(kegel.includes('id="kegel-root"'));
  assert.ok(kegel.includes('id="personal-training-root"'));
  assert.ok(app.includes('await renderEdging(personalRoot)'));
  assert.ok(app.includes('personalTraining:category==="personal"'));
+ assert.ok(app.includes('category==="workout"?"workout":"kegel"'));
  assert.ok(app.includes('if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy()'));
 });
 
