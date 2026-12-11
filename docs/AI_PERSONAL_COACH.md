@@ -1,41 +1,83 @@
-# Optimum Form — AI Personal Coach
+# Optimum Form — ChatGPT Coach Plan Import
 
 ## Agreed product direction
 
-AI Personal Coach will have two complementary experiences:
+Optimum Form does not contain an AI chat window and does not connect to an AI provider. Users talk to ChatGPT separately. ChatGPT prepares a weekly routine as a structured JSON file, and the user imports that file into Optimum Form.
 
-1. An in-app coaching conversation inside Optimum Form.
-2. An optional ChatGPT-connected experience that can exchange only user-approved fitness information and proposed routine changes with Optimum Form.
+This is a **one-way, user-initiated transfer from ChatGPT into Optimum Form**:
+1. The user discusses goals, schedule, training, recovery and nutrition with ChatGPT.
+2. ChatGPT prepares an Optimum Form Coach Plan JSON file.
+3. The user selects the file inside Optimum Form.
+4. Optimum Form validates it and previews all seven days.
+5. The user explicitly approves import.
+6. New workout plan records and schedule activities are saved locally.
 
-The app must remain useful without AI, without an account, and offline. AI is an optional service and must never become a dependency for core training, records, backups, or navigation.
+No ChatGPT API, plugin, OAuth, account linking, API key, paid service, backend, hosting dependency, automatic network transfer or app-to-ChatGPT data export is involved. ChatGPT Free can be used subject to its normal usage limits. File creation and import require the user's manual action.
 
-## Privacy rules
+## Coach Plan JSON format
 
-- AI receives no information by default. The user explicitly chooses each ordinary data category to share.
-- Ordinary shareable categories are limited to profile, workouts, schedule, nutrition, and non-sensitive progress summaries.
-- Protected areas are denied by default: Photo Library, private training, private files, backups, and credentials.
-- PIN/password-protected areas must continue to enforce their own existing lock. AI must never bypass or replace that lock.
-- A user-requested protected-area exception must call the existing area's own PIN/password verification flow. A successful check grants access only in volatile memory.
-- Temporary protected access is revoked on document hide/background, page freeze, page exit, reload, app close, or explicit lock. The user must authenticate again after reopening.
-- Never persist protected-area grants, PINs, passwords, tokens, or raw private content in AI permission preferences.
-- Disconnecting AI removes its authorization and prevents further data sharing.
-- AI may draft recommendations and routines, but it cannot activate, overwrite, or delete user data without a separate explicit confirmation.
-- All outbound AI context must be assembled from a strict allowlist. Do not serialize the full IndexedDB database or entire records as a shortcut.
+The file must be UTF-8 JSON, maximum 1 MB, with this structure:
 
-## Integration and deployment constraints
+```json
+{
+  "format": "optimum-form-coach-plan",
+  "version": 1,
+  "plan": {
+    "name": "Example weekly routine",
+    "goal": "Strength and muscle development",
+    "weekStart": "2026-12-14",
+    "days": [
+      {
+        "day": "Monday",
+        "type": "training",
+        "title": "Upper body",
+        "minutes": 45,
+        "exercises": [
+          {
+            "exerciseId": "push-up",
+            "mode": "reps",
+            "sets": 3,
+            "reps": 10,
+            "restSeconds": 90,
+            "tempo": "2-0-2"
+          }
+        ]
+      },
+      { "day": "Tuesday", "type": "active-recovery" },
+      { "day": "Wednesday", "type": "rest" },
+      { "day": "Thursday", "type": "rest" },
+      { "day": "Friday", "type": "rest" },
+      { "day": "Saturday", "type": "rest" },
+      { "day": "Sunday", "type": "rest" }
+    ]
+  }
+}
+```
 
-Optimum Form is currently a static, offline-first GitHub Pages app. A production AI connection needs a supported authentication and request path; secrets must never be embedded in browser JavaScript, the public repository, or the service worker. Any API-key-based route requires a trusted server-side component with secrets stored outside the client.
+The real plan must include each weekday exactly once. `weekStart` must be a Monday in YYYY-MM-DD format. Every exercise ID must exist in the current Optimum Form exercise library. Exercise settings are bounded: 1–10 sets, 1–100 reps, 0–600 seconds rest, 5–600 seconds for timed exercises, and 10–240 minutes per training day. Use `mode: "timed"` with `durationSeconds` instead of reps for timed holds. Each training day must contain 1–20 exercises.
 
-OpenAI's Sign in with ChatGPT documentation describes separate identity and optional plan-usage permissions. Access is not equivalent to reading a user's ChatGPT conversations or memories. The open-source integration path and OAuth client registration must be verified and configured before claiming ChatGPT-plan connection is available. Until then, the UI must describe connection as unavailable/not configured rather than simulate a successful link.
+Do not invent exercise IDs. Use only IDs supplied by the current app exercise catalogue. If an exercise is not available in the library, leave it out or ask the user to choose an existing alternative.
 
-## Implementation sequence
+## Import and data safety
 
-1. Establish the privacy controller and automated tests for default-deny scopes, allowlist validation, PIN-verification gating, and automatic temporary-grant revocation.
-2. Add user-facing consent and AI Coach settings/chat shell, without transmitting data until a supported provider is configured.
-3. Configure the approved ChatGPT connection and/or a separately hosted secure AI gateway; test account linking, disconnect, quotas, errors, and offline behavior.
-4. Add explicit, schema-limited fitness summaries and user-approved routine proposal/import workflows.
-5. Complete iPhone testing, privacy review, and recovery/backup regression testing.
+- The file is read locally in the browser; it is not uploaded or transmitted.
+- The app validates the file format, date, seven-day structure, exercise IDs and numeric ranges before enabling approval.
+- The user sees a seven-day preview before saving.
+- Imported routines create new workout plans and schedule activities; they do not replace existing plans or completed workout history.
+- Existing schedule activities are not deleted or overwritten.
+- Protected data is never read for this feature: Photo Library, Kegel/Edging Personal Training, private files, backups, PINs, passwords and credentials.
+- No app records are exported to ChatGPT by this feature.
+- The import is a data file, not executable code. It cannot modify the app source code.
 
-## Current status
+## Source-code access
 
-Phase 1 privacy groundwork only. This document and the in-memory controller do not yet connect an AI provider, read app records, or expose protected content. Do not describe AI chat or ChatGPT account linking as operational until those later phases are implemented and tested.
+End users do not receive GitHub repository permissions through this feature. Repository access remains controlled separately by the repository owner. The published app only accepts validated Coach Plan data files; it does not accept scripts, modules or source-code patches.
+
+## Current implementation status
+
+- Phase 1 privacy foundation remains merged and deployed.
+- Phase 2 is under review in PR #33.
+- PR #33 now replaces the disabled chat placeholder and sharing-consent UI with a local Coach Plan file picker, schema validation, seven-day preview and explicit import approval.
+- A supported exercise catalogue export is used only for validation; it does not expose or transmit personal records.
+- The app does not automatically deliver files. The user manually saves the file from ChatGPT and imports it using the iPhone Files picker.
+- The PR must pass syntax checks and automated tests, followed by iPhone testing, before it is ready for review/merge.

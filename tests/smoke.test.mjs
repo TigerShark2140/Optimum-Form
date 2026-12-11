@@ -23,7 +23,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=99">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=100">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -1379,9 +1379,9 @@ test("Backup restore verifies and decrypts the selected file before offering des
 
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
- for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v121"),"The cache version should change when the app shell expands");
- assert.ok(sw.includes("./styles/app.css?v=99"),"The stylesheet cache version should change with the storage meter styles");
+ for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
+ assert.ok(sw.includes("optimum-form-shell-v123"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("./styles/app.css?v=100"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2573,7 +2573,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-shell-v121/);
+  assert.match(worker, /optimum-form-shell-v123/);
 });
 
 
@@ -2641,4 +2641,32 @@ test("AI permission controller never persists a protected-area grant", async () 
   const reopenedController = createAiPrivacyController({ documentRef: null, windowRef: null });
   assert.equal(reopenedController.canAccessProtected("private-training"), false);
   reopenedController.dispose();
+});
+
+
+test("AI Personal Coach provides a private one-way Coach Plan import", async () => {
+  const html = await read("../index.html");
+  const app = await read("../src/app.js");
+  const coach = await read("../src/modules/ai-coach.js");
+  const importer = await read("../src/modules/coach-plan-import.js");
+  const layout = await read("../src/modules/layout.js");
+  const worker = await read("../service-worker.js");
+  assert.ok(html.includes('data-go="ai-coach"'));
+  assert.ok(html.includes('data-template="ai-coach"'));
+  assert.ok(app.includes('import { renderAiCoach } from "./modules/ai-coach.js"'));
+  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach")'));
+  assert.ok(layout.includes('"ai-coach": ".ai-coach-screen > .ai-coach-panel"'));
+  assert.ok(coach.includes('type="file" accept=".json,application/json"'));
+  assert.ok(coach.includes("readCoachPlanFile"));
+  assert.ok(coach.includes("saveApprovedCoachPlan"));
+  assert.ok(coach.includes("approve.disabled=true"));
+  for (const protectedArea of ["Photo Library", "Personal Training (Kegel and Edging)", "Private files", "Backups", "PINs, passwords and credentials"]) assert.ok(coach.includes(protectedArea));
+  assert.ok(coach.includes("Manual one-way import"));
+  assert.ok(coach.includes("No account linking, API key, subscription or network transfer"));
+  assert.doesNotMatch(coach, /\bfetch\s*\(/);
+  assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
+  assert.ok(importer.includes("not in this version of the Optimum Form exercise library"));
+  assert.ok(importer.includes("addRecords(entries)"));
+  assert.ok(worker.includes("optimum-form-shell-v123"));
+  assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
