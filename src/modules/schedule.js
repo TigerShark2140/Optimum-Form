@@ -133,6 +133,15 @@ function activityForm(item=null, occurrenceDate=null) {
 }
 
 export async function renderSchedule(root, options = {}) {
+  if (options.resetView) {
+    weekOffset = 0;
+    calendarMode = "today";
+    monthOffset = 0;
+    editingId = null;
+    editingDate = null;
+    editingMode = "series";
+    pendingDeleteId = null;
+  }
   const onOpenTraining=options.onOpenTraining||root.__onOpenTraining||(()=>{});
   const allRecords=await getAllRecords("schedule");
   const [workoutRecords,progressRecords,kegelRecords,personalRecords,targetRecord]=await Promise.all([getAllRecords("workouts"),getAllRecords("progress"),getAllRecords("kegel"),getAllRecords("edging"),getRecord("settings","dailyTrainingTargets")]);

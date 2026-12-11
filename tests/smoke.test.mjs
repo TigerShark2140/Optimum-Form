@@ -525,7 +525,17 @@ test("Schedule module supports local activity capture, weekly recurrence and wee
     'workout','recovery','kegel','edging','nutrition','personal',
     'Nothing planned.', 'stored locally on this device'
   ]) assert.ok(source.includes(feature), `Schedule is missing: ${feature}`);
-  assert.ok(app.includes('runSectionRenderer(renderSchedule,main,"Schedule","schedule")'), "Schedule screen is not connected");
+  assert.ok(app.includes('renderSchedule(root,{resetView:true})'), "Opening My Schedule must reset the calendar to today");
+});
+
+
+test("Opening My Schedule resets its view to today on each entry", async () => {
+  const source = await read("../src/modules/schedule.js");
+  const app = await read("../src/app.js");
+  assert.ok(source.includes("if (options.resetView)"), "Schedule needs an explicit entry reset");
+  for (const reset of ['weekOffset = 0', 'calendarMode = "today"', 'monthOffset = 0']) assert.ok(source.includes(reset), `Schedule entry reset is missing: ${reset}`);
+  assert.ok(app.includes("renderSchedule(root,{resetView:true})"), "Entering My Schedule must request the today reset");
+  assert.ok(source.includes("root.querySelectorAll('[data-view]').forEach"), "Calendar controls must continue to work after entry");
 });
 
 
