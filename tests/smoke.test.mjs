@@ -1916,7 +1916,7 @@ test("Exercise guides support private local photo overrides, replacement and res
  assert.ok(workout.includes("1400/Math.max(image.naturalWidth,image.naturalHeight)"));
  assert.ok(database.includes('"progress"'));
 });
-test("Interrupted guided daily routines restore paused and completed saves remain retryable", () => {
+test("Interrupted guided daily routines restore paused and completed saves remain retryable", async () => {
  const record={id:"guided-1",kind:"active-session",guidedRoutine:true,startedAt:"2026-12-10T10:00:00.000Z",guidedState:{stage:"working",stageEndsAt:15000,repIndex:2,phaseIndex:1},entries:[{exerciseId:"push-up",settings:{sets:2,reps:8},sets:[]} ]};
  const restored=restoreActiveWorkoutState(record,10000);
  assert.equal(restored.guidedState.stage,"paused");
