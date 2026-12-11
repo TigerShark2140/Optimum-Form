@@ -2375,10 +2375,14 @@ test("offline shell pre-caches every local JavaScript module imported by the app
 });
 
 
-test("exercise library exposes a filter for every category used by its exercises", async () => {
+test("exercise library filters and labels exercises by their saved training library", async () => {
  const source=await read("../src/modules/workout.js");
- assert.ok(source.includes('const libraryCategories=["All",...new Set(EXERCISES.map(ex=>ex.category).filter(Boolean))]'));
+ assert.ok(source.includes('const TRAINING_LIBRARIES=["Calisthenics","Gym Equipment","Mobility & Recovery"]'));
+ assert.ok(source.includes('const libraryCategories=["All",...TRAINING_LIBRARIES]'));
  assert.ok(source.includes("libraryCategories.map(x=>"));
+ assert.ok(source.includes("EXERCISES.filter(x=>category===\"All\"||exerciseTrainingLibrary(x)===category)"));
+ assert.ok(source.includes('const library=exerciseTrainingLibrary(ex)'));
+ assert.ok(source.includes('data-training-library'));
 });
 
 test("exercise library opens illustrated movement guidance for every listed exercise", async () => {
