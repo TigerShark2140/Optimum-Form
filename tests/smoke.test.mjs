@@ -196,6 +196,18 @@ test("weekly planner readiness uses recent sessions, check-ins, assessments and 
  assert.deepEqual(readiness.goals,["Build muscle"]);
  assert.equal(readiness.profileSummary.targetStrengthLevel,"9");
 });
+test("weekly planner uses a low comfortable fitness assessment as a gradual-start signal", () => {
+ const now=Date.parse("2026-12-10T12:00:00Z");
+ const readiness=buildWeeklyPlannerReadiness({
+  profile:{strengthLevel:"8",targetStrengthLevel:"9"},
+  sessions:[1,2,3].map(daysAgo=>({kind:"session",completedAt:new Date(now-daysAgo*86400000).toISOString()})),
+  assessments:[{kind:"fitness-assessment",recordedAt:new Date(now-86400000).toISOString(),values:{pushUps:4,squats:20,plankSeconds:45}}],
+  now
+ });
+ assert.equal(readiness.assessmentNeedsGradualStart,true);
+ assert.equal(readiness.load,"moderate");
+ assert.equal(readiness.baseSets,2);
+});
 test("the service worker precaches the app entry points", async () => {
   const source = await read("../service-worker.js");
   for (const asset of ["./index.html", "./src/app.js", "./src/modules/workout.js", "./src/core/database.js", "./styles/app.css"]) {
