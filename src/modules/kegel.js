@@ -64,6 +64,10 @@ async function tick(){
  if(active&&!active.pendingCompletion){await persistActive();renderActive();}else if(active)renderActive();
 }
 function startClock(){clearInterval(timer);timer=setInterval(tick,250);}
+window.addEventListener("optimum-form-screen-change",async event=>{
+ if(event.detail?.previous!=="kegel"||event.detail?.screen==="kegel"||!active||active.paused)return;
+ active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;void allowScreenToSleep();await persistActive();
+});
 document.addEventListener("visibilitychange",async()=>{
  if(!active)return;
  if(document.hidden&&!active.paused){active.paused=true;active.lastTick=Date.now();clearInterval(timer);timer=null;void allowScreenToSleep();await persistActive();}
