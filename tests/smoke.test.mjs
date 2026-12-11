@@ -2642,3 +2642,26 @@ test("AI permission controller never persists a protected-area grant", async () 
   assert.equal(reopenedController.canAccessProtected("private-training"), false);
   reopenedController.dispose();
 });
+
+
+test("AI Personal Coach has a home entry, privacy controls, and a non-connected chat shell", async () => {
+  const html = await read("../index.html");
+  const app = await read("../src/app.js");
+  const coach = await read("../src/modules/ai-coach.js");
+  const layout = await read("../src/modules/layout.js");
+  const worker = await read("../service-worker.js");
+  assert.ok(html.includes('data-go="ai-coach"'));
+  assert.ok(html.includes('data-template="ai-coach"'));
+  assert.ok(app.includes('import { renderAiCoach } from "./modules/ai-coach.js"'));
+  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach")'));
+  assert.ok(layout.includes('"ai-coach": ".ai-coach-screen > .ai-coach-panel"'));
+  for (const scope of ["profile", "workouts", "schedule", "nutrition", "progress-summary"]) assert.ok(coach.includes(scope));
+  for (const protectedArea of ["photo-library", "private-training", "private-files", "backups", "credentials"]) assert.ok(coach.includes(protectedArea));
+  assert.ok(coach.includes('id: "ai-consent"'));
+  assert.ok(coach.includes("No information is being sent"));
+  assert.ok(coach.includes("disabled"));
+  assert.doesNotMatch(coach, /\bfetch\s*\(/);
+  assert.ok(worker.includes("optimum-form-shell-v122"));
+  assert.ok(worker.includes('"./src/modules/ai-coach.js"'));
+  assert.ok(worker.includes('"./src/modules/ai-privacy.js"'));
+});
