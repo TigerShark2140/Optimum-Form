@@ -719,16 +719,53 @@ function exercisePoseSvg(pose,exerciseId,index){
  const arrow=index===1?'<g class="guide-arrow"><path d="M190 29V54 M182 46L190 54L198 46"/></g>':index===2?'<g class="guide-arrow"><path d="M190 54V29 M182 37L190 29L198 37"/></g>':"";
  return '<svg viewBox="0 0 230 140" role="img" aria-label="Blue athletic demonstrator showing '+exerciseId+' position"><polygon class="guide-shirt" points="'+torsoPoints+'"/><path class="guide-neck" d="M'+(head[0]-4)+' '+(head[1]+7)+'L'+(head[0]-4)+' '+(head[1]+15)+'L'+(head[0]+4)+' '+(head[1]+15)+'L'+(head[0]+4)+' '+(head[1]+7)+'Z"/>'+limbShapes+joints+hands+shoes+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/><path class="guide-hair" d="M'+(head[0]-9)+' '+(head[1]-2)+' Q'+(head[0]-7)+' '+(head[1]-14)+' '+(head[0]+4)+' '+(head[1]-9)+' Q'+(head[0]+11)+' '+(head[1]-5)+' '+(head[0]+9)+' '+(head[1]+1)+'"/>'+equipment+arrow+'</svg>';
 }
-function exerciseGuideMarkup(ex){
+const exercisePhotoRecordId=exerciseId=>"exercise-reference-photo:"+exerciseId;
+// Personal photos override the built-in guide. Official app-wide photos can be added later
+// as bundled assets without changing this local override/storage model.
+function exerciseGuideMarkup(ex,photoRecord=null){
  const guide=EXERCISE_POSES[ex.id]||EXERCISE_POSES[EXERCISE_POSE_FAMILY[ex.id]]||EXERCISE_POSES["push-up"];
  const motion=EXERCISE_MOTION[ex.id]||["Starting position","↓ Move smoothly","↑ Return with control"];
- return '<section class="exercise-guide"><p class="eyebrow">HOW TO DO IT</p><p class="exercise-guide-intro">Follow the three pictures in order. The arrows show the direction of the movement.</p><div class="exercise-guide-stages">'+guide.poses.map((pose,index)=>'<article class="exercise-guide-stage"><div class="exercise-guide-stage-heading"><span class="exercise-guide-number">'+(index+1)+'</span><strong>'+(index===0?"START":index===1?"MOVE":"FINISH")+'</strong></div><div class="exercise-guide-art">'+exercisePoseSvg(pose,ex.id,index)+'</div><p class="exercise-guide-action">'+esc(motion[index])+'</p><p class="exercise-guide-caption">'+esc(guide.labels[index])+'</p></article>').join("")+'</div><p class="muted small-copy">Use a slow, comfortable range. Stop if you feel sharp pain. The illustrations are visual cues; follow the written technique below too.</p></section>';
+ const personalPhoto=photoRecord?.dataUrl?'<figure class="exercise-personal-photo"><img src="'+esc(photoRecord.dataUrl)+'" alt="Personal reference photo for '+esc(ex.name)+'"><figcaption>YOUR PERSONAL REFERENCE PHOTO</figcaption></figure><div class="exercise-photo-motion-notes">'+guide.labels.map((label,index)=>'<p><strong>'+(index+1)+'. '+(index===0?"START":index===1?"MOVE":"FINISH")+'</strong> '+esc(motion[index])+' — '+esc(label)+'</p>').join("")+'</div>':'<div class="exercise-guide-stages">'+guide.poses.map((pose,index)=>'<article class="exercise-guide-stage"><div class="exercise-guide-stage-heading"><span class="exercise-guide-number">'+(index+1)+'</span><strong>'+(index===0?"START":index===1?"MOVE":"FINISH")+'</strong></div><div class="exercise-guide-art">'+exercisePoseSvg(pose,ex.id,index)+'</div><p class="exercise-guide-action">'+esc(motion[index])+'</p><p class="exercise-guide-caption">'+esc(guide.labels[index])+'</p></article>').join("")+'</div>';
+ return '<section class="exercise-guide"><p class="eyebrow">HOW TO DO IT</p><p class="exercise-guide-intro">'+(photoRecord?'Your personal photo is shown below. The movement notes describe the key stages.':'Follow the three pictures in order. The arrows show the direction of the movement.')+'</p>'+personalPhoto+'<div class="exercise-photo-controls"><button type="button" class="button secondary" data-exercise-photo-pick>Choose / Take Photo</button>'+(photoRecord?'<button type="button" class="text-button" data-exercise-photo-reset>Restore default illustration</button>':'')+'<input class="exercise-photo-input" type="file" accept="image/*" data-exercise-photo-input aria-label="Choose an exercise reference photo"></div><p class="muted small-copy exercise-photo-privacy">Photos are saved only on this device and work offline. On iPhone, the photo picker may also offer Take Photo.</p><p class="muted small-copy">Use a slow, comfortable range. Stop if you feel sharp pain. The visual is a reference; follow the written technique below too.</p></section>';
 }
-function showExerciseDetail(root,ex){
+async function optimizeExercisePhoto(file){
+ if(!file||!file.type?.startsWith("image/"))throw new Error("Please choose an image file.");
+ if(file.size>15*1024*1024)throw new Error("Choose a photo smaller than 15 MB. Optimum Form will resize it before saving.");
+ const dataUrl=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onerror=()=>reject(new Error("The selected photo could not be read."));reader.onload=()=>resolve(String(reader.result||""));reader.readAsDataURL(file);
+ });
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("This photo format could not be opened. Try choosing a JPEG or PNG photo."));img.src=dataUrl;});
+ const scale=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight));
+ const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+ const context=canvas.getContext("2d");if(!context)throw new Error("Photo resizing is not available in this browser.");
+ context.drawImage(image,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL("image/jpeg",0.82);
+}
+async function showExerciseDetail(root,ex){
  const overlay=document.createElement("div");overlay.className="detail-sheet";
  const rows=[["Muscles worked",ex.muscles],["Technique",ex.technique],["Breathing",ex.breathing],["Common mistakes",ex.mistakes],["Safety",ex.safety],["Easier variation",ex.easier],["Harder variation",ex.harder]];
- overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(ex.name)+' exercise guide"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(ex.name)+'</h3>'+exerciseGuideMarkup(ex)+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
- root.append(overlay);overlay.querySelector("button").addEventListener("click",()=>overlay.remove());overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+ let photoRecord=null;
+ try{photoRecord=await getRecord("progress",exercisePhotoRecordId(ex.id));}catch(error){console.warn("Exercise photo lookup:",error);}
+ overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(ex.name)+' exercise guide"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(ex.name)+'</h3>'+exerciseGuideMarkup(ex,photoRecord)+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
+ root.append(overlay);
+ const close=()=>overlay.remove();
+ overlay.querySelector(".detail-close").addEventListener("click",close);overlay.addEventListener("click",e=>{if(e.target===overlay)close();});
+ const picker=overlay.querySelector("[data-exercise-photo-pick]"),input=overlay.querySelector("[data-exercise-photo-input]");
+ picker?.addEventListener("click",()=>input?.click());
+ input?.addEventListener("change",async()=>{
+  const file=input.files?.[0];if(!file)return;
+  picker.disabled=true;picker.textContent="Preparing photo…";
+  try{
+   const dataUrl=await optimizeExercisePhoto(file);
+   await putRecord("progress",{id:exercisePhotoRecordId(ex.id),kind:"exercise-reference-photo",exerciseId:ex.id,exerciseName:ex.name,dataUrl,updatedAt:new Date().toISOString()});
+   close();await showExerciseDetail(root,ex);
+  }catch(error){alert(error?.message||"The photo could not be saved. Please try another image.");picker.disabled=false;picker.textContent="Choose / Take Photo";input.value="";}
+ });
+ overlay.querySelector("[data-exercise-photo-reset]")?.addEventListener("click",async()=>{
+  if(!confirm("Restore the built-in illustration for "+ex.name+"? Your personal exercise photo will be removed from this device."))return;
+  try{await deleteRecord("progress",exercisePhotoRecordId(ex.id));close();await showExerciseDetail(root,ex);}
+  catch(error){alert(error?.message||"The personal photo could not be removed.");}
+ });
 }
 
 function exerciseMarkup(ex) {
