@@ -50,29 +50,39 @@ export function playTrainingTestTone(){
 }
 
 
-export async function playKegelPhaseCue(phase){
- let preferences={audioCues:true,spokenCoaching:false,vibration:false};
- try{const saved=await getRecord("settings","preferences");preferences={...preferences,...(saved?.value||{})};}
- catch{preferences={audioCues:false,spokenCoaching:false,vibration:false};}
+let cachedTrainingPreferences={audioCues:true,spokenCoaching:false,vibration:false};
+export function primeTrainingAudioPreferences(value){
+ cachedTrainingPreferences={...cachedTrainingPreferences,...(value||{})};
+}
+
+// Keep the cue path synchronous once a session starts. On iOS, waiting for
+// IndexedDB before resuming Web Audio can lose the original tap gesture.
+export function playKegelPhaseCue(phase){
+ const preferences=cachedTrainingPreferences;
  const squeezing=phase==="longHold"||phase==="quickSqueeze";
+ const playNotes=()=>{
+  if(!preferences.audioCues||!audioContext||audioContext.state!=="running")return;
+  try{
+   const notes=squeezing?[880,1108.73,1396.91]:[392,311.13,261.63];
+   notes.forEach((frequency,index)=>{
+    const start=audioContext.currentTime+index*0.22;
+    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+    oscillator.type=squeezing?"sine":"triangle";
+    oscillator.frequency.setValueAtTime(frequency,start);
+    gain.gain.setValueAtTime(0.0001,start);
+    gain.gain.exponentialRampToValueAtTime(squeezing?0.13:0.15,start+0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001,start+0.19);
+    oscillator.connect(gain);gain.connect(audioContext.destination);
+    oscillator.start(start);oscillator.stop(start+0.205);
+   });
+  }catch{}
+ };
  if(preferences.audioCues){
   try{
    const context=getTrainingAudioContext();
    if(context){
-    if(context.state!=="running")await context.resume();
-    // Clearly separated three-note signatures: bright rising squeeze, warm falling release.
-    const notes=squeezing?[880,1108.73,1396.91]:[392,311.13,261.63];
-    notes.forEach((frequency,index)=>{
-     const start=context.currentTime+index*0.22;
-     const oscillator=context.createOscillator(),gain=context.createGain();
-     oscillator.type=squeezing?"sine":"triangle";
-     oscillator.frequency.setValueAtTime(frequency,start);
-     gain.gain.setValueAtTime(0.0001,start);
-     gain.gain.exponentialRampToValueAtTime(squeezing?0.13:0.15,start+0.018);
-     gain.gain.exponentialRampToValueAtTime(0.0001,start+0.19);
-     oscillator.connect(gain);gain.connect(context.destination);
-     oscillator.start(start);oscillator.stop(start+0.205);
-    });
+    if(context.state==="running")playNotes();
+    else void context.resume().then(playNotes).catch(()=>{});
    }
   }catch{}
  }
