@@ -29,7 +29,7 @@ async function updatePhotoStorageMeter(root){
 }
 
 let selectedRange="30",selectedTrend="weekly",customStart="",customEnd="",notice="",comparePhotoA="",comparePhotoB="";
-let photoLibraryUnlocked=false,photoLibraryPanelOpen=false,activeProgressRoot=null;
+let photoLibraryUnlocked=false,photoLibraryPanelOpen=false,activeProgressRoot=null,activeCameraCleanup=null;
 export function lockProgressPhotoLibrary(root=activeProgressRoot){
  photoLibraryUnlocked=false;photoLibraryPanelOpen=false;
  const panel=root?.querySelector?.("#progress-photo-library-panel");
@@ -162,6 +162,7 @@ function progressTimelineMarkup(entries){
 }
 function section(title,description,body){return '<section class="progress-area"><div class="progress-area-heading"><h3>'+title+'</h3><p class="muted small-copy">'+description+'</p></div>'+body+'</section>';}
 export async function renderProgress(root){
+ activeCameraCleanup?.();activeCameraCleanup=null;
  activeProgressRoot=root;
  const [workouts,nutrition,kegel,edging,schedule,progress,preferences]=await Promise.all([getAllRecords("workouts"),getAllRecords("nutrition"),getAllRecords("kegel"),getAllRecords("edging"),getAllRecords("schedule"),getAllRecords("progress"),getRecord("settings","preferences")]);
  const snapshot=buildProgressSnapshot({workouts,nutrition,kegel,edging,schedule,progress});
@@ -217,6 +218,20 @@ export async function renderProgress(root){
  let cameraCountdownTimer=null,cameraCountdownValue=10;
  const countdownLabel=root.querySelector("#progress-camera-countdown"),countdownCancel=root.querySelector("#progress-camera-cancel-countdown");
  const stopCameraCountdown=()=>{if(cameraCountdownTimer!==null){clearInterval(cameraCountdownTimer);cameraCountdownTimer=null;}if(countdownLabel)countdownLabel.hidden=true;if(countdownCancel)countdownCancel.hidden=true;if(cameraCapture){cameraCapture.disabled=false;cameraCapture.textContent="Start 10-second countdown";}};
+ const stopAndHideCamera=()=>{stopProgressCamera();if(cameraPanel)cameraPanel.hidden=true;};
+ const onCameraVisibilityChange=()=>{if(document.visibilityState==="hidden")stopAndHideCamera();};
+ const onCameraScreenChange=event=>{if(event.detail?.screen!=="progress")stopAndHideCamera();};
+ const onCameraPageHide=()=>stopAndHideCamera();
+ document.addEventListener("visibilitychange",onCameraVisibilityChange);
+ window.addEventListener("optimum-form-screen-change",onCameraScreenChange);
+ window.addEventListener("pagehide",onCameraPageHide);
+ activeCameraCleanup=()=>{
+  document.removeEventListener("visibilitychange",onCameraVisibilityChange);
+  window.removeEventListener("optimum-form-screen-change",onCameraScreenChange);
+  window.removeEventListener("pagehide",onCameraPageHide);
+  stopAndHideCamera();
+  activeCameraCleanup=null;
+ };
  const captureProgressPhoto=async()=>{try{if(!cameraVideo.videoWidth||!cameraVideo.videoHeight)throw new Error("The camera is not ready yet. Please wait a moment and try again.");const scale=Math.min(1,1600/Math.max(cameraVideo.videoWidth,cameraVideo.videoHeight)),canvas=document.createElement("canvas");canvas.width=Math.round(cameraVideo.videoWidth*scale);canvas.height=Math.round(cameraVideo.videoHeight*scale);const context=canvas.getContext("2d");if(!context)throw new Error("Photo capture is unavailable in this browser.");context.drawImage(cameraVideo,0,0,canvas.width,canvas.height);const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("The camera photo could not be prepared.")),"image/jpeg",0.9));cameraCaptureFile=new File([blob],"optimum-form-progress.jpg",{type:"image/jpeg",lastModified:Date.now()});if(cameraPreviewUrl)URL.revokeObjectURL(cameraPreviewUrl);cameraPreviewUrl=URL.createObjectURL(cameraCaptureFile);cameraPreview.src=cameraPreviewUrl;cameraPreview.hidden=false;cameraVideo.hidden=true;cameraCapture.hidden=true;cameraRetake.hidden=false;photoForm.elements.photo.required=false;stopProgressCamera();notice="Photo captured. Save the progress photo to store it privately in Optimum Form.";root.querySelector(".inline-notice")?.replaceChildren(document.createTextNode(notice));}catch(error){notice=error.message||"Could not capture the photo.";root.querySelector(".inline-notice")?.replaceChildren(document.createTextNode(notice));}};
  cameraCapture?.addEventListener("click",()=>{if(cameraCountdownTimer!==null)return;cameraCountdownValue=10;cameraCapture.disabled=true;cameraCapture.textContent="Countdown running…";countdownLabel.hidden=false;countdownCancel.hidden=false;countdownLabel.textContent="10";cameraCountdownTimer=setInterval(()=>{cameraCountdownValue-=1;if(cameraCountdownValue>0){countdownLabel.textContent=String(cameraCountdownValue);return;}stopCameraCountdown();captureProgressPhoto();},1000);});
  countdownCancel?.addEventListener("click",stopCameraCountdown);
