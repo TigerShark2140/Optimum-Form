@@ -36,6 +36,22 @@ OpenAI's Sign in with ChatGPT documentation describes separate identity and opti
 4. Add explicit, schema-limited fitness summaries and user-approved routine proposal/import workflows.
 5. Complete iPhone testing, privacy review, and recovery/backup regression testing.
 
+
+## ChatGPT plan-usage feasibility for the current iPhone PWA
+
+OpenAI's current open-source Sign in with ChatGPT path is designed for open-source apps running on a user's own machine with a local Node.js runtime. Its documented flow uses a loopback browser callback and protected local credential storage; the developer guidance explicitly says access and refresh tokens must not be stored in browser storage.
+
+Optimum Form currently runs as a static GitHub Pages PWA in iPhone Safari. It has no local Node.js process, no loopback callback listener, and no OS-protected credential store. Therefore the open-source local SDK must not be inserted directly into the current PWA.
+
+OpenAI's documentation says remotely hosted apps interested in ChatGPT plan usage must use its partner/interest process. That route is not guaranteed or automatically available. A separate API-key integration would require a trusted backend and API billing; a key must never be embedded in the PWA.
+
+Before implementing a live connection, choose and validate one supported deployment path:
+1. Ask OpenAI about approval for a remotely hosted open-source PWA and the required secure authorization/backend arrangement.
+2. Re-architect as a local/native app with a supported local runtime and protected credential storage, which is a substantial change from the current free iPhone Safari workflow.
+3. Use a trusted server-side API integration with a separately funded API account, if the user later accepts that cost and hosting requirement.
+
+Do not present a ChatGPT connection button as functional, store OAuth tokens in IndexedDB/localStorage, or make any paid API requests until the chosen path is confirmed and approved.
+
 ## Current status
 
 - Phase 1 privacy groundwork is merged and deployed: default-deny scopes, protected-area verification gate, and volatile temporary grants.
