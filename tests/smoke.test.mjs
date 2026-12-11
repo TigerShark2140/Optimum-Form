@@ -591,7 +591,7 @@ test("Schedule supports anchored alternating Week A and Week B rotations", async
     'id="schedule-rotation-choice"', 'id="schedule-rotation-apply"',
     'id="schedule-rotation-delete"', 'kind:"rotation"',
     'weekA,weekB,startDate', 'fromDate(startDate).getDay()!==1',
-    'const weeks=Math.floor(', 'const useA=((weeks%2)+2)%2===0',
+    'const weeks=calendarWeeksBetween(', 'const useA=((weeks%2)+2)%2===0',
     'useA?rotation.weekA:rotation.weekB',
     'Rotation deleted; saved templates and scheduled activities were not changed.'
   ]) assert.ok(source.includes(feature), `Alternating schedule rotation is missing: ${feature}`);
