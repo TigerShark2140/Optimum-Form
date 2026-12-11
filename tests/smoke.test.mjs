@@ -262,8 +262,7 @@ test("the service worker precaches the app entry points", async () => {
 test("the onboarding skip handler captures and saves current step values", async () => {
   const source = await read("../src/app.js");
   assert.ok(source.includes('document.querySelector("#setup-skip").addEventListener("click", async () => {'));
-  assert.ok(source.includes('captureStep();
-    const skip=document.querySelector("#setup-skip")'));
+  assert.ok(source.includes('captureStep();\n    const skip=document.querySelector("#setup-skip")'));
   assert.ok(source.includes("await saveDraft(); if(stepIndex<steps.length-1)"));
   assert.ok(source.includes("This step could not be saved. Your choices remain on screen"));
 });
@@ -2334,10 +2333,8 @@ test("Timed training cues prepare iOS Safari audio during a user gesture", async
  const edging=await read("../src/modules/edging.js");
  assert.ok(cues.includes("export function prepareTrainingAudio()"));
  assert.ok(cues.includes("context.resume()"));
- assert.ok(workout.includes("prepareTrainingAudio();
- const entries="));
- assert.ok(kegel.includes("prepareTrainingAudio();
- const now="));
+ assert.ok(workout.includes("prepareTrainingAudio();\n const entries="));
+ assert.ok(kegel.includes("prepareTrainingAudio();\n const now="));
  assert.ok(edging.includes('addEventListener("click",()=>{prepareTrainingAudio();session='));
  assert.ok(!edging.includes("audio and vibration playback integration is still in development"));
  assert.ok(edging.includes("stopTrainingSpeech();"),"Private spoken coaching should stop when Edging is concealed or locked");
