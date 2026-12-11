@@ -552,6 +552,12 @@ export const restoreActiveWorkoutState=(record,now=Date.now())=>{
  restored.sequenceIndex=nextIndex<0?sequence.length:nextIndex;
  const restEnd=Number(restored.restEndsAt);
  if(!Number.isFinite(restEnd)||restEnd<=now){restored.restEndsAt=null;restored.restExerciseIndex=null;}
+ if(restored.guidedRoutine&&restored.guidedState&&!["paused","complete"].includes(restored.guidedState.stage)){
+  const state=restored.guidedState;
+  state.pausedFromStage=state.stage;
+  state.pausedRemainingMs=Math.max(0,Number(state.stageEndsAt||now)-now);
+  state.stage="paused";
+ }
  if(!restored.startedAt||!Number.isFinite(new Date(restored.startedAt).getTime()))restored.startedAt=new Date(now).toISOString();
  restored.recoveredAt=new Date(now).toISOString();
  return restored;
@@ -664,6 +670,7 @@ let sessionImperialUnits = false;
 let editingPlan = null;
 let restTicker = null;
 let tempoTicker = null;
+let guidedTicker = null;
 
 function planMarkup(p) {
  const timeGuidance=buildWorkoutTimeGuidance(p);
@@ -751,7 +758,7 @@ function substitutionMarkup(entry,index,exercise) {
  if(!alternatives.length)return '<p class="muted small-copy substitution-note">No close substitute is listed for this movement. Keep the original exercise or adjust your plan before starting.</p>';
  return '<label class="substitution-label">Matched movement alternative<select data-substitute="'+index+'"><option value="'+esc(exercise.id)+'" selected>Keep '+esc(exercise.name)+'</option>'+alternatives.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></label><p class="muted small-copy substitution-note">'+esc(SUBSTITUTION_REASONS[entry.exerciseId]||"Related movement alternative.")+'</p><div class="substitution-detail"><strong>'+esc(exercise.category)+' · '+esc(exercise.muscles)+'</strong><p class="muted small-copy">'+esc(exercise.safety)+'</p><p class="muted small-copy">Your planned sets, reps or hold time, rest and tempo stay the same. The movement may feel different, so adjust the logged result to what you actually complete. Check equipment, comfort and technique before switching.</p></div>';
 }
-export async function renderWorkout(root, {planId=null} = {}) {
+export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
  const preferenceRecord=await getRecord("settings","preferences");
  const imperial=preferenceRecord?.value?.units==="imperial";
  sessionImperialUnits=imperial;
@@ -981,7 +988,7 @@ function showDetail(root,title,rows){
  overlay.innerHTML='<div class="detail-sheet-inner" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(title)+'</h3>'+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
  root.append(overlay);overlay.querySelector("button").addEventListener("click",()=>overlay.remove());overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
 }
-function showReadiness(root,plan){
+function showReadiness(root,plan,launchOptions={}){
  const overlay=document.createElement("div");overlay.className="detail-sheet";
  overlay.innerHTML='<form class="detail-sheet-inner readiness-form" id="readiness-form" role="dialog" aria-modal="true" aria-label="Workout readiness"><button type="button" class="detail-close" aria-label="Close">×</button><h3>Quick readiness check</h3><p class="muted small-copy">Optional check-in to help you decide how to approach today’s session. Suggestions never change your plan automatically.</p><label>Energy today<select name="energy"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></label><label>Muscle soreness<select name="soreness"><option value="none">None</option><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="high">High</option></select></label><label>Recovery feeling<select name="recovery"><option value="ready">Ready</option><option value="unsure">Not sure</option><option value="need-rest">Need more recovery</option></select></label><p class="readiness-guidance" id="readiness-guidance">Choose what best describes today. If you feel pain or unwell, pause and choose rest or an appropriate alternative.</p><div class="plan-actions"><button type="button" class="button secondary" id="skip-readiness">Skip</button><button type="submit" class="button primary">Continue</button></div></form>';
  root.append(overlay);
@@ -990,13 +997,15 @@ function showReadiness(root,plan){
  form.addEventListener("change",update);
  const close=()=>overlay.remove();
  form.querySelector(".detail-close").addEventListener("click",close);
- form.querySelector("#skip-readiness").addEventListener("click",()=>{close();startWorkout(root,plan,null);});
- form.addEventListener("submit",event=>{event.preventDefault();const readiness={energy:form.elements.energy.value,soreness:form.elements.soreness.value,recovery:form.elements.recovery.value,checkedAt:new Date().toISOString()};close();startWorkout(root,plan,readiness);});
+ form.querySelector("#skip-readiness").addEventListener("click",()=>{close();startWorkout(root,plan,null,launchOptions);});
+ form.addEventListener("submit",event=>{event.preventDefault();const readiness={energy:form.elements.energy.value,soreness:form.elements.soreness.value,recovery:form.elements.recovery.value,checkedAt:new Date().toISOString()};close();startWorkout(root,plan,readiness,launchOptions);});
 }
-async function startWorkout(root,plan,readiness){
+async function startWorkout(root,plan,readiness,launchOptions={}){
  void keepScreenAwake();
  prepareTrainingAudio();
- active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,workoutFormat:plan.workoutFormat||"straight",sequenceIndex:0,readiness:readiness||null,startedAt:new Date().toISOString(),entries:plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}))};
+ const entries=Array.isArray(plan.entries)?plan.entries.map(entry=>({exerciseId:entry.exerciseId,originalExerciseId:entry.exerciseId,settings:{sets:3,reps:10,restSeconds:60,tempo:"2-0-2",...(entry.settings||{})},sets:[]})):plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}));
+ active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,workoutFormat:plan.workoutFormat||"straight",sequenceIndex:0,readiness:readiness||null,startedAt:new Date().toISOString(),entries,guidedRoutine:Boolean(launchOptions.guidedRoutine),scheduleActivityIds:plan.scheduleActivityIds||[],scheduledDate:plan.scheduledDate||null};
+ if(active.guidedRoutine)active.guidedState={stage:"preparing",stageEndsAt:Date.now()+10000,repIndex:0,phaseIndex:0};
  await putRecord("workouts",active);
  renderSession(root);
 }
@@ -1011,8 +1020,158 @@ function optionalPhaseMarkup(phase,completed,completedSteps=[],skipped=false){
  const status=skipped?"Skipped":progress.isComplete?"Completed":"Optional";
  return '<section class="workout-phase-card"><div class="phase-card-head"><div><p class="eyebrow">'+(warmup?"PREPARE":"RECOVER")+'</p><h3>'+title+'</h3></div><span class="pill">'+status+'</span></div>'+(skipped?'<p class="muted small-copy phase-progress-count">You chose to skip this optional routine.</p>':'<p class="muted small-copy phase-progress-count">'+progress.completedCount+' of '+progress.totalSteps+' steps completed</p><ul class="phase-checklist">'+steps.map((step,index)=>'<li><label class="phase-step"><input type="checkbox" data-phase-step="'+phase+'" value="'+index+'" '+(progress.completedSteps.includes(index)?"checked":"")+'><span>'+esc(step)+'</span></label></li>').join("")+'</ul>')+'<p class="muted small-copy">'+(warmup?"Move gently and build toward your planned effort. Skip anything uncomfortable.":"Keep stretches gentle; no bouncing or forcing range. Stop if you feel pain.")+'</p>'+(skipped?'<button type="button" class="button secondary" data-phase-skip="'+phase+'">Undo skip</button>':'<div class="phase-actions"><button type="button" class="button secondary" data-phase-complete="'+phase+'">'+(progress.isComplete?"Reset checklist":"Mark all complete")+'</button><button type="button" class="text-button" data-phase-skip="'+phase+'">Skip routine</button></div>')+'</section>';
 }
+function guidedPhases(entry){
+ const raw=String(entry?.settings?.tempo||"2-0-2").split("-").map(value=>Math.max(0,Math.min(10,Number(value)||0)));
+ return [{label:"Lower",seconds:raw[0],tone:"lower"},{label:"Hold",seconds:raw[1],tone:null},{label:"Lift",seconds:raw[2],tone:"lift"}].filter(phase=>phase.seconds>0);
+}
+let rootForGuidedSession=null;
+async function saveGuidedRoutine(){
+ if(!active||active.guidedState?.saving)return;
+ active.guidedState.saving=true;
+ active.kind="session";
+ active.completedAt=new Date().toISOString();
+ active.durationMinutes=Math.max(0,Math.round((new Date(active.completedAt)-new Date(active.startedAt))/60000));
+ active.totalSets=active.entries.reduce((total,entry)=>total+entry.sets.length,0);
+ active.notes="Completed using Start My Routine for Today.";
+ active.effortRating=null;
+ const completed=active;
+ try{
+  await putRecord("workouts",completed);
+  const dateKey=completed.scheduledDate||localWorkoutDateKey(new Date());
+  for(const scheduleId of completed.scheduleActivityIds||[]){
+   const record=await getRecord("schedule",scheduleId);
+   if(!record)continue;
+   const completedDates=[...new Set([...(record.completedDates||[]),dateKey])];
+   await putRecord("schedule",{...record,completedDates});
+  }
+  await compactOldSessions();
+  if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
+  void allowScreenToSleep();
+  active=null;
+  notice="Today's guided routine is complete and saved to your workout history.";
+  await renderWorkout(rootForGuidedSession);
+ }catch(error){
+  if(active?.guidedState)active.guidedState.saving=false;
+  notice="The routine is complete, but saving failed. Keep the app open and try again.";
+  console.error("Guided routine save:",error);
+ }
+}
+function beginGuidedStep(){
+ if(!active)return;
+ const sequence=buildWorkoutSequence(active.entries,active.workoutFormat||"straight");
+ const state=active.guidedState;
+ if(active.sequenceIndex>=sequence.length){
+  state.stage="complete";
+  void playTrainingCue("Workout complete.",{area:"workout"});
+  void saveGuidedRoutine();
+  return;
+ }
+ const step=sequence[active.sequenceIndex],entry=active.entries[step.entryIndex];
+ state.stage="working";state.stageEndsAt=0;state.repIndex=0;state.phaseIndex=0;
+ if(entry.settings.mode==="timed"){
+  state.stageEndsAt=Date.now()+Math.max(1,Number(entry.settings.durationSeconds)||30)*1000;
+  void playTrainingCue("Begin timed hold.",{area:"workout"});
+ }else{
+  const phase=guidedPhases(entry)[0];
+  state.stageEndsAt=Date.now()+(phase?.seconds||1)*1000;
+  if(phase)void playTrainingCue(phase.label,{area:"workout",tone:phase.tone||undefined});
+ }
+ putRecord("workouts",active).catch(()=>{});
+}
+async function completeGuidedSet(){
+ const state=active?.guidedState;
+ if(!active||!state||state.transitioning)return;
+ state.transitioning=true;
+ const sequence=buildWorkoutSequence(active.entries,active.workoutFormat||"straight");
+ const step=sequence[active.sequenceIndex];
+ if(!step){state.transitioning=false;state.stage="complete";void saveGuidedRoutine();return;}
+ const entry=active.entries[step.entryIndex];
+ if(entry.settings.mode==="timed")entry.sets.push({reps:null,seconds:Number(entry.settings.durationSeconds)||30,load:null,unit:null,loggedAt:new Date().toISOString(),recordedBy:"guided-routine"});
+ else entry.sets.push({reps:Number(entry.settings.reps)||10,seconds:null,load:null,unit:null,loggedAt:new Date().toISOString(),recordedBy:"guided-routine",programmedReps:true});
+ active.sequenceIndex++;state.transitioning=false;
+ void playTrainingCue("Workout set complete.",{area:"workout"});
+ const next=sequence[active.sequenceIndex];
+ if(next&&step.restAfter&&step.restSeconds>0){
+  state.stage="resting";state.stageEndsAt=Date.now()+step.restSeconds*1000;
+  await putRecord("workouts",active);renderSession(rootForGuidedSession);
+ }else{
+  await putRecord("workouts",active);beginGuidedStep();renderSession(rootForGuidedSession);
+ }
+}
+function renderGuidedSession(root){
+ rootForGuidedSession=root;
+ if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
+ const sequence=buildWorkoutSequence(active.entries,active.workoutFormat||"straight");
+ const state=active.guidedState||(active.guidedState={stage:"preparing",stageEndsAt:Date.now()+10000,repIndex:0,phaseIndex:0});
+ const step=sequence[active.sequenceIndex]||null,entry=step?active.entries[step.entryIndex]:null;
+ const exercise=entry?EXERCISES.find(item=>item.id===entry.exerciseId):null;
+ const format=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
+ const stageLabel=state.stage==="preparing"?"Get ready":state.stage==="resting"?"Rest":state.stage==="paused"?"Paused":state.stage==="complete"?"Complete":entry?.settings?.mode==="timed"?"Timed hold":guidedPhases(entry||{})[state.phaseIndex]?.label||"Working";
+ const currentCount=state.stage==="preparing"?String(Math.max(0,Math.ceil((state.stageEndsAt-Date.now())/1000))):state.stage==="resting"?format(state.stageEndsAt-Date.now()):state.stage==="paused"?format(state.pausedRemainingMs||0):state.stage==="working"?(entry?.settings?.mode==="timed"?format(state.stageEndsAt-Date.now()):"Rep "+((state.repIndex||0)+1)+" / "+(Number(entry?.settings?.reps)||10)):"✓";
+ root.innerHTML='<section class="screen-content active-workout guided-routine-screen"><p class="eyebrow">TODAY\'S GUIDED ROUTINE</p><h2>'+esc(active.planName)+'</h2><p class="muted">Exercise '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length+' · '+active.entries.reduce((total,item)=>total+item.sets.length,0)+' sets completed</p><section class="guided-routine-card"><p class="eyebrow" id="guided-stage">'+stageLabel.toUpperCase()+'</p><h3 id="guided-exercise-name">'+esc(exercise?.name||(state.stage==="complete"?"Routine complete":"Preparing your routine"))+'</h3><p class="guided-routine-count" id="guided-countdown">'+currentCount+'</p><p class="muted small-copy" id="guided-status">'+(state.stage==="preparing"?"Get into position. Your first exercise starts in 10 seconds.":state.stage==="resting"?"Recover. The next exercise starts automatically when the timer ends.":state.stage==="paused"?"Your routine is paused and saved on this device. Resume whenever you are ready.":state.stage==="complete"?"All scheduled exercises are complete.":entry?"Set "+(step.round+1)+" of "+entry.settings.sets+" · "+(entry.settings.mode==="timed"?(entry.settings.durationSeconds||30)+" second hold":(entry.settings.reps||10)+" coached repetitions"):"")+'</p></section><div class="session-actions">'+(state.stage==="paused"?'<button type="button" class="button primary" id="guided-resume">Resume routine</button>':state.stage==="complete"?'':'<button type="button" class="button secondary" id="guided-pause">Pause routine</button>')+'</div><p class="muted small-copy">Your progress is saved locally as you go. Pausing preserves your current exercise, repetition and timer.</p></section>';
+ const update=()=>{
+  if(!active||!root.isConnected)return;
+  const current=active.guidedState,now=Date.now();
+  const label=root.querySelector("#guided-stage"),count=root.querySelector("#guided-countdown"),status=root.querySelector("#guided-status");
+  if(current.stage==="preparing"){
+   const remaining=Math.max(0,current.stageEndsAt-now);
+   if(label)label.textContent="GET READY";
+   if(count)count.textContent=String(Math.ceil(remaining/1000));
+   if(status)status.textContent="Get into position. Your first exercise starts in "+Math.ceil(remaining/1000)+" seconds.";
+   if(remaining<=0){beginGuidedStep();renderSession(root);}
+  }else if(current.stage==="resting"){
+   const remaining=Math.max(0,current.stageEndsAt-now);
+   if(label)label.textContent="REST";
+   if(count)count.textContent=format(remaining);
+   if(status)status.textContent="Recover. The next exercise starts automatically when the timer ends.";
+   if(remaining<=0){void playTrainingCue("Rest period complete. Next exercise.",{area:"workout"});beginGuidedStep();renderSession(root);}
+  }else if(current.stage==="working"){
+   const seq=buildWorkoutSequence(active.entries,active.workoutFormat||"straight"),activeStep=seq[active.sequenceIndex],activeEntry=activeStep?active.entries[activeStep.entryIndex]:null;
+   if(!activeEntry)return;
+   if(activeEntry.settings.mode==="timed"){
+    const remaining=Math.max(0,current.stageEndsAt-now);
+    if(label)label.textContent="TIMED HOLD";
+    if(count)count.textContent=format(remaining);
+    if(status)status.textContent="Hold comfortably and breathe. Stop if you feel pain.";
+    if(remaining<=0)void completeGuidedSet();
+   }else{
+    const phases=guidedPhases(activeEntry),phase=phases[current.phaseIndex]||phases[0];
+    if(label)label.textContent=(phase?.label||"WORKING").toUpperCase();
+    if(count)count.textContent="Rep "+((current.repIndex||0)+1)+" / "+(Number(activeEntry.settings.reps)||10);
+    if(status)status.textContent="Set "+(activeStep.round+1)+" of "+activeEntry.settings.sets+" · Follow the movement cues.";
+    if(current.stageEndsAt<=now){
+     let nextPhase=(current.phaseIndex||0)+1;
+     if(nextPhase>=phases.length){nextPhase=0;current.repIndex=(current.repIndex||0)+1;}
+     if(current.repIndex>=(Number(activeEntry.settings.reps)||10)){void completeGuidedSet();return;}
+     current.phaseIndex=nextPhase;
+     const next=phases[nextPhase];current.stageEndsAt=now+(next?.seconds||1)*1000;
+     if(next)void playTrainingCue(next.label,{area:"workout",tone:next.tone||undefined});
+     putRecord("workouts",active).catch(()=>{});
+    }
+   }
+  }else if(current.stage==="paused"){
+   if(label)label.textContent="PAUSED";
+   if(count)count.textContent=format(current.pausedRemainingMs||0);
+   if(status)status.textContent="Your routine is paused and saved on this device. Resume whenever you are ready.";
+  }
+ };
+ root.querySelector("#guided-pause")?.addEventListener("click",async()=>{
+  const now=Date.now(),current=active.guidedState;
+  current.pausedFromStage=current.stage;current.pausedRemainingMs=Math.max(0,Number(current.stageEndsAt||now)-now);current.stage="paused";
+  if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
+  await putRecord("workouts",active);renderSession(root);
+ });
+ root.querySelector("#guided-resume")?.addEventListener("click",async()=>{
+  const current=active.guidedState;current.stage=current.pausedFromStage||"preparing";
+  current.stageEndsAt=Date.now()+Math.max(0,Number(current.pausedRemainingMs)||0);
+  delete current.pausedFromStage;delete current.pausedRemainingMs;
+  await putRecord("workouts",active);renderSession(root);
+ });
+ if(!["paused","complete"].includes(state.stage)){update();guidedTicker=setInterval(update,100);}
+}
 function renderSession(root){
  void keepScreenAwake();
+ if(active?.guidedRoutine){renderGuidedSession(root);return;}
  if(restTicker){clearInterval(restTicker);restTicker=null;}
  if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
  if(active.restEndsAt&&active.restEndsAt<=Date.now()){active.restEndsAt=null;active.restExerciseIndex=null;putRecord('workouts',active).catch(()=>{});}
@@ -1157,7 +1316,8 @@ function renderSession(root){
   form.querySelector("[data-skip-effort]").addEventListener("click",()=>save(null));
   form.addEventListener("submit",event=>{event.preventDefault();const value=form.elements.effortRating.value;save(value===""?null:Number(value));});
  });
- if(planId){
+ if(routinePlan){show("plans");showReadiness(root,routinePlan,{guidedRoutine:true});}
+ else if(planId){
   const launchPlan=plans.find(plan=>plan.id===planId);
   if(launchPlan){show("plans");showReadiness(root,launchPlan);}
   else notice="That saved workout plan could not be found. Your calendar entry is still available.";
