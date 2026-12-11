@@ -3,10 +3,10 @@ import { getRecord, putRecord } from "../core/database.js";
 const PAGE_WIDGETS = {
   home: ".welcome, #home-reminders-root, .home-grid",
   dashboard: ".dashboard-panel, .dashboard-section, .dashboard-card, .feature-panel",
-  workout: ".workout-home > section, .workout-home > .feature-panel, .workout-home > .plan-card, .workout-home > article",
+  workout: "#workout-panel > *",
   kegel: ".personal-training-portal",
   nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading",
-  schedule: ".schedule-screen > section, .schedule-screen > .feature-panel, .schedule-screen > .schedule-calendar, .schedule-screen > .schedule-daily-routine, .schedule-screen > .training-status-panel, .schedule-screen > .daily-training-target-panel, .schedule-screen > .schedule-templates, .schedule-screen > .schedule-rotation",
+  schedule: ".schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel",
   progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
   settings: ".settings-group"
