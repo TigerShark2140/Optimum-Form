@@ -1916,7 +1916,7 @@ test("Exercise guides support private local photo overrides, replacement and res
  assert.ok(workout.includes("1400/Math.max(image.naturalWidth,image.naturalHeight)"));
  assert.ok(database.includes('"progress"'));
 });
-test("Interrupted guided daily routines restore paused with their remaining phase time", () => {
+test("Interrupted guided daily routines restore paused and completed saves remain retryable", () => {
  const record={id:"guided-1",kind:"active-session",guidedRoutine:true,startedAt:"2026-12-10T10:00:00.000Z",guidedState:{stage:"working",stageEndsAt:15000,repIndex:2,phaseIndex:1},entries:[{exerciseId:"push-up",settings:{sets:2,reps:8},sets:[]} ]};
  const restored=restoreActiveWorkoutState(record,10000);
  assert.equal(restored.guidedState.stage,"paused");
@@ -1924,6 +1924,10 @@ test("Interrupted guided daily routines restore paused with their remaining phas
  assert.equal(restored.guidedState.pausedRemainingMs,5000);
  assert.equal(restored.guidedState.repIndex,2);
  assert.equal(restored.guidedState.phaseIndex,1);
+ const completed=restoreActiveWorkoutState({...record,guidedState:{stage:"complete",saving:true,pausedRemainingMs:0}},10000);
+ assert.equal(completed.guidedState.stage,"complete");
+ assert.equal(completed.guidedState.saving,false,"An interrupted final save must be retryable after reopening");
+ assert.notEqual(completed.guidedState,record.guidedState,"Recovery must not mutate the stored guided-state object");
 });
 test("Completed workout notes can be edited without changing original results", () => {
  const original={id:"session-1",kind:"session",planName:"Full Body",completedAt:"2026-12-09T10:00:00.000Z",durationMinutes:35,totalSets:12,entries:[{exerciseId:"push-up",settings:{sets:3,reps:10},sets:[{reps:10},{reps:9}]}],notes:""};

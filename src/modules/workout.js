@@ -548,17 +548,20 @@ export const updateCompletedWorkoutNotes=(session,notes)=>{
  return {...session,notes:String(notes??"").trim().slice(0,1000),notesUpdatedAt:new Date().toISOString()};
 };
 export const restoreActiveWorkoutState=(record,now=Date.now())=>{
- const restored={...record,entries:(Array.isArray(record?.entries)?record.entries:[]).map(entry=>({...entry,settings:{...(entry.settings||{})},sets:Array.isArray(entry.sets)?entry.sets:[]}))};
+ const restored={...record,guidedState:record?.guidedState&&typeof record.guidedState==="object"?{...record.guidedState}:record?.guidedState,entries:(Array.isArray(record?.entries)?record.entries:[]).map(entry=>({...entry,settings:{...(entry.settings||{})},sets:Array.isArray(entry.sets)?entry.sets:[]}))};
  const sequence=buildWorkoutSequence(restored.entries,restored.workoutFormat||"straight");
  const nextIndex=sequence.findIndex(step=>(restored.entries[step.entryIndex]?.sets?.length||0)<=step.round);
  restored.sequenceIndex=nextIndex<0?sequence.length:nextIndex;
  const restEnd=Number(restored.restEndsAt);
  if(!Number.isFinite(restEnd)||restEnd<=now){restored.restEndsAt=null;restored.restExerciseIndex=null;}
- if(restored.guidedRoutine&&restored.guidedState&&!["paused","complete"].includes(restored.guidedState.stage)){
+ if(restored.guidedRoutine&&restored.guidedState){
+  restored.guidedState.saving=false;
+  if(!["paused","complete"].includes(restored.guidedState.stage)){
   const state=restored.guidedState;
   state.pausedFromStage=state.stage;
   state.pausedRemainingMs=Math.max(0,Number(state.stageEndsAt||now)-now);
   state.stage="paused";
+  }
  }
  if(!restored.startedAt||!Number.isFinite(new Date(restored.startedAt).getTime()))restored.startedAt=new Date(now).toISOString();
  restored.recoveredAt=new Date(now).toISOString();
@@ -1149,6 +1152,7 @@ async function saveGuidedRoutine(){
   if(active?.guidedState)active.guidedState.saving=false;
   notice="The routine is complete, but saving failed. Keep the app open and try again.";
   console.error("Guided routine save:",error);
+  if(rootForGuidedSession?.isConnected)renderGuidedSession(rootForGuidedSession);
  }
 }
 function beginGuidedStep(){
@@ -1203,7 +1207,7 @@ function renderGuidedSession(root){
  const format=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
  const stageLabel=state.stage==="preparing"?"Get ready":state.stage==="resting"?"Rest":state.stage==="paused"?"Paused":state.stage==="complete"?"Complete":entry?.settings?.mode==="timed"?"Timed hold":guidedPhases(entry||{})[state.phaseIndex]?.label||"Working";
  const currentCount=state.stage==="preparing"?String(Math.max(0,Math.ceil((state.stageEndsAt-Date.now())/1000))):state.stage==="resting"?format(state.stageEndsAt-Date.now()):state.stage==="paused"?format(state.pausedRemainingMs||0):state.stage==="working"?(entry?.settings?.mode==="timed"?format(state.stageEndsAt-Date.now()):Math.max(0,Math.ceil((state.stageEndsAt-Date.now())/1000))+"s"):"✓";
- root.innerHTML='<section class="screen-content active-workout guided-routine-screen"><p class="eyebrow">TODAY\'S GUIDED ROUTINE</p><h2>'+esc(active.planName)+'</h2><p class="muted">Exercise '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length+' · '+active.entries.reduce((total,item)=>total+item.sets.length,0)+' sets completed</p><section class="guided-routine-card"><p class="muted small-copy">The timer coaches the programmed pace and counts programmed repetitions; it cannot verify physical repetitions. Keep movements comfortable and stop if you feel pain.</p><p class="eyebrow" id="guided-stage">'+stageLabel.toUpperCase()+'</p><h3 id="guided-exercise-name">'+esc(exercise?.name||(state.stage==="complete"?"Routine complete":"Preparing your routine"))+'</h3><p class="guided-routine-count" id="guided-countdown">'+currentCount+'</p><p class="muted small-copy" id="guided-status">'+(state.stage==="preparing"?"Get into position. Your first exercise starts in 10 seconds.":state.stage==="resting"?"Recover. The next exercise starts automatically when the timer ends.":state.stage==="paused"?"Your routine is paused and saved on this device. Resume whenever you are ready.":state.stage==="complete"?"All scheduled exercises are complete.":entry?"Set "+(step.round+1)+" of "+entry.settings.sets+" · "+(entry.settings.mode==="timed"?(entry.settings.durationSeconds||30)+" second hold":(entry.settings.reps||10)+" coached repetitions"):"")+'</p></section><div class="session-actions">'+(state.stage==="paused"?'<button type="button" class="button primary" id="guided-resume">Resume routine</button>':state.stage==="complete"?'':'<button type="button" class="button secondary" id="guided-pause">Pause routine</button>')+'</div><p class="muted small-copy">Your progress is saved locally as you go. Pausing preserves your current exercise, repetition and timer.</p></section>';
+ root.innerHTML='<section class="screen-content active-workout guided-routine-screen"><p class="eyebrow">TODAY\'S GUIDED ROUTINE</p><h2>'+esc(active.planName)+'</h2><p class="muted">Exercise '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length+' · '+active.entries.reduce((total,item)=>total+item.sets.length,0)+' sets completed</p><section class="guided-routine-card"><p class="muted small-copy">The timer coaches the programmed pace and counts programmed repetitions; it cannot verify physical repetitions. Keep movements comfortable and stop if you feel pain.</p><p class="eyebrow" id="guided-stage">'+stageLabel.toUpperCase()+'</p><h3 id="guided-exercise-name">'+esc(exercise?.name||(state.stage==="complete"?"Routine complete":"Preparing your routine"))+'</h3><p class="guided-routine-count" id="guided-countdown">'+currentCount+'</p><p class="muted small-copy" id="guided-status">'+(state.stage==="preparing"?"Get into position. Your first exercise starts in 10 seconds.":state.stage==="resting"?"Recover. The next exercise starts automatically when the timer ends.":state.stage==="paused"?"Your routine is paused and saved on this device. Resume whenever you are ready.":state.stage==="complete"?"All scheduled exercises are complete.":entry?"Set "+(step.round+1)+" of "+entry.settings.sets+" · "+(entry.settings.mode==="timed"?(entry.settings.durationSeconds||30)+" second hold":(entry.settings.reps||10)+" coached repetitions"):"")+'</p></section><div class="session-actions">'+(state.stage==="paused"?'<button type="button" class="button primary" id="guided-resume">Resume routine</button>':state.stage==="complete"?(state.saving?'<button type="button" class="button primary" disabled>Saving completed routine…</button>':'<button type="button" class="button primary" id="guided-save-retry">Save completed routine</button>'):'<button type="button" class="button secondary" id="guided-pause">Pause routine</button>')+'</div><p class="muted small-copy">Your progress is saved locally as you go. Pausing preserves your current exercise, repetition and timer.</p></section>';
  const update=()=>{
   if(!active||!root.isConnected)return;
   const current=active.guidedState,now=Date.now();
@@ -1256,6 +1260,7 @@ function renderGuidedSession(root){
   if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
   await putRecord("workouts",active);renderSession(root);
  });
+ root.querySelector("#guided-save-retry")?.addEventListener("click",()=>void saveGuidedRoutine());
  root.querySelector("#guided-resume")?.addEventListener("click",async()=>{
   const current=active.guidedState;current.stage=current.pausedFromStage||"preparing";
   current.stageEndsAt=Date.now()+Math.max(0,Number(current.pausedRemainingMs)||0);
