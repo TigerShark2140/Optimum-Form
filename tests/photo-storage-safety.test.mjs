@@ -17,3 +17,11 @@ test("Progress camera stops and countdown is cancelled when leaving, hiding or u
  assert.match(source, /window\.addEventListener\("pagehide",onCameraPageHide\)/);
  assert.match(source, /const stopProgressCamera=\(\)=>\{stopCameraCountdown\(\);[\s\S]*track\.stop\(\)/);
 });
+
+test("Progress camera permission requests cannot activate after leaving or hiding the screen", async () => {
+ const source = await readFile(new URL("../src/modules/progress.js", import.meta.url), "utf8");
+ assert.match(source, /cameraRequestRevision=0/);
+ assert.match(source, /const requestRevision=\+\+cameraRequestRevision/);
+ assert.match(source, /requestRevision!==cameraRequestRevision\|\|document\.visibilityState==="hidden"/);
+ assert.match(source, /cameraRequestRevision\+\+;stopCameraCountdown\(\)/);
+});
