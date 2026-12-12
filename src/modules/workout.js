@@ -1429,13 +1429,44 @@ function renderSession(root){
    if(stage==="paused"){label.textContent="Rest paused";count.textContent=formatTime(pausedRemaining);status.textContent="You can continue extra reps now. Resume the rest timer when you are ready.";restControl.textContent="Resume rest";restControl.hidden=false;}
    if(stage==="save-error"){label.textContent="Set not recorded";count.textContent="Not saved";status.textContent="This set was not counted because it could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;}
   };
+  let suspendedStage=null,suspendedRemaining=0,suspendedElapsed=0;
+  const suspendTempoCoach=()=>{
+   if(stage==="app-paused"||stage==="stopped")return;
+   if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
+   suspendedStage=stage;
+   const now=Date.now();
+   if(stage==="preparing"||stage==="resting")suspendedRemaining=Math.max(0,stageEndsAt-now);
+   else if(stage==="working")suspendedElapsed=Math.max(0,now-workingStartedAt);
+   stage="app-paused";
+   label.textContent="Workout paused";
+   count.textContent="Paused";
+   status.textContent="The app was moved to the background. Your coaching timer is paused; return to continue from the same point.";
+  };
+  const resumeTempoCoach=()=>{
+   if(stage!=="app-paused"||!suspendedStage)return;
+   const now=Date.now();
+   stage=suspendedStage;
+   if(stage==="preparing"||stage==="resting")stageEndsAt=now+suspendedRemaining;
+   else if(stage==="working"){workingStartedAt=now-suspendedElapsed;lastCuePhase=null;}
+   suspendedStage=null;suspendedRemaining=0;suspendedElapsed=0;
+   tick();
+   if(stage!=="completed"&&stage!=="save-error"&&stage!=="stopped")tempoTicker=setInterval(tick,100);
+  };
+  const handleTempoVisibility=()=>{if(document.hidden)suspendTempoCoach();else resumeTempoCoach();};
+  const handleTempoPageHide=()=>suspendTempoCoach();
+  const cleanupTempoLifecycle=()=>{
+   if(typeof document!=="undefined")document.removeEventListener("visibilitychange",handleTempoVisibility);
+   if(typeof window!=="undefined")window.removeEventListener("pagehide",handleTempoPageHide);
+  };
+  if(typeof document!=="undefined")document.addEventListener("visibilitychange",handleTempoVisibility);
+  if(typeof window!=="undefined")window.addEventListener("pagehide",handleTempoPageHide);
   tick();tempoTicker=setInterval(tick,100);
   restControl.addEventListener("click",()=>{
    if(stage==="resting"){pausedRemaining=Math.max(0,stageEndsAt-Date.now());stage="paused";restControl.textContent="Resume rest";status.textContent="Continue any extra reps you need, then resume your rest countdown.";tick();}
    else if(stage==="paused"){stage="resting";stageEndsAt=Date.now()+pausedRemaining;restControl.textContent="Pause rest";status.textContent="Rest countdown resumed.";tick();}
   });
-  continueControl.addEventListener("click",()=>{if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}renderSession(root);});
-  panel.querySelector("#stop-tempo-coach").addEventListener("click",()=>{if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}stage="stopped";panel.remove();});
+  continueControl.addEventListener("click",()=>{cleanupTempoLifecycle();if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}renderSession(root);});
+  panel.querySelector("#stop-tempo-coach").addEventListener("click",()=>{cleanupTempoLifecycle();if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}stage="stopped";panel.remove();});
  }));
  root.querySelectorAll("[data-substitute]").forEach(select=>select.addEventListener("change",async()=>{const entry=active.entries[Number(select.dataset.substitute)];entry.exerciseId=select.value;await putRecord("workouts",active);renderSession(root);}));
  root.querySelectorAll(".set-entry").forEach(form=>form.addEventListener("submit",async event=>{
