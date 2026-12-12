@@ -1383,7 +1383,7 @@ function renderSession(root){
   root.querySelector(".tempo-coach-button")?.insertAdjacentElement("afterend",panel);
   const label=panel.querySelector("#tempo-phase-label"),count=panel.querySelector("#tempo-phase-count"),status=panel.querySelector("#tempo-coach-status"),restControl=panel.querySelector("#tempo-rest-control"),continueControl=panel.querySelector("#tempo-continue");
   const cycle=phases.reduce((total,phase)=>total+phase.seconds,0)*1000;
-  let stage="preparing",stageEndsAt=Date.now()+10000,workingStartedAt=0,pausedRemaining=0,lastCuePhase=null,setsCompleted=0,transitioning=false;
+  let stage="preparing",stageEndsAt=Date.now()+10000,workingStartedAt=0,pausedRemaining=0,lastCuePhase=null,setsCompleted=0,transitioning=false,pendingSuspend=false;
   const formatTime=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
   const save=async()=>{try{await putRecord("workouts",active);notice="";return true;}catch(error){notice="Could not save a completed Tempo Coach set. Check available device storage.";console.error("Tempo Coach set save:",error);return false;}};
   const beginSet=()=>{stage="working";workingStartedAt=Date.now();lastCuePhase=null;stageEndsAt=0;status.textContent="Set "+(setsAlreadyLogged+setsCompleted+1)+" of "+targetSets+" · "+targetReps+" programmed reps";restControl.hidden=true;};
@@ -1396,16 +1396,18 @@ function renderSession(root){
    const completedStep=sequence[active.sequenceIndex];
    if(completedStep&&completedStep.entryIndex===index)active.sequenceIndex=Math.min(sequence.length,active.sequenceIndex+1);
    const saved=await save();
-   if(!saved){entry.sets.length=previousSetCount;active.sequenceIndex=previousSequenceIndex;setsCompleted--;stage="save-error";pausedRemaining=0;label.textContent="Set not recorded";count.textContent="Not saved";status.textContent="This set was not counted because it could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;transitioning=false;return;}
+   if(stage==="stopped"){transitioning=false;pendingSuspend=false;return;}
+   if(!saved){entry.sets.length=previousSetCount;active.sequenceIndex=previousSequenceIndex;setsCompleted--;stage="save-error";pausedRemaining=0;label.textContent="Set not recorded";count.textContent="Not saved";status.textContent="This set was not counted because it could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;transitioning=false;pendingSuspend=false;return;}
    transitioning=false;
    if(setsCompleted>=setsToCoach){
-    stage="completed";label.textContent="Exercise sets complete";count.textContent=setsCompleted+" set"+(setsCompleted===1?"":"s")+" recorded";status.textContent="All "+targetSets+" planned sets are complete. Your records have been saved.";restControl.hidden=true;continueControl.hidden=false;
+    stage="completed";pendingSuspend=false;label.textContent="Exercise sets complete";count.textContent=setsCompleted+" set"+(setsCompleted===1?"":"s")+" recorded";status.textContent="All "+targetSets+" planned sets are complete. Your records have been saved.";restControl.hidden=true;continueControl.hidden=false;
     void playTrainingCue("Workout set complete.",{area:"workout"});
     return;
    }
    const restSeconds=Math.max(0,Number(entry.settings.restSeconds)||0);
    if(restSeconds>0){stage="resting";stageEndsAt=Date.now()+restSeconds*1000;restControl.hidden=false;restControl.textContent="Pause rest";label.textContent="Rest";status.textContent="Set "+(setsAlreadyLogged+setsCompleted)+" recorded. Rest before the next set.";}
    else beginSet();
+   settleTempoTransition();
   };
   const tick=()=>{
    const now=Date.now();
@@ -1433,6 +1435,7 @@ function renderSession(root){
   const suspendTempoCoach=()=>{
    if(stage==="app-paused"||stage==="stopped")return;
    if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
+   if(transitioning){pendingSuspend=true;return;}
    suspendedStage=stage;
    const now=Date.now();
    if(stage==="preparing"||stage==="resting")suspendedRemaining=Math.max(0,stageEndsAt-now);
@@ -1443,6 +1446,7 @@ function renderSession(root){
    status.textContent="The app was moved to the background. Your coaching timer is paused; return to continue from the same point.";
   };
   const resumeTempoCoach=()=>{
+   if(transitioning){pendingSuspend=false;return;}
    if(stage!=="app-paused"||!suspendedStage)return;
    const now=Date.now();
    stage=suspendedStage;
@@ -1451,6 +1455,10 @@ function renderSession(root){
    suspendedStage=null;suspendedRemaining=0;suspendedElapsed=0;
    tick();
    if(stage!=="completed"&&stage!=="save-error"&&stage!=="stopped")tempoTicker=setInterval(tick,100);
+  };
+  const settleTempoTransition=()=>{
+   if(pendingSuspend||(typeof document!=="undefined"&&document.hidden)){pendingSuspend=false;suspendTempoCoach();return;}
+   if(!tempoTicker&&!["completed","save-error","stopped"].includes(stage)){tick();tempoTicker=setInterval(tick,100);}
   };
   const handleTempoVisibility=()=>{if(document.hidden)suspendTempoCoach();else resumeTempoCoach();};
   const handleTempoPageHide=()=>suspendTempoCoach();
