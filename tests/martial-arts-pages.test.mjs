@@ -27,9 +27,20 @@ test("martial arts pages clearly restrict higher-risk practice to supervised ins
 
 test("each martial arts style renders dedicated offensive, defensive and forms libraries with photo controls",async()=>{
  const module=await read("../src/modules/self-defence.js");
- for(const feature of ["Offensive techniques","Defensive techniques","Hand strikes","Kicks","Throws & flips","Grappling","Blocks & parries","Rolls, breakfalls & evasions","Holds, escapes & protective positions","Practice forms & multi-step sequences","Choose / Take Photo","martial-arts-photo","data-ma-open"])assert.ok(module.includes(feature),"Missing feature: "+feature);
+ for(const feature of ["Offensive techniques","Defensive techniques","Hand strikes","Kicks","Throws & flips","Grappling","Blocks & parries","Rolls, breakfalls & evasions","Holds, escapes & protective positions","Practice forms & multi-step sequences","Choose / Record 3–5 sec video","martial-arts-photo","data-ma-open"])assert.ok(module.includes(feature),"Missing feature: "+feature);
 });
 test("martial arts photos are included in validated local backups",async()=>{
  const database=await read("../src/core/database.js");
  assert.ok(database.includes('"martial-arts-photo"'));
+});
+
+test("martial arts technique and form details support looping short local videos",async()=>{
+ const module=await read("../src/modules/self-defence.js");
+ for(const feature of ["martial-arts-video:","Choose / Record 3–5 sec video","autoplay muted loop playsinline","capture=\"environment\"","approximately 3–5 seconds long","data-ma-video-reset"])assert.ok(module.includes(feature),"Missing feature: "+feature);
+});
+test("martial arts videos are validated and retained in local backups",async()=>{
+ const database=await read("../src/core/database.js");
+ assert.ok(database.includes('"martial-arts-video"'));
+ assert.ok(database.includes("8500000"));
+ assert.ok(database.includes("data:video"));
 });
