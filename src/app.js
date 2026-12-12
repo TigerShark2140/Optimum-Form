@@ -356,7 +356,7 @@ function showScreen(name, options={}) {
   nav.hidden = ["workout","kegel"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"AI Personal Coach"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -383,7 +383,7 @@ function showScreen(name, options={}) {
   if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(root=>renderSchedule(root,{resetView:true}),main,"Schedule","schedule");}
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress");
-  if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach");
+  if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"ChatGPT Coach Plan","ai-coach");
   if(name==="settings") runSectionRenderer(async()=>{
     wireSettings();
     await renderBackup(main.querySelector("#backup-root"));
