@@ -53,13 +53,16 @@ export async function renderAiCoach(root) {
   const preview=root.querySelector("#coach-plan-preview");
   const approve=root.querySelector("#coach-plan-approve");
   const status=root.querySelector("#coach-plan-status");
-  let pendingPlan=null;
+  let pendingPlan=null,selectionRevision=0;
   fileInput.addEventListener("change",async()=>{
+    const revision=++selectionRevision;
     pendingPlan=null;approve.disabled=true;preview.innerHTML='<p class="muted small-copy">Checking selected file…</p>';
     const file=fileInput.files?.[0];
     if(!file){preview.innerHTML='<p class="muted small-copy">No plan selected yet.</p>';status.textContent="Nothing has been imported.";return;}
     try{
-      pendingPlan=await readCoachPlanFile(file,getWorkoutExerciseCatalog());
+      const parsedPlan=await readCoachPlanFile(file,getWorkoutExerciseCatalog());
+      if(revision!==selectionRevision)return;
+      pendingPlan=parsedPlan;
       const rows=pendingPlan.days.map(day=>{
         if(day.type==="rest")return `<li><strong>${day.day} · Complete rest</strong></li>`;
         if(day.type==="active-recovery")return `<li><strong>${day.day} · Active recovery</strong></li>`;
@@ -72,6 +75,7 @@ export async function renderAiCoach(root) {
       preview.innerHTML=`<h4>${escapeHtml(pendingPlan.name)}</h4><p class="muted small-copy">${escapeHtml(pendingPlan.goal)} · Week starting ${escapeHtml(pendingPlan.weekStart)}</p><ol class="coach-plan-days">${rows}</ol><p class="muted small-copy">Seven days validated. ${pendingPlan.days.filter(day=>day.type==="training").length} training days · ${pendingPlan.days.filter(day=>day.type==="active-recovery").length} active-recovery days · ${pendingPlan.days.filter(day=>day.type==="rest").length} rest days.</p>`;
       approve.disabled=false;status.textContent="Plan validated. Review the full week before approving.";
     }catch(error){
+      if(revision!==selectionRevision)return;
       preview.innerHTML=`<p class="error-text">${escapeHtml(error.message||"This plan file could not be read.")}</p>`;
       status.textContent="No information was imported. Choose a corrected Coach Plan file.";
     }
@@ -81,7 +85,7 @@ export async function renderAiCoach(root) {
     approve.disabled=true;
     try{
       const result=await saveApprovedCoachPlan(pendingPlan);
-      pendingPlan=null;fileInput.value="";
+      pendingPlan=null;selectionRevision++;fileInput.value="";
       preview.innerHTML='<p class="muted small-copy">Your approved routine has been saved. Open Workout Centre and My Schedule to review it.</p>';
       status.textContent=`Imported successfully. ${result.createdCount} new plan and schedule records saved for the week starting ${result.weekStart}. Existing records were preserved.`;
     }catch(error){

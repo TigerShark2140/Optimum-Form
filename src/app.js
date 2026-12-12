@@ -1,4 +1,4 @@
-import { getRecord, getAllRecords, putRecord, clearAllRecords } from "./core/database.js";
+import { getRecord, getAllRecords, putRecord, putRecords, clearAllRecords } from "./core/database.js";
 import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule, occurrence } from "./modules/schedule.js";
 import { renderRecommendations } from "./modules/recommendations.js";
@@ -263,8 +263,11 @@ function renderReview() {
     const button=event.currentTarget;
     button.disabled=true;
     try {
-      await putRecord("settings",{id:"profile",value:setupData,updatedAt:new Date().toISOString()});
-      await putRecord("settings",{id:"setupComplete",value:true,updatedAt:new Date().toISOString()});
+      const completedAt=new Date().toISOString();
+      await putRecords([
+        {storeName:"settings",record:{id:"profile",value:setupData,updatedAt:completedAt}},
+        {storeName:"settings",record:{id:"setupComplete",value:true,updatedAt:completedAt}}
+      ]);
       setupComplete=true; showScreen("home");
     } catch(error) {
       button.disabled=false;
@@ -346,6 +349,7 @@ function runSectionRenderer(renderer,root,label,page) {
 }
 
 function showScreen(name, options={}) {
+  if(currentScreen&&currentScreen!==name)window.dispatchEvent(new CustomEvent("optimum-form-screen-change",{detail:{screen:name,previous:currentScreen}}));
   if(currentScreen==="progress"&&name!=="progress")lockProgressPhotoLibrary(main);
   if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy();
   if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
@@ -354,8 +358,9 @@ function showScreen(name, options={}) {
   const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
   nav.hidden = ["workout","kegel"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
+  main.focus({preventScroll:true});
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"AI Personal Coach"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -382,7 +387,7 @@ function showScreen(name, options={}) {
   if(name==="schedule") {main.__onOpenTraining=activity=>{const category=activity.category==="kegel"?"kegel":activity.category==="edging"||activity.category==="personal"?"personal":"workout";const startMode=category==="kegel"?"strength":null;showScreen(category==="workout"?"workout":"kegel",{trainingLaunch:{planId:activity.planId||null,routinePlan:activity.routinePlan||null,startMode,personalTraining:category==="personal"}});};runSectionRenderer(root=>renderSchedule(root,{resetView:true}),main,"Schedule","schedule");}
   if(name==="nutrition") runSectionRenderer(renderNutrition,main.querySelector("#nutrition-root"),"Nutrition Centre","nutrition");
   if(name==="progress") runSectionRenderer(renderProgress,main,"My Progress","progress");
-  if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach");
+  if(name==="ai-coach") runSectionRenderer(renderAiCoach,main,"ChatGPT Coach Plan","ai-coach");
   if(name==="settings") runSectionRenderer(async()=>{
     wireSettings();
     await renderBackup(main.querySelector("#backup-root"));

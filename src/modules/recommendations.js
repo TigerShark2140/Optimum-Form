@@ -1,4 +1,4 @@
-import { getAllRecords, getRecord, putRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecords } from "../core/database.js";
 
 const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const id=()=>globalThis.crypto?.randomUUID?.()||"recommendation-"+Date.now()+"-"+Math.random().toString(16).slice(2);
@@ -7,6 +7,13 @@ const localDate=date=>date.getFullYear()+"-"+String(date.getMonth()+1).padStart(
 function nextMonday(){
  const date=new Date();date.setHours(12,0,0,0);
  const offset=(8-date.getDay())%7||7;
+ date.setDate(date.getDate()+offset);
+ return localDate(date);
+}
+function dateForDay(startDate,day){
+ const date=new Date(startDate+"T12:00:00");
+ const offset=DAYS.indexOf(day);
+ if(!Number.isInteger(offset)||offset<0)throw new Error("A recommended activity has an invalid weekday.");
  date.setDate(date.getDate()+offset);
  return localDate(date);
 }
@@ -91,12 +98,16 @@ export async function renderRecommendations(root){
   button.disabled=true;status.textContent="Saving your recommended week…";
   try{
    const batchId=id(),startDate=nextMonday(),stamp=new Date().toISOString();
-   if(prior)for(const item of existing.filter(record=>record?.recommendationBatchId===prior))await putRecord("schedule",{...item,repeat:"none",recommendationArchived:true,archivedAt:stamp});
-   for(const item of recommendation.entries){
-    await putRecord("schedule",{id:id(),kind:"activity",title:item.title,category:item.category,date:startDate,time:item.time,duration:item.minutes,repeat:"weekly",notes:"Added from Optimum Form weekly training recommendations. This activity can be edited or removed in My Schedule.",recommendationBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp});
-   }
-   await putRecord("settings",{id:"trainingRecommendations",value:{batchId,acceptedAt:stamp,startingDate:startDate,counts:{workouts:recommendation.workouts,kegel:recommendation.kegel,personal:recommendation.personal}},updatedAt:stamp});
-   button.textContent="Recommendations added";
+    const changes=[];
+    if(prior)for(const item of existing.filter(record=>record?.recommendationBatchId===prior)){
+     changes.push({storeName:"schedule",record:{...item,repeat:"none",recommendationArchived:true,archivedAt:stamp}});
+    }
+    for(const item of recommendation.entries){
+     changes.push({storeName:"schedule",record:{id:id(),kind:"activity",title:item.title,category:item.category,date:dateForDay(startDate,item.day),time:item.time,duration:item.minutes,repeat:"weekly",notes:"Added from Optimum Form weekly training recommendations. This activity can be edited or removed in My Schedule.",recommendationBatchId:batchId,completedDates:[],skippedDates:[],createdAt:stamp}});
+    }
+    changes.push({storeName:"settings",record:{id:"trainingRecommendations",value:{batchId,acceptedAt:stamp,startingDate:startDate,counts:{workouts:recommendation.workouts,kegel:recommendation.kegel,personal:recommendation.personal}},updatedAt:stamp}});
+    await putRecords(changes);
+    button.textContent="Recommendations added";
    status.textContent="Your weekly recommendations have been added, starting "+startDate+". My Schedule and Dashboard will now show them. Your other calendar activities and training history were left unchanged.";
    window.dispatchEvent(new CustomEvent("optimum-form-schedule-updated"));
   }catch(error){

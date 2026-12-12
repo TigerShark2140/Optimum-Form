@@ -45,7 +45,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=101">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=102">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -661,8 +661,8 @@ test("Schedule templates preserve date-specific occurrence edits", async () => {
 test("Schedule template application avoids duplicate matching activities", async () => {
   const source = await read("../src/modules/schedule.js");
   assert.ok(source.includes("const hasMatchingOccurrence = (records, candidate, date) => records.some"), "Template application should detect matching activities already on the target date");
-  assert.ok(source.includes("if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}"), "Matching activities should be skipped rather than duplicated");
-  assert.ok(source.includes("allRecords.push(created);"), "Newly applied activities should be tracked so duplicate entries within a template are also avoided");
+  assert.ok(source.includes("if(hasMatchingOccurrence([...allRecords,...createdRecords],{...item},fromDate(date))){duplicates++;continue;}"), "Matching activities should be skipped rather than duplicated");
+  assert.ok(source.includes("allRecords.push(...createdRecords)"), "Newly applied activities should be tracked so duplicate entries within a template are also avoided");
   assert.ok(source.includes("matching activities already existed and were left unchanged."), "The user should be told when matching activities were skipped");
 });
 
@@ -720,9 +720,9 @@ test("Date-only schedule editing does not show a misleading date selector", asyn
 test("Schedule template application tracks new entries to prevent internal duplicates", async () => {
   const source = await read("../src/modules/schedule.js");
   const templateApply = source.slice(source.indexOf('root.querySelector("#schedule-template-apply")'), source.indexOf('root.querySelector("#schedule-template-delete")'));
-  assert.ok(templateApply.includes("const created={id:id(),kind:\"activity\""), "Applied template entries should be captured as records");
-  assert.ok(templateApply.includes("allRecords.push(created);"), "Each newly applied entry should be included in subsequent duplicate checks");
-  assert.ok(templateApply.indexOf("allRecords.push(created);") < templateApply.indexOf("added++;"), "Duplicate tracking should happen immediately after saving each entry");
+  assert.ok(templateApply.includes("createdRecords.push({id:id(),kind:\"activity\""), "Applied template entries should be captured as records");
+  assert.ok(templateApply.includes("allRecords.push(...createdRecords)"), "Each newly applied entry should be included in subsequent duplicate checks");
+  assert.ok(templateApply.indexOf("createdRecords.push(") < templateApply.indexOf("await putRecords(") && templateApply.indexOf("await putRecords(") < templateApply.indexOf("allRecords.push(...createdRecords)"), "New entries should be accumulated, saved atomically, then added to duplicate tracking");
 });
 
 
@@ -740,7 +740,7 @@ test("Date-specific schedule edits validate without requiring a hidden date fiel
   const source = await read("../src/modules/schedule.js");
   assert.ok(source.includes('const date=fields.date?.value||form.dataset.occurrenceDate||existing?.date||"";'), "Date-only edits should use their fixed occurrence date instead of reading a missing form field");
   assert.ok(source.includes('if(!title||(!form.dataset.occurrenceDate&&!date))'), "Only ordinary activity edits should require the editable date field");
-  assert.ok(source.includes("await putRecord(\"schedule\",updated);"), "The date-specific override should be saved");
+  assert.ok(source.includes("persistScheduleChange(()=>putRecord(\"schedule\",updated))"), "The date-specific override should be saved with failure recovery");
 });
 
 
@@ -880,7 +880,7 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   assert.ok(moduleSource.includes('id="nutrition-food-query"') && moduleSource.includes('id="nutrition-food-grams"'));
   assert.ok(moduleSource.includes('food.values[key]*grams/100'));
   assert.ok(moduleSource.includes('source:"offline-food-database"'));
-  assert.ok(moduleSource.includes('id="nutrition-food-save"') && moduleSource.includes('if(foodSave.checked)await putRecord("nutrition",{id:"food-"'), "Catalogue foods should be saveable for later reuse");
+  assert.ok(moduleSource.includes('id="nutrition-food-save"') && moduleSource.includes('if(foodSave.checked)entries.push({storeName:"nutrition",record:{id:"food-"') && moduleSource.includes("await putRecords(entries)"), "Catalogue foods should be saved atomically with their meal");
   assert.ok(foodsSource.includes('fdcId:') && foodsSource.includes('FOOD_DATABASE_SOURCE'));
   assert.ok(worker.includes('"./src/data/foods.js"'), "Food data must be available offline");
   for (const nutrient of ["calcium","iron","potassium","sodium","magnesium","vitaminC","vitaminD","vitaminB12","folate"]) {
@@ -1406,7 +1406,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v134"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v166"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=102"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -1684,7 +1684,7 @@ test("General app backup rejects oversized envelopes before parsing ciphertext",
 test("Backup restore validates plain records and unique IDs before any database transaction", async () => {
  const { validateRestoreRecords } = await import("../src/core/database.js");
  const empty={settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],edging:[],progress:[]};
- const valid={...empty,settings:[{id:"theme",value:"dark"},{id:"edging-privacy",value:"123456"}],progress:[{id:"photo-1",kind:"progress-photo"}]};
+ const valid={...empty,settings:[{id:"theme",value:"dark"},{id:"edging-privacy",value:"123456"}],progress:[{id:"photo-1",kind:"progress-photo",dataUrl:"data:image/jpeg;base64,QUFBQQ=="}]};
  const normalized=validateRestoreRecords(valid);
  assert.deepEqual(normalized.settings,[{id:"theme",value:"dark"}],"Device-specific Edging privacy settings must not be imported");
  assert.equal(normalized.progress.length,1);
@@ -2617,7 +2617,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-shell-v134/);
+  assert.match(worker, /optimum-form-shell-v166/);
 });
 
 
@@ -2698,7 +2698,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(html.includes('data-go="ai-coach"'));
   assert.ok(html.includes('data-template="ai-coach"'));
   assert.ok(app.includes('import { renderAiCoach } from "./modules/ai-coach.js"'));
-  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach")'));
+  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"ChatGPT Coach Plan","ai-coach")'));
   assert.ok(layout.includes('"ai-coach": ".ai-coach-screen > .ai-coach-panel"'));
   assert.ok(coach.includes('type="file" accept=".json,application/json"'));
   assert.ok(coach.includes("readCoachPlanFile"));
@@ -2711,7 +2711,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-shell-v134"));
+  assert.ok(worker.includes("optimum-form-shell-v166"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
@@ -2770,4 +2770,40 @@ test("Guided routines pause on app background and preserve remaining phase time"
  assert.equal(alreadyPaused.pausedRemainingMs,3000);
  const complete={stage:"complete"};
  assert.equal(pauseGuidedStateForBackground(complete,10000),false);
+});
+
+test("general backup export validates every collected store before encryption",async()=>{
+ const source=await read("../src/modules/backup.js");
+ assert.ok(source.includes("return validateRestoreRecords(records)"),"Export must not create a backup that its own restore validator rejects");
+});
+
+
+test("active workout set-entry controls fit narrow iPhone screens without horizontal overflow", async () => {
+ const css=await read("../styles/app.css");
+ assert.match(css, /@media\(max-width:380px\)\{\.set-entry\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+ assert.match(css, /\.set-entry label\{min-width:0\}/);
+ assert.match(css, /\.set-entry button\{grid-column:1\/-1\}/);
+});
+
+test("every built-in and owner-program exercise resolves to a dedicated three-stage body-style guide", async () => {
+ const source=await read("../src/modules/workout.js");
+ const baseStart=source.indexOf("const EXERCISES = [");
+ const baseEnd=source.indexOf("];",baseStart);
+ const expandedStart=source.indexOf("const EXPANDED_PROGRAM_EXERCISES = [");
+ const expandedEnd=source.indexOf("];",expandedStart);
+ assert.ok(baseStart>=0&&baseEnd>baseStart,"The base exercise library must remain present");
+ assert.ok(expandedStart>=0&&expandedEnd>expandedStart,"The expanded owner program must remain present");
+ const baseIds=[...source.slice(baseStart,baseEnd).matchAll(/id:"([^"]+)"/g)].map(match=>match[1]);
+ const expandedIds=[...source.slice(expandedStart,expandedEnd).matchAll(/"id":\s*"([^"]+)"/g)].map(match=>match[1]);
+ const poseBlock=source.match(/const EXERCISE_POSES = \{([\s\S]*?)\n\};/)?.[1]||"";
+ const poseKeys=new Set([...poseBlock.matchAll(/^\s*"([^"]+)"\s*:/gm)].map(match=>match[1]));
+ const familyBlock=source.match(/const EXERCISE_POSE_FAMILY = (\{[\s\S]*?\});/)?.[1]||"";
+ const families=new Map([...familyBlock.matchAll(/"([^"]+)"\s*:\s*"([^"]+)"/g)].map(match=>[match[1],match[2]]));
+ for(const id of baseIds)assert.ok(poseKeys.has(id),"Base exercise is missing its own pose guide: "+id);
+ for(const id of expandedIds){
+  const resolved=poseKeys.has(id)?id:families.get(id);
+  assert.ok(resolved&&poseKeys.has(resolved),"Owner-program exercise is missing a valid pose guide: "+id);
+ }
+ assert.ok(source.includes("guide.poses.map((pose,index)=>"),"Every exercise guide must render three stages");
+ assert.ok(source.includes("exercisePoseSvg(pose,ex.id,index)"),"Every stage must use the body-style SVG renderer");
 });
