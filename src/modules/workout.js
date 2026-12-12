@@ -1386,7 +1386,7 @@ function renderSession(root){
    const completedStep=sequence[active.sequenceIndex];
    if(completedStep&&completedStep.entryIndex===index)active.sequenceIndex=Math.min(sequence.length,active.sequenceIndex+1);
    const saved=await save();
-   if(!saved){entry.sets.length=previousSetCount;active.sequenceIndex=previousSequenceIndex;setsCompleted--;stage="paused";pausedRemaining=0;label.textContent="Set not recorded";count.textContent="Not saved";status.textContent="This set was not counted because it could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;transitioning=false;return;}
+   if(!saved){entry.sets.length=previousSetCount;active.sequenceIndex=previousSequenceIndex;setsCompleted--;stage="save-error";pausedRemaining=0;label.textContent="Set not recorded";count.textContent="Not saved";status.textContent="This set was not counted because it could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;transitioning=false;return;}
    transitioning=false;
    if(setsCompleted>=setsToCoach){
     stage="completed";label.textContent="Exercise sets complete";count.textContent=setsCompleted+" set"+(setsCompleted===1?"":"s")+" recorded";status.textContent="All "+targetSets+" planned sets are complete. Your records have been saved.";restControl.hidden=true;continueControl.hidden=false;
@@ -1417,6 +1417,7 @@ function renderSession(root){
     if(remaining<=0){void playTrainingCue("Rest period complete. Continue when you are ready.",{area:"workout"});beginSet();}
    }
    if(stage==="paused"){label.textContent="Rest paused";count.textContent=formatTime(pausedRemaining);status.textContent="You can continue extra reps now. Resume the rest timer when you are ready.";restControl.textContent="Resume rest";restControl.hidden=false;}
+   if(stage==="save-error"){label.textContent="Set not recorded";count.textContent="Not saved";status.textContent="This set was not counted because it could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;}
   };
   tick();tempoTicker=setInterval(tick,100);
   restControl.addEventListener("click",()=>{
