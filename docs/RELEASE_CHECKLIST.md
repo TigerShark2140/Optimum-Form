@@ -26,6 +26,9 @@ Use the iPhone 12 mini running iOS 27.2.1.
 - [ ] Export an encrypted backup to Files. Verify a safe test restore without risking the only copy of important data.
 - [ ] Confirm privacy PIN behaviour and understand that the PIN is an access barrier, not encryption of photos at rest.
 - [ ] Test small-screen scrolling, keyboard input, date/time controls, file selection, audio cues and accessible text settings.
+- [ ] With VoiceOver enabled, verify screen changes announce the new section, Kegel phase changes are announced without a spoken update every second, and all controls have understandable names.
+- [ ] With a hardware keyboard where available, verify the skip link and visible focus indicators work and screen changes move focus into the new main content.
+- [ ] Enable reduced-motion preferences and confirm animated guidance remains understandable without motion; check layout at 320 px and 375 px widths.
 - [ ] Review every exercise from the supplied Work out program in the exercise library; confirm each has a relevant three-stage body-style guide, readable technique notes and a working local photo override.
 
 ## Data and privacy
