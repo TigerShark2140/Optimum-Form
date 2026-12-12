@@ -71,13 +71,18 @@ export async function applyPageLayout(root, page) {
       label.textContent = title;
       header.append(label);
     }
-    const actions = document.createElement("div");
-    actions.className = "layout-widget-primary-actions";
-    for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
-      const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
-      if (/\b(start|begin)\b/i.test(label)) actions.append(action);
+    // Workout plan cards contain their own Start buttons. Keep those controls
+    // inside their cards instead of moving every Start button into one shared
+    // layout header, where they overflow the phone viewport and hide Minimize.
+    if (page !== "workout") {
+      const actions = document.createElement("div");
+      actions.className = "layout-widget-primary-actions";
+      for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
+        const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
+        if (/\b(start|begin)\b/i.test(label)) actions.append(action);
+      }
+      if (actions.childElementCount) header.append(actions);
     }
-    if (actions.childElementCount) header.append(actions);
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "layout-collapse-toggle";
