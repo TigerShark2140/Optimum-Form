@@ -119,10 +119,12 @@ export async function deleteRecord(storeName, id) {
 
 
 export function validateRestoreRecords(recordsByStore) {
-  if (!recordsByStore || typeof recordsByStore !== "object" || Array.isArray(recordsByStore)) throw new Error("Backup records are invalid.");
+  if (!recordsByStore || typeof recordsByStore !== "object" || Array.isArray(recordsByStore) || (Object.getPrototypeOf(recordsByStore) !== Object.prototype && Object.getPrototypeOf(recordsByStore) !== null)) throw new Error("Backup records are invalid.");
+  const suppliedStores = Object.keys(recordsByStore);
+  if (suppliedStores.length !== STORES.length || STORES.some(storeName => !Object.prototype.hasOwnProperty.call(recordsByStore, storeName)) || suppliedStores.some(storeName => !STORES.includes(storeName))) throw new Error("Backup records are incomplete or contain unsupported data categories.");
   const normalized = {};
   for (const storeName of STORES) {
-    const records = recordsByStore[storeName] ?? [];
+    const records = recordsByStore[storeName];
     if (!Array.isArray(records)) throw new Error("Backup records are invalid.");
     const seen = new Set();
     for (const record of records) {
