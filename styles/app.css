@@ -809,3 +809,9 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .self-defence-technique-body h5{margin:10px 0 3px;color:var(--text);font-size:.78rem;letter-spacing:.03em}
 .self-defence-technique-body .self-defence-purpose{color:var(--accent);font-weight:650}
 @media(max-width:380px){.self-defence-technique-body{padding-left:14px}}
+
+/* Four-way home-grid tile editor */
+.layout-editing .home-grid .feature-tile{position:relative;padding-top:54px}
+.layout-home-tile-controls{position:absolute;z-index:4;top:7px;right:7px;display:grid;grid-template-columns:repeat(2,30px);gap:4px}
+.layout-home-tile-move{display:grid;place-items:center;width:30px;height:28px;padding:0;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--accent);font-size:1rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+.layout-home-tile-move:disabled{opacity:.28;cursor:not-allowed}
