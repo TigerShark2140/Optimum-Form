@@ -1433,7 +1433,7 @@ function renderSession(root){
   };
   let suspendedStage=null,suspendedRemaining=0,suspendedElapsed=0;
   const suspendTempoCoach=()=>{
-   if(stage==="app-paused"||stage==="stopped")return;
+   if(["app-paused","completed","save-error","rest-save-error","stopped"].includes(stage))return;
    if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}
    if(transitioning){pendingSuspend=true;return;}
    suspendedStage=stage;
