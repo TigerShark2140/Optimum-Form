@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v153";
+const CACHE_NAME = "optimum-form-shell-v154";
 const APP_SHELL = [
   "./",
   "./index.html",
