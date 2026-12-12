@@ -1103,8 +1103,16 @@ async function startWorkout(root,plan,readiness,launchOptions={}){
  const entries=Array.isArray(plan.entries)?plan.entries.map(entry=>({exerciseId:entry.exerciseId,originalExerciseId:entry.exerciseId,settings:{sets:3,reps:10,restSeconds:60,tempo:"2-0-2",...(entry.settings||{})},sets:[]})):plan.exerciseIds.map(x=>({exerciseId:x,originalExerciseId:x,settings:plan.exerciseSettings?.[x]||{sets:3,reps:10,restSeconds:60,tempo:"2-0-2"},sets:[]}));
  active={id:id(),kind:"active-session",planId:plan.id,planName:plan.name,workoutFormat:plan.workoutFormat||"straight",sequenceIndex:0,readiness:readiness||null,startedAt:new Date().toISOString(),entries,guidedRoutine:Boolean(launchOptions.guidedRoutine),scheduleActivityIds:plan.scheduleActivityIds||[],scheduledDate:plan.scheduledDate||null};
  if(active.guidedRoutine)active.guidedState={stage:"preparing",stageEndsAt:Date.now()+10000,repIndex:0,phaseIndex:0};
- await putRecord("workouts",active);
- renderSession(root);
+ try{
+  await putRecord("workouts",active);
+  renderSession(root);
+ }catch(error){
+  active=null;
+  void allowScreenToSleep();
+  notice="Could not start the workout because it could not be saved on this device. Check available storage and try again.";
+  console.error("Workout start save:",error);
+  await renderWorkout(root);
+ }
 }
 function optionalPhaseMarkup(phase,completed,completedSteps=[],skipped=false){
  const warmup=phase==="warmup";
