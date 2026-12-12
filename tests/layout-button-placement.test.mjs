@@ -10,17 +10,25 @@ test("ordinary Start and Begin buttons stay in their own section cards", async (
   assert.doesNotMatch(source, /querySelectorAll\("button, a, \[role='button'\]"\)/);
 });
 
-test("widget headers wrap without covering the title or Minimize control", async () => {
+test("minimized widgets expose a compact Start control only while collapsed", async () => {
+  const source = await read("../src/modules/layout.js");
+  assert.match(source, /querySelectorAll\("button, a, \[role='button'\]"\)/);
+  assert.match(source, /compactStart\.textContent = "Start"/);
+  assert.match(source, /compactStart\.addEventListener\("click", \(\) => originalStart\.click\(\)\)/);
+  assert.match(source, /compactStart\.hidden = !collapsed\.has\(entry\.id\)/);
+});
+
+test("widget headers keep title, compact Start, and Minimize in one responsive row", async () => {
   const css = await read("../styles/app.css");
   assert.match(css, /\.layout-widget-header\{[^}]*flex-wrap:wrap/);
-  assert.match(css, /\.layout-widget-primary-actions\{[^}]*flex-wrap:wrap/);
-  assert.match(css, /\.layout-collapse-toggle\{[^}]*order:2;[^}]*flex:0 0 38px/);
+  assert.match(css, /\.layout-widget-header>\.layout-widget-start\{order:2/);
+  assert.match(css, /\.layout-collapse-toggle\{order:3/);
 });
 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
   assert.match(worker, /const CACHE_NAME = "[^"]+-v167"/);
-  assert.match(worker, new RegExp("styles/app\\.css\\?v=103"));
-  assert.match(html, new RegExp("styles/app\\.css\\?v=103"));
+  assert.match(worker, new RegExp("styles/app\\.css\\?v=104"));
+  assert.match(html, new RegExp("styles/app\\.css\\?v=104"));
 });
