@@ -661,7 +661,7 @@ test("Schedule templates preserve date-specific occurrence edits", async () => {
 test("Schedule template application avoids duplicate matching activities", async () => {
   const source = await read("../src/modules/schedule.js");
   assert.ok(source.includes("const hasMatchingOccurrence = (records, candidate, date) => records.some"), "Template application should detect matching activities already on the target date");
-  assert.ok(source.includes("if(hasMatchingOccurrence(allRecords,{...item},fromDate(date))){duplicates++;continue;}"), "Matching activities should be skipped rather than duplicated");
+  assert.ok(source.includes("if(hasMatchingOccurrence([...allRecords,...createdRecords],{...item},fromDate(date))){duplicates++;continue;}"), "Matching activities should be skipped rather than duplicated");
   assert.ok(source.includes("allRecords.push(created);"), "Newly applied activities should be tracked so duplicate entries within a template are also avoided");
   assert.ok(source.includes("matching activities already existed and were left unchanged."), "The user should be told when matching activities were skipped");
 });
@@ -720,7 +720,7 @@ test("Date-only schedule editing does not show a misleading date selector", asyn
 test("Schedule template application tracks new entries to prevent internal duplicates", async () => {
   const source = await read("../src/modules/schedule.js");
   const templateApply = source.slice(source.indexOf('root.querySelector("#schedule-template-apply")'), source.indexOf('root.querySelector("#schedule-template-delete")'));
-  assert.ok(templateApply.includes("const created={id:id(),kind:\"activity\""), "Applied template entries should be captured as records");
+  assert.ok(templateApply.includes("createdRecords.push({id:id(),kind:\"activity\""), "Applied template entries should be captured as records");
   assert.ok(templateApply.includes("allRecords.push(created);"), "Each newly applied entry should be included in subsequent duplicate checks");
   assert.ok(templateApply.indexOf("allRecords.push(created);") < templateApply.indexOf("added++;"), "Duplicate tracking should happen immediately after saving each entry");
 });
