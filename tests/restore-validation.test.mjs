@@ -40,6 +40,7 @@ test("restore validation rejects invalid or oversized private photo payloads",()
  const valid="data:image/jpeg;base64,"+"A".repeat(64);
  for(const record of [
   {id:"bad-remote",kind:"progress-photo",dataUrl:"https://example.com/photo.jpg"},
+  {id:"empty-photo",kind:"progress-photo",dataUrl:"data:image/jpeg;base64,"},
   {id:"bad-type",kind:"progress-photo",dataUrl:"data:image/svg+xml;base64,AAAA"},
   {id:"too-large",kind:"progress-photo",dataUrl:"data:image/jpeg;base64,"+"A".repeat(350001)},
   {id:"bad-movement-type",kind:"movement-reference-photo",dataUrl:"data:image/png;base64,AAAA"},
