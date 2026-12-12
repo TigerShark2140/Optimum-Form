@@ -740,7 +740,7 @@ test("Date-specific schedule edits validate without requiring a hidden date fiel
   const source = await read("../src/modules/schedule.js");
   assert.ok(source.includes('const date=fields.date?.value||form.dataset.occurrenceDate||existing?.date||"";'), "Date-only edits should use their fixed occurrence date instead of reading a missing form field");
   assert.ok(source.includes('if(!title||(!form.dataset.occurrenceDate&&!date))'), "Only ordinary activity edits should require the editable date field");
-  assert.ok(source.includes("await putRecord(\"schedule\",updated);"), "The date-specific override should be saved");
+  assert.ok(source.includes("persistScheduleChange(()=>putRecord(\"schedule\",updated))"), "The date-specific override should be saved with failure recovery");
 });
 
 
