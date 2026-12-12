@@ -1,4 +1,4 @@
-import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecord, putRecords, deleteRecord } from "../core/database.js";
 import { FOOD_DATABASE, FOOD_DATABASE_SOURCE, searchFoodDatabase } from "../data/foods.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -161,11 +161,43 @@ export async function renderNutrition(root) {
  const foodQuery=root.querySelector("#nutrition-food-query"),foodSelect=root.querySelector("#nutrition-food-select"),foodGrams=root.querySelector("#nutrition-food-grams"),foodSave=root.querySelector("#nutrition-food-save"),foodAdd=root.querySelector("#nutrition-add-catalogue");
  foodQuery.addEventListener("input",()=>{const matches=searchFoodDatabase(foodQuery.value);foodSelect.innerHTML='<option value="">Choose a food</option>'+matches.map(food=>'<option value="'+esc(food.id)+'">'+esc(food.name)+'</option>').join("");foodAdd.disabled=true;});
  foodSelect.addEventListener("change",()=>{foodAdd.disabled=!foodSelect.value;});
- foodAdd.addEventListener("click",async()=>{const food=FOOD_DATABASE.find(item=>item.id===foodSelect.value),grams=Number(foodGrams.value);if(!food||!Number.isFinite(grams)||grams<1||grams>5000){notice="Choose a food and enter an amount from 1 to 5000 g.";await renderNutrition(root);return;}const values=Object.fromEntries(fields.map(key=>[key,food.values[key]==null?null:Math.round(food.values[key]*grams/100*100)/100]));if(foodSave.checked)await putRecord("nutrition",{id:"food-"+crypto.randomUUID(),kind:"saved-food",name:food.name+" ("+grams+" g)",description:"Reference serving · "+grams+" g · USDA FDC #"+food.fdcId,servingUnit:"g",servingAmount:grams,source:"offline-food-database",fdcId:food.fdcId,values,createdAt:new Date().toISOString()});await putRecord("nutrition",{id:"meal-"+crypto.randomUUID(),kind:"meal",date:selectedDate,name:food.name,description:grams+" g · USDA FDC #"+food.fdcId,servings:grams/100,servingUnit:"g",source:"offline-food-database",fdcId:food.fdcId,values,createdAt:new Date().toISOString()});notice=food.name+" ("+grams+" g) added."+(foodSave.checked?" Saved for reuse.":"")+" Unavailable nutrients were left blank.";await renderNutrition(root);});
+ foodAdd.addEventListener("click",async()=>{
+   const food=FOOD_DATABASE.find(item=>item.id===foodSelect.value),grams=Number(foodGrams.value);
+   if(!food||!Number.isFinite(grams)||grams<1||grams>5000){notice="Choose a food and enter an amount from 1 to 5000 g.";await renderNutrition(root);return;}
+   const values=Object.fromEntries(fields.map(key=>[key,food.values[key]==null?null:Math.round(food.values[key]*grams/100*100)/100]));
+   const entries=[];
+   if(foodSave.checked)entries.push({storeName:"nutrition",record:{id:"food-"+crypto.randomUUID(),kind:"saved-food",name:food.name+" ("+grams+" g)",description:"Reference serving · "+grams+" g · USDA FDC #"+food.fdcId,servingUnit:"g",servingAmount:grams,source:"offline-food-database",fdcId:food.fdcId,values,createdAt:new Date().toISOString()}});
+   entries.push({storeName:"nutrition",record:{id:"meal-"+crypto.randomUUID(),kind:"meal",date:selectedDate,name:food.name,description:grams+" g · USDA FDC #"+food.fdcId,servings:grams/100,servingUnit:"g",source:"offline-food-database",fdcId:food.fdcId,values,createdAt:new Date().toISOString()}});
+   try{await putRecords(entries);notice=food.name+" ("+grams+" g) added."+(foodSave.checked?" Saved for reuse.":"")+" Unavailable nutrients were left blank.";}
+   catch(error){console.error("Nutrition food save:",error);notice=error.message||"Could not save this food and meal. No part of the operation was saved.";}
+   await renderNutrition(root);
+  });
  const mealForm=root.querySelector("#nutrition-meal-form");
  const savedSelect=root.querySelector("#nutrition-saved-select");
  savedSelect?.addEventListener("change",()=>{const food=savedFoods.find(item=>item.id===savedSelect.value);if(!food)return;mealForm.elements.name.value=food.name;mealForm.elements.description.value=food.description||"";for(const key of fields)mealForm.elements[key].value=food.values?.[key]??"";mealForm.elements.servings.value="1";mealForm.elements.saveFood.checked=false;});
- mealForm.addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,servings=Number(form.elements.servings.value),baseValues={};for(const key of fields){const raw=form.elements[key].value;baseValues[key]=raw===""?null:Number(raw);}if(!Number.isFinite(servings)||servings<=0||servings>100){notice="Enter a serving amount greater than zero and no more than 100.";await renderNutrition(root);return;}if(fields.every(key=>baseValues[key]===null)){notice="Enter at least one nutrient value before saving.";await renderNutrition(root);return;}const name=form.elements.name.value.trim(),description=form.elements.description.value.trim();if(form.elements.saveFood.checked){await putRecord("nutrition",{id:"food-"+crypto.randomUUID(),kind:"saved-food",name,description,values:baseValues,createdAt:new Date().toISOString()});}const values=Object.fromEntries(fields.map(key=>[key,baseValues[key]===null?null:Math.round(baseValues[key]*servings*100)/100]));await putRecord("nutrition",{id:"meal-"+crypto.randomUUID(),kind:"meal",date:selectedDate,name,description,servings,values,createdAt:new Date().toISOString()});notice="Meal saved on this device.";await renderNutrition(root);});
+ mealForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,servings=Number(form.elements.servings.value),baseValues={};
+  for(const key of fields){
+   const raw=form.elements[key].value;
+   if(raw===""){baseValues[key]=null;continue;}
+   const value=Number(raw);
+   if(!Number.isFinite(value)||value<0){notice="Enter valid non-negative nutrient amounts.";await renderNutrition(root);return;}
+   baseValues[key]=value;
+  }
+  if(!Number.isFinite(servings)||servings<=0||servings>100){notice="Enter a serving amount greater than zero and no more than 100.";await renderNutrition(root);return;}
+  if(fields.every(key=>baseValues[key]===null)){notice="Enter at least one nutrient value before saving.";await renderNutrition(root);return;}
+  const name=form.elements.name.value.trim(),description=form.elements.description.value.trim();
+  if(!name){notice="Enter a meal or food name before saving.";await renderNutrition(root);return;}
+  
+  const values=Object.fromEntries(fields.map(key=>[key,baseValues[key]===null?null:Math.round(baseValues[key]*servings*100)/100]));
+  const entries=[];
+  if(form.elements.saveFood.checked)entries.push({storeName:"nutrition",record:{id:"food-"+crypto.randomUUID(),kind:"saved-food",name,description,values:baseValues,createdAt:new Date().toISOString()}});
+  entries.push({storeName:"nutrition",record:{id:"meal-"+crypto.randomUUID(),kind:"meal",date:selectedDate,name,description,servings,values,createdAt:new Date().toISOString()}});
+  try{await putRecords(entries);notice="Meal saved on this device.";}
+  catch(error){console.error("Nutrition meal save:",error);notice=error.message||"Could not save this meal. No part of the operation was saved.";}
+  await renderNutrition(root);
+ });
  root.querySelectorAll("[data-delete-meal]").forEach(button=>button.addEventListener("click",async()=>{await deleteRecord("nutrition",button.dataset.deleteMeal);notice="Meal deleted.";await renderNutrition(root);}));
  root.querySelectorAll("[data-delete-food]").forEach(button=>button.addEventListener("click",async()=>{await deleteRecord("nutrition",button.dataset.deleteFood);notice="Saved food deleted. Existing meal history is unchanged.";await renderNutrition(root);}));
 }
