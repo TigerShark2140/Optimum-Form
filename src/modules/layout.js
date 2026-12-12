@@ -73,11 +73,17 @@ export async function applyPageLayout(root, page) {
     }
     const actions = document.createElement("div");
     actions.className = "layout-widget-primary-actions";
-    for (const action of [...node.querySelectorAll("button, a, [role='button']")]) {
+    const startActions = [...node.querySelectorAll("button, a, [role='button']")].filter(action => {
       const label = (action.getAttribute("aria-label") || action.textContent || "").trim();
-      if (/\b(start|begin)\b/i.test(label)) actions.append(action);
+      return /\b(start|begin)\b/i.test(label);
+    });
+    // Promote a single primary action only. Moving every Start button from a
+    // plan list into the widget header creates a long horizontal row that
+    // pushes the heading and collapse control off small screens.
+    if (startActions.length === 1) {
+      actions.append(startActions[0]);
+      header.append(actions);
     }
-    if (actions.childElementCount) header.append(actions);
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "layout-collapse-toggle";
