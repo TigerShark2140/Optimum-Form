@@ -2784,3 +2784,15 @@ test("active workout set-entry controls fit narrow iPhone screens without horizo
  assert.match(css, /\.set-entry label\{min-width:0\}/);
  assert.match(css, /\.set-entry button\{grid-column:1\/-1\}/);
 });
+
+test("every expanded program exercise resolves to its own three-stage body-style guide", async () => {
+ const source=await read("../src/modules/workout.js");
+ const start=source.indexOf("const EXPANDED_PROGRAM_EXERCISES = [");
+ const end=source.indexOf("\\n];",start);
+ assert.ok(start>=0&&end>start,"The expanded owner program must remain present");
+ const program=source.slice(start,end);
+ const ids=[...program.matchAll(/"id":\\s*"([^"]+)"/g)].map(match=>match[1]);
+ const familyBlock=source.match(/const EXERCISE_POSE_FAMILY = (\\{[\\s\\S]*?\\});/)?.[1]||"";
+ for(const id of ids)assert.match(familyBlock,new RegExp('"' + id + '"\\\\s*:'),"Missing exercise-specific pose mapping: "+id);
+ assert.match(source,/guide\\.poses\\.map\\(\\(pose,index\\)=>exercisePoseSvg\\(pose,ex\\.id,index\\)\\)/);
+});
