@@ -6,5 +6,5 @@ const workout=await readFile(new URL("../src/modules/workout.js",import.meta.url
 test("screen navigation notifies session modules before replacing the current screen",()=>{
  assert.match(app,/function showScreen\(name, options=\{\}\)\s*\{\s*if\(currentScreen&&currentScreen!==name\)window\.dispatchEvent\(new CustomEvent\("optimum-form-screen-change",\{detail:\{screen:name,previous:currentScreen\}\}\)\)/);
  assert.match(workout,/function handleWorkoutScreenChange\(event\)/);
- assert.match(workout,/event\.detail\.previous==="workout"&&event\.detail\.screen!=="workout"/);
+ assert.match(workout,/event\.detail\?\.previous!=="workout"\|\|event\.detail\?\.screen==="workout"/);
 });
