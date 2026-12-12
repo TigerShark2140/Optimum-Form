@@ -880,7 +880,7 @@ test("Nutrition Centre provides a searchable offline USDA food catalogue with gr
   assert.ok(moduleSource.includes('id="nutrition-food-query"') && moduleSource.includes('id="nutrition-food-grams"'));
   assert.ok(moduleSource.includes('food.values[key]*grams/100'));
   assert.ok(moduleSource.includes('source:"offline-food-database"'));
-  assert.ok(moduleSource.includes('id="nutrition-food-save"') && moduleSource.includes('if(foodSave.checked)await putRecord("nutrition",{id:"food-"'), "Catalogue foods should be saveable for later reuse");
+  assert.ok(moduleSource.includes('id="nutrition-food-save"') && moduleSource.includes('if(foodSave.checked)entries.push({storeName:"nutrition",record:{id:"food-"') && moduleSource.includes("await putRecords(entries)"), "Catalogue foods should be saved atomically with their meal");
   assert.ok(foodsSource.includes('fdcId:') && foodsSource.includes('FOOD_DATABASE_SOURCE'));
   assert.ok(worker.includes('"./src/data/foods.js"'), "Food data must be available offline");
   for (const nutrient of ["calcium","iron","potassium","sodium","magnesium","vitaminC","vitaminD","vitaminB12","folate"]) {
