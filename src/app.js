@@ -1,4 +1,4 @@
-import { getRecord, getAllRecords, putRecord, clearAllRecords } from "./core/database.js";
+import { getRecord, getAllRecords, putRecord, putRecords, clearAllRecords } from "./core/database.js";
 import { renderWorkout } from "./modules/workout.js";
 import { renderSchedule, occurrence } from "./modules/schedule.js";
 import { renderRecommendations } from "./modules/recommendations.js";
@@ -263,8 +263,11 @@ function renderReview() {
     const button=event.currentTarget;
     button.disabled=true;
     try {
-      await putRecord("settings",{id:"profile",value:setupData,updatedAt:new Date().toISOString()});
-      await putRecord("settings",{id:"setupComplete",value:true,updatedAt:new Date().toISOString()});
+      const completedAt=new Date().toISOString();
+      await putRecords([
+        {storeName:"settings",record:{id:"profile",value:setupData,updatedAt:completedAt}},
+        {storeName:"settings",record:{id:"setupComplete",value:true,updatedAt:completedAt}}
+      ]);
       setupComplete=true; showScreen("home");
     } catch(error) {
       button.disabled=false;
