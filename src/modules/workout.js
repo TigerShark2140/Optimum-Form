@@ -1334,10 +1334,8 @@ function renderSession(root){
  root.querySelectorAll("[data-phase-complete]").forEach(button=>button.addEventListener("click",async()=>{
   const phase=button.dataset.phaseComplete,stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted";
   const total=root.querySelectorAll('[data-phase-step="'+phase+'"]').length;
-  const progress=buildWorkoutPhaseProgress(active[stepsKey],total);
-  active[stepsKey]=progress.isComplete?[]:Array.from({length:total},(_,index)=>index);
-  active[phase==="warmup"?"warmupCompleted":"cooldownCompleted"]=!progress.isComplete;
-  const previousSteps=active[stepsKey],completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted",previousCompleted=active[completedKey];
+  const progress=buildWorkoutPhaseProgress(active[stepsKey],total),completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted";
+  const previousSteps=active[stepsKey],previousCompleted=active[completedKey];
   active[stepsKey]=progress.isComplete?[]:Array.from({length:total},(_,index)=>index);
   active[completedKey]=!progress.isComplete;
   try{await putRecord("workouts",active);renderSession(root);}
