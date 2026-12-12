@@ -74,11 +74,11 @@ export function renderBackup(root){
    status.textContent="Reading and decrypting backup…";
    const payload=await decryptAppBackup(JSON.parse(await file.text()),passphrase.value);
    const preview=summarizeBackupContents(payload.records);
-   const detail=STORE_NAMES.map(name=>name+": "+preview.counts[name]).join("\\n");
+   const detail=STORE_NAMES.map(name=>name+": "+preview.counts[name]).join("\n");
    const created=payload.createdAt?new Date(payload.createdAt):null;
    const createdLabel=created&&!Number.isNaN(created.getTime())?created.toLocaleString():"date not recorded";
-   status.textContent="Backup verified · "+preview.total+" records · Created "+createdLabel+". "+detail.replaceAll("\\n"," · ");
-   if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\\nCreated: "+createdLabel+".\\n\\n"+detail+"\\n\\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Personal Training privacy lock will be preserved."))return;
+   status.textContent="Backup verified · "+preview.total+" records · Created "+createdLabel+". "+detail.replaceAll("\n"," · ");
+   if(mode==="replace"&&!window.confirm("Verified backup: "+preview.total+" records.\nCreated: "+createdLabel+".\n\n"+detail+"\n\nReplace all current Optimum Form records with this backup? This cannot be undone. The current device's Personal Training privacy lock will be preserved."))return;
    const result=await restoreRecords(payload.records,mode);
    status.textContent=mode==="merge"?"Backup merged. "+result.inserted+" new records added; "+result.skipped+" existing records skipped.":"Backup restored. "+result.inserted+" records restored. Device privacy lock preserved.";
   }catch(error){status.textContent=error.message||"Could not restore this backup.";}finally{passphrase.value="";passphraseConfirm.value="";fileInput.value="";importButton.disabled=false;}
