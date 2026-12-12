@@ -55,3 +55,9 @@ test("a failed workout discard keeps the session available and reports the failu
  assert.match(source,/local storage did not confirm deletion/);
  assert.match(source,/catch\(error\)\{console\.error\("Workout discard:",error\);[\s\S]*?renderSession\(root\)/);
 });
+
+test("workout set submission is single-flight and becomes retryable after a save failure",async()=>{
+ const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
+ assert.match(source,/if\(form\.dataset\.saving==="true"\)return;form\.dataset\.saving="true"/);
+ assert.match(source,/form\.dataset\.saving="false";if\(submitButton\)submitButton\.disabled=false/);
+});
