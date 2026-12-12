@@ -17,6 +17,6 @@ test("Tempo Coach rolls back an automatically completed set when its save fails"
   const source = await readFile(new URL("../src/modules/workout.js", import.meta.url), "utf8");
   assert.match(source, /const saved=await save\(\)/);
   assert.match(source, /if\(!saved\)\{entry\.sets\.length=previousSetCount;active\.sequenceIndex=previousSequenceIndex;setsCompleted--/);
-  assert.match(source, /Set not recorded/);
+  assert.match(source, /stage="save-error"/);\n  assert.match(source, /if\(stage==="save-error"\)\{label\.textContent="Set not recorded"/);
   assert.match(source, /This set was not counted because it could not be saved/);
 });
