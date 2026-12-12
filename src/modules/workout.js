@@ -976,6 +976,8 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
   try{await saveExerciseTrainingLibrary(exercise.id,librarySelect.value);notice=exercise.name+" moved to "+librarySelect.value+".";}catch(error){librarySelect.value=exerciseTrainingLibrary(exercise);notice="The training library could not be saved. Check available device storage.";}finally{librarySelect.disabled=false;}
  });
  panel.addEventListener("click",async event=>{
+  if(event.target.closest("#cancel-plan-edit")){editingPlan=null;notice="Plan editing cancelled. No saved plan was changed.";show("plans");return;}
+
   if(event.target.closest("[data-assessment-review-postpone]")){
    const nextReviewAt=new Date(Date.now()+14*86400000).toISOString();
    await putRecord("progress",{id:"workout-assessment-review-preference",kind:"workout-assessment-review-preference",nextReviewAt,updatedAt:new Date().toISOString()});
@@ -1057,12 +1059,25 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
   }
   if(event.target.id!=="plan-builder")return;
   event.preventDefault();
+  const form=event.target;
+  if(form.dataset.saving==="true")return;
+  const status=form.querySelector("[data-plan-save-status]")||(()=>{const node=document.createElement("p");node.dataset.planSaveStatus="true";node.className="inline-notice";node.setAttribute("role","status");node.setAttribute("aria-live","polite");form.querySelector(".plan-actions")?.before(node);return node;})();
   const name=root.querySelector("#plan-name").value.trim();
   const exerciseIds=Array.from(root.querySelectorAll('input[name="plan-exercise"]:checked')).map(x=>x.value);
-  if(!name||!exerciseIds.length){notice="Enter a plan name and choose at least one exercise.";await renderWorkout(root);return;}
+  if(!name||!exerciseIds.length){status.textContent="Enter a plan name and choose at least one exercise. Your existing plan has not been changed.";return;}
+  form.dataset.saving="true";
+  const submitButton=form.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;
   const exerciseSettings={};for(const exerciseId of exerciseIds){const readValue=(field,fallback)=>{const el=root.querySelector('[name="'+field+'-'+exerciseId+'"]');return el&&el.value!==""?el.value:fallback;};exerciseSettings[exerciseId]={mode:readValue("mode","reps")==="timed"?"timed":"reps",durationSeconds:Math.max(1,Math.min(900,Number(readValue("seconds",30)))),sets:Math.max(1,Math.min(10,Number(readValue("sets",3)))),reps:Math.max(1,Math.min(100,Number(readValue("reps",10)))),restSeconds:Math.max(0,Math.min(900,Number(readValue("rest",60)))),tempo:String(readValue("tempo","2-0-2")).trim().slice(0,12),supersetGroup:["A","B","C","D"].includes(readValue("group","none"))?readValue("group","none"):"none"};}const record={...(editingPlan||{}),id:editingPlan?.id||id(),kind:"plan",name:name,goal:root.querySelector("#plan-goal").value,workoutFormat:root.querySelector("#plan-format").value,equipment:editingPlan?.equipment||"Varies",exerciseIds:exerciseIds,exerciseSettings,timeLimitMinutes:Math.max(5,Math.min(180,Number(root.querySelector("#plan-time-limit").value)||0))||null,createdAt:editingPlan?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
-  await putRecord("workouts",record);editingPlan=null;
-  notice="Your plan has been saved on this device.";await renderWorkout(root);
+  try{
+   await putRecord("workouts",record);
+   editingPlan=null;
+   notice="Your plan has been saved on this device.";
+   await renderWorkout(root);
+  }catch(error){
+   form.dataset.saving="false";if(submitButton)submitButton.disabled=false;
+   status.textContent="Your plan could not be saved. Your previous saved plan is unchanged; check device storage and try again.";
+   console.error("Workout plan save:",error);
+  }
  });
 }
 function showDetail(root,title,rows){
