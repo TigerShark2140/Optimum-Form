@@ -299,6 +299,8 @@ export async function applyPageLayout(root, page) {
     }
     const tileButton = event.target.closest("[data-home-tile-move]");
     if (editing && tileButton && homeGrid) {
+      event.preventDefault();
+      event.stopPropagation();
       const tile = tileButton.closest(".feature-tile");
       const tiles = [...homeGrid.querySelectorAll(":scope > .feature-tile")];
       const index = tiles.indexOf(tile);
