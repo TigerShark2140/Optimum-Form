@@ -61,3 +61,11 @@ test("workout set submission is single-flight and becomes retryable after a save
  assert.match(source,/if\(form\.dataset\.saving==="true"\)return;form\.dataset\.saving="true"/);
  assert.match(source,/form\.dataset\.saving="false";if\(submitButton\)submitButton\.disabled=false/);
 });
+
+test("a failed exercise substitution save restores the original movement and permits retry", async () => {
+  const source = await readFile(new URL("../src/modules/workout.js", import.meta.url), "utf8");
+  assert.match(source, /const entry=active\.entries\[Number\(select\.dataset\.substitute\)\],previous=entry\.exerciseId/);
+  assert.match(source, /entry\.exerciseId=select\.value;select\.disabled=true;try\{await putRecord\("workouts",active\);renderSession\(root\);\}catch\(error\)\{/);
+  assert.match(source, /entry\.exerciseId=previous;select\.value=previous;select\.disabled=false/);
+  assert.match(source, /The exercise substitution could not be saved\. Your previous exercise has been restored/);
+});
