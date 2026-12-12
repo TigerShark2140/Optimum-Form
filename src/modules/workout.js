@@ -1375,16 +1375,18 @@ function renderSession(root){
   const cycle=phases.reduce((total,phase)=>total+phase.seconds,0)*1000;
   let stage="preparing",stageEndsAt=Date.now()+10000,workingStartedAt=0,pausedRemaining=0,lastCuePhase=null,setsCompleted=0,transitioning=false;
   const formatTime=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
-  const save=()=>putRecord("workouts",active).catch(()=>{notice="Could not save a completed Tempo Coach set. Check available device storage.";});
+  const save=async()=>{try{await putRecord("workouts",active);notice="";return true;}catch(error){notice="Could not save a completed Tempo Coach set. Check available device storage.";console.error("Tempo Coach set save:",error);return false;}};
   const beginSet=()=>{stage="working";workingStartedAt=Date.now();lastCuePhase=null;stageEndsAt=0;status.textContent="Set "+(setsAlreadyLogged+setsCompleted+1)+" of "+targetSets+" · "+targetReps+" programmed reps";restControl.hidden=true;};
   const finishSet=async()=>{
    if(transitioning||stage!=="working")return;
    transitioning=true;
+   const previousSetCount=entry.sets.length,previousSequenceIndex=active.sequenceIndex;
    entry.sets.push({reps:targetReps,seconds:null,load:null,unit:null,loggedAt:new Date().toISOString(),recordedBy:"tempo-coach",programmedReps:true});
    setsCompleted++;
    const completedStep=sequence[active.sequenceIndex];
    if(completedStep&&completedStep.entryIndex===index)active.sequenceIndex=Math.min(sequence.length,active.sequenceIndex+1);
-   await save();
+   const saved=await save();
+   if(!saved){entry.sets.length=previousSetCount;active.sequenceIndex=previousSequenceIndex;setsCompleted--;stage="paused";pausedRemaining=0;label.textContent="Set not recorded";count.textContent="Not saved";status.textContent="This set was not counted because it could not be saved. Stop coaching and log the set manually after checking device storage.";restControl.hidden=true;transitioning=false;return;}
    transitioning=false;
    if(setsCompleted>=setsToCoach){
     stage="completed";label.textContent="Exercise sets complete";count.textContent=setsCompleted+" set"+(setsCompleted===1?"":"s")+" recorded";status.textContent="All "+targetSets+" planned sets are complete. Your records have been saved.";restControl.hidden=true;continueControl.hidden=false;
