@@ -18,7 +18,7 @@ test("straight sets complete each exercise before moving to the next",()=>{
 test("superset groups alternate their members by round and rest after each group",()=>{
  const sequence=buildWorkoutSequence(entries,"superset");
  assert.deepEqual(sequence.map(step=>[step.entryIndex,step.round]),[[0,0],[2,0],[0,1],[2,1],[1,0]]);
- assert.deepEqual(sequence.map(step=>step.restAfter),[false,false,false,true,false]);
+ assert.deepEqual(sequence.map(step=>step.restAfter),[false,true,false,true,false]);
  assert.equal(sequence.at(-1).restAfter,false);
 });
 
