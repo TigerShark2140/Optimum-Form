@@ -160,8 +160,8 @@ export function validateRestoreRecords(recordsByStore) {
         const photoPattern = record.kind === "movement-reference-photo"
           ? /^data:image\/jpeg;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/
           : /^data:image\/(?:jpeg|png|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
-        const prefix=record.kind==="movement-reference-photo"?"data:image/jpeg;base64,": "data:image/";
-         if (typeof record.dataUrl !== "string" || record.dataUrl.length <= prefix.length || record.dataUrl.length > 350000 || !photoPattern.test(record.dataUrl)) throw new Error("Backup contains an invalid or oversized photo.");
+        const encodedData=typeof record.dataUrl==="string"?record.dataUrl.slice(record.dataUrl.indexOf(",")+1):"";
+         if (typeof record.dataUrl !== "string" || !encodedData || record.dataUrl.length > 350000 || !photoPattern.test(record.dataUrl)) throw new Error("Backup contains an invalid or oversized photo.");
       }
       seen.add(record.id);
     }
