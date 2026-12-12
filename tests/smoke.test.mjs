@@ -2771,3 +2771,8 @@ test("Guided routines pause on app background and preserve remaining phase time"
  const complete={stage:"complete"};
  assert.equal(pauseGuidedStateForBackground(complete,10000),false);
 });
+
+test("general backup export validates every collected store before encryption",async()=>{
+ const source=await read("../src/modules/backup.js");
+ assert.ok(source.includes("return validateRestoreRecords(records)"),"Export must not create a backup that its own restore validator rejects");
+});
