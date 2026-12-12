@@ -16,6 +16,8 @@ test("widgets with Start or Begin controls get a compact Start action", async ()
   assert.ok(source.includes('compactStart.textContent = "Start"'));
   assert.ok(source.includes('compactStart.addEventListener("click", () => originalStart.click())'));
   assert.ok(source.includes('compactStart.hidden = !collapsed.has(entry.id)'));
+  assert.ok(source.includes(':scope .progress-area-heading > h3'), "Progress widget titles should use their actual headings");
+  assert.ok(source.includes('!control.closest("#progress-photo-form, #progress-camera-panel")'), "Photo camera countdown must not become a widget Start action");
 });
 
 
@@ -37,7 +39,7 @@ test("compact Start is styled between the title and collapse control", async () 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-shell-v170"'));
+  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-shell-v171"'));
   assert.ok(worker.includes("styles/app.css?v=105"));
   assert.ok(html.includes("styles/app.css?v=105"));
 });
