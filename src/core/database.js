@@ -156,7 +156,7 @@ export function validateRestoreRecords(recordsByStore) {
     const seen = new Set();
     for (const record of records) {
       if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
-      if (storeName === "progress" && ["progress-photo", "movement-reference-photo"].includes(record.kind)) {
+      if (storeName === "progress" && ["progress-photo", "movement-reference-photo", "martial-arts-photo"].includes(record.kind)) {
         const photoPattern = record.kind === "movement-reference-photo"
           ? /^data:image\/jpeg;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/
           : /^data:image\/(?:jpeg|png|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
