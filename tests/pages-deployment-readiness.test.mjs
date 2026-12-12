@@ -5,6 +5,7 @@ const workflow=await readFile(new URL("../.github/workflows/deploy-pages.yml",im
 test("release deployment is restricted to main and packages only runtime app files",()=>{
  assert.match(workflow,/branches: \[main\]/);
  assert.match(workflow,/workflow_dispatch:/);
+ assert.match(workflow,/if: github\.ref == 'refs\/heads\/main'/);
  assert.match(workflow,/pages: write/);
  assert.match(workflow,/id-token: write/);
  assert.match(workflow,/actions\/configure-pages@v5/);
