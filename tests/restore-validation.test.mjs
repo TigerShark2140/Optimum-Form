@@ -50,6 +50,6 @@ test("restore validation rejects invalid or oversized private photo payloads",()
   const payload=validRecords();payload.progress=[record];
   assert.throws(()=>validateRestoreRecords(payload),/photo/i);
  }
- const payload=validRecords();payload.progress=[{id:"good-progress",kind:"progress-photo",dataUrl:valid},{id:"good-movement",kind:"movement-reference-photo",dataUrl:valid}];
+ const payload=validRecords();payload.progress=[{id:"good-progress",kind:"progress-photo",dataUrl:valid},{id:"good-png",kind:"progress-photo",dataUrl:"data:image/png;base64,QUFBQQ=="},{id:"good-webp",kind:"progress-photo",dataUrl:"data:image/webp;base64,QUFBQQ=="},{id:"good-movement",kind:"movement-reference-photo",dataUrl:valid}];
  assert.equal(validateRestoreRecords(payload).progress.length,2);
 });
