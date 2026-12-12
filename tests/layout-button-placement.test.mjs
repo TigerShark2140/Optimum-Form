@@ -4,10 +4,10 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("ordinary Start and Begin buttons stay in their own section cards", async () => {
+test("ordinary Start and Begin buttons are not moved into the widget header", async () => {
   const source = await read("../src/modules/layout.js");
-  assert.match(source, /querySelectorAll\("\[data-layout-primary-action='true'\]"\)/);
-  assert.match(source, /querySelectorAll\("\[data-layout-primary-action='true'\]"\)/);
+  assert.match(source, /querySelectorAll\\("\\[data-layout-primary-action='true'\\]"\\)/);
+  assert.doesNotMatch(source, /for \\(const action of \\[\\.\\.\\.node\\.querySelectorAll\\("button, a/);
 });
 
 test("minimized widgets expose a compact Start control only while collapsed", async () => {
