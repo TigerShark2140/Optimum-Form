@@ -158,8 +158,8 @@ export function validateRestoreRecords(recordsByStore) {
       if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
       if (storeName === "progress" && ["progress-photo", "movement-reference-photo", "martial-arts-photo"].includes(record.kind)) {
         const photoPattern = record.kind === "movement-reference-photo"
-          ? /^data:image\\/jpeg;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/
-          : /^data:image\\/(?:jpeg|png|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
+          ? /^data:image\/jpeg;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/
+          : /^data:image\/(?:jpeg|png|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/;
         const encodedData=typeof record.dataUrl==="string"?record.dataUrl.slice(record.dataUrl.indexOf(",")+1):"";
         if(typeof record.dataUrl!=="string"||!encodedData||record.dataUrl.length>350000||!photoPattern.test(record.dataUrl))throw new Error("Backup contains an invalid or oversized photo.");
       }
