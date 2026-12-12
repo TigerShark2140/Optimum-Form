@@ -1684,7 +1684,7 @@ test("General app backup rejects oversized envelopes before parsing ciphertext",
 test("Backup restore validates plain records and unique IDs before any database transaction", async () => {
  const { validateRestoreRecords } = await import("../src/core/database.js");
  const empty={settings:[],workouts:[],schedule:[],nutrition:[],kegel:[],edging:[],progress:[]};
- const valid={...empty,settings:[{id:"theme",value:"dark"},{id:"edging-privacy",value:"123456"}],progress:[{id:"photo-1",kind:"progress-photo"}]};
+ const valid={...empty,settings:[{id:"theme",value:"dark"},{id:"edging-privacy",value:"123456"}],progress:[{id:"photo-1",kind:"progress-photo",dataUrl:"data:image/jpeg;base64,QUFBQQ=="}]};
  const normalized=validateRestoreRecords(valid);
  assert.deepEqual(normalized.settings,[{id:"theme",value:"dark"}],"Device-specific Edging privacy settings must not be imported");
  assert.equal(normalized.progress.length,1);
