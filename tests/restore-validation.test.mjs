@@ -35,3 +35,18 @@ test("restore validation strips device-only photo privacy credentials",()=>{
  const normalized=validateRestoreRecords(payload);
  assert.equal(normalized.settings.some(record=>record.id==="photo-library-privacy"),false);
 });
+
+test("restore validation rejects invalid or oversized private photo payloads",()=>{
+ const valid="data:image/jpeg;base64,"+"A".repeat(64);
+ for(const record of [
+  {id:"bad-remote",kind:"progress-photo",dataUrl:"https://example.com/photo.jpg"},
+  {id:"bad-type",kind:"progress-photo",dataUrl:"data:image/svg+xml;base64,AAAA"},
+  {id:"too-large",kind:"progress-photo",dataUrl:"data:image/jpeg;base64,"+"A".repeat(350001)},
+  {id:"bad-movement-type",kind:"movement-reference-photo",dataUrl:"data:image/png;base64,AAAA"}
+ ]){
+  const payload=validRecords();payload.progress=[record];
+  assert.throws(()=>validateRestoreRecords(payload),/photo/i);
+ }
+ const payload=validRecords();payload.progress=[{id:"good-progress",kind:"progress-photo",dataUrl:valid},{id:"good-movement",kind:"movement-reference-photo",dataUrl:valid}];
+ assert.equal(validateRestoreRecords(payload).progress.length,2);
+});
