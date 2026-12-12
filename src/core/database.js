@@ -88,6 +88,33 @@ export async function putRecord(storeName, record) {
   });
 }
 
+export async function putRecords(entries) {
+  if (!Array.isArray(entries) || !entries.length) throw new Error("At least one record is required.");
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object" || !STORES.includes(entry.storeName) || !entry.record || typeof entry.record !== "object" || !entry.record.id) {
+      throw new Error("The records to save are invalid.");
+    }
+  }
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([...new Set(entries.map(entry => entry.storeName))], "readwrite");
+    for (const entry of entries) transaction.objectStore(entry.storeName).put(entry.record);
+    transaction.oncomplete = () => resolve(entries.length);
+    const rejectSaveError = () => {
+      const error = transaction.error;
+      if (error?.name === "QuotaExceededError") {
+        const friendly = new Error("Optimum Form could not save because the browser storage allowance appears to be full. Delete a few old progress photos, then try again. Existing records have not been intentionally deleted.");
+        friendly.name = "QuotaExceededError";
+        reject(friendly);
+        return;
+      }
+      reject(error || new Error("Could not save local data."));
+    };
+    transaction.onerror = rejectSaveError;
+    transaction.onabort = rejectSaveError;
+  });
+}
+
 export async function addRecords(entries) {
   if (!Array.isArray(entries) || !entries.length) throw new Error("At least one record is required.");
   for (const entry of entries) {
