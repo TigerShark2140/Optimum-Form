@@ -26,6 +26,7 @@ export function validateCoachPlan(payload, exerciseCatalog) {
     const exercises = day.exercises.map(item => {
       const exercise=known.get(item?.exerciseId);
       if (!exercise) throw new Error("An exercise is not in this version of the Optimum Form exercise library: " + String(item?.exerciseId || "unknown") + ".");
+      if (item.mode !== undefined && !["reps","timed"].includes(item.mode)) throw new Error("An exercise has an unsupported timing mode.");
       const mode=item.mode === "timed" ? "timed" : "reps";
       const sets=item.sets ?? 3, reps=item.reps ?? 10, restSeconds=item.restSeconds ?? 60, durationSeconds=item.durationSeconds ?? 30;
       if (!boundedInt(sets,1,10) || !boundedInt(restSeconds,0,600) || (mode==="reps" ? !boundedInt(reps,1,100) : !boundedInt(durationSeconds,5,600))) throw new Error("Exercise settings are outside the allowed limits.");
