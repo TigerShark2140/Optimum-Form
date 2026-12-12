@@ -1172,6 +1172,28 @@ async function saveGuidedRoutine(){
   if(rootForGuidedSession?.isConnected)renderGuidedSession(rootForGuidedSession);
  }
 }
+async function persistGuidedProgress(){
+ if(!active)return false;
+ try{
+  await putRecord("workouts",active);
+  if(active?.guidedState)active.guidedState.persistenceFailed=false;
+  return true;
+ }catch(error){
+  const state=active?.guidedState;
+  if(state&&!["paused","complete"].includes(state.stage)){
+   state.pausedFromStage=state.stage;
+   state.pausedRemainingMs=Math.max(0,Number(state.stageEndsAt||Date.now())-Date.now());
+   state.stage="paused";
+  }
+  if(state)state.persistenceFailed=true;
+  if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
+  void allowScreenToSleep();
+  notice="Your guided routine was paused because progress could not be saved. Check available device storage before resuming.";
+  console.error("Guided routine progress save:",error);
+  if(rootForGuidedSession?.isConnected)renderGuidedSession(rootForGuidedSession);
+  return false;
+ }
+}
 function beginGuidedStep(){
  if(!active)return;
  const sequence=buildWorkoutSequence(active.entries,active.workoutFormat||"straight");
@@ -1192,7 +1214,7 @@ function beginGuidedStep(){
   state.stageEndsAt=Date.now()+(phase?.seconds||1)*1000;
   if(phase)void playTrainingCue(phase.label,{area:"workout",tone:phase.tone||undefined});
  }
- putRecord("workouts",active).catch(()=>{});
+ void persistGuidedProgress();
 }
 async function completeGuidedSet(){
  const state=active?.guidedState;
@@ -1209,7 +1231,7 @@ async function completeGuidedSet(){
  const next=sequence[active.sequenceIndex];
  if(next&&step.restAfter&&step.restSeconds>0){
   state.stage="resting";state.stageEndsAt=Date.now()+step.restSeconds*1000;
-  await putRecord("workouts",active);renderSession(rootForGuidedSession);
+  if(!await persistGuidedProgress())return;renderSession(rootForGuidedSession);
  }else{
   await putRecord("workouts",active);beginGuidedStep();renderSession(rootForGuidedSession);
  }
@@ -1224,7 +1246,7 @@ function renderGuidedSession(root){
  const format=ms=>{const seconds=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
  const stageLabel=state.stage==="preparing"?"Get ready":state.stage==="resting"?"Rest":state.stage==="paused"?"Paused":state.stage==="complete"?"Complete":entry?.settings?.mode==="timed"?"Timed hold":guidedPhases(entry||{})[state.phaseIndex]?.label||"Working";
  const currentCount=state.stage==="preparing"?String(Math.max(0,Math.ceil((state.stageEndsAt-Date.now())/1000))):state.stage==="resting"?format(state.stageEndsAt-Date.now()):state.stage==="paused"?format(state.pausedRemainingMs||0):state.stage==="working"?(entry?.settings?.mode==="timed"?format(state.stageEndsAt-Date.now()):Math.max(0,Math.ceil((state.stageEndsAt-Date.now())/1000))+"s"):"✓";
- root.innerHTML='<section class="screen-content active-workout guided-routine-screen"><p class="eyebrow">TODAY\'S GUIDED ROUTINE</p><h2>'+esc(active.planName)+'</h2><p class="muted">Exercise '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length+' · '+active.entries.reduce((total,item)=>total+item.sets.length,0)+' sets completed</p><section class="guided-routine-card"><p class="muted small-copy">The timer coaches the programmed pace and counts programmed repetitions; it cannot verify physical repetitions. Keep movements comfortable and stop if you feel pain.</p><p class="eyebrow" id="guided-stage">'+stageLabel.toUpperCase()+'</p><h3 id="guided-exercise-name">'+esc(exercise?.name||(state.stage==="complete"?"Routine complete":"Preparing your routine"))+'</h3><p class="guided-routine-count" id="guided-countdown">'+currentCount+'</p><p class="muted small-copy" id="guided-status">'+(state.stage==="preparing"?"Get into position. Your first exercise starts in 10 seconds.":state.stage==="resting"?"Recover. The next exercise starts automatically when the timer ends.":state.stage==="paused"?"Your routine is paused and saved on this device. Resume whenever you are ready.":state.stage==="complete"?"All scheduled exercises are complete.":entry?"Set "+(step.round+1)+" of "+entry.settings.sets+" · "+(entry.settings.mode==="timed"?(entry.settings.durationSeconds||30)+" second hold":(entry.settings.reps||10)+" coached repetitions"):"")+'</p></section><div class="session-actions">'+(state.stage==="paused"?'<button type="button" class="button primary" id="guided-resume">Resume routine</button>':state.stage==="complete"?(state.saving?'<button type="button" class="button primary" disabled>Saving completed routine…</button>':'<button type="button" class="button primary" id="guided-save-retry">Save completed routine</button>'):'<button type="button" class="button secondary" id="guided-pause">Pause routine</button>')+'</div><p class="muted small-copy">Your progress is saved locally as you go. Pausing preserves your current exercise, repetition and timer.</p></section>';
+ root.innerHTML='<section class="screen-content active-workout guided-routine-screen"><p class="eyebrow">TODAY\'S GUIDED ROUTINE</p><h2>'+esc(active.planName)+'</h2><p class="muted">Exercise '+Math.min(active.sequenceIndex+1,sequence.length)+' of '+sequence.length+' · '+active.entries.reduce((total,item)=>total+item.sets.length,0)+' sets completed</p><section class="guided-routine-card"><p class="muted small-copy">The timer coaches the programmed pace and counts programmed repetitions; it cannot verify physical repetitions. Keep movements comfortable and stop if you feel pain.</p><p class="eyebrow" id="guided-stage">'+stageLabel.toUpperCase()+'</p><h3 id="guided-exercise-name">'+esc(exercise?.name||(state.stage==="complete"?"Routine complete":"Preparing your routine"))+'</h3><p class="guided-routine-count" id="guided-countdown">'+currentCount+'</p><p class="muted small-copy" id="guided-status">'+(state.stage==="preparing"?"Get into position. Your first exercise starts in 10 seconds.":state.stage==="resting"?"Recover. The next exercise starts automatically when the timer ends.":state.stage==="paused"?(state.persistenceFailed?"The latest progress could not be saved. Your previous saved checkpoint remains available. Check storage before resuming.":"Your routine is paused and saved on this device. Resume whenever you are ready."):state.stage==="complete"?"All scheduled exercises are complete.":entry?"Set "+(step.round+1)+" of "+entry.settings.sets+" · "+(entry.settings.mode==="timed"?(entry.settings.durationSeconds||30)+" second hold":(entry.settings.reps||10)+" coached repetitions"):"")+'</p></section><div class="session-actions">'+(state.stage==="paused"?'<button type="button" class="button primary" id="guided-resume">Resume routine</button>':state.stage==="complete"?(state.saving?'<button type="button" class="button primary" disabled>Saving completed routine…</button>':'<button type="button" class="button primary" id="guided-save-retry">Save completed routine</button>'):'<button type="button" class="button secondary" id="guided-pause">Pause routine</button>')+'</div><p class="muted small-copy">Your progress is saved locally as you go. Pausing preserves your current exercise, repetition and timer.</p></section>';
  const update=()=>{
   if(!active||!root.isConnected)return;
   const current=active.guidedState,now=Date.now();
@@ -1262,7 +1284,7 @@ function renderGuidedSession(root){
      current.phaseIndex=nextPhase;
      const next=phases[nextPhase];current.stageEndsAt=now+(next?.seconds||1)*1000;
      if(next)void playTrainingCue(next.label,{area:"workout",tone:next.tone||undefined});
-     putRecord("workouts",active).catch(()=>{});
+     void persistGuidedProgress();
     }
    }
   }else if(current.stage==="paused"){
@@ -1279,10 +1301,11 @@ function renderGuidedSession(root){
  });
  root.querySelector("#guided-save-retry")?.addEventListener("click",()=>void saveGuidedRoutine());
  root.querySelector("#guided-resume")?.addEventListener("click",async()=>{
-  const current=active.guidedState;current.stage=current.pausedFromStage||"preparing";
-  current.stageEndsAt=Date.now()+Math.max(0,Number(current.pausedRemainingMs)||0);
+  const current=active.guidedState,previousStage=current.pausedFromStage||"preparing",remaining=Math.max(0,Number(current.pausedRemainingMs)||0);
+  current.stage=previousStage;current.stageEndsAt=Date.now()+remaining;
   delete current.pausedFromStage;delete current.pausedRemainingMs;
-  await putRecord("workouts",active);renderSession(root);
+  try{await putRecord("workouts",active);current.persistenceFailed=false;renderSession(root);}
+  catch(error){current.stage="paused";current.pausedFromStage=previousStage;current.pausedRemainingMs=remaining;current.persistenceFailed=true;notice="Your routine could not be resumed because progress still cannot be saved. Check available device storage and try again.";console.error("Guided routine resume save:",error);renderGuidedSession(root);}
  });
  if(!["paused","complete"].includes(state.stage)){guidedTicker=setInterval(update,100);}
 }
