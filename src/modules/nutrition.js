@@ -152,7 +152,6 @@ export async function renderNutrition(root) {
   if(recommendations.calories)nextTargets.calories=recommendations.calories;
   if(recommendations.fibre)nextTargets.fibre=recommendations.fibre;
   try{await putRecord("nutrition",{id:"daily-targets",kind:"targets",values:nextTargets,updatedAt:new Date().toISOString()});notice="Recommended nutrition values have been added to your daily tracker targets.";}catch(error){console.error("Recommended nutrition targets save:",error);notice=error.message||"Could not save the recommended targets. Your previous targets have been kept.";}
-  notice="Recommended nutrition values have been added to your daily tracker targets.";
   await renderNutrition(root);
  });
  root.querySelector("#nutrition-date").addEventListener("change",event=>{selectedDate=event.target.value||localDate();notice="";renderNutrition(root);});
