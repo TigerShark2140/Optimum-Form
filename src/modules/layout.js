@@ -79,7 +79,7 @@ export async function applyPageLayout(root, page) {
     actions.className = "layout-widget-primary-actions";
     for (const action of [...node.querySelectorAll("[data-layout-primary-action='true']")]) actions.append(action);
     if (actions.childElementCount) header.append(actions);
-    const originalStart = [...node.querySelectorAll("button, a, [role='button']")].find(control => /^(start|begin)\\b/i.test((control.textContent || "").trim()));
+    const originalStart = [...node.querySelectorAll("button, a, [role='button']")].find(control => /^(start|begin)\b/i.test((control.textContent || "").trim()));
     let compactStart = null;
     if (originalStart) {
       compactStart = document.createElement("button");
