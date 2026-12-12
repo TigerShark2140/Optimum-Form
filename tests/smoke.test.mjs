@@ -2698,7 +2698,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(html.includes('data-go="ai-coach"'));
   assert.ok(html.includes('data-template="ai-coach"'));
   assert.ok(app.includes('import { renderAiCoach } from "./modules/ai-coach.js"'));
-  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"AI Personal Coach","ai-coach")'));
+  assert.ok(app.includes('runSectionRenderer(renderAiCoach,main,"ChatGPT Coach Plan","ai-coach")'));
   assert.ok(layout.includes('"ai-coach": ".ai-coach-screen > .ai-coach-panel"'));
   assert.ok(coach.includes('type="file" accept=".json,application/json"'));
   assert.ok(coach.includes("readCoachPlanFile"));
