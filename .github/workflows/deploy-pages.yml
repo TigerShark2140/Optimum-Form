@@ -27,6 +27,8 @@ jobs:
           cp -R assets src styles dist/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload static app
         uses: actions/upload-pages-artifact@v3
         with:
