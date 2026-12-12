@@ -48,3 +48,10 @@ test("guided workout does not advance to its next step after a failed checkpoint
  const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
  assert.match(source,/if\(!await persistGuidedProgress\(\)\)return;\s*beginGuidedStep\(\)/);
 });
+
+test("a failed workout discard keeps the session available and reports the failure", async () => {
+ const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
+ assert.match(source,/Workout discard:/);
+ assert.match(source,/local storage did not confirm deletion/);
+ assert.match(source,/catch\(error\)\{console\.error\("Workout discard:",error\);[\s\S]*?renderSession\(root\)/);
+});
