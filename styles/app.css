@@ -785,3 +785,27 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 
 /* Self-Defence & Martial Arts learning hub */
 .self-defence-section{margin:22px 0}.self-defence-section>h3{margin:0 0 12px}.self-defence-topic-list,.self-defence-discipline-grid{display:grid;gap:10px}.self-defence-topic,.self-defence-discipline{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px}.self-defence-topic summary{display:flex;align-items:center;gap:11px;min-height:30px;font-weight:650;cursor:pointer;list-style:none}.self-defence-topic summary::-webkit-details-marker{display:none}.self-defence-topic summary:after{content:"＋";margin-left:auto;color:var(--accent)}.self-defence-topic[open] summary:after{content:"−"}.self-defence-topic p{margin:12px 0 2px;line-height:1.55}.self-defence-topic-number{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-weight:750}.self-defence-practice-list{display:grid;gap:12px;padding-left:24px}.self-defence-practice-list li{padding-left:4px}.self-defence-practice-list li span{display:block;margin-top:4px;color:var(--muted);line-height:1.5}.self-defence-discipline-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}.self-defence-discipline h4{margin:0 0 7px}.self-defence-discipline p{margin:0;line-height:1.5}.self-defence-safety ul{padding-left:22px;line-height:1.6}.self-defence-safety li{margin:6px 0}.self-defence-safety .small-copy{margin-top:14px}
+
+/* Dedicated martial-arts style pages */
+.self-defence-discipline-button{display:grid;gap:9px;width:100%;min-width:0;text-align:left;color:var(--text);font:inherit;cursor:pointer;touch-action:manipulation;transition:border-color .15s,transform .15s}
+.self-defence-discipline-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.self-defence-discipline-button:active{transform:scale(.99)}
+.self-defence-discipline-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:1rem}
+.self-defence-discipline-heading>span{color:var(--accent);font-size:1.5rem;line-height:1}
+.self-defence-open-label{color:var(--accent);font-size:.76rem;font-weight:750}
+.self-defence-style-intro{display:grid;gap:10px}
+.self-defence-back{justify-self:start;min-height:40px}
+.self-defence-progression,.self-defence-technique-list{display:grid;gap:10px}
+.self-defence-progress-step{display:flex;align-items:flex-start;gap:11px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.self-defence-progress-step h4{margin:1px 0 5px}
+.self-defence-progress-step p{margin:0;color:var(--muted);line-height:1.5}
+.self-defence-technique,.self-defence-form{overflow:hidden;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.self-defence-technique summary,.self-defence-form summary{display:flex;align-items:center;gap:11px;min-height:52px;padding:10px 13px;font-weight:700;cursor:pointer;list-style:none}
+.self-defence-technique summary::-webkit-details-marker,.self-defence-form summary::-webkit-details-marker{display:none}
+.self-defence-technique summary:after,.self-defence-form summary:after{content:"＋";margin-left:auto;color:var(--accent)}
+.self-defence-technique[open] summary:after,.self-defence-form[open] summary:after{content:"−"}
+.self-defence-technique-body{padding:0 14px 14px 52px;color:var(--muted);line-height:1.55}
+.self-defence-technique-body p{margin:5px 0 12px}
+.self-defence-technique-body h5{margin:10px 0 3px;color:var(--text);font-size:.78rem;letter-spacing:.03em}
+.self-defence-technique-body .self-defence-purpose{color:var(--accent);font-weight:650}
+@media(max-width:380px){.self-defence-technique-body{padding-left:14px}}
