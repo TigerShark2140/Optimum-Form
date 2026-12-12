@@ -1233,7 +1233,8 @@ async function completeGuidedSet(){
   state.stage="resting";state.stageEndsAt=Date.now()+step.restSeconds*1000;
   if(!await persistGuidedProgress())return;renderSession(rootForGuidedSession);
  }else{
-  await putRecord("workouts",active);beginGuidedStep();renderSession(rootForGuidedSession);
+  if(!await persistGuidedProgress())return;
+  beginGuidedStep();renderSession(rootForGuidedSession);
  }
 }
 function renderGuidedSession(root){
@@ -1309,6 +1310,11 @@ function renderGuidedSession(root){
  });
  if(!["paused","complete"].includes(state.stage)){guidedTicker=setInterval(update,100);}
 }
+function showWorkoutPhaseSaveWarning(root){
+ const warning=document.createElement("p");warning.className="inline-notice";warning.setAttribute("role","alert");
+ warning.textContent="That warm-up or cool-down change was not saved. The previous progress has been restored; please try again.";
+ root.querySelector(".session-actions")?.before(warning);
+}
 function renderSession(root){
  let needsRestCheckpoint=false;
  if(active?.restPausedRemainingMs!=null){active.restEndsAt=Date.now()+Math.max(0,active.restPausedRemainingMs);delete active.restPausedRemainingMs;needsRestCheckpoint=true;}
@@ -1331,13 +1337,17 @@ function renderSession(root){
   const progress=buildWorkoutPhaseProgress(active[stepsKey],total);
   active[stepsKey]=progress.isComplete?[]:Array.from({length:total},(_,index)=>index);
   active[phase==="warmup"?"warmupCompleted":"cooldownCompleted"]=!progress.isComplete;
-  await putRecord("workouts",active);
-  renderSession(root);
+  const previousSteps=active[stepsKey],completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted",previousCompleted=active[completedKey];
+  active[stepsKey]=progress.isComplete?[]:Array.from({length:total},(_,index)=>index);
+  active[completedKey]=!progress.isComplete;
+  try{await putRecord("workouts",active);renderSession(root);}
+  catch(error){active[stepsKey]=previousSteps;active[completedKey]=previousCompleted;showWorkoutPhaseSaveWarning(root);console.error("Workout phase completion save:",error);}
  }));
  root.querySelectorAll("[data-phase-skip]").forEach(button=>button.addEventListener("click",async()=>{
   const phase=button.dataset.phaseSkip,skippedKey=phase==="warmup"?"warmupSkipped":"cooldownSkipped";
   const stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted";
   const completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted";
+  const previousSkipped=active[skippedKey],previousSteps=active[stepsKey],previousCompleted=active[completedKey];
   if(active[skippedKey]){
    active[skippedKey]=false;
   }else{
@@ -1345,19 +1355,18 @@ function renderSession(root){
    active[stepsKey]=[];
    active[completedKey]=false;
   }
-  await putRecord("workouts",active);
-  renderSession(root);
+  try{await putRecord("workouts",active);renderSession(root);}
+  catch(error){active[skippedKey]=previousSkipped;active[stepsKey]=previousSteps;active[completedKey]=previousCompleted;showWorkoutPhaseSaveWarning(root);console.error("Workout phase skip save:",error);}
  }));
  root.querySelectorAll("[data-phase-step]").forEach(input=>input.addEventListener("change",async()=>{
   const phase=input.dataset.phaseStep,stepsKey=phase==="warmup"?"warmupStepsCompleted":"cooldownStepsCompleted";
   const total=root.querySelectorAll('[data-phase-step="'+phase+'"]').length;
   const selected=Array.from(root.querySelectorAll('[data-phase-step="'+phase+'"]:checked')).map(item=>Number(item.value));
-  const progress=buildWorkoutPhaseProgress(selected,total);
-  active[stepsKey]=progress.completedSteps;
-  active[phase==="warmup"?"warmupSkipped":"cooldownSkipped"]=false;
-  active[phase==="warmup"?"warmupCompleted":"cooldownCompleted"]=progress.isComplete;
-  await putRecord("workouts",active);
-  renderSession(root);
+  const progress=buildWorkoutPhaseProgress(selected,total),skippedKey=phase==="warmup"?"warmupSkipped":"cooldownSkipped",completedKey=phase==="warmup"?"warmupCompleted":"cooldownCompleted";
+  const previousSteps=active[stepsKey],previousSkipped=active[skippedKey],previousCompleted=active[completedKey];
+  active[stepsKey]=progress.completedSteps;active[skippedKey]=false;active[completedKey]=progress.isComplete;
+  try{await putRecord("workouts",active);renderSession(root);}
+  catch(error){active[stepsKey]=previousSteps;active[skippedKey]=previousSkipped;active[completedKey]=previousCompleted;showWorkoutPhaseSaveWarning(root);console.error("Workout phase step save:",error);}
  }));
  root.querySelectorAll("[data-tempo-coach]").forEach(button=>button.addEventListener("click",()=>{
   // Unlock/resume Web Audio directly in the Tempo Coach tap gesture (important on iOS).
