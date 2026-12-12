@@ -4,12 +4,16 @@ Optimum Form is an offline-first, installable personal fitness and wellbeing app
 
 ## Development
 
-- Active development branch: `development`
+- Active working branch: `fix/kegel-persistence-safety`
 - Production branch: `main` (kept separate until explicitly approved)
 - Front end: HTML, CSS and JavaScript modules
 - Local persistence: IndexedDB
 - Offline app shell: Service Worker
 - Hosting target: GitHub Pages
+
+## Release hosting
+
+The static release workflow is prepared for GitHub Pages and deploys only from `main`. Before the first release, enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. A successful deployment provides the HTTPS address used for Safari installation. Development branches do not publish the app.
 
 ## iPhone compatibility target
 
