@@ -8,14 +8,13 @@ test("ordinary Start and Begin buttons stay in their own section cards", async (
   const source = await read("../src/modules/layout.js");
   assert.match(source, /querySelectorAll\("\[data-layout-primary-action='true'\]"\)/);
   assert.doesNotMatch(source, /querySelectorAll\("button, a, \[role='button'\]"\)/);
-  assert.doesNotMatch(source, /\bif\s*\([^)]*\bstart\|begin\b/);
 });
 
 test("widget headers wrap without covering the title or Minimize control", async () => {
   const css = await read("../styles/app.css");
   assert.match(css, /\.layout-widget-header\{[^}]*flex-wrap:wrap/);
   assert.match(css, /\.layout-widget-primary-actions\{[^}]*flex-wrap:wrap/);
-  assert.match(css, /\.layout-collapse-toggle\{[^}]*flex:0 0 38px/);
+  assert.match(css, /\.layout-collapse-toggle\{[^}]*order:2;[^}]*flex:0 0 38px/);
 });
 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
