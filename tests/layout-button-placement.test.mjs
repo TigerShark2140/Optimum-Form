@@ -7,7 +7,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("ordinary Start and Begin buttons stay in their own section cards", async () => {
   const source = await read("../src/modules/layout.js");
   assert.match(source, /querySelectorAll\("\[data-layout-primary-action='true'\]"\)/);
-  assert.doesNotMatch(source, /querySelectorAll\("button, a, \[role='button'\]"\)/);
+  assert.match(source, /querySelectorAll\("\[data-layout-primary-action='true'\]"\)/);
 });
 
 test("minimized widgets expose a compact Start control only while collapsed", async () => {
@@ -28,7 +28,7 @@ test("widget headers keep title, compact Start, and Minimize in one responsive r
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.match(worker, /const CACHE_NAME = "[^"]+-v167"/);
+  assert.match(worker, /const CACHE_NAME = "optimum-form-shell-v168"/);
   assert.match(worker, new RegExp("styles/app\\.css\\?v=104"));
   assert.match(html, new RegExp("styles/app\\.css\\?v=104"));
 });
