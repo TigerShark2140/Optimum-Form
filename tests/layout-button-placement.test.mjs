@@ -63,7 +63,7 @@ test("Edging content is split into independently arrangeable widgets", async () 
 test("every Original content page has an independent layout selector", async () => {
   const source = await read("../src/modules/layout.js");
   const mapping = source.slice(source.indexOf("const PAGE_WIDGETS"), source.indexOf("const layoutObservers"));
-  for (const page of ["home", "dashboard", "recommendations", "workout", "kegel", "edging", "nutrition", "schedule", "goals", "progress", "settings", "ai-coach"]) {
+  for (const page of ["home", "dashboard", "recommendations", "workout", "kegel", "edging", "nutrition", "schedule", "goals", "progress", "settings", "ai-coach", "self-defence"]) {
     const key = page.includes("-") ? '"' + page + '":' : page + ":";
     assert.ok(mapping.includes(key), "Missing page layout selector: " + page);
   }
