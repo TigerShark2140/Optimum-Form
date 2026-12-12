@@ -12,7 +12,7 @@ const PAGE_WIDGETS = {
   goals: ".goals-screen > form > .feature-panel, .goals-screen > form > section",
   progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
   settings: ".settings-group, #backup-root > .backup-centre, #backup-root > .settings-group",
-  "ai-coach": ".ai-coach-screen > .ai-coach-panel, .ai-coach-panel > .feature-panel, .ai-coach-panel > .settings-group"
+  "ai-coach": ".ai-coach-screen > .ai-coach-panel"
 };
 
 const layoutObservers = new WeakMap();
