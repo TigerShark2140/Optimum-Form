@@ -22,12 +22,14 @@ test("compact Start is styled between the title and collapse control", async () 
   const css = await read("../styles/app.css");
   assert.ok(css.includes(".layout-widget-header> .layout-widget-start{order:2") || css.includes(".layout-widget-header>.layout-widget-start{order:2"));
   assert.ok(css.includes(".layout-collapse-toggle{order:3"));
+  assert.ok(css.includes("background:var(--accent);color:#fff"), "The compact Start control must have a filled blue button face and white label");
+  assert.ok(css.includes("min-width:66px") && css.includes("box-shadow:"), "The compact Start control must have a clear button shape and visual separation");
 });
 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-shell-v168"'));
-  assert.ok(worker.includes("styles/app.css?v=104"));
-  assert.ok(html.includes("styles/app.css?v=104"));
+  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-shell-v169"'));
+  assert.ok(worker.includes("styles/app.css?v=105"));
+  assert.ok(html.includes("styles/app.css?v=105"));
 });
