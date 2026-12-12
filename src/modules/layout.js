@@ -55,6 +55,16 @@ export async function applyPageLayout(root, page) {
   try { saved = (await getRecord("settings", recordId))?.value || {}; }
   catch (error) { console.warn("Layout preferences could not be loaded:", error); }
 
+  const homeGrid = page === "home" ? root.querySelector(".home-grid") : null;
+  const homeTileDefaults = homeGrid ? [...homeGrid.querySelectorAll(":scope > .feature-tile")] : [];
+  const applyHomeTileOrder = order => {
+    if (!homeGrid) return;
+    const tiles = new Map(homeTileDefaults.map(tile => [tile.dataset.go, tile]));
+    const arranged = Array.isArray(order) ? order.filter(id => tiles.has(id)).map(id => tiles.get(id)) : [];
+    for (const tile of homeTileDefaults) if (!arranged.includes(tile)) arranged.push(tile);
+    for (const tile of arranged) homeGrid.append(tile);
+  };
+  if (homeGrid) applyHomeTileOrder(saved.homeTileOrder);
   const entries = nodes.map((node, index) => {
     const baseId = node.dataset.layoutId || node.id || slug(titleFor(node)) || slug(node.classList[0]) || "section";
     const duplicateIndex = nodes.slice(0, index).filter(previous => (previous.dataset.layoutId || previous.id || slug(titleFor(previous)) || slug(previous.classList[0]) || "section") === baseId).length;
@@ -128,7 +138,8 @@ export async function applyPageLayout(root, page) {
     const value = {
       order: [...widgets.querySelectorAll(":scope > [data-layout-widget]")].map(node => node.dataset.layoutWidget),
       hidden: [...hidden],
-      collapsed: [...collapsed]
+      collapsed: [...collapsed],
+      ...(homeGrid ? { homeTileOrder: [...homeGrid.querySelectorAll(":scope > .feature-tile")].map(tile => tile.dataset.go) } : {})
     };
     try { await putRecord("settings", { id: recordId, value, updatedAt: new Date().toISOString() }); }
     catch (error) { announce("Your layout could not be saved. Check available device storage and try again."); console.error("Layout save:", error); }
@@ -153,6 +164,22 @@ export async function applyPageLayout(root, page) {
       }
     }
   };
+  const updateHomeTileMoveButtons = () => {
+    if (!homeGrid) return;
+    const tiles = [...homeGrid.querySelectorAll(":scope > .feature-tile")];
+    tiles.forEach((tile, index) => {
+      const controls = tile.querySelector(".layout-home-tile-controls");
+      if (!controls) return;
+      const up = controls.querySelector('[data-home-tile-move="up"]');
+      const down = controls.querySelector('[data-home-tile-move="down"]');
+      const left = controls.querySelector('[data-home-tile-move="left"]');
+      const right = controls.querySelector('[data-home-tile-move="right"]');
+      if (up) up.disabled = index < 2;
+      if (down) down.disabled = index + 2 >= tiles.length;
+      if (left) left.disabled = index % 2 === 0;
+      if (right) right.disabled = index % 2 === 1 || index + 1 >= tiles.length;
+    });
+  };
   const updateMoveButtons = () => {
     const visible = [...widgets.querySelectorAll(":scope > [data-layout-widget]:not([hidden])")];
     visible.forEach((widget, index) => {
@@ -161,6 +188,7 @@ export async function applyPageLayout(root, page) {
       if (up) up.disabled = index === 0;
       if (down) down.disabled = index === visible.length - 1;
     });
+    updateHomeTileMoveButtons();
   };
   const renderEditor = editing => {
     canvas.classList.toggle("layout-editing", editing);
@@ -169,11 +197,12 @@ export async function applyPageLayout(root, page) {
     toolbar.querySelector(".layout-editor")?.remove();
     if (!editing) {
       widgets.querySelectorAll(".layout-move-controls").forEach(controls => controls.remove());
+      widgets.querySelectorAll(".layout-home-tile-controls").forEach(controls => controls.remove());
       return;
     }
     const editor = document.createElement("div");
     editor.className = "layout-editor";
-    editor.innerHTML = '<p class="muted small-copy">Use the up and down arrows to move sections. You can also drag the handle. Hide sections you do not need, or add them back below.</p><div class="layout-hidden-list"></div><button type="button" class="text-button layout-reset">Reset this page to default</button>';
+    editor.innerHTML = '<p class="muted small-copy">Use the arrows on each home tile to move it up, down, left or right. Use the up and down arrows on other sections to rearrange them. You can also drag section handles. Hide sections you do not need, or add them back below.</p><div class="layout-hidden-list"></div><button type="button" class="text-button layout-reset">Reset this page to default</button>';
     const hiddenList = editor.querySelector(".layout-hidden-list");
     for (const entry of entries) {
       const controls = document.createElement("div");
@@ -186,6 +215,7 @@ export async function applyPageLayout(root, page) {
     }
     toolbar.append(editor);
     widgets.querySelectorAll(".layout-move-controls").forEach(controls => controls.remove());
+    widgets.querySelectorAll(".layout-home-tile-controls").forEach(controls => controls.remove());
     for (const entry of entries) {
       const controls = document.createElement("div");
       controls.className = "layout-move-controls";
@@ -209,6 +239,22 @@ export async function applyPageLayout(root, page) {
       handle.title = "Drag to rearrange";
       controls.append(up, down, handle);
       entry.widget.prepend(controls);
+    }
+    if (homeGrid) {
+      for (const tile of homeTileDefaults) {
+        const controls = document.createElement("div");
+        controls.className = "layout-home-tile-controls";
+        for (const [direction, symbol] of [["up","↑"],["down","↓"],["left","←"],["right","→"]]) {
+          const move = document.createElement("button");
+          move.type = "button";
+          move.className = "layout-home-tile-move";
+          move.dataset.homeTileMove = direction;
+          move.textContent = symbol;
+          move.setAttribute("aria-label", "Move " + (tile.textContent || tile.dataset.go) + " " + direction);
+          controls.append(move);
+        }
+        tile.prepend(controls);
+      }
     }
     updateMoveButtons();
   };
@@ -234,6 +280,7 @@ export async function applyPageLayout(root, page) {
       collapsed.clear();
       applyVisibility();
       for (const entry of entries.sort((a,b) => a.index-b.index)) widgets.append(entry.widget);
+      if (homeGrid) for (const tile of homeTileDefaults) homeGrid.append(tile);
       applyVisibility();
       await save();
       renderEditor(true);
@@ -248,6 +295,25 @@ export async function applyPageLayout(root, page) {
       applyVisibility();
       await save();
       announce((collapsed.has(id) ? "Collapsed " : "Expanded ") + (byId.get(id)?.title || "section") + ". Layout saved.");
+      return;
+    }
+    const tileButton = event.target.closest("[data-home-tile-move]");
+    if (editing && tileButton && homeGrid) {
+      const tile = tileButton.closest(".feature-tile");
+      const tiles = [...homeGrid.querySelectorAll(":scope > .feature-tile")];
+      const index = tiles.indexOf(tile);
+      const direction = tileButton.dataset.homeTileMove;
+      const offsets = { up: -2, down: 2, left: -1, right: 1 };
+      const targetIndex = index + offsets[direction];
+      if (!tile || targetIndex < 0 || targetIndex >= tiles.length ||
+          (direction === "left" && index % 2 === 0) ||
+          (direction === "right" && (index % 2 === 1 || targetIndex >= tiles.length))) return;
+      const reordered = [...tiles];
+      [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+      for (const item of reordered) homeGrid.append(item);
+      updateHomeTileMoveButtons();
+      await save();
+      announce("Moved " + (tile.textContent || "home tile").trim() + " " + direction + ". Home layout saved.");
       return;
     }
     const button = event.target.closest("[data-layout-move]");
