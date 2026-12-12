@@ -2785,7 +2785,7 @@ test("active workout set-entry controls fit narrow iPhone screens without horizo
  assert.match(css, /\.set-entry button\{grid-column:1\/-1\}/);
 });
 
-test("every expanded program exercise resolves to its own three-stage body-style guide", async () => {
+test("every expanded program exercise maps to a three-stage body-style guide", async () => {
  const source=await read("../src/modules/workout.js");
  const start=source.indexOf("const EXPANDED_PROGRAM_EXERCISES = [");
  const end=source.indexOf("];",start);
