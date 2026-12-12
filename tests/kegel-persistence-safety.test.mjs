@@ -16,3 +16,9 @@ test("Kegel resume and end actions keep a recoverable paused session if saving f
  assert.match(source,/const resuming=active\.paused;active\.paused=!resuming/);
  assert.match(source,/catch\(error\)\{active=previous;pauseAfterPersistenceError\(error\);\}/);
 });
+
+test("Kegel timer never overlaps asynchronous persistence ticks",async()=>{
+ const source=await readFile(new URL("../src/modules/kegel.js",import.meta.url),"utf8");
+ assert.match(source,/rootNode=null,tickInFlight=false/);
+ assert.match(source,/if\(tickInFlight\|\|!active\|\|active\.paused\)return;[\s\S]*tickInFlight=true;[\s\S]*finally\{tickInFlight=false;\}/);
+});
