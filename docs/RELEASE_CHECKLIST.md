@@ -8,7 +8,7 @@ This checklist applies to the Optimum Form static, installable PWA. Passing auto
 - [ ] Confirm GitHub Actions reports JavaScript syntax checks, all automated tests and static release-artifact packaging as successful.
 - [ ] Confirm the pull request is mergeable and has no unresolved review issues.
 - [ ] Obtain explicit release approval before merging the candidate to `main`.
-- [ ] In repository Settings → Pages → Build and deployment, set Source to **GitHub Actions**.
+- [ ] Confirm GitHub Pages is enabled with Source set to **GitHub Actions**. The deployment workflow requests automatic enablement; if GitHub denies it for lack of administrator permission, the repository owner must set this in Settings → Pages → Build and deployment.
 - [ ] Merge the approved candidate to `main` to create the controlled HTTPS validation build. The site may be publicly reachable depending on repository visibility; do not announce it as launched.
 - [ ] Confirm the Pages deployment succeeds and the app, manifest, icons and service worker load from the correct repository subpath.
 
