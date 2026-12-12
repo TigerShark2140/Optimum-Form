@@ -775,3 +775,5 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .layout-widget-content[hidden]{display:none!important}
 .layout-widget-header button:focus-visible{outline:2px solid #78bdff;outline-offset:3px}
 .layout-editing .layout-widget-header{border-color:#328fff}
+
+@media(max-width:380px){.set-entry{grid-template-columns:repeat(2,minmax(0,1fr))}.set-entry label{min-width:0}.set-entry button{grid-column:1/-1}}
