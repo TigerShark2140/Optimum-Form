@@ -346,6 +346,7 @@ function runSectionRenderer(renderer,root,label,page) {
 }
 
 function showScreen(name, options={}) {
+  if(currentScreen&&currentScreen!==name)window.dispatchEvent(new CustomEvent("optimum-form-screen-change",{detail:{screen:name,previous:currentScreen}}));
   if(currentScreen==="progress"&&name!=="progress")lockProgressPhotoLibrary(main);
   if((currentScreen==="kegel"||currentScreen==="edging")&&name!==currentScreen)lockEdgingPrivacy();
   if(!options.fromBack&&currentScreen&&currentScreen!==name)screenHistory.push(currentScreen);
