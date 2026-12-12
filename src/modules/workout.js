@@ -1483,13 +1483,17 @@ function renderSession(root){
   const previousSetCount=active.entries[index].sets.length,previousSequenceIndex=active.sequenceIndex,previousRestEndsAt=active.restEndsAt,previousRestExerciseIndex=active.restExerciseIndex;
   active.entries[index].sets.push({reps:active.entries[index].settings.mode==="timed"?null:Number(data.get("reps")),seconds:active.entries[index].settings.mode==="timed"?Number(data.get("seconds")):null,load:data.get("load")?Number(data.get("load")):null,unit:data.get("unit")||null,loggedAt:new Date().toISOString()});
   const completedStep=sequence[active.sequenceIndex];active.sequenceIndex=Math.min(sequence.length,active.sequenceIndex+1);if(completedStep?.restAfter&&completedStep.restSeconds>0){active.restEndsAt=Date.now()+completedStep.restSeconds*1000;active.restExerciseIndex=index;}else{active.restEndsAt=null;active.restExerciseIndex=null;}
-  try{await putRecord("workouts",active);notice="";renderSession(root);}
+try{await putRecord("workouts",active);}
   catch(error){
    active.entries[index].sets.length=previousSetCount;active.sequenceIndex=previousSequenceIndex;active.restEndsAt=previousRestEndsAt;active.restExerciseIndex=previousRestExerciseIndex;form.dataset.saving="false";if(submitButton)submitButton.disabled=false;
    notice="Could not save this set. Your entry has not been counted; check available device storage and try again.";
    const message=document.createElement("p");message.className="inline-notice";message.setAttribute("role","alert");message.textContent=notice;form.before(message);
    console.error("Workout set save:",error);
+   return;
   }
+  notice="";
+  try{await renderSession(root);}catch(error){console.error("Workout screen refresh after saved set:",error);notice="Your set was saved, but the screen could not refresh. Reopen the Workout Centre to continue.";}
+
  }));
  if(active.restEndsAt){
   const countdown=root.querySelector("#rest-countdown");
