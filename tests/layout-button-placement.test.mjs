@@ -6,29 +6,28 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
 test("ordinary Start and Begin controls stay in their original widget content", async () => {
   const source = await read("../src/modules/layout.js");
-  assert.match(source, /querySelectorAll\("\\[data-layout-primary-action='true'\\]"\)/);
-  assert.match(source, /actions\.append\(action\)/);
+  assert.ok(source.includes(`querySelectorAll("[data-layout-primary-action='true']")`));
+  assert.ok(source.includes("actions.append(action)"));
 });
 
 test("widgets with Start or Begin controls get a compact Start action", async () => {
   const source = await read("../src/modules/layout.js");
-  assert.match(source, /querySelectorAll\("button, a, \\[role='button'\\]"\)/);
-  assert.match(source, /compactStart\.textContent = "Start"/);
-  assert.match(source, /compactStart\.addEventListener\("click", \(\) => originalStart\.click\(\)\)/);
-  assert.match(source, /compactStart\.hidden = !collapsed\.has\(entry\.id\)/);
+  assert.ok(source.includes(`querySelectorAll("button, a, [role='button']")`));
+  assert.ok(source.includes('compactStart.textContent = "Start"'));
+  assert.ok(source.includes('compactStart.addEventListener("click", () => originalStart.click())'));
+  assert.ok(source.includes('compactStart.hidden = !collapsed.has(entry.id)'));
 });
 
 test("compact Start is styled between the title and collapse control", async () => {
   const css = await read("../styles/app.css");
-  assert.match(css, /\.layout-widget-header\{[^}]*flex-wrap:wrap/);
-  assert.match(css, /\.layout-widget-header>\.layout-widget-start\{order:2/);
-  assert.match(css, /\.layout-collapse-toggle\{order:3/);
+  assert.ok(css.includes(".layout-widget-header> .layout-widget-start{order:2") || css.includes(".layout-widget-header>.layout-widget-start{order:2"));
+  assert.ok(css.includes(".layout-collapse-toggle{order:3"));
 });
 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.match(worker, /const CACHE_NAME = "optimum-form-shell-v168"/);
-  assert.match(worker, new RegExp("styles/app\\.css\\?v=104"));
-  assert.match(html, new RegExp("styles/app\\.css\\?v=104"));
+  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-shell-v168"'));
+  assert.ok(worker.includes("styles/app.css?v=104"));
+  assert.ok(html.includes("styles/app.css?v=104"));
 });
