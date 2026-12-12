@@ -11,3 +11,12 @@ test("a workout set that fails to save is rolled back and can be entered again",
   assert.match(source, /active\.entries\[index\]\.sets\.length=previousSetCount;active\.sequenceIndex=previousSequenceIndex;active\.restEndsAt=previousRestEndsAt/);
   assert.match(source, /Your entry has not been counted; check available device storage and try again/);
 });
+
+
+test("Tempo Coach rolls back an automatically completed set when its save fails", async () => {
+  const source = await readFile(new URL("../src/modules/workout.js", import.meta.url), "utf8");
+  assert.match(source, /const saved=await save\(\)/);
+  assert.match(source, /if\(!saved\)\{entry\.sets\.length=previousSetCount;active\.sequenceIndex=previousSequenceIndex;setsCompleted--/);
+  assert.match(source, /Set not recorded/);
+  assert.match(source, /This set was not counted because it could not be saved/);
+});
