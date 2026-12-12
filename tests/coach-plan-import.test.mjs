@@ -67,3 +67,17 @@ test("rejects impossible calendar dates that JavaScript would otherwise normaliz
   assert.throws(()=>validateCoachPlan(payload,catalog),/valid Monday/);
  }
 });
+
+
+test("rejects unsupported exercise timing modes",()=>{
+  const payload=makePlan();payload.plan.days[0].exercises[0].mode="unexpected";
+  assert.throws(()=>validateCoachPlan(payload,catalog),/unsupported timing mode/);
+});
+
+test("Coach Plan file selection ignores stale asynchronous reads", async () => {
+ const source = await (await import("node:fs/promises")).readFile(new URL("../src/modules/ai-coach.js", import.meta.url), "utf8");
+ assert.match(source, /let pendingPlan=null,selectionRevision=0/);
+ assert.match(source, /const revision=\+\+selectionRevision/);
+ assert.match(source, /if\(revision!==selectionRevision\)return/);
+ assert.match(source, /pendingPlan=parsedPlan/);
+});
