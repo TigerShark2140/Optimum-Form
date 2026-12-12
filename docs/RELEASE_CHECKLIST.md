@@ -33,7 +33,7 @@ Use the iPhone 12 mini with the target iOS/Safari version recorded in the README
 - iOS may reclaim browser storage under device storage pressure. Keep encrypted backups in Files or another location outside Safari.
 - Backup passphrases cannot be recovered. Keep them separate from the backup file.
 - The app's service-worker cache is separate from user records. Deleting app records does not remove the offline app shell.
-- Optional exercise images supplied by the owner can be added after the app is installed; missing owner-supplied exercise illustrations do not block this release gate.
+- The supplied Work out program is represented in the built-in exercise library. Every program exercise must resolve to a three-stage body-style movement guide; owner-supplied personal reference photos remain optional local overrides.
 
 ## Launch decision
 
