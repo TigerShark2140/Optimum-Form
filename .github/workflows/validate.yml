@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main]
+    branches: [development, main, fix/kegel-persistence-safety]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
