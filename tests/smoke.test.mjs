@@ -2794,5 +2794,6 @@ test("every expanded program exercise maps to a three-stage body-style guide", a
  const ids=[...program.matchAll(/"id":\s*"([^"]+)"/g)].map(match=>match[1]);
  const familyBlock=source.match(/const EXERCISE_POSE_FAMILY = (\{[\s\S]*?\});/)?.[1]||"";
  for(const id of ids)assert.ok(familyBlock.includes('"'+id+'":'),"Missing exercise-specific pose mapping: "+id);
- assert.ok(source.includes("guide.poses.map((pose,index)=>exercisePoseSvg(pose,ex.id,index))"),"Every mapped exercise must render its three-stage guide");
+ assert.ok(source.includes("guide.poses.map((pose,index)=>"),"Every mapped exercise must render three guide stages");
+ assert.ok(source.includes("exercisePoseSvg(pose,ex.id,index)"),"Each guide stage must use the exercise-specific body-style SVG renderer");
 });
