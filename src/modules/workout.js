@@ -1456,10 +1456,11 @@ function renderSession(root){
   const handleTempoPageHide=()=>suspendTempoCoach();
   const cleanupTempoLifecycle=()=>{
    if(typeof document!=="undefined")document.removeEventListener("visibilitychange",handleTempoVisibility);
-   if(typeof window!=="undefined")window.removeEventListener("pagehide",handleTempoPageHide);
+   if(typeof window!=="undefined"){window.removeEventListener("pagehide",handleTempoPageHide);window.removeEventListener("optimum-form-screen-change",handleTempoScreenChange);}
   };
   if(typeof document!=="undefined")document.addEventListener("visibilitychange",handleTempoVisibility);
-  if(typeof window!=="undefined")window.addEventListener("pagehide",handleTempoPageHide);
+  const handleTempoScreenChange=event=>{if(event.detail?.previous==="workout"&&event.detail?.screen!=="workout"){cleanupTempoLifecycle();if(tempoTicker){clearInterval(tempoTicker);tempoTicker=null;}stage="stopped";panel.remove();}};
+  if(typeof window!=="undefined"){window.addEventListener("pagehide",handleTempoPageHide);window.addEventListener("optimum-form-screen-change",handleTempoScreenChange);}
   tick();tempoTicker=setInterval(tick,100);
   restControl.addEventListener("click",()=>{
    if(stage==="resting"){pausedRemaining=Math.max(0,stageEndsAt-Date.now());stage="paused";restControl.textContent="Resume rest";status.textContent="Continue any extra reps you need, then resume your rest countdown.";tick();}
