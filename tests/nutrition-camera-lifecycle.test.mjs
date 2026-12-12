@@ -14,3 +14,9 @@ test("nutrition barcode camera stops when leaving its section or backgrounding t
   assert.ok(source.includes("requestId!==barcodeGeneration||!root.isConnected"));
   assert.ok(source.includes('barcodeVideo.srcObject.getTracks().forEach(track=>track.stop())'));
 });
+
+test("nutrition clearly explains which barcode and food features require internet", async () => {
+  const source = await readFile(new URL("../src/modules/nutrition.js", import.meta.url), "utf8");
+  assert.ok(source.includes("The barcode camera scanner and online product lookup need internet access."));
+  assert.ok(source.includes("Manual food entry and offline food search still work without internet."));
+});
