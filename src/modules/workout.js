@@ -1,4 +1,4 @@
-import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/database.js";
+import { getAllRecords, getRecord, putRecord, putRecords, deleteRecord } from "../core/database.js";
 import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 import { renderWeeklyPlanner } from "./weekly-planner.js";
@@ -1175,13 +1175,16 @@ async function saveGuidedRoutine(){
  completed.durationMinutes=Math.max(0,Math.round((new Date(completed.completedAt)-new Date(completed.startedAt))/60000));
  try{
   const dateKey=completed.scheduledDate||localWorkoutDateKey(new Date());
-  for(const scheduleId of completed.scheduleActivityIds||[]){
+  const changes=[];
+  for(const scheduleId of new Set(completed.scheduleActivityIds||[])){
    const record=await getRecord("schedule",scheduleId);
    if(!record)continue;
-   const completedDates=[...new Set([...(record.completedDates||[]),dateKey])];
-   await putRecord("schedule",{...record,completedDates});
+   const existingDates=Array.isArray(record.completedDates)?record.completedDates:[];
+   const completedDates=[...new Set([...existingDates,dateKey])];
+   changes.push({storeName:"schedule",record:{...record,completedDates}});
   }
-  await putRecord("workouts",completed);
+  changes.push({storeName:"workouts",record:completed});
+  await putRecords(changes);
   if(guidedTicker){clearInterval(guidedTicker);guidedTicker=null;}
   void allowScreenToSleep();
   active=null;
