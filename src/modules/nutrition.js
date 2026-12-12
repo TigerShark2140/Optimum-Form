@@ -122,8 +122,7 @@ export async function renderNutrition(root) {
     const values=Object.fromEntries(fields.map(key=>[key,per100[key]==null?null:Math.round(per100[key]*grams/100*100)/100]));
     if(fields.every(key=>values[key]===null)){barcodeStatus.textContent="No nutrition values were provided for this product.";return;}
     const name=p.product_name||p.product_name_en||"Packaged food";
-    await putRecord("nutrition",{id:"meal-"+crypto.randomUUID(),kind:"meal",date:selectedDate,name,description:(p.brands?p.brands+" · ":"")+grams+" g · Barcode "+clean+" · Open Food Facts",servings:1,servingUnit:"g",source:"open-food-facts",barcode:clean,values,createdAt:new Date().toISOString()});
-    notice=name+" ("+grams+" g) added to this day’s nutrition.";stopBarcodeCamera();await renderNutrition(root);
+    try{await putRecord("nutrition",{id:"meal-"+crypto.randomUUID(),kind:"meal",date:selectedDate,name,description:(p.brands?p.brands+" · ":"")+grams+" g · Barcode "+clean+" · Open Food Facts",servings:1,servingUnit:"g",source:"open-food-facts",barcode:clean,values,createdAt:new Date().toISOString()});notice=name+" ("+grams+" g) added to this day’s nutrition.";stopBarcodeCamera();await renderNutrition(root);}catch(error){console.error("Barcode meal save:",error);barcodeStatus.textContent=error.message||"Could not save this meal. No meal entry was added.";barcodeBusy=false;}
    });
    barcodeStatus.textContent="Product found. Review the serving amount, then add it to your daily totals.";
   }catch(error){barcodeStatus.textContent=error.message||"Could not look up this barcode. Try again or enter the food manually.";}
@@ -152,12 +151,12 @@ export async function renderNutrition(root) {
   const nextTargets={...targets,protein:midpoint(recommendations.protein),carbs:midpoint(recommendations.carbs),fat:midpoint(recommendations.fat),water:midpoint(recommendations.water)};
   if(recommendations.calories)nextTargets.calories=recommendations.calories;
   if(recommendations.fibre)nextTargets.fibre=recommendations.fibre;
-  await putRecord("nutrition",{id:"daily-targets",kind:"targets",values:nextTargets,updatedAt:new Date().toISOString()});
+  try{await putRecord("nutrition",{id:"daily-targets",kind:"targets",values:nextTargets,updatedAt:new Date().toISOString()});notice="Recommended nutrition values have been added to your daily tracker targets.";}catch(error){console.error("Recommended nutrition targets save:",error);notice=error.message||"Could not save the recommended targets. Your previous targets have been kept.";}
   notice="Recommended nutrition values have been added to your daily tracker targets.";
   await renderNutrition(root);
  });
  root.querySelector("#nutrition-date").addEventListener("change",event=>{selectedDate=event.target.value||localDate();notice="";renderNutrition(root);});
- root.querySelector("#nutrition-targets-form").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,values={};for(const key of fields){const raw=form.elements[key].value;values[key]=raw===""?null:Number(raw);}await putRecord("nutrition",{id:"daily-targets",kind:"targets",values,updatedAt:new Date().toISOString()});notice="Daily targets saved on this device.";await renderNutrition(root);});
+ root.querySelector("#nutrition-targets-form").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,values={};for(const key of fields){const raw=form.elements[key].value;values[key]=raw===""?null:Number(raw);}try{await putRecord("nutrition",{id:"daily-targets",kind:"targets",values,updatedAt:new Date().toISOString()});notice="Daily targets saved on this device.";}catch(error){console.error("Nutrition targets save:",error);notice=error.message||"Could not save daily targets. Your previous targets have been kept.";}await renderNutrition(root);});
  const foodQuery=root.querySelector("#nutrition-food-query"),foodSelect=root.querySelector("#nutrition-food-select"),foodGrams=root.querySelector("#nutrition-food-grams"),foodSave=root.querySelector("#nutrition-food-save"),foodAdd=root.querySelector("#nutrition-add-catalogue");
  foodQuery.addEventListener("input",()=>{const matches=searchFoodDatabase(foodQuery.value);foodSelect.innerHTML='<option value="">Choose a food</option>'+matches.map(food=>'<option value="'+esc(food.id)+'">'+esc(food.name)+'</option>').join("");foodAdd.disabled=true;});
  foodSelect.addEventListener("change",()=>{foodAdd.disabled=!foodSelect.value;});
@@ -198,6 +197,6 @@ export async function renderNutrition(root) {
   catch(error){console.error("Nutrition meal save:",error);notice=error.message||"Could not save this meal. No part of the operation was saved.";}
   await renderNutrition(root);
  });
- root.querySelectorAll("[data-delete-meal]").forEach(button=>button.addEventListener("click",async()=>{await deleteRecord("nutrition",button.dataset.deleteMeal);notice="Meal deleted.";await renderNutrition(root);}));
- root.querySelectorAll("[data-delete-food]").forEach(button=>button.addEventListener("click",async()=>{await deleteRecord("nutrition",button.dataset.deleteFood);notice="Saved food deleted. Existing meal history is unchanged.";await renderNutrition(root);}));
+ root.querySelectorAll("[data-delete-meal]").forEach(button=>button.addEventListener("click",async()=>{try{await deleteRecord("nutrition",button.dataset.deleteMeal);notice="Meal deleted.";}catch(error){console.error("Nutrition meal deletion:",error);notice=error.message||"Could not delete this meal. It remains in your history.";}await renderNutrition(root);}));
+ root.querySelectorAll("[data-delete-food]").forEach(button=>button.addEventListener("click",async()=>{try{await deleteRecord("nutrition",button.dataset.deleteFood);notice="Saved food deleted. Existing meal history is unchanged.";}catch(error){console.error("Saved food deletion:",error);notice=error.message||"Could not delete this saved food. It remains available.";}await renderNutrition(root);}));
 }
