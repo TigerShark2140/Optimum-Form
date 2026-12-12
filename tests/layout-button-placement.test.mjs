@@ -56,3 +56,25 @@ test("Edging content is split into independently arrangeable widgets", async () 
   assert.ok(edging.includes('await applyPageLayout(root,"edging")'));
   assert.ok(edging.includes('id="edging-start" data-layout-start-action="true">Start session</button></div>'));
 });
+
+
+test("every Original content page has an independent layout selector", async () => {
+  const source = await read("../src/modules/layout.js");
+  const mapping = source.slice(source.indexOf("const PAGE_WIDGETS"), source.indexOf("const layoutObservers"));
+  for (const page of ["home", "dashboard", "recommendations", "workout", "kegel", "edging", "nutrition", "schedule", "goals", "progress", "settings", "ai-coach"]) {
+    assert.match(mapping, new RegExp("\\b" + page.replace("-", "\\\\-") + "\\s*:"));
+  }
+});
+
+test("layout candidates can come from separate containers and a single meaningful section", async () => {
+  const source = await read("../src/modules/layout.js");
+  assert.ok(source.includes("matches = matches.filter(node => !matches.some(other => other !== node && other.contains(node)))"));
+  assert.ok(source.includes("Selected sections may live in different source containers"));
+  assert.ok(source.includes("if (nodes.length < 1)"));
+  assert.ok(!source.includes("parentCounts.get(parent) < 2"));
+});
+
+test("active workout and Kegel session screens remain fixed", async () => {
+  const source = await read("../src/modules/layout.js");
+  assert.ok(source.includes('(page === "workout" || page === "kegel") && isSessionScreen(root)'));
+});
