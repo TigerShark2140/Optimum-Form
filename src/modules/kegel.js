@@ -4,7 +4,7 @@ import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaults={longHold:5,longRelease:5,longReps:5,quickSqueeze:1,quickRelease:1,quickReps:10,relaxSeconds:120};
-let settings={...defaults},active=null,mode="strength",timer=null,notice="",rootNode=null;
+let settings={...defaults},active=null,mode="strength",timer=null,notice="",rootNode=null,tickInFlight=false;
 
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,Number(value)||min));
 function buildProgress(history){
@@ -63,12 +63,15 @@ async function finishSession(){
  }
 }
 async function tick(){
- if(!active||active.paused)return;
- const now=Date.now(),last=active.lastTick||now,elapsed=Math.max(0,Math.floor((now-last)/1000));
- if(elapsed<1)return;
- active.lastTick=now;active.elapsedSeconds=(Number(active.elapsedSeconds)||0)+elapsed;active.remaining-=elapsed;
- while(active&&!active.pendingCompletion&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playKegelPhaseCue(active.phase);if(active&&!active.pendingCompletion)active.remaining-=overflow;}
- if(active&&!active.pendingCompletion){await persistActive();renderActive();}else if(active)renderActive();
+ if(tickInFlight||!active||active.paused)return;
+ tickInFlight=true;
+ try{
+  const now=Date.now(),last=active.lastTick||now,elapsed=Math.max(0,Math.floor((now-last)/1000));
+  if(elapsed<1)return;
+  active.lastTick=now;active.elapsedSeconds=(Number(active.elapsedSeconds)||0)+elapsed;active.remaining-=elapsed;
+  while(active&&!active.pendingCompletion&&active.remaining<=0){const overflow=-active.remaining,previousPhase=active.phase;nextPhase();if(active&&active.phase!==previousPhase)void playKegelPhaseCue(active.phase);if(active&&!active.pendingCompletion)active.remaining-=overflow;}
+  if(active&&!active.pendingCompletion){await persistActive();renderActive();}else if(active)renderActive();
+ }finally{tickInFlight=false;}
 }
 function startClock(){clearInterval(timer);timer=setInterval(()=>{void tick().catch(pauseAfterPersistenceError);},250);}
 window.addEventListener("optimum-form-screen-change",async event=>{
