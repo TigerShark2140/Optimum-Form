@@ -20,7 +20,7 @@ const layoutPending = new WeakMap();
 
 const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleFor = element => {
-  const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
+  const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope .progress-area-heading > h3, :scope legend");
   return (heading?.textContent || element.getAttribute("aria-label") || element.id || (element.classList[0] || "Section").replace(/[-_]+/g, " ")).trim().slice(0, 70);
 };
 const isSessionScreen = root => root.querySelector(".active-workout, .guided-routine-screen, .kegel-session-head, .edging-session");
@@ -66,7 +66,7 @@ export async function applyPageLayout(root, page) {
     widget.dataset.layoutTitle = title;
     const header = document.createElement("div");
     header.className = "layout-widget-header";
-    const heading = node.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope legend");
+    const heading = node.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope .progress-area-heading > h3, :scope legend");
     if (heading) header.append(heading);
     else {
       const label = document.createElement("strong");
@@ -82,7 +82,7 @@ export async function applyPageLayout(root, page) {
     actions.className = "layout-widget-primary-actions";
     for (const action of [...node.querySelectorAll("[data-layout-primary-action='true']")]) actions.append(action);
     if (actions.childElementCount) header.append(actions);
-    const originalStart = node.querySelector("[data-layout-start-action='true']") || [...node.querySelectorAll("button, a, [role='button']")].find(control => /^(start|begin)\b/i.test((control.textContent || "").trim()));
+    const originalStart = node.querySelector("[data-layout-start-action='true']") || [...node.querySelectorAll("button, a, [role='button']")].find(control => !control.closest("#progress-photo-form, #progress-camera-panel") && /^(start|begin)\b/i.test((control.textContent || "").trim()));
     let compactStart = null;
     if (originalStart) {
       compactStart = document.createElement("button");
