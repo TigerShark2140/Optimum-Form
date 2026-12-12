@@ -6,6 +6,7 @@ const PAGE_WIDGETS = {
   recommendations: ".recommendation-screen > .recommendation-summary, .recommendation-screen > .feature-panel, .recommendation-screen > .recommendation-actions",
   workout: "#workout-panel > *",
   kegel: ".personal-training-portal",
+  edging: ".edging-centre > [data-layout-id^=\"edging-\"]",
   nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading",
   schedule: ".schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel",
