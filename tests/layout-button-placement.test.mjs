@@ -41,3 +41,18 @@ test("the installed app receives the updated layout and stylesheet cache", async
   assert.ok(worker.includes("styles/app.css?v=105"));
   assert.ok(html.includes("styles/app.css?v=105"));
 });
+
+
+test("Edging content is split into independently arrangeable widgets", async () => {
+  const layout = await read("../src/modules/layout.js");
+  const edging = await read("../src/modules/edging.js");
+  assert.ok(layout.includes('edging: ".edging-centre > [data-layout-id^=\\"edging-\\"]"'));
+  for (const id of [
+    "edging-ability-challenge", "edging-relaxation", "edging-quick-start",
+    "edging-progress", "edging-challenge-history", "edging-session-history",
+    "edging-relaxation-history", "edging-training-guide", "edging-audio-settings",
+    "edging-privacy", "edging-backup-data"
+  ]) assert.ok(edging.includes('data-layout-id="' + id + '"'), "Missing widget: " + id);
+  assert.ok(edging.includes('await applyPageLayout(root,"edging")'));
+  assert.ok(edging.includes('id="edging-start" data-layout-start-action="true">Start session</button></div>'));
+});
