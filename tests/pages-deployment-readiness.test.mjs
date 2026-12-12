@@ -14,4 +14,6 @@ test("release deployment is restricted to main and packages only runtime app fil
  assert.match(workflow,/actions\/deploy-pages@v4/);
  assert.match(workflow,/path: \.\/dist/);
  assert.match(workflow,/cp -R assets src styles dist\//);
+ assert.match(validation,/Validate static release artifact/);
+ assert.match(validation,/test -f dist\/assets\/apple-touch-icon\.png/);
 });
