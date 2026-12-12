@@ -722,7 +722,7 @@ test("Schedule template application tracks new entries to prevent internal dupli
   const templateApply = source.slice(source.indexOf('root.querySelector("#schedule-template-apply")'), source.indexOf('root.querySelector("#schedule-template-delete")'));
   assert.ok(templateApply.includes("createdRecords.push({id:id(),kind:\"activity\""), "Applied template entries should be captured as records");
   assert.ok(templateApply.includes("allRecords.push(...createdRecords)"), "Each newly applied entry should be included in subsequent duplicate checks");
-  assert.ok(templateApply.indexOf("allRecords.push(created);") < templateApply.indexOf("added++;"), "Duplicate tracking should happen immediately after saving each entry");
+  assert.ok(templateApply.indexOf("createdRecords.push(") < templateApply.indexOf("await putRecords(") && templateApply.indexOf("await putRecords(") < templateApply.indexOf("allRecords.push(...createdRecords)"), "New entries should be accumulated, saved atomically, then added to duplicate tracking");
 });
 
 
