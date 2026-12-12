@@ -7,7 +7,7 @@ test("a workout set that fails to save is rolled back and can be entered again",
   assert.match(source, /previousSetCount=active\.entries\[index\]\.sets\.length/);
   assert.match(source, /previousSequenceIndex=active\.sequenceIndex/);
   assert.match(source, /previousRestEndsAt=active\.restEndsAt/);
-  assert.match(source, /await putRecord\("workouts",active\);notice="";renderSession\(root\)/);
+  assert.match(source, /try\{await putRecord\("workouts",active\);\}[\s\S]*?catch\(error\)\{[\s\S]*?return;[\s\S]*?try\{await renderSession\(root\);\}/);
   assert.match(source, /active\.entries\[index\]\.sets\.length=previousSetCount;active\.sequenceIndex=previousSequenceIndex;active\.restEndsAt=previousRestEndsAt/);
   assert.match(source, /Your entry has not been counted; check available device storage and try again/);
 });
