@@ -1,3 +1,4 @@
+import { getRecord, putRecord, deleteRecord } from "../core/database.js";
 const topics = [
  {title:"Awareness & prevention",text:"Notice your surroundings, keep an appropriate distance, identify exits and trust your instincts. Move toward a safer, populated place when something feels unsafe."},
  {title:"Boundaries & de-escalation",text:"Use a clear, firm voice and simple words. Set a boundary, avoid insults or challenges, and leave rather than prolonging a confrontation."},
@@ -24,22 +25,93 @@ function renderHub(root) {
   <section class="self-defence-section" aria-labelledby="self-defence-disciplines"><h3 id="self-defence-disciplines">Explore martial arts</h3><p class="muted small-copy">Choose a style to open its dedicated learning page, with training progressions, individual techniques and forms or structured sequences.</p><div class="self-defence-discipline-grid">${disciplines.map(item=>`<button class="self-defence-discipline self-defence-discipline-button" type="button" data-open-style="${item.id}" aria-label="Open ${esc(item.name)} training page"><span class="self-defence-discipline-heading"><strong>${esc(item.name)}</strong><span aria-hidden="true">›</span></span><span class="muted small-copy">${esc(item.focus)}</span><span class="self-defence-open-label">Open training page</span></button>`).join("")}</div></section>
   <section class="self-defence-safety feature-panel"><h3>Train safely</h3><ul><li>Start with beginner instruction and progress gradually.</li><li>Use suitable space and protective equipment recommended by your instructor.</li><li>Do not practise throws, joint techniques or sparring alone.</li><li>Choose controlled, consent-based partner practice under qualified supervision.</li><li>For immediate danger, prioritize leaving and contacting emergency services.</li></ul><p class="muted small-copy">This learning section is general education, not a substitute for professional instruction or emergency guidance.</p></section>`;
 }
-function renderStyle(root, style) {
- const techniqueCards=style.techniques.map((t,i)=>`<details class="self-defence-technique"><summary><span class="self-defence-topic-number">${i+1}</span><span>${esc(t[0])}</span></summary><div class="self-defence-technique-body"><p class="self-defence-purpose">${esc(t[1])}</p><h5>How to practise</h5><p>${esc(t[2])}</p><h5>Practice notes</h5><p>${esc(t[3])}</p></div></details>`).join("");
- const formCards=style.forms.map((f,i)=>`<details class="self-defence-form"><summary><span class="self-defence-topic-number">${i+1}</span><span>${esc(f[0])}</span></summary><div class="self-defence-technique-body"><p class="self-defence-purpose">${esc(f[1])}</p><p>${esc(f[2])}</p></div></details>`).join("");
- root.innerHTML=`
-  <section class="self-defence-intro feature-panel self-defence-style-intro"><button type="button" class="button secondary self-defence-back" data-back-styles>‹ All martial arts</button><p class="eyebrow">MARTIAL ARTS TRAINING GUIDE</p><h3>${esc(style.name)}</h3><p class="muted">${esc(style.overview)}</p></section>
-  <section class="self-defence-section" aria-labelledby="style-progression"><h3 id="style-progression">Training progression</h3><p class="muted small-copy">Build each stage gradually. Quality, comfort and control come before speed or intensity.</p><div class="self-defence-progression">${style.progression.map((s,i)=>`<article class="self-defence-progress-step"><span class="self-defence-topic-number">${i+1}</span><div><h4>${esc(s[0])}</h4><p>${esc(s[1])}</p></div></article>`).join("")}</div></section>
-  <section class="self-defence-section" aria-labelledby="style-techniques"><h3 id="style-techniques">Techniques and individual moves</h3><p class="muted small-copy">Open each move for its purpose, beginner explanation and practice notes. Start with slow, non-contact movement.</p><div class="self-defence-technique-list">${techniqueCards}</div></section>
-  <section class="self-defence-section" aria-labelledby="style-forms"><h3 id="style-forms">Forms and structured sequences</h3><p class="muted small-copy">Traditional forms differ by school. Boxing, kickboxing and Brazilian jiu-jitsu generally use drills or movement flows rather than a universal solo kata.</p><div class="self-defence-technique-list">${formCards}</div></section>
-  <section class="self-defence-safety feature-panel"><h3>Training and safety notes</h3><ul><li>Use a qualified instructor to confirm technique, stance and school-specific terminology.</li><li>Practise solo movements slowly in a clear space; use suitable mats where appropriate.</li><li>Do not practise throws, breakfalls, joint locks, submissions, sparring or impact work alone.</li><li>Partner practice must be consensual, controlled and directly supervised.</li><li>Stop if you feel pain, dizziness or loss of balance.</li></ul><p class="muted small-copy">Written guidance cannot replace in-person coaching. Some styles have multiple lineages and their forms or technique names may differ.</p></section>`;
+function classifyMartialTechnique(style,t){
+ const name=String(t[0]||"").toLowerCase();
+ if(/block|uke|makki|roll|ukemi|breakfall|escape|guard|hold|grip|parry|evasion|slip|cover|tai-sabaki|footwork|technical stand-up/.test(name))return "defensive";
+ if(/kick|chagi|geri|knee-lift/.test(name))return "kicks";
+ if(/throw|nage-waza|flip|takedown|projection/.test(name))return "throws";
+ if(/grappl|hip escape|shrimp|bridge|side-control|position|ground|guard/.test(name)||["judo","bjj"].includes(style.id))return "grappling";
+ return "hand-strikes";
+}
+const martialPhotoId=(styleId,itemId)=>"martial-arts-photo:"+styleId+":"+itemId;
+async function optimizeMartialPhoto(file){
+ if(!file||!file.type?.startsWith("image/"))throw new Error("Please choose an image file.");
+ if(file.size>15*1024*1024)throw new Error("Choose a photo smaller than 15 MB. The app will resize it before saving.");
+ const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("The selected photo could not be read."));reader.onload=()=>resolve(String(reader.result||""));reader.readAsDataURL(file);});
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("This photo format could not be opened. Try JPEG or PNG."));img.src=source;});
+ const scale=Math.min(1,1400/Math.max(image.naturalWidth,image.naturalHeight));
+ let canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+ let context=canvas.getContext("2d");if(!context)throw new Error("Photo resizing is not available in this browser.");
+ context.drawImage(image,0,0,canvas.width,canvas.height);
+ let result=canvas.toDataURL("image/jpeg",0.76);
+ for(let attempt=0;result.length>350000&&attempt<4;attempt++){
+  const smaller=document.createElement("canvas");smaller.width=Math.max(1,Math.round(canvas.width*.78));smaller.height=Math.max(1,Math.round(canvas.height*.78));
+  const ctx=smaller.getContext("2d");if(!ctx)break;ctx.drawImage(canvas,0,0,smaller.width,smaller.height);canvas=smaller;result=canvas.toDataURL("image/jpeg",attempt===3?.48:.62);
+ }
+ if(result.length>350000)throw new Error("This photo is still too large after compression. Choose a smaller photo.");
+ return result;
+}
+async function openMartialItem(root,style,item,itemId,kind){
+ const overlay=document.createElement("div");overlay.className="detail-sheet";
+ const photoId=martialPhotoId(style.id,itemId);
+ let photo=null;try{photo=await getRecord("progress",photoId);}catch(error){console.warn("Martial arts photo lookup:",error);}
+ const title=kind==="form"?"Practice form":"Technique";
+ overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner martial-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(item[0])+'"><button class="detail-close" type="button" aria-label="Close">×</button><p class="eyebrow">'+esc(style.name)+' · '+title.toUpperCase()+'</p><h3>'+esc(item[0])+'</h3><p class="self-defence-purpose">'+esc(item[1])+'</p><h4>'+(kind==="form"?"Sequence and practice":"How to practise")+'</h4><p>'+esc(item[2])+'</p>'+(kind==="technique"&&item[3]?'<h4>Practice notes</h4><p>'+esc(item[3])+'</p>':'')+(photo?.dataUrl?'<figure class="exercise-personal-photo martial-personal-photo"><img src="'+esc(photo.dataUrl)+'" alt="Your personal reference photo for '+esc(item[0])+'"><figcaption>YOUR PERSONAL REFERENCE PHOTO</figcaption></figure>':'<p class="muted small-copy">No personal photo added yet.</p>')+'<div class="exercise-photo-controls"><button type="button" class="button secondary" data-ma-photo-pick>Choose / Take Photo</button>'+(photo?'<button type="button" class="text-button" data-ma-photo-reset>Remove personal photo</button>':'')+'<input class="exercise-photo-input" type="file" accept="image/*" data-ma-photo-input aria-label="Choose a reference photo"></div><p class="muted small-copy exercise-photo-privacy">Saved locally on this device and available offline. On iPhone, the photo picker may offer Take Photo.</p></div>';
+ root.append(overlay);
+ const close=()=>overlay.remove();
+ overlay.querySelector(".detail-close").addEventListener("click",close);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+ const picker=overlay.querySelector("[data-ma-photo-pick]"),input=overlay.querySelector("[data-ma-photo-input]");
+ picker.addEventListener("click",()=>input.click());
+ input.addEventListener("change",async()=>{
+  const file=input.files?.[0];if(!file)return;
+  picker.disabled=true;picker.textContent="Preparing photo…";
+  try{const dataUrl=await optimizeMartialPhoto(file);await putRecord("progress",{id:photoId,kind:"martial-arts-photo",styleId:style.id,itemId,itemName:item[0],itemKind:kind,dataUrl,updatedAt:new Date().toISOString()});close();await openMartialItem(root,style,item,itemId,kind);}
+  catch(error){alert(error?.message||"The photo could not be saved. Please try another image.");picker.disabled=false;picker.textContent="Choose / Take Photo";input.value="";}
+ });
+ overlay.querySelector("[data-ma-photo-reset]")?.addEventListener("click",async()=>{
+  if(!confirm("Remove the personal photo for "+item[0]+" from this device?"))return;
+  try{await deleteRecord("progress",photoId);close();await openMartialItem(root,style,item,itemId,kind);}catch(error){alert(error?.message||"The photo could not be removed.");}
+ });
+}
+function martialItemCards(style,items,kind){
+ return items.map((item,index)=>'<article class="self-defence-technique martial-item-card"><div class="martial-item-card-heading"><span class="self-defence-topic-number">'+(index+1)+'</span><strong>'+esc(item[0])+'</strong></div><p class="muted small-copy">'+esc(item[1])+'</p><button class="text-button" type="button" data-ma-open="'+kind+':'+index+'">Open '+(kind==="form"?"form":"technique")+' and photos</button></article>').join("");
+}
+// Dedicated style centre sections: Training progression, Techniques and individual moves, Forms and structured sequences.
+async function renderStyle(root, style){
+ const groups=[
+  {id:"hand-strikes",title:"Hand strikes",type:"hand-strikes",copy:"Punches, palm shapes and other style-specific hand techniques."},
+  {id:"kicks",title:"Kicks",type:"kicks",copy:"Kicking skills, chambers, balance and controlled extensions."},
+  {id:"throws",title:"Throws & flips",type:"throws",copy:"Throwing and acrobatic skills are instructor-led activities. Do not attempt them alone."},
+  {id:"grappling",title:"Grappling",type:"grappling",copy:"Style-specific ground movement, positional learning and grappling fundamentals."}
+ ];
+ const offensive=groups.map(group=>{
+  const items=style.techniques.map((item,index)=>({item,index})).filter(entry=>classifyMartialTechnique(style,entry.item)===group.type);
+  return '<section class="martial-subsection" aria-labelledby="martial-'+group.id+'"><h4 id="martial-'+group.id+'">'+group.title+'</h4><p class="muted small-copy">'+group.copy+'</p><div class="self-defence-technique-list">'+(items.length?items.map(entry=>'<article class="self-defence-technique martial-item-card"><div class="martial-item-card-heading"><span class="self-defence-topic-number">'+(entry.index+1)+'</span><strong>'+esc(entry.item[0])+'</strong></div><p class="muted small-copy">'+esc(entry.item[1])+'</p><button class="text-button" type="button" data-ma-open="technique:'+entry.index+'">Open technique and photos</button></article>').join(""):'<p class="muted small-copy martial-empty">No separate beginner item is listed here for this style yet. Add techniques from your instructor’s syllabus as this library grows.</p>')+'</div></section>';
+ }).join("");
+ const defensiveGroups=[
+  {id:"blocks",title:"Blocks & parries",match:/block|uke|makki|parry|tan-sau/i,copy:"Controlled defensive hand positions and redirection skills."},
+  {id:"rolls",title:"Rolls, breakfalls & evasions",match:/roll|ukemi|breakfall|evasion|slip|tai-sabaki|footwork/i,copy:"Safe movement and falling skills. Breakfalls and rolls require appropriate mats and in-person coaching."},
+  {id:"holds",title:"Holds, escapes & protective positions",match:/escape|guard|hold|grip|position|stance and guard|side-control/i,copy:"Position awareness, safe releases and controlled defensive practice."}
+ ];
+ const defensive=defensiveGroups.map(group=>{
+  const items=style.techniques.map((item,index)=>({item,index})).filter(entry=>group.match.test(entry.item[0]));
+  return '<section class="martial-subsection" aria-labelledby="martial-'+group.id+'"><h4 id="martial-'+group.id+'">'+group.title+'</h4><p class="muted small-copy">'+group.copy+'</p><div class="self-defence-technique-list">'+(items.length?items.map(entry=>'<article class="self-defence-technique martial-item-card"><div class="martial-item-card-heading"><span class="self-defence-topic-number">'+(entry.index+1)+'</span><strong>'+esc(entry.item[0])+'</strong></div><p class="muted small-copy">'+esc(entry.item[1])+'</p><button class="text-button" type="button" data-ma-open="technique:'+entry.index+'">Open technique and photos</button></article>').join(""):'<p class="muted small-copy martial-empty">No separate beginner item is listed here for this style yet. Follow your school’s syllabus and add its defensive techniques as you learn them.</p>')+'</div></section>';
+ }).join("");
+ const forms=style.forms.map((item,index)=>'<article class="self-defence-form martial-item-card"><div class="martial-item-card-heading"><span class="self-defence-topic-number">'+(index+1)+'</span><strong>'+esc(item[0])+'</strong></div><p class="muted small-copy">'+esc(item[1])+'</p><button class="text-button" type="button" data-ma-open="form:'+index+'">Open form and photos</button></article>').join("");
+ root.innerHTML='<section class="self-defence-intro feature-panel self-defence-style-intro"><button type="button" class="button secondary self-defence-back" data-back-styles>‹ All martial arts</button><p class="eyebrow">MARTIAL ARTS TRAINING CENTRE</p><h3>'+esc(style.name)+'</h3><p class="muted">'+esc(style.overview)+'</p></section><section class="self-defence-section"><h3>Training progression</h3><p class="muted small-copy">Build each stage gradually. Quality, comfort and control come before speed or intensity.</p><div class="self-defence-progression">'+style.progression.map((step,index)=>'<article class="self-defence-progress-step"><span class="self-defence-topic-number">'+(index+1)+'</span><div><h4>'+esc(step[0])+'</h4><p>'+esc(step[1])+'</p></div></article>').join("")+'</div></section><section class="self-defence-section martial-library-section"><h3>Offensive techniques</h3><p class="muted small-copy">Organized by technique family. Each item opens its own guide and personal photo area.</p>'+offensive+'</section><section class="self-defence-section martial-library-section"><h3>Defensive techniques</h3><p class="muted small-copy">Blocks, rolls, holds, escapes and protective movement are grouped separately.</p>'+defensive+'</section><section class="self-defence-section"><h3>Practice forms & multi-step sequences</h3><p class="muted small-copy">Forms are presented in short learning units. Follow your own school’s version where lineages differ.</p><div class="self-defence-technique-list">'+forms+'</div></section><section class="self-defence-safety feature-panel"><h3>Training and safety notes</h3><ul><li>Use a qualified instructor to confirm technique, stance and school-specific terminology.</li><li>Practise solo movements slowly in a clear space; use suitable mats where appropriate.</li><li>Do not practise throws, breakfalls, joint locks, submissions, sparring or impact work alone.</li><li>Partner practice must be consensual, controlled and directly supervised.</li><li>Stop if you feel pain, dizziness or loss of balance.</li></ul><p class="muted small-copy">Written guidance cannot replace in-person coaching. Some styles have multiple lineages and their forms or technique names may differ.</p></section>';
+ root.querySelectorAll("[data-ma-open]").forEach(button=>button.addEventListener("click",()=>{
+  const [kind,indexText]=button.dataset.maOpen.split(":");const index=Number(indexText);
+  const item=kind==="form"?style.forms[index]:style.techniques[index];
+  if(item)openMartialItem(root,style,item,kind+"-"+index,kind).catch(error=>alert(error?.message||"This guide could not be opened."));
+ }));
 }
 export function renderSelfDefence(root) {
  if(!root)return;
  if(root.__martialArtsHandler)root.removeEventListener("click",root.__martialArtsHandler);
  const handler=event=>{
   const open=event.target.closest("[data-open-style]");
-  if(open){const style=disciplines.find(item=>item.id===open.dataset.openStyle);if(style){renderStyle(root,style);root.scrollIntoView?.({behavior:"smooth",block:"start"});}return;}
+  if(open){const style=disciplines.find(item=>item.id===open.dataset.openStyle);if(style){renderStyle(root,style).catch(error=>console.error("Martial arts centre:",error));root.scrollIntoView?.({behavior:"smooth",block:"start"});}return;}
   if(event.target.closest("[data-back-styles]")){renderHub(root);root.scrollIntoView?.({behavior:"smooth",block:"start"});}
  };
  root.__martialArtsHandler=handler;

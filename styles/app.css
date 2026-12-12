@@ -815,3 +815,18 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .layout-home-tile-controls{position:absolute;z-index:4;top:7px;right:7px;display:grid;grid-template-columns:repeat(2,30px);gap:4px}
 .layout-home-tile-move{display:grid;place-items:center;width:30px;height:28px;padding:0;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--accent);font-size:1rem;font-weight:800;cursor:pointer;touch-action:manipulation}
 .layout-home-tile-move:disabled{opacity:.28;cursor:not-allowed}
+
+
+/* Style-specific martial arts training centres */
+.martial-library-section{display:grid;gap:14px}
+.martial-subsection{display:grid;gap:9px;padding:12px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:13px;background:var(--surface,rgba(255,255,255,.025))}
+.martial-subsection h4,.martial-subsection p{margin:0}
+.martial-subsection>.self-defence-technique-list{margin-top:2px}
+.martial-item-card{display:grid;gap:8px;padding:12px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--panel,rgba(255,255,255,.025))}
+.martial-item-card-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.martial-item-card-heading strong{min-width:0;overflow-wrap:anywhere}
+.martial-item-card>p{margin:0}
+.martial-empty{padding:10px;border-radius:9px;background:var(--surface-2,rgba(255,255,255,.035))}
+.martial-detail-inner>h4{margin:16px 0 6px}
+.martial-detail-inner>p{line-height:1.55}
+.martial-personal-photo{margin-top:14px}
