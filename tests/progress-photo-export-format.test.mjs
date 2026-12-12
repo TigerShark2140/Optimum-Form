@@ -6,6 +6,6 @@ test("progress photo export preserves the stored image MIME type and file extens
   const source = await readFile(new URL("../src/modules/progress.js", import.meta.url), "utf8");
   assert.match(source, /const mime=item\.dataUrl\.slice\(5,item\.dataUrl\.indexOf\(";"\)\)/);
   assert.match(source, /"image\/jpeg":"jpg","image\/png":"png","image\/webp":"webp"/);
-  assert.match(source, /"\."+extension,\{type:mime\}/);
+  assert.match(source, /\+"\."+extension,\{type:mime\}/);
   assert.doesNotMatch(source, /new File\(\[bytes\],"optimum-form-progress-"\+item\.photoDate\+"\.jpg",\{type:"image\/jpeg"\}\)/);
 });
