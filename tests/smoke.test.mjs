@@ -2740,7 +2740,7 @@ test("layout widgets can collapse independently while Start and Begin actions re
   assert.ok(layout.includes('entry.node.hidden = collapsed.has(entry.id)'));
   assert.ok(layout.includes('const collapseButton = event.target.closest("[data-layout-collapse]")'));
   assert.ok(layout.includes(`querySelectorAll(\"[data-layout-primary-action='true']\")`));
-  assert.ok(layout.includes('querySelectorAll(\\"button, a, [role=\\'button\\']\\")'));
+  assert.ok(layout.includes("querySelectorAll(\"button, a, [role='button']\")"));
   assert.ok(layout.includes('toggle.setAttribute("aria-expanded"'));
   assert.ok(css.includes(".layout-widget-header{"));
   assert.ok(css.includes(".layout-widget-content[hidden]{display:none!important}"));
