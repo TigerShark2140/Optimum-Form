@@ -21,3 +21,16 @@ test("Tempo Coach rolls back an automatically completed set when its save fails"
   assert.match(source, /if\(stage==="save-error"\)\{label\.textContent="Set not recorded"/);
   assert.match(source, /This set was not counted because it could not be saved/);
 });
+
+test("rest timer checkpoint failures are surfaced and can be retried", async () => {
+ const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
+ assert.match(source,/showRestSaveWarning=/);
+ assert.match(source,/Rest checkpoint save:/);
+ assert.match(source,/Rest completion checkpoint:/);
+ assert.match(source,/Retry saving/);
+});
+test("guided workout visibility checkpoint failures are retained as a recoverable state", async () => {
+ const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
+ assert.match(source,/active\.guidedState\.persistenceFailed=true;notice=/);
+ assert.match(source,/Guided visibility checkpoint:/);
+});
