@@ -24,3 +24,12 @@ jobs:
           done
       - name: Run smoke tests
         run: node --test tests/*.test.mjs
+      - name: Validate static release artifact
+        run: |
+          mkdir -p dist
+          cp index.html manifest.json service-worker.js dist/
+          cp -R assets src styles dist/
+          test -f dist/index.html
+          test -f dist/service-worker.js
+          test -f dist/assets/app-icon.svg
+          test -f dist/assets/apple-touch-icon.png
