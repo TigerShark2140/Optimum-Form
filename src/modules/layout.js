@@ -79,6 +79,18 @@ export async function applyPageLayout(root, page) {
     actions.className = "layout-widget-primary-actions";
     for (const action of [...node.querySelectorAll("[data-layout-primary-action='true']")]) actions.append(action);
     if (actions.childElementCount) header.append(actions);
+    const originalStart = [...node.querySelectorAll("button, a, [role='button']")].find(control => /^(start|begin)\b/i.test((control.textContent || "").trim()));
+    let compactStart = null;
+    if (originalStart) {
+      compactStart = document.createElement("button");
+      compactStart.type = "button";
+      compactStart.className = "layout-widget-start";
+      compactStart.dataset.layoutStart = id;
+      compactStart.textContent = "Start";
+      compactStart.setAttribute("aria-label", "Start " + title);
+      compactStart.addEventListener("click", () => originalStart.click());
+      header.append(compactStart);
+    }
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "layout-collapse-toggle";
@@ -127,6 +139,8 @@ export async function applyPageLayout(root, page) {
     for (const entry of entries) {
       entry.widget.hidden = hidden.has(entry.id);
       entry.node.hidden = collapsed.has(entry.id);
+      const compactStart = entry.widget.querySelector("[data-layout-start]");
+      if (compactStart) compactStart.hidden = !collapsed.has(entry.id);
       const toggle = entry.widget.querySelector("[data-layout-collapse]");
       if (toggle) {
         toggle.textContent = collapsed.has(entry.id) ? "＋" : "−";
