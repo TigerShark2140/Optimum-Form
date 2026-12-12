@@ -21,7 +21,7 @@ test("widget headers wrap without covering the title or Minimize control", async
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.match(worker, /const CACHE_NAME = "[^"]+-v(?:167|53)"/);
+  assert.match(worker, /const CACHE_NAME = "[^"]+-v167"/);
   assert.match(worker, new RegExp("styles/app\\.css\\?v=103"));
   assert.match(html, new RegExp("styles/app\\.css\\?v=103"));
 });
