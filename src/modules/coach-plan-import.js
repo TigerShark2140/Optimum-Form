@@ -37,7 +37,9 @@ export function validateCoachPlan(payload, exerciseCatalog) {
   });
   if (seenDays.size !== 7) throw new Error("The weekly plan must include Monday through Sunday.");
   const weekStart=plan.weekStart || nextMonday();
-  if (typeof weekStart!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart) || Number.isNaN(new Date(weekStart+"T12:00:00").getTime()) || new Date(weekStart+"T12:00:00").getDay()!==1) throw new Error("The plan start date must be a valid Monday in YYYY-MM-DD format.");
+  const weekStartMatch=typeof weekStart==="string"?/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(weekStart):null;
+  const weekStartDate=weekStartMatch?new Date(Number(weekStartMatch[1]),Number(weekStartMatch[2])-1,Number(weekStartMatch[3]),12):null;
+  if (!weekStartMatch || !weekStartDate || weekStartDate.getFullYear()!==Number(weekStartMatch[1]) || weekStartDate.getMonth()+1!==Number(weekStartMatch[2]) || weekStartDate.getDate()!==Number(weekStartMatch[3]) || weekStartDate.getDay()!==1) throw new Error("The plan start date must be a valid Monday in YYYY-MM-DD format.");
   return {name:plan.name.trim(),goal:(plan.goal||"General fitness").trim(),weekStart,days:normalizedDays};
 }
 function nextMonday() {
