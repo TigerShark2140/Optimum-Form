@@ -4,7 +4,8 @@ import { createPrivacyCredential, verifyPrivacyCredential } from "./edging-priva
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export function safeProgressPhotoDataUrl(value){return typeof value==="string"&&value.length<=350000&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:"";}
 const localDate=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
-const parseDate=value=>{if(!value)return null;const date=/^\d{4}-\d{2}-\d{2}$/.test(String(value))?new Date(value+"T12:00:00"):new Date(value);return Number.isNaN(date.getTime())?null:date;};
+export function parseProgressDate(value){if(!value)return null;const raw=String(value),dateOnly=/^\d{4}-\d{2}-\d{2}$/.test(raw),calendarMatch=/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(raw),date=dateOnly?new Date(raw+"T12:00:00"):new Date(raw);if(Number.isNaN(date.getTime()))return null;if(calendarMatch){const year=Number(calendarMatch[1]),month=Number(calendarMatch[2]),day=Number(calendarMatch[3]),calendar=new Date(Date.UTC(year,month-1,day));if(calendar.getUTCFullYear()!==year||calendar.getUTCMonth()+1!==month||calendar.getUTCDate()!==day)return null;}if(dateOnly&&localDate(date)!==raw)return null;return date;}
+const parseDate=parseProgressDate;
 const inRange=(value,start,end)=>{const date=parseDate(value);return Boolean(date&&date>=start&&date<=end);};
 const sum=(items,key)=>items.reduce((total,item)=>total+(Number(item[key])||0),0);
 const duration=seconds=>{const value=Math.max(0,Math.round(seconds||0)),hours=Math.floor(value/3600),minutes=Math.floor(value%3600/60);return hours?hours+"h "+minutes+"m":minutes+"m";};
