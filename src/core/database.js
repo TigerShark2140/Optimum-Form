@@ -129,6 +129,12 @@ export function validateRestoreRecords(recordsByStore) {
     const seen = new Set();
     for (const record of records) {
       if (!record || typeof record !== "object" || Array.isArray(record) || (Object.getPrototypeOf(record) !== Object.prototype && Object.getPrototypeOf(record) !== null) || typeof record.id !== "string" || !record.id || seen.has(record.id)) throw new Error("Backup records are invalid.");
+      if (storeName === "progress" && ["progress-photo", "movement-reference-photo"].includes(record.kind)) {
+        const photoPattern = record.kind === "movement-reference-photo"
+          ? /^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/
+          : /^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+        if (typeof record.dataUrl !== "string" || record.dataUrl.length > 350000 || !photoPattern.test(record.dataUrl)) throw new Error("Backup contains an invalid or oversized photo.");
+      }
       seen.add(record.id);
     }
     normalized[storeName] = records.filter(record => !(storeName === "settings" && ["edging-privacy","photo-library-privacy"].includes(record.id)));
