@@ -77,7 +77,8 @@ async function openMartialItem(root,style,item,itemId,kind){
 function martialItemCards(style,items,kind){
  return items.map((item,index)=>'<article class="self-defence-technique martial-item-card"><div class="martial-item-card-heading"><span class="self-defence-topic-number">'+(index+1)+'</span><strong>'+esc(item[0])+'</strong></div><p class="muted small-copy">'+esc(item[1])+'</p><button class="text-button" type="button" data-ma-open="'+kind+':'+index+'">Open '+(kind==="form"?"form":"technique")+' and photos</button></article>').join("");
 }
-async function renderStyle(root,style){
+// Dedicated style centre sections: Training progression, Techniques and individual moves, Forms and structured sequences.
+async function renderStyle(root, style){
  const groups=[
   {id:"hand-strikes",title:"Hand strikes",type:"hand-strikes",copy:"Punches, palm shapes and other style-specific hand techniques."},
   {id:"kicks",title:"Kicks",type:"kicks",copy:"Kicking skills, chambers, balance and controlled extensions."},
