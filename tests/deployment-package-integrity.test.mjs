@@ -12,7 +12,7 @@ test("GitHub Pages deployment is restricted to main and publishes the complete s
  assert.match(workflow,/uses:\s*actions\/upload-pages-artifact@/);
  assert.match(workflow,/uses:\s*actions\/deploy-pages@/);
  for(const path of ["index.html","manifest.json","service-worker.js"])assert.ok(workflow.includes(path),"Deployment must include "+path);
- for(const directory of ["assets","src","styles"])assert.ok(workflow.includes("cp -R "+directory+" dist/"),"Deployment must copy "+directory);
+ assert.match(workflow,/cp -R assets src styles dist\//,"Deployment must copy all static directories into the artifact");
 });
 
 test("validation packaging and Pages deployment use the same app entry and static asset set",async()=>{
