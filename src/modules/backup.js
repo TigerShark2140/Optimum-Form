@@ -38,7 +38,7 @@ export function summarizeBackupContents(recordsByStore){
 }
 async function collectBackupRecords(){
  const entries=await Promise.all(STORE_NAMES.map(async name=>[name,await getAllRecords(name)])),records=Object.fromEntries(entries);
- records.settings=records.settings.filter(record=>!["edging-privacy","photo-library-privacy"].includes(record.id));return records;
+ records.settings=records.settings.filter(record=>!["edging-privacy","photo-library-privacy"].includes(record.id));return validateRestoreRecords(records);
 }
 export function renderBackup(root){
  if(!root)return;
