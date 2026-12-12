@@ -18,6 +18,14 @@ test("widgets with Start or Begin controls get a compact Start action", async ()
   assert.ok(source.includes('compactStart.hidden = !collapsed.has(entry.id)'));
 });
 
+
+test("Edging minimized widget uses Start session, not the earlier Start relaxation control", async () => {
+  const layout = await read("../src/modules/layout.js");
+  const edging = await read("../src/modules/edging.js");
+  assert.ok(layout.includes('node.querySelector("[data-layout-start-action=\'true\']")'), "Explicit widget start actions must take priority");
+  assert.ok(edging.includes('id="edging-start" data-layout-start-action="true">Start session</button>'));
+});
+
 test("compact Start is styled between the title and collapse control", async () => {
   const css = await read("../styles/app.css");
   assert.ok(css.includes(".layout-widget-header> .layout-widget-start{order:2") || css.includes(".layout-widget-header>.layout-widget-start{order:2"));
