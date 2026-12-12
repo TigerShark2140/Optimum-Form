@@ -59,9 +59,24 @@ function recommendationMarkup(result){
  return '<section class="nutrition-recommendations feature-panel"><p class="eyebrow">BASED ON YOUR GOALS & CURRENT STATS</p><h3>Recommended daily nutrition intake</h3><p class="muted small-copy">Main goals: '+esc(result.goalSummary)+'. Ranges are starting estimates, not strict limits.</p><div class="nutrition-recommendation-grid">'+(result.calories?item("Energy",result.calories,"kcal"):'<article><span>Energy</span><strong>Not enough data</strong></article>')+item("Protein",result.protein[0]+"–"+result.protein[1],"g")+item("Carbohydrates",result.carbs[0]+"–"+result.carbs[1],"g")+item("Fat",result.fat[0]+"–"+result.fat[1],"g")+(result.fibre?item("Fibre",result.fibre,"g"):"")+item("Water / fluids",result.water[0]+"–"+result.water[1],"ml")+'</div><p class="muted small-copy">'+esc(result.calorieNote)+' Fluid needs rise with heat and sweating; food also contributes to total water intake.</p><button class="button secondary" type="button" id="nutrition-use-recommendations">Use these as my daily tracker targets</button><p class="muted small-copy">Estimates use your entered weight, age, height, sex selection and activity level. Protein and carbohydrate ranges respond to your selected goals. These are not medical prescriptions.</p></section>';
 }
 
-let selectedDate=localDate(), notice="";
+let selectedDate=localDate(), notice="", stopActiveBarcodeCamera=null;
+
+if (typeof window !== "undefined") window.addEventListener("optimum-form-screen-change", event => {
+ if (event.detail?.previous === "nutrition" && event.detail?.screen !== "nutrition") {
+  stopActiveBarcodeCamera?.();
+  stopActiveBarcodeCamera = null;
+ }
+});
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => {
+ if (document.hidden) {
+  stopActiveBarcodeCamera?.();
+  stopActiveBarcodeCamera = null;
+ }
+});
 
 export async function renderNutrition(root) {
+ stopActiveBarcodeCamera?.();
+ stopActiveBarcodeCamera=null;
  const [records,targetRecord]=await Promise.all([getAllRecords("nutrition"),getRecord("nutrition","daily-targets")]);
  const profileRecord=await getRecord("settings","profile"),profile=profileRecord?.value||{},recommendations=nutritionRecommendations(profile);
  const meals=records.filter(x=>x.kind==="meal"&&x.date===selectedDate).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
@@ -81,6 +96,7 @@ export async function renderNutrition(root) {
  const barcodeStart=root.querySelector("#nutrition-barcode-start"),barcodeCamera=root.querySelector("#nutrition-barcode-camera"),barcodeVideo=root.querySelector("#nutrition-barcode-video"),barcodeStatus=root.querySelector("#nutrition-barcode-status"),barcodeResult=root.querySelector("#nutrition-barcode-result"),barcodeCode=root.querySelector("#nutrition-barcode-code");
  let barcodeControls=null,barcodeReader=null,barcodeBusy=false,barcodeProduct=null;
  const stopBarcodeCamera=()=>{try{barcodeControls?.stop();}catch{}barcodeControls=null;if(barcodeVideo.srcObject){barcodeVideo.srcObject.getTracks().forEach(track=>track.stop());barcodeVideo.srcObject=null;}barcodeCamera.hidden=true;};
+ stopActiveBarcodeCamera=stopBarcodeCamera;
  const lookupBarcode=async code=>{
   const clean=String(code||"").replace(/[^0-9]/g,"");
   if(clean.length<8||clean.length>14){barcodeStatus.textContent="Enter a valid 8–14 digit product barcode.";return;}
