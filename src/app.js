@@ -358,6 +358,7 @@ function showScreen(name, options={}) {
   const backButton=document.querySelector("#screen-back");if(backButton)backButton.hidden=name==="home";
   nav.hidden = ["workout","kegel"].includes(name);
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
+  main.focus({preventScroll:true});
   const announcement=document.querySelector("#app-announcements");
   const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
