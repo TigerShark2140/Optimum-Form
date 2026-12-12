@@ -17,7 +17,7 @@ The full deployment and physical iPhone acceptance checklist is in [docs/RELEASE
 
 ## Release hosting
 
-The static release workflow is prepared for GitHub Pages and deploys only from `main`. Before the first deployment, enable **Settings → Pages → Build and deployment → Source → GitHub Actions**. Merging an approved candidate to `main` creates a hosted validation build; depending on repository visibility, that URL may be publicly reachable. Do not announce or treat the app as launched until physical-device acceptance and the final launch decision are complete. Development branches do not publish the app.
+The static release workflow is prepared for GitHub Pages and deploys only from `main`. It asks GitHub Actions to enable Pages automatically during deployment. If GitHub denies that request for lack of repository-administrator permission, the owner must enable **Settings → Pages → Build and deployment → Source → GitHub Actions** and rerun the deployment. Merging an approved candidate to `main` creates a hosted validation build; because this repository is public, the URL may be publicly reachable. Do not announce or treat the app as launched until physical-device acceptance and the final launch decision are complete. Development branches do not publish the app.
 
 ## iPhone compatibility target
 
