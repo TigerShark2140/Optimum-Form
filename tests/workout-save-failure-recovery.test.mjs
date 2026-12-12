@@ -34,3 +34,17 @@ test("guided workout visibility checkpoint failures are retained as a recoverabl
  assert.match(source,/active\.guidedState\.persistenceFailed=true;notice=/);
  assert.match(source,/Guided visibility checkpoint:/);
 });
+
+test("warm-up and cool-down progress only changes after the active workout checkpoint saves", async () => {
+ const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
+ assert.match(source,/showWorkoutPhaseSaveWarning\(root\)/);
+ assert.match(source,/Workout phase completion save:/);
+ assert.match(source,/Workout phase skip save:/);
+ assert.match(source,/Workout phase step save:/);
+ assert.match(source,/active\[stepsKey\]=previousSteps;active\[completedKey\]=previousCompleted/);
+ assert.match(source,/active\[skippedKey\]=previousSkipped;active\[stepsKey\]=previousSteps;active\[completedKey\]=previousCompleted/);
+});
+test("guided workout does not advance to its next step after a failed checkpoint", async () => {
+ const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
+ assert.match(source,/if\(!await persistGuidedProgress\(\)\)return;\s*beginGuidedStep\(\)/);
+});
