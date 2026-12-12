@@ -1,5 +1,6 @@
 import { getAllRecords, getRecord, putRecord, putRecords, deleteRecord } from "../core/database.js";
 import { FOOD_DATABASE, FOOD_DATABASE_SOURCE, searchFoodDatabase } from "../data/foods.js";
+import { parseNutritionDate } from "./nutrition-date.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const localDate = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
@@ -117,6 +118,7 @@ export async function renderNutrition(root) {
    const nutritionFacts=nutritionRows?'<div class="nutrition-barcode-facts"><h5>Nutrition facts (per 100 g)</h5><table><tbody>'+nutritionRows+'</tbody></table></div>':'<p class="inline-notice">This product is listed, but the food database has no nutrition values for it. You can enter the package values manually.</p>';
    barcodeResult.innerHTML='<div class="nutrition-barcode-product"><h4>'+title+'</h4><p class="muted small-copy">'+brand+' · Barcode '+clean+'</p><p class="small-copy">Package serving: '+esc(p.serving_size||"Not listed")+'</p>'+nutritionFacts+'<label>Amount to log (g)<input id="nutrition-barcode-grams" type="number" min="1" max="5000" step="1" value="'+defaultGrams+'"></label><p class="muted small-copy">Only nutrients supplied by the product database will be added. Values above are per 100 g; compare them with the package label before adding.</p><button id="nutrition-barcode-add" class="button primary" type="button">Add to today’s nutrition</button></div>';
    barcodeResult.querySelector("#nutrition-barcode-add").addEventListener("click",async()=>{
+    if(!parseNutritionDate(selectedDate)){barcodeStatus.textContent="Choose a valid date before adding this food.";return;}
     const grams=Number(barcodeResult.querySelector("#nutrition-barcode-grams").value);
     if(!Number.isFinite(grams)||grams<1||grams>5000){barcodeStatus.textContent="Enter an amount from 1 to 5000 g.";return;}
     const values=Object.fromEntries(fields.map(key=>[key,per100[key]==null?null:Math.round(per100[key]*grams/100*100)/100]));
@@ -154,12 +156,13 @@ export async function renderNutrition(root) {
   try{await putRecord("nutrition",{id:"daily-targets",kind:"targets",values:nextTargets,updatedAt:new Date().toISOString()});notice="Recommended nutrition values have been added to your daily tracker targets.";}catch(error){console.error("Recommended nutrition targets save:",error);notice=error.message||"Could not save the recommended targets. Your previous targets have been kept.";}
   await renderNutrition(root);
  });
- root.querySelector("#nutrition-date").addEventListener("change",event=>{selectedDate=event.target.value||localDate();notice="";renderNutrition(root);});
+ root.querySelector("#nutrition-date").addEventListener("change",event=>{const parsed=parseNutritionDate(event.target.value);selectedDate=parsed?event.target.value:localDate();notice=parsed?"":"Choose a valid calendar date.";renderNutrition(root);});
  root.querySelector("#nutrition-targets-form").addEventListener("submit",async event=>{event.preventDefault();const form=event.currentTarget,values={};for(const key of fields){const raw=form.elements[key].value;values[key]=raw===""?null:Number(raw);}try{await putRecord("nutrition",{id:"daily-targets",kind:"targets",values,updatedAt:new Date().toISOString()});notice="Daily targets saved on this device.";}catch(error){console.error("Nutrition targets save:",error);notice=error.message||"Could not save daily targets. Your previous targets have been kept.";}await renderNutrition(root);});
  const foodQuery=root.querySelector("#nutrition-food-query"),foodSelect=root.querySelector("#nutrition-food-select"),foodGrams=root.querySelector("#nutrition-food-grams"),foodSave=root.querySelector("#nutrition-food-save"),foodAdd=root.querySelector("#nutrition-add-catalogue");
  foodQuery.addEventListener("input",()=>{const matches=searchFoodDatabase(foodQuery.value);foodSelect.innerHTML='<option value="">Choose a food</option>'+matches.map(food=>'<option value="'+esc(food.id)+'">'+esc(food.name)+'</option>').join("");foodAdd.disabled=true;});
  foodSelect.addEventListener("change",()=>{foodAdd.disabled=!foodSelect.value;});
  foodAdd.addEventListener("click",async()=>{
+   if(!parseNutritionDate(selectedDate)){notice="Choose a valid date before adding this food.";await renderNutrition(root);return;}
    const food=FOOD_DATABASE.find(item=>item.id===foodSelect.value),grams=Number(foodGrams.value);
    if(!food||!Number.isFinite(grams)||grams<1||grams>5000){notice="Choose a food and enter an amount from 1 to 5000 g.";await renderNutrition(root);return;}
    const values=Object.fromEntries(fields.map(key=>[key,food.values[key]==null?null:Math.round(food.values[key]*grams/100*100)/100]));
@@ -175,6 +178,7 @@ export async function renderNutrition(root) {
  savedSelect?.addEventListener("change",()=>{const food=savedFoods.find(item=>item.id===savedSelect.value);if(!food)return;mealForm.elements.name.value=food.name;mealForm.elements.description.value=food.description||"";for(const key of fields)mealForm.elements[key].value=food.values?.[key]??"";mealForm.elements.servings.value="1";mealForm.elements.saveFood.checked=false;});
  mealForm.addEventListener("submit",async event=>{
   event.preventDefault();
+  if(!parseNutritionDate(selectedDate)){notice="Choose a valid date for this meal.";await renderNutrition(root);return;}
   const form=event.currentTarget,servings=Number(form.elements.servings.value),baseValues={};
   for(const key of fields){
    const raw=form.elements[key].value;
