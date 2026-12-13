@@ -2,5 +2,10 @@
   "schemaVersion": 1,
   "target": "original",
   "demonstrator": "male",
-  "assets": []
+  "assets": [
+    {
+      "exerciseId": "push-up",
+      "path": "assets/exercises/push-up.gif"
+    }
+  ]
 }
