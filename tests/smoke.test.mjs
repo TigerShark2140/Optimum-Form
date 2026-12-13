@@ -10,7 +10,23 @@ import { createScreenWakeController } from "../src/modules/screen-wake.js";
 import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWeeklyPlannerReadiness } from "../src/modules/weekly-planner.js";
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, pauseGuidedStateForBackground, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
+import { createOfficialExerciseMediaLoader } from "../src/modules/official-exercise-media.js";
+
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+test("official exercise media manifest resolves the Original push-up GIF", async () => {
+ const manifest=JSON.parse(await read("../assets/exercises/manifest.json"));
+ assert.equal(manifest.schemaVersion,1);
+ assert.equal(manifest.target,"original");
+ assert.equal(manifest.demonstrator,"male");
+ assert.deepEqual(manifest.assets.map(asset=>asset.exerciseId),["push-up"]);
+ assert.equal(manifest.assets[0].file,"assets/exercises/push-up.gif");
+ const loader=createOfficialExerciseMediaLoader({target:"original",fetchImpl:async()=>({ok:true,json:async()=>manifest})});
+ const asset=await loader("push-up");
+ assert.ok(asset);
+ assert.match(asset.url,/\/assets\/exercises\/push-up\.gif$/);
+ assert.equal(await loader("squat"),null);
+});
+
 
 
 test("leaving an active workout pauses its timers, preserves remaining rest, and releases screen wake", async () => {
