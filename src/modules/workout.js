@@ -2,6 +2,9 @@ import { getAllRecords, getRecord, putRecord, deleteRecord } from "../core/datab
 import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 import { renderWeeklyPlanner } from "./weekly-planner.js";
+import { createOfficialExerciseMediaLoader } from "./official-exercise-media.js";
+
+const officialExerciseMediaFor = createOfficialExerciseMediaLoader({ target: "original" });
 
 const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
@@ -712,15 +715,19 @@ function exercisePoseSvg(pose,exerciseId,index){
  const arrow=index===1?'<g class="guide-arrow"><path d="M190 29V54 M182 46L190 54L198 46"/></g>':index===2?'<g class="guide-arrow"><path d="M190 54V29 M182 37L190 29L198 37"/></g>':"";
  return '<svg viewBox="0 0 230 140" role="img" aria-label="Blue athletic demonstrator showing '+exerciseId+' position"><polygon class="guide-shirt" points="'+torsoPoints+'"/><path class="guide-neck" d="M'+(head[0]-4)+' '+(head[1]+7)+'L'+(head[0]-4)+' '+(head[1]+15)+'L'+(head[0]+4)+' '+(head[1]+15)+'L'+(head[0]+4)+' '+(head[1]+7)+'Z"/>'+limbShapes+joints+hands+shoes+'<circle class="guide-head" cx="'+head[0]+'" cy="'+head[1]+'" r="10"/><path class="guide-hair" d="M'+(head[0]-9)+' '+(head[1]-2)+' Q'+(head[0]-7)+' '+(head[1]-14)+' '+(head[0]+4)+' '+(head[1]-9)+' Q'+(head[0]+11)+' '+(head[1]-5)+' '+(head[0]+9)+' '+(head[1]+1)+'"/>'+equipment+arrow+'</svg>';
 }
-function exerciseGuideMarkup(ex){
+function exerciseGuideMarkup(ex, officialAsset = null){
  const guide=EXERCISE_POSES[ex.id]||EXERCISE_POSES[EXERCISE_POSE_FAMILY[ex.id]]||EXERCISE_POSES["push-up"];
  const motion=EXERCISE_MOTION[ex.id]||["Starting position","↓ Move smoothly","↑ Return with control"];
- return '<section class="exercise-guide"><p class="eyebrow">HOW TO DO IT</p><p class="exercise-guide-intro">Follow the three pictures in order. The arrows show the direction of the movement.</p><div class="exercise-guide-stages">'+guide.poses.map((pose,index)=>'<article class="exercise-guide-stage"><div class="exercise-guide-stage-heading"><span class="exercise-guide-number">'+(index+1)+'</span><strong>'+(index===0?"START":index===1?"MOVE":"FINISH")+'</strong></div><div class="exercise-guide-art">'+exercisePoseSvg(pose,ex.id,index)+'</div><p class="exercise-guide-action">'+esc(motion[index])+'</p><p class="exercise-guide-caption">'+esc(guide.labels[index])+'</p></article>').join("")+'</div><p class="muted small-copy">Use a slow, comfortable range. Stop if you feel sharp pain. The illustrations are visual cues; follow the written technique below too.</p></section>';
+ const fallbackStages='<div class="exercise-guide-stages">'+guide.poses.map((pose,index)=>'<article class="exercise-guide-stage"><div class="exercise-guide-stage-heading"><span class="exercise-guide-number">'+(index+1)+'</span><strong>'+(index===0?"START":index===1?"MOVE":"FINISH")+'</strong></div><div class="exercise-guide-art">'+exercisePoseSvg(pose,ex.id,index)+'</div><p class="exercise-guide-action">'+esc(motion[index])+'</p><p class="exercise-guide-caption">'+esc(guide.labels[index])+'</p></article>').join("")+'</div>';
+ const visual=officialAsset?.url?'<figure class="exercise-personal-photo"><img src="'+esc(officialAsset.url)+'" alt="Animated male demonstration for '+esc(ex.name)+'" loading="lazy"><figcaption>OFFICIAL ANIMATED DEMONSTRATION</figcaption></figure>':fallbackStages;
+ return '<section class="exercise-guide"><p class="eyebrow">HOW TO DO IT</p><p class="exercise-guide-intro">'+(officialAsset?.url?'Watch the official animated demonstration, then follow the written technique below.':'Follow the three pictures in order. The arrows show the direction of the movement.')+'</p>'+visual+'<p class="muted small-copy">Use a slow, comfortable range. Stop if you feel sharp pain. The visual is a reference; follow the written technique below too.</p></section>';
 }
-function showExerciseDetail(root,ex){
+async function showExerciseDetail(root,ex){
+ let officialAsset=null;
+ try{officialAsset=await officialExerciseMediaFor(ex.id);}catch(error){console.warn("Official exercise media lookup:",error);}
  const overlay=document.createElement("div");overlay.className="detail-sheet";
  const rows=[["Muscles worked",ex.muscles],["Technique",ex.technique],["Breathing",ex.breathing],["Common mistakes",ex.mistakes],["Safety",ex.safety],["Easier variation",ex.easier],["Harder variation",ex.harder]];
- overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(ex.name)+' exercise guide"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(ex.name)+'</h3>'+exerciseGuideMarkup(ex)+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
+ overlay.innerHTML='<div class="detail-sheet-inner exercise-detail-inner" role="dialog" aria-modal="true" aria-label="'+esc(ex.name)+' exercise guide"><button class="detail-close" aria-label="Close">×</button><h3>'+esc(ex.name)+'</h3>'+exerciseGuideMarkup(ex,officialAsset)+rows.map(x=>'<h4>'+esc(x[0])+'</h4><p>'+esc(x[1])+'</p>').join("")+'</div>';
  root.append(overlay);overlay.querySelector("button").addEventListener("click",()=>overlay.remove());overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
 }
 
