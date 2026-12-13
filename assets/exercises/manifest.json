@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "target": "original",
+  "demonstrator": "male",
+  "assets": [
+    {
+      "exerciseId": "push-up",
+      "file": "assets/exercises/push-up.gif"
+    }
+  ]
+}
