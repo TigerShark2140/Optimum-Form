@@ -20,7 +20,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v220/);
+  assert.match(worker, /optimum-form-shell-v221/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -77,4 +77,22 @@ test("offline shell caches all anatomy viewer runtime and generated model assets
     "./assets/anatomy/body-muscles.glb",
     "./assets/anatomy/body-skeleton.glb"
   ]) assert.ok(worker.includes(asset), "Missing offline anatomy asset: " + asset);
+});
+
+
+test("individual anatomy picking targets the explicitly selected layer", async () => {
+  const viewer = await read("../anatomy-lab-v2/src/main.js");
+  assert.match(viewer, /let selectionTarget=null/);
+  assert.match(viewer, /selectionTarget=layer==='underwear'\?null:layer/);
+  assert.match(viewer, /const target=selectionTarget/);
+  assert.match(viewer, /layers\[target\]\.traverse/);
+  assert.doesNotMatch(viewer, /frontLayer=priority\.find/);
+});
+
+test("embedded anatomy viewer is tall enough to show the controls without inner scrolling", async () => {
+  const shared = await read("../src/modules/shared-anatomy-viewer.js");
+  const styles = await read("../anatomy-lab-v2/src/styles.css");
+  assert.match(shared, /embeddedHeight[\s\S]*1380[\s\S]*1200/);
+  assert.match(styles, /#scene\{height:420px;min-height:420px;max-height:420px\}/);
+  assert.match(styles, /#scene\{height:520px;min-height:520px;max-height:520px\}/);
 });
