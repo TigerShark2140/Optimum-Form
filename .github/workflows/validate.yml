@@ -185,8 +185,16 @@ jobs:
             if (!shared) throw new Error('Switching tabs replaced or duplicated the shared anatomy viewer.');
           }
           await appPage.locator('[data-anatomy-tab="atlas"]').click();
-          const anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
+          let anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
           if (!anatomyFrame) throw new Error('The Anatomy Centre did not mount its shared anatomy iframe.');
+          await anatomyFrame.locator('#status').waitFor({ state: 'visible', timeout: 15000 });
+          await anatomyFrame.waitForFunction(() => {
+            const text = document.querySelector('#status')?.textContent || '';
+            return text.startsWith('Ready') || text.startsWith('Model failed');
+          }, null, { timeout: 90000 });
+          const embeddedViewerStatus = await anatomyFrame.locator('#status').textContent();
+          if (!embeddedViewerStatus.startsWith('Ready')) throw new Error('The model failed inside the embedded Anatomy Centre: ' + embeddedViewerStatus);
+          await appPage.waitForFunction(() => (document.querySelector('#muscle-model-status')?.textContent || '').includes('ready'), null, { timeout: 15000 });
           await anatomyFrame.evaluate(() => window.parent.postMessage({
             type: 'optimum-anatomy-selection',
             structure: { name: 'Pectoralis major', kind: 'muscle', layer: 'Muscle' }
@@ -213,6 +221,25 @@ jobs:
             return frame?.contentWindow?.__anatomyDebug?.recoveryHighlightsEnabled === true && frame.contentWindow.__anatomyDebug.recoveryHighlightedPartCount > 0;
           }, null, { timeout: 10000 });
           if (!(await appPage.locator('#rehab-selected-anatomy').count())) throw new Error('Rehabilitation tab is missing its selected-anatomy context panel.');
+
+          // Verify the embedded error bridge and that retry remounts a fresh working viewer.
+          anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
+          await anatomyFrame.evaluate(() => window.parent.postMessage({
+            type: 'optimum-anatomy-error',
+            error: 'Embedded retry regression check'
+          }, window.location.origin));
+          await appPage.locator('#muscle-model-status').getByText('Embedded retry regression check').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#muscle-model-load').getByText('Try loading again').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#muscle-model-load').click();
+          await appPage.waitForFunction(() => document.querySelectorAll('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').length === 1, null, { timeout: 15000 });
+          anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
+          if (!anatomyFrame) throw new Error('Retry did not remount the embedded anatomy viewer.');
+          await anatomyFrame.waitForFunction(() => {
+            const text = document.querySelector('#status')?.textContent || '';
+            return text.startsWith('Ready') || text.startsWith('Model failed');
+          }, null, { timeout: 90000 });
+          const retryStatus = await anatomyFrame.locator('#status').textContent();
+          if (!retryStatus.startsWith('Ready')) throw new Error('Embedded anatomy retry did not recover: ' + retryStatus);
           await appPage.close();
           await browser.close();
           NODE
