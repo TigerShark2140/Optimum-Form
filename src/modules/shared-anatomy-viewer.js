@@ -45,6 +45,9 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     window.addEventListener("message", receive);
   };
   loadButton.addEventListener("click", mount, { once: true });
+  const reset = () => { if (frame?.contentWindow) frame.contentWindow.location.reload(); };
+  root.addEventListener("optimum-muscle-view-reset", reset);
+  root.addEventListener("optimum-anatomy-view-reset", reset);
   if (options.autoLoad) mount();
 
   return {
@@ -52,6 +55,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     dispose() {
       disposed = true;
       window.removeEventListener("message", receive);
+      root.removeEventListener("optimum-muscle-view-reset", reset);
+      root.removeEventListener("optimum-anatomy-view-reset", reset);
       frame?.remove();
       frame = null;
     }
