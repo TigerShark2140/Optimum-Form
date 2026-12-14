@@ -4,6 +4,7 @@ import { renderRehabilitationCentre } from "./rehabilitation-centre.js";
 import { renderMuscleTrainingFinder } from "./muscle-training-finder.js";
 
 const TABS = ["atlas", "recovery", "rehabilitation", "training", "more"];
+const escapeHtml = value => String(value ?? "").replace(/[&<>]/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" }[char]));
 
 export async function renderAnatomyCentre(root, options = {}) {
   if (!root) return;
@@ -53,7 +54,7 @@ export async function renderAnatomyCentre(root, options = {}) {
   const selectionLabel = root.querySelector("#anatomy-centre-selection");
   const distributeSelection = (name, regionId, structure) => {
     const detail = { name, regionId, structure };
-    selectionLabel.innerHTML = '<h4>' + String(name || "Selected structure").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])) + '</h4><p class="muted small-copy">Type: ' + String(structure?.kind || "Structure").replace(/</g, "&lt;") + ' · Layer: ' + String(structure?.layer || "Anatomy").replace(/</g, "&lt;") + '</p>';
+    selectionLabel.innerHTML = '<h4>' + String(name || "Selected structure").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])) + '</h4><p class="muted small-copy">Type: ' + escapeHtml(structure?.kind || "Structure") + ' · Layer: ' + escapeHtml(structure?.layer || "Anatomy") + '</p>';
     for (const panelRoot of Object.values(panelRoots)) {
       panelRoot?.dispatchEvent(new CustomEvent("optimum-anatomy-selection", { detail }));
     }
