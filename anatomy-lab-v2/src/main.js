@@ -18,7 +18,7 @@ Object.values(layers).forEach(group=>scene.add(group));
 const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons',skeleton:'Skeleton / bones'};
 const visibility={skin:true,fat:false,muscles:false,tendons:false,skeleton:false};
 const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
-let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true;
+let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null;
 controls.addEventListener('change',()=>{needsRender=true});
 function status(message,error=false){statusEl.textContent=message;statusEl.classList.toggle('error',error)}
 function baseId(id){return id.endsWith('~neutral')?id.slice(0,-8):id}
@@ -49,8 +49,8 @@ function makePartState(partIds,mode){
  texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.flipY=false;texture.unpackAlignment=1;texture.needsUpdate=true;
  return{texture,visibleParts,sensitive};
 }
-function makePartMaterial(texture){
- const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:0,side:THREE.DoubleSide});
+function makePartMaterial(texture,options={}){
+ const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:0,side:THREE.DoubleSide,transparent:Boolean(options.transparent),opacity:options.opacity??1,depthWrite:options.depthWrite??true});
  material.onBeforeCompile=shader=>{
   shader.uniforms.partState={value:texture};
   shader.vertexShader=shader.vertexShader
@@ -81,22 +81,24 @@ function readLayer(root,expected){
  return{meshes,parts:meta.parts};
 }
 function buildLayer(sourceScene,expected,displayLayer,mode,target){
- const root=sourceScene.clone(true),data=readLayer(root,expected),state=makePartState(data.parts,mode),material=makePartMaterial(state.texture);
+ const root=sourceScene.clone(true),data=readLayer(root,expected),state=makePartState(data.parts,mode),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
  for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer=displayLayer;mesh.userData.mode=mode;mesh.userData.partIds=data.parts}
  target.add(root);
- return{root,meshes:data.meshes,parts:data.parts,state,material};
+ return{root,meshes:data.meshes,parts:data.parts,state,material,transparentMaterial};
 }
 function buildFat(sourceScene){
- const root=sourceScene.clone(true),data=readLayer(root,'skin'),state=makePartState(data.parts,'fat'),material=makePartMaterial(state.texture);
+ const root=sourceScene.clone(true),data=readLayer(root,'skin'),state=makePartState(data.parts,'fat'),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
  for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer='fat';mesh.userData.mode='fat';mesh.userData.partIds=data.parts;mesh.userData.label='Subcutaneous fat (illustrative shell)'}
  layers.fat.add(root);
- return{root,meshes:data.meshes,parts:data.parts,state,material};
+ return{root,meshes:data.meshes,parts:data.parts,state,material,transparentMaterial};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
  needsRender=true;
  const amount=value/100,f={skin:1+amount*.10,fat:.993+amount*.06,muscles:1+amount*.02,tendons:1+amount*.02,skeleton:1-amount*.06};
  for(const[key,group]of Object.entries(layers)){const scale=f[key];group.scale.setScalar(scale);group.position.set(center.x*(1-scale),center.y*(1-scale),center.z*(1-scale))}
+ const setLayerOpacity=(layer,opacity)=>{if(!layer)return;layer.transparentMaterial.opacity=opacity;const material=amount>.01?layer.transparentMaterial:layer.material;for(const mesh of layer.meshes)mesh.material=material};
+ setLayerOpacity(skinLayer,1-amount*.72);setLayerOpacity(fatLayer,1-amount*.58);setLayerOpacity(muscleLayer,1-amount*.38);setLayerOpacity(tendonLayer,1-amount*.28);
 }
 function updateVisibility(){
  needsRender=true;
@@ -162,18 +164,18 @@ async function load(){
   if(!catalogResponse.ok)throw new Error('Part catalog request failed: HTTP '+catalogResponse.status);
   const catalog=await catalogResponse.json();catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
   status('Building the five layer views…');
-  const skin=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
-  const fat=buildFat(skinGltf.scene);
-  const muscles=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
-  const tendons=buildLayer(muscleGltf.scene,'muscles','tendons','tendon',layers.tendons);
+  skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
+  fatLayer=buildFat(skinGltf.scene);
+  muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
+  tendonLayer=buildLayer(muscleGltf.scene,'muscles','tendons','tendon',layers.tendons);
   const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');
   window.__anatomyDebug={
    skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
-   skinParts:skin.parts.length,muscleParts:muscles.parts.length,skeletonParts:skeleton.parts.length,
-   externalGenitalSkinVisible:skin.state.sensitive.externalGenitalSkin,pubicHairVisible:skin.state.sensitive.pubicHair,
-   tendonPartCount:tendons.state.visibleParts.size,muscleVisiblePartCount:muscles.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
+   skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
+   externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
+   tendonPartCount:tendonLayer.state.visibleParts.size,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
   };
  }catch(error){console.error('Five-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }
