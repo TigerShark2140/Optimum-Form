@@ -23,3 +23,15 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   assert.match(worker, /optimum-form-shell-v207/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
+
+test("Recovery Map and Muscle Training Finder mount the shared atlas instead of the legacy viewer", async () => {
+  const recovery = await read("../src/modules/muscle-recovery.js");
+  const finder = await read("../src/modules/muscle-training-finder.js");
+  const rehab = await read("../src/modules/rehabilitation-centre.js");
+  const shared = await read("../src/modules/shared-anatomy-viewer.js");
+  assert.match(recovery, /mountSharedAnatomyViewer\(root/);
+  assert.match(finder, /mountSharedAnatomyViewer\(root/);
+  assert.match(rehab, /renderMuscleTrainingFinder/);
+  assert.match(shared, /anatomy-lab-v2\/index\.html/);
+  assert.match(shared, /optimum-anatomy-selection/);
+});
