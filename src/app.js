@@ -14,7 +14,7 @@ import { applyPageLayout } from "./modules/layout.js";
 import { renderAiCoach } from "./modules/ai-coach.js";
 import { renderSelfDefence } from "./modules/self-defence.js";
 import { renderRecoveryReadiness } from "./modules/recovery-readiness.js";
-import { renderMuscleRecovery } from "./modules/muscle-recovery.js";
+import { renderMuscleRecovery, renderHomeMuscleRecoveryWidget } from "./modules/muscle-recovery.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
@@ -372,7 +372,7 @@ function showScreen(name, options={}) {
   });
   if(name==="home"){
     const root=main.querySelector("#home-reminders-root");
-    renderHomeReminders(root).then(()=>applyPageLayout(main,"home")).catch(error=>{if(root)root.innerHTML='<p class="muted">Reminders could not be loaded. Open your Schedule to review activities.</p>';console.error("Home reminders:",error);});
+    renderHomeReminders(root).catch(error=>{if(root)root.innerHTML='<p class="muted">Reminders could not be loaded. Open your Schedule to review activities.</p>';console.error("Home reminders:",error);}).then(()=>renderHomeMuscleRecoveryWidget(main.querySelector("#home-muscle-recovery-widget-root"))).then(()=>applyPageLayout(main,"home"));
   }
   if(name==="dashboard"){
     const root=main.querySelector("#dashboard-root");
