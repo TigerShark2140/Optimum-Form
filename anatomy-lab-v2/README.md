@@ -1,6 +1,6 @@
-# Five-Layer Anatomy prototype
+# Five-Layer Anatomy viewer
 
-This isolated route is the first replacement candidate for the failing atlas viewer. It is Original-only and uses the coordinated adult male BodyParts3D reference model from the Human Autonomy project.
+This route is integrated into Optimum Form Original. It uses the coordinated adult male BodyParts3D reference model from the Human Autonomy project; the separate HER anatomy model remains out of scope.
 
 ## Layers
 1. Outer body / skin — regional skin meshes from BodyParts3D 4.0, including the external male genital skin.
@@ -18,4 +18,4 @@ Drag to rotate, pinch/scroll to zoom, two-finger drag to pan, front/back/side/th
 The male skin, muscles and skeleton GLBs and their part metadata are adapted from BodyParts3D 4.0 by Nirmitee-tech's Human Autonomy project. The additional connective-tissue layer is adapted from Human Atlas 3D by Zihan Wang, using BodyParts3D and HuBMAP-derived source data. Both adapted datasets are distributed under CC BY 4.0. See ATTRIBUTION.md.
 
 ## Validation gate
-This route is a prototype and must pass automated asset checks, browser loading checks, and a real iPhone Safari / Home Screen test before it replaces any existing viewer. The current viewer remains untouched until then. The female HER model is out of scope for this branch.
+Changes to this route must pass automated asset checks, browser loading checks, and a real iPhone Safari / Home Screen test before release. This anatomy viewer is Original-only; the female HER model is out of scope for this branch.
