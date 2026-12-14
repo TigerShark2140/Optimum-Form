@@ -5,7 +5,7 @@ const APP_SHELL = [
   "./manifest.json",
   "./assets/exercises/manifest.json",
   "./assets/exercises/push-up.gif",
-  "./styles/app.css?v=111",
+  "./styles/app.css?v=112",
   "./src/app.js",
   "./src/modules/workout.js",
   "./src/modules/official-exercise-media.js",
