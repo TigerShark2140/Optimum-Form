@@ -61,8 +61,8 @@ test("five-layer anatomy clearly labels illustrative fat and credits BodyParts3D
   assert.ok(attribution.includes("CC BY-SA 4.0"));
   assert.ok(attribution.includes("Z-Anatomy"));
   assert.ok(attribution.includes("preview"));
-  assert.ok(readme.includes("148 additional named"));
-  assert.ok(readme.includes("Sixteen of the supplemental structures are in the pelvis"));
+  assert.ok(readme.includes("418 additional connective structures"));
+  assert.ok(readme.includes("18 structures cover the pelvis and groin"));
   assert.ok(readme.includes("6 mm"));
   assert.ok(readme.includes("43 named structures"));
   assert.ok(readme.includes("complete tendon-only inventory"));
@@ -81,14 +81,15 @@ test("coordinated BodyParts3D assets are pinned, catalogued and structurally che
   assert.ok(download.includes("body-$layer.glb"));
   assert.ok(download.includes("02_ligaments"));
   assert.ok(download.includes("4704dc61f7f9929e119ec19a57d4c497e093ddb4"));
-  assert.ok(download.includes("joints_of_lower_limb.glb"));
+  assert.ok(download.includes("joints_of_lower_limb.glb") && download.includes("muscles_of_abdomen.glb") && download.includes("fasciae.glb"));
   assert.ok(download.includes("bones_of_lower_limb.glb"));
   assert.ok(download.includes("connective-catalog.json"));
   const zCatalog = JSON.parse(await read("../assets/anatomy-atlas/z-anatomy/connective-catalog.json"));
-  assert.equal(zCatalog.structures.length, 148);
+  assert.equal(zCatalog.structures.length, 418);
   assert.equal(zCatalog.alignmentBones.length, 12);
-  assert.equal(zCatalog.pelvicStructureNames.length, 16);
+  assert.equal(zCatalog.pelvicStructureNames.length, 18);
   assert.equal(zCatalog.source.license, "CC BY-SA 4.0");
+  assert.equal(zCatalog.chunks.length, 15);
   assert.ok(download.includes("assets/male/$layer.glb"));
   assert.ok(download.includes("build-anatomy-catalog.mjs"));
   assert.ok(builder.includes("CatalogData"));
@@ -96,7 +97,7 @@ test("coordinated BodyParts3D assets are pinned, catalogued and structurally che
   assert.ok(validator.includes("FMA22984~neutral"));
   assert.ok(validator.includes("FMA46442"));
   assert.ok(validator.includes("CC BY-SA 4.0"));
-  assert.ok(validator.includes("148"));
+  assert.ok(validator.includes("418"));
   assert.ok(validator.includes("joints_of_lower_limb.glb"));
   assert.ok(validate.includes("validate-five-layer-anatomy.mjs"));
   assert.ok(validate.includes("zAnatomyAlignmentResidualMm"));
