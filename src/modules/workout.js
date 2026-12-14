@@ -7,7 +7,7 @@ import { buildIntelligentWorkoutAdjustment } from "./intelligent-workout-adjustm
 
 const officialExerciseMediaFor = createOfficialExerciseMediaLoader({ target: "original" });
 
-const EXERCISES = [
+export const EXERCISES = [
 {id:"push-up",name:"Push-up",category:"Calisthenics",muscles:"Chest, triceps, shoulders, core",technique:"Hands slightly wider than shoulders. Keep head, hips and heels aligned. Lower under control and press the floor away.",breathing:"Inhale lowering; exhale pressing up.",mistakes:"Sagging hips, flared elbows, shortened range.",safety:"Use a pain-free range. Stop for sharp wrist, shoulder or back pain.",easier:"Wall or elevated push-up.",harder:"Feet-elevated or slow-tempo push-up."},
 {id:"squat",name:"Bodyweight squat",category:"Calisthenics",muscles:"Quadriceps, glutes, trunk",technique:"Stand about shoulder width. Sit hips down and back, keep knees tracking with toes, then stand smoothly.",breathing:"Inhale down; exhale standing.",mistakes:"Heels lifting, knees collapsing inward, forcing depth.",safety:"Use comfortable depth and stable footing.",easier:"Sit-to-stand from a chair.",harder:"Pause squat or split squat."},
 {id:"reverse-lunge",name:"Reverse lunge",category:"Calisthenics",muscles:"Glutes, quadriceps, balance",technique:"Step one foot back, lower within a comfortable range, keep front foot planted, then return smoothly.",breathing:"Inhale lowering; exhale returning.",mistakes:"Narrow stance, unstable foot, dropping quickly.",safety:"Use support if needed; keep movement pain-free.",easier:"Supported shallow split squat.",harder:"Controlled longer range or pause."},
@@ -20,7 +20,7 @@ const EXERCISES = [
 {id:"cat-cow",name:"Cat-cow mobility",category:"Mobility & Recovery",muscles:"Gentle spinal mobility",technique:"On hands and knees, slowly round your back, then gently move toward a comfortable extended position.",breathing:"Inhale into gentle extension; exhale rounding.",mistakes:"Forcing end ranges or moving quickly.",safety:"Keep it gentle and stop if symptoms worsen.",easier:"Smaller range or seated.",harder:"Pause briefly at each comfortable position."}
 ];
 // Complete exercise additions from the FITNESS & PERFORMANCE PROGRAM.
-const EXPANDED_PROGRAM_EXERCISES = [
+export const EXPANDED_PROGRAM_EXERCISES = [
   {
     "id": "underhand-inverted-row",
     "name": "Underhand inverted row",

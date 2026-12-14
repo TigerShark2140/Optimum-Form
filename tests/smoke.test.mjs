@@ -77,7 +77,7 @@ test("section navigation uses a side-positioned floating back button instead of 
   const html = await read("../index.html");
   const app = await read("../src/app.js");
   const css = await read("../styles/app.css");
-  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=111">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./styles/app.css?v=112">'));
   assert.match(html, /<button class="screen-back" id="screen-back"[^>]*hidden>← Back<\/button>\s*<div class="app-shell">/);
   assert.doesNotMatch(html, /Back to Home/);
   assert.match(app, /screenHistory\.push\(currentScreen\)/);
@@ -1438,8 +1438,8 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/intelligent-workout-adjustments.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/recipe-centre.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v186"),"The cache version should change when the app shell expands");
- assert.ok(sw.includes("./styles/app.css?v=111"),"The stylesheet cache version should change with the storage meter styles");
+ assert.ok(sw.includes("optimum-form-shell-v187"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("./styles/app.css?v=112"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
 });
@@ -2261,7 +2261,9 @@ test("In-app schedule reminders respect time windows, opt-in, completion and Sic
 
 test("Home and Dashboard show a helpful fallback if local data cannot be loaded", async () => {
  const app=await read("../src/app.js");
- assert.ok(app.includes('renderHomeReminders(root).then(()=>applyPageLayout(main,"home")).catch(error=>{if(root)root.innerHTML='));
+ assert.ok(app.includes('renderHomeReminders(root).catch(error=>{if(root)root.innerHTML='));
+ assert.ok(app.includes("renderHomeMuscleRecoveryWidget"));
+ assert.ok(app.includes('then(()=>applyPageLayout(main,"home"))'));
  assert.ok(app.includes('renderDashboard(root).then(()=>applyPageLayout(root,"dashboard")).catch(error=>{if(root)root.innerHTML='));
  assert.ok(app.includes("Reminders could not be loaded. Open your Schedule to review activities."));
  assert.ok(app.includes("Your dashboard could not be loaded. Please try opening it again."));
@@ -2649,7 +2651,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-shell-v186/);
+  assert.match(worker, /optimum-form-shell-v187/);
 });
 
 
@@ -2743,7 +2745,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-shell-v186"));
+  assert.ok(worker.includes("optimum-form-shell-v187"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
