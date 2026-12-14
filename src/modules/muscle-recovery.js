@@ -188,13 +188,21 @@ export async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSele
       renderer=rendererLocal;
       rendererLocal.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
       rendererLocal.outputColorSpace=THREE.SRGBColorSpace;
+      // Improve perceived depth and material response without changing source anatomy geometry.
+      rendererLocal.toneMapping=THREE.ACESFilmicToneMapping;
+      rendererLocal.toneMappingExposure=1.12;
+      rendererLocal.shadowMap.enabled=true;
+      rendererLocal.shadowMap.type=THREE.PCFSoftShadowMap;
       rendererLocal.domElement.setAttribute("aria-label","Interactive 3D "+getAnatomyModelSex()+" muscle anatomy. Drag to rotate, pinch to zoom, and select a muscle.");
       rendererLocal.domElement.style.touchAction="none";
       host.innerHTML="";
       host.append(rendererLocal.domElement);
-      scene.add(new THREE.HemisphereLight(0xe8f1ff,0x253247,2.0));
-      const keyLight=new THREE.DirectionalLight(0xffffff,2.1);keyLight.position.set(3,4,5);scene.add(keyLight);
-      const fillLight=new THREE.DirectionalLight(0x8bbdff,0.9);fillLight.position.set(-4,2,-3);scene.add(fillLight);
+      scene.add(new THREE.HemisphereLight(0xe8f1ff,0x182538,1.65));
+      const keyLight=new THREE.DirectionalLight(0xfff4e8,2.35);keyLight.position.set(3,4,5);keyLight.castShadow=true;
+      keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.near=0.1;keyLight.shadow.camera.far=30;
+      keyLight.shadow.bias=-0.00015;scene.add(keyLight);
+      const fillLight=new THREE.DirectionalLight(0x9bc8ff,1.05);fillLight.position.set(-4,2,-3);scene.add(fillLight);
+      const rimLight=new THREE.DirectionalLight(0xd8e8ff,1.35);rimLight.position.set(0,1,-5);scene.add(rimLight);
       loadStage="downloading the anatomy model";
       status.textContent="Connecting to the anatomy model…";
       const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -213,7 +221,12 @@ export async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSele
         object.userData.regionId=getMuscleRegionForStructure(object.name);
         const cloneMaterial=material=>{
           const copy=material.clone();
-          if(copy.emissive){object.userData.baseEmissive=copy.emissive.clone();}
+          // Preserve authored anatomy colours while softening physically based material response.
+          if("roughness" in copy)copy.roughness=Math.min(0.78,Math.max(0.48,Number(copy.roughness)||0.62));
+          if("metalness" in copy)copy.metalness=Math.min(0.08,Number(copy.metalness)||0);
+          if("envMapIntensity" in copy)copy.envMapIntensity=0.8;
+          if(copy.emissive){object.userData.baseEmissive=copy.emissive.clone();copy.emissiveIntensity=0;}
+          copy.needsUpdate=true;
           return copy;
         };
         object.material=Array.isArray(object.material)?object.material.map(cloneMaterial):cloneMaterial(object.material);
