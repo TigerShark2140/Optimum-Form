@@ -355,6 +355,7 @@ export async function renderMuscleRecovery(root, options = {}) {
   const summary=getStatusSummary(regions);
   let selectedRegionId="chest";
   let viewerApi=null;
+  const emitHighlights=()=>root.dispatchEvent(new CustomEvent("optimum-muscle-highlights-change",{detail:{enabled:highlightEnabled,regions:regions.map(region=>({id:region.id,status:region.status,color:region.color}))}}));
   root.innerHTML=
     '<section class="muscle-recovery-panel feature-panel">'+
       '<p class="eyebrow">TRAINING LOAD &amp; RECOVERY ESTIMATES</p>'+
@@ -371,6 +372,11 @@ export async function renderMuscleRecovery(root, options = {}) {
       '<details class="muscle-model-attribution"><summary>3D model credits &amp; licence</summary><p class="small-copy">Male muscular anatomy: BodyParts3D © The Database Center for Life Science (DBCLS), CC BY 4.0; adapted and modified by open-anatomy-3d, CC BY 4.0. Original male model source: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">Open Anatomy 3D</a>; underlying anatomy: <a href="https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/" target="_blank" rel="noopener">BodyParts3D</a>. Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Viewer engine: Three.js (MIT); mesh decoder: meshoptimizer (MIT).</p><p class="small-copy">Models are for education and visualisation, not diagnosis or medical decision-making.</p></details>'+
     '</section>';
 
+  if(options.sharedViewer){
+    const toggle=root.querySelector("#muscle-highlights-toggle"),summary=root.querySelector("#muscle-recovery-summary");
+    summary?.after(toggle);
+    if(toggle){const note=document.createElement("p");note.className="muted small-copy";note.textContent="Turn on the Muscle layer in the model above to see these recovery colours on the body.";toggle.after(note);}
+  }
   const detail=root.querySelector("#muscle-selected-detail");
   const updateDetail=(name,regionId)=>{
     const region=regions.find(item=>item.id===regionId);
@@ -395,7 +401,7 @@ export async function renderMuscleRecovery(root, options = {}) {
         root.querySelector("#muscle-recovery-summary").innerHTML='<span><i style="--muscle-status:'+STATUS.red.color+'"></i>'+totals.red+' recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>'+totals.yellow+' partial</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>'+totals.green+' estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>'+totals.unknown+' no data</span>';
         updateDetail(name,regionId);
         root.querySelectorAll("[data-muscle-region]").forEach(item=>{const current=regions.find(region=>region.id===item.dataset.muscleRegion);if(current){item.querySelector("small").textContent=current.statusLabel;item.querySelector(".muscle-status-dot").style.setProperty("--muscle-status",current.color);}});
-        root.dispatchEvent(new CustomEvent("optimum-muscle-highlights-change",{detail:{enabled:highlightEnabled}}));
+        emitHighlights();
       }catch(error){detail.insertAdjacentHTML("beforeend",'<p class="muted small-copy" role="alert">Could not save this correction. Your previous estimate remains available.</p>');console.error("Muscle recovery correction:",error);}
     }));
   };
@@ -419,4 +425,5 @@ export async function renderMuscleRecovery(root, options = {}) {
   if (!options.sharedViewer) await mountSharedAnatomyViewer(root,(name,id)=>updateDetail(name,id),api=>{viewerApi=api;});
   else root.classList.add("shared-anatomy-consumer");
   updateDetail("Chest","chest");
+  if(options.sharedViewer)emitHighlights();
 }
