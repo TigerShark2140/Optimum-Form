@@ -35,3 +35,17 @@
 .rehab-form textarea{resize:vertical}
 .rehab-form-wide{grid-column:1/-1}
 @media(max-width:520px){.rehab-form{grid-template-columns:1fr}.rehab-form-wide{grid-column:auto}.rehab-section-heading{align-items:flex-start;flex-direction:column}.rehab-card-heading{flex-direction:column}.rehab-details dl{grid-template-columns:1fr;gap:3px}.rehab-details dd{margin-bottom:7px}}
+
+.muscle-training-finder{display:grid;gap:12px}
+.muscle-training-results{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.muscle-training-heading,.muscle-training-exercise-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muscle-training-heading h4,.muscle-training-exercise-heading h5{margin:2px 0}
+.muscle-training-filters{display:flex;gap:7px;flex-wrap:wrap}
+.muscle-training-filters button{padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-raised);color:var(--text);font:inherit;font-size:.75rem}
+.muscle-training-filters button.selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface-raised))}
+.muscle-training-exercise-list{display:grid;gap:8px}
+.muscle-training-exercise-card{padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--surface-raised)}
+.muscle-training-exercise-heading span{font-size:.7rem;color:var(--muted);padding:4px 7px;border-radius:999px;background:var(--surface)}
+.muscle-training-exercise-card details{border-top:1px solid var(--line);padding-top:7px}
+.muscle-training-exercise-card summary{font-size:.8rem;font-weight:600;cursor:pointer}
+.muscle-training-exercise-card details p{font-size:.78rem;line-height:1.45}
