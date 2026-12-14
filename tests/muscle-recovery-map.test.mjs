@@ -73,7 +73,7 @@ test("the Muscle Recovery Map is available from the home grid and its own screen
  assert.ok(html.includes('data-template="muscle-recovery"'));
  assert.ok(html.includes('class="home-panel home-muscle-recovery-widget"'));
  assert.ok(html.includes('id="home-muscle-recovery-widget-root"'));
- assert.ok(app.includes('import { renderMuscleRecovery } from "./modules/muscle-recovery.js"'));
+ assert.ok(app.includes('import { renderMuscleRecovery, renderHomeMuscleRecoveryWidget } from "./modules/muscle-recovery.js"'));
  assert.ok(app.includes('runSectionRenderer(renderMuscleRecovery'));
  assert.ok(app.includes("renderHomeMuscleRecoveryWidget"));
  const layout=await read("../src/modules/layout.js");
