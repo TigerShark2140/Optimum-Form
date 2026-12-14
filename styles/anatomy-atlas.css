@@ -3,3 +3,23 @@
 .anatomy-atlas-note strong{color:var(--text-primary,#edf4ff)}
 .anatomy-atlas-frame{display:block;width:100%;height:min(78vh,920px);min-height:680px;border:1px solid rgba(115,151,195,.24);border-radius:16px;background:#080b12;box-shadow:0 12px 36px rgba(0,0,0,.24)}
 @media(max-width:600px){.anatomy-atlas-frame{height:78vh;min-height:680px;border-radius:12px}.anatomy-atlas-note{font-size:.82rem}}
+
+
+/* Unified Anatomy Centre: one persistent model, with all tab content below it. */
+.anatomy-centre { display:grid; gap:1rem; }
+.anatomy-centre-model { min-width:0; }
+.anatomy-centre-model .muscle-model-stage { min-height:560px; }
+.anatomy-centre-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.35rem; position:sticky; top:0; z-index:5; padding:.45rem; border:1px solid var(--border, #263247); border-radius:14px; background:var(--panel, #101722); }
+.anatomy-centre-tabs button { min-width:0; padding:.65rem .25rem; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--text, #e8edf5); font:inherit; font-size:.78rem; font-weight:650; }
+.anatomy-centre-tabs button[aria-selected="true"] { color:var(--accent, #39a5ff); border-color:var(--accent, #39a5ff); background:rgba(38,145,255,.1); }
+.anatomy-centre-panel { min-width:0; padding:.9rem; border:1px solid var(--border, #263247); border-radius:14px; background:var(--panel, #101722); }
+.anatomy-centre-panel[hidden] { display:none !important; }
+.anatomy-centre-panel h3 { margin-top:0; }
+.anatomy-centre .shared-anatomy-consumer .muscle-model-controls,
+.anatomy-centre .shared-anatomy-consumer #muscle-model-status,
+.anatomy-centre .shared-anatomy-consumer .muscle-model-stage { display:none !important; }
+.anatomy-centre [data-anatomy-panel="rehabilitation"] .rehab-training-finder-section { display:none !important; }
+@media (max-width:380px) {
+  .anatomy-centre-tabs { gap:.2rem; padding:.3rem; }
+  .anatomy-centre-tabs button { font-size:.7rem; padding:.6rem .1rem; }
+}
