@@ -52,8 +52,8 @@ test("the embedded atlas is part of the offline shell and deploy artifact", asyn
   const atlas = await read("anatomy-lab/src/engine/atlas.js");
   const deploy = await read(".github/workflows/deploy-pages.yml");
   const validate = await read(".github/workflows/validate.yml");
-  assert.match(sw, /optimum-form-shell-v199/);
-  assert.match(atlas, /ATLAS_UPSTREAM_BASE/);
+  assert.match(sw, /optimum-form-shell-v200/);
+  assert.match(atlas, /ATLAS_UPSTREAM_BASE/);\n  assert.match(atlas, /cache: 'no-store'/);\n  assert.match(atlas, /expectedBytes !== null && bytes.byteLength !== expectedBytes/);\n  assert.match(atlas, /16 \\+ vLen \\+ iLen !== buf.byteLength/);
   assert.match(atlas, /fetchAtlasAsset\(manifestUrl, 'manifest.json'\)/);
   assert.match(atlas, /fetchAtlasAsset\(chunkUrl, c\.name \+ '\.bin'\)/);
   assert.match(atlas, /cache\.put\(new Request\(localUrl\), upstreamResponse\.clone\(\)\)/);
