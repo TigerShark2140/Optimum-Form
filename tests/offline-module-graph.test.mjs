@@ -44,6 +44,10 @@ test("every asset listed in the offline app shell exists in the repository",asyn
    assert.ok(download.includes("meshoptimizer@1.2.0/meshopt_decoder.mjs"),"Deployment download script must provide "+asset);
    continue;
   }
+  if(relative==="assets/anatomy/catalog.json"){
+   assert.ok(download.includes("build-anatomy-catalog.mjs"),"Deployment download script must generate "+asset);
+   continue;
+  }
   await assert.doesNotReject(()=>access(path.join(root,relative)),"Offline shell asset is missing: "+asset);
  }
 });
