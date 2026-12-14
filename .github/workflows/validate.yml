@@ -34,7 +34,10 @@ jobs:
           test -s dist/anatomy-lab/index.html
           test -s dist/anatomy-lab-v2/index.html
           test -s dist/anatomy-lab-v2/src/main.js
-          test -s dist/assets/anatomy/ecorche-male.meshopt.glb
+          test -s dist/assets/anatomy/body-skin.glb
+          test -s dist/assets/anatomy/body-muscles.glb
+          test -s dist/assets/anatomy/body-skeleton.glb
+          test -s dist/assets/anatomy/catalog.json
           test -s dist/assets/anatomy-atlas/data/manifest.json
           test -s dist/assets/anatomy-atlas/data/00_skeleton.bin
           test -s dist/assets/anatomy/anatomy-male.glb
