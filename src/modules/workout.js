@@ -20,7 +20,7 @@ export const EXERCISES = [
 {id:"cat-cow",name:"Cat-cow mobility",category:"Mobility & Recovery",muscles:"Gentle spinal mobility",technique:"On hands and knees, slowly round your back, then gently move toward a comfortable extended position.",breathing:"Inhale into gentle extension; exhale rounding.",mistakes:"Forcing end ranges or moving quickly.",safety:"Keep it gentle and stop if symptoms worsen.",easier:"Smaller range or seated.",harder:"Pause briefly at each comfortable position."}
 ];
 // Complete exercise additions from the FITNESS & PERFORMANCE PROGRAM.
-const EXPANDED_PROGRAM_EXERCISES = [
+export const EXPANDED_PROGRAM_EXERCISES = [
   {
     "id": "underhand-inverted-row",
     "name": "Underhand inverted row",
