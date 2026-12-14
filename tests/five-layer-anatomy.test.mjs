@@ -20,6 +20,7 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   assert.ok(js.includes("function buildFat"));
   assert.ok(js.includes("new THREE.ExtrudeGeometry"));
   assert.ok(js.includes("visibility={underwear:true,skin:false"));
+  assert.ok(js.includes("f={underwear:1,skin:"));
   assert.ok(js.includes("async function buildConnectiveLayer"));
   assert.ok(js.includes("decodeOctNormal"));
   assert.ok(js.includes("referenceLayer.boxes"));
