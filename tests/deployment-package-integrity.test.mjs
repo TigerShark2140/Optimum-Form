@@ -6,8 +6,8 @@ const read=path=>readFile(new URL(path,import.meta.url),"utf8");
 
 test("GitHub Pages deployment is restricted to main and publishes the complete static app",async()=>{
  const workflow=await read("../.github/workflows/deploy-pages.yml");
- assert.match(workflow,/workflow_run:\\s*\\n\\s*workflows:\\s*\\["pages build and deployment"\\]/);
- assert.match(workflow,/types:\\s*\\[completed\\]/);
+ assert.match(workflow,/workflow_run:\s*\n\s*workflows:\s*\["pages build and deployment"\]/);
+ assert.match(workflow,/types:\s*\[completed\]/);
  assert.match(workflow,/workflow_dispatch:/);
  assert.match(workflow,/github\\.event\\.workflow_run\\.head_branch == 'main'/);
  assert.match(workflow,/uses:\s*actions\/configure-pages@/);
