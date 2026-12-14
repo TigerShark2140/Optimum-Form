@@ -21,6 +21,10 @@ const layoutPending = new WeakMap();
 
 const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleFor = element => {
+  if (element.classList.contains("filter-row")) {
+    if (element.querySelector("[data-filter]")) return "Exercise Type";
+    if (element.querySelector("[data-library-difficulty]")) return "Difficulty Level";
+  }
   const heading = element.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope .section-heading h3, :scope .portal-heading h3, :scope .progress-area-heading > h3, :scope legend");
   return (heading?.textContent || element.getAttribute("aria-label") || element.id || (element.classList[0] || "Section").replace(/[-_]+/g, " ")).trim().slice(0, 70);
 };
