@@ -30,3 +30,12 @@ test("the Rehabilitation Centre has a separate muscle training finder",async()=>
  assert.ok(finder.includes("Mobility & Recovery"));
  assert.ok(viewer.includes("export async function mountAnatomyViewer"));
 });
+test("the Muscle Training Finder waits for an explicit muscle selection before showing recommendations",async()=>{
+ const finder=await read("../src/modules/muscle-training-finder.js");
+ assert.match(finder,/let selectedRegion=null/);
+ assert.match(finder,/if\(!region\)\{/);
+ assert.match(finder,/Select a muscle on the 3D model first/);
+ assert.match(finder,/const selectRegion=\(name,id\)=>\{if\(id\)\{selectedRegion=id;renderResults\(\);\}\}/);
+ assert.doesNotMatch(finder,/api\.selectRegion\(selectedRegion\)/);
+ assert.match(finder,/No muscle selected/);
+});
