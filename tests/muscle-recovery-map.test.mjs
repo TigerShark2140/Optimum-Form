@@ -13,6 +13,12 @@ test("exercise metadata maps common training targets to distinct recovery groups
  assert.ok(legs.includes("core"));
 });
 
+test("expanded exercise library entries are included in recovery tracking",()=>{
+ const groups=getExerciseMuscleRegions("Upper back, biceps");
+ assert.ok(groups.includes("upper-back"));
+ assert.ok(groups.includes("biceps"));
+});
+
 test("anatomy structure names map to their tracked muscle region",()=>{
  assert.equal(getMuscleRegionForStructure("pectoralis_major_l"),"chest");
  assert.equal(getMuscleRegionForStructure("triceps_brachii_r"),"triceps");
