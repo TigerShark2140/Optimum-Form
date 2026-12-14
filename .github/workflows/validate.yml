@@ -40,6 +40,7 @@ jobs:
           test -s dist/assets/anatomy/catalog.json
           test -s dist/assets/anatomy-atlas/data/manifest.json
           test -s dist/assets/anatomy-atlas/data/00_skeleton.bin
+          test -s dist/assets/anatomy-atlas/data/02_ligaments.bin
           test -s dist/assets/anatomy/anatomy-male.glb
           test -s dist/assets/vendor/three/three.module.js
           test -s dist/assets/vendor/three/three.core.js
@@ -103,7 +104,8 @@ jobs:
           for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
           if (!debug.externalGenitalSkinVisible || debug.pubicHairVisible) throw new Error('External male genital skin must be visible while pubic hair stays out of the way.');
           if (!debug.skinParts || !debug.skin.meshes) throw new Error('Outer skin layer is missing.');
-          if (debug.tendonPartCount !== 5) throw new Error('Expected five separately mapped tendon structures.');
+          if (debug.tendonPartCount !== 43) throw new Error('Expected 43 connective-tissue structures, found ' + debug.tendonPartCount + '.');
+          if (!debug.tendonSourceCount || !debug.tendonSchematicCount) throw new Error('Connective-tissue source and schematic structures should both be represented.');
           if (!debug.muscleVisiblePartCount || !debug.skeletonVisiblePartCount) throw new Error('Muscle or skeleton parts were not enabled.');
           if (!(await page.locator('#selection').isHidden())) throw new Error('Anatomy selection panel should start hidden.');
           await page.screenshot({ path: '/tmp/five-layer-skin.png' });
