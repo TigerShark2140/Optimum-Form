@@ -12,7 +12,7 @@ test("the anatomy atlas is reachable from Home and Rehabilitation Centre", async
   const app = await read("src/app.js");
   assert.match(html, /data-go="anatomy-atlas"/);
   assert.match(html, /data-template="anatomy-atlas"/);
-  assert.match(html, /src="\.\/anatomy-lab\/index\.html"/);
+  assert.match(html, /src="\.\/anatomy-lab-v2\/index\.html"/);
   assert.match(app, /"anatomy-atlas"/);
   assert.match(app, /Interactive Anatomy Atlas/);
 });
