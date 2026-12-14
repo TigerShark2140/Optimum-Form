@@ -33,7 +33,7 @@ export async function renderMuscleTrainingFinder(root, options = {}) {
         : '<p class="muted small-copy">Select an individual muscle on the 3D model to find matching exercises.</p>';
       return;
     }
-    label.textContent=region.label;
+    label.textContent=selectedStructure?.name ? selectedStructure.name+" · "+region.label : region.label;
     const matches=exercises.filter(exercise=>getExerciseMuscleRegions(exercise).includes(selectedRegion));
     const visible=category==="All"?matches:matches.filter(item=>item.category===category);
     count.textContent=visible.length+" exercises";
