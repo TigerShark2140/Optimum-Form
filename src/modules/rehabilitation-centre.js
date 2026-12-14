@@ -18,6 +18,7 @@ function isValidDateKey(value) {
   const date=new Date(year,month-1,day);
   return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
 }
+function makeId(prefix) {
   return prefix + "-" + (globalThis.crypto?.randomUUID?.() || (Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)));
 }
 export function validateInjuryInput(input) {
