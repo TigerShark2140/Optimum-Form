@@ -36,11 +36,40 @@ function englishStructureName(part){
 }
 const visibility={underwear:true,skin:false,fat:false,muscles:false,tendons:false,skeleton:false};
 const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
-let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null,underwearMesh=null;
+let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null,underwearMesh=null,recoveryBaseColors=null;
 controls.addEventListener('change',()=>{needsRender=true});
 function status(message,error=false){statusEl.textContent=message;statusEl.classList.toggle('error',error)}
 function baseId(id){return id.endsWith('~neutral')?id.slice(0,-8):id}
 function hexBytes(hex){const value=parseInt(hex.slice(1),16);return[(value>>16)&255,(value>>8)&255,value&255]}
+const RECOVERY_REGION_RULES=[
+ ['chest',/pectoral|serratus/i],['shoulders',/deltoid|supraspinatus|infraspinatus|subscapularis|teres_minor|rotator/i],
+ ['triceps',/triceps/i],['biceps',/biceps_brachii|brachialis/i],
+ ['forearms',/brachioradialis|flexor_carpi|flexor_digitorum|extensor_carpi|extensor_digitorum|pronator|supinator/i],
+ ['lats',/latissimus|teres_major/i],['upper-back',/trapezius|rhomboid|levator_scapulae/i],
+ ['lower-back',/erector_spinae|longissimus|iliocostalis|quadratus_lumborum/i],
+ ['core',/rectus_abdominis|oblique|transversus_abdominis|abdominal|multifidus/i],
+ ['glutes',/gluteus/i],['quadriceps',/rectus_femoris|vastus/i],
+ ['hamstrings',/biceps_femoris|semitendinosus|semimembranosus/i],['adductors',/adductor/i],
+ ['calves',/gastrocnemius|soleus|tibialis_posterior|fibularis/i]
+];
+function recoveryRegionForPart(id){
+ const part=catalogMap.get(baseId(id)),name=String(part?.name||'').toLowerCase().replace(/[- ]/g,'_');
+ return RECOVERY_REGION_RULES.find(([,pattern])=>pattern.test(name))?.[0]||null;
+}
+function applyRecoveryHighlights(enabled,regions=[]){
+ const texture=muscleLayer?.state?.texture,data=texture?.image?.data;
+ if(!data)return;
+ if(!recoveryBaseColors)recoveryBaseColors=new Uint8Array(data);
+ if(!enabled){data.set(recoveryBaseColors);texture.needsUpdate=true;return;}
+ const statusByRegion=new Map((Array.isArray(regions)?regions:[]).map(item=>[item.id,item]));
+ for(let index=0;index<muscleLayer.parts.length;index++){
+  const regionId=recoveryRegionForPart(muscleLayer.parts[index]),status=statusByRegion.get(regionId);
+  const rgb=hexBytes(status?.color||'#748195'),at=index*4;
+  data[at]=rgb[0];data[at+1]=rgb[1];data[at+2]=rgb[2];
+ }
+ texture.needsUpdate=true;
+}
+
 function partVisible(id,mode){
  if(!id||id.endsWith('~neutral'))return false;
  const part=catalogMap.get(baseId(id));if(!part)return false;
@@ -197,6 +226,11 @@ function setExplode(value){
  const setLayerOpacity=(layer,opacity)=>{if(!layer)return;layer.transparentMaterial.opacity=opacity;const material=amount>.01?layer.transparentMaterial:layer.material;for(const mesh of layer.meshes)mesh.material=material};
  setLayerOpacity(skinLayer,Math.max(.2,1-amount));setLayerOpacity(fatLayer,Math.max(.3,1-amount*.85));setLayerOpacity(muscleLayer,Math.max(.18,1-amount*.95));setLayerOpacity(tendonLayer,Math.max(.35,1-amount*.65));
 }
+window.addEventListener('message',event=>{
+ if(event.origin!==window.location.origin||event.source!==window.parent)return;
+ const message=event.data;
+ if(message?.type==='optimum-anatomy-recovery-highlights')applyRecoveryHighlights(Boolean(message.enabled),message.regions||[]);
+});
 function updateVisibility(){
  needsRender=true;
  for(const[key,group]of Object.entries(layers))group.visible=key==='skin'?(visibility.skin||visibility.underwear):visibility[key];
