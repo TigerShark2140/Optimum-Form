@@ -282,11 +282,12 @@ async function load(){
   const garmentShape=new THREE.Shape();
   const half=bodyWidth*.205,topY=bounds.min.y+bodyHeight*.535,hemY=bounds.min.y+bodyHeight*.385,crotchY=bounds.min.y+bodyHeight*.345;
   garmentShape.moveTo(-half,topY);
-  garmentShape.quadraticCurveTo(-half*1.16,topY-bodyHeight*.085,-half*.98,hemY);
-  garmentShape.quadraticCurveTo(-half*.58,hemY-bodyHeight*.018,-half*.18,hemY);
-  garmentShape.quadraticCurveTo(0,crotchY,-half*.0,crotchY);
-  garmentShape.quadraticCurveTo(half*.58,hemY-bodyHeight*.018,half*.98,hemY);
-  garmentShape.quadraticCurveTo(half*1.16,topY-bodyHeight*.085,half,topY);
+  garmentShape.quadraticCurveTo(-half*1.12,topY-bodyHeight*.07,-half*.98,hemY);
+  garmentShape.quadraticCurveTo(-half*.72,hemY+bodyHeight*.012,-half*.48,hemY);
+  garmentShape.quadraticCurveTo(-half*.24,crotchY,0,crotchY);
+  garmentShape.quadraticCurveTo(half*.24,crotchY,half*.48,hemY);
+  garmentShape.quadraticCurveTo(half*.72,hemY+bodyHeight*.012,half*.98,hemY);
+  garmentShape.quadraticCurveTo(half*1.12,topY-bodyHeight*.07,half,topY);
   garmentShape.lineTo(-half,topY);
   const garmentGeometry=new THREE.ExtrudeGeometry(garmentShape,{depth:bodySize.z*.12,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:bodySize.z*.012,bevelThickness:bodySize.z*.012,curveSegments:12});
   const garmentMaterial=new THREE.MeshStandardMaterial({color:0x182b43,roughness:.82,metalness:0,side:THREE.DoubleSide});
@@ -295,7 +296,7 @@ async function load(){
   underwearMesh.userData.layer='underwear';underwearMesh.userData.mode='underwear';underwearMesh.userData.label='Athletic underwear';
   layers.underwear.add(underwearMesh);
   const waistband=new THREE.Mesh(new THREE.BoxGeometry(half*2.02,bodyHeight*.018,bodySize.z*.13),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
-  waistband.position.set(center.x,topY-bodyHeight*.006,center.z+bodySize.z*.40);layers.underwear.add(waistband);
+  waistband.position.set(center.x,topY-bodyHeight*.006,center.z+bodySize.z*.50);layers.underwear.add(waistband);
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');
   if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
