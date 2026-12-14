@@ -34,6 +34,9 @@ test("recovery, rehabilitation and training consume shared selections without mo
   assert.match(recovery, /options\.sharedViewer/);
   assert.match(recovery, /optimum-anatomy-selection/);
   assert.match(rehab, /renderMuscleTrainingFinder\(root\.querySelector\("#muscle-training-finder-root"\), options\)/);
+  assert.match(rehab, /rehab-selected-anatomy/);
+  assert.match(rehab, /selectedAnatomy/);
+  assert.match(rehab, /optimum-anatomy-selection/);
   assert.match(finder, /options\.sharedViewer/);
   assert.match(finder, /optimum-anatomy-selection/);
 });
