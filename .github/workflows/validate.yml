@@ -18,7 +18,7 @@ jobs:
           node-version: 22
       - name: Check JavaScript module syntax
         run: |
-          find src anatomy-lab/src -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+          find src anatomy-lab/src anatomy-lab-v2/src -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
@@ -28,9 +28,16 @@ jobs:
         run: |
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
-          cp -R assets src styles anatomy-lab dist/
+          cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
           bash scripts/download-anatomy-assets.sh dist
+          node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           test -s dist/anatomy-lab/index.html
+          test -s dist/anatomy-lab-v2/index.html
+          test -s dist/anatomy-lab-v2/src/main.js
+          test -s dist/assets/anatomy/body-skin.glb
+          test -s dist/assets/anatomy/body-muscles.glb
+          test -s dist/assets/anatomy/body-skeleton.glb
+          test -s dist/assets/anatomy/catalog.json
           test -s dist/assets/anatomy-atlas/data/manifest.json
           test -s dist/assets/anatomy-atlas/data/00_skeleton.bin
           test -s dist/assets/anatomy/anatomy-male.glb
@@ -44,3 +51,98 @@ jobs:
           test -f dist/service-worker.js
           test -f dist/assets/app-icon.svg
           test -f dist/assets/apple-touch-icon.png
+      - name: Browser smoke test the five-layer anatomy on a phone-sized viewport
+        run: |
+          npm install --prefix /tmp/optimum-form-playwright playwright@latest
+          /tmp/optimum-form-playwright/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory dist >/tmp/optimum-form-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/anatomy-lab-v2/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-form-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          import { readFileSync } from 'node:fs';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push('PAGE: ' + error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push('CONSOLE: ' + message.text()); });
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push('REQUEST: ' + request.url() + ' ' + request.failure()?.errorText); });
+          page.on('response', response => { if (response.status() >= 400 && !response.url().includes('favicon')) errors.push('HTTP ' + response.status() + ': ' + response.url()); });
+          await page.goto('http://127.0.0.1:8765/anatomy-lab-v2/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => {
+            const text = document.querySelector('#status')?.textContent || '';
+            return text.startsWith('Ready') || text.startsWith('Model failed');
+          }, null, { timeout: 90000 });
+          const viewerStatus = await page.locator('#status').textContent();
+          if (!viewerStatus.startsWith('Ready')) {
+            await page.screenshot({ path: '/tmp/five-layer-preview.png' }).catch(() => {});
+            console.error('Five-layer viewer status:', viewerStatus);
+            console.error('Five-layer viewer errors:', errors.join(' | '));
+            console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
+            throw new Error('Viewer did not reach ready state: ' + viewerStatus + ' | ' + errors.join(' | '));
+          }
+          const debug = await page.evaluate(() => window.__anatomyDebug);
+          console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
+          for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
+          if (!debug.externalGenitalSkinVisible || debug.pubicHairVisible) throw new Error('External male genital skin must be visible while pubic hair stays out of the way.');
+          if (!debug.skinParts || !debug.skin.meshes) throw new Error('Outer skin layer is missing.');
+          if (debug.tendonPartCount !== 5) throw new Error('Expected five separately mapped tendon structures.');
+          if (!debug.muscleVisiblePartCount || !debug.skeletonVisiblePartCount) throw new Error('Muscle or skeleton parts were not enabled.');
+          if (!(await page.locator('#selection').isHidden())) throw new Error('Anatomy selection panel should start hidden.');
+          await page.screenshot({ path: '/tmp/five-layer-skin.png' });
+          await page.locator('#toggleLayers').click();
+          await page.locator('[data-preset="fat"]').click();
+          await page.locator('#toggleLayers').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-fat.png' });
+          await page.locator('#toggleLayers').click();
+          await page.locator('[data-preset="muscles"]').click();
+          await page.locator('#toggleLayers').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-muscles.png' });
+          await page.locator('#toggleLayers').click();
+          await page.locator('[data-preset="tendons"]').click();
+          await page.locator('#toggleLayers').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-tendons.png' });
+          await page.locator('#toggleLayers').click();
+          await page.locator('[data-preset="skeleton"]').click();
+          await page.locator('#toggleLayers').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-skeleton.png' });
+          await page.locator('#toggleLayers').click();
+          await page.locator('#allLayers').click();
+          await page.locator('#toggleTools').click();
+          await page.locator('[data-view="back"]').click();
+          await page.locator('#explode').evaluate(element => { element.value = '80'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+          await page.locator('#toggleLayers').click();
+          await page.locator('#toggleTools').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-all.png' });
+          await page.locator('#toggleLayers').click();
+          await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
+          await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
+          await page.locator('#toggleTools').click();
+          await page.locator('#autoRotate').click();
+          await page.locator('#autoRotate').click();
+          await page.locator('#resetView').click();
+          await page.locator('#scene').click({ position: { x: 195, y: 350 } });
+          await page.waitForTimeout(200);
+          if (await page.locator('#selection').isHidden()) throw new Error('Tapping the model did not identify a structure.');
+          if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
+          await browser.close();
+          NODE
+      - name: Upload five-layer browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: five-layer-preview
+          path: /tmp/five-layer-*.png
+          if-no-files-found: ignore

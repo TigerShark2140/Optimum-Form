@@ -13,13 +13,13 @@ test("GitHub Pages deployment is restricted to main and publishes the complete s
  assert.match(workflow,/uses:\s*actions\/upload-pages-artifact@/);
  assert.match(workflow,/uses:\s*actions\/deploy-pages@/);
  for(const path of ["index.html","manifest.json","service-worker.js"])assert.ok(workflow.includes(path),"Deployment must include "+path);
- assert.match(workflow,/cp -R assets src styles anatomy-lab dist\//,"Deployment must copy all static directories into the artifact");
+ assert.match(workflow,/cp -R assets src styles anatomy-lab anatomy-lab-v2 dist\//,"Deployment must copy all static directories into the artifact");
 });
 
 test("validation packaging and Pages deployment use the same app entry and static asset set",async()=>{
  const validation=await read("../.github/workflows/validate.yml");
  const deployment=await read("../.github/workflows/deploy-pages.yml");
- for(const path of ["index.html","manifest.json","service-worker.js","assets","src","styles"]){
+ for(const path of ["index.html","manifest.json","service-worker.js","assets","src","styles","anatomy-lab-v2"]){
   assert.ok(validation.includes(path),"CI package must include "+path);
   assert.ok(deployment.includes(path),"Pages package must include "+path);
  }

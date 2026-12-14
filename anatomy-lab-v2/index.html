@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d12"><title>Optimum Form — Five-Layer Anatomy</title>
+<link rel="stylesheet" href="./src/styles.css">
+<script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.js"}}</script></head>
+<body><main id="app">
+<canvas id="scene" aria-label="Interactive three-dimensional male anatomy model"></canvas>
+<header class="brand"><a class="back" href="../" aria-label="Back to Optimum Form">‹</a><div><div class="eyebrow">OPTIMUM FORM · ANATOMY LAB</div><h1>Five-Layer Anatomy</h1><p>Male reference · Original</p></div><span class="status" id="status">Loading model…</span></header>
+<aside class="layers panel"><div class="panel-heading"><div><span class="eyebrow">ANATOMICAL LAYERS</span><h2>Explore the body</h2></div><button id="toggleLayers" class="small-button" type="button" aria-expanded="true">Layers</button></div>
+<div class="layer-content"><button id="allLayers" class="small-button all-layers-button" type="button">All layers</button>
+<div class="presets"><button type="button" data-preset="surface" class="active">Skin</button><button type="button" data-preset="fat">Fat</button><button type="button" data-preset="muscles">Muscles</button><button type="button" data-preset="tendons">Tendons</button><button type="button" data-preset="skeleton">Skeleton</button></div>
+<div class="layer-list">
+<label><input type="checkbox" data-layer="skin" checked><span class="swatch skin"></span><span><b>Outer body / skin</b><small>External body surface</small></span></label>
+<label><input type="checkbox" data-layer="fat"><span class="swatch fat"></span><span><b>Subcutaneous fat</b><small>Illustrative inset shell</small></span></label>
+<label><input type="checkbox" data-layer="muscles"><span class="swatch muscle"></span><span><b>Muscles</b><small>Deep and superficial muscle groups</small></span></label>
+<label><input type="checkbox" data-layer="tendons"><span class="swatch tendon"></span><span><b>Tendons</b><small>Limited source coverage · 5 mapped structures</small></span></label>
+<label><input type="checkbox" data-layer="skeleton"><span class="swatch bone"></span><span><b>Skeleton / bones</b><small>Bones and cartilage</small></span></label>
+</div><div class="panel-note">Select any combination of layers. Tendon coverage is currently limited to five mapped structures. External male genital skin is visible; no internal organs or circulatory systems are included.</div></div></aside>
+<aside class="tools panel"><div class="panel-heading"><span class="eyebrow">VIEW CONTROLS</span><button id="toggleTools" class="small-button" type="button" aria-expanded="true">View</button></div>
+<div class="tools-content"><div class="view-buttons"><button type="button" data-view="three" class="active">¾</button><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="side">Side</button></div>
+<div class="tool-row"><button type="button" id="autoRotate">⟳ Auto rotate</button><button type="button" id="resetView">Reset</button></div>
+<div class="explode-control"><div><label for="explode">Exploded layer view</label><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"></div>
+<p class="gesture-hint">Drag to rotate · Pinch or scroll to zoom · Two-finger drag to pan</p></div></aside>
+<div class="selection panel" id="selection" hidden><button type="button" id="clearSelection" aria-label="Clear selection">×</button><span class="eyebrow" id="selectionLayer">ANATOMY</span><strong id="selectionName">—</strong><small>Tap another structure to inspect it.</small></div>
+<footer class="footer"><span>Educational visualization · Not for diagnosis</span><button type="button" id="creditsButton">Model credits</button></footer>
+<dialog id="credits"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button><h2>Model sources and limitations</h2>
+<p><b>Skin, muscles and skeleton:</b> BodyParts3D 4.0, adapted and curated by Nirmitee-tech in the Human Autonomy project. The anatomical data is licensed CC BY 4.0.</p>
+<p><b>External male anatomy:</b> the source skin layer includes separate external genital skin and pubic-hair parts. The neutral groin stand-in and pubic hair are hidden so the external anatomy remains unobstructed.</p>
+<p><b>Tendons:</b> five separately mapped tendon structures are drawn from the source muscle layer.</p>
+<p><b>Subcutaneous fat:</b> an illustrative inset copy of the skin surface, scaled slightly inward (about 6 mm at the outer dimensions). It is not a donor-segmented adipose model.</p>
+<p>Adapted source models are educational references, not medical-grade scans or diagnostic tools. This viewer loads only skin, muscles, tendons and skeleton; it does not load organs, arteries, veins or nerves.</p>
+<p>Credit: “BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.” Adapted model source: <a href="https://github.com/Nirmitee-tech/human-autonomy/tree/27581152ce55ea8eec81400953961650d62e21b3/packages/human-body" target="_blank" rel="noreferrer">Nirmitee-tech / Human Autonomy</a>.</p>
+<button class="primary" type="submit">Close</button></form></dialog>
+</main><script type="module" src="./src/main.js"></script></body></html>

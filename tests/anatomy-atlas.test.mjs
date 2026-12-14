@@ -53,7 +53,7 @@ test("the embedded atlas is part of the offline shell and deploy artifact", asyn
   const script = await read("scripts/download-anatomy-assets.sh");
   const deploy = await read(".github/workflows/deploy-pages.yml");
   const validate = await read(".github/workflows/validate.yml");
-  assert.match(sw, /optimum-form-shell-v201/);
+  assert.match(sw, /optimum-form-shell-v203/);
   assert.match(atlas, /ATLAS_UPSTREAM_BASE/);
   assert.match(atlas, /vendor\/meshoptimizer\/meshopt_decoder\.mjs/);
   assert.match(script, /meshoptimizer@1\.2\.0\/meshopt_decoder\.mjs/);
@@ -65,9 +65,11 @@ test("the embedded atlas is part of the offline shell and deploy artifact", asyn
   assert.match(atlas, /fetchAtlasAsset\(chunkUrl, c\.name \+ '\.bin', c\.bytes\)/);
   assert.match(atlas, /cache\.put\(new Request\(localUrl\), verified\.clone\(\)\)/);
   assert.match(sw, /\.\/anatomy-lab\/index\.html/);
+  assert.match(sw, /\.\/anatomy-lab-v2\/index\.html/);
+  assert.match(deploy, /anatomy-lab-v2/);
   assert.match(sw, /\.\/anatomy-lab\/src\/engine\/atlas\.js/);
   assert.match(sw, /\.\/assets\/vendor\/meshoptimizer\/meshopt_decoder\.mjs/);
-  assert.match(deploy, /cp -R assets src styles anatomy-lab dist\//);
+  assert.match(deploy, /cp -R assets src styles anatomy-lab anatomy-lab-v2 dist\//);
   assert.match(validate, /find src anatomy-lab\/src/);
   assert.match(validate, /assets\/anatomy-atlas\/data\/manifest\.json/);
 });

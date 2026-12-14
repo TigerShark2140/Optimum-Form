@@ -50,3 +50,16 @@ for (const chunk of manifest.chunks) {
 }
 console.log('Validated anatomy atlas: ' + manifest.pieces.length + ' structures, ' + manifest.chunks.length + ' chunks.');
 NODE
+
+HUMAN_BODY_COMMIT="27581152ce55ea8eec81400953961650d62e21b3"
+CATALOG_SOURCE="$DESTINATION/assets/anatomy/catalog-source"
+mkdir -p "$CATALOG_SOURCE"
+for layer in skin muscles skeleton; do
+  curl --fail --location --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/$HUMAN_BODY_COMMIT/packages/human-body/assets/male/$layer.glb" --output "$DESTINATION/assets/anatomy/body-$layer.glb"
+  test -s "$DESTINATION/assets/anatomy/body-$layer.glb"
+  test "$(head -c 4 "$DESTINATION/assets/anatomy/body-$layer.glb")" = "glTF"
+  curl --fail --location --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/$HUMAN_BODY_COMMIT/packages/human-body/src/data/$layer.ts" --output "$CATALOG_SOURCE/$layer.ts"
+done
+node scripts/build-anatomy-catalog.mjs "$CATALOG_SOURCE" "$DESTINATION/assets/anatomy/catalog.json"
+test -s "$DESTINATION/assets/anatomy/catalog.json"
+rm -rf "$CATALOG_SOURCE"
