@@ -87,7 +87,7 @@ jobs:
           await page.locator('[data-layer="skeleton"]').check();
           await page.locator('[data-view="back"]').click();
           await page.locator('#explode').evaluate(element => { element.value = '65'; element.dispatchEvent(new Event('input', { bubbles: true })); });
-          await page.locator('[data-preset="all"]').click();
+          await page.locator('#allLayers').click();
           await page.screenshot({ path: '/tmp/five-layer-preview.png' });
           if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
           await browser.close();
