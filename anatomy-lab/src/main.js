@@ -4,7 +4,8 @@ import { CameraRig } from './engine/camera.js';
 import { shadowVertex, shadowFragment } from './engine/shaders.js';
 import { UI } from './ui.js';
 
-const DATA_URL = new URL('../../assets/anatomy-atlas/data/', import.meta.url).href;
+// Resolve assets from the page URL so the viewer also works when opened from an iOS Home Screen/PWA route.
+const DATA_URL = new URL('../assets/anatomy-atlas/data/', document.baseURI).href;
 
 // ------------------------------------------------------------------ renderer
 const canvas = document.getElementById('scene');

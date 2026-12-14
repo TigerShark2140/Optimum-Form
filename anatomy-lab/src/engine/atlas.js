@@ -70,32 +70,44 @@ export class Atlas {
   }
 
   async load(baseUrl, onProgress) {
-    await MeshoptDecoder.ready;
-    const manifest = await (await fetch(baseUrl + 'manifest.json')).json();
-    this.manifest = manifest;
-    this.pieces = manifest.pieces;
-    this.n = this.pieces.length;
-    this.systems = manifest.systems;
-    this.#initTextures();
-    const total = manifest.chunks.reduce((a, c) => a + (c.bytes || 1), 0);
-    let done = 0;
-    onProgress && onProgress(0);
-    const results = new Array(manifest.chunks.length);
-    // fetch in parallel, decode as they arrive
-    await Promise.all(manifest.chunks.map(async (c, i) => {
-      const res = await fetch(baseUrl + c.name + '.bin');
-      const buf = new Uint8Array(await res.arrayBuffer());
-      results[i] = this.#decodeChunk(buf, c);
-      done += c.bytes || 1;
-      onProgress && onProgress(done / total);
-    }));
-    results.forEach((geo, i) => this.#addChunk(geo, manifest.chunks[i]));
-    // piece ids per chunk (chunks are per system) for draw-call culling
-    for (const m of this.meshes) m.userData.ids = this.pieces.filter((p) => p.s === m.userData.system).map((p) => p.idx);
-    this.#computeLayouts();
-    return this;
+    let stage = 'mesh decoder';
+    try {
+      await MeshoptDecoder.ready;
+      stage = 'manifest';
+      const manifestUrl = new URL('manifest.json', baseUrl).href;
+      const manifestResponse = await fetch(manifestUrl);
+      if (!manifestResponse.ok) throw new Error(`Manifest request failed (${manifestResponse.status}): ${manifestUrl}`);
+      const manifest = await manifestResponse.json();
+      this.manifest = manifest;
+      this.pieces = manifest.pieces;
+      this.n = this.pieces.length;
+      this.systems = manifest.systems;
+      this.#initTextures();
+      const total = manifest.chunks.reduce((a, c) => a + (c.bytes || 1), 0);
+      let done = 0;
+      onProgress && onProgress(0);
+      const results = new Array(manifest.chunks.length);
+      // fetch in parallel, decode as they arrive
+      await Promise.all(manifest.chunks.map(async (c, i) => {
+        const chunkUrl = new URL(c.name + '.bin', baseUrl).href;
+        stage = 'chunk ' + c.name;
+        const res = await fetch(chunkUrl);
+        if (!res.ok) throw new Error(`Chunk request failed (${res.status}): ${chunkUrl}`);
+        const buf = new Uint8Array(await res.arrayBuffer());
+        results[i] = this.#decodeChunk(buf, c);
+        done += c.bytes || 1;
+        onProgress && onProgress(done / total);
+      }));
+      results.forEach((geo, i) => this.#addChunk(geo, manifest.chunks[i]));
+      // piece ids per chunk (chunks are per system) for draw-call culling
+      for (const mesh of this.meshes) mesh.userData.ids = this.pieces.filter((p) => p.s === mesh.userData.system).map((p) => p.idx);
+      this.#computeLayouts();
+      return this;
+    } catch (error) {
+      error.message = stage + ': ' + error.message;
+      throw error;
+    }
   }
-
   #decodeChunk(buf, chunk) {
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const nV = dv.getUint32(0, true), nI = dv.getUint32(4, true);
