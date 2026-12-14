@@ -52,7 +52,14 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     host.replaceChildren(frame);
     window.addEventListener("message", receive);
   };
-  loadButton.addEventListener("click", mount, { once: true });
+  const handleLoad = () => {
+    if (frame && loadButton.textContent === "Try loading again") {
+      frame.remove();
+      frame = null;
+    }
+    mount();
+  };
+  loadButton.addEventListener("click", handleLoad);
   const reset = () => { if (frame?.contentWindow) frame.contentWindow.postMessage({ type: "optimum-anatomy-reset-view" }, window.location.origin); };
   root.addEventListener("optimum-muscle-view-reset", reset);
   root.addEventListener("optimum-anatomy-view-reset", reset);
@@ -64,6 +71,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     dispose() {
       disposed = true;
       window.removeEventListener("message", receive);
+      loadButton.removeEventListener("click", handleLoad);
       root.removeEventListener("optimum-muscle-view-reset", reset);
       root.removeEventListener("optimum-anatomy-view-reset", reset);
       frame?.remove();
