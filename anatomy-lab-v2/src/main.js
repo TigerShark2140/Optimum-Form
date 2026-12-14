@@ -255,7 +255,7 @@ function setupPanelToggle(selector,id,collapsedLabel){
  const sync=()=>{const collapsed=panel.classList.contains('collapsed');button.textContent=collapsed?collapsedLabel:'Hide';button.setAttribute('aria-expanded',String(!collapsed))};
  sync();button.addEventListener('click',()=>{panel.classList.toggle('collapsed');sync()});
 }
-setupPanelToggle('.layers','toggleLayers','Layers');
+
 setupPanelToggle('.tools','toggleTools','View');
 
 async function load(){
@@ -291,11 +291,11 @@ async function load(){
   const garmentGeometry=new THREE.ExtrudeGeometry(garmentShape,{depth:bodySize.z*.12,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:bodySize.z*.012,bevelThickness:bodySize.z*.012,curveSegments:12});
   const garmentMaterial=new THREE.MeshStandardMaterial({color:0x182b43,roughness:.82,metalness:0,side:THREE.DoubleSide});
   underwearMesh=new THREE.Mesh(garmentGeometry,garmentMaterial);
-  underwearMesh.position.set(center.x,0,bounds.max.z-bodySize.z*.30);
+  underwearMesh.position.set(center.x,0,center.z+bodySize.z*.38);
   underwearMesh.userData.layer='underwear';underwearMesh.userData.mode='underwear';underwearMesh.userData.label='Athletic underwear';
   layers.underwear.add(underwearMesh);
   const waistband=new THREE.Mesh(new THREE.BoxGeometry(half*2.02,bodyHeight*.018,bodySize.z*.13),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
-  waistband.position.set(center.x,topY-bodyHeight*.006,bounds.max.z-bodySize.z*.235);layers.underwear.add(waistband);
+  waistband.position.set(center.x,topY-bodyHeight*.006,center.z+bodySize.z*.40);layers.underwear.add(waistband);
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');\n  if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
    underwear:groupStats(layers.underwear),skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
