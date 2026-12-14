@@ -332,7 +332,14 @@ async function load(){
   garmentShape.quadraticCurveTo(outerHalf*.88,hemY+bodyHeight*.025,outerHalf,hemY);
   garmentShape.quadraticCurveTo(half*1.02,topY-bodyHeight*.08,topHalf,topY);
   garmentShape.quadraticCurveTo(0,topY+bodyHeight*.015,-topHalf,topY);
-  const garmentGeometry=new THREE.ExtrudeGeometry(garmentShape,{depth:bodySize.z*.12,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:bodySize.z*.012,bevelThickness:bodySize.z*.012,curveSegments:12});
+  // Cut two true leg openings into the garment so it reads as briefs, not a hanging panel.
+  const legOpeningY=hemY-bodyHeight*.012;
+  const leftLegOpening=new THREE.Path();
+  leftLegOpening.absellipse(-bodyWidth*.09,legOpeningY,bodyWidth*.072,bodyHeight*.052,0,Math.PI*2,true,0);
+  const rightLegOpening=new THREE.Path();
+  rightLegOpening.absellipse(bodyWidth*.09,legOpeningY,bodyWidth*.072,bodyHeight*.052,0,Math.PI*2,true,0);
+  garmentShape.holes.push(leftLegOpening,rightLegOpening);
+  const garmentGeometry=new THREE.ExtrudeGeometry(garmentShape,{depth:bodySize.z*.12,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:bodySize.z*.012,bevelThickness:bodySize.z*.012,curveSegments:20});
   const garmentMaterial=new THREE.MeshStandardMaterial({color:0x182b43,roughness:.82,metalness:0,side:THREE.DoubleSide});
   underwearMesh=new THREE.Mesh(garmentGeometry,garmentMaterial);
   underwearMesh.position.set(center.x,0,center.z+bodySize.z*.38);
