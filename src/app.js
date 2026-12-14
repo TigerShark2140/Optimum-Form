@@ -426,6 +426,8 @@ function refreshVisibleHomeAndDashboard() {
  if(currentScreen==="home"){
   const root=main.querySelector("#home-reminders-root");
   if(root)renderHomeReminders(root).catch(error=>{root.innerHTML='<p class="muted">Reminders could not be refreshed. Open your Schedule to review activities.</p>';console.error("Home reminder refresh:",error);});
+  const recoveryRoot=main.querySelector("#home-muscle-recovery-widget-root");
+  if(recoveryRoot)renderHomeMuscleRecoveryWidget(recoveryRoot);
  }
  if(currentScreen==="dashboard"){
   const root=main.querySelector("#dashboard-root");
