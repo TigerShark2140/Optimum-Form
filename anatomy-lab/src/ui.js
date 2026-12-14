@@ -37,7 +37,7 @@ export class UI {
     const P = this.atlas.pieces;
     this.bySystem = {};
     for (const p of P) (this.bySystem[p.s] || (this.bySystem[p.s] = [])).push(p.idx);
-    for (const s of this.atlas.systems) this.sysOn[s] = s === 'integument';
+    for (const s of this.atlas.systems) this.sysOn[s] = s === 'integument' || s === 'reproductive';
     // name groups: same structure on both sides
     this.byBase = new Map();
     for (const p of P) {
@@ -147,7 +147,7 @@ export class UI {
 
   setPreset(name) {
     for (const s of this.atlas.systems) {
-      if (name === 'surface') this.sysOn[s] = s === 'integument';
+      if (name === 'surface') this.sysOn[s] = s === 'integument' || s === 'reproductive';
       else if (name === 'muscles') this.sysOn[s] = s === 'muscles';
       else if (name === 'all') this.sysOn[s] = true;
       else if (name === 'skeleton') this.sysOn[s] = s === 'skeleton' || s === 'ligaments';
