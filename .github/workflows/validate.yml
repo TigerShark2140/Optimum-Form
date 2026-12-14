@@ -41,6 +41,9 @@ jobs:
           test -s dist/assets/anatomy-atlas/data/manifest.json
           test -s dist/assets/anatomy-atlas/data/00_skeleton.bin
           test -s dist/assets/anatomy-atlas/data/02_ligaments.bin
+          test -s dist/assets/anatomy-atlas/z-anatomy/connective-catalog.json
+          test -s dist/assets/anatomy-atlas/z-anatomy/joints_of_lower_limb.glb
+          test -s dist/assets/anatomy-atlas/z-anatomy/bones_of_lower_limb.glb
           test -s dist/assets/anatomy/anatomy-male.glb
           test -s dist/assets/vendor/three/three.module.js
           test -s dist/assets/vendor/three/three.core.js
@@ -111,9 +114,13 @@ jobs:
           if (!debug.externalGenitalSkinVisible || debug.pubicHairVisible) throw new Error('External male genital skin must be visible while pubic hair stays out of the way.');
           if (!debug.underwear || debug.underwear.meshes < 4 || !debug.underwear.min.every(Number.isFinite) || !debug.underwear.max.every(Number.isFinite)) throw new Error('Underwear geometry must have finite, visible bounds in the default layer state.');
           if (!debug.skinParts || !debug.skin.meshes) throw new Error('Outer skin layer is missing.');
-          if (debug.tendonPartCount !== 43) throw new Error('Expected 43 connective-tissue structures, found ' + debug.tendonPartCount + '.');
+          if (debug.tendonPartCount < 180) throw new Error('Expected the expanded connective-tissue inventory, found ' + debug.tendonPartCount + ' structures.');
+          if (debug.zAnatomyConnectivePartCount < 140) throw new Error('The supplemental Z-Anatomy source did not contribute enough connective structures: ' + debug.zAnatomyConnectivePartCount + '.');
           if (!debug.tendonSourceCount || !debug.tendonSchematicCount) throw new Error('Connective-tissue source and schematic structures should both be represented.');
-          if (!Array.isArray(debug.tendonAlignmentLandmarks) || debug.tendonAlignmentLandmarks.length < 3) throw new Error('Connective-tissue alignment was not verified against shared anatomical landmarks.');
+          if (!Array.isArray(debug.tendonAlignmentLandmarks) || debug.tendonAlignmentLandmarks.length < 3) throw new Error('Original connective-tissue alignment was not verified against shared anatomical landmarks.');
+          if (!Array.isArray(debug.zAnatomyAlignmentLandmarks) || debug.zAnatomyAlignmentLandmarks.length < 6 || !Number.isFinite(debug.zAnatomyAlignmentResidualMm) || debug.zAnatomyAlignmentResidualMm > 15) throw new Error('Supplemental Z-Anatomy geometry did not pass the twelve-bone registration gate.');
+          if (!Array.isArray(debug.zAnatomyPelvicNames) || debug.zAnatomyPelvicNames.length < 14) throw new Error('The expanded connective layer is missing the expected pelvic ligament and membrane structures.');
+          for (const name of ['Left sacrospinous ligament', 'Right sacrospinous ligament', 'Left sacrotuberous ligament', 'Right sacrotuberous ligament', 'Left anterior sacro-iliac ligament', 'Left obturator membrane', 'Inferior pubic ligament', 'Superior pubic ligament']) if (!debug.zAnatomyPelvicNames.includes(name)) throw new Error('Missing visible pelvic connective structure: ' + name);
           for (let axis = 0; axis < 3; axis++) if (debug.tendons.min[axis] < debug.skin.min[axis] - 0.02 || debug.tendons.max[axis] > debug.skin.max[axis] + 0.02) throw new Error('Connective-tissue geometry falls outside the body surface bounds; check model alignment.');
           if (!debug.muscleVisiblePartCount || !debug.skeletonVisiblePartCount) throw new Error('Muscle or skeleton parts were not enabled.');
           if (!(await page.locator('#selection').isHidden())) throw new Error('Anatomy selection panel should start hidden.');
