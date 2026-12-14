@@ -50,7 +50,7 @@ jobs:
           test -f dist/assets/apple-touch-icon.png
       - name: Browser smoke test the five-layer anatomy on a phone-sized viewport
         run: |
-          npm install --prefix /tmp/optimum-form-playwright playwright@1.56.1
+          npm install --prefix /tmp/optimum-form-playwright playwright@latest
           /tmp/optimum-form-playwright/node_modules/.bin/playwright install --with-deps chromium
           python3 -m http.server 8765 --directory dist >/tmp/optimum-form-http.log 2>&1 &
           SERVER_PID=$!
