@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { posix as path } from "node:path";
 import { createPrivacyCredential, verifyPrivacyCredential } from "../src/modules/edging-privacy.js";
+import { calculateReadinessScore, getReadinessGuidance } from "../src/modules/recovery-readiness.js";
 import { summarizeNutritionPeriod } from "../src/modules/nutrition.js";
 import { occurrence, findConflicts, recoveryScheduleSuggestion, buildTrainingStatusGuidance, buildGradualReturnSettings, normalizeDailyTrainingTargets, buildDailyTrainingTargetSummary, buildScheduledWorkoutRoutine, calendarWeeksBetween } from "../src/modules/schedule.js";
 import { buildInAppScheduleReminders } from "../src/modules/reminders.js";
@@ -11,6 +12,37 @@ import { generateWeeklyWorkoutPlan, estimateWeeklyPlannerSessionMinutes, buildWe
 import { orderedExercises, buildWorkoutSequence, formatWorkoutExerciseResult, workoutStructureLabel, upcomingWorkoutSteps, restoreActiveWorkoutState, pauseGuidedStateForBackground, updateCompletedWorkoutNotes, buildWorkoutHistoryInsights, filterWorkoutHistorySessions, buildExerciseProgressHistory, summarizeExerciseProgressHistory, buildWorkoutRecoveryInsights, buildWorkoutRecoveryHistory, buildExerciseProgressTrend, buildWorkoutSubstitutionOptions, buildWorkoutPhaseProgress, buildWorkoutPhaseHistorySummary, buildFitnessAssessmentReview, buildWorkoutPlanImprovementSuggestions, estimateWorkoutDuration, buildWorkoutTimeGuidance, localWorkoutDateKey } from "../src/modules/workout.js";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Recovery and Readiness scoring is transparent, bounded and never treats soreness alone as readiness", () => {
+ const ready=calculateReadinessScore({sleepHours:8,fatigue:1,soreness:1,stress:1,energy:5});
+ assert.equal(ready.score,100);
+ assert.deepEqual(ready.factors,{sleep:30,fatigue:20,soreness:15,stress:15,energy:20});
+ const low=calculateReadinessScore({sleepHours:4,fatigue:5,soreness:5,stress:5,energy:1});
+ assert.equal(low.score,4);
+ assert.equal(getReadinessGuidance(80).level,"ready");
+ assert.equal(getReadinessGuidance(60).level,"moderate");
+ assert.equal(getReadinessGuidance(40).level,"ease");
+ assert.equal(getReadinessGuidance(39).level,"recovery");
+ const incomplete=calculateReadinessScore({sleepHours:8,fatigue:1,soreness:5,stress:1});
+ assert.equal(incomplete,null);
+ assert.equal(calculateReadinessScore({sleepHours:17,fatigue:1,soreness:1,stress:1,energy:5}),null);
+});
+
+test("Recovery and Readiness Centre is a local optional portal with no automatic workout changes", async () => {
+ const html=await read("../index.html");
+ const app=await read("../src/app.js");
+ const worker=await read("../service-worker.js");
+ const moduleSource=await read("../src/modules/recovery-readiness.js");
+ assert.ok(html.includes('data-go="recovery-readiness"'));
+ assert.ok(html.includes('data-template="recovery-readiness"'));
+ assert.ok(app.includes('runSectionRenderer(renderRecoveryReadiness'));
+ assert.ok(worker.includes('"./src/modules/recovery-readiness.js"'));
+ assert.ok(moduleSource.includes('getRecord("settings", RECORD_ID)'));
+ assert.ok(moduleSource.includes('putRecord("settings"'));
+ assert.ok(moduleSource.includes("It never changes your workout automatically."));
+ assert.ok(moduleSource.includes("Delete check-in history"));
+});
+
 
 
 test("leaving an active workout pauses its timers, preserves remaining rest, and releases screen wake", async () => {
@@ -1406,7 +1438,7 @@ test("Backup restore verifies and decrypts the selected file before offering des
 test("Service worker pre-caches the complete local module graph for offline startup", async () => {
  const sw=await read("../service-worker.js");
  for(const path of ["src/modules/workout.js","src/modules/schedule.js","src/modules/reminders.js","src/modules/nutrition.js","src/modules/recipe-centre.js","src/modules/kegel.js","src/modules/edging.js","src/modules/edging-challenge.js","src/modules/edging-privacy.js","src/modules/edging-backup.js","src/modules/progress.js","src/modules/backup.js","src/modules/training-cues.js","src/modules/screen-wake.js","src/modules/weekly-planner.js","src/modules/coach-plan-import.js","src/data/foods.js","src/core/database.js"])assert.ok(sw.includes('"./'+path+'"'),"Offline shell is missing "+path);
- assert.ok(sw.includes("optimum-form-shell-v184"),"The cache version should change when the app shell expands");
+ assert.ok(sw.includes("optimum-form-shell-v185"),"The cache version should change when the app shell expands");
  assert.ok(sw.includes("./styles/app.css?v=111"),"The stylesheet cache version should change with the storage meter styles");
  assert.ok(sw.includes("event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined))")&&sw.includes("if (cached) return cached;")&&sw.includes(".catch(() => networkFetch)"),"A failed network refresh should fall back to the cached response without an unhandled rejection");
  assert.ok(sw.includes(".catch(() => {})"),"Cache refresh write failures should not create unhandled promise rejections");
@@ -2617,7 +2649,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-shell-v184/);
+  assert.match(worker, /optimum-form-shell-v185/);
 });
 
 
@@ -2711,7 +2743,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-shell-v184"));
+  assert.ok(worker.includes("optimum-form-shell-v185"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
