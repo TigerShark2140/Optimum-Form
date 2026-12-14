@@ -233,6 +233,12 @@ canvas.addEventListener('pointerup',event=>{
  document.getElementById('selectionLayer').textContent=layerLabels[mesh.userData.layer]||'ANATOMY';
  document.getElementById('selectionName').textContent=name;
  document.getElementById('selection').hidden=false;
+ // Keep the parent app in sync so the Recovery Map and Rehabilitation Centre
+ // can consume the exact same selected anatomical structure as the atlas.
+ if(window.parent!==window){
+  const selected={id:partId,name,kind:part?.kind||mesh.userData.mode||'structure',system:part?.system||'',region:part?.region||'',side:part?.side||'',layer:mesh.userData.layer||'',sourceType:part?.sourceType||mesh.userData.sourceType||'source'};
+  window.parent.postMessage({type:'optimum-anatomy-selection',structure:selected},window.location.origin);
+ }
 });
 document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{visibility[input.dataset.layer]=input.checked;updateVisibility()}));
 document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>preset(button.dataset.preset)));
@@ -271,7 +277,7 @@ async function load(){
   tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
   const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
-  setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');
+  setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');\n  if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
    skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
