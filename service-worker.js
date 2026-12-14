@@ -60,7 +60,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
-  if (requestUrl.origin !== self.location.origin && requestUrl.origin !== "https://cdn.jsdelivr.net") return;
+  if (requestUrl.origin !== self.location.origin) return;
 
   const networkFetch = fetch(event.request).then((response) => {
     if (response && response.ok) {
