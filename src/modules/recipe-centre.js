@@ -167,7 +167,7 @@ export async function renderRecipeCentre(root) {
       </section>
       <section class="nutrition-form recipe-sharing-panel">
         <h4>Import a recipe or shopping list</h4>
-        <p class="muted small-copy">Open an Optimum Form attachment received in Messages, or choose the file here. Review it before importing. Sharing uses a file attachment, not cloud storage.</p>
+        <p class="muted small-copy">After receiving a file in Messages, save the attachment to Files, then choose it here. Review it before importing. Sharing uses a file attachment, not cloud storage.</p>
         <label>Choose an Optimum Form share file<input id="recipe-import-file" type="file" accept=".ofrecipe,.oflist,application/json"></label>
         <button type="button" class="button secondary" id="recipe-import-button">Import selected file</button>
         <p id="recipe-import-status" class="muted small-copy" role="status"></p>
@@ -284,10 +284,28 @@ export async function renderRecipeCentre(root) {
       const data=validateRecipeShareFile(JSON.parse(await file.text()));
       const existing=await getAllRecords("nutrition");
       const collection=data.kind==="recipe"?existing.filter(x=>x.kind==="recipe"):existing.filter(x=>x.kind==="shopping-list");
-      const duplicate=collection.find(x=>x.name===data.payload.name || x.name===data.payload.name);
+      const duplicate=collection.find(x=>cleanName(x.name).toLocaleLowerCase()===cleanName(data.payload.name).toLocaleLowerCase());
       if(duplicate&&!confirm('A similar item already exists. Import another copy anyway?')){status.textContent="Import skipped; your existing item was not changed.";return;}
       const payload={...data.payload,id:uid(data.kind==="recipe"?"recipe":"shopping-list"),kind:data.kind==="recipe"?"recipe":"shopping-list",importedAt:new Date().toISOString(),createdAt:new Date().toISOString()};
-      if(data.kind==="recipe")payload.name=cleanName(payload.name);
+      payload.name=cleanName(payload.name)||"Imported "+(data.kind==="recipe"?"recipe":"shopping list");
+      if(data.kind==="recipe"){
+        payload.servings=safeNumber(payload.servings,0.1,100)||1;
+        payload.instructions=String(payload.instructions||"").slice(0,5000);
+        payload.prepTime=safeNumber(payload.prepTime,0,1440)||0;
+        payload.cookTime=safeNumber(payload.cookTime,0,1440)||0;
+        payload.ingredients=payload.ingredients.map(item=>({
+          id:uid("ingredient"),name:cleanName(item.name),quantity:Number(item.quantity),unit:String(item.unit||"").slice(0,20),
+          category:cleanName(item.category)||"Other",barcode:String(item.barcode||"").replace(/\\D/g,"").slice(0,14),brand:cleanName(item.brand),
+          nutritionPer100g:Object.fromEntries(macroKeys.map(key=>[key,safeNumber(item.nutritionPer100g?.[key],0,100000)]))
+        }));
+      }else{
+        payload.recipeNames=Array.isArray(payload.recipeNames)?payload.recipeNames.map(cleanName).filter(Boolean).slice(0,100):[];
+        payload.items=payload.items.map(item=>({
+          id:uid("item"),name:cleanName(item.name),quantity:Number(item.quantity),unit:String(item.unit||"").slice(0,20),
+          category:cleanName(item.category)||"Other",alreadyHave:Boolean(item.alreadyHave),purchased:Boolean(item.purchased),
+          sourceRecipes:Array.isArray(item.sourceRecipes)?item.sourceRecipes.map(cleanName).filter(Boolean).slice(0,100):[]
+        }));
+      }
       await putRecord("nutrition",payload);
       status.textContent=(data.kind==="recipe"?"Recipe":"Shopping list")+" imported and saved on this device.";
       q("#recipe-import-file").value="";
