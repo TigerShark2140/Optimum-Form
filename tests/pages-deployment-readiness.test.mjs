@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const workflow=await readFile(new URL("../.github/workflows/deploy-pages.yml",import.meta.url),"utf8");
 const validation=await readFile(new URL("../.github/workflows/validate.yml",import.meta.url),"utf8");
-test("release deployment is restricted to main and packages only runtime app files",()=>{
- assert.match(workflow,/workflow_run:\\s*\\n\\s*workflows:\\s*\\["pages build and deployment"\\]/);
- assert.match(workflow,/types:\\s*\\[completed\\]/);
+test("release deployment is serialized after the built-in Pages deployment and packages runtime files",()=>{
+ assert.ok(workflow.includes('workflows: ["pages build and deployment"]'));
+ assert.ok(workflow.includes("types: [completed]"));
  assert.match(workflow,/workflow_dispatch:/);
- assert.match(workflow,/github\\.event\\.workflow_run\\.head_branch == 'main'/);
+ assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'main'"));
  assert.match(workflow,/pages: write/);
  assert.match(workflow,/id-token: write/);
  assert.match(workflow,/actions\/configure-pages@v5/);
