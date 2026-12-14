@@ -230,7 +230,7 @@ jobs:
           }, window.location.origin));
           await appPage.locator('#muscle-model-status').getByText('Embedded retry regression check').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('#muscle-model-load').getByText('Try loading again').waitFor({ state: 'visible', timeout: 10000 });
-          await appPage.locator('#muscle-model-load').click();
+          await appPage.getByRole('button', { name: 'Try loading again', exact: true }).click();
           await appPage.waitForFunction(() => document.querySelectorAll('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').length === 1, null, { timeout: 15000 });
           anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
           if (!anatomyFrame) throw new Error('Retry did not remount the embedded anatomy viewer.');
