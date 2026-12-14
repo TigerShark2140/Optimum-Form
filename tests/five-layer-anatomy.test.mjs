@@ -14,7 +14,7 @@ test("five-layer anatomy preview exposes all five independent layer switches and
   for (const control of ["autoRotate", "resetView", "explode", "allLayers"]) assert.ok(html.includes('id="' + control + '"'));
   assert.ok(js.includes("OrbitControls"));
   assert.ok(js.includes("splitTendons"));
-  assert.ok(js.includes("setExplode"));
+  assert.ok(js.includes("function explode"));
   assert.ok(js.includes("new URL('../../assets/anatomy/ecorche-male.meshopt.glb'"));
   assert.ok(js.includes("new URL('../../assets/anatomy/anatomy-male.glb'"));
 });
