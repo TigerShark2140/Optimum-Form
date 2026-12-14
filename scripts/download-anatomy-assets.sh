@@ -61,4 +61,5 @@ for layer in skin muscles skeleton; do
   curl --fail --location --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/$HUMAN_BODY_COMMIT/packages/human-body/src/data/$layer.ts" --output "$CATALOG_SOURCE/$layer.ts"
 done
 node scripts/build-anatomy-catalog.mjs "$CATALOG_SOURCE" "$DESTINATION/assets/anatomy/catalog.json"
+test -s "$DESTINATION/assets/anatomy/catalog.json"
 rm -rf "$CATALOG_SOURCE"
