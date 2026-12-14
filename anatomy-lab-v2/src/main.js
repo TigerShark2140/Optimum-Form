@@ -284,7 +284,7 @@ function alignZAnatomyBones(bonesScene,referenceLayer,catalog){
  const alignment=[0,1,2].map(axis=>median(samples.map(sample=>sample.delta[axis])));
  const residualByAxis=[0,1,2].map(axis=>{const values=samples.map(sample=>sample.delta[axis]);return Math.max(...values)-Math.min(...values)});
  const residual=Math.max(...residualByAxis);
- if(residual>.015)throw new Error('Z-Anatomy bone landmarks disagree on registration by '+(residual*1000).toFixed(1)+' mm.');
+ if(residual>.015)throw new Error('Z-Anatomy bone landmarks disagree on registration by '+(residual*1000).toFixed(1)+' mm: '+samples.map(sample=>sample.name+' '+sample.delta.map(value=>(value*1000).toFixed(1)).join(',')).join('; '));
  if(Math.max(...alignment.map(Math.abs))>.1)throw new Error('Z-Anatomy registration offset is unexpectedly large.');
  return{alignment,alignmentLandmarks:samples,alignmentResidualMm:residual*1000};
 }
