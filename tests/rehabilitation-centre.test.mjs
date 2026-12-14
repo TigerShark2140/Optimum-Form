@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
 import { validateInjuryInput } from "../src/modules/rehabilitation-centre.js";
 
 test("rehabilitation injury input requires a title, valid region and date",()=>{
