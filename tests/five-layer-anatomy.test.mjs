@@ -4,18 +4,22 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("five-layer anatomy preview exposes independent layers, view controls and external male anatomy", async () => {
+test("six-layer anatomy preview exposes the requested order, view controls and external male anatomy", async () => {
   const html = await read("../anatomy-lab-v2/index.html");
   const js = await read("../anatomy-lab-v2/src/main.js");
   assert.ok(html.includes('type="importmap"') && html.includes('"three":"../assets/vendor/three/three.module.js"'));
-  for (const layer of ["skin", "fat", "muscles", "tendons", "skeleton"]) assert.ok(html.includes('data-layer="' + layer + '"'));
+  for (const layer of ["underwear", "skin", "fat", "muscles", "tendons", "skeleton"]) assert.ok(html.includes('data-layer="' + layer + '"'));
   for (const view of ["three", "front", "back", "side"]) assert.ok(html.includes('data-view="' + view + '"'));
-  for (const control of ["autoRotate", "resetView", "explode", "allLayers", "toggleLayers", "toggleTools"]) assert.ok(html.includes('id="' + control + '"'));
+  for (const control of ["autoRotate", "resetView", "explode", "allLayers", "toggleTools"]) assert.ok(html.includes('id="' + control + '"'));
+  assert.ok(html.includes("1. Underwear") && html.includes("2. Naked skin") && html.includes("3. Fat") && html.includes("4. Muscle") && html.includes("5. Tendon") && html.includes("6. Skeletal"));
+  assert.ok(html.includes("layer-always-visible"));
   assert.ok(js.includes("function readLayer"));
   assert.ok(js.includes("function makePartState"));
   assert.ok(js.includes("function makePartMaterial"));
   assert.ok(js.includes("texelFetch(partState"));
   assert.ok(js.includes("function buildFat"));
+  assert.ok(js.includes("new THREE.ExtrudeGeometry"));
+  assert.ok(js.includes("visibility={underwear:true,skin:false"));
   assert.ok(js.includes("async function buildConnectiveLayer"));
   assert.ok(js.includes("decodeOctNormal"));
   assert.ok(js.includes("referenceLayer.boxes"));
