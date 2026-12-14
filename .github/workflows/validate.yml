@@ -150,9 +150,14 @@ jobs:
           await page.locator('#autoRotate').click();
           await page.locator('#autoRotate').click();
           await page.locator('#resetView').click();
-          await page.locator('#scene').click({ position: { x: 195, y: 350 } });
+          await page.locator('#scene').click({ position: { x: 187, y: 205 } });
           await page.waitForTimeout(200);
-          if (await page.locator('#selection').isHidden()) throw new Error('Tapping the model did not identify a structure.');
+          if (await page.locator('#selection').isHidden()) throw new Error('Tapping the selected muscle layer did not identify an individual structure.');
+          await page.locator('[data-preset="skeleton"]').click();
+          await page.locator('#scene').click({ position: { x: 187, y: 205 } });
+          await page.waitForTimeout(200);
+          if (await page.locator('#selection').isHidden()) throw new Error('Tapping the selected skeletal layer did not identify an individual bone.');
+          if ((await page.locator('#selectionLayer').textContent()).trim() !== 'Skeletal') throw new Error('The selected structure did not come from the skeletal layer.');
           if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
 
           // Exercise the real app route and prove all tabs share one mounted iframe.
