@@ -49,9 +49,14 @@ test("the model's schematic anatomy limitations and data licence are documented"
 
 test("the embedded atlas is part of the offline shell and deploy artifact", async () => {
   const sw = await read("service-worker.js");
+  const atlas = await read("anatomy-lab/src/engine/atlas.js");
   const deploy = await read(".github/workflows/deploy-pages.yml");
   const validate = await read(".github/workflows/validate.yml");
-  assert.match(sw, /optimum-form-shell-v198/);
+  assert.match(sw, /optimum-form-shell-v199/);
+  assert.match(atlas, /ATLAS_UPSTREAM_BASE/);
+  assert.match(atlas, /fetchAtlasAsset\(manifestUrl, 'manifest.json'\)/);
+  assert.match(atlas, /fetchAtlasAsset\(chunkUrl, c\.name \+ '\.bin'\)/);
+  assert.match(atlas, /cache\.put\(new Request\(localUrl\), upstreamResponse\.clone\(\)\)/);
   assert.match(sw, /\.\/anatomy-lab\/index\.html/);
   assert.match(sw, /\.\/anatomy-lab\/src\/engine\/atlas\.js/);
   assert.match(deploy, /cp -R assets src styles anatomy-lab dist\//);
