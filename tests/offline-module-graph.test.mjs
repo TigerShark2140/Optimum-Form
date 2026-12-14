@@ -44,6 +44,11 @@ test("every asset listed in the offline app shell exists in the repository",asyn
    assert.ok(download.includes("meshoptimizer@1.2.0/meshopt_decoder.mjs"),"Deployment download script must provide "+asset);
    continue;
   }
+  if(relative.startsWith("assets/anatomy/body-") && relative.endsWith(".glb")){
+   assert.ok(download.includes('body-$layer.glb'),"Deployment download script must generate "+asset);
+   assert.ok(download.includes('for layer in skin muscles skeleton'),"Deployment download script must generate every body layer");
+   continue;
+  }
   if(relative==="assets/anatomy/catalog.json"){
    assert.ok(download.includes("build-anatomy-catalog.mjs"),"Deployment download script must generate "+asset);
    continue;
