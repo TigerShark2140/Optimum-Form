@@ -8,3 +8,5 @@ test("exercise library supports saved reordering and difficulty filtering",()=>{
 test("workout routines are labelled and filterable by difficulty",()=>{
  for(const feature of ["function planDifficulty","data-routine-difficulty","routineDifficultyFilterLevels"])assert.ok(source.includes(feature),feature);
 });
+
+test("exercise library filter rows have clear labels",()=>{for(const label of ["<strong>Exercise Type</strong>","<strong>Difficulty Level</strong>"])assert.ok(source.includes(label),label);});
