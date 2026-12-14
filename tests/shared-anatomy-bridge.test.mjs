@@ -103,7 +103,7 @@ test("embedded anatomy viewer hides app navigation and prevents nested scrolling
   const styles = await read("../anatomy-lab-v2/src/styles.css");
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   assert.match(viewer, /classList\.toggle\('embedded-viewer'/);
-  assert.match(shared, /anatomy-lab-v2\\/index\\.html\\?embed=1/);
+  assert.ok(shared.includes("anatomy-lab-v2/index.html?embed=1"));
   assert.match(styles, /html\.embedded-viewer \.brand,[\s\S]*html\.embedded-viewer \.footer/);
   assert.match(styles, /html\.embedded-viewer,html\.embedded-viewer body,html\.embedded-viewer #app\{[\s\S]*overflow:hidden!important/);
   assert.match(shared, /\? window\.matchMedia[\s\S]*1120 : 1040/);
