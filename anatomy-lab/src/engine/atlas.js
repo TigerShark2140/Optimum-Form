@@ -5,37 +5,48 @@ import { atlasVertex, atlasFragment, pickVertex, pickFragment } from './shaders.
 const STRIDE = 20;
 const ROW = 256; // pieces per texture row
 
-// The Pages artifact has occasionally omitted this generated data directory from its
-// published response even though the build artifact contains it. Fall back to the
-// exact pinned upstream data, then store it under the local URL for offline reuse.
+// Always prefer the pinned upstream bytes for atlas data. This avoids reusing a
+// same-origin 200 response that may contain a stale/truncated cached chunk. Verified
+// bytes are written under the local URL so later visits can work offline.
 const ATLAS_UPSTREAM_BASE = 'https://raw.githubusercontent.com/wangzh12023/human-atlas-3d/ac98eee25c9aa04eaebefe737aa7ed72be5c5275/public/data/';
-const ATLAS_CACHE_NAME = 'optimum-form-shell-v199';
+const ATLAS_CACHE_NAME = 'optimum-form-shell-v200';
 
-async function fetchAtlasAsset(localUrl, filename) {
-  let localError = null;
-  try {
-    const localResponse = await fetch(localUrl);
-    if (localResponse.ok) return localResponse;
-    localError = new Error(`Local atlas asset request failed (${localResponse.status}): ${localUrl}`);
-  } catch (error) {
-    localError = error;
-  }
-
+async function fetchAtlasAsset(localUrl, filename, expectedBytes = null) {
   const upstreamUrl = new URL(filename, ATLAS_UPSTREAM_BASE).href;
-  const upstreamResponse = await fetch(upstreamUrl);
-  if (!upstreamResponse.ok) {
-    throw new Error(`${localError?.message || 'Local atlas request failed'}; upstream fallback failed (${upstreamResponse.status}): ${upstreamUrl}`);
+  let upstreamError = null;
+  try {
+    const upstreamResponse = await fetch(upstreamUrl, { cache: 'no-store' });
+    if (!upstreamResponse.ok) throw new Error(`Upstream atlas request failed (${upstreamResponse.status}): ${upstreamUrl}`);
+    const bytes = await upstreamResponse.arrayBuffer();
+    if (expectedBytes !== null && bytes.byteLength !== expectedBytes) {
+      throw new Error(`Upstream atlas asset size mismatch for ${filename}: expected ${expectedBytes}, received ${bytes.byteLength}`);
+    }
+    const verified = new Response(bytes, {
+      status: 200,
+      headers: { 'Content-Type': filename.endsWith('.json') ? 'application/json' : 'application/octet-stream' },
+    });
+    if (typeof caches !== 'undefined') {
+      try {
+        const cache = await caches.open(ATLAS_CACHE_NAME);
+        await cache.put(new Request(localUrl), verified.clone());
+      } catch (error) {
+        console.warn('Atlas asset could not be saved for offline use:', error);
+      }
+    }
+    return verified;
+  } catch (error) {
+    upstreamError = error;
   }
 
-  if (typeof caches !== 'undefined') {
-    try {
-      const cache = await caches.open(ATLAS_CACHE_NAME);
-      await cache.put(new Request(localUrl), upstreamResponse.clone());
-    } catch (error) {
-      console.warn('Atlas asset could not be saved for offline use:', error);
-    }
+  // Offline fallback: accept a local/cache response only when its declared byte
+  // length matches the pinned manifest's expected chunk size.
+  const localResponse = await fetch(localUrl);
+  if (!localResponse.ok) throw new Error(`${upstreamError?.message || 'Upstream atlas request failed'}; local fallback failed (${localResponse.status}): ${localUrl}`);
+  const localBytes = await localResponse.arrayBuffer();
+  if (expectedBytes !== null && localBytes.byteLength !== expectedBytes) {
+    throw new Error(`Atlas chunk size mismatch for ${filename}: expected ${expectedBytes}, received ${localBytes.byteLength}; upstream: ${upstreamError?.message || 'unavailable'}`);
   }
-  return upstreamResponse;
+  return new Response(localBytes, { status: 200, headers: localResponse.headers });
 }
 
 // ------------------------------------------------------------------ system palette (sRGB)
@@ -124,7 +135,7 @@ export class Atlas {
       await Promise.all(manifest.chunks.map(async (c, i) => {
         const chunkUrl = new URL(c.name + '.bin', baseUrl).href;
         stage = 'chunk ' + c.name;
-        const res = await fetchAtlasAsset(chunkUrl, c.name + '.bin');
+        const res = await fetchAtlasAsset(chunkUrl, c.name + '.bin', c.bytes);
         
         const buf = new Uint8Array(await res.arrayBuffer());
         results[i] = this.#decodeChunk(buf, c);
@@ -142,9 +153,16 @@ export class Atlas {
     }
   }
   #decodeChunk(buf, chunk) {
+    if (buf.byteLength < 16) throw new Error(`Chunk ${chunk.name} is truncated: ${buf.byteLength} bytes`);
+    if (chunk.bytes && buf.byteLength !== chunk.bytes) {
+      throw new Error(`Chunk ${chunk.name} size mismatch: expected ${chunk.bytes}, received ${buf.byteLength}`);
+    }
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
     const nV = dv.getUint32(0, true), nI = dv.getUint32(4, true);
     const vLen = dv.getUint32(8, true), iLen = dv.getUint32(12, true);
+    if (16 + vLen + iLen !== buf.byteLength) {
+      throw new Error(`Chunk ${chunk.name} has invalid buffer lengths: header says ${16 + vLen + iLen}, received ${buf.byteLength}`);
+    }
     const vSrc = buf.subarray(16, 16 + vLen);
     const iSrc = buf.subarray(16 + vLen, 16 + vLen + iLen);
     const vert = new Uint8Array(nV * STRIDE);
