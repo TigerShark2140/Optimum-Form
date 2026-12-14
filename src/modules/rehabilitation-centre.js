@@ -12,7 +12,12 @@ const REGIONS = [
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
-function isValidDateKey(value) {\n  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;\n  const [year,month,day]=value.split("-").map(Number);\n  const date=new Date(year,month-1,day);\n  return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;\n}\nfunction makeId(prefix) {
+function isValidDateKey(value) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const [year,month,day]=value.split("-").map(Number);
+  const date=new Date(year,month-1,day);
+  return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
+}
   return prefix + "-" + (globalThis.crypto?.randomUUID?.() || (Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)));
 }
 export function validateInjuryInput(input) {
