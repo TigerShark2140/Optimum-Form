@@ -16,6 +16,10 @@ test("five-layer anatomy preview exposes independent layers, view controls and e
   assert.ok(js.includes("function makePartMaterial"));
   assert.ok(js.includes("texelFetch(partState"));
   assert.ok(js.includes("function buildFat"));
+  assert.ok(js.includes("function englishStructureName"));
+  assert.ok(js.includes("cjkCharacters"));
+  assert.ok(js.includes("part?englishStructureName(part)"));
+  assert.ok(js.includes("Anatomical structure"));
   assert.ok(js.includes("body-skin.glb"));
   assert.ok(js.includes("body-muscles.glb"));
   assert.ok(js.includes("body-skeleton.glb"));
