@@ -3,6 +3,7 @@ import { GLTFLoader } from '../../assets/vendor/three/examples/jsm/loaders/GLTFL
 import { MeshoptDecoder } from '../../assets/vendor/meshoptimizer/meshopt_decoder.mjs';
 import { OrbitControls } from '../../assets/vendor/three/examples/jsm/controls/OrbitControls.js';
 
+document.documentElement.classList.toggle('embedded-viewer',new URLSearchParams(window.location.search).get('embed')==='1');
 const canvas=document.getElementById('scene'),statusEl=document.getElementById('status');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#090d12');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
