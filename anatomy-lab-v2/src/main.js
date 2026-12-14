@@ -1,12 +1,13 @@
 import * as THREE from '../../assets/vendor/three/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from '../../assets/vendor/three/examples/jsm/controls/OrbitControls.js';
 
 const canvas=document.getElementById('scene'),statusEl=document.getElementById('status');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#090d12');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const camera=new THREE.PerspectiveCamera(36,1,.01,30);camera.position.set(.3,1.05,3.5);
-const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.92;
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.92;
 scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
 const key=new THREE.DirectionalLight(0xffe4d2,2.8);key.position.set(2.8,3.5,3.8);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bb9e5,1.1);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
@@ -127,7 +128,7 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDow
 canvas.addEventListener('pointerdown',event=>pointerDown={x:event.clientX,y:event.clientY});
 canvas.addEventListener('pointerup',event=>{
  if(!pointerDown)return;const moved=Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);pointerDown=null;if(moved>6||!loaded)return;
- const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height-1)*2);raycaster.setFromCamera(pointer,camera);
+ const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));raycaster.setFromCamera(pointer,camera);
  const visible=[];for(const group of Object.values(layers))if(group.visible)group.traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
  const hits=raycaster.intersectObjects(visible,false);let chosen=null,partId=null;
  for(const hit of hits){const attribute=hit.object.geometry.getAttribute('_part');if(!attribute||!hit.face)continue;const index=Math.round(attribute.getX(hit.face.a)),id=hit.object.userData.partIds?.[index];if(!partIsVisible(id,hit.object.userData.mode))continue;chosen=hit;partId=id;break}
