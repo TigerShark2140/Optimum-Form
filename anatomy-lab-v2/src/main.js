@@ -20,7 +20,7 @@ const loader=new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const layers={skin:new THREE.Group(),fat:new THREE.Group(),muscles:new THREE.Group(),tendons:new THREE.Group(),skeleton:new THREE.Group()};
 Object.values(layers).forEach(group=>scene.add(group));
-const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons',skeleton:'Skeleton / bones'};
+const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons & supporting tissues',skeleton:'Skeleton / bones'};
 const cjkCharacters=/[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF\\u3040-\\u30FF\\u31F0-\\u31FF]/u;
 const anatomyKindNames={skin:'Skin',muscle:'Muscle',tendon:'Tendon',bone:'Bone',cartilage:'Cartilage',disc:'Intervertebral disc',tooth:'Tooth',hair:'Hair'};
 function englishStructureName(part){
@@ -47,7 +47,7 @@ function partVisible(id,mode){
  if(mode==='skin')return part.kind==='skin'||(part.kind==='hair'&&id!=='FMA54319');
  if(mode==='fat')return part.kind==='skin';
  if(mode==='muscle')return part.kind==='muscle';
- if(mode==='tendon')return part.kind==='tendon';
+ if(mode==='tendon')return part.kind==='tendon'||part.kind==='connective';
  if(mode==='skeleton')return ['bone','cartilage','disc','tooth'].includes(part.kind);
  return false;
 }
@@ -96,19 +96,98 @@ function readLayer(root,expected){
   if(!part)throw new Error(expected+' mesh is missing its per-vertex part map.');
   for(let i=0;i<part.count;i++){const index=Math.round(part.getX(i));if(index<0||index>=meta.parts.length)throw new Error(expected+' mesh has a part index outside its part table.')}
  }
- return{meshes,parts:meta.parts};
+ return{meshes,parts:meta.parts,boxes:meta.boxes};
 }
 function buildLayer(sourceScene,expected,displayLayer,mode,target){
  const root=sourceScene.clone(true),data=readLayer(root,expected),state=makePartState(data.parts,mode),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
  for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer=displayLayer;mesh.userData.mode=mode;mesh.userData.partIds=data.parts}
  target.add(root);
- return{root,meshes:data.meshes,parts:data.parts,state,material,transparentMaterial};
+ return{root,meshes:data.meshes,parts:data.parts,boxes:data.boxes,state,material,transparentMaterial};
 }
 function buildFat(sourceScene){
  const root=sourceScene.clone(true),data=readLayer(root,'skin'),state=makePartState(data.parts,'fat'),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
  for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer='fat';mesh.userData.mode='fat';mesh.userData.partIds=data.parts;mesh.userData.label='Subcutaneous fat (illustrative shell)'}
  layers.fat.add(root);
  return{root,meshes:data.meshes,parts:data.parts,state,material,transparentMaterial};
+}
+function decodeOctNormal(packed){
+ const signed=value=>{const byte=value&255;return byte>127?byte-256:byte};
+ let x=signed(packed)/127,y=signed((packed>>>8)&255)/127,z=1-Math.abs(x)-Math.abs(y);
+ if(z<0){const oldX=x,oldY=y;x=(1-Math.abs(oldY))*(oldX>=0?1:-1);y=(1-Math.abs(oldX))*(oldY>=0?1:-1)}
+ const length=Math.hypot(x,y,z)||1;return[x/length,y/length,z/length];
+}
+async function buildConnectiveLayer(manifest,buffer,target,referenceLayer){
+ const chunk=manifest.chunks?.find(item=>item.name==='02_ligaments');
+ if(!chunk||buffer.byteLength!==chunk.bytes)throw new Error('Connective-tissue chunk size does not match its manifest.');
+ const bytes=new Uint8Array(buffer);
+ if(bytes.byteLength<16)throw new Error('Connective-tissue chunk is truncated.');
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ const vertexCount=view.getUint32(0,true),indexCount=view.getUint32(4,true),vertexBytes=view.getUint32(8,true),indexBytes=view.getUint32(12,true);
+ if(16+vertexBytes+indexBytes!==bytes.byteLength)throw new Error('Connective-tissue chunk has invalid buffer lengths.');
+ await MeshoptDecoder.ready;
+ const decodedVertices=new Uint8Array(vertexCount*20);
+ MeshoptDecoder.decodeVertexBuffer(decodedVertices,vertexCount,20,bytes.subarray(16,16+vertexBytes));
+ const decodedIndices=new Uint32Array(indexCount);
+ MeshoptDecoder.decodeIndexBuffer(new Uint8Array(decodedIndices.buffer),indexCount,4,bytes.subarray(16+vertexBytes));
+ const packed=new Uint16Array(decodedVertices.buffer,decodedVertices.byteOffset,decodedVertices.byteLength/2);
+ const qmin=manifest.qmin,qscale=manifest.qscale;
+ const pattern=/tendon|tendinous|aponeurosis|retinaculum|fascia|ligament|iliotibial tract|linea alba|interosseous membrane/i;
+ const selected=manifest.pieces.map((part,index)=>({part,index})).filter(({part})=>part.s==='ligaments'&&pattern.test(part.en||''));
+ if(selected.length<35)throw new Error('Connective-tissue inventory is unexpectedly small ('+selected.length+').');
+ const selectedByIndex=new Map(selected.map(entry=>[entry.index,entry.part]));
+ const fmaCounts=new Map();for(const {part} of selected)if(part.fma)fmaCounts.set(part.fma,(fmaCounts.get(part.fma)||0)+1);
+ const referenceIndexById=new Map(referenceLayer.parts.map((id,index)=>[id,index]));
+ const alignmentSamples=[];
+ for(const {part} of selected){
+  if(!part.fma||fmaCounts.get(part.fma)!==1)continue;
+  const referenceIndex=referenceIndexById.get(part.fma),referenceBox=referenceIndex===undefined?null:referenceLayer.boxes[referenceIndex];
+  if(!Array.isArray(referenceBox)||referenceBox.length!==6)continue;
+  const sourceBox=part.bM;if(!Array.isArray(sourceBox)||sourceBox.length!==6)continue;
+  const delta=[0,1,2].map(axis=>(referenceBox[axis]+referenceBox[axis+3]-((sourceBox[axis]+sourceBox[axis+3])*.001))/2);
+  alignmentSamples.push({name:part.en,delta});
+ }
+ if(alignmentSamples.length<3)throw new Error('Not enough shared tendon landmarks to align the connective-tissue model.');
+ const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.floor(sorted.length/2)]};
+ const alignment=[0,1,2].map(axis=>median(alignmentSamples.map(sample=>sample.delta[axis])));
+ for(let axis=0;axis<3;axis++){
+  const values=alignmentSamples.map(sample=>sample.delta[axis]);
+  if(Math.max(...values)-Math.min(...values)>.005)throw new Error('Shared anatomy landmarks disagree on connective-tissue alignment.');
+ }
+ const trianglesByPart=new Map(selected.map(entry=>[entry.index,[]]));
+ for(let i=0;i<decodedIndices.length;i+=3){
+  const a=decodedIndices[i],b=decodedIndices[i+1],d=decodedIndices[i+2],partIndex=packed[a*10+3];
+  if(!selectedByIndex.has(partIndex))continue;
+  if(packed[b*10+3]!==partIndex||packed[d*10+3]!==partIndex)throw new Error('A connective-tissue triangle crosses anatomical part boundaries.');
+  const triangles=trianglesByPart.get(partIndex);triangles.push(a,b,d);
+ }
+ const material=new THREE.MeshStandardMaterial({color:colors.tendon,roughness:.78,metalness:0,side:THREE.DoubleSide});
+ const transparentMaterial=material.clone();transparentMaterial.transparent=true;transparentMaterial.opacity=1;transparentMaterial.depthWrite=false;
+ const meshes=[],visibleParts=new Set(),partIds=[];
+ for(const {part,index} of selected){
+  const sourceTriangles=trianglesByPart.get(index);
+  if(!sourceTriangles?.length)continue;
+  const vertexMap=new Map(),positions=[],normals=[],localIndices=[];
+  for(const globalIndex of sourceTriangles){
+   let localIndex=vertexMap.get(globalIndex);
+   if(localIndex===undefined){
+    localIndex=vertexMap.size;vertexMap.set(globalIndex,localIndex);
+    const offset=globalIndex*10;
+    positions.push((qmin[0]+packed[offset]*qscale[0])*.001+alignment[0],(qmin[1]+packed[offset+1]*qscale[1])*.001+alignment[1],(qmin[2]+packed[offset+2]*qscale[2])*.001+alignment[2]);
+    normals.push(...decodeOctNormal(packed[offset+8]));
+   }
+   localIndices.push(localIndex);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geometry.setIndex(localIndices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const partId=String(part.id),mesh=new THREE.Mesh(geometry,material);
+  mesh.name=part.en;mesh.userData.layer='tendons';mesh.userData.mode='tendon';mesh.userData.partId=partId;mesh.userData.partIds=[partId];mesh.userData.sourceType=part.k==='proc'?'schematic':'source';
+  target.add(mesh);meshes.push(mesh);visibleParts.add(partId);partIds.push(partId);
+  catalogMap.set(partId,{id:partId,name:part.en,system:'connective',kind:'connective',side:'midline',region:'',sourceType:mesh.userData.sourceType});
+ }
+ if(meshes.length!==selected.length)throw new Error('Not every selected connective-tissue structure had renderable geometry ('+meshes.length+'/'+selected.length+').');
+ return{root:target,meshes,parts:partIds,state:{visibleParts,sensitive:{}},material,transparentMaterial,sourceCount:selected.filter(entry=>entry.part.k!=='proc').length,schematicCount:selected.filter(entry=>entry.part.k==='proc').length,alignment,alignmentLandmarks:alignmentSamples};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
@@ -146,11 +225,11 @@ canvas.addEventListener('pointerup',event=>{
  const priority=['skin','fat','muscles','tendons','skeleton'],frontLayer=priority.find(key=>visibility[key]&&layers[key].visible),visible=[];
  if(frontLayer)layers[frontLayer].traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
  const hits=raycaster.intersectObjects(visible,false);let chosen=null,partId=null;
- for(const hit of hits){const attribute=hit.object.geometry.getAttribute('_part');if(!attribute||!hit.face)continue;const index=Math.round(attribute.getX(hit.face.a)),id=hit.object.userData.partIds?.[index];if(!partIsVisible(id,hit.object.userData.mode))continue;chosen=hit;partId=id;break}
+ for(const hit of hits){const mesh=hit.object,attribute=mesh.geometry.getAttribute('_part');if(!hit.face)continue;const index=attribute?Math.round(attribute.getX(hit.face.a)):0,id=mesh.userData.partId||mesh.userData.partIds?.[index];if(!partIsVisible(id,mesh.userData.mode))continue;chosen=hit;partId=id;break}
  if(!chosen)return;
  const mesh=chosen.object,part=partId?catalogMap.get(baseId(partId)):null;
  let name=part?englishStructureName(part):(mesh.userData.label||mesh.name||'Anatomical structure');
- if(mesh.userData.layer==='fat')name='Subcutaneous fat · '+name;
+ if(mesh.userData.layer==='fat')name='Subcutaneous fat · '+name;if(part?.sourceType==='schematic')name+=' · schematic reconstruction';
  document.getElementById('selectionLayer').textContent=layerLabels[mesh.userData.layer]||'ANATOMY';
  document.getElementById('selectionName').textContent=name;
  document.getElementById('selection').hidden=false;
@@ -177,16 +256,19 @@ async function load(){
  try{
   status('Loading coordinated male anatomy…');
   const base=new URL('../../assets/anatomy/',import.meta.url).href;
-  const [catalogResponse,skinGltf,muscleGltf,skeletonGltf]=await Promise.all([
-   fetch(base+'catalog.json'),loader.loadAsync(base+'body-skin.glb'),loader.loadAsync(base+'body-muscles.glb'),loader.loadAsync(base+'body-skeleton.glb')
+  const atlasBase=new URL('../../assets/anatomy-atlas/data/',import.meta.url).href;
+  const [catalogResponse,skinGltf,muscleGltf,skeletonGltf,connectiveManifestResponse,connectiveChunkResponse]=await Promise.all([
+   fetch(base+'catalog.json'),loader.loadAsync(base+'body-skin.glb'),loader.loadAsync(base+'body-muscles.glb'),loader.loadAsync(base+'body-skeleton.glb'),fetch(atlasBase+'manifest.json'),fetch(atlasBase+'02_ligaments.bin')
   ]);
   if(!catalogResponse.ok)throw new Error('Part catalog request failed: HTTP '+catalogResponse.status);
-  const catalog=await catalogResponse.json();catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
+  if(!connectiveManifestResponse.ok)throw new Error('Connective-tissue manifest request failed: HTTP '+connectiveManifestResponse.status);
+  if(!connectiveChunkResponse.ok)throw new Error('Connective-tissue geometry request failed: HTTP '+connectiveChunkResponse.status);
+  const [catalog,connectiveManifest,connectiveChunk]=await Promise.all([catalogResponse.json(),connectiveManifestResponse.json(),connectiveChunkResponse.arrayBuffer()]);catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
   status('Building the five layer views…');
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
-  tendonLayer=buildLayer(muscleGltf.scene,'muscles','tendons','tendon',layers.tendons);
+  tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
   const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');
@@ -194,7 +276,7 @@ async function load(){
    skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
-   tendonPartCount:tendonLayer.state.visibleParts.size,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
+   tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
   };
  }catch(error){console.error('Five-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }
