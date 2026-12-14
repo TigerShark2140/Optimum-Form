@@ -89,6 +89,8 @@ test("the 3D anatomy viewer supports orbit, zoom, named muscle selection and a h
  assert.ok(module.includes("maxPolarAngle"));
  assert.ok(module.includes("raycaster.intersectObjects"));
  assert.ok(module.includes("optimum-muscle-highlights-change"));
+ assert.ok(module.includes("loadStage=\"loading Three.js modules\""));
+ assert.ok(module.includes("Please send Aiden a screenshot of this message."));
  assert.ok(module.includes('id="muscle-highlights-toggle"'));
 });
 
@@ -97,7 +99,7 @@ test("the anatomical model is cached from its pinned source for later offline us
  const module=await read("../src/modules/muscle-recovery.js");
  assert.ok(worker.includes("if (requestUrl.origin !== self.location.origin) return;"));
  assert.ok(!worker.includes("cdn.jsdelivr.net"));
- assert.ok(worker.includes("optimum-form-shell-v188"));
+ assert.ok(worker.includes("optimum-form-shell-v189"));
  assert.ok(module.includes('new URL("../../assets/anatomy/anatomy-male.glb", import.meta.url).href'));
  assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
  const deploy=await read("../.github/workflows/deploy-pages.yml");
