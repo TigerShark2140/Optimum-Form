@@ -39,3 +39,8 @@ test("the Muscle Training Finder waits for an explicit muscle selection before s
  assert.doesNotMatch(finder,/api\.selectRegion\(selectedRegion\)/);
  assert.match(finder,/No muscle selected/);
 });
+
+test("the Rehabilitation Centre selected muscle highlight uses vivid red for contrast",async()=>{
+ const finder=await read("../src/modules/muscle-training-finder.js");
+ assert.match(finder,/selectionColor:"#ff3030"/);
+});
