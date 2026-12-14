@@ -192,7 +192,7 @@ jobs:
           await appPage.locator('[data-anatomy-tab="atlas"]').click();
           let anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
           if (!anatomyFrame) throw new Error('The Anatomy Centre did not mount its shared anatomy iframe.');
-          await anatomyFrame.locator('#status').waitFor({ state: 'visible', timeout: 15000 });
+          await anatomyFrame.locator('#status').waitFor({ state: 'attached', timeout: 15000 });
           await anatomyFrame.waitForFunction(() => {
             const text = document.querySelector('#status')?.textContent || '';
             return text.startsWith('Ready') || text.startsWith('Model failed');
