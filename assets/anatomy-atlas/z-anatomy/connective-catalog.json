@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": {
     "project": "Svitylo 3D Anatomy Atlas (authorOd/3d-anatomy-atlas)",
     "projectCommit": "4704dc61f7f9929e119ec19a57d4c497e093ddb4",
@@ -16,17 +16,193 @@
       "origin": "floor-between-heels"
     }
   },
-  "jointsChunk": {
-    "id": "joints.joints_of_lower_limb",
-    "path": "standard/joints/joints_of_lower_limb.glb",
-    "bytes": 1237356,
-    "sha256": "0b4bb6fc1b2e1ec12e28799839b56fc2dc4a1d8e7fbca57ff3a1c923a2139985",
-    "meshStart": 1216,
-    "meshCount": 178
-  },
+  "chunks": [
+    {
+      "id": "muscular.external_abdominal_oblique_muscle_l",
+      "system": "muscular",
+      "file": "external_abdominal_oblique_muscle_l.glb",
+      "sourcePath": "economy/muscular/external_abdominal_oblique_muscle_l.glb",
+      "quality": "economy",
+      "bytes": 2024088,
+      "sha256": "25b535f421787ec65e8a9b08578325520fade6d6f772324acc447a2cb403f16c",
+      "meshStart": 256,
+      "meshCount": 2,
+      "selectedCount": 1
+    },
+    {
+      "id": "muscular.muscles_of_abdomen",
+      "system": "muscular",
+      "file": "muscles_of_abdomen.glb",
+      "sourcePath": "economy/muscular/muscles_of_abdomen.glb",
+      "quality": "economy",
+      "bytes": 2082708,
+      "sha256": "874cc158e59c200cc5a357c7ec0bee8b2a89de213de32c4d57b9790903cb1830",
+      "meshStart": 258,
+      "meshCount": 3,
+      "selectedCount": 1
+    },
+    {
+      "id": "muscular.cervical_part_of_muscular_system",
+      "system": "muscular",
+      "file": "cervical_part_of_muscular_system.glb",
+      "sourcePath": "economy/muscular/cervical_part_of_muscular_system.glb",
+      "quality": "economy",
+      "bytes": 294852,
+      "sha256": "518277c20c36eecf287b05e74e8b3a5f6f0e6e60067d44705e00d07ae0e6006a",
+      "meshStart": 271,
+      "meshCount": 61,
+      "selectedCount": 2
+    },
+    {
+      "id": "muscular.cranial_part_of_muscular_system",
+      "system": "muscular",
+      "file": "cranial_part_of_muscular_system.glb",
+      "sourcePath": "economy/muscular/cranial_part_of_muscular_system.glb",
+      "quality": "economy",
+      "bytes": 267060,
+      "sha256": "0cdc12ee2f1d4c941200a8f3a72807c3ba79288675fdd05aee898ddce45eb6f0",
+      "meshStart": 332,
+      "meshCount": 82,
+      "selectedCount": 2
+    },
+    {
+      "id": "muscular.fasciae",
+      "system": "muscular",
+      "file": "fasciae.glb",
+      "sourcePath": "economy/muscular/fasciae.glb",
+      "quality": "economy",
+      "bytes": 615384,
+      "sha256": "69bec8a137baa4b3d1a4d55a46c68db65cef093b18e04eb97fd8919781bea850",
+      "meshStart": 484,
+      "meshCount": 76,
+      "selectedCount": 60
+    },
+    {
+      "id": "muscular.muscular_system_of_lower_limb",
+      "system": "muscular",
+      "file": "muscular_system_of_lower_limb.glb",
+      "sourcePath": "economy/muscular/muscular_system_of_lower_limb.glb",
+      "quality": "economy",
+      "bytes": 129332,
+      "sha256": "f69c87f97d54fbdf2b941066f764a6e707692d1cb21f364ff53b8e46fcdf3cc2",
+      "meshStart": 560,
+      "meshCount": 70,
+      "selectedCount": 2
+    },
+    {
+      "id": "muscular.anterior_compartment_of_thigh",
+      "system": "muscular",
+      "file": "anterior_compartment_of_thigh.glb",
+      "sourcePath": "economy/muscular/anterior_compartment_of_thigh.glb",
+      "quality": "economy",
+      "bytes": 277048,
+      "sha256": "115183cca3a9903da3fc1bcc454275ea0d73e7f0c874f823c6b47080bb86578d",
+      "meshStart": 630,
+      "meshCount": 14,
+      "selectedCount": 4
+    },
+    {
+      "id": "muscular.posterior_compartment_of_leg",
+      "system": "muscular",
+      "file": "posterior_compartment_of_leg.glb",
+      "sourcePath": "economy/muscular/posterior_compartment_of_leg.glb",
+      "quality": "economy",
+      "bytes": 229676,
+      "sha256": "64e82e73b9dc64d896ac02525409c4863faeaa789a9aa361fec9460a205672a3",
+      "meshStart": 706,
+      "meshCount": 18,
+      "selectedCount": 2
+    },
+    {
+      "id": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "system": "muscular",
+      "file": "superficial_gluteal_muscles--bursae_of_upper_limb.glb",
+      "sourcePath": "economy/muscular/superficial_gluteal_muscles--bursae_of_upper_limb.glb",
+      "quality": "economy",
+      "bytes": 197900,
+      "sha256": "af23e173ee4c60e7734dc1077a1d069bba0d6346bf2702e1054c2521a128315e",
+      "meshStart": 732,
+      "meshCount": 44,
+      "selectedCount": 16
+    },
+    {
+      "id": "muscular.scapulohumeral_muscles--diaphragm",
+      "system": "muscular",
+      "file": "scapulohumeral_muscles--diaphragm.glb",
+      "sourcePath": "economy/muscular/scapulohumeral_muscles--diaphragm.glb",
+      "quality": "economy",
+      "bytes": 258304,
+      "sha256": "3494e807f336b81c09d4082c577899639e4dc0be212f38a75c7370047004fe60",
+      "meshStart": 862,
+      "meshCount": 53,
+      "selectedCount": 20
+    },
+    {
+      "id": "joints.joints_of_lower_limb",
+      "system": "joints",
+      "file": "joints_of_lower_limb.glb",
+      "sourcePath": "standard/joints/joints_of_lower_limb.glb",
+      "quality": "standard",
+      "bytes": 1237356,
+      "sha256": "0b4bb6fc1b2e1ec12e28799839b56fc2dc4a1d8e7fbca57ff3a1c923a2139985",
+      "meshStart": 1216,
+      "meshCount": 178,
+      "selectedCount": 148
+    },
+    {
+      "id": "joints.joints_of_skull--joints_of_upper_limb",
+      "system": "joints",
+      "file": "joints_of_skull--joints_of_upper_limb.glb",
+      "sourcePath": "economy/joints/joints_of_skull--joints_of_upper_limb.glb",
+      "quality": "economy",
+      "bytes": 229828,
+      "sha256": "02b60570bd2c1f2ed0aea318067b13a22ffdf9ad163f9bad3800295c7531ee9f",
+      "meshStart": 1394,
+      "meshCount": 160,
+      "selectedCount": 130
+    },
+    {
+      "id": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "system": "joints",
+      "file": "joints_of_vertebral_column--laryngeal_joints.glb",
+      "sourcePath": "economy/joints/joints_of_vertebral_column--laryngeal_joints.glb",
+      "quality": "economy",
+      "bytes": 768328,
+      "sha256": "e2a777b1b89aa98e2f75ee9560ae10fbc1ff8181cacf9d2de73cf47c00ac726a",
+      "meshStart": 1554,
+      "meshCount": 65,
+      "selectedCount": 18
+    },
+    {
+      "id": "joints.thoracic_joints",
+      "system": "joints",
+      "file": "thoracic_joints.glb",
+      "sourcePath": "economy/joints/thoracic_joints.glb",
+      "quality": "economy",
+      "bytes": 66180,
+      "sha256": "41c4bac8a01418df931c52ef51d53423114497aeae43637cfe5c3f4078a9bdc1",
+      "meshStart": 1619,
+      "meshCount": 10,
+      "selectedCount": 10
+    },
+    {
+      "id": "nervous.sense_organs",
+      "system": "nervous",
+      "file": "sense_organs.glb",
+      "sourcePath": "economy/nervous/sense_organs.glb",
+      "quality": "economy",
+      "bytes": 186420,
+      "sha256": "d71da82b90ecbc460cfec6b437b01a122c9d14dd71535abddbc3837e8dbadc13",
+      "meshStart": 2980,
+      "meshCount": 50,
+      "selectedCount": 2
+    }
+  ],
   "alignmentChunk": {
     "id": "skeletal.auditory_ossicles--bones_of_lower_limb",
-    "path": "standard/skeletal/auditory_ossicles--bones_of_lower_limb.glb",
+    "file": "bones_of_lower_limb.glb",
+    "sourcePath": "standard/skeletal/auditory_ossicles--bones_of_lower_limb.glb",
+    "quality": "standard",
     "bytes": 747164,
     "sha256": "68052842dd78089e23e6901ce3f67d708ad06b5c0f42feefcb840c26c8624cb6",
     "meshStart": 939,
@@ -34,892 +210,3348 @@
   },
   "structures": [
     {
+      "id": "muscular.inguinal_ligament_l",
+      "name": "Inguinal ligament.l",
+      "meshIndex": 1,
+      "side": "left",
+      "chunkId": "muscular.external_abdominal_oblique_muscle_l",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.inguinal_ligament_r",
+      "name": "Inguinal ligament.r",
+      "meshIndex": 1,
+      "side": "right",
+      "chunkId": "muscular.muscles_of_abdomen",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.intermediate_tendon_of_digastric_muscle_l",
+      "name": "Intermediate tendon of digastric muscle.l",
+      "meshIndex": 51,
+      "side": "left",
+      "chunkId": "muscular.cervical_part_of_muscular_system",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.intermediate_tendon_of_digastric_muscle_r",
+      "name": "Intermediate tendon of digastric muscle.r",
+      "meshIndex": 52,
+      "side": "right",
+      "chunkId": "muscular.cervical_part_of_muscular_system",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.epicranial_aponeurosis_l",
+      "name": "Epicranial aponeurosis.l",
+      "meshIndex": 40,
+      "side": "left",
+      "chunkId": "muscular.cranial_part_of_muscular_system",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.epicranial_aponeurosis_r",
+      "name": "Epicranial aponeurosis.r",
+      "meshIndex": 41,
+      "side": "right",
+      "chunkId": "muscular.cranial_part_of_muscular_system",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_investing_cervical_fascia_l",
+      "name": "Superficial investing cervical fascia.l",
+      "meshIndex": 0,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_investing_cervical_fascia_r",
+      "name": "Superficial investing cervical fascia.r",
+      "meshIndex": 1,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.diaphragmatic_fascia",
+      "name": "Diaphragmatic fascia",
+      "meshIndex": 2,
+      "side": "midline",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.iliopsoas_fascia_l",
+      "name": "Iliopsoas fascia.l",
+      "meshIndex": 3,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.iliopsoas_fascia_r",
+      "name": "Iliopsoas fascia.r",
+      "meshIndex": 4,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.transversalis_fascia",
+      "name": "Transversalis fascia",
+      "meshIndex": 5,
+      "side": "midline",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.investing_abdominal_fascia_l",
+      "name": "Investing abdominal fascia.l",
+      "meshIndex": 6,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.investing_abdominal_fascia_r",
+      "name": "Investing abdominal fascia.r",
+      "meshIndex": 7,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.masseteric_fascia_l",
+      "name": "Masseteric fascia.l",
+      "meshIndex": 8,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.masseteric_fascia_r",
+      "name": "Masseteric fascia.r",
+      "meshIndex": 9,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_layer_of_temporal_fascia_l",
+      "name": "Superficial layer of temporal fascia.l",
+      "meshIndex": 10,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_layer_of_temporal_fascia_r",
+      "name": "Superficial layer of temporal fascia.r",
+      "meshIndex": 11,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.crural_fascia_l",
+      "name": "Crural fascia.l",
+      "meshIndex": 14,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.crural_fascia_r",
+      "name": "Crural fascia.r",
+      "meshIndex": 15,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.fascia_lata_l",
+      "name": "Fascia lata.l",
+      "meshIndex": 16,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.fascia_lata_r",
+      "name": "Fascia lata.r",
+      "meshIndex": 17,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.flexor_retinaculum_of_ankle_l",
+      "name": "Flexor retinaculum of ankle.l",
+      "meshIndex": 18,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.flexor_retinaculum_of_ankle_r",
+      "name": "Flexor retinaculum of ankle.r",
+      "meshIndex": 19,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.inferior_extensor_retinaculum_of_ankle_l",
+      "name": "Inferior extensor retinaculum of ankle.l",
+      "meshIndex": 22,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.inferior_extensor_retinaculum_of_ankle_r",
+      "name": "Inferior extensor retinaculum of ankle.r",
+      "meshIndex": 23,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.inferior_fibular_retinaculum_l",
+      "name": "Inferior fibular retinaculum.l",
+      "meshIndex": 24,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.inferior_fibular_retinaculum_r",
+      "name": "Inferior fibular retinaculum.r",
+      "meshIndex": 25,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.piriformis_fascia_l",
+      "name": "Piriformis fascia.l",
+      "meshIndex": 30,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.piriformis_fascia_r",
+      "name": "Piriformis fascia.r",
+      "meshIndex": 31,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.plantar_aponeurosis_l",
+      "name": "Plantar aponeurosis.l",
+      "meshIndex": 32,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.plantar_aponeurosis_r",
+      "name": "Plantar aponeurosis.r",
+      "meshIndex": 33,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.popliteal_fascia_l",
+      "name": "Popliteal fascia.l",
+      "meshIndex": 34,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.popliteal_fascia_r",
+      "name": "Popliteal fascia.r",
+      "meshIndex": 35,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_transverse_metatarsal_ligament_l",
+      "name": "Superficial transverse metatarsal ligament.l",
+      "meshIndex": 38,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_transverse_metatarsal_ligament_r",
+      "name": "Superficial transverse metatarsal ligament.r",
+      "meshIndex": 39,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superior_extensor_retinaculum_of_ankle_l",
+      "name": "Superior extensor retinaculum of ankle.l",
+      "meshIndex": 40,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superior_extensor_retinaculum_of_ankle_r",
+      "name": "Superior extensor retinaculum of ankle.r",
+      "meshIndex": 41,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superior_fibular_retinaculum_l",
+      "name": "Superior fibular retinaculum.l",
+      "meshIndex": 42,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superior_fibular_retinaculum_r",
+      "name": "Superior fibular retinaculum.r",
+      "meshIndex": 43,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.clavipectoral_fascia_l",
+      "name": "Clavipectoral fascia.l",
+      "meshIndex": 46,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.clavipectoral_fascia_r",
+      "name": "Clavipectoral fascia.r",
+      "meshIndex": 47,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.pectoral_fascia_l",
+      "name": "Pectoral fascia.l",
+      "meshIndex": 48,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.pectoral_fascia_r",
+      "name": "Pectoral fascia.r",
+      "meshIndex": 49,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.antebrachial_fascia_l",
+      "name": "Antebrachial fascia.l",
+      "meshIndex": 50,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.extensor_retinaculum_of_wrist_l",
+      "name": "Extensor retinaculum of wrist.l",
+      "meshIndex": 51,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.antebrachial_fascia_r",
+      "name": "Antebrachial fascia.r",
+      "meshIndex": 52,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.extensor_retinaculum_of_wrist_r",
+      "name": "Extensor retinaculum of wrist.r",
+      "meshIndex": 53,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.brachial_fascia_l",
+      "name": "Brachial fascia.l",
+      "meshIndex": 54,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.brachial_fascia_r",
+      "name": "Brachial fascia.r",
+      "meshIndex": 55,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.deltoid_fascia_l",
+      "name": "Deltoid fascia.l",
+      "meshIndex": 56,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.deltoid_fascia_r",
+      "name": "Deltoid fascia.r",
+      "meshIndex": 57,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.dorsal_fascia_of_hand_l",
+      "name": "Dorsal fascia of hand.l",
+      "meshIndex": 58,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.dorsal_fascia_of_hand_r",
+      "name": "Dorsal fascia of hand.r",
+      "meshIndex": 59,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.flexor_retinaculum_of_wrist_l",
+      "name": "Flexor retinaculum of wrist.l",
+      "meshIndex": 60,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.flexor_retinaculum_of_wrist_r",
+      "name": "Flexor retinaculum of wrist.r",
+      "meshIndex": 61,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.palmar_aponeurosis_l",
+      "name": "Palmar aponeurosis.l",
+      "meshIndex": 66,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.palmar_aponeurosis_r",
+      "name": "Palmar aponeurosis.r",
+      "meshIndex": 67,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_transverse_metacarpal_ligament_l",
+      "name": "Superficial transverse metacarpal ligament.l",
+      "meshIndex": 68,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.superficial_transverse_metacarpal_ligament_r",
+      "name": "Superficial transverse metacarpal ligament.r",
+      "meshIndex": 69,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.anterior_layer_of_thoracolumbar_fascia_l",
+      "name": "Anterior layer of thoracolumbar fascia.l",
+      "meshIndex": 70,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.anterior_layer_of_thoracolumbar_fascia_r",
+      "name": "Anterior layer of thoracolumbar fascia.r",
+      "meshIndex": 71,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.middle_layer_of_thoracolumbar_fascia_l",
+      "name": "Middle layer of thoracolumbar fascia.l",
+      "meshIndex": 72,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.middle_layer_of_thoracolumbar_fascia_r",
+      "name": "Middle layer of thoracolumbar fascia.r",
+      "meshIndex": 73,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.posterior_layer_of_thoracolumbar_fascia_l",
+      "name": "Posterior layer of thoracolumbar fascia.l",
+      "meshIndex": 74,
+      "side": "left",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.posterior_layer_of_thoracolumbar_fascia_r",
+      "name": "Posterior layer of thoracolumbar fascia.r",
+      "meshIndex": 75,
+      "side": "right",
+      "chunkId": "muscular.fasciae",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_of_extensor_digitorum_longus_l",
+      "name": "Tendon of extensor digitorum longus.l",
+      "meshIndex": 61,
+      "side": "left",
+      "chunkId": "muscular.muscular_system_of_lower_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_of_extensor_digitorum_longus_r",
+      "name": "Tendon of extensor digitorum longus.r",
+      "meshIndex": 63,
+      "side": "right",
+      "chunkId": "muscular.muscular_system_of_lower_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.lateral_patellar_retinaculum_l",
+      "name": "Lateral patellar retinaculum.l",
+      "meshIndex": 0,
+      "side": "left",
+      "chunkId": "muscular.anterior_compartment_of_thigh",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.lateral_patellar_retinaculum_r",
+      "name": "Lateral patellar retinaculum.r",
+      "meshIndex": 1,
+      "side": "right",
+      "chunkId": "muscular.anterior_compartment_of_thigh",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.medial_patellar_retinaculum_l",
+      "name": "Medial patellar retinaculum.l",
+      "meshIndex": 2,
+      "side": "left",
+      "chunkId": "muscular.anterior_compartment_of_thigh",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.medial_patellar_retinaculum_r",
+      "name": "Medial patellar retinaculum.r",
+      "meshIndex": 3,
+      "side": "right",
+      "chunkId": "muscular.anterior_compartment_of_thigh",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.calcaneal_tendon_l",
+      "name": "Calcaneal tendon.l",
+      "meshIndex": 8,
+      "side": "left",
+      "chunkId": "muscular.posterior_compartment_of_leg",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.calcaneal_tendon_r",
+      "name": "Calcaneal tendon.r",
+      "meshIndex": 9,
+      "side": "right",
+      "chunkId": "muscular.posterior_compartment_of_leg",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_digitorum_longus_l",
+      "name": "Tendon sheath of extensor digitorum longus.l",
+      "meshIndex": 10,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_digitorum_longus_r",
+      "name": "Tendon sheath of extensor digitorum longus.r",
+      "meshIndex": 11,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_hallucis_longus_l",
+      "name": "Tendon sheath of extensor hallucis longus.l",
+      "meshIndex": 12,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_hallucis_longus_r",
+      "name": "Tendon sheath of extensor hallucis longus.r",
+      "meshIndex": 13,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_tibialis_anterior_l",
+      "name": "Tendon sheath of tibialis anterior.l",
+      "meshIndex": 14,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_tibialis_anterior_r",
+      "name": "Tendon sheath of tibialis anterior.r",
+      "meshIndex": 15,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.common_tendon_sheath_of_fibularis_muscles_l",
+      "name": "Common tendon sheath of fibularis muscles.l",
+      "meshIndex": 16,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.common_tendon_sheath_of_fibularis_muscles_r",
+      "name": "Common tendon sheath of fibularis muscles.r",
+      "meshIndex": 17,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.plantar_tendon_sheath_of_fibularis_longus_muscle_l",
+      "name": "Plantar tendon sheath of fibularis longus muscle.l",
+      "meshIndex": 18,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.plantar_tendon_sheath_of_fibularis_longus_muscle_r",
+      "name": "Plantar tendon sheath of fibularis longus muscle.r",
+      "meshIndex": 19,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_digitorum_longus_l",
+      "name": "Tendon sheath of flexor digitorum longus.l",
+      "meshIndex": 20,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_digitorum_longus_r",
+      "name": "Tendon sheath of flexor digitorum longus.r",
+      "meshIndex": 21,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_hallucis_longus_l",
+      "name": "Tendon sheath of flexor hallucis longus.l",
+      "meshIndex": 22,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_hallucis_longus_r",
+      "name": "Tendon sheath of flexor hallucis longus.r",
+      "meshIndex": 23,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_tibialis_posterior_muscle_l",
+      "name": "Tendon sheath of tibialis posterior muscle.l",
+      "meshIndex": 24,
+      "side": "left",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_tibialis_posterior_muscle_r",
+      "name": "Tendon sheath of tibialis posterior muscle.r",
+      "meshIndex": 25,
+      "side": "right",
+      "chunkId": "muscular.superficial_gluteal_muscles--bursae_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis_l",
+      "name": "Tendon sheath - abd. pollicis longus - ext. pollicis brevis.l",
+      "meshIndex": 16,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis_r",
+      "name": "Tendon sheath - abd. pollicis longus - ext. pollicis brevis.r",
+      "meshIndex": 17,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_carpi_ulnaris_l",
+      "name": "Tendon sheath of extensor carpi ulnaris.l",
+      "meshIndex": 18,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_carpi_ulnaris_r",
+      "name": "Tendon sheath of extensor carpi ulnaris.r",
+      "meshIndex": 19,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_digiti_minimi_manus_l",
+      "name": "Tendon sheath of extensor digiti minimi manus.l",
+      "meshIndex": 20,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_digiti_minimi_manus_r",
+      "name": "Tendon sheath of extensor digiti minimi manus.r",
+      "meshIndex": 21,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_digitorum_and_extensor_indicis_l",
+      "name": "Tendon sheath of extensor digitorum and extensor indicis.l",
+      "meshIndex": 22,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_digitorum_and_extensor_indicis_r",
+      "name": "Tendon sheath of extensor digitorum and extensor indicis.r",
+      "meshIndex": 23,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_pollicis_longus_l",
+      "name": "Tendon sheath of extensor pollicis longus.l",
+      "meshIndex": 24,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensor_pollicis_longus_r",
+      "name": "Tendon sheath of extensor pollicis longus.r",
+      "meshIndex": 25,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensors_carpi_radialis_l",
+      "name": "Tendon sheath of extensors carpi radialis.l",
+      "meshIndex": 26,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_extensors_carpi_radialis_r",
+      "name": "Tendon sheath of extensors carpi radialis.r",
+      "meshIndex": 27,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.common_flexor_tendon_sheath_l",
+      "name": "Common flexor tendon sheath.l",
+      "meshIndex": 28,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.common_flexor_tendon_sheath_r",
+      "name": "Common flexor tendon sheath.r",
+      "meshIndex": 29,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_carpi_radialis_l",
+      "name": "Tendon sheath of flexor carpi radialis.l",
+      "meshIndex": 30,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_carpi_radialis_r",
+      "name": "Tendon sheath of flexor carpi radialis.r",
+      "meshIndex": 31,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_pollicis_longus_l",
+      "name": "Tendon sheath of flexor pollicis longus.l",
+      "meshIndex": 32,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.tendon_sheath_of_flexor_pollicis_longus_r",
+      "name": "Tendon sheath of flexor pollicis longus.r",
+      "meshIndex": 33,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.intertubercular_tendon_sheath_l",
+      "name": "Intertubercular tendon sheath.l",
+      "meshIndex": 34,
+      "side": "left",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "muscular.intertubercular_tendon_sheath_r",
+      "name": "Intertubercular tendon sheath.r",
+      "meshIndex": 35,
+      "side": "right",
+      "chunkId": "muscular.scapulohumeral_muscles--diaphragm",
+      "asset": "z-anatomy"
+    },
+    {
       "id": "joints.interosseous_membrane_of_leg_l",
       "name": "Interosseous membrane of leg.l",
       "meshIndex": 0,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.interosseous_membrane_of_leg_r",
       "name": "Interosseous membrane of leg.r",
       "meshIndex": 1,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_tibiofibular_ligament_l",
       "name": "Anterior tibiofibular ligament.l",
       "meshIndex": 2,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_tibiofibular_ligament_r",
       "name": "Anterior tibiofibular ligament.r",
       "meshIndex": 3,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_tibiofibular_ligament_l",
       "name": "Posterior tibiofibular ligament.l",
       "meshIndex": 4,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_tibiofibular_ligament_r",
       "name": "Posterior tibiofibular ligament.r",
       "meshIndex": 5,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_tibiofibular_ligament_l",
       "name": "Transverse tibiofibular ligament.l",
       "meshIndex": 6,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_tibiofibular_ligament_r",
       "name": "Transverse tibiofibular ligament.r",
       "meshIndex": 7,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_talofibular_ligament_l",
       "name": "Anterior talofibular ligament.l",
       "meshIndex": 8,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_talofibular_ligament_r",
       "name": "Anterior talofibular ligament.r",
       "meshIndex": 9,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.calcaneofibular_ligament_l",
       "name": "Calcaneofibular ligament.l",
       "meshIndex": 10,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.calcaneofibular_ligament_r",
       "name": "Calcaneofibular ligament.r",
       "meshIndex": 11,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_talofibular_ligament_l",
       "name": "Posterior talofibular ligament.l",
       "meshIndex": 12,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_talofibular_ligament_r",
       "name": "Posterior talofibular ligament.r",
       "meshIndex": 13,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_tibiotalar_ligament_l",
       "name": "Posterior tibiotalar ligament.l",
       "meshIndex": 14,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_tibiotalar_ligament_r",
       "name": "Posterior tibiotalar ligament.r",
       "meshIndex": 15,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.tibiocalcaneal_ligament_l",
       "name": "Tibiocalcaneal ligament.l",
       "meshIndex": 16,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.tibiocalcaneal_ligament_r",
       "name": "Tibiocalcaneal ligament.r",
       "meshIndex": 17,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.tibionavicular_ligament_l",
       "name": "Tibionavicular ligament.l",
       "meshIndex": 18,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.tibionavicular_ligament_r",
       "name": "Tibionavicular ligament.r",
       "meshIndex": 19,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.descending_part_of_iliofemoral_ligament_l",
       "name": "Descending part of iliofemoral ligament.l",
       "meshIndex": 24,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.descending_part_of_iliofemoral_ligament_r",
       "name": "Descending part of iliofemoral ligament.r",
       "meshIndex": 25,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.ischiofemoral_ligament_l",
       "name": "Ischiofemoral ligament.l",
       "meshIndex": 28,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.ischiofemoral_ligament_r",
       "name": "Ischiofemoral ligament.r",
       "meshIndex": 29,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.ligament_of_head_of_femur_l",
       "name": "Ligament of head of femur.l",
       "meshIndex": 30,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.ligament_of_head_of_femur_r",
       "name": "Ligament of head of femur.r",
       "meshIndex": 31,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.pubofemoral_ligament_l",
       "name": "Pubofemoral ligament.l",
       "meshIndex": 32,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.pubofemoral_ligament_r",
       "name": "Pubofemoral ligament.r",
       "meshIndex": 33,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_acetabular_ligament_l",
       "name": "Transverse acetabular ligament.l",
       "meshIndex": 34,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_acetabular_ligament_r",
       "name": "Transverse acetabular ligament.r",
       "meshIndex": 35,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_part_of_iliofemoral_ligament_l",
       "name": "Transverse part of iliofemoral ligament.l",
       "meshIndex": 36,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_part_of_iliofemoral_ligament_r",
       "name": "Transverse part of iliofemoral ligament.r",
       "meshIndex": 37,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_metatarsal_ligaments_l",
       "name": "Dorsal metatarsal ligaments.l",
       "meshIndex": 40,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_metatarsal_ligaments_r",
       "name": "Dorsal metatarsal ligaments.r",
       "meshIndex": 41,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.intersesamoid_ligament_l",
       "name": "Intersesamoid ligament.l",
       "meshIndex": 42,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.intersesamoid_ligament_r",
       "name": "Intersesamoid ligament.r",
       "meshIndex": 43,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.metatarsal_interosseous_ligaments_l",
       "name": "Metatarsal interosseous ligaments.l",
       "meshIndex": 44,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.metatarsal_interosseous_ligaments_r",
       "name": "Metatarsal interosseous ligaments.r",
       "meshIndex": 45,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_metatarsal_ligaments_l",
       "name": "Plantar metatarsal ligaments.l",
       "meshIndex": 46,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_metatarsal_ligaments_r",
       "name": "Plantar metatarsal ligaments.r",
       "meshIndex": 47,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.collateral_interphalangeal_ligaments_of_foot_l",
       "name": "Collateral interphalangeal ligaments of foot.l",
       "meshIndex": 54,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.collateral_interphalangeal_ligaments_of_foot_r",
       "name": "Collateral interphalangeal ligaments of foot.r",
       "meshIndex": 55,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_interphalangeal_ligaments_l",
       "name": "Plantar interphalangeal ligaments.l",
       "meshIndex": 56,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_interphalangeal_ligaments_r",
       "name": "Plantar interphalangeal ligaments.r",
       "meshIndex": 57,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_talocalcaneal_ligament_l",
       "name": "Anterior talocalcaneal ligament.l",
       "meshIndex": 58,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_talocalcaneal_ligament_r",
       "name": "Anterior talocalcaneal ligament.r",
       "meshIndex": 59,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.calcaneocuboid_ligament_l",
       "name": "Calcaneocuboid ligament.l",
       "meshIndex": 60,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.calcaneocuboid_ligament_r",
       "name": "Calcaneocuboid ligament.r",
       "meshIndex": 61,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.calcaneonavicular_ligament_l",
       "name": "Calcaneonavicular ligament.l",
       "meshIndex": 62,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.calcaneonavicular_ligament_r",
       "name": "Calcaneonavicular ligament.r",
       "meshIndex": 63,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.cuneocuboid_interosseous_ligament_l",
       "name": "Cuneocuboid interosseous ligament.l",
       "meshIndex": 64,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.cuneocuboid_interosseous_ligament_r",
       "name": "Cuneocuboid interosseous ligament.r",
       "meshIndex": 65,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_calcaneocuboid_ligament_l",
       "name": "Dorsal calcaneocuboid ligament.l",
       "meshIndex": 66,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_calcaneocuboid_ligament_r",
       "name": "Dorsal calcaneocuboid ligament.r",
       "meshIndex": 67,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_cuboideonavicular_ligament_l",
       "name": "Dorsal cuboideonavicular ligament.l",
       "meshIndex": 68,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_cuboideonavicular_ligament_r",
       "name": "Dorsal cuboideonavicular ligament.r",
       "meshIndex": 69,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_cuneocuboid_ligament_l",
       "name": "Dorsal cuneocuboid ligament.l",
       "meshIndex": 70,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_cuneocuboid_ligament_r",
       "name": "Dorsal cuneocuboid ligament.r",
       "meshIndex": 71,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_cuneonavicular_ligaments_l",
       "name": "Dorsal cuneonavicular ligaments.l",
       "meshIndex": 72,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_cuneonavicular_ligaments_r",
       "name": "Dorsal cuneonavicular ligaments.r",
       "meshIndex": 73,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_intercuneiform_ligaments_l",
       "name": "Dorsal intercuneiform ligaments.l",
       "meshIndex": 74,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_intercuneiform_ligaments_r",
       "name": "Dorsal intercuneiform ligaments.r",
       "meshIndex": 75,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.intercuneiform_interosseous_ligaments_l",
       "name": "Intercuneiform interosseous ligaments.l",
       "meshIndex": 76,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.intercuneiform_interosseous_ligaments_r",
       "name": "Intercuneiform interosseous ligaments.r",
       "meshIndex": 77,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.lateral_talocalcaneal_ligament_l",
       "name": "Lateral talocalcaneal ligament.l",
       "meshIndex": 78,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.lateral_talocalcaneal_ligament_r",
       "name": "Lateral talocalcaneal ligament.r",
       "meshIndex": 79,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.long_plantar_ligament_l",
       "name": "Long plantar ligament.l",
       "meshIndex": 80,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.long_plantar_ligament_r",
       "name": "Long plantar ligament.r",
       "meshIndex": 81,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.medial_talocalcaneal_ligament_l",
       "name": "Medial talocalcaneal ligament.l",
       "meshIndex": 82,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.medial_talocalcaneal_ligament_r",
       "name": "Medial talocalcaneal ligament.r",
       "meshIndex": 83,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_calcaneocuboid_ligament_l",
       "name": "Plantar calcaneocuboid ligament.l",
       "meshIndex": 84,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_calcaneocuboid_ligament_r",
       "name": "Plantar calcaneocuboid ligament.r",
       "meshIndex": 85,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_calcaneonavicular_ligament_l",
       "name": "Plantar calcaneonavicular ligament.l",
       "meshIndex": 86,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_calcaneonavicular_ligament_r",
       "name": "Plantar calcaneonavicular ligament.r",
       "meshIndex": 87,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_cuboideonavicular_ligament_l",
       "name": "Plantar cuboideonavicular ligament.l",
       "meshIndex": 88,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_cuboideonavicular_ligament_r",
       "name": "Plantar cuboideonavicular ligament.r",
       "meshIndex": 89,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_cuneocuboid_ligament_l",
       "name": "Plantar cuneocuboid ligament.l",
       "meshIndex": 90,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_cuneocuboid_ligament_r",
       "name": "Plantar cuneocuboid ligament.r",
       "meshIndex": 91,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_cuneonavicular_ligaments_l",
       "name": "Plantar cuneonavicular ligaments.l",
       "meshIndex": 92,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_cuneonavicular_ligaments_r",
       "name": "Plantar cuneonavicular ligaments.r",
       "meshIndex": 93,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_intercuneiform_ligaments_l",
       "name": "Plantar intercuneiform ligaments.l",
       "meshIndex": 94,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_intercuneiform_ligaments_r",
       "name": "Plantar intercuneiform ligaments.r",
       "meshIndex": 95,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_talocalcaneal_ligament_l",
       "name": "Posterior talocalcaneal ligament.l",
       "meshIndex": 96,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_talocalcaneal_ligament_r",
       "name": "Posterior talocalcaneal ligament.r",
       "meshIndex": 97,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.talocalcaneal_interosseous_ligament_l",
       "name": "Talocalcaneal interosseous ligament.l",
       "meshIndex": 98,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.talocalcaneal_interosseous_ligament_r",
       "name": "Talocalcaneal interosseous ligament.r",
       "meshIndex": 99,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.talonavicular_ligament_l",
       "name": "Talonavicular ligament.l",
       "meshIndex": 100,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.talonavicular_ligament_r",
       "name": "Talonavicular ligament.r",
       "meshIndex": 101,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.collateral_metatarsophalangeal_ligaments_l",
       "name": "Collateral metatarsophalangeal ligaments.l",
       "meshIndex": 104,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.collateral_metatarsophalangeal_ligaments_r",
       "name": "Collateral metatarsophalangeal ligaments.r",
       "meshIndex": 105,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.deep_transverse_metatarsal_ligament_l",
       "name": "Deep transverse metatarsal ligament.l",
       "meshIndex": 106,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.deep_transverse_metatarsal_ligament_r",
       "name": "Deep transverse metatarsal ligament.r",
       "meshIndex": 107,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_metatarsophalangeal_ligaments_l",
       "name": "Plantar metatarsophalangeal ligaments.l",
       "meshIndex": 108,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_metatarsophalangeal_ligaments_r",
       "name": "Plantar metatarsophalangeal ligaments.r",
       "meshIndex": 109,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.cuneometatarsal_interosseous_ligaments_l",
       "name": "Cuneometatarsal interosseous ligaments.l",
       "meshIndex": 110,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.cuneometatarsal_interosseous_ligaments_r",
       "name": "Cuneometatarsal interosseous ligaments.r",
       "meshIndex": 111,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_tarsometatarsal_ligaments_l",
       "name": "Dorsal tarsometatarsal ligaments.l",
       "meshIndex": 112,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.dorsal_tarsometatarsal_ligaments_r",
       "name": "Dorsal tarsometatarsal ligaments.r",
       "meshIndex": 113,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_tarsometatarsal_ligaments_l",
       "name": "Plantar tarsometatarsal ligaments.l",
       "meshIndex": 114,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.plantar_tarsometatarsal_ligaments_r",
       "name": "Plantar tarsometatarsal ligaments.r",
       "meshIndex": 115,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_cruciate_ligament_l",
       "name": "Anterior cruciate ligament.l",
       "meshIndex": 116,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_cruciate_ligament_r",
       "name": "Anterior cruciate ligament.r",
       "meshIndex": 117,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_meniscotibial_ligament_lateral_meniscus_l",
       "name": "Anterior meniscotibial ligament (Lateral meniscus).l",
       "meshIndex": 118,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_meniscotibial_ligament_lateral_meniscus_r",
       "name": "Anterior meniscotibial ligament (Lateral meniscus).r",
       "meshIndex": 119,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_meniscotibial_ligament_medial_meniscus_l",
       "name": "Anterior meniscotibial ligament (Medial meniscus).l",
       "meshIndex": 120,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_meniscotibial_ligament_medial_meniscus_r",
       "name": "Anterior meniscotibial ligament (Medial meniscus).r",
       "meshIndex": 121,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.arcuate_popliteal_ligament_l",
       "name": "Arcuate popliteal ligament.l",
       "meshIndex": 122,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.arcuate_popliteal_ligament_r",
       "name": "Arcuate popliteal ligament.r",
       "meshIndex": 123,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.deep_part_of_tibial_collateral_ligament_l",
       "name": "Deep part of tibial collateral ligament.l",
       "meshIndex": 126,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.deep_part_of_tibial_collateral_ligament_r",
       "name": "Deep part of tibial collateral ligament.r",
       "meshIndex": 127,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.fibular_collateral_ligament_l",
       "name": "Fibular collateral ligament.l",
       "meshIndex": 128,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.fibular_collateral_ligament_r",
       "name": "Fibular collateral ligament.r",
       "meshIndex": 129,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.meniscopatellar_ligament_l",
       "name": "Meniscopatellar ligament.l",
       "meshIndex": 136,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.meniscopatellar_ligament_r",
       "name": "Meniscopatellar ligament.r",
       "meshIndex": 137,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.oblique_popliteal_ligament_l",
       "name": "Oblique popliteal ligament.l",
       "meshIndex": 138,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.oblique_popliteal_ligament_r",
       "name": "Oblique popliteal ligament.r",
       "meshIndex": 139,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.popliteofibular_ligament_l",
       "name": "Popliteofibular ligament.l",
       "meshIndex": 140,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.popliteofibular_ligament_r",
       "name": "Popliteofibular ligament.r",
       "meshIndex": 141,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_cruciate_ligament_l",
       "name": "Posterior cruciate ligament.l",
       "meshIndex": 142,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_cruciate_ligament_r",
       "name": "Posterior cruciate ligament.r",
       "meshIndex": 143,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_meniscotibial_ligament_lateral_meniscus_l",
       "name": "Posterior meniscotibial ligament (Lateral meniscus).l",
       "meshIndex": 144,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_meniscotibial_ligament_lateral_meniscus_r",
       "name": "Posterior meniscotibial ligament (Lateral meniscus).r",
       "meshIndex": 145,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_meniscotibial_ligament_medial_meniscus_l",
       "name": "Posterior meniscotibial ligament (Medial meniscus).l",
       "meshIndex": 146,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_meniscotibial_ligament_medial_meniscus_r",
       "name": "Posterior meniscotibial ligament (Medial meniscus).r",
       "meshIndex": 147,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.superficial_part_of_tibial_collateral_ligament_l",
       "name": "Superficial part of tibial collateral ligament.l",
       "meshIndex": 148,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.superficial_part_of_tibial_collateral_ligament_r",
       "name": "Superficial part of tibial collateral ligament.r",
       "meshIndex": 149,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_ligament_of_knee_l",
       "name": "Transverse ligament of knee.l",
       "meshIndex": 150,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.transverse_ligament_of_knee_r",
       "name": "Transverse ligament of knee.r",
       "meshIndex": 151,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_ligament_of_fibular_head_l",
       "name": "Anterior ligament of fibular head.l",
       "meshIndex": 152,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_ligament_of_fibular_head_r",
       "name": "Anterior ligament of fibular head.r",
       "meshIndex": 153,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_ligament_of_fibular_head_l",
       "name": "Posterior ligament of fibular head.l",
       "meshIndex": 156,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_ligament_of_fibular_head_r",
       "name": "Posterior ligament of fibular head.r",
       "meshIndex": 157,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.inferior_pubic_ligament",
       "name": "Inferior pubic ligament",
       "meshIndex": 159,
-      "side": "midline"
+      "side": "midline",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.superior_pubic_ligament",
       "name": "Superior pubic ligament",
       "meshIndex": 161,
-      "side": "midline"
+      "side": "midline",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.iliolumbar_ligament_l",
       "name": "Iliolumbar ligament.l",
       "meshIndex": 164,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.iliolumbar_ligament_r",
       "name": "Iliolumbar ligament.r",
       "meshIndex": 165,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.obturator_membrane_l",
       "name": "Obturator membrane.l",
       "meshIndex": 166,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.obturator_membrane_r",
       "name": "Obturator membrane.r",
       "meshIndex": 167,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.sacrospinous_ligament_l",
       "name": "Sacrospinous ligament.l",
       "meshIndex": 168,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.sacrospinous_ligament_r",
       "name": "Sacrospinous ligament.r",
       "meshIndex": 169,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.sacrotuberous_ligament_l",
       "name": "Sacrotuberous ligament.l",
       "meshIndex": 170,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.sacrotuberous_ligament_r",
       "name": "Sacrotuberous ligament.r",
       "meshIndex": 171,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_sacro_iliac_ligament_l",
       "name": "Anterior sacro-iliac ligament.l",
       "meshIndex": 172,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.anterior_sacro_iliac_ligament_r",
       "name": "Anterior sacro-iliac ligament.r",
       "meshIndex": 173,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.interosseous_sacro_iliac_ligament_l",
       "name": "Interosseous sacro-iliac ligament.l",
       "meshIndex": 174,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.interosseous_sacro_iliac_ligament_r",
       "name": "Interosseous sacro-iliac ligament.r",
       "meshIndex": 175,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_sacro_iliac_ligament_l",
       "name": "Posterior sacro-iliac ligament.l",
       "meshIndex": 176,
-      "side": "left"
+      "side": "left",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
     },
     {
       "id": "joints.posterior_sacro_iliac_ligament_r",
       "name": "Posterior sacro-iliac ligament.r",
       "meshIndex": 177,
-      "side": "right"
+      "side": "right",
+      "chunkId": "joints.joints_of_lower_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pterygospinous_ligament_l",
+      "name": "Pterygospinous ligament.l",
+      "meshIndex": 0,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pterygospinous_ligament_r",
+      "name": "Pterygospinous ligament.r",
+      "meshIndex": 1,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.sphenomandibular_ligament_l",
+      "name": "Sphenomandibular ligament.l",
+      "meshIndex": 2,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.sphenomandibular_ligament_r",
+      "name": "Sphenomandibular ligament.r",
+      "meshIndex": 3,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.stylohyoid_ligament_l",
+      "name": "Stylohyoid ligament.l",
+      "meshIndex": 4,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.stylohyoid_ligament_r",
+      "name": "Stylohyoid ligament.r",
+      "meshIndex": 5,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.stylomandibular_ligament_l",
+      "name": "Stylomandibular ligament.l",
+      "meshIndex": 6,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.stylomandibular_ligament_r",
+      "name": "Stylomandibular ligament.r",
+      "meshIndex": 7,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.lateral_temporomandibular_ligament_l",
+      "name": "Lateral temporomandibular ligament.l",
+      "meshIndex": 12,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.lateral_temporomandibular_ligament_r",
+      "name": "Lateral temporomandibular ligament.r",
+      "meshIndex": 13,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.interosseous_membrane_of_forearm_l",
+      "name": "Interosseous membrane of forearm.l",
+      "meshIndex": 14,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.interosseous_membrane_of_forearm_r",
+      "name": "Interosseous membrane of forearm.r",
+      "meshIndex": 15,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_radio_ulnar_ligament_l",
+      "name": "Dorsal radio-ulnar ligament.l",
+      "meshIndex": 20,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_radio_ulnar_ligament_r",
+      "name": "Dorsal radio-ulnar ligament.r",
+      "meshIndex": 21,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_radio_ulnar_ligament_l",
+      "name": "Palmar radio-ulnar ligament.l",
+      "meshIndex": 22,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_radio_ulnar_ligament_r",
+      "name": "Palmar radio-ulnar ligament.r",
+      "meshIndex": 23,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.annular_ligament_of_radius_l",
+      "name": "Annular ligament of radius.l",
+      "meshIndex": 24,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.annular_ligament_of_radius_r",
+      "name": "Annular ligament of radius.r",
+      "meshIndex": 25,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.quadrate_ligament_l",
+      "name": "Quadrate ligament.l",
+      "meshIndex": 28,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.quadrate_ligament_r",
+      "name": "Quadrate ligament.r",
+      "meshIndex": 29,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radial_collateral_ligament_l",
+      "name": "Radial collateral ligament.l",
+      "meshIndex": 30,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radial_collateral_ligament_r",
+      "name": "Radial collateral ligament.r",
+      "meshIndex": 31,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnar_collateral_ligament_l",
+      "name": "Ulnar collateral ligament.l",
+      "meshIndex": 32,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnar_collateral_ligament_r",
+      "name": "Ulnar collateral ligament.r",
+      "meshIndex": 33,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.coracohumeral_ligament_l",
+      "name": "Coracohumeral ligament.l",
+      "meshIndex": 36,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.coracohumeral_ligament_r",
+      "name": "Coracohumeral ligament.r",
+      "meshIndex": 37,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.inferior_glenohumeral_ligament_l",
+      "name": "Inferior glenohumeral ligament.l",
+      "meshIndex": 40,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.inferior_glenohumeral_ligament_r",
+      "name": "Inferior glenohumeral ligament.r",
+      "meshIndex": 41,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.middle_glenohumeral_ligament_l",
+      "name": "Middle glenohumeral ligament.l",
+      "meshIndex": 42,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.middle_glenohumeral_ligament_r",
+      "name": "Middle glenohumeral ligament.r",
+      "meshIndex": 43,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.superior_glenohumeral_ligament_l",
+      "name": "Superior glenohumeral ligament.l",
+      "meshIndex": 44,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.superior_glenohumeral_ligament_r",
+      "name": "Superior glenohumeral ligament.r",
+      "meshIndex": 45,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.transverse_humeral_ligament_l",
+      "name": "Transverse humeral ligament.l",
+      "meshIndex": 46,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.transverse_humeral_ligament_r",
+      "name": "Transverse humeral ligament.r",
+      "meshIndex": 47,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_carpometacarpal_ligaments_l",
+      "name": "Dorsal carpometacarpal ligaments.l",
+      "meshIndex": 48,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_carpometacarpal_ligaments_r",
+      "name": "Dorsal carpometacarpal ligaments.r",
+      "meshIndex": 49,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_carpometacarpal_ligaments_l",
+      "name": "Palmar carpometacarpal ligaments.l",
+      "meshIndex": 50,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_carpometacarpal_ligaments_r",
+      "name": "Palmar carpometacarpal ligaments.r",
+      "meshIndex": 51,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.capitohamate_interosseous_ligament_l",
+      "name": "Capitohamate interosseous ligament.l",
+      "meshIndex": 52,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.capitohamate_interosseous_ligament_r",
+      "name": "Capitohamate interosseous ligament.r",
+      "meshIndex": 53,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_intercarpal_ligaments_l",
+      "name": "Dorsal intercarpal ligaments.l",
+      "meshIndex": 54,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_scaphotriquetral_ligament_l",
+      "name": "Dorsal scaphotriquetral ligament.l",
+      "meshIndex": 55,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_intercarpal_ligaments_r",
+      "name": "Dorsal intercarpal ligaments.r",
+      "meshIndex": 56,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_scaphotriquetral_ligament_r",
+      "name": "Dorsal scaphotriquetral ligament.r",
+      "meshIndex": 57,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_ulnocarpal_ligament_l",
+      "name": "Dorsal ulnocarpal ligament.l",
+      "meshIndex": 58,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_ulnocarpal_ligament_r",
+      "name": "Dorsal ulnocarpal ligament.r",
+      "meshIndex": 59,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.lunotriquetral_interosseous_ligament_l",
+      "name": "Lunotriquetral interosseous ligament.l",
+      "meshIndex": 60,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.lunotriquetral_interosseous_ligament_r",
+      "name": "Lunotriquetral interosseous ligament.r",
+      "meshIndex": 61,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_capitohamate_ligament_l",
+      "name": "Palmar capitohamate ligament.l",
+      "meshIndex": 62,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_capitohamate_ligament_r",
+      "name": "Palmar capitohamate ligament.r",
+      "meshIndex": 63,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_lunotriquetral_ligament_l",
+      "name": "Palmar lunotriquetral ligament.l",
+      "meshIndex": 64,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_lunotriquetral_ligament_r",
+      "name": "Palmar lunotriquetral ligament.r",
+      "meshIndex": 65,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_scaphotriquetral_ligament_l",
+      "name": "Palmar scaphotriquetral ligament.l",
+      "meshIndex": 66,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_scaphotriquetral_ligament_r",
+      "name": "Palmar scaphotriquetral ligament.r",
+      "meshIndex": 67,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_trapezoideocapitate_ligament_l",
+      "name": "Palmar trapezoideocapitate ligament.l",
+      "meshIndex": 68,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_trapezoideocapitate_ligament_r",
+      "name": "Palmar trapezoideocapitate ligament.r",
+      "meshIndex": 69,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pisohamate_ligament_l",
+      "name": "Pisohamate ligament.l",
+      "meshIndex": 70,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pisohamate_ligament_r",
+      "name": "Pisohamate ligament.r",
+      "meshIndex": 71,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pisometacarpal_ligament_l",
+      "name": "Pisometacarpal ligament.l",
+      "meshIndex": 72,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pisometacarpal_ligament_r",
+      "name": "Pisometacarpal ligament.r",
+      "meshIndex": 73,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pisotriquetral_ligament_l",
+      "name": "Pisotriquetral ligament.l",
+      "meshIndex": 74,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.pisotriquetral_ligament_r",
+      "name": "Pisotriquetral ligament.r",
+      "meshIndex": 75,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radial_collateral_ligament_of_wrist_joint_r",
+      "name": "Radial collateral ligament of wrist joint.r",
+      "meshIndex": 76,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radiate_carpal_ligament_l",
+      "name": "Radiate carpal ligament.l",
+      "meshIndex": 77,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radiate_carpal_ligament_r",
+      "name": "Radiate carpal ligament.r",
+      "meshIndex": 78,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.scaphocapitate_ligament_l",
+      "name": "Scaphocapitate ligament.l",
+      "meshIndex": 79,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.scaphocapitate_ligament_r",
+      "name": "Scaphocapitate ligament.r",
+      "meshIndex": 80,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.scapholunate_interosseous_ligament_l",
+      "name": "Scapholunate interosseous ligament.l",
+      "meshIndex": 81,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.scapholunate_interosseous_ligament_r",
+      "name": "Scapholunate interosseous ligament.r",
+      "meshIndex": 82,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.scaphotrapeziotrapezoidal_ligament_l",
+      "name": "Scaphotrapeziotrapezoidal ligament.l",
+      "meshIndex": 83,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.scaphotrapeziotrapezoidal_ligament_r",
+      "name": "Scaphotrapeziotrapezoidal ligament.r",
+      "meshIndex": 84,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.trapeziotrapezoidal_interosseous_ligament_l",
+      "name": "Trapeziotrapezoidal interosseous ligament.l",
+      "meshIndex": 85,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.trapeziotrapezoidal_interosseous_ligament_r",
+      "name": "Trapeziotrapezoidal interosseous ligament.r",
+      "meshIndex": 86,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.trapezoideocapitate_interosseous_ligament_l",
+      "name": "Trapezoideocapitate interosseous ligament.l",
+      "meshIndex": 87,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.trapezoideocapitate_interosseous_ligament_r",
+      "name": "Trapezoideocapitate interosseous ligament.r",
+      "meshIndex": 88,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.triquetrocapitate_ligament_l",
+      "name": "Triquetrocapitate ligament.l",
+      "meshIndex": 89,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.triquetrocapitate_ligament_r",
+      "name": "Triquetrocapitate ligament.r",
+      "meshIndex": 90,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.triquetrohamate_ligament_l",
+      "name": "Triquetrohamate ligament.l",
+      "meshIndex": 91,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.triquetrohamate_ligament_r",
+      "name": "Triquetrohamate ligament.r",
+      "meshIndex": 92,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnar_collateral_ligament_of_wrist_joint_r",
+      "name": "Ulnar collateral ligament of wrist joint.r",
+      "meshIndex": 93,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_metacarpal_ligaments_l",
+      "name": "Dorsal metacarpal ligaments.l",
+      "meshIndex": 94,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_metacarpal_ligaments_r",
+      "name": "Dorsal metacarpal ligaments.r",
+      "meshIndex": 95,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.interosseous_metacarpal_ligaments_l",
+      "name": "Interosseous metacarpal ligaments.l",
+      "meshIndex": 96,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.interosseous_metacarpal_ligaments_r",
+      "name": "Interosseous metacarpal ligaments.r",
+      "meshIndex": 97,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_metacarpal_ligaments_l",
+      "name": "Palmar metacarpal ligaments.l",
+      "meshIndex": 98,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_metacarpal_ligaments_r",
+      "name": "Palmar metacarpal ligaments.r",
+      "meshIndex": 99,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.collateral_interphalangeal_ligaments_of_hand_l",
+      "name": "Collateral interphalangeal ligaments of hand.l",
+      "meshIndex": 104,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.collateral_interphalangeal_ligaments_of_hand_r",
+      "name": "Collateral interphalangeal ligaments of hand.r",
+      "meshIndex": 105,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_interphalangeal_ligaments_l",
+      "name": "Palmar interphalangeal ligaments.l",
+      "meshIndex": 106,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.palmar_interphalangeal_ligaments_r",
+      "name": "Palmar interphalangeal ligaments.r",
+      "meshIndex": 107,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.collateral_metacarpophalangeal_ligaments_l",
+      "name": "Collateral metacarpophalangeal ligaments.l",
+      "meshIndex": 110,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.collateral_metacarpophalangeal_ligaments_r",
+      "name": "Collateral metacarpophalangeal ligaments.r",
+      "meshIndex": 111,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.deep_transverse_metacarpal_ligament_l",
+      "name": "Deep transverse metacarpal ligament.l",
+      "meshIndex": 112,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.deep_transverse_metacarpal_ligament_r",
+      "name": "Deep transverse metacarpal ligament.r",
+      "meshIndex": 113,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_radiocarpal_ligament_l",
+      "name": "Dorsal radiocarpal ligament.l",
+      "meshIndex": 116,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.dorsal_radiocarpal_ligament_r",
+      "name": "Dorsal radiocarpal ligament.r",
+      "meshIndex": 117,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radial_collateral_ligament_of_wrist_joint_l",
+      "name": "Radial collateral ligament of wrist joint.l",
+      "meshIndex": 118,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radiocapitate_ligament_l",
+      "name": "Radiocapitate ligament.l",
+      "meshIndex": 119,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radiocapitate_ligament_r",
+      "name": "Radiocapitate ligament.r",
+      "meshIndex": 120,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radioscaphocapitate_ligament_l",
+      "name": "Radioscaphocapitate ligament.l",
+      "meshIndex": 121,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radioscaphocapitate_ligament_r",
+      "name": "Radioscaphocapitate ligament.r",
+      "meshIndex": 122,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnar_collateral_ligament_of_wrist_joint_l",
+      "name": "Ulnar collateral ligament of wrist joint.l",
+      "meshIndex": 123,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnocapitate_ligament_l",
+      "name": "Ulnocapitate ligament.l",
+      "meshIndex": 124,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnocapitate_ligament_r",
+      "name": "Ulnocapitate ligament.r",
+      "meshIndex": 125,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnolunate_ligament_l",
+      "name": "Ulnolunate ligament.l",
+      "meshIndex": 126,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnolunate_ligament_r",
+      "name": "Ulnolunate ligament.r",
+      "meshIndex": 127,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnopisiform_ligament",
+      "name": "Ulnopisiform ligament",
+      "meshIndex": 128,
+      "side": "midline",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnopisiform_ligament_l",
+      "name": "Ulnopisiform ligament.l",
+      "meshIndex": 129,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnotriquetral_ligament_l",
+      "name": "Ulnotriquetral ligament.l",
+      "meshIndex": 130,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ulnotriquetral_ligament_r",
+      "name": "Ulnotriquetral ligament.r",
+      "meshIndex": 131,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.coraco_acromial_ligament_l",
+      "name": "Coraco-acromial ligament.l",
+      "meshIndex": 132,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.coraco_acromial_ligament_r",
+      "name": "Coraco-acromial ligament.r",
+      "meshIndex": 133,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.inferior_transverse_scapular_ligament_l",
+      "name": "Inferior transverse scapular ligament.l",
+      "meshIndex": 134,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.inferior_transverse_scapular_ligament_r",
+      "name": "Inferior transverse scapular ligament.r",
+      "meshIndex": 135,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.superior_transverse_scapular_ligament_l",
+      "name": "Superior transverse scapular ligament.l",
+      "meshIndex": 136,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.superior_transverse_scapular_ligament_r",
+      "name": "Superior transverse scapular ligament.r",
+      "meshIndex": 137,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.acromioclavicular_ligament_l",
+      "name": "Acromioclavicular ligament.l",
+      "meshIndex": 138,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.acromioclavicular_ligament_r",
+      "name": "Acromioclavicular ligament.r",
+      "meshIndex": 139,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.conoid_ligament_l",
+      "name": "Conoid ligament.l",
+      "meshIndex": 144,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.conoid_ligament_r",
+      "name": "Conoid ligament.r",
+      "meshIndex": 145,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.trapezoid_ligament_l",
+      "name": "Trapezoid ligament.l",
+      "meshIndex": 146,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.trapezoid_ligament_r",
+      "name": "Trapezoid ligament.r",
+      "meshIndex": 147,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.anterior_sternoclavicular_ligament_l",
+      "name": "Anterior sternoclavicular ligament.l",
+      "meshIndex": 148,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.anterior_sternoclavicular_ligament_r",
+      "name": "Anterior sternoclavicular ligament.r",
+      "meshIndex": 149,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.costoclavicular_ligament_l",
+      "name": "Costoclavicular ligament.l",
+      "meshIndex": 154,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.costoclavicular_ligament_r",
+      "name": "Costoclavicular ligament.r",
+      "meshIndex": 155,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.interclavicular_ligament_l",
+      "name": "Interclavicular ligament.l",
+      "meshIndex": 156,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.interclavicular_ligament_r",
+      "name": "Interclavicular ligament.r",
+      "meshIndex": 157,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.posterior_sternoclavicular_ligament_l",
+      "name": "Posterior sternoclavicular ligament.l",
+      "meshIndex": 158,
+      "side": "left",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.posterior_sternoclavicular_ligament_r",
+      "name": "Posterior sternoclavicular ligament.r",
+      "meshIndex": 159,
+      "side": "right",
+      "chunkId": "joints.joints_of_skull--joints_of_upper_limb",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.anterior_longitudinal_ligament",
+      "name": "Anterior longitudinal ligament",
+      "meshIndex": 47,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.intercornual_ligament_l",
+      "name": "Intercornual ligament.l",
+      "meshIndex": 48,
+      "side": "left",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.intercornual_ligament_r",
+      "name": "Intercornual ligament.r",
+      "meshIndex": 49,
+      "side": "right",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.interspinous_ligaments",
+      "name": "Interspinous ligaments",
+      "meshIndex": 50,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.intertransverse_ligaments_l",
+      "name": "Intertransverse ligaments.l",
+      "meshIndex": 51,
+      "side": "left",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.intertransverse_ligaments_r",
+      "name": "Intertransverse ligaments.r",
+      "meshIndex": 52,
+      "side": "right",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.ligamenta_flava",
+      "name": "Ligamenta flava",
+      "meshIndex": 53,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.nuchal_ligament",
+      "name": "Nuchal ligament",
+      "meshIndex": 54,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.posterior_longitudinal_ligament",
+      "name": "Posterior longitudinal ligament",
+      "meshIndex": 55,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.supraspinous_ligament",
+      "name": "Supraspinous ligament",
+      "meshIndex": 56,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.quadrangular_membrane_l",
+      "name": "Quadrangular membrane.l",
+      "meshIndex": 57,
+      "side": "left",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.quadrangular_membrane_r",
+      "name": "Quadrangular membrane.r",
+      "meshIndex": 58,
+      "side": "right",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.median_cricothyroid_ligament",
+      "name": "Median cricothyroid ligament",
+      "meshIndex": 59,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.lateral_thyrohyoid_ligament_l",
+      "name": "Lateral thyrohyoid ligament.l",
+      "meshIndex": 60,
+      "side": "left",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.lateral_thyrohyoid_ligament_r",
+      "name": "Lateral thyrohyoid ligament.r",
+      "meshIndex": 61,
+      "side": "right",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.median_thyrohyoid_ligament",
+      "name": "Median thyrohyoid ligament",
+      "meshIndex": 62,
+      "side": "midline",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.cricopharyngeal_ligament_l",
+      "name": "Cricopharyngeal ligament.l",
+      "meshIndex": 63,
+      "side": "left",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.cricopharyngeal_ligament_r",
+      "name": "Cricopharyngeal ligament.r",
+      "meshIndex": 64,
+      "side": "right",
+      "chunkId": "joints.joints_of_vertebral_column--laryngeal_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.external_intercostal_membrane_l",
+      "name": "External intercostal membrane.l",
+      "meshIndex": 0,
+      "side": "left",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.external_intercostal_membrane_r",
+      "name": "External intercostal membrane.r",
+      "meshIndex": 1,
+      "side": "right",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.internal_intercostal_membrane_l",
+      "name": "Internal intercostal membrane.l",
+      "meshIndex": 2,
+      "side": "left",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.internal_intercostal_membrane_r",
+      "name": "Internal intercostal membrane.r",
+      "meshIndex": 3,
+      "side": "right",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.costotransverse_ligament_l",
+      "name": "Costotransverse ligament.l",
+      "meshIndex": 4,
+      "side": "left",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.costotransverse_ligament_r",
+      "name": "Costotransverse ligament.r",
+      "meshIndex": 5,
+      "side": "right",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.intra_articular_ligament_of_head_of_rib",
+      "name": "Intra-articular ligament of head of rib",
+      "meshIndex": 6,
+      "side": "midline",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.intra_articular_ligament_of_head_of_rib_r",
+      "name": "Intra-articular ligament of head of rib.r",
+      "meshIndex": 7,
+      "side": "right",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radiate_ligament_of_head_of_rib_l",
+      "name": "Radiate ligament of head of rib.l",
+      "meshIndex": 8,
+      "side": "left",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "joints.radiate_ligament_of_head_of_rib_r",
+      "name": "Radiate ligament of head of rib.r",
+      "meshIndex": 9,
+      "side": "right",
+      "chunkId": "joints.thoracic_joints",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "nervous.suspensory_ligament_of_eyeball_l",
+      "name": "Suspensory ligament of eyeball.l",
+      "meshIndex": 28,
+      "side": "left",
+      "chunkId": "nervous.sense_organs",
+      "asset": "z-anatomy"
+    },
+    {
+      "id": "nervous.suspensory_ligament_of_eyeball_r",
+      "name": "Suspensory ligament of eyeball.r",
+      "meshIndex": 29,
+      "side": "right",
+      "chunkId": "nervous.sense_organs",
+      "asset": "z-anatomy"
     }
   ],
   "alignmentBones": [
@@ -927,76 +3559,90 @@
       "id": "skeletal.calcaneus_l",
       "name": "Calcaneus.l",
       "meshIndex": 46,
-      "side": "left"
+      "side": "left",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.calcaneus_r",
       "name": "Calcaneus.r",
       "meshIndex": 47,
-      "side": "right"
+      "side": "right",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.femur_l",
       "name": "Femur.l",
       "meshIndex": 60,
-      "side": "left"
+      "side": "left",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.femur_r",
       "name": "Femur.r",
       "meshIndex": 61,
-      "side": "right"
+      "side": "right",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.fibula_l",
       "name": "Fibula.l",
       "meshIndex": 62,
-      "side": "left"
+      "side": "left",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.fibula_r",
       "name": "Fibula.r",
       "meshIndex": 63,
-      "side": "right"
+      "side": "right",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.patella_l",
       "name": "Patella.l",
       "meshIndex": 64,
-      "side": "left"
+      "side": "left",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.patella_r",
       "name": "Patella.r",
       "meshIndex": 65,
-      "side": "right"
+      "side": "right",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.tibia_l",
       "name": "Tibia.l",
       "meshIndex": 66,
-      "side": "left"
+      "side": "left",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.tibia_r",
       "name": "Tibia.r",
       "meshIndex": 67,
-      "side": "right"
+      "side": "right",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.hip_bone_l",
       "name": "Hip bone.l",
       "meshIndex": 68,
-      "side": "left"
+      "side": "left",
+      "asset": "z-anatomy"
     },
     {
       "id": "skeletal.hip_bone_r",
       "name": "Hip bone.r",
       "meshIndex": 69,
-      "side": "right"
+      "side": "right",
+      "asset": "z-anatomy"
     }
   ],
   "pelvicStructureNames": [
+    "Inguinal ligament.l",
+    "Inguinal ligament.r",
     "Inferior pubic ligament",
     "Superior pubic ligament",
     "Iliolumbar ligament.l",
