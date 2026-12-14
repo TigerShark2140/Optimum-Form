@@ -5,6 +5,39 @@ import { atlasVertex, atlasFragment, pickVertex, pickFragment } from './shaders.
 const STRIDE = 20;
 const ROW = 256; // pieces per texture row
 
+// The Pages artifact has occasionally omitted this generated data directory from its
+// published response even though the build artifact contains it. Fall back to the
+// exact pinned upstream data, then store it under the local URL for offline reuse.
+const ATLAS_UPSTREAM_BASE = 'https://raw.githubusercontent.com/wangzh12023/human-atlas-3d/ac98eee25c9aa04eaebefe737aa7ed72be5c5275/public/data/';
+const ATLAS_CACHE_NAME = 'optimum-form-shell-v199';
+
+async function fetchAtlasAsset(localUrl, filename) {
+  let localError = null;
+  try {
+    const localResponse = await fetch(localUrl);
+    if (localResponse.ok) return localResponse;
+    localError = new Error(`Local atlas asset request failed (${localResponse.status}): ${localUrl}`);
+  } catch (error) {
+    localError = error;
+  }
+
+  const upstreamUrl = new URL(filename, ATLAS_UPSTREAM_BASE).href;
+  const upstreamResponse = await fetch(upstreamUrl);
+  if (!upstreamResponse.ok) {
+    throw new Error(`${localError?.message || 'Local atlas request failed'}; upstream fallback failed (${upstreamResponse.status}): ${upstreamUrl}`);
+  }
+
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(ATLAS_CACHE_NAME);
+      await cache.put(new Request(localUrl), upstreamResponse.clone());
+    } catch (error) {
+      console.warn('Atlas asset could not be saved for offline use:', error);
+    }
+  }
+  return upstreamResponse;
+}
+
 // ------------------------------------------------------------------ system palette (sRGB)
 export const SYSTEMS = {
   skeleton:     { zh: '骨骼', en: 'Skeleton',        color: '#ede6d6', dot: '#d9d2c3', mat: 1.0 },
