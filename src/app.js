@@ -14,10 +14,11 @@ import { applyPageLayout } from "./modules/layout.js";
 import { renderAiCoach } from "./modules/ai-coach.js";
 import { renderSelfDefence } from "./modules/self-defence.js";
 import { renderRecoveryReadiness } from "./modules/recovery-readiness.js";
+import { renderMuscleRecovery } from "./modules/muscle-recovery.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
-const screens = ["home", "dashboard", "workout", "self-defence", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach", "recovery-readiness"];
+const screens = ["home", "dashboard", "workout", "self-defence", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach", "recovery-readiness", "muscle-recovery"];
 
 let dashboardActivityTab = "today";
 let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
@@ -362,7 +363,7 @@ function showScreen(name, options={}) {
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   main.focus({preventScroll:true});
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre","recovery-readiness":"Recovery & Readiness Centre","self-defence":"Self-Defence & Martial Arts",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre","recovery-readiness":"Recovery & Readiness Centre","muscle-recovery":"Muscle Recovery Map","self-defence":"Self-Defence & Martial Arts",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
@@ -380,6 +381,7 @@ function showScreen(name, options={}) {
   if(name==="workout") {const renderWorkoutWithLaunch=root=>renderWorkout(root,{planId:options.trainingLaunch?.planId,routinePlan:options.trainingLaunch?.routinePlan||null});runSectionRenderer(renderWorkoutWithLaunch,main.querySelector("#workout-root"),"Workout Centre","workout");}
   if(name==="self-defence") runSectionRenderer(renderSelfDefence,main.querySelector("#self-defence-root"),"Self-Defence & Martial Arts","self-defence");
   if(name==="recovery-readiness") runSectionRenderer(renderRecoveryReadiness,main.querySelector("#recovery-readiness-root"),"Recovery & Readiness Centre","recovery-readiness");
+  if(name==="muscle-recovery") runSectionRenderer(renderMuscleRecovery,main.querySelector("#muscle-recovery-root"),"Muscle Recovery Map");
   if(name==="kegel") {
     const kegelRoot=main.querySelector("#kegel-root"),personalRoot=main.querySelector("#personal-training-root");
     kegelRoot.__startMode=options.trainingLaunch?.startMode||null;
