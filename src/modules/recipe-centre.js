@@ -295,7 +295,7 @@ export async function renderRecipeCentre(root) {
         payload.cookTime=safeNumber(payload.cookTime,0,1440)||0;
         payload.ingredients=payload.ingredients.map(item=>({
           id:uid("ingredient"),name:cleanName(item.name),quantity:Number(item.quantity),unit:String(item.unit||"").slice(0,20),
-          category:cleanName(item.category)||"Other",barcode:String(item.barcode||"").replace(/\\D/g,"").slice(0,14),brand:cleanName(item.brand),
+          category:cleanName(item.category)||"Other",barcode:String(item.barcode||"").replace(/\D/g,"").slice(0,14),brand:cleanName(item.brand),
           nutritionPer100g:Object.fromEntries(macroKeys.map(key=>[key,safeNumber(item.nutritionPer100g?.[key],0,100000)]))
         }));
       }else{
