@@ -52,3 +52,7 @@ html,body,#app{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
 }
 
 .swatch.underwear{background:#54799e}.layer-always-visible{font-size:10px;color:#9bb8d6;border:1px solid #2a4057;background:#142131;border-radius:999px;padding:6px 9px;white-space:nowrap}.layers .layer-content{display:block!important}.layers.collapsed .layer-content{display:block!important}
+
+/* Keep the embedded anatomy controls inside the taller parent viewer without an inner scroll area. */
+@media(max-width:760px){#scene{height:420px;min-height:420px;max-height:420px}}
+@media(min-width:761px){#scene{height:520px;min-height:520px;max-height:520px}}
