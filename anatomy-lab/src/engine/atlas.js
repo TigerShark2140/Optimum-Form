@@ -108,8 +108,8 @@ export class Atlas {
       await MeshoptDecoder.ready;
       stage = 'manifest';
       const manifestUrl = new URL('manifest.json', baseUrl).href;
-      const manifestResponse = await fetch(manifestUrl);
-      if (!manifestResponse.ok) throw new Error(`Manifest request failed (${manifestResponse.status}): ${manifestUrl}`);
+      const manifestResponse = await fetchAtlasAsset(manifestUrl, 'manifest.json');
+      
       const manifest = await manifestResponse.json();
       this.manifest = manifest;
       this.pieces = manifest.pieces;
@@ -124,8 +124,8 @@ export class Atlas {
       await Promise.all(manifest.chunks.map(async (c, i) => {
         const chunkUrl = new URL(c.name + '.bin', baseUrl).href;
         stage = 'chunk ' + c.name;
-        const res = await fetch(chunkUrl);
-        if (!res.ok) throw new Error(`Chunk request failed (${res.status}): ${chunkUrl}`);
+        const res = await fetchAtlasAsset(chunkUrl, c.name + '.bin');
+        
         const buf = new Uint8Array(await res.arrayBuffer());
         results[i] = this.#decodeChunk(buf, c);
         done += c.bytes || 1;
