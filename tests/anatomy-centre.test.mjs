@@ -13,8 +13,8 @@ test("Anatomy Centre has five connected tabs and a single persistent shared view
   assert.match(centre, /aria-labelledby="anatomy-tab-atlas"/);
   assert.match(centre, /ArrowRight/);
   assert.match(centre, /ArrowLeft/);
-  assert.match(centre, /event\.key === "Home"/);
-  assert.match(centre, /event\.key === "End"/);
+  assert.ok(centre.includes('event.key === "Home"'));
+  assert.ok(centre.includes('event.key === "End"'));
   for (const tab of ["atlas", "recovery", "rehabilitation", "training", "more"]) {
     assert.match(centre, new RegExp('data-anatomy-tab="' + tab + '"'));
     assert.match(centre, new RegExp('data-anatomy-panel="' + tab + '"'));
