@@ -14,22 +14,22 @@ export async function renderAnatomyCentre(root, options = {}) {
       '<p class="eyebrow">ONE SHARED 3D ANATOMY SYSTEM</p><h2>Anatomy Centre</h2>' +
       '<p class="muted">Explore the body, review training recovery, record rehabilitation progress and find targeted exercises — all connected to one selected anatomical structure.</p>' +
       '<nav class="anatomy-centre-tabs" role="tablist" aria-label="Anatomy Centre sections">' +
-        '<button type="button" role="tab" data-anatomy-tab="atlas" aria-selected="false">Atlas</button>' +
-        '<button type="button" role="tab" data-anatomy-tab="recovery" aria-selected="false">Recovery</button>' +
-        '<button type="button" role="tab" data-anatomy-tab="rehabilitation" aria-label="Rehabilitation" aria-selected="false">Rehab</button>' +
-        '<button type="button" role="tab" data-anatomy-tab="training" aria-selected="false">Training</button>' +
-        '<button type="button" role="tab" data-anatomy-tab="more" aria-selected="false">More</button>' +
+        '<button type="button" role="tab" id="anatomy-tab-atlas" data-anatomy-tab="atlas" aria-controls="anatomy-panel-atlas" aria-selected="false">Atlas</button>' +
+        '<button type="button" role="tab" id="anatomy-tab-recovery" data-anatomy-tab="recovery" aria-controls="anatomy-panel-recovery" aria-selected="false">Recovery</button>' +
+        '<button type="button" role="tab" id="anatomy-tab-rehabilitation" data-anatomy-tab="rehabilitation" aria-controls="anatomy-panel-rehabilitation" aria-label="Rehabilitation" aria-selected="false">Rehab</button>' +
+        '<button type="button" role="tab" id="anatomy-tab-training" data-anatomy-tab="training" aria-controls="anatomy-panel-training" aria-selected="false">Training</button>' +
+        '<button type="button" role="tab" id="anatomy-tab-more" data-anatomy-tab="more" aria-controls="anatomy-panel-more" aria-selected="false">More</button>' +
       '</nav>' +
       '<section class="anatomy-centre-model" aria-label="Interactive anatomy model">' +
         '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="anatomy-centre-reset">Reset view</button></div>' +
         '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Loading the shared six-layer model. Its first load requires internet; cached assets can be used offline afterwards.</p>' +
         '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Interactive anatomy not loaded yet</strong><span>Load the model once. It will remain in place as you switch tabs.</span></div></div>' +
       '</section>' +
-      '<section class="anatomy-centre-panel" data-anatomy-panel="atlas" role="tabpanel"><h3>Atlas selection</h3><div id="anatomy-centre-selection" aria-live="polite"><p class="muted">Select an individual structure in the 3D model. Its details and related tools will follow your selection in the other tabs.</p></div><p class="muted small-copy">Layer order: Underwear · Naked skin · Fat · Muscle · Tendon · Skeletal. The layer controls remain in the model above while you move between tabs.</p><p class="muted small-copy">Educational visualisation only — not a medical diagnostic tool.</p></section>' +
-      '<section class="anatomy-centre-panel" data-anatomy-panel="recovery" role="tabpanel" hidden><div id="anatomy-centre-recovery-root"><p class="muted">Loading recovery data…</p></div></section>' +
-      '<section class="anatomy-centre-panel" data-anatomy-panel="rehabilitation" role="tabpanel" hidden><div id="anatomy-centre-rehabilitation-root"><p class="muted">Loading rehabilitation records…</p></div></section>' +
-      '<section class="anatomy-centre-panel" data-anatomy-panel="training" role="tabpanel" hidden><div id="anatomy-centre-training-root"><p class="muted">Loading targeted exercise library…</p></div></section>' +
-      '<section class="anatomy-centre-panel" data-anatomy-panel="more" role="tabpanel" hidden><h3>More anatomy tools</h3><p class="muted">Additional anatomy, mobility and assessment tools can be added here without creating another 3D model.</p></section>' +
+      '<section class="anatomy-centre-panel" id="anatomy-panel-atlas" data-anatomy-panel="atlas" aria-labelledby="anatomy-tab-atlas" role="tabpanel"><h3>Atlas selection</h3><div id="anatomy-centre-selection" aria-live="polite"><p class="muted">Select an individual structure in the 3D model. Its details and related tools will follow your selection in the other tabs.</p></div><p class="muted small-copy">Layer order: Underwear · Naked skin · Fat · Muscle · Tendon · Skeletal. The layer controls remain in the model above while you move between tabs.</p><p class="muted small-copy">Educational visualisation only — not a medical diagnostic tool.</p></section>' +
+      '<section class="anatomy-centre-panel" id="anatomy-panel-recovery" data-anatomy-panel="recovery" aria-labelledby="anatomy-tab-recovery" role="tabpanel" hidden><div id="anatomy-centre-recovery-root"><p class="muted">Loading recovery data…</p></div></section>' +
+      '<section class="anatomy-centre-panel" id="anatomy-panel-rehabilitation" data-anatomy-panel="rehabilitation" aria-labelledby="anatomy-tab-rehabilitation" role="tabpanel" hidden><div id="anatomy-centre-rehabilitation-root"><p class="muted">Loading rehabilitation records…</p></div></section>' +
+      '<section class="anatomy-centre-panel" id="anatomy-panel-training" data-anatomy-panel="training" aria-labelledby="anatomy-tab-training" role="tabpanel" hidden><div id="anatomy-centre-training-root"><p class="muted">Loading targeted exercise library…</p></div></section>' +
+      '<section class="anatomy-centre-panel" id="anatomy-panel-more" data-anatomy-panel="more" aria-labelledby="anatomy-tab-more" role="tabpanel" hidden><h3>More anatomy tools</h3><p class="muted">Additional anatomy, mobility and assessment tools can be added here without creating another 3D model.</p></section>' +
     '</section>';
 
   const panelRoots = {
@@ -48,7 +48,23 @@ export async function renderAnatomyCentre(root, options = {}) {
       panel.hidden = panel.dataset.anatomyPanel !== active;
     });
   };
-  root.querySelectorAll("[data-anatomy-tab]").forEach(button => button.addEventListener("click", () => selectTab(button.dataset.anatomyTab)));
+  root.querySelectorAll("[data-anatomy-tab]").forEach(button => {
+    button.addEventListener("click", () => selectTab(button.dataset.anatomyTab));
+    button.addEventListener("keydown", event => {
+      const tabs = [...root.querySelectorAll("[data-anatomy-tab]")];
+      const index = tabs.indexOf(button);
+      let nextIndex = null;
+      if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+      if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = tabs.length - 1;
+      if (nextIndex !== null) {
+        event.preventDefault();
+        selectTab(tabs[nextIndex].dataset.anatomyTab);
+        tabs[nextIndex].focus();
+      }
+    });
+  });
   selectTab(initialTab);
 
   const selectionLabel = root.querySelector("#anatomy-centre-selection");
