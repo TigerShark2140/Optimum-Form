@@ -319,42 +319,51 @@ async function load(){
   tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
   const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
-  // Build a fitted, body-conforming brief overlay locally; no external asset is required.
+  // Build fitted, two-leg briefs locally so the overlay reads as clothing,
+  // not as a single hanging panel. Each leg has its own curved inner opening.
   const bodySize=bounds.getSize(new THREE.Vector3()),bodyHeight=bodySize.y,bodyWidth=bodySize.x;
-  const half=bodyWidth*.205,topHalf=half*.94,outerHalf=half,innerHalf=half*.48;
-  const topY=bounds.min.y+bodyHeight*.535,hemY=bounds.min.y+bodyHeight*.405,crotchY=bounds.min.y+bodyHeight*.365;
-  const garmentShape=new THREE.Shape();
-  garmentShape.moveTo(-topHalf,topY);
-  garmentShape.bezierCurveTo(-half*1.02,topY-bodyHeight*.045,-outerHalf*.98,hemY+bodyHeight*.045,-outerHalf*.78,hemY);
-  garmentShape.bezierCurveTo(-outerHalf*.66,hemY-bodyHeight*.012,-innerHalf*.92,hemY-bodyHeight*.012,-innerHalf*.72,crotchY+bodyHeight*.012);
-  garmentShape.quadraticCurveTo(0,crotchY-bodyHeight*.006,innerHalf*.72,crotchY+bodyHeight*.012);
-  garmentShape.bezierCurveTo(innerHalf*.92,hemY-bodyHeight*.012,outerHalf*.66,hemY-bodyHeight*.012,outerHalf*.78,hemY);
-  garmentShape.bezierCurveTo(outerHalf*.98,hemY+bodyHeight*.045,half*1.02,topY-bodyHeight*.045,topHalf,topY);
-  garmentShape.quadraticCurveTo(0,topY+bodyHeight*.012,-topHalf,topY);
+  const half=bodyWidth*.205,topHalf=half*.94,innerHalf=half*.46;
+  const topY=bounds.min.y+bodyHeight*.535,hemY=bounds.min.y+bodyHeight*.425,crotchY=bounds.min.y+bodyHeight*.395;
   const garmentMaterial=new THREE.MeshStandardMaterial({color:0x263f5b,roughness:.88,metalness:0,side:THREE.DoubleSide});
+  const makeLegShape=(legSide)=>{
+   const sign=legSide<0?-1:1,shape=new THREE.Shape();
+   shape.moveTo(0,topY);
+   shape.bezierCurveTo(sign*topHalf*.48,topY+bodyHeight*.004,sign*topHalf*.88,topY-bodyHeight*.018,sign*topHalf,topY-bodyHeight*.045);
+   shape.bezierCurveTo(sign*half*1.02,topY-bodyHeight*.075,sign*half*.98,hemY+bodyHeight*.045,sign*half*.82,hemY);
+   shape.quadraticCurveTo(sign*innerHalf*.92,hemY-bodyHeight*.012,sign*innerHalf*.62,crotchY+bodyHeight*.012);
+   shape.quadraticCurveTo(sign*innerHalf*.32,crotchY-bodyHeight*.002,0,crotchY+bodyHeight*.004);
+   shape.lineTo(0,topY);
+   return shape;
+  };
   const makeGarment=(side)=>{
-   const geometry=new THREE.ShapeGeometry(garmentShape,32),position=geometry.getAttribute('position');
-   for(let i=0;i<position.count;i++){
-    const x=position.getX(i),ratio=Math.min(.98,Math.abs(x)/(bodyWidth*.5));
-    const surface=Math.sqrt(Math.max(.04,1-ratio*ratio));
-    position.setZ(i,center.z+side*(bodySize.z*.505*surface+.003));
+   const group=new THREE.Group();
+   for(const legSide of [-1,1]){
+    const geometry=new THREE.ShapeGeometry(makeLegShape(legSide),32),position=geometry.getAttribute('position');
+    for(let i=0;i<position.count;i++){
+     const x=position.getX(i),y=position.getY(i),xRatio=Math.min(.98,Math.abs(x)/(bodyWidth*.5));
+     const yRatio=Math.min(.92,Math.abs((y-(topY+hemY)*.5)/(bodyHeight*.105)));
+     const surface=Math.sqrt(Math.max(.025,1-xRatio*xRatio*.72-yRatio*yRatio*.28));
+     position.setZ(i,center.z+side*(bodySize.z*.505*surface+.006));
+    }
+    position.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();
+    const mesh=new THREE.Mesh(geometry,garmentMaterial);
+    mesh.userData.layer='underwear';mesh.userData.mode='underwear';
+    mesh.userData.label=side>0?'Athletic underwear · front':'Athletic underwear · back';
+    group.add(mesh);
    }
-   position.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();
-   const mesh=new THREE.Mesh(geometry,garmentMaterial);
-   mesh.position.x=center.x;mesh.userData.layer='underwear';mesh.userData.mode='underwear';
-   mesh.userData.label=side>0?'Athletic underwear · front':'Athletic underwear · back';
-   layers.underwear.add(mesh);return mesh;
+   layers.underwear.add(group);return group;
   };
   underwearMesh=makeGarment(1);makeGarment(-1);
-  // A curved elastic waistband follows the body's front and back contours.
+  // The elastic waistband follows the curved waist surface on both sides.
   const makeWaistband=(side)=>{
    const points=[];
-   for(let i=0;i<=16;i++){
-    const x=-topHalf+(topHalf*2*i/16),ratio=Math.min(.98,Math.abs(x)/(bodyWidth*.5));
-    points.push(new THREE.Vector3(center.x+x,topY-bodyHeight*.006,center.z+side*(bodySize.z*.505*Math.sqrt(Math.max(.04,1-ratio*ratio))+.008)));
+   for(let i=0;i<=20;i++){
+    const x=-topHalf+(topHalf*2*i/20),ratio=Math.min(.98,Math.abs(x)/(bodyWidth*.5));
+    const surface=Math.sqrt(Math.max(.025,1-ratio*ratio*.72));
+    points.push(new THREE.Vector3(center.x+x,topY-bodyHeight*.006,center.z+side*(bodySize.z*.505*surface+.012)));
    }
    const curve=new THREE.CatmullRomCurve3(points);
-   const band=new THREE.Mesh(new THREE.TubeGeometry(curve,32,bodyHeight*.009,6,false),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
+   const band=new THREE.Mesh(new THREE.TubeGeometry(curve,40,bodyHeight*.008,8,false),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
    band.userData.layer='underwear';layers.underwear.add(band);
   };
   makeWaistband(1);makeWaistband(-1);
