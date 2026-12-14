@@ -308,6 +308,7 @@ function fitZAnatomyRegistration(samples){
  });
  const residual=Math.max(...fitted.map(sample=>sample.residualMm));
  const rotationDegrees=2*Math.acos(Math.min(1,Math.abs(w)))*180/Math.PI;
+ if(rotationDegrees>10)throw new Error('Z-Anatomy registration requires an unsafe rotation of '+rotationDegrees.toFixed(2)+' degrees.');
  const transformMatrix=new THREE.Matrix4().compose(new THREE.Vector3(...translation),new THREE.Quaternion(x,y,z,w),new THREE.Vector3(scale,scale,scale));
  if(residual>15){const detail=fitted.map(sample=>sample.name+':'+sample.residualMm.toFixed(1)+' mm').join('; ');throw new Error('Z-Anatomy bone registration residual is '+residual.toFixed(1)+' mm after rigid/scale fitting. Per-bone residuals: '+detail);}
  return{transformMatrix,alignment:translation,alignmentScale:scale,alignmentRotationDegrees:rotationDegrees,alignmentLandmarks:fitted,alignmentResidualMm:residual};
@@ -336,57 +337,77 @@ function alignZAnatomyBones(bonesScene,referenceLayer,catalog){
  if(samples.length<6)throw new Error('Not enough shared lower-limb bone landmarks to align the supplemental connective-tissue model ('+samples.length+').');
  return fitZAnatomyRegistration(samples);
 }
-function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referenceLayer){
+function connectiveRegion(structure,chunk){
+ const name=String(structure.name||'').toLowerCase(),chunkId=String(chunk.id||'').toLowerCase();
+ if(/inguinal|pubic|sacro|iliolumbar|obturator|iliofemoral|ischiofemoral|pubofemoral|acetabular|hip/.test(name))return'Pelvis';
+ if(/plantar|calcaneal|femoral|tibial|fibular|iliotibial|fascia lata|gluteal|patellar|tarsal|metatarsal/.test(name)||/lower_limb|thigh|posterior_compartment_of_leg|gluteal/.test(chunkId))return'Lower limb';
+ if(/palmar|carpal|wrist|carpi|radial|ulnar|humeral|shoulder|elbow|brachial|forearm|hand|finger|metacarpal|phalangeal/.test(name)||/upper_limb|scapulohumeral/.test(chunkId))return'Upper limb';
+ if(/vertebral|intervertebral|nuchal|spinal|thoracolumbar|lumbar/.test(name)||/vertebral_column/.test(chunkId))return'Spine';
+ if(/thoracic|costal|sternocostal|rib|sternum|pectoral|diaphragm/.test(name)||/thoracic/.test(chunkId))return'Thorax';
+ if(/cranial|epicranial|digastric|hyoid|stylohyoid|eyeball|laryngeal|thyroid/.test(name)||/cranial|cervical|sense_organs/.test(chunkId))return'Head and neck';
+ return'Whole body';
+}
+function addZAnatomyConnectiveLayer(chunkScenes,bonesScene,catalog,layer,referenceLayer){
  const registration=alignZAnatomyBones(bonesScene,referenceLayer,catalog);
- const sourceMesh=getChunkMesh(jointsScene,'Z-Anatomy connective');
- const geometry=sourceMesh.geometry,positions=geometry.getAttribute('position'),normals=geometry.getAttribute('normal'),ids=geometry.getAttribute('_id'),sourceIndex=geometry.getIndex();
- const selectedByIndex=new Map(catalog.structures.map(structure=>[catalog.jointsChunk.meshStart+structure.meshIndex,structure]));
- const trianglesByIndex=new Map([...selectedByIndex.keys()].map(index=>[index,[]]));
- const elementCount=sourceIndex?sourceIndex.count:positions.count;
- if(elementCount%3!==0)throw new Error('Z-Anatomy connective chunk has an incomplete triangle.');
- for(let offset=0;offset<elementCount;offset+=3){
-  const a=sourceIndex?Math.round(sourceIndex.getX(offset)):offset;
-  const b=sourceIndex?Math.round(sourceIndex.getX(offset+1)):offset+1;
-  const d=sourceIndex?Math.round(sourceIndex.getX(offset+2)):offset+2;
-  const partIndex=Math.round(ids.getX(a));
-  if(!selectedByIndex.has(partIndex))continue;
-  if(Math.round(ids.getX(b))!==partIndex||Math.round(ids.getX(d))!==partIndex)throw new Error('A Z-Anatomy connective triangle crosses structure boundaries.');
-  trianglesByIndex.get(partIndex).push(a,b,d);
- }
+ if(!Array.isArray(chunkScenes)||chunkScenes.length!==catalog.chunks.length)throw new Error('Supplemental connective GLB chunk count does not match its catalogue.');
  const existingNames=new Set(layer.parts.map(id=>{const part=catalogMap.get(id);return anatomyNameKey(part?.name,part?.side)}));
- const sourceWorldMatrix=new THREE.Matrix4().multiplyMatrices(registration.transformMatrix,sourceMesh.matrixWorld);
- const normalMatrix=new THREE.Matrix3().getNormalMatrix(sourceWorldMatrix);
  const addedIds=new Set(),addedMeshes=[];
- for(const structure of catalog.structures){
-  const partIndex=catalog.jointsChunk.meshStart+structure.meshIndex,sourceTriangles=trianglesByIndex.get(partIndex);
-  if(!sourceTriangles?.length)throw new Error('Z-Anatomy connective structure has no triangles: '+structure.name+'.');
-  const key=anatomyNameKey(structure.name,structure.side);
-  if(existingNames.has(key))continue;
-  const vertexMap=new Map(),vertices=[],normalValues=[],localIndices=[];
-  for(const globalIndex of sourceTriangles){
-   let localIndex=vertexMap.get(globalIndex);
-   if(localIndex===undefined){
-    localIndex=vertexMap.size;vertexMap.set(globalIndex,localIndex);
-    const point=new THREE.Vector3().fromBufferAttribute(positions,globalIndex).applyMatrix4(sourceWorldMatrix);
-    vertices.push(point.x,point.y,point.z);
-    if(normals){
-     const normal=new THREE.Vector3().fromBufferAttribute(normals,globalIndex).applyMatrix3(normalMatrix).normalize();
-     normalValues.push(normal.x,normal.y,normal.z);
-    }
-   }
-   localIndices.push(localIndex);
+ for(let chunkIndex=0;chunkIndex<catalog.chunks.length;chunkIndex++){
+  const chunk=catalog.chunks[chunkIndex],chunkScene=chunkScenes[chunkIndex];
+  const sourceMesh=getChunkMesh(chunkScene,'Z-Anatomy '+chunk.id);
+  const geometry=sourceMesh.geometry,positions=geometry.getAttribute('position'),normals=geometry.getAttribute('normal'),ids=geometry.getAttribute('_id'),sourceIndex=geometry.getIndex();
+  const chunkStructures=catalog.structures.filter(structure=>structure.chunkId===chunk.id);
+  const selectedByIndex=new Map(chunkStructures.map(structure=>[chunk.meshStart+structure.meshIndex,structure]));
+  const trianglesByIndex=new Map([...selectedByIndex.keys()].map(index=>[index,[]]));
+  const elementCount=sourceIndex?sourceIndex.count:positions.count;
+  if(elementCount%3!==0)throw new Error('Z-Anatomy connective chunk has an incomplete triangle: '+chunk.id+'.');
+  for(let offset=0;offset<elementCount;offset+=3){
+   const a=sourceIndex?Math.round(sourceIndex.getX(offset)):offset;
+   const b=sourceIndex?Math.round(sourceIndex.getX(offset+1)):offset+1;
+   const d=sourceIndex?Math.round(sourceIndex.getX(offset+2)):offset+2;
+   const partIndex=Math.round(ids.getX(a));
+   if(!selectedByIndex.has(partIndex))continue;
+   if(Math.round(ids.getX(b))!==partIndex||Math.round(ids.getX(d))!==partIndex)throw new Error('A Z-Anatomy connective triangle crosses structure boundaries in '+chunk.id+'.');
+   trianglesByIndex.get(partIndex).push(a,b,d);
   }
-  const partGeometry=new THREE.BufferGeometry();
-  partGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  if(normalValues.length===vertices.length)partGeometry.setAttribute('normal',new THREE.Float32BufferAttribute(normalValues,3));
-  partGeometry.setIndex(localIndices);
-  if(normalValues.length!==vertices.length)partGeometry.computeVertexNormals();
-  partGeometry.computeBoundingBox();partGeometry.computeBoundingSphere();
-  const id=structure.id,name=anatomyDisplayName(structure.name,structure.side),mesh=new THREE.Mesh(partGeometry,layer.material);
-  mesh.name=name;mesh.userData.layer='tendons';mesh.userData.mode='tendon';mesh.userData.partId=id;mesh.userData.partIds=[id];mesh.userData.sourceType='source';
-  layer.root.add(mesh);layer.meshes.push(mesh);layer.parts.push(id);layer.state.visibleParts.add(id);addedIds.add(id);addedMeshes.push(mesh);
-  catalogMap.set(id,{id,name,system:'connective',kind:'connective',side:structure.side||'midline',region:/sacro|pubic|iliolumbar|obturator|inguinal/i.test(name)?'Pelvis':'Lower limb',sourceType:'source',sourceLicense:'CC BY-SA 4.0'});
+  const sourceWorldMatrix=new THREE.Matrix4().multiplyMatrices(registration.transformMatrix,sourceMesh.matrixWorld);
+  const normalMatrix=new THREE.Matrix3().getNormalMatrix(sourceWorldMatrix);
+  for(const structure of chunkStructures){
+   const partIndex=chunk.meshStart+structure.meshIndex,sourceTriangles=trianglesByIndex.get(partIndex);
+   if(!sourceTriangles?.length)throw new Error('Z-Anatomy connective structure has no triangles: '+structure.name+'.');
+   const key=anatomyNameKey(structure.name,structure.side);
+   if(existingNames.has(key))continue;
+   const vertexMap=new Map(),vertices=[],normalValues=[],localIndices=[];
+   for(const globalIndex of sourceTriangles){
+    let localIndex=vertexMap.get(globalIndex);
+    if(localIndex===undefined){
+     localIndex=vertexMap.size;vertexMap.set(globalIndex,localIndex);
+     const point=new THREE.Vector3().fromBufferAttribute(positions,globalIndex).applyMatrix4(sourceWorldMatrix);
+     vertices.push(point.x,point.y,point.z);
+     if(normals){
+      const normal=new THREE.Vector3().fromBufferAttribute(normals,globalIndex).applyMatrix3(normalMatrix).normalize();
+      normalValues.push(normal.x,normal.y,normal.z);
+     }
+    }
+    localIndices.push(localIndex);
+   }
+   const partGeometry=new THREE.BufferGeometry();
+   partGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+   if(normalValues.length===vertices.length)partGeometry.setAttribute('normal',new THREE.Float32BufferAttribute(normalValues,3));
+   partGeometry.setIndex(localIndices);
+   if(normalValues.length!==vertices.length)partGeometry.computeVertexNormals();
+   partGeometry.computeBoundingBox();partGeometry.computeBoundingSphere();
+   const id=structure.id,name=anatomyDisplayName(structure.name,structure.side),mesh=new THREE.Mesh(partGeometry,layer.material);
+   mesh.name=name;mesh.userData.layer='tendons';mesh.userData.mode='tendon';mesh.userData.partId=id;mesh.userData.partIds=[id];mesh.userData.sourceType='source';
+   layer.root.add(mesh);layer.meshes.push(mesh);layer.parts.push(id);layer.state.visibleParts.add(id);addedIds.add(id);addedMeshes.push(mesh);existingNames.add(key);
+   catalogMap.set(id,{id,name,system:'connective',kind:'connective',side:structure.side||'midline',region:connectiveRegion(structure,chunk),sourceType:'source',sourceLicense:'CC BY-SA 4.0'});
+  }
+  sourceMesh.geometry?.dispose();
+  if(Array.isArray(sourceMesh.material))sourceMesh.material.forEach(material=>material.dispose());else sourceMesh.material?.dispose();
  }
+ const boneMesh=getChunkMesh(bonesScene,'Z-Anatomy alignment-bone');
+ boneMesh.geometry?.dispose();
+ if(Array.isArray(boneMesh.material))boneMesh.material.forEach(material=>material.dispose());else boneMesh.material?.dispose();
  layer.sourceCount+=addedIds.size;
  layer.zAnatomySourceCount=addedIds.size;
  layer.zAnatomyPelvicNames=catalog.pelvicStructureNames.filter(name=>catalog.structures.some(structure=>structure.name===name&&addedIds.has(structure.id))).map(name=>{
@@ -394,14 +415,7 @@ function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referen
   return anatomyDisplayName(name,structure?.side);
  });
  layer.zAnatomyRegistration=registration;
- for(const source of [sourceMesh]){
-  source.geometry?.dispose();
-  if(Array.isArray(source.material))source.material.forEach(material=>material.dispose());else source.material?.dispose();
- }
- const boneMesh=getChunkMesh(bonesScene,'Z-Anatomy alignment-bone');
- boneMesh.geometry?.dispose();
- if(Array.isArray(boneMesh.material))boneMesh.material.forEach(material=>material.dispose());else boneMesh.material?.dispose();
- return{partCount:addedIds.size,pelvicNames:layer.zAnatomyPelvicNames,alignment:registration.alignment,alignmentScale:registration.alignmentScale,alignmentRotationDegrees:registration.alignmentRotationDegrees,alignmentResidualMm:registration.alignmentResidualMm,alignmentLandmarks:registration.alignmentLandmarks};
+ return{partCount:addedIds.size,pelvicNames:layer.zAnatomyPelvicNames,alignment:registration.alignment,alignmentScale:registration.alignmentScale,alignmentRotationDegrees:registration.alignmentRotationDegrees,alignmentResidualMm:registration.alignmentResidualMm,alignmentLandmarks:registration.alignmentLandmarks,chunkCount:catalog.chunks.length};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
@@ -484,21 +498,23 @@ async function load(){
   const base=new URL('../../assets/anatomy/',import.meta.url).href;
   const atlasBase=new URL('../../assets/anatomy-atlas/data/',import.meta.url).href;
   const zAnatomyBase=new URL('../../assets/anatomy-atlas/z-anatomy/',import.meta.url).href;
-  const [catalogResponse,skinGltf,muscleGltf,skeletonGltf,connectiveManifestResponse,connectiveChunkResponse,zCatalogResponse,zJointsGltf,zBonesGltf]=await Promise.all([
-   fetch(base+'catalog.json'),loader.loadAsync(base+'body-skin.glb'),loader.loadAsync(base+'body-muscles.glb'),loader.loadAsync(base+'body-skeleton.glb'),fetch(atlasBase+'manifest.json'),fetch(atlasBase+'02_ligaments.bin'),fetch(zAnatomyBase+'connective-catalog.json'),loader.loadAsync(zAnatomyBase+'joints_of_lower_limb.glb'),loader.loadAsync(zAnatomyBase+'bones_of_lower_limb.glb')
+  const [catalogResponse,skinGltf,muscleGltf,skeletonGltf,connectiveManifestResponse,connectiveChunkResponse,zCatalogResponse,zBonesGltf]=await Promise.all([
+   fetch(base+'catalog.json'),loader.loadAsync(base+'body-skin.glb'),loader.loadAsync(base+'body-muscles.glb'),loader.loadAsync(base+'body-skeleton.glb'),fetch(atlasBase+'manifest.json'),fetch(atlasBase+'02_ligaments.bin'),fetch(zAnatomyBase+'connective-catalog.json'),loader.loadAsync(zAnatomyBase+'bones_of_lower_limb.glb')
   ]);
   if(!catalogResponse.ok)throw new Error('Part catalog request failed: HTTP '+catalogResponse.status);
   if(!connectiveManifestResponse.ok)throw new Error('Connective-tissue manifest request failed: HTTP '+connectiveManifestResponse.status);
   if(!connectiveChunkResponse.ok)throw new Error('Connective-tissue geometry request failed: HTTP '+connectiveChunkResponse.status);
   if(!zCatalogResponse.ok)throw new Error('Supplemental connective-tissue catalog request failed: HTTP '+zCatalogResponse.status);
   const [catalog,connectiveManifest,connectiveChunk,zCatalog]=await Promise.all([catalogResponse.json(),connectiveManifestResponse.json(),connectiveChunkResponse.arrayBuffer(),zCatalogResponse.json()]);catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
+  status('Loading full-body connective structures…');
+  const zChunkGltfs=await Promise.all(zCatalog.chunks.map(chunk=>loader.loadAsync(zAnatomyBase+chunk.file)));
   status('Building the six layer views…');
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
   const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
-  const zAnatomyConnective=addZAnatomyConnectiveLayer(zJointsGltf.scene,zBonesGltf.scene,zCatalog,tendonLayer,skeleton);
+  const zAnatomyConnective=addZAnatomyConnectiveLayer(zChunkGltfs.map(gltf=>gltf.scene),zBonesGltf.scene,zCatalog,tendonLayer,skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
   // Build fitted, two-leg briefs locally so the overlay reads as clothing,
   // not as a single hanging panel. Each leg has its own curved inner opening.
@@ -554,7 +570,7 @@ async function load(){
    underwear:groupStats(layers.underwear),skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    underwearMeshes:groupStats(layers.underwear).meshes,skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
-   tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),zAnatomyConnectivePartCount:zAnatomyConnective.partCount,zAnatomyPelvicNames:zAnatomyConnective.pelvicNames,zAnatomyAlignment:zAnatomyConnective.alignment,zAnatomyAlignmentScale:zAnatomyConnective.alignmentScale,zAnatomyAlignmentRotationDegrees:zAnatomyConnective.alignmentRotationDegrees,zAnatomyAlignmentResidualMm:zAnatomyConnective.alignmentResidualMm,zAnatomyAlignmentLandmarks:zAnatomyConnective.alignmentLandmarks,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
+   tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),zAnatomyConnectivePartCount:zAnatomyConnective.partCount,zAnatomyPelvicNames:zAnatomyConnective.pelvicNames,zAnatomyAlignment:zAnatomyConnective.alignment,zAnatomyAlignmentScale:zAnatomyConnective.alignmentScale,zAnatomyAlignmentRotationDegrees:zAnatomyConnective.alignmentRotationDegrees,zAnatomyAlignmentResidualMm:zAnatomyConnective.alignmentResidualMm,zAnatomyAlignmentLandmarks:zAnatomyConnective.alignmentLandmarks,zAnatomyChunkCount:zAnatomyConnective.chunkCount,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
   };
  }catch(error){console.error('Six-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }

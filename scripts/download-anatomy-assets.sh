@@ -51,19 +51,46 @@ for (const chunk of manifest.chunks) {
 console.log('Validated anatomy atlas: ' + manifest.pieces.length + ' structures, ' + manifest.chunks.length + ' chunks.');
 NODE
 
-# Supplemental pelvic and lower-limb connective structures from the pinned Z-Anatomy-derived atlas.
-# The source GLBs are CC BY-SA 4.0; see anatomy-lab-v2/ATTRIBUTION.md.
+# Supplemental full-body connective structures from the pinned Z-Anatomy-derived atlas.
+# All selected meshes are from the Z-Anatomy CC BY-SA 4.0 asset; see anatomy-lab-v2/ATTRIBUTION.md.
 ZANATOMY_COMMIT="4704dc61f7f9929e119ec19a57d4c497e093ddb4"
 ZANATOMY_BASE="https://raw.githubusercontent.com/authorOd/3d-anatomy-atlas/$ZANATOMY_COMMIT/packages/data/releases/1.2.0"
 ZANATOMY_DESTINATION="$DESTINATION/assets/anatomy-atlas/z-anatomy"
 mkdir -p "$ZANATOMY_DESTINATION"
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/external_abdominal_oblique_muscle_l.glb" --output "$ZANATOMY_DESTINATION/external_abdominal_oblique_muscle_l.glb"
+printf '%s  %s\n' "25b535f421787ec65e8a9b08578325520fade6d6f772324acc447a2cb403f16c" "$ZANATOMY_DESTINATION/external_abdominal_oblique_muscle_l.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/muscles_of_abdomen.glb" --output "$ZANATOMY_DESTINATION/muscles_of_abdomen.glb"
+printf '%s  %s\n' "874cc158e59c200cc5a357c7ec0bee8b2a89de213de32c4d57b9790903cb1830" "$ZANATOMY_DESTINATION/muscles_of_abdomen.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/cervical_part_of_muscular_system.glb" --output "$ZANATOMY_DESTINATION/cervical_part_of_muscular_system.glb"
+printf '%s  %s\n' "518277c20c36eecf287b05e74e8b3a5f6f0e6e60067d44705e00d07ae0e6006a" "$ZANATOMY_DESTINATION/cervical_part_of_muscular_system.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/cranial_part_of_muscular_system.glb" --output "$ZANATOMY_DESTINATION/cranial_part_of_muscular_system.glb"
+printf '%s  %s\n' "0cdc12ee2f1d4c941200a8f3a72807c3ba79288675fdd05aee898ddce45eb6f0" "$ZANATOMY_DESTINATION/cranial_part_of_muscular_system.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/fasciae.glb" --output "$ZANATOMY_DESTINATION/fasciae.glb"
+printf '%s  %s\n' "69bec8a137baa4b3d1a4d55a46c68db65cef093b18e04eb97fd8919781bea850" "$ZANATOMY_DESTINATION/fasciae.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/muscular_system_of_lower_limb.glb" --output "$ZANATOMY_DESTINATION/muscular_system_of_lower_limb.glb"
+printf '%s  %s\n' "f69c87f97d54fbdf2b941066f764a6e707692d1cb21f364ff53b8e46fcdf3cc2" "$ZANATOMY_DESTINATION/muscular_system_of_lower_limb.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/anterior_compartment_of_thigh.glb" --output "$ZANATOMY_DESTINATION/anterior_compartment_of_thigh.glb"
+printf '%s  %s\n' "115183cca3a9903da3fc1bcc454275ea0d73e7f0c874f823c6b47080bb86578d" "$ZANATOMY_DESTINATION/anterior_compartment_of_thigh.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/posterior_compartment_of_leg.glb" --output "$ZANATOMY_DESTINATION/posterior_compartment_of_leg.glb"
+printf '%s  %s\n' "64e82e73b9dc64d896ac02525409c4863faeaa789a9aa361fec9460a205672a3" "$ZANATOMY_DESTINATION/posterior_compartment_of_leg.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/superficial_gluteal_muscles--bursae_of_upper_limb.glb" --output "$ZANATOMY_DESTINATION/superficial_gluteal_muscles--bursae_of_upper_limb.glb"
+printf '%s  %s\n' "af23e173ee4c60e7734dc1077a1d069bba0d6346bf2702e1054c2521a128315e" "$ZANATOMY_DESTINATION/superficial_gluteal_muscles--bursae_of_upper_limb.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/muscular/scapulohumeral_muscles--diaphragm.glb" --output "$ZANATOMY_DESTINATION/scapulohumeral_muscles--diaphragm.glb"
+printf '%s  %s\n' "3494e807f336b81c09d4082c577899639e4dc0be212f38a75c7370047004fe60" "$ZANATOMY_DESTINATION/scapulohumeral_muscles--diaphragm.glb" | sha256sum --check --status
 curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/standard/joints/joints_of_lower_limb.glb" --output "$ZANATOMY_DESTINATION/joints_of_lower_limb.glb"
-curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/standard/skeletal/auditory_ossicles--bones_of_lower_limb.glb" --output "$ZANATOMY_DESTINATION/bones_of_lower_limb.glb"
 printf '%s  %s\n' "0b4bb6fc1b2e1ec12e28799839b56fc2dc4a1d8e7fbca57ff3a1c923a2139985" "$ZANATOMY_DESTINATION/joints_of_lower_limb.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/joints/joints_of_skull--joints_of_upper_limb.glb" --output "$ZANATOMY_DESTINATION/joints_of_skull--joints_of_upper_limb.glb"
+printf '%s  %s\n' "02b60570bd2c1f2ed0aea318067b13a22ffdf9ad163f9bad3800295c7531ee9f" "$ZANATOMY_DESTINATION/joints_of_skull--joints_of_upper_limb.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/joints/joints_of_vertebral_column--laryngeal_joints.glb" --output "$ZANATOMY_DESTINATION/joints_of_vertebral_column--laryngeal_joints.glb"
+printf '%s  %s\n' "e2a777b1b89aa98e2f75ee9560ae10fbc1ff8181cacf9d2de73cf47c00ac726a" "$ZANATOMY_DESTINATION/joints_of_vertebral_column--laryngeal_joints.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/joints/thoracic_joints.glb" --output "$ZANATOMY_DESTINATION/thoracic_joints.glb"
+printf '%s  %s\n' "41c4bac8a01418df931c52ef51d53423114497aeae43637cfe5c3f4078a9bdc1" "$ZANATOMY_DESTINATION/thoracic_joints.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/economy/nervous/sense_organs.glb" --output "$ZANATOMY_DESTINATION/sense_organs.glb"
+printf '%s  %s\n' "d71da82b90ecbc460cfec6b437b01a122c9d14dd71535abddbc3837e8dbadc13" "$ZANATOMY_DESTINATION/sense_organs.glb" | sha256sum --check --status
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/standard/skeletal/auditory_ossicles--bones_of_lower_limb.glb" --output "$ZANATOMY_DESTINATION/bones_of_lower_limb.glb"
 printf '%s  %s\n' "68052842dd78089e23e6901ce3f67d708ad06b5c0f42feefcb840c26c8624cb6" "$ZANATOMY_DESTINATION/bones_of_lower_limb.glb" | sha256sum --check --status
-test "$(head -c 4 "$ZANATOMY_DESTINATION/joints_of_lower_limb.glb")" = "glTF"
-test "$(head -c 4 "$ZANATOMY_DESTINATION/bones_of_lower_limb.glb")" = "glTF"
-test -s "$DESTINATION/assets/anatomy-atlas/z-anatomy/connective-catalog.json"
+for anatomy_file in "$ZANATOMY_DESTINATION"/*.glb; do test "$(head -c 4 "$anatomy_file")" = "glTF"; done
+test -s "$ZANATOMY_DESTINATION/connective-catalog.json"
 
 HUMAN_BODY_COMMIT="27581152ce55ea8eec81400953961650d62e21b3"
 CATALOG_SOURCE="$DESTINATION/assets/anatomy/catalog-source"
