@@ -111,6 +111,11 @@ jobs:
           await page.locator('[data-view="back"]').click();
           await page.locator('#explode').evaluate(element => { element.value = '65'; element.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.screenshot({ path: '/tmp/five-layer-all.png' });
+          await page.locator('[data-layer="muscles"]').uncheck();
+          await page.locator('[data-layer="muscles"]').check();
+          await page.locator('#autoRotate').click();
+          await page.locator('#autoRotate').click();
+          await page.locator('#resetView').click();
           if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
           await browser.close();
           NODE
