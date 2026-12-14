@@ -125,7 +125,8 @@ canvas.addEventListener('pointerdown',event=>pointerDown={x:event.clientX,y:even
 canvas.addEventListener('pointerup',event=>{
  if(!pointerDown)return;const moved=Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);pointerDown=null;if(moved>6||!loaded)return;
  const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));raycaster.setFromCamera(pointer,camera);
- const visible=[];for(const group of Object.values(layers))if(group.visible)group.traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
+ const priority=['skin','fat','muscles','tendons','skeleton'],frontLayer=priority.find(key=>visibility[key]&&layers[key].visible),visible=[];
+ if(frontLayer)layers[frontLayer].traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
  const hits=raycaster.intersectObjects(visible,false);let chosen=null,partId=null;
  for(const hit of hits){const attribute=hit.object.geometry.getAttribute('_part');if(!attribute||!hit.face)continue;const index=Math.round(attribute.getX(hit.face.a)),id=hit.object.userData.partIds?.[index];if(!partIsVisible(id,hit.object.userData.mode))continue;chosen=hit;partId=id;break}
  if(!chosen)return;
