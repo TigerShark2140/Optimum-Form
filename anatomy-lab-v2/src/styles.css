@@ -5,3 +5,48 @@
 @media(max-width:390px){.layers.collapsed{bottom:calc(54px + env(safe-area-inset-bottom));max-height:none}.tools.collapsed{top:calc(68px + env(safe-area-inset-top));bottom:auto;width:auto;max-width:140px}}
 
 .selection[hidden]{display:none}
+
+
+/* Flow layout: keep the anatomy viewport clear and place every control below it. */
+html,body,#app{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+#app{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-height:100svh;padding:calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))}
+.brand{position:relative;inset:auto;order:0;left:auto;top:auto;right:auto;bottom:auto;width:100%;min-height:54px;flex:0 0 auto;pointer-events:auto;flex-wrap:wrap}
+.brand>*{pointer-events:auto}
+.status{position:static;margin-left:auto}
+#scene{position:relative;inset:auto;order:1;display:block;width:100%;height:min(58vh,680px);min-height:360px;flex:0 0 auto;border:1px solid rgba(105,132,162,.22);border-radius:18px;touch-action:none}
+.layers,.tools{position:relative;inset:auto;order:2;width:min(100%,820px);max-height:none;margin:0 auto;padding:16px;overflow:visible}
+.tools{order:3}
+.selection{position:relative;inset:auto;order:4;width:min(100%,820px);margin:0 auto}
+.footer{position:relative;inset:auto;order:5;left:auto;right:auto;bottom:auto;width:100%;margin-top:2px;pointer-events:auto}
+.footer button{pointer-events:auto}
+.layers .layer-content,.tools .tools-content{display:block}
+.layers.collapsed .layer-content,.tools.collapsed .tools-content{display:none}
+@media(max-width:760px){
+ #app{gap:10px;padding-left:10px;padding-right:10px}
+ .brand{left:auto;top:auto;gap:8px}
+ .brand h1{font-size:16px}
+ .brand p{font-size:10px}
+ .status{position:static;margin-left:auto;font-size:9px}
+ #scene{height:54vh;min-height:380px;max-height:560px}
+ .layers,.tools{left:auto;right:auto;top:auto;bottom:auto;width:100%;max-width:100%;padding:12px;max-height:none;overflow:visible}
+ .panel-heading h2{font-size:14px}
+ .presets{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .layer-list label{padding:9px 7px}
+ .layer-list b{font-size:11px}
+ .layer-list small{font-size:9px}
+ .panel-note{display:block;font-size:9px}
+ .tools .view-buttons{display:flex}
+ .view-buttons button{font-size:10px;padding:8px 5px}
+ .tool-row button{font-size:10px;padding:8px}
+ .gesture-hint{font-size:9px}
+ .footer{left:auto;right:auto;bottom:auto;font-size:9px}
+ .selection{right:auto;bottom:auto;width:100%}
+}
+@media(max-width:390px){
+ #scene{height:52vh;min-height:360px}
+ .layers.collapsed,.tools.collapsed{width:100%;max-width:100%;padding:10px 12px}
+ .layers.collapsed .panel-heading h2{display:block}
+ .layers.collapsed .panel-heading,.tools.collapsed .panel-heading{gap:10px}
+ .layers.collapsed .panel-heading .eyebrow,.tools.collapsed .panel-heading .eyebrow{font-size:9px}
+ .layers.collapsed .small-button,.tools.collapsed .small-button{padding:7px 9px;font-size:10px}
+}
