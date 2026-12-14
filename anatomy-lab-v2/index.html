@@ -7,19 +7,21 @@
 <body><main id="app">
 <canvas id="scene" aria-label="Interactive three-dimensional male anatomy model"></canvas>
 <header class="brand"><a class="back" href="../" aria-label="Back to Optimum Form">‹</a><div><div class="eyebrow">OPTIMUM FORM · ANATOMY LAB</div><h1>Five-Layer Anatomy</h1><p>Male reference · Original</p></div><span class="status" id="status">Loading model…</span></header>
-<aside class="layers panel"><div class="panel-heading"><div><span class="eyebrow">ANATOMICAL LAYERS</span><h2>Explore the body</h2></div><button id="allLayers" class="small-button" type="button">All layers</button></div>
+<aside class="layers panel"><div class="panel-heading"><div><span class="eyebrow">ANATOMICAL LAYERS</span><h2>Explore the body</h2></div><button id="toggleLayers" class="small-button" type="button" aria-expanded="true">Layers</button></div>
+<div class="layer-content"><button id="allLayers" class="small-button all-layers-button" type="button">All layers</button>
 <div class="presets"><button type="button" data-preset="surface" class="active">Skin</button><button type="button" data-preset="fat">Fat</button><button type="button" data-preset="muscles">Muscles</button><button type="button" data-preset="tendons">Tendons</button><button type="button" data-preset="skeleton">Skeleton</button></div>
 <div class="layer-list">
 <label><input type="checkbox" data-layer="skin" checked><span class="swatch skin"></span><span><b>Outer body / skin</b><small>External body surface</small></span></label>
-<label><input type="checkbox" data-layer="fat"><span class="swatch fat"></span><span><b>Subcutaneous fat</b><small>Illustrative inner shell</small></span></label>
+<label><input type="checkbox" data-layer="fat"><span class="swatch fat"></span><span><b>Subcutaneous fat</b><small>Illustrative inset shell</small></span></label>
 <label><input type="checkbox" data-layer="muscles"><span class="swatch muscle"></span><span><b>Muscles</b><small>Deep and superficial muscle groups</small></span></label>
 <label><input type="checkbox" data-layer="tendons"><span class="swatch tendon"></span><span><b>Tendons</b><small>Five separately mapped tendon structures</small></span></label>
 <label><input type="checkbox" data-layer="skeleton"><span class="swatch bone"></span><span><b>Skeleton / bones</b><small>Bones and cartilage</small></span></label>
-</div><div class="panel-note">Select any combination of layers. External male genital skin is visible; no internal organs or circulatory systems are included.</div></aside>
-<aside class="tools panel"><div class="eyebrow">VIEW CONTROLS</div><div class="view-buttons"><button type="button" data-view="three" class="active">¾</button><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="side">Side</button></div>
+</div><div class="panel-note">Select any combination of layers. External male genital skin is visible; no internal organs or circulatory systems are included.</div></div></aside>
+<aside class="tools panel"><div class="panel-heading"><span class="eyebrow">VIEW CONTROLS</span><button id="toggleTools" class="small-button" type="button" aria-expanded="true">View</button></div>
+<div class="tools-content"><div class="view-buttons"><button type="button" data-view="three" class="active">¾</button><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="side">Side</button></div>
 <div class="tool-row"><button type="button" id="autoRotate">⟳ Auto rotate</button><button type="button" id="resetView">Reset</button></div>
 <div class="explode-control"><div><label for="explode">Exploded layer view</label><output id="explodeValue">0%</output></div><input id="explode" type="range" min="0" max="100" value="0"></div>
-<p class="gesture-hint">Drag to rotate · Pinch or scroll to zoom · Two-finger drag to pan</p></aside>
+<p class="gesture-hint">Drag to rotate · Pinch or scroll to zoom · Two-finger drag to pan</p></div></aside>
 <div class="selection panel" id="selection" hidden><button type="button" id="clearSelection" aria-label="Clear selection">×</button><span class="eyebrow" id="selectionLayer">ANATOMY</span><strong id="selectionName">—</strong><small>Tap another structure to inspect it.</small></div>
 <footer class="footer"><span>Educational visualization · Not for diagnosis</span><button type="button" id="creditsButton">Model credits</button></footer>
 <dialog id="credits"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button><h2>Model sources and limitations</h2>
