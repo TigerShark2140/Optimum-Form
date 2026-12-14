@@ -165,7 +165,7 @@ async function load(){
   const skin=addLayer(skinGltf.scene,'skin'),muscles=addLayer(muscleGltf.scene,'muscles'),skeleton=addLayer(skeletonGltf.scene,'skeleton');
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');
-  window.__anatomyDebug={skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),skinParts:skin.parts.length,muscleParts:muscles.parts.length,skeletonParts:skeleton.parts.length,skinCategories:skin.counts,muscleCategories:muscles.counts,skeletonCategories:skeleton.counts,externalGenitalVisible:skin.parts.includes('FMA322817')&&skin.parts.includes('FMA54319')&&!skin.parts.some(id=>id==='FMA22984~neutral')};
+  window.__anatomyDebug={skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),skinParts:skin.parts.length,muscleParts:muscles.parts.length,skeletonParts:skeleton.parts.length,skinCategories:skin.counts,muscleCategories:muscles.counts,skeletonCategories:skeleton.counts,externalGenitalVisible:skin.parts.includes('FMA322817')&&skin.parts.includes('FMA54319')};
  }catch(error){console.error('Five-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
