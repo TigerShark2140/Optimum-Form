@@ -910,3 +910,39 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .readiness-history-item>div{display:grid;gap:3px}
 .readiness-history-item small{color:var(--muted);font-size:.76rem}
 @media(min-width:600px){.readiness-form{grid-template-columns:repeat(2,minmax(0,1fr))}.readiness-form .button,.readiness-form #readiness-save-status{grid-column:1/-1}}
+
+
+/* 3D Muscle Recovery Map */
+.muscle-recovery-panel{display:grid;gap:14px}
+.muscle-recovery-summary,.muscle-recovery-legend{display:flex;flex-wrap:wrap;gap:9px 14px}
+.muscle-recovery-summary span,.muscle-recovery-legend span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.75rem}
+.muscle-recovery-summary i,.muscle-recovery-legend i,.muscle-status-dot{display:inline-block;width:11px;height:11px;flex:0 0 auto;border-radius:50%;background:var(--muscle-status,#718096);box-shadow:0 0 9px color-mix(in srgb,var(--muscle-status,#718096) 35%,transparent)}
+.muscle-model-controls{display:flex;flex-wrap:wrap;gap:8px}
+.muscle-model-controls .button{flex:1 1 auto;min-width:105px}
+.muscle-model-stage{position:relative;min-height:320px;height:min(68vh,560px);overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#080d16}
+.muscle-model-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.muscle-model-placeholder{display:grid;place-content:center;gap:9px;height:100%;min-height:320px;padding:22px;text-align:center;color:#dce7f4}
+.muscle-model-placeholder span{max-width:270px;color:#9aabc0;font-size:.82rem;line-height:1.5}
+.muscle-recovery-legend{padding:10px 0;border-bottom:1px solid var(--line)}
+.muscle-selected-detail{display:grid;gap:7px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.muscle-selected-detail h4,.muscle-region-list h4{margin:0}
+.muscle-detail-heading{display:flex;align-items:center;gap:10px}
+.muscle-detail-heading .muscle-status-dot{width:14px;height:14px}
+.muscle-detail-heading>div{min-width:0}
+.muscle-detail-heading h4{margin:0;text-transform:capitalize}
+.muscle-detail-heading p{margin:3px 0 0}
+.muscle-manual-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:5px}
+.muscle-manual-controls .button{min-height:39px;padding:7px 10px;font-size:.78rem}
+.muscle-manual-controls .text-button{padding:7px;font-size:.8rem}
+.muscle-region-list{display:grid;gap:9px}
+.muscle-region-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.muscle-region-option{display:grid;grid-template-columns:12px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:2px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);text-align:left;cursor:pointer}
+.muscle-region-option .muscle-status-dot{grid-row:1/3;width:10px;height:10px}
+.muscle-region-option>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;font-size:.8rem;font-weight:650}
+.muscle-region-option small{grid-column:2;color:var(--muted);font-size:.68rem}
+.muscle-region-option.selected{border-color:var(--accent,var(--blue));background:color-mix(in srgb,var(--accent,var(--blue)) 9%,var(--surface))}
+.muscle-model-attribution{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.muscle-model-attribution summary{cursor:pointer;font-weight:650}
+.muscle-model-attribution p{line-height:1.5}
+.muscle-recovery-home-tile small{color:var(--muted);font-size:.72rem;font-weight:500}
+@media(max-width:380px){.muscle-region-options{grid-template-columns:1fr}.muscle-model-controls .button{min-width:calc(50% - 6px)}.muscle-model-stage{height:58vh;min-height:300px}}
