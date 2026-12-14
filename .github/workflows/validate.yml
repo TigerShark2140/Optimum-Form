@@ -177,6 +177,19 @@ jobs:
             const shared = await appPage.evaluate(() => window.__anatomyCentreFrame === document.querySelector('.anatomy-centre iframe') && document.querySelectorAll('.anatomy-centre iframe').length === 1);
             if (!shared) throw new Error('Switching tabs replaced or duplicated the shared anatomy viewer.');
           }
+          const anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
+          if (!anatomyFrame) throw new Error('The Anatomy Centre did not mount its shared anatomy iframe.');
+          await anatomyFrame.evaluate(() => window.parent.postMessage({
+            type: 'optimum-anatomy-selection',
+            structure: { name: 'Pectoralis major', kind: 'muscle', layer: 'Muscle' }
+          }, window.location.origin));
+          await appPage.locator('#anatomy-centre-selection').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('[data-anatomy-tab="recovery"]').click();
+          await appPage.locator('#muscle-selected-detail').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('[data-anatomy-tab="rehabilitation"]').click();
+          await appPage.locator('#rehab-selected-anatomy').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('[data-anatomy-tab="training"]').click();
+          await appPage.locator('#muscle-training-finder-root').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('[data-anatomy-tab="recovery"]').click();
           await appPage.locator('#muscle-highlights-toggle').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('#anatomy-centre-reset').click();
