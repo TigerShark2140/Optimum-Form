@@ -18,9 +18,9 @@ const loader=new GLTFLoader();
 // Three.js r180's bundled decoder is a different version and cannot decode
 // these buffers. Use the matching pinned decoder downloaded by the deploy job.
 loader.setMeshoptDecoder(MeshoptDecoder);
-const layers={skin:new THREE.Group(),fat:new THREE.Group(),muscles:new THREE.Group(),tendons:new THREE.Group(),skeleton:new THREE.Group()};
+const layers={underwear:new THREE.Group(),skin:new THREE.Group(),fat:new THREE.Group(),muscles:new THREE.Group(),tendons:new THREE.Group(),skeleton:new THREE.Group()};
 Object.values(layers).forEach(group=>scene.add(group));
-const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons & supporting tissues',skeleton:'Skeleton / bones'};
+const layerLabels={underwear:'Underwear',skin:'Naked skin',fat:'Fat',muscles:'Muscle',tendons:'Tendon',skeleton:'Skeletal'};
 const cjkCharacters=/[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF\\u3040-\\u30FF\\u31F0-\\u31FF]/u;
 const anatomyKindNames={skin:'Skin',muscle:'Muscle',tendon:'Tendon',bone:'Bone',cartilage:'Cartilage',disc:'Intervertebral disc',tooth:'Tooth',hair:'Hair'};
 function englishStructureName(part){
@@ -34,9 +34,9 @@ function englishStructureName(part){
  const context=[side&&side!=='midline'?side:'',region&&!cjkCharacters.test(region)?region:'',!region&&system&&!cjkCharacters.test(system)?system:'',kind].filter(Boolean);
  return context.join(' ').replace(/\\b\\w/g,char=>char.toUpperCase())||'Anatomical structure';
 }
-const visibility={skin:true,fat:false,muscles:false,tendons:false,skeleton:false};
+const visibility={underwear:true,skin:false,fat:false,muscles:false,tendons:false,skeleton:false};
 const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
-let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null;
+let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null,underwearMesh=null;
 controls.addEventListener('change',()=>{needsRender=true});
 function status(message,error=false){statusEl.textContent=message;statusEl.classList.toggle('error',error)}
 function baseId(id){return id.endsWith('~neutral')?id.slice(0,-8):id}
@@ -199,13 +199,13 @@ function setExplode(value){
 }
 function updateVisibility(){
  needsRender=true;
- for(const[key,group]of Object.entries(layers))group.visible=visibility[key];
+ for(const[key,group]of Object.entries(layers))group.visible=key==='skin'?(visibility.skin||visibility.underwear):visibility[key];
  document.querySelectorAll('[data-layer]').forEach(input=>input.checked=visibility[input.dataset.layer]);
  document.querySelectorAll('[data-preset]').forEach(button=>button.classList.remove('active'));
  const active=Object.keys(visibility).filter(key=>visibility[key]);
  if(active.length===1){const button=document.querySelector('[data-preset="'+active[0]+'"]');if(button)button.classList.add('active');if(active[0]==='skin')document.querySelector('[data-preset="surface"]')?.classList.add('active')}
 }
-function preset(name){Object.keys(visibility).forEach(key=>visibility[key]=false);if(name==='surface')visibility.skin=true;else if(name==='all')Object.keys(visibility).forEach(key=>visibility[key]=true);else if(visibility[name]!==undefined)visibility[name]=true;updateVisibility()}
+function preset(name){Object.keys(visibility).forEach(key=>visibility[key]=false);if(name==='all')Object.keys(visibility).forEach(key=>visibility[key]=true);else if(visibility[name]!==undefined)visibility[name]=true;updateVisibility()}
 function resize(){const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();needsRender=true}addEventListener('resize',resize,{passive:true});
 function setView(name){
  const size=bounds?bounds.getSize(new THREE.Vector3()):new THREE.Vector3(.5,1.73,.3),distance=Math.max(size.y*2.08,2.45);
@@ -222,7 +222,7 @@ canvas.addEventListener('pointerdown',event=>pointerDown={x:event.clientX,y:even
 canvas.addEventListener('pointerup',event=>{
  if(!pointerDown)return;const moved=Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);pointerDown=null;if(moved>6||!loaded)return;
  const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));raycaster.setFromCamera(pointer,camera);
- const priority=['skin','fat','muscles','tendons','skeleton'],frontLayer=priority.find(key=>visibility[key]&&layers[key].visible),visible=[];
+ const priority=['skin','fat','muscles','tendons','skeleton'],frontLayer=priority.find(key=>(key==='skin'?(visibility.skin||visibility.underwear):visibility[key])&&layers[key].visible),visible=[];
  if(frontLayer)layers[frontLayer].traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
  const hits=raycaster.intersectObjects(visible,false);let chosen=null,partId=null;
  for(const hit of hits){const mesh=hit.object,attribute=mesh.geometry.getAttribute('_part');if(!hit.face)continue;const index=attribute?Math.round(attribute.getX(hit.face.a)):0,id=mesh.userData.partId||mesh.userData.partIds?.[index];if(!partIsVisible(id,mesh.userData.mode))continue;chosen=hit;partId=id;break}
@@ -240,7 +240,7 @@ canvas.addEventListener('pointerup',event=>{
   window.parent.postMessage({type:'optimum-anatomy-selection',structure:selected},window.location.origin);
  }
 });
-document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{visibility[input.dataset.layer]=input.checked;updateVisibility()}));
+document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{visibility[input.dataset.layer]=input.checked;if(input.dataset.layer==='underwear'&&input.checked)visibility.skin=false;updateVisibility()}));
 document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>preset(button.dataset.preset)));
 document.getElementById('allLayers').addEventListener('click',()=>preset('all'));
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
@@ -270,21 +270,40 @@ async function load(){
   if(!connectiveManifestResponse.ok)throw new Error('Connective-tissue manifest request failed: HTTP '+connectiveManifestResponse.status);
   if(!connectiveChunkResponse.ok)throw new Error('Connective-tissue geometry request failed: HTTP '+connectiveChunkResponse.status);
   const [catalog,connectiveManifest,connectiveChunk]=await Promise.all([catalogResponse.json(),connectiveManifestResponse.json(),connectiveChunkResponse.arrayBuffer()]);catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
-  status('Building the five layer views…');
+  status('Building the six layer views…');
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
   tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
   const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
-  setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');\n  if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
+  // A simple fitted athletic-brief overlay is generated locally; it adds no external asset or download.
+  const bodySize=bounds.getSize(new THREE.Vector3()),bodyHeight=bodySize.y,bodyWidth=bodySize.x;
+  const garmentShape=new THREE.Shape();
+  const half=bodyWidth*.205,topY=bounds.min.y+bodyHeight*.535,hemY=bounds.min.y+bodyHeight*.385,crotchY=bounds.min.y+bodyHeight*.345;
+  garmentShape.moveTo(-half,topY);
+  garmentShape.quadraticCurveTo(-half*1.16,topY-bodyHeight*.085,-half*.98,hemY);
+  garmentShape.quadraticCurveTo(-half*.58,hemY-bodyHeight*.018,-half*.18,hemY);
+  garmentShape.quadraticCurveTo(0,crotchY,-half*.0,crotchY);
+  garmentShape.quadraticCurveTo(half*.58,hemY-bodyHeight*.018,half*.98,hemY);
+  garmentShape.quadraticCurveTo(half*1.16,topY-bodyHeight*.085,half,topY);
+  garmentShape.lineTo(-half,topY);
+  const garmentGeometry=new THREE.ExtrudeGeometry(garmentShape,{depth:bodySize.z*.12,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:bodySize.z*.012,bevelThickness:bodySize.z*.012,curveSegments:12});
+  const garmentMaterial=new THREE.MeshStandardMaterial({color:0x182b43,roughness:.82,metalness:0,side:THREE.DoubleSide});
+  underwearMesh=new THREE.Mesh(garmentGeometry,garmentMaterial);
+  underwearMesh.position.set(center.x,0,bounds.max.z-bodySize.z*.30);
+  underwearMesh.userData.layer='underwear';underwearMesh.userData.mode='underwear';underwearMesh.userData.label='Athletic underwear';
+  layers.underwear.add(underwearMesh);
+  const waistband=new THREE.Mesh(new THREE.BoxGeometry(half*2.02,bodyHeight*.018,bodySize.z*.13),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
+  waistband.position.set(center.x,topY-bodyHeight*.006,bounds.max.z-bodySize.z*.235);layers.underwear.add(waistband);
+  setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');\n  if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
-   skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
-   skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
+   underwear:groupStats(layers.underwear),skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
+   underwearMeshes:groupStats(layers.underwear).meshes,skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
    tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
   };
- }catch(error){console.error('Five-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
+ }catch(error){console.error('Six-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }
 function animate(){requestAnimationFrame(animate);controls.update();if(controls.autoRotate)needsRender=true;if(needsRender){renderer.render(scene,camera);needsRender=false}}
 resize();animate();load();
