@@ -91,7 +91,7 @@ jobs:
           const debug = await page.evaluate(() => window.__anatomyDebug);
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
           for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
-          if (!debug.externalGenitalSkinVisible || !debug.pubicHairVisible) throw new Error('External male genital skin and pubic hair were not enabled in the skin layer.');
+          if (!debug.externalGenitalSkinVisible || debug.pubicHairVisible) throw new Error('External male genital skin must be visible while pubic hair stays out of the way.');
           if (!debug.skinParts || !debug.skin.meshes) throw new Error('Outer skin layer is missing.');
           if (debug.tendonPartCount !== 5) throw new Error('Expected five separately mapped tendon structures.');
           if (!debug.muscleVisiblePartCount || !debug.skeletonVisiblePartCount) throw new Error('Muscle or skeleton parts were not enabled.');
