@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const root = process.argv[2] || 'dist/assets/anatomy';
 function readGlb(file) {
@@ -52,4 +53,27 @@ if (byId.get('FMA322817')?.sensitive !== true) throw new Error('Catalog does not
 if (byId.get('FMA258847')?.kind !== 'tendon') throw new Error('Catalog does not identify tendons independently.');
 if (!skeleton.parts.some(id => byId.has(id))) throw new Error('Catalog is missing the skeleton part mapping.');
 
-console.log('Validated coordinated male anatomy layers: ' + skin.parts.length + ' skin entries, ' + muscles.parts.length + ' muscle/tendon entries, ' + skeleton.parts.length + ' skeleton entries; external anatomy and five tendon parts are present.');
+const zRoot = path.resolve(root, '../anatomy-atlas/z-anatomy');
+const zCatalogFile = path.join(zRoot, 'connective-catalog.json');
+if (!fs.existsSync(zCatalogFile)) throw new Error('Missing pinned Z-Anatomy connective catalogue.');
+const zCatalog = JSON.parse(fs.readFileSync(zCatalogFile, 'utf8'));
+if (zCatalog.schemaVersion !== 1 || zCatalog.source?.license !== 'CC BY-SA 4.0') throw new Error('Z-Anatomy connective catalogue has an unsupported schema or licence record.');
+if (zCatalog.source?.projectCommit !== '4704dc61f7f9929e119ec19a57d4c497e093ddb4') throw new Error('Z-Anatomy source revision is not pinned to the reviewed commit.');
+if (zCatalog.structures?.length !== 148 || zCatalog.alignmentBones?.length !== 12 || zCatalog.pelvicStructureNames?.length !== 16) throw new Error('Z-Anatomy connective inventory does not match the curated 148-structure / 16-pelvic inventory.');
+for (const name of ['Sacrospinous ligament.l', 'Sacrospinous ligament.r', 'Sacrotuberous ligament.l', 'Sacrotuberous ligament.r', 'Anterior sacro-iliac ligament.l', 'Interosseous sacro-iliac ligament.l', 'Posterior sacro-iliac ligament.l', 'Obturator membrane.l', 'Inferior pubic ligament', 'Superior pubic ligament']) {
+  if (!zCatalog.pelvicStructureNames.includes(name)) throw new Error('Z-Anatomy connective inventory is missing pelvic structure: ' + name);
+}
+for (const [fileName, chunk, expectedStructures] of [
+  ['joints_of_lower_limb.glb', zCatalog.jointsChunk, 178],
+  ['bones_of_lower_limb.glb', zCatalog.alignmentChunk, 70]
+]) {
+  const file = path.join(zRoot, fileName);
+  if (!fs.existsSync(file)) throw new Error('Missing Z-Anatomy geometry asset: ' + fileName);
+  const { document, bytes } = readGlb(file);
+  if (bytes.length !== chunk.bytes) throw new Error(fileName + ' size differs from its pinned source manifest.');
+  if (createHash('sha256').update(bytes).digest('hex') !== chunk.sha256) throw new Error(fileName + ' SHA-256 differs from its pinned source manifest.');
+  if ((document.meshes || []).length !== 1 || (document.meshes[0].primitives || []).length !== 1) throw new Error(fileName + ' must use the source atlas one-mesh chunk format.');
+  if (document.meshes[0].primitives[0].attributes?._ID === undefined) throw new Error(fileName + ' is missing the per-vertex structure ID attribute.');
+  if (chunk.meshCount !== expectedStructures) throw new Error(fileName + ' structure count differs from the curated source inventory.');
+}
+console.log('Validated coordinated male anatomy layers and supplemental connective source: ' + skin.parts.length + ' skin entries, ' + muscles.parts.length + ' muscle/tendon entries, ' + skeleton.parts.length + ' skeleton entries, 148 supplemental connective structures.');

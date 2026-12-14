@@ -1,14 +1,15 @@
 import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
-import { MUSCLE_REGIONS, getExerciseMuscleRegions, mountAnatomyViewer } from "./muscle-recovery.js";
+import { MUSCLE_REGIONS, getExerciseMuscleRegions } from "./muscle-recovery.js";
+import { mountSharedAnatomyViewer } from "./shared-anatomy-viewer.js";
 
 function escapeHtml(value="") {
   return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
 const CATEGORIES=["Calisthenics","Gym Equipment","Mobility & Recovery"];
-export async function renderMuscleTrainingFinder(root) {
+export async function renderMuscleTrainingFinder(root, options = {}) {
   if(!root)return;
   const exercises=[...EXERCISES,...EXPANDED_PROGRAM_EXERCISES];
-  let selectedRegion=null,category="All",viewerApi=null;
+  let selectedRegion=null,selectedStructure=null,category="All",viewerApi=null;
   root.innerHTML =
     '<div class="muscle-training-finder">' +
     '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="training-model-reset">Reset view</button></div>' +
@@ -25,12 +26,14 @@ export async function renderMuscleTrainingFinder(root) {
   const renderResults=()=>{
     const region=MUSCLE_REGIONS.find(item=>item.id===selectedRegion);
     if(!region){
-      label.textContent="No muscle selected";
-      count.textContent="";
-      list.innerHTML='<p class="muted small-copy">Select a muscle on the 3D model first. Matching exercises will appear here after you choose a target.</p>';
+      label.textContent=selectedStructure?.name||"No muscle selected";
+      count.textContent=selectedStructure?.kind?String(selectedStructure.kind).replace(/-/g," "):"";
+      list.innerHTML=selectedStructure
+        ? '<p class="muted small-copy"><strong>Layer:</strong> '+escapeHtml(selectedStructure.layer||"Anatomy")+'</p><p class="muted small-copy"><strong>Type:</strong> '+escapeHtml(selectedStructure.kind||"Structure")+'</p><p class="muted small-copy"><strong>Region:</strong> '+escapeHtml(selectedStructure.region||"Not specified in source data")+'</p><p class="muted small-copy">This structure is selectable in the shared anatomy atlas. Exercise matching is currently available for mapped muscle groups.</p>'
+        : '<p class="muted small-copy">Select an individual muscle on the 3D model to find matching exercises.</p>';
       return;
     }
-    label.textContent=region.label;
+    label.textContent=selectedStructure?.name ? selectedStructure.name+" · "+region.label : region.label;
     const matches=exercises.filter(exercise=>getExerciseMuscleRegions(exercise).includes(selectedRegion));
     const visible=category==="All"?matches:matches.filter(item=>item.category===category);
     count.textContent=visible.length+" exercises";
@@ -45,13 +48,15 @@ export async function renderMuscleTrainingFinder(root) {
       '</details></article>').join("") :
       '<p class="muted small-copy">No exercises in this category are currently tagged for this muscle group. Try All or another muscle group.</p>';
   };
-  const selectRegion=(name,id)=>{if(id){selectedRegion=id;renderResults();}};
+  const selectRegion=(name,id,structure)=>{selectedStructure=structure||null;selectedRegion=id||null;renderResults();};
+  root.addEventListener("optimum-anatomy-selection", event => { const detail=event.detail||{}; if(detail.structure) selectRegion(detail.structure.name, detail.regionId, detail.structure); });
   root.querySelectorAll("[data-training-category]").forEach(button=>button.addEventListener("click",()=>{
     category=button.dataset.trainingCategory;
     root.querySelectorAll("[data-training-category]").forEach(item=>{const active=item===button;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));});
     renderResults();
   }));
   root.querySelector("#training-model-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
-  await mountAnatomyViewer(root,()=>MUSCLE_REGIONS.map(region=>({...region,color:"#000000"})),true,selectRegion,api=>{viewerApi=api;},{selectedOnly:true,selectionColor:"#ff3030"});
+  if (!options.sharedViewer) await mountSharedAnatomyViewer(root,selectRegion,api=>{viewerApi=api;});
+  else root.classList.add("shared-anatomy-consumer");
   renderResults();
 }

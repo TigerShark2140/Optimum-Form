@@ -1,0 +1,67 @@
+import { getMuscleRegionForStructure } from "./muscle-recovery.js";
+
+const VIEWER_URL = new URL("../../anatomy-lab-v2/index.html?embed=1", import.meta.url);
+
+export async function mountSharedAnatomyViewer(root, onSelect, onReady, options = {}) {
+  const host = root?.querySelector("#muscle-model-viewer");
+  const status = root?.querySelector("#muscle-model-status");
+  const loadButton = root?.querySelector("#muscle-model-load");
+  if (!host || !loadButton) return null;
+
+  let frame = null;
+  let disposed = false;
+  const receive = event => {
+    if (disposed || event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
+    const message = event.data;
+    if (message?.type === "optimum-anatomy-ready") {
+      if (loadButton) { loadButton.textContent = "3D anatomy ready"; loadButton.disabled = true; }
+      if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose the Muscle or Skeletal layer, then tap an individual structure.";
+      onReady?.({
+        meshes: [],
+        selectRegion() { return false; },
+        reset() { if (frame?.contentWindow) frame.contentWindow.postMessage({ type: "optimum-anatomy-reset-view" }, window.location.origin); }
+      });
+    }
+    if (message?.type === "optimum-anatomy-selection" && message.structure) {
+      const structure = message.structure;
+      const regionId = structure.kind === "muscle" ? getMuscleRegionForStructure(structure.name) : null;
+      onSelect?.(structure.name, regionId, structure);
+    }
+  };
+
+  const mount = () => {
+    if (frame || disposed) return;
+    loadButton.disabled = true;
+    loadButton.textContent = "Loading anatomy…";
+    if (status) status.textContent = "Loading the shared anatomy model… The first load requires internet; the app caches its assets for offline use.";
+    frame = document.createElement("iframe");
+    frame.title = "Shared interactive male anatomy model";
+    frame.loading = "lazy";
+    frame.allow = "fullscreen";
+    frame.src = VIEWER_URL.href;
+    frame.style.cssText = "display:block;width:100%;height:680px;min-height:560px;border:0;border-radius:14px;background:#090d12";
+    frame.addEventListener("load", () => {
+      if (status) status.textContent = "Anatomy viewer opened. Waiting for the model to finish loading…";
+    }, { once: true });
+    host.replaceChildren(frame);
+    window.addEventListener("message", receive);
+  };
+  loadButton.addEventListener("click", mount, { once: true });
+  const reset = () => { if (frame?.contentWindow) frame.contentWindow.postMessage({ type: "optimum-anatomy-reset-view" }, window.location.origin); };
+  root.addEventListener("optimum-muscle-view-reset", reset);
+  root.addEventListener("optimum-anatomy-view-reset", reset);
+  if (options.autoLoad) mount();
+
+  return {
+    reset() { if (frame?.contentWindow) frame.contentWindow.postMessage({ type: "optimum-anatomy-reset-view" }, window.location.origin); },
+    send(message) { if (frame?.contentWindow) frame.contentWindow.postMessage(message, window.location.origin); },
+    dispose() {
+      disposed = true;
+      window.removeEventListener("message", receive);
+      root.removeEventListener("optimum-muscle-view-reset", reset);
+      root.removeEventListener("optimum-anatomy-view-reset", reset);
+      frame?.remove();
+      frame = null;
+    }
+  };
+}

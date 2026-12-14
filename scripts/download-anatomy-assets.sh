@@ -51,6 +51,20 @@ for (const chunk of manifest.chunks) {
 console.log('Validated anatomy atlas: ' + manifest.pieces.length + ' structures, ' + manifest.chunks.length + ' chunks.');
 NODE
 
+# Supplemental pelvic and lower-limb connective structures from the pinned Z-Anatomy-derived atlas.
+# The source GLBs are CC BY-SA 4.0; see anatomy-lab-v2/ATTRIBUTION.md.
+ZANATOMY_COMMIT="4704dc61f7f9929e119ec19a57d4c497e093ddb4"
+ZANATOMY_BASE="https://raw.githubusercontent.com/authorOd/3d-anatomy-atlas/$ZANATOMY_COMMIT/packages/data/releases/1.2.0"
+ZANATOMY_DESTINATION="$DESTINATION/assets/anatomy-atlas/z-anatomy"
+mkdir -p "$ZANATOMY_DESTINATION"
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/standard/joints/joints_of_lower_limb.glb" --output "$ZANATOMY_DESTINATION/joints_of_lower_limb.glb"
+curl --fail --location --retry 3 --retry-delay 2 "$ZANATOMY_BASE/standard/skeletal/auditory_ossicles--bones_of_lower_limb.glb" --output "$ZANATOMY_DESTINATION/bones_of_lower_limb.glb"
+printf '%s  %s\n' "0b4bb6fc1b2e1ec12e28799839b56fc2dc4a1d8e7fbca57ff3a1c923a2139985" "$ZANATOMY_DESTINATION/joints_of_lower_limb.glb" | sha256sum --check --status
+printf '%s  %s\n' "68052842dd78089e23e6901ce3f67d708ad06b5c0f42feefcb840c26c8624cb6" "$ZANATOMY_DESTINATION/bones_of_lower_limb.glb" | sha256sum --check --status
+test "$(head -c 4 "$ZANATOMY_DESTINATION/joints_of_lower_limb.glb")" = "glTF"
+test "$(head -c 4 "$ZANATOMY_DESTINATION/bones_of_lower_limb.glb")" = "glTF"
+test -s "$DESTINATION/assets/anatomy-atlas/z-anatomy/connective-catalog.json"
+
 HUMAN_BODY_COMMIT="27581152ce55ea8eec81400953961650d62e21b3"
 CATALOG_SOURCE="$DESTINATION/assets/anatomy/catalog-source"
 mkdir -p "$CATALOG_SOURCE"

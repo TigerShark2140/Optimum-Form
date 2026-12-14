@@ -1,0 +1,1017 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "project": "Svitylo 3D Anatomy Atlas (authorOd/3d-anatomy-atlas)",
+    "projectCommit": "4704dc61f7f9929e119ec19a57d4c497e093ddb4",
+    "release": "1.2.0",
+    "releaseChannel": "preview",
+    "dataset": "Z-Anatomy — The libre 3D atlas of anatomy, derived from BodyParts3D",
+    "datasetCommit": "e38ea5e6c7e22d229a975f3fde563a5aca52099e",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Z-Anatomy — The libre 3D atlas of anatomy, CC BY-SA 4.0, based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Adapted for Svitylo 3D Anatomy Atlas.",
+    "coordinates": {
+      "up": "+Y",
+      "front": "+Z",
+      "units": "m",
+      "origin": "floor-between-heels"
+    }
+  },
+  "jointsChunk": {
+    "id": "joints.joints_of_lower_limb",
+    "path": "standard/joints/joints_of_lower_limb.glb",
+    "bytes": 1237356,
+    "sha256": "0b4bb6fc1b2e1ec12e28799839b56fc2dc4a1d8e7fbca57ff3a1c923a2139985",
+    "meshStart": 1216,
+    "meshCount": 178
+  },
+  "alignmentChunk": {
+    "id": "skeletal.auditory_ossicles--bones_of_lower_limb",
+    "path": "standard/skeletal/auditory_ossicles--bones_of_lower_limb.glb",
+    "bytes": 747164,
+    "sha256": "68052842dd78089e23e6901ce3f67d708ad06b5c0f42feefcb840c26c8624cb6",
+    "meshStart": 939,
+    "meshCount": 70
+  },
+  "structures": [
+    {
+      "id": "joints.interosseous_membrane_of_leg_l",
+      "name": "Interosseous membrane of leg.l",
+      "meshIndex": 0,
+      "side": "left"
+    },
+    {
+      "id": "joints.interosseous_membrane_of_leg_r",
+      "name": "Interosseous membrane of leg.r",
+      "meshIndex": 1,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_tibiofibular_ligament_l",
+      "name": "Anterior tibiofibular ligament.l",
+      "meshIndex": 2,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_tibiofibular_ligament_r",
+      "name": "Anterior tibiofibular ligament.r",
+      "meshIndex": 3,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_tibiofibular_ligament_l",
+      "name": "Posterior tibiofibular ligament.l",
+      "meshIndex": 4,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_tibiofibular_ligament_r",
+      "name": "Posterior tibiofibular ligament.r",
+      "meshIndex": 5,
+      "side": "right"
+    },
+    {
+      "id": "joints.transverse_tibiofibular_ligament_l",
+      "name": "Transverse tibiofibular ligament.l",
+      "meshIndex": 6,
+      "side": "left"
+    },
+    {
+      "id": "joints.transverse_tibiofibular_ligament_r",
+      "name": "Transverse tibiofibular ligament.r",
+      "meshIndex": 7,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_talofibular_ligament_l",
+      "name": "Anterior talofibular ligament.l",
+      "meshIndex": 8,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_talofibular_ligament_r",
+      "name": "Anterior talofibular ligament.r",
+      "meshIndex": 9,
+      "side": "right"
+    },
+    {
+      "id": "joints.calcaneofibular_ligament_l",
+      "name": "Calcaneofibular ligament.l",
+      "meshIndex": 10,
+      "side": "left"
+    },
+    {
+      "id": "joints.calcaneofibular_ligament_r",
+      "name": "Calcaneofibular ligament.r",
+      "meshIndex": 11,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_talofibular_ligament_l",
+      "name": "Posterior talofibular ligament.l",
+      "meshIndex": 12,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_talofibular_ligament_r",
+      "name": "Posterior talofibular ligament.r",
+      "meshIndex": 13,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_tibiotalar_ligament_l",
+      "name": "Posterior tibiotalar ligament.l",
+      "meshIndex": 14,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_tibiotalar_ligament_r",
+      "name": "Posterior tibiotalar ligament.r",
+      "meshIndex": 15,
+      "side": "right"
+    },
+    {
+      "id": "joints.tibiocalcaneal_ligament_l",
+      "name": "Tibiocalcaneal ligament.l",
+      "meshIndex": 16,
+      "side": "left"
+    },
+    {
+      "id": "joints.tibiocalcaneal_ligament_r",
+      "name": "Tibiocalcaneal ligament.r",
+      "meshIndex": 17,
+      "side": "right"
+    },
+    {
+      "id": "joints.tibionavicular_ligament_l",
+      "name": "Tibionavicular ligament.l",
+      "meshIndex": 18,
+      "side": "left"
+    },
+    {
+      "id": "joints.tibionavicular_ligament_r",
+      "name": "Tibionavicular ligament.r",
+      "meshIndex": 19,
+      "side": "right"
+    },
+    {
+      "id": "joints.descending_part_of_iliofemoral_ligament_l",
+      "name": "Descending part of iliofemoral ligament.l",
+      "meshIndex": 24,
+      "side": "left"
+    },
+    {
+      "id": "joints.descending_part_of_iliofemoral_ligament_r",
+      "name": "Descending part of iliofemoral ligament.r",
+      "meshIndex": 25,
+      "side": "right"
+    },
+    {
+      "id": "joints.ischiofemoral_ligament_l",
+      "name": "Ischiofemoral ligament.l",
+      "meshIndex": 28,
+      "side": "left"
+    },
+    {
+      "id": "joints.ischiofemoral_ligament_r",
+      "name": "Ischiofemoral ligament.r",
+      "meshIndex": 29,
+      "side": "right"
+    },
+    {
+      "id": "joints.ligament_of_head_of_femur_l",
+      "name": "Ligament of head of femur.l",
+      "meshIndex": 30,
+      "side": "left"
+    },
+    {
+      "id": "joints.ligament_of_head_of_femur_r",
+      "name": "Ligament of head of femur.r",
+      "meshIndex": 31,
+      "side": "right"
+    },
+    {
+      "id": "joints.pubofemoral_ligament_l",
+      "name": "Pubofemoral ligament.l",
+      "meshIndex": 32,
+      "side": "left"
+    },
+    {
+      "id": "joints.pubofemoral_ligament_r",
+      "name": "Pubofemoral ligament.r",
+      "meshIndex": 33,
+      "side": "right"
+    },
+    {
+      "id": "joints.transverse_acetabular_ligament_l",
+      "name": "Transverse acetabular ligament.l",
+      "meshIndex": 34,
+      "side": "left"
+    },
+    {
+      "id": "joints.transverse_acetabular_ligament_r",
+      "name": "Transverse acetabular ligament.r",
+      "meshIndex": 35,
+      "side": "right"
+    },
+    {
+      "id": "joints.transverse_part_of_iliofemoral_ligament_l",
+      "name": "Transverse part of iliofemoral ligament.l",
+      "meshIndex": 36,
+      "side": "left"
+    },
+    {
+      "id": "joints.transverse_part_of_iliofemoral_ligament_r",
+      "name": "Transverse part of iliofemoral ligament.r",
+      "meshIndex": 37,
+      "side": "right"
+    },
+    {
+      "id": "joints.dorsal_metatarsal_ligaments_l",
+      "name": "Dorsal metatarsal ligaments.l",
+      "meshIndex": 40,
+      "side": "left"
+    },
+    {
+      "id": "joints.dorsal_metatarsal_ligaments_r",
+      "name": "Dorsal metatarsal ligaments.r",
+      "meshIndex": 41,
+      "side": "right"
+    },
+    {
+      "id": "joints.intersesamoid_ligament_l",
+      "name": "Intersesamoid ligament.l",
+      "meshIndex": 42,
+      "side": "left"
+    },
+    {
+      "id": "joints.intersesamoid_ligament_r",
+      "name": "Intersesamoid ligament.r",
+      "meshIndex": 43,
+      "side": "right"
+    },
+    {
+      "id": "joints.metatarsal_interosseous_ligaments_l",
+      "name": "Metatarsal interosseous ligaments.l",
+      "meshIndex": 44,
+      "side": "left"
+    },
+    {
+      "id": "joints.metatarsal_interosseous_ligaments_r",
+      "name": "Metatarsal interosseous ligaments.r",
+      "meshIndex": 45,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_metatarsal_ligaments_l",
+      "name": "Plantar metatarsal ligaments.l",
+      "meshIndex": 46,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_metatarsal_ligaments_r",
+      "name": "Plantar metatarsal ligaments.r",
+      "meshIndex": 47,
+      "side": "right"
+    },
+    {
+      "id": "joints.collateral_interphalangeal_ligaments_of_foot_l",
+      "name": "Collateral interphalangeal ligaments of foot.l",
+      "meshIndex": 54,
+      "side": "left"
+    },
+    {
+      "id": "joints.collateral_interphalangeal_ligaments_of_foot_r",
+      "name": "Collateral interphalangeal ligaments of foot.r",
+      "meshIndex": 55,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_interphalangeal_ligaments_l",
+      "name": "Plantar interphalangeal ligaments.l",
+      "meshIndex": 56,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_interphalangeal_ligaments_r",
+      "name": "Plantar interphalangeal ligaments.r",
+      "meshIndex": 57,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_talocalcaneal_ligament_l",
+      "name": "Anterior talocalcaneal ligament.l",
+      "meshIndex": 58,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_talocalcaneal_ligament_r",
+      "name": "Anterior talocalcaneal ligament.r",
+      "meshIndex": 59,
+      "side": "right"
+    },
+    {
+      "id": "joints.calcaneocuboid_ligament_l",
+      "name": "Calcaneocuboid ligament.l",
+      "meshIndex": 60,
+      "side": "left"
+    },
+    {
+      "id": "joints.calcaneocuboid_ligament_r",
+      "name": "Calcaneocuboid ligament.r",
+      "meshIndex": 61,
+      "side": "right"
+    },
+    {
+      "id": "joints.calcaneonavicular_ligament_l",
+      "name": "Calcaneonavicular ligament.l",
+      "meshIndex": 62,
+      "side": "left"
+    },
+    {
+      "id": "joints.calcaneonavicular_ligament_r",
+      "name": "Calcaneonavicular ligament.r",
+      "meshIndex": 63,
+      "side": "right"
+    },
+    {
+      "id": "joints.cuneocuboid_interosseous_ligament_l",
+      "name": "Cuneocuboid interosseous ligament.l",
+      "meshIndex": 64,
+      "side": "left"
+    },
+    {
+      "id": "joints.cuneocuboid_interosseous_ligament_r",
+      "name": "Cuneocuboid interosseous ligament.r",
+      "meshIndex": 65,
+      "side": "right"
+    },
+    {
+      "id": "joints.dorsal_calcaneocuboid_ligament_l",
+      "name": "Dorsal calcaneocuboid ligament.l",
+      "meshIndex": 66,
+      "side": "left"
+    },
+    {
+      "id": "joints.dorsal_calcaneocuboid_ligament_r",
+      "name": "Dorsal calcaneocuboid ligament.r",
+      "meshIndex": 67,
+      "side": "right"
+    },
+    {
+      "id": "joints.dorsal_cuboideonavicular_ligament_l",
+      "name": "Dorsal cuboideonavicular ligament.l",
+      "meshIndex": 68,
+      "side": "left"
+    },
+    {
+      "id": "joints.dorsal_cuboideonavicular_ligament_r",
+      "name": "Dorsal cuboideonavicular ligament.r",
+      "meshIndex": 69,
+      "side": "right"
+    },
+    {
+      "id": "joints.dorsal_cuneocuboid_ligament_l",
+      "name": "Dorsal cuneocuboid ligament.l",
+      "meshIndex": 70,
+      "side": "left"
+    },
+    {
+      "id": "joints.dorsal_cuneocuboid_ligament_r",
+      "name": "Dorsal cuneocuboid ligament.r",
+      "meshIndex": 71,
+      "side": "right"
+    },
+    {
+      "id": "joints.dorsal_cuneonavicular_ligaments_l",
+      "name": "Dorsal cuneonavicular ligaments.l",
+      "meshIndex": 72,
+      "side": "left"
+    },
+    {
+      "id": "joints.dorsal_cuneonavicular_ligaments_r",
+      "name": "Dorsal cuneonavicular ligaments.r",
+      "meshIndex": 73,
+      "side": "right"
+    },
+    {
+      "id": "joints.dorsal_intercuneiform_ligaments_l",
+      "name": "Dorsal intercuneiform ligaments.l",
+      "meshIndex": 74,
+      "side": "left"
+    },
+    {
+      "id": "joints.dorsal_intercuneiform_ligaments_r",
+      "name": "Dorsal intercuneiform ligaments.r",
+      "meshIndex": 75,
+      "side": "right"
+    },
+    {
+      "id": "joints.intercuneiform_interosseous_ligaments_l",
+      "name": "Intercuneiform interosseous ligaments.l",
+      "meshIndex": 76,
+      "side": "left"
+    },
+    {
+      "id": "joints.intercuneiform_interosseous_ligaments_r",
+      "name": "Intercuneiform interosseous ligaments.r",
+      "meshIndex": 77,
+      "side": "right"
+    },
+    {
+      "id": "joints.lateral_talocalcaneal_ligament_l",
+      "name": "Lateral talocalcaneal ligament.l",
+      "meshIndex": 78,
+      "side": "left"
+    },
+    {
+      "id": "joints.lateral_talocalcaneal_ligament_r",
+      "name": "Lateral talocalcaneal ligament.r",
+      "meshIndex": 79,
+      "side": "right"
+    },
+    {
+      "id": "joints.long_plantar_ligament_l",
+      "name": "Long plantar ligament.l",
+      "meshIndex": 80,
+      "side": "left"
+    },
+    {
+      "id": "joints.long_plantar_ligament_r",
+      "name": "Long plantar ligament.r",
+      "meshIndex": 81,
+      "side": "right"
+    },
+    {
+      "id": "joints.medial_talocalcaneal_ligament_l",
+      "name": "Medial talocalcaneal ligament.l",
+      "meshIndex": 82,
+      "side": "left"
+    },
+    {
+      "id": "joints.medial_talocalcaneal_ligament_r",
+      "name": "Medial talocalcaneal ligament.r",
+      "meshIndex": 83,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_calcaneocuboid_ligament_l",
+      "name": "Plantar calcaneocuboid ligament.l",
+      "meshIndex": 84,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_calcaneocuboid_ligament_r",
+      "name": "Plantar calcaneocuboid ligament.r",
+      "meshIndex": 85,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_calcaneonavicular_ligament_l",
+      "name": "Plantar calcaneonavicular ligament.l",
+      "meshIndex": 86,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_calcaneonavicular_ligament_r",
+      "name": "Plantar calcaneonavicular ligament.r",
+      "meshIndex": 87,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_cuboideonavicular_ligament_l",
+      "name": "Plantar cuboideonavicular ligament.l",
+      "meshIndex": 88,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_cuboideonavicular_ligament_r",
+      "name": "Plantar cuboideonavicular ligament.r",
+      "meshIndex": 89,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_cuneocuboid_ligament_l",
+      "name": "Plantar cuneocuboid ligament.l",
+      "meshIndex": 90,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_cuneocuboid_ligament_r",
+      "name": "Plantar cuneocuboid ligament.r",
+      "meshIndex": 91,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_cuneonavicular_ligaments_l",
+      "name": "Plantar cuneonavicular ligaments.l",
+      "meshIndex": 92,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_cuneonavicular_ligaments_r",
+      "name": "Plantar cuneonavicular ligaments.r",
+      "meshIndex": 93,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_intercuneiform_ligaments_l",
+      "name": "Plantar intercuneiform ligaments.l",
+      "meshIndex": 94,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_intercuneiform_ligaments_r",
+      "name": "Plantar intercuneiform ligaments.r",
+      "meshIndex": 95,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_talocalcaneal_ligament_l",
+      "name": "Posterior talocalcaneal ligament.l",
+      "meshIndex": 96,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_talocalcaneal_ligament_r",
+      "name": "Posterior talocalcaneal ligament.r",
+      "meshIndex": 97,
+      "side": "right"
+    },
+    {
+      "id": "joints.talocalcaneal_interosseous_ligament_l",
+      "name": "Talocalcaneal interosseous ligament.l",
+      "meshIndex": 98,
+      "side": "left"
+    },
+    {
+      "id": "joints.talocalcaneal_interosseous_ligament_r",
+      "name": "Talocalcaneal interosseous ligament.r",
+      "meshIndex": 99,
+      "side": "right"
+    },
+    {
+      "id": "joints.talonavicular_ligament_l",
+      "name": "Talonavicular ligament.l",
+      "meshIndex": 100,
+      "side": "left"
+    },
+    {
+      "id": "joints.talonavicular_ligament_r",
+      "name": "Talonavicular ligament.r",
+      "meshIndex": 101,
+      "side": "right"
+    },
+    {
+      "id": "joints.collateral_metatarsophalangeal_ligaments_l",
+      "name": "Collateral metatarsophalangeal ligaments.l",
+      "meshIndex": 104,
+      "side": "left"
+    },
+    {
+      "id": "joints.collateral_metatarsophalangeal_ligaments_r",
+      "name": "Collateral metatarsophalangeal ligaments.r",
+      "meshIndex": 105,
+      "side": "right"
+    },
+    {
+      "id": "joints.deep_transverse_metatarsal_ligament_l",
+      "name": "Deep transverse metatarsal ligament.l",
+      "meshIndex": 106,
+      "side": "left"
+    },
+    {
+      "id": "joints.deep_transverse_metatarsal_ligament_r",
+      "name": "Deep transverse metatarsal ligament.r",
+      "meshIndex": 107,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_metatarsophalangeal_ligaments_l",
+      "name": "Plantar metatarsophalangeal ligaments.l",
+      "meshIndex": 108,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_metatarsophalangeal_ligaments_r",
+      "name": "Plantar metatarsophalangeal ligaments.r",
+      "meshIndex": 109,
+      "side": "right"
+    },
+    {
+      "id": "joints.cuneometatarsal_interosseous_ligaments_l",
+      "name": "Cuneometatarsal interosseous ligaments.l",
+      "meshIndex": 110,
+      "side": "left"
+    },
+    {
+      "id": "joints.cuneometatarsal_interosseous_ligaments_r",
+      "name": "Cuneometatarsal interosseous ligaments.r",
+      "meshIndex": 111,
+      "side": "right"
+    },
+    {
+      "id": "joints.dorsal_tarsometatarsal_ligaments_l",
+      "name": "Dorsal tarsometatarsal ligaments.l",
+      "meshIndex": 112,
+      "side": "left"
+    },
+    {
+      "id": "joints.dorsal_tarsometatarsal_ligaments_r",
+      "name": "Dorsal tarsometatarsal ligaments.r",
+      "meshIndex": 113,
+      "side": "right"
+    },
+    {
+      "id": "joints.plantar_tarsometatarsal_ligaments_l",
+      "name": "Plantar tarsometatarsal ligaments.l",
+      "meshIndex": 114,
+      "side": "left"
+    },
+    {
+      "id": "joints.plantar_tarsometatarsal_ligaments_r",
+      "name": "Plantar tarsometatarsal ligaments.r",
+      "meshIndex": 115,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_cruciate_ligament_l",
+      "name": "Anterior cruciate ligament.l",
+      "meshIndex": 116,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_cruciate_ligament_r",
+      "name": "Anterior cruciate ligament.r",
+      "meshIndex": 117,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_meniscotibial_ligament_lateral_meniscus_l",
+      "name": "Anterior meniscotibial ligament (Lateral meniscus).l",
+      "meshIndex": 118,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_meniscotibial_ligament_lateral_meniscus_r",
+      "name": "Anterior meniscotibial ligament (Lateral meniscus).r",
+      "meshIndex": 119,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_meniscotibial_ligament_medial_meniscus_l",
+      "name": "Anterior meniscotibial ligament (Medial meniscus).l",
+      "meshIndex": 120,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_meniscotibial_ligament_medial_meniscus_r",
+      "name": "Anterior meniscotibial ligament (Medial meniscus).r",
+      "meshIndex": 121,
+      "side": "right"
+    },
+    {
+      "id": "joints.arcuate_popliteal_ligament_l",
+      "name": "Arcuate popliteal ligament.l",
+      "meshIndex": 122,
+      "side": "left"
+    },
+    {
+      "id": "joints.arcuate_popliteal_ligament_r",
+      "name": "Arcuate popliteal ligament.r",
+      "meshIndex": 123,
+      "side": "right"
+    },
+    {
+      "id": "joints.deep_part_of_tibial_collateral_ligament_l",
+      "name": "Deep part of tibial collateral ligament.l",
+      "meshIndex": 126,
+      "side": "left"
+    },
+    {
+      "id": "joints.deep_part_of_tibial_collateral_ligament_r",
+      "name": "Deep part of tibial collateral ligament.r",
+      "meshIndex": 127,
+      "side": "right"
+    },
+    {
+      "id": "joints.fibular_collateral_ligament_l",
+      "name": "Fibular collateral ligament.l",
+      "meshIndex": 128,
+      "side": "left"
+    },
+    {
+      "id": "joints.fibular_collateral_ligament_r",
+      "name": "Fibular collateral ligament.r",
+      "meshIndex": 129,
+      "side": "right"
+    },
+    {
+      "id": "joints.meniscopatellar_ligament_l",
+      "name": "Meniscopatellar ligament.l",
+      "meshIndex": 136,
+      "side": "left"
+    },
+    {
+      "id": "joints.meniscopatellar_ligament_r",
+      "name": "Meniscopatellar ligament.r",
+      "meshIndex": 137,
+      "side": "right"
+    },
+    {
+      "id": "joints.oblique_popliteal_ligament_l",
+      "name": "Oblique popliteal ligament.l",
+      "meshIndex": 138,
+      "side": "left"
+    },
+    {
+      "id": "joints.oblique_popliteal_ligament_r",
+      "name": "Oblique popliteal ligament.r",
+      "meshIndex": 139,
+      "side": "right"
+    },
+    {
+      "id": "joints.popliteofibular_ligament_l",
+      "name": "Popliteofibular ligament.l",
+      "meshIndex": 140,
+      "side": "left"
+    },
+    {
+      "id": "joints.popliteofibular_ligament_r",
+      "name": "Popliteofibular ligament.r",
+      "meshIndex": 141,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_cruciate_ligament_l",
+      "name": "Posterior cruciate ligament.l",
+      "meshIndex": 142,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_cruciate_ligament_r",
+      "name": "Posterior cruciate ligament.r",
+      "meshIndex": 143,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_meniscotibial_ligament_lateral_meniscus_l",
+      "name": "Posterior meniscotibial ligament (Lateral meniscus).l",
+      "meshIndex": 144,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_meniscotibial_ligament_lateral_meniscus_r",
+      "name": "Posterior meniscotibial ligament (Lateral meniscus).r",
+      "meshIndex": 145,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_meniscotibial_ligament_medial_meniscus_l",
+      "name": "Posterior meniscotibial ligament (Medial meniscus).l",
+      "meshIndex": 146,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_meniscotibial_ligament_medial_meniscus_r",
+      "name": "Posterior meniscotibial ligament (Medial meniscus).r",
+      "meshIndex": 147,
+      "side": "right"
+    },
+    {
+      "id": "joints.superficial_part_of_tibial_collateral_ligament_l",
+      "name": "Superficial part of tibial collateral ligament.l",
+      "meshIndex": 148,
+      "side": "left"
+    },
+    {
+      "id": "joints.superficial_part_of_tibial_collateral_ligament_r",
+      "name": "Superficial part of tibial collateral ligament.r",
+      "meshIndex": 149,
+      "side": "right"
+    },
+    {
+      "id": "joints.transverse_ligament_of_knee_l",
+      "name": "Transverse ligament of knee.l",
+      "meshIndex": 150,
+      "side": "left"
+    },
+    {
+      "id": "joints.transverse_ligament_of_knee_r",
+      "name": "Transverse ligament of knee.r",
+      "meshIndex": 151,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_ligament_of_fibular_head_l",
+      "name": "Anterior ligament of fibular head.l",
+      "meshIndex": 152,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_ligament_of_fibular_head_r",
+      "name": "Anterior ligament of fibular head.r",
+      "meshIndex": 153,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_ligament_of_fibular_head_l",
+      "name": "Posterior ligament of fibular head.l",
+      "meshIndex": 156,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_ligament_of_fibular_head_r",
+      "name": "Posterior ligament of fibular head.r",
+      "meshIndex": 157,
+      "side": "right"
+    },
+    {
+      "id": "joints.inferior_pubic_ligament",
+      "name": "Inferior pubic ligament",
+      "meshIndex": 159,
+      "side": "midline"
+    },
+    {
+      "id": "joints.superior_pubic_ligament",
+      "name": "Superior pubic ligament",
+      "meshIndex": 161,
+      "side": "midline"
+    },
+    {
+      "id": "joints.iliolumbar_ligament_l",
+      "name": "Iliolumbar ligament.l",
+      "meshIndex": 164,
+      "side": "left"
+    },
+    {
+      "id": "joints.iliolumbar_ligament_r",
+      "name": "Iliolumbar ligament.r",
+      "meshIndex": 165,
+      "side": "right"
+    },
+    {
+      "id": "joints.obturator_membrane_l",
+      "name": "Obturator membrane.l",
+      "meshIndex": 166,
+      "side": "left"
+    },
+    {
+      "id": "joints.obturator_membrane_r",
+      "name": "Obturator membrane.r",
+      "meshIndex": 167,
+      "side": "right"
+    },
+    {
+      "id": "joints.sacrospinous_ligament_l",
+      "name": "Sacrospinous ligament.l",
+      "meshIndex": 168,
+      "side": "left"
+    },
+    {
+      "id": "joints.sacrospinous_ligament_r",
+      "name": "Sacrospinous ligament.r",
+      "meshIndex": 169,
+      "side": "right"
+    },
+    {
+      "id": "joints.sacrotuberous_ligament_l",
+      "name": "Sacrotuberous ligament.l",
+      "meshIndex": 170,
+      "side": "left"
+    },
+    {
+      "id": "joints.sacrotuberous_ligament_r",
+      "name": "Sacrotuberous ligament.r",
+      "meshIndex": 171,
+      "side": "right"
+    },
+    {
+      "id": "joints.anterior_sacro_iliac_ligament_l",
+      "name": "Anterior sacro-iliac ligament.l",
+      "meshIndex": 172,
+      "side": "left"
+    },
+    {
+      "id": "joints.anterior_sacro_iliac_ligament_r",
+      "name": "Anterior sacro-iliac ligament.r",
+      "meshIndex": 173,
+      "side": "right"
+    },
+    {
+      "id": "joints.interosseous_sacro_iliac_ligament_l",
+      "name": "Interosseous sacro-iliac ligament.l",
+      "meshIndex": 174,
+      "side": "left"
+    },
+    {
+      "id": "joints.interosseous_sacro_iliac_ligament_r",
+      "name": "Interosseous sacro-iliac ligament.r",
+      "meshIndex": 175,
+      "side": "right"
+    },
+    {
+      "id": "joints.posterior_sacro_iliac_ligament_l",
+      "name": "Posterior sacro-iliac ligament.l",
+      "meshIndex": 176,
+      "side": "left"
+    },
+    {
+      "id": "joints.posterior_sacro_iliac_ligament_r",
+      "name": "Posterior sacro-iliac ligament.r",
+      "meshIndex": 177,
+      "side": "right"
+    }
+  ],
+  "alignmentBones": [
+    {
+      "id": "skeletal.calcaneus_l",
+      "name": "Calcaneus.l",
+      "meshIndex": 46,
+      "side": "left"
+    },
+    {
+      "id": "skeletal.calcaneus_r",
+      "name": "Calcaneus.r",
+      "meshIndex": 47,
+      "side": "right"
+    },
+    {
+      "id": "skeletal.femur_l",
+      "name": "Femur.l",
+      "meshIndex": 60,
+      "side": "left"
+    },
+    {
+      "id": "skeletal.femur_r",
+      "name": "Femur.r",
+      "meshIndex": 61,
+      "side": "right"
+    },
+    {
+      "id": "skeletal.fibula_l",
+      "name": "Fibula.l",
+      "meshIndex": 62,
+      "side": "left"
+    },
+    {
+      "id": "skeletal.fibula_r",
+      "name": "Fibula.r",
+      "meshIndex": 63,
+      "side": "right"
+    },
+    {
+      "id": "skeletal.patella_l",
+      "name": "Patella.l",
+      "meshIndex": 64,
+      "side": "left"
+    },
+    {
+      "id": "skeletal.patella_r",
+      "name": "Patella.r",
+      "meshIndex": 65,
+      "side": "right"
+    },
+    {
+      "id": "skeletal.tibia_l",
+      "name": "Tibia.l",
+      "meshIndex": 66,
+      "side": "left"
+    },
+    {
+      "id": "skeletal.tibia_r",
+      "name": "Tibia.r",
+      "meshIndex": 67,
+      "side": "right"
+    },
+    {
+      "id": "skeletal.hip_bone_l",
+      "name": "Hip bone.l",
+      "meshIndex": 68,
+      "side": "left"
+    },
+    {
+      "id": "skeletal.hip_bone_r",
+      "name": "Hip bone.r",
+      "meshIndex": 69,
+      "side": "right"
+    }
+  ],
+  "pelvicStructureNames": [
+    "Inferior pubic ligament",
+    "Superior pubic ligament",
+    "Iliolumbar ligament.l",
+    "Iliolumbar ligament.r",
+    "Obturator membrane.l",
+    "Obturator membrane.r",
+    "Sacrospinous ligament.l",
+    "Sacrospinous ligament.r",
+    "Sacrotuberous ligament.l",
+    "Sacrotuberous ligament.r",
+    "Anterior sacro-iliac ligament.l",
+    "Anterior sacro-iliac ligament.r",
+    "Interosseous sacro-iliac ligament.l",
+    "Interosseous sacro-iliac ligament.r",
+    "Posterior sacro-iliac ligament.l",
+    "Posterior sacro-iliac ligament.r"
+  ]
+}

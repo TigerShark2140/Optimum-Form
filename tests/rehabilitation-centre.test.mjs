@@ -18,7 +18,6 @@ test("rehabilitation injury input preserves clinician restrictions without diagn
   assert.equal(record.status,"active");
 });
 
-
 test("the Rehabilitation Centre has a separate muscle training finder",async()=>{
  const rehab=await read("../src/modules/rehabilitation-centre.js");
  const finder=await read("../src/modules/muscle-training-finder.js");
@@ -35,12 +34,15 @@ test("the Muscle Training Finder waits for an explicit muscle selection before s
  assert.match(finder,/let selectedRegion=null/);
  assert.match(finder,/if\(!region\)\{/);
  assert.match(finder,/Select a muscle on the 3D model first/);
- assert.match(finder,/const selectRegion=\(name,id\)=>\{if\(id\)\{selectedRegion=id;renderResults\(\);\}\}/);
+ assert.match(finder,/const selectRegion=\(name,id,structure\)=>\{selectedStructure=structure\|\|null;selectedRegion=id\|\|null;renderResults\(\);\}/);
  assert.doesNotMatch(finder,/api\.selectRegion\(selectedRegion\)/);
  assert.match(finder,/No muscle selected/);
 });
 
-test("the Rehabilitation Centre selected muscle highlight uses vivid red for contrast",async()=>{
+test("the Muscle Training Finder consumes selected structure metadata from the shared anatomy viewer",async()=>{
  const finder=await read("../src/modules/muscle-training-finder.js");
- assert.match(finder,/selectionColor:"#ff3030"/);
+ const bridge=await read("../src/modules/shared-anatomy-viewer.js");
+ assert.match(finder,/selectedStructure=structure\|\|null/);
+ assert.match(bridge,/optimum-anatomy-selection/);
+ assert.match(bridge,/onSelect\?\.\(structure\.name,\s*regionId,\s*structure\)/);
 });

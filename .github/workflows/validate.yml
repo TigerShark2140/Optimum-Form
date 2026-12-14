@@ -41,6 +41,9 @@ jobs:
           test -s dist/assets/anatomy-atlas/data/manifest.json
           test -s dist/assets/anatomy-atlas/data/00_skeleton.bin
           test -s dist/assets/anatomy-atlas/data/02_ligaments.bin
+          test -s dist/assets/anatomy-atlas/z-anatomy/connective-catalog.json
+          test -s dist/assets/anatomy-atlas/z-anatomy/joints_of_lower_limb.glb
+          test -s dist/assets/anatomy-atlas/z-anatomy/bones_of_lower_limb.glb
           test -s dist/assets/anatomy/anatomy-male.glb
           test -s dist/assets/vendor/three/three.module.js
           test -s dist/assets/vendor/three/three.core.js
@@ -52,7 +55,7 @@ jobs:
           test -f dist/service-worker.js
           test -f dist/assets/app-icon.svg
           test -f dist/assets/apple-touch-icon.png
-      - name: Browser smoke test the five-layer anatomy on a phone-sized viewport
+      - name: Browser smoke test the six-layer anatomy on a phone-sized viewport
         run: |
           npm install --prefix /tmp/optimum-form-playwright playwright@latest
           /tmp/optimum-form-playwright/node_modules/.bin/playwright install --with-deps chromium
@@ -70,7 +73,7 @@ jobs:
           import { chromium } from 'playwright';
           import { readFileSync } from 'node:fs';
           const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader'] });
-          const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           const errors = [];
           page.on('pageerror', error => errors.push('PAGE: ' + error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push('CONSOLE: ' + message.text()); });
@@ -83,12 +86,18 @@ jobs:
           }, null, { timeout: 90000 });
           const viewerStatus = await page.locator('#status').textContent();
           if (!viewerStatus.startsWith('Ready')) {
-            await page.screenshot({ path: '/tmp/five-layer-preview.png' }).catch(() => {});
-            console.error('Five-layer viewer status:', viewerStatus);
-            console.error('Five-layer viewer errors:', errors.join(' | '));
+            await page.screenshot({ path: '/tmp/six-layer-preview.png' }).catch(() => {});
+            console.error('Six-layer viewer status:', viewerStatus);
+            console.error('Six-layer viewer errors:', errors.join(' | '));
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + viewerStatus + ' | ' + errors.join(' | '));
           }
+          const layerOrder = await page.locator('[data-preset]').evaluateAll(nodes => nodes.map(node => node.dataset.preset));
+          const expectedLayerOrder = ['underwear', 'skin', 'fat', 'muscles', 'tendons', 'skeleton'];
+          if (JSON.stringify(layerOrder) !== JSON.stringify(expectedLayerOrder)) throw new Error('Anatomical layer controls are not in the approved six-layer order: ' + JSON.stringify(layerOrder));
+          if (!(await page.locator('[data-layer="underwear"]').isChecked())) throw new Error('Underwear must be the default active presentation layer.');
+          if (!(await page.locator('.layers').isVisible())) throw new Error('The six-layer controls must remain visible.');
+          if ((await page.locator('.layers .layer-content label').count()) !== 6) throw new Error('All six anatomical layer controls must remain available.');
           const layout = await page.evaluate(() => {
             const rect = selector => {
               const box = document.querySelector(selector).getBoundingClientRect();
@@ -101,33 +110,41 @@ jobs:
           }
           const debug = await page.evaluate(() => window.__anatomyDebug);
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
-          for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
+          for (const layer of ['underwear', 'skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
           if (!debug.externalGenitalSkinVisible || debug.pubicHairVisible) throw new Error('External male genital skin must be visible while pubic hair stays out of the way.');
+          if (!debug.underwear || debug.underwear.meshes < 4 || !debug.underwear.min.every(Number.isFinite) || !debug.underwear.max.every(Number.isFinite)) throw new Error('Underwear geometry must have finite, visible bounds in the default layer state.');
           if (!debug.skinParts || !debug.skin.meshes) throw new Error('Outer skin layer is missing.');
-          if (debug.tendonPartCount !== 43) throw new Error('Expected 43 connective-tissue structures, found ' + debug.tendonPartCount + '.');
+          if (debug.tendonPartCount < 175) throw new Error('Expected the expanded connective-tissue inventory, found ' + debug.tendonPartCount + ' structures.');
+          if (debug.zAnatomyConnectivePartCount < 130) throw new Error('The supplemental Z-Anatomy source did not contribute enough connective structures: ' + debug.zAnatomyConnectivePartCount + '.');
           if (!debug.tendonSourceCount || !debug.tendonSchematicCount) throw new Error('Connective-tissue source and schematic structures should both be represented.');
-          if (!Array.isArray(debug.tendonAlignmentLandmarks) || debug.tendonAlignmentLandmarks.length < 3) throw new Error('Connective-tissue alignment was not verified against shared anatomical landmarks.');
+          if (!Array.isArray(debug.tendonAlignmentLandmarks) || debug.tendonAlignmentLandmarks.length < 3) throw new Error('Original connective-tissue alignment was not verified against shared anatomical landmarks.');
+          if (!Array.isArray(debug.zAnatomyAlignmentLandmarks) || debug.zAnatomyAlignmentLandmarks.length < 6 || !Number.isFinite(debug.zAnatomyAlignmentResidualMm) || debug.zAnatomyAlignmentResidualMm > 15) throw new Error('Supplemental Z-Anatomy geometry did not pass the twelve-bone registration gate.');
+          if (!Array.isArray(debug.zAnatomyPelvicNames) || debug.zAnatomyPelvicNames.length < 14) throw new Error('The expanded connective layer is missing the expected pelvic ligament and membrane structures.');
+          for (const name of ['Left Sacrospinous ligament', 'Right Sacrospinous ligament', 'Left Sacrotuberous ligament', 'Right Sacrotuberous ligament', 'Left Anterior sacro-iliac ligament', 'Left Obturator membrane', 'Inferior pubic ligament', 'Superior pubic ligament']) if (!debug.zAnatomyPelvicNames.includes(name)) throw new Error('Missing visible pelvic connective structure: ' + name);
           for (let axis = 0; axis < 3; axis++) if (debug.tendons.min[axis] < debug.skin.min[axis] - 0.02 || debug.tendons.max[axis] > debug.skin.max[axis] + 0.02) throw new Error('Connective-tissue geometry falls outside the body surface bounds; check model alignment.');
           if (!debug.muscleVisiblePartCount || !debug.skeletonVisiblePartCount) throw new Error('Muscle or skeleton parts were not enabled.');
           if (!(await page.locator('#selection').isHidden())) throw new Error('Anatomy selection panel should start hidden.');
-          await page.screenshot({ path: '/tmp/five-layer-skin.png' });
+          await page.screenshot({ path: '/tmp/six-layer-underwear.png' });
+          await page.locator('[data-preset="skin"]').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/six-layer-skin.png' });
           await page.locator('[data-preset="fat"]').click();
           await page.waitForTimeout(300);
-          await page.screenshot({ path: '/tmp/five-layer-fat.png' });
+          await page.screenshot({ path: '/tmp/six-layer-fat.png' });
           await page.locator('[data-preset="muscles"]').click();
           await page.waitForTimeout(300);
-          await page.screenshot({ path: '/tmp/five-layer-muscles.png' });
+          await page.screenshot({ path: '/tmp/six-layer-muscles.png' });
           await page.locator('[data-preset="tendons"]').click();
           await page.waitForTimeout(300);
-          await page.screenshot({ path: '/tmp/five-layer-tendons.png' });
+          await page.screenshot({ path: '/tmp/six-layer-tendons.png' });
           await page.locator('[data-preset="skeleton"]').click();
           await page.waitForTimeout(300);
-          await page.screenshot({ path: '/tmp/five-layer-skeleton.png' });
+          await page.screenshot({ path: '/tmp/six-layer-skeleton.png' });
           await page.locator('#allLayers').click();
           await page.locator('[data-view="back"]').click();
           await page.locator('#explode').evaluate(element => { element.value = '80'; element.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.waitForTimeout(300);
-          await page.screenshot({ path: '/tmp/five-layer-all.png' });
+          await page.screenshot({ path: '/tmp/six-layer-all.png' });
           await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
           await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
           await page.locator('#autoRotate').click();
@@ -137,12 +154,72 @@ jobs:
           await page.waitForTimeout(200);
           if (await page.locator('#selection').isHidden()) throw new Error('Tapping the model did not identify a structure.');
           if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
+
+          // Exercise the real app route and prove all tabs share one mounted iframe.
+          const appPage = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          await appPage.goto('http://127.0.0.1:8765/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await appPage.evaluate(async () => {
+            const db = await new Promise((resolve, reject) => {
+              const request = indexedDB.open('optimum-form', 1);
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+            await new Promise((resolve, reject) => {
+              const transaction = db.transaction('settings', 'readwrite');
+              transaction.objectStore('settings').put({ id: 'setupComplete', value: true });
+              transaction.oncomplete = resolve;
+              transaction.onerror = () => reject(transaction.error);
+            });
+            db.close();
+          });
+          await appPage.reload({ waitUntil: 'domcontentloaded' });
+          await appPage.locator('[data-go="anatomy-atlas"]').waitFor({ state: 'visible', timeout: 30000 });
+          await appPage.locator('[data-go="anatomy-atlas"]').click();
+          await appPage.locator('.anatomy-centre-tabs').waitFor({ state: 'visible', timeout: 30000 });
+          await appPage.waitForFunction(() => document.querySelectorAll('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').length === 1, null, { timeout: 30000 });
+          await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
+          for (const tab of ['recovery', 'rehabilitation', 'training', 'atlas', 'more']) {
+            await appPage.locator('[data-anatomy-tab="' + tab + '"]').click();
+            if (!(await appPage.locator('[data-anatomy-panel="' + tab + '"]').isVisible())) throw new Error('Anatomy Centre tab did not open: ' + tab);
+            const shared = await appPage.evaluate(() => window.__anatomyCentreFrame === document.querySelector('.anatomy-centre iframe') && document.querySelectorAll('.anatomy-centre iframe').length === 1);
+            if (!shared) throw new Error('Switching tabs replaced or duplicated the shared anatomy viewer.');
+          }
+          await appPage.locator('[data-anatomy-tab="atlas"]').click();
+          const anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
+          if (!anatomyFrame) throw new Error('The Anatomy Centre did not mount its shared anatomy iframe.');
+          await anatomyFrame.evaluate(() => window.parent.postMessage({
+            type: 'optimum-anatomy-selection',
+            structure: { name: 'Pectoralis major', kind: 'muscle', layer: 'Muscle' }
+          }, window.location.origin));
+          await appPage.locator('#anatomy-centre-selection').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('[data-anatomy-tab="recovery"]').click();
+          await appPage.locator('#muscle-selected-detail').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('[data-anatomy-tab="rehabilitation"]').click();
+          await appPage.locator('#rehab-selected-anatomy').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('[data-anatomy-tab="training"]').click();
+          await appPage.locator('#anatomy-centre-training-root').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('[data-anatomy-tab="recovery"]').click();
+          await appPage.locator('#muscle-highlights-toggle').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#anatomy-centre-reset').click();
+          if (!(await appPage.evaluate(() => window.__anatomyCentreFrame === document.querySelector('.anatomy-centre iframe')))) throw new Error('Resetting the shared model must not reload or replace the iframe.');
+          await appPage.locator('#muscle-highlights-toggle').click();
+          await appPage.waitForFunction(() => {
+            const frame = document.querySelector('.anatomy-centre iframe');
+            return frame?.contentWindow?.__anatomyDebug?.recoveryHighlightsEnabled === false;
+          }, null, { timeout: 10000 });
+          await appPage.locator('#muscle-highlights-toggle').click();
+          await appPage.waitForFunction(() => {
+            const frame = document.querySelector('.anatomy-centre iframe');
+            return frame?.contentWindow?.__anatomyDebug?.recoveryHighlightsEnabled === true && frame.contentWindow.__anatomyDebug.recoveryHighlightedPartCount > 0;
+          }, null, { timeout: 10000 });
+          if (!(await appPage.locator('#rehab-selected-anatomy').count())) throw new Error('Rehabilitation tab is missing its selected-anatomy context panel.');
+          await appPage.close();
           await browser.close();
           NODE
-      - name: Upload five-layer browser screenshot
+      - name: Upload six-layer browser screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: five-layer-preview
-          path: /tmp/five-layer-*.png
+          name: six-layer-preview
+          path: /tmp/six-layer-*.png
           if-no-files-found: ignore

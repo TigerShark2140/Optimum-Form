@@ -4,6 +4,7 @@ import { renderMuscleTrainingFinder } from "./muscle-training-finder.js";
 const STORE = "progress";
 const KIND_INJURY = "rehabilitation-injury";
 const KIND_CHECKIN = "rehabilitation-checkin";
+let selectedAnatomy = null;
 const REGIONS = [
   "Neck", "Upper back", "Lower back", "Chest", "Shoulder", "Upper arm",
   "Elbow", "Forearm", "Wrist / hand", "Abdomen", "Hip", "Gluteal area",
@@ -66,14 +67,18 @@ function injuryCard(injury,checkins,history=false) {
     </details>
   </article>`;
 }
-export async function renderRehabilitationCentre(root) {
+export async function renderRehabilitationCentre(root, options = {}) {
   if(!root)return;
   const records=await getAllRecords(STORE);
   const injuries=records.filter(item=>item?.kind===KIND_INJURY).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
   const checkins=records.filter(item=>item?.kind===KIND_CHECKIN);
   const active=injuries.filter(item=>item.status!=="archived");
   const archived=injuries.filter(item=>item.status==="archived");
+  const selectedAnatomyMarkup = selectedAnatomy
+    ? '<p class="eyebrow">SELECTED ANATOMY</p><h3>'+escapeHtml(selectedAnatomy.name||"Selected structure")+'</h3><p class="muted small-copy">Layer: '+escapeHtml(selectedAnatomy.layer||"Anatomy")+' · Type: '+escapeHtml(selectedAnatomy.kind||"Structure")+'</p><p class="small-copy">If this area is a concern, record when it began, what activities affect it, changes in movement or function, and any professional instructions. A selected structure does not diagnose an injury or establish exercise safety.</p>'
+    : '<p class="eyebrow">SELECTED ANATOMY</p><h3>No structure selected</h3><p class="muted small-copy">Choose a body structure in the model above. This selection can help you describe the area in your personal records.</p>';
   root.innerHTML=`<section class="rehab-panel">
+    <section class="rehab-selected-anatomy" id="rehab-selected-anatomy" aria-live="polite">${selectedAnatomyMarkup}</section>
     <div class="rehab-safety-note" role="note"><strong>Important</strong><p>This is a personal record and progress tracker, not a diagnostic tool or physiotherapy prescription. It does not determine whether an injury is safe to exercise. Follow your clinician's instructions. Seek urgent medical help for severe or rapidly worsening symptoms, major deformity, new numbness or weakness, or loss of bladder or bowel control.</p></div>
     <div class="rehab-summary"><span><strong>${active.length}</strong><small>Active records</small></span><span><strong>${checkins.length}</strong><small>Check-ins</small></span><span><strong>${archived.length}</strong><small>Archived</small></span></div>
     <section class="rehab-section"><div class="rehab-section-heading"><div><p class="eyebrow">YOUR RECORDS</p><h3>My Injuries</h3></div><button class="button primary" type="button" id="rehab-add-injury">＋ Add injury</button></div>
@@ -100,6 +105,16 @@ export async function renderRehabilitationCentre(root) {
     <section class="rehab-section"><p class="eyebrow">PAST RECORDS</p><h3>Injury History</h3><div class="rehab-record-list">${archived.length?archived.map(injury=>injuryCard(injury,checkins,true)).join(""):'<p class="muted">Archived injuries will appear here.</p>'}</div></section>
     <p class="muted small-copy">Your rehabilitation records are stored locally on this device in the app's existing backup category. Export a backup regularly if you want to preserve them when changing devices or clearing browser data.</p>
   </section>`;
+  if (!root.dataset.anatomySelectionBound) {
+    root.addEventListener("optimum-anatomy-selection", event => {
+      const structure=event.detail?.structure;
+      const panel=root.querySelector("#rehab-selected-anatomy");
+      if(!structure||!panel)return;
+      selectedAnatomy=structure;
+      panel.innerHTML='<p class="eyebrow">SELECTED ANATOMY</p><h3>'+escapeHtml(structure.name||"Selected structure")+'</h3><p class="muted small-copy">Layer: '+escapeHtml(structure.layer||"Anatomy")+' · Type: '+escapeHtml(structure.kind||"Structure")+'</p><p class="small-copy">If this area is a concern, record when it began, what activities affect it, changes in movement or function, and any professional instructions. A selected structure does not diagnose an injury or establish exercise safety.</p>';
+    });
+    root.dataset.anatomySelectionBound = "true";
+  }
   const formWrap=root.querySelector("#rehab-injury-form-wrap");
   root.querySelector("#rehab-add-injury")?.addEventListener("click",()=>{formWrap.hidden=!formWrap.hidden;});
   root.querySelector("#rehab-cancel-injury")?.addEventListener("click",()=>{formWrap.hidden=true;});
@@ -110,7 +125,7 @@ export async function renderRehabilitationCentre(root) {
     button.disabled=true;
     try {
       await putRecord(STORE,validateInjuryInput(values));
-      await renderRehabilitationCentre(root);
+      await renderRehabilitationCentre(root, options);
     } catch(error) {
       button.disabled=false;
       if(status)status.textContent=error.message||"The injury record could not be saved. Try again.";
@@ -120,7 +135,7 @@ export async function renderRehabilitationCentre(root) {
     const injury=injuries.find(item=>item.id===button.dataset.rehabArchive);
     if(!injury||!confirm("Archive this injury record? It will remain in Injury History."))return;
     await putRecord(STORE,{...injury,status:"archived",updatedAt:new Date().toISOString()});
-    await renderRehabilitationCentre(root);
+    await renderRehabilitationCentre(root, options);
   }));
   root.querySelectorAll("[data-rehab-checkin]").forEach(button=>button.addEventListener("click",()=>{
     const injuryId=button.dataset.rehabCheckin,wrap=root.querySelector("#rehab-checkin-form-wrap");
@@ -135,9 +150,9 @@ export async function renderRehabilitationCentre(root) {
       button.disabled=true;
       try {
         await putRecord(STORE,{id:makeId("rehab-checkin"),kind:KIND_CHECKIN,injuryId:data.injuryId,date:data.date,pain,indicator:["red","yellow","green"].includes(data.indicator)?data.indicator:"red",mobility:String(data.mobility||""),notes:String(data.notes||""),createdAt:new Date().toISOString()});
-        await renderRehabilitationCentre(root);
+        await renderRehabilitationCentre(root, options);
       } catch(error) {button.disabled=false;status.textContent=error.message||"The check-in could not be saved. Try again.";}
     });
   }));
-  await renderMuscleTrainingFinder(root.querySelector("#muscle-training-finder-root"));
+  await renderMuscleTrainingFinder(root.querySelector("#muscle-training-finder-root"), options);
 }
