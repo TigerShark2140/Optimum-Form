@@ -96,13 +96,13 @@ function readLayer(root,expected){
   if(!part)throw new Error(expected+' mesh is missing its per-vertex part map.');
   for(let i=0;i<part.count;i++){const index=Math.round(part.getX(i));if(index<0||index>=meta.parts.length)throw new Error(expected+' mesh has a part index outside its part table.')}
  }
- return{meshes,parts:meta.parts};
+ return{meshes,parts:meta.parts,boxes:meta.boxes};
 }
 function buildLayer(sourceScene,expected,displayLayer,mode,target){
  const root=sourceScene.clone(true),data=readLayer(root,expected),state=makePartState(data.parts,mode),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
  for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer=displayLayer;mesh.userData.mode=mode;mesh.userData.partIds=data.parts}
  target.add(root);
- return{root,meshes:data.meshes,parts:data.parts,state,material,transparentMaterial};
+ return{root,meshes:data.meshes,parts:data.parts,boxes:data.boxes,state,material,transparentMaterial};
 }
 function buildFat(sourceScene){
  const root=sourceScene.clone(true),data=readLayer(root,'skin'),state=makePartState(data.parts,'fat'),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
@@ -116,7 +116,7 @@ function decodeOctNormal(packed){
  if(z<0){const oldX=x,oldY=y;x=(1-Math.abs(oldY))*(oldX>=0?1:-1);y=(1-Math.abs(oldX))*(oldY>=0?1:-1)}
  const length=Math.hypot(x,y,z)||1;return[x/length,y/length,z/length];
 }
-async function buildConnectiveLayer(manifest,buffer,target){
+async function buildConnectiveLayer(manifest,buffer,target,referenceLayer){
  const chunk=manifest.chunks?.find(item=>item.name==='02_ligaments');
  if(!chunk||buffer.byteLength!==chunk.bytes)throw new Error('Connective-tissue chunk size does not match its manifest.');
  const bytes=new Uint8Array(buffer);
@@ -135,6 +135,24 @@ async function buildConnectiveLayer(manifest,buffer,target){
  const selected=manifest.pieces.map((part,index)=>({part,index})).filter(({part})=>part.s==='ligaments'&&pattern.test(part.en||''));
  if(selected.length<35)throw new Error('Connective-tissue inventory is unexpectedly small ('+selected.length+').');
  const selectedByIndex=new Map(selected.map(entry=>[entry.index,entry.part]));
+ const fmaCounts=new Map();for(const {part} of selected)if(part.fma)fmaCounts.set(part.fma,(fmaCounts.get(part.fma)||0)+1);
+ const referenceIndexById=new Map(referenceLayer.parts.map((id,index)=>[id,index]));
+ const alignmentSamples=[];
+ for(const {part} of selected){
+  if(!part.fma||fmaCounts.get(part.fma)!==1)continue;
+  const referenceIndex=referenceIndexById.get(part.fma),referenceBox=referenceIndex===undefined?null:referenceLayer.boxes[referenceIndex];
+  if(!Array.isArray(referenceBox)||referenceBox.length!==6)continue;
+  const sourceBox=part.bM;if(!Array.isArray(sourceBox)||sourceBox.length!==6)continue;
+  const delta=[0,1,2].map(axis=>(referenceBox[axis]+referenceBox[axis+3]-((sourceBox[axis]+sourceBox[axis+3])*.001))/2);
+  alignmentSamples.push({name:part.en,delta});
+ }
+ if(alignmentSamples.length<3)throw new Error('Not enough shared tendon landmarks to align the connective-tissue model.');
+ const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.floor(sorted.length/2)]};
+ const alignment=[0,1,2].map(axis=>median(alignmentSamples.map(sample=>sample.delta[axis])));
+ for(let axis=0;axis<3;axis++){
+  const values=alignmentSamples.map(sample=>sample.delta[axis]);
+  if(Math.max(...values)-Math.min(...values)>.005)throw new Error('Shared anatomy landmarks disagree on connective-tissue alignment.');
+ }
  const trianglesByPart=new Map(selected.map(entry=>[entry.index,[]]));
  for(let i=0;i<decodedIndices.length;i+=3){
   const a=decodedIndices[i],b=decodedIndices[i+1],d=decodedIndices[i+2],partIndex=packed[a*10+3];
@@ -154,7 +172,7 @@ async function buildConnectiveLayer(manifest,buffer,target){
    if(localIndex===undefined){
     localIndex=vertexMap.size;vertexMap.set(globalIndex,localIndex);
     const offset=globalIndex*10;
-    positions.push((qmin[0]+packed[offset]*qscale[0])*.001,(qmin[1]+packed[offset+1]*qscale[1])*.001,(qmin[2]+packed[offset+2]*qscale[2])*.001);
+    positions.push((qmin[0]+packed[offset]*qscale[0])*.001+alignment[0],(qmin[1]+packed[offset+1]*qscale[1])*.001+alignment[1],(qmin[2]+packed[offset+2]*qscale[2])*.001+alignment[2]);
     normals.push(...decodeOctNormal(packed[offset+8]));
    }
    localIndices.push(localIndex);
@@ -169,7 +187,7 @@ async function buildConnectiveLayer(manifest,buffer,target){
   catalogMap.set(partId,{id:partId,name:part.en,system:'connective',kind:'connective',side:'midline',region:'',sourceType:mesh.userData.sourceType});
  }
  if(meshes.length!==selected.length)throw new Error('Not every selected connective-tissue structure had renderable geometry ('+meshes.length+'/'+selected.length+').');
- return{root:target,meshes,parts:partIds,state:{visibleParts,sensitive:{}},material,transparentMaterial,sourceCount:selected.filter(entry=>entry.part.k!=='proc').length,schematicCount:selected.filter(entry=>entry.part.k==='proc').length};
+ return{root:target,meshes,parts:partIds,state:{visibleParts,sensitive:{}},material,transparentMaterial,sourceCount:selected.filter(entry=>entry.part.k!=='proc').length,schematicCount:selected.filter(entry=>entry.part.k==='proc').length,alignment,alignmentLandmarks:alignmentSamples};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
@@ -250,7 +268,7 @@ async function load(){
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
-  tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons);
+  tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
   const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');
@@ -258,7 +276,7 @@ async function load(){
    skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
-   tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
+   tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
   };
  }catch(error){console.error('Five-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }
