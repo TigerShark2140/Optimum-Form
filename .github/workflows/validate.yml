@@ -190,7 +190,7 @@ jobs:
           await appPage.locator('[data-anatomy-tab="rehabilitation"]').click();
           await appPage.locator('#rehab-selected-anatomy').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('[data-anatomy-tab="training"]').click();
-          await appPage.locator('#muscle-training-finder-root').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#anatomy-centre-training-root').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('[data-anatomy-tab="recovery"]').click();
           await appPage.locator('#muscle-highlights-toggle').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('#anatomy-centre-reset').click();
