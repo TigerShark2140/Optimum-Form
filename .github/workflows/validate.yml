@@ -64,13 +64,14 @@ jobs:
           cd /tmp/optimum-form-playwright
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
+          import { readFileSync } from 'node:fs';
           const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader'] });
           const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           const errors = [];
           page.on('pageerror', error => errors.push('PAGE: ' + error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push('CONSOLE: ' + message.text()); });
-          page.on('requestfailed', request => errors.push('REQUEST: ' + request.url() + ' ' + request.failure()?.errorText));
-          page.on('response', response => { if (response.status() >= 400) errors.push('HTTP ' + response.status() + ': ' + response.url()); });
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push('REQUEST: ' + request.url() + ' ' + request.failure()?.errorText); });
+          page.on('response', response => { if (response.status() >= 400 && !response.url().includes('favicon')) errors.push('HTTP ' + response.status() + ': ' + response.url()); });
           await page.goto('http://127.0.0.1:8765/anatomy-lab-v2/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           try {
             await page.waitForFunction(() => document.querySelector('#status')?.textContent?.startsWith('Ready'), null, { timeout: 60000 });
@@ -79,7 +80,7 @@ jobs:
             await page.screenshot({ path: '/tmp/five-layer-preview.png' }).catch(() => {});
             console.error('Five-layer viewer status:', status);
             console.error('Five-layer viewer errors:', errors.join(' | '));
-            console.error('HTTP server log:', require('node:fs').readFileSync('/tmp/optimum-form-http.log', 'utf8'));
+            console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + status + ' | ' + errors.join(' | '));
           }
           await page.locator('[data-layer="muscles"]').check();
