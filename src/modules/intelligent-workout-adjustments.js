@@ -70,7 +70,9 @@ export function buildIntelligentWorkoutAdjustment(plan, options = {}) {
     }
   }
 
+  let finalEstimate = estimateDuration(plan);
   if (Number.isFinite(availableMinutes) && availableMinutes > 0) {
+    if (Number(plan.timeLimitMinutes) !== availableMinutes) changed = true;
     adjustedPlan.timeLimitMinutes = availableMinutes;
     let estimate = estimateDuration(adjustedPlan);
     if (estimate.minutes > availableMinutes) {
@@ -87,11 +89,12 @@ export function buildIntelligentWorkoutAdjustment(plan, options = {}) {
       }
       estimate = estimateDuration(adjustedPlan);
     }
+    finalEstimate = estimate;
     suggestions.push(estimate.minutes <= availableMinutes
       ? "The adjusted estimate fits your " + availableMinutes + "-minute window."
       : "Even after reducing rest and sets, the estimate is " + estimate.minutes + " minutes. Consider choosing fewer exercises yourself; no exercises have been silently removed.");
   }
 
   if (!changed && !Number.isFinite(availableMinutes)) suggestions.push("No changes are needed based on the information supplied.");
-  return { status: "preview", suggestions, adjustedPlan: changed ? adjustedPlan : null, estimate: changed ? estimateDuration(adjustedPlan) : estimateDuration(plan) };
+  return { status: "preview", suggestions, adjustedPlan: changed ? adjustedPlan : null, estimate: finalEstimate };
 }
