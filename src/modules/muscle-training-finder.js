@@ -52,6 +52,6 @@ export async function renderMuscleTrainingFinder(root) {
     renderResults();
   }));
   root.querySelector("#training-model-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
-  await mountAnatomyViewer(root,()=>MUSCLE_REGIONS.map(region=>({...region,color:"#000000"})),true,selectRegion,api=>{viewerApi=api;},{selectedOnly:true,selectionColor:"#2d8cff"});
+  await mountAnatomyViewer(root,()=>MUSCLE_REGIONS.map(region=>({...region,color:"#000000"})),true,selectRegion,api=>{viewerApi=api;},{selectedOnly:true,selectionColor:"#ff3030"});
   renderResults();
 }
