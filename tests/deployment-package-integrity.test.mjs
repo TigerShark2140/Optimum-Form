@@ -24,3 +24,10 @@ test("validation packaging and Pages deployment use the same app entry and stati
   assert.ok(deployment.includes(path),"Pages package must include "+path);
  }
 });
+
+test("the Three.js runtime package includes the core module required by three.module.js",async()=>{
+ const download=await read("../scripts/download-anatomy-assets.sh");
+ const validation=await read("../.github/workflows/validate.yml");
+ assert.match(download,/build\/three\.core\.js/);
+ assert.ok(validation.includes("dist/assets/vendor/three/three.core.js"));
+});
