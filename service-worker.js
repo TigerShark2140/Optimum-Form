@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v196";
+const CACHE_NAME = "optimum-form-shell-v197";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -17,6 +17,18 @@ const APP_SHELL = [
   "./src/modules/anatomy-model.js",
   "./src/modules/muscle-training-finder.js",
   "./styles/rehabilitation.css?v=2",
+  "./styles/anatomy-atlas.css?v=1",
+  "./anatomy-lab/index.html",
+  "./anatomy-lab/src/main.js",
+  "./anatomy-lab/src/engine/atlas.js",
+  "./anatomy-lab/src/engine/camera.js",
+  "./anatomy-lab/src/engine/shaders.js",
+  "./anatomy-lab/src/ui.js",
+  "./anatomy-lab/src/regions-def.js",
+  "./anatomy-lab/src/regions-ui.js",
+  "./anatomy-lab/src/content/regions.js",
+  "./anatomy-lab/src/content/structures.js",
+  "./anatomy-lab/src/styles.css",
   "./assets/vendor/three/three.module.js",
   "./assets/vendor/three/three.core.js",
   "./assets/vendor/three/examples/jsm/loaders/GLTFLoader.js",
