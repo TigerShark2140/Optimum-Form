@@ -13,9 +13,15 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   const receive = event => {
     if (disposed || event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
     const message = event.data;
+    if (message?.type === "optimum-anatomy-error") {
+      const detail = String(message.error || "Unknown anatomy loading error");
+      if (status) status.textContent = "The 3D anatomy could not load: " + detail;
+      if (loadButton) { loadButton.textContent = "Try loading again"; loadButton.disabled = false; }
+      return;
+    }
     if (message?.type === "optimum-anatomy-ready") {
       if (loadButton) { loadButton.textContent = "3D anatomy ready"; loadButton.disabled = true; }
-      if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose the Muscle or Skeletal layer, then tap an individual structure.";
+      if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose a layer, then tap an individual structure.";
       onReady?.({
         meshes: [],
         selectRegion() { return false; },
