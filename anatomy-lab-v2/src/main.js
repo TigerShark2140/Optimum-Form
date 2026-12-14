@@ -34,10 +34,18 @@ function makeSkinFat(items){
  }
 }
 function indices(g){return g.index?g.index.array:Uint32Array.from({length:g.attributes.position.count},(_,i)=>i)}
+function indexedView(source,index){
+ const view=new THREE.BufferGeometry();
+ for(const [name,attribute] of Object.entries(source.attributes))view.setAttribute(name,attribute);
+ view.setIndex(index);
+ if(source.boundingBox)view.boundingBox=source.boundingBox.clone();
+ if(source.boundingSphere)view.boundingSphere=source.boundingSphere.clone();
+ return view;
+}
 function splitTendons(g){
- const c=g.attributes.color,idx=indices(g);if(!c)return{muscle:g.clone(),tendon:null};const mi=[],ti=[];
+ const c=g.attributes.color,idx=indices(g);if(!c)return{muscle:g,tendon:null};const mi=[],ti=[];
  for(let i=0;i+2<idx.length;i+=3){const a=idx[i],b=idx[i+1],d=idx[i+2],r=(c.getX(a)+c.getX(b)+c.getX(d))/3,gr=(c.getY(a)+c.getY(b)+c.getY(d))/3;(r-gr<.17?ti:mi).push(a,b,d)}
- const muscle=g.clone();muscle.setIndex(mi);muscle.computeBoundingSphere();let tendon=null;if(ti.length){tendon=g.clone();tendon.setIndex(ti);tendon.computeBoundingSphere()}return{muscle,tendon}
+ const muscle=indexedView(g,mi);muscle.computeBoundingSphere();let tendon=null;if(ti.length){tendon=indexedView(g,ti);tendon.computeBoundingSphere()}return{muscle,tendon}
 }
 function addEcorche(root){
  root.updateMatrixWorld(true);
@@ -56,7 +64,8 @@ function alignLayers(){
  const sb=new THREE.Box3().setFromObject(layers.skin),combined=new THREE.Group();combined.add(layers.muscles.clone(),layers.tendons.clone(),layers.skeleton.clone());const eb=new THREE.Box3().setFromObject(combined);
  const ss=sb.getSize(new THREE.Vector3()),es=eb.getSize(new THREE.Vector3());if(!ss.y||!es.y)throw new Error('Anatomy layer bounds could not be measured.');
  const scale=ss.y/es.y,sc=sb.getCenter(new THREE.Vector3()),ec=eb.getCenter(new THREE.Vector3()),off=new THREE.Vector3(sc.x-ec.x*scale,sb.min.y-eb.min.y*scale,sc.z-ec.z*scale);
- for(const group of [layers.muscles,layers.tendons,layers.skeleton])group.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)*scale+off.x,p.getY(i)*scale+off.y,p.getZ(i)*scale+off.z);p.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere()});
+ const transformed=new Set();
+ for(const group of [layers.muscles,layers.tendons,layers.skeleton])group.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;if(!transformed.has(p)){transformed.add(p);for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)*scale+off.x,p.getY(i)*scale+off.y,p.getZ(i)*scale+off.z);p.needsUpdate=true}o.geometry.computeBoundingSphere()});
  bounds=sb;center=sc;
 }
 function explode(value){const a=value/100,f={skin:1+a*.045,fat:1+a*.027,muscles:1+a*.008,tendons:1+a*.008,skeleton:1-a*.022};for(const [k,g]of Object.entries(layers)){const s=f[k];g.scale.setScalar(s);g.position.set(center.x*(1-s),center.y*(1-s),center.z*(1-s))}}
