@@ -143,6 +143,14 @@ document.getElementById('resetView').addEventListener('click',()=>{controls.auto
 document.getElementById('explode').addEventListener('input',event=>{document.getElementById('explodeValue').textContent=event.target.value+'%';setExplode(Number(event.target.value))});
 document.getElementById('clearSelection').addEventListener('click',()=>document.getElementById('selection').hidden=true);
 document.getElementById('creditsButton').addEventListener('click',()=>document.getElementById('credits').showModal());
+function setupPanelToggle(selector,id,collapsedLabel){
+ const panel=document.querySelector(selector),button=document.getElementById(id);
+ if(innerWidth<=760)panel.classList.add('collapsed');
+ const sync=()=>{const collapsed=panel.classList.contains('collapsed');button.textContent=collapsed?collapsedLabel:'Hide';button.setAttribute('aria-expanded',String(!collapsed))};
+ sync();button.addEventListener('click',()=>{panel.classList.toggle('collapsed');sync()});
+}
+setupPanelToggle('.layers','toggleLayers','Layers');
+setupPanelToggle('.tools','toggleTools','View');
 
 async function load(){
  try{
