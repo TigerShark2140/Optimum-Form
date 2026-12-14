@@ -98,7 +98,7 @@ function setExplode(value){
  const amount=value/100,f={skin:1+amount*.10,fat:.993+amount*.06,muscles:1+amount*.02,tendons:1+amount*.02,skeleton:1-amount*.06};
  for(const[key,group]of Object.entries(layers)){const scale=f[key];group.scale.setScalar(scale);group.position.set(center.x*(1-scale),center.y*(1-scale),center.z*(1-scale))}
  const setLayerOpacity=(layer,opacity)=>{if(!layer)return;layer.transparentMaterial.opacity=opacity;const material=amount>.01?layer.transparentMaterial:layer.material;for(const mesh of layer.meshes)mesh.material=material};
- setLayerOpacity(skinLayer,1-amount*.72);setLayerOpacity(fatLayer,1-amount*.58);setLayerOpacity(muscleLayer,1-amount*.38);setLayerOpacity(tendonLayer,1-amount*.28);
+ setLayerOpacity(skinLayer,Math.max(.2,1-amount));setLayerOpacity(fatLayer,Math.max(.3,1-amount*.85));setLayerOpacity(muscleLayer,Math.max(.35,1-amount*.7));setLayerOpacity(tendonLayer,Math.max(.45,1-amount*.55));
 }
 function updateVisibility(){
  needsRender=true;
