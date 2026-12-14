@@ -67,6 +67,12 @@ function alignLayers(){
  const transformed=new Set();
  for(const group of [layers.muscles,layers.tendons,layers.skeleton])group.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;if(!transformed.has(p)){transformed.add(p);for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)*scale+off.x,p.getY(i)*scale+off.y,p.getZ(i)*scale+off.z);p.needsUpdate=true}o.geometry.computeBoundingSphere()});
  bounds=sb;center=sc;
+ window.__anatomyDebug={skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),center:center.toArray()};
+}
+function groupStats(group){
+ const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;
+ group.traverse(o=>{if(o.isMesh){meshes++;vertices+=o.geometry?.attributes?.position?.count||0}});
+ return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()};
 }
 function explode(value){const a=value/100,f={skin:1+a*.045,fat:1+a*.027,muscles:1+a*.008,tendons:1+a*.008,skeleton:1-a*.022};for(const [k,g]of Object.entries(layers)){const s=f[k];g.scale.setScalar(s);g.position.set(center.x*(1-s),center.y*(1-s),center.z*(1-s))}}
 function updateVisibility(){for(const [k,g]of Object.entries(layers))g.visible=visibility[k];document.querySelectorAll('[data-layer]').forEach(x=>x.checked=visibility[x.dataset.layer]);document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('active'));const a=Object.keys(visibility).filter(k=>visibility[k]);if(a.length===1){const b=document.querySelector('[data-preset="'+a[0]+'"]');if(b)b.classList.add('active');if(a[0]==='skin')document.querySelector('[data-preset="surface"]')?.classList.add('active')}}
