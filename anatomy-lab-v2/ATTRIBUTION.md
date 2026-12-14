@@ -19,7 +19,7 @@ The separate supporting-tissue layer uses the `02_ligaments.bin` chunk and corre
 - Source data and adaptation licence: Creative Commons Attribution 4.0 International (CC BY 4.0), as documented by the upstream project.
 - The viewer selects 43 named structures from this chunk: tendons, ligaments, fascia, retinacula, interosseous membranes, the iliotibial tract and linea alba.
 - The upstream manifest marks 24 of these structures as procedural (`k: "proc"`) schematic reconstructions. They are retained as educational illustrations and identified as schematic when selected; they are not presented as source scans.
-- Coordinates are converted from millimetres to metres to align with the BodyParts3D-based male reference body. The original structure names and source/procedural status are retained.
+- Coordinates are converted from millimetres to metres and calibrated against shared FMA tendon landmarks in the Human Autonomy male model before rendering. The alignment is derived from multiple matching structure bounds rather than an arbitrary visual offset. Original structure names and source/procedural status are retained.
 
 Required credit: “Human Atlas 3D by Zihan Wang, © 2026, adapted from BodyParts3D, © The Database Center for Life Science. Includes project-generated schematic connective-tissue reconstructions. CC BY 4.0.”
 
