@@ -15,6 +15,8 @@ test("five-layer anatomy preview exposes all five independent layer switches and
   assert.ok(js.includes("OrbitControls"));
   assert.ok(js.includes("splitTendons"));
   assert.ok(js.includes("function explode"));
+  assert.ok(js.includes("function indexedView"), "Tendon splitting should share geometry attributes to limit mobile memory use");
+  assert.ok(js.includes("const transformed=new Set()"), "Shared geometry positions should only be aligned once");
   assert.ok(js.includes("new URL('../../assets/anatomy/ecorche-male.meshopt.glb'"));
   assert.ok(js.includes("new URL('../../assets/anatomy/anatomy-male.glb'"));
 });
