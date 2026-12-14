@@ -92,7 +92,7 @@ test("individual anatomy picking targets the explicitly selected layer", async (
 test("embedded anatomy viewer is tall enough to show the controls without inner scrolling", async () => {
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
-  assert.match(shared, /embeddedHeight[\s\S]*1120[\s\S]*1040/);
+  assert.match(shared, /embeddedHeight[\s\S]*1550[\\s\\S]*1450/);
   assert.match(styles, /#scene\{height:420px;min-height:420px;max-height:420px\}/);
   assert.match(styles, /#scene\{height:520px;min-height:520px;max-height:520px\}/);
 });
