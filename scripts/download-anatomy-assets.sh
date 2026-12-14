@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+DESTINATION="${1:-dist}"
+THREE_VERSION="0.180.0"
+ANATOMY_VERSION="0.1.0"
+BASE="https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm"
+mkdir -p "$DESTINATION/assets/anatomy" "$DESTINATION/assets/vendor/three/examples/jsm/loaders" "$DESTINATION/assets/vendor/three/examples/jsm/controls" "$DESTINATION/assets/vendor/three/examples/jsm/libs" "$DESTINATION/assets/vendor/three/examples/jsm/utils"
+curl --fail --location --retry 3 --retry-delay 2 "https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/build/three.module.js" --output "$DESTINATION/assets/vendor/three/three.module.js"
+curl --fail --location --retry 3 --retry-delay 2 "$BASE/loaders/GLTFLoader.js" --output "$DESTINATION/assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"
+curl --fail --location --retry 3 --retry-delay 2 "$BASE/controls/OrbitControls.js" --output "$DESTINATION/assets/vendor/three/examples/jsm/controls/OrbitControls.js"
+curl --fail --location --retry 3 --retry-delay 2 "$BASE/libs/meshopt_decoder.module.js" --output "$DESTINATION/assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js"
+curl --fail --location --retry 3 --retry-delay 2 "$BASE/utils/BufferGeometryUtils.js" --output "$DESTINATION/assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js"
+curl --fail --location --retry 3 --retry-delay 2 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@${ANATOMY_VERSION}/models/anatomy-male.glb" --output "$DESTINATION/assets/anatomy/anatomy-male.glb"
+test -s "$DESTINATION/assets/anatomy/anatomy-male.glb"
+test "$(head -c 4 "$DESTINATION/assets/anatomy/anatomy-male.glb")" = "glTF"
