@@ -12,8 +12,10 @@ test("five-layer anatomy preview exposes independent layers, view controls and e
   for (const view of ["three", "front", "back", "side"]) assert.ok(html.includes('data-view="' + view + '"'));
   for (const control of ["autoRotate", "resetView", "explode", "allLayers"]) assert.ok(html.includes('id="' + control + '"'));
   assert.ok(js.includes("function readLayer"));
-  assert.ok(js.includes("function triangleBuckets"));
-  assert.ok(js.includes("function createFatShell"));
+  assert.ok(js.includes("function makePartState"));
+  assert.ok(js.includes("function makePartMaterial"));
+  assert.ok(js.includes("texelFetch(partState"));
+  assert.ok(js.includes("function buildFat"));
   assert.ok(js.includes("body-skin.glb"));
   assert.ok(js.includes("body-muscles.glb"));
   assert.ok(js.includes("body-skeleton.glb"));
