@@ -258,6 +258,60 @@ function collectChunkPartBounds(mesh,meshStart,meshCount){
  }
  return boxes;
 }
+function fitZAnatomyRegistration(samples){
+ const sourceCenter=[0,1,2].map(axis=>samples.reduce((sum,sample)=>sum+sample.sourceCenter[axis],0)/samples.length);
+ const targetCenter=[0,1,2].map(axis=>samples.reduce((sum,sample)=>sum+sample.referenceCenter[axis],0)/samples.length);
+ const covariance=[[0,0,0],[0,0,0],[0,0,0]];
+ for(const sample of samples)for(let row=0;row<3;row++)for(let column=0;column<3;column++)covariance[row][column]+=(sample.sourceCenter[row]-sourceCenter[row])*(sample.referenceCenter[column]-targetCenter[column]);
+ const [[Sxx,Sxy,Sxz],[Syx,Syy,Syz],[Szx,Szy,Szz]]=covariance;
+ const N=[
+  [Sxx+Syy+Szz,Syz-Szy,Szx-Sxz,Sxy-Syx],
+  [Syz-Szy,Sxx-Syy-Szz,Sxy+Syx,Szx+Sxz],
+  [Szx-Sxz,Sxy+Syx,-Sxx+Syy-Szz,Syz+Szy],
+  [Sxy-Syx,Szx+Sxz,Syz+Szy,-Sxx-Syy+Szz]
+ ];
+ const shift=Math.max(1,...N.flat().map(value=>Math.abs(value)))*4;
+ let quaternion=[1,0,0,0];
+ for(let iteration=0;iteration<100;iteration++){
+  const next=N.map((row,index)=>row.reduce((sum,value,column)=>sum+(value+(index===column?shift:0))*quaternion[column],0));
+  const length=Math.hypot(...next);
+  if(!length)throw new Error('Z-Anatomy registration could not solve its bone landmarks.');
+  for(let index=0;index<4;index++)next[index]/=length;
+  if(next.reduce((sum,value,index)=>sum+value*quaternion[index],0)<0)for(let index=0;index<4;index++)next[index]*=-1;
+  const change=Math.hypot(...next.map((value,index)=>value-quaternion[index]));
+  quaternion=next;
+  if(change<1e-12)break;
+ }
+ const[w,x,y,z]=quaternion;
+ const rotate=point=>[
+  (1-2*(y*y+z*z))*point[0]+2*(x*y-z*w)*point[1]+2*(x*z+y*w)*point[2],
+  2*(x*y+z*w)*point[0]+(1-2*(x*x+z*z))*point[1]+2*(y*z-x*w)*point[2],
+  2*(x*z-y*w)*point[0]+2*(y*z+x*w)*point[1]+(1-2*(x*x+y*y))*point[2]
+ ];
+ let numerator=0,denominator=0;
+ for(const sample of samples){
+  const source=sample.sourceCenter.map((value,index)=>value-sourceCenter[index]);
+  const target=sample.referenceCenter.map((value,index)=>value-targetCenter[index]);
+  const rotated=rotate(source);
+  numerator+=target.reduce((sum,value,index)=>sum+value*rotated[index],0);
+  denominator+=source.reduce((sum,value)=>sum+value*value,0);
+ }
+ const scale=numerator/denominator;
+ if(!Number.isFinite(scale)||scale<.95||scale>1.05)throw new Error('Z-Anatomy registration requires an unsafe uniform scale of '+scale.toFixed(4)+'.');
+ const rotatedCenter=rotate(sourceCenter);
+ const translation=targetCenter.map((value,index)=>value-scale*rotatedCenter[index]);
+ const fitted=samples.map(sample=>{
+  const rotated=rotate(sample.sourceCenter).map(value=>value*scale);
+  const predicted=rotated.map((value,index)=>value+translation[index]);
+  const residual=sample.referenceCenter.map((value,index)=>value-predicted[index]);
+  return{name:sample.name,partId:sample.partId,residualMm:Math.hypot(...residual)*1000};
+ });
+ const residual=Math.max(...fitted.map(sample=>sample.residualMm));
+ const rotationDegrees=2*Math.acos(Math.min(1,Math.abs(w)))*180/Math.PI;
+ const transformMatrix=new THREE.Matrix4().compose(new THREE.Vector3(...translation),new THREE.Quaternion(x,y,z,w),new THREE.Vector3(scale,scale,scale));
+ if(residual>15){const detail=fitted.map(sample=>sample.name+':'+sample.residualMm.toFixed(1)+' mm').join('; ');throw new Error('Z-Anatomy bone registration residual is '+residual.toFixed(1)+' mm after rigid/scale fitting. Per-bone residuals: '+detail);}
+ return{transformMatrix,alignment:translation,alignmentScale:scale,alignmentRotationDegrees:rotationDegrees,alignmentLandmarks:fitted,alignmentResidualMm:residual};
+}
 function alignZAnatomyBones(bonesScene,referenceLayer,catalog){
  const mesh=getChunkMesh(bonesScene,'Z-Anatomy alignment-bone');
  const boxes=collectChunkPartBounds(mesh,catalog.alignmentChunk.meshStart,catalog.alignmentChunk.meshCount);
@@ -275,18 +329,12 @@ function alignZAnatomyBones(bonesScene,referenceLayer,catalog){
   const sourceBox=boxes.get(catalog.alignmentChunk.meshStart+bone.meshIndex);
   const referenceIndex=referenceIndexById.get(id),referenceBox=referenceIndex===undefined?null:referenceLayer.boxes[referenceIndex];
   if(!sourceBox||!Array.isArray(referenceBox)||referenceBox.length!==6)continue;
-  const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
-  const referenceCenter=new THREE.Vector3((referenceBox[0]+referenceBox[3])/2,(referenceBox[1]+referenceBox[4])/2,(referenceBox[2]+referenceBox[5])/2);
-  samples.push({name:bone.name,partId:id,delta:referenceCenter.sub(sourceCenter).toArray()});
+  const sourceCenter=sourceBox.getCenter(new THREE.Vector3()).toArray();
+  const referenceCenter=new THREE.Vector3((referenceBox[0]+referenceBox[3])/2,(referenceBox[1]+referenceBox[4])/2,(referenceBox[2]+referenceBox[5])/2).toArray();
+  samples.push({name:bone.name,partId:id,sourceCenter,referenceCenter});
  }
  if(samples.length<6)throw new Error('Not enough shared lower-limb bone landmarks to align the supplemental connective-tissue model ('+samples.length+').');
- const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.floor(sorted.length/2)]};
- const alignment=[0,1,2].map(axis=>median(samples.map(sample=>sample.delta[axis])));
- const residualByAxis=[0,1,2].map(axis=>{const values=samples.map(sample=>sample.delta[axis]);return Math.max(...values)-Math.min(...values)});
- const residual=Math.max(...residualByAxis);
- if(residual>.015)throw new Error('Z-Anatomy bone landmarks disagree on registration by '+(residual*1000).toFixed(1)+' mm: '+samples.map(sample=>sample.name+' '+sample.delta.map(value=>(value*1000).toFixed(1)).join(',')).join('; '));
- if(Math.max(...alignment.map(Math.abs))>.1)throw new Error('Z-Anatomy registration offset is unexpectedly large.');
- return{alignment,alignmentLandmarks:samples,alignmentResidualMm:residual*1000};
+ return fitZAnatomyRegistration(samples);
 }
 function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referenceLayer){
  const registration=alignZAnatomyBones(bonesScene,referenceLayer,catalog);
@@ -306,8 +354,8 @@ function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referen
   trianglesByIndex.get(partIndex).push(a,b,d);
  }
  const existingNames=new Set(layer.parts.map(id=>{const part=catalogMap.get(id);return anatomyNameKey(part?.name,part?.side)}));
- const alignmentVector=new THREE.Vector3(...registration.alignment);
- const normalMatrix=new THREE.Matrix3().getNormalMatrix(sourceMesh.matrixWorld);
+ const sourceWorldMatrix=new THREE.Matrix4().multiplyMatrices(registration.transformMatrix,sourceMesh.matrixWorld);
+ const normalMatrix=new THREE.Matrix3().getNormalMatrix(sourceWorldMatrix);
  const addedIds=new Set(),addedMeshes=[];
  for(const structure of catalog.structures){
   const partIndex=catalog.jointsChunk.meshStart+structure.meshIndex,sourceTriangles=trianglesByIndex.get(partIndex);
@@ -319,7 +367,7 @@ function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referen
    let localIndex=vertexMap.get(globalIndex);
    if(localIndex===undefined){
     localIndex=vertexMap.size;vertexMap.set(globalIndex,localIndex);
-    const point=new THREE.Vector3().fromBufferAttribute(positions,globalIndex).applyMatrix4(sourceMesh.matrixWorld).add(alignmentVector);
+    const point=new THREE.Vector3().fromBufferAttribute(positions,globalIndex).applyMatrix4(sourceWorldMatrix);
     vertices.push(point.x,point.y,point.z);
     if(normals){
      const normal=new THREE.Vector3().fromBufferAttribute(normals,globalIndex).applyMatrix3(normalMatrix).normalize();
@@ -353,7 +401,7 @@ function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referen
  const boneMesh=getChunkMesh(bonesScene,'Z-Anatomy alignment-bone');
  boneMesh.geometry?.dispose();
  if(Array.isArray(boneMesh.material))boneMesh.material.forEach(material=>material.dispose());else boneMesh.material?.dispose();
- return{partCount:addedIds.size,pelvicNames:layer.zAnatomyPelvicNames,...registration};
+ return{partCount:addedIds.size,pelvicNames:layer.zAnatomyPelvicNames,alignment:registration.alignment,alignmentScale:registration.alignmentScale,alignmentRotationDegrees:registration.alignmentRotationDegrees,alignmentResidualMm:registration.alignmentResidualMm,alignmentLandmarks:registration.alignmentLandmarks};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
