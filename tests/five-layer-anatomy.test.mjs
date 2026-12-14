@@ -17,6 +17,7 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   assert.ok(js.includes("function makePartState"));
   assert.ok(js.includes("function makePartMaterial"));
   assert.ok(js.includes("texelFetch(partState"));
+  assert.ok(js.includes("Athletic underwear · back"));
   assert.ok(js.includes("function buildFat"));
   assert.ok(js.includes("new THREE.ExtrudeGeometry"));
   assert.ok(js.includes("visibility={underwear:true,skin:false"));
