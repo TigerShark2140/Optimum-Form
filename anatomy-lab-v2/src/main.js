@@ -35,6 +35,9 @@ function englishStructureName(part){
  return context.join(' ').replace(/\\b\\w/g,char=>char.toUpperCase())||'Anatomical structure';
 }
 const visibility={underwear:true,skin:false,fat:false,muscles:false,tendons:false,skeleton:false};
+// The last explicitly enabled anatomy layer is the picking target. This lets users
+// select deep muscles and bones even while the underwear/skin presentation stays visible.
+let selectionTarget=null;
 const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
 let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null,underwearMesh=null,recoveryBaseColors=null;
 controls.addEventListener('change',()=>{needsRender=true});
@@ -425,7 +428,7 @@ function updateVisibility(){
  const active=Object.keys(visibility).filter(key=>visibility[key]);
  if(active.length===1){const button=document.querySelector('[data-preset="'+active[0]+'"]');if(button)button.classList.add('active');if(active[0]==='skin')document.querySelector('[data-preset="surface"]')?.classList.add('active')}
 }
-function preset(name){Object.keys(visibility).forEach(key=>visibility[key]=false);if(name==='all')Object.keys(visibility).forEach(key=>visibility[key]=true);else if(visibility[name]!==undefined)visibility[name]=true;updateVisibility()}
+function preset(name){Object.keys(visibility).forEach(key=>visibility[key]=false);if(name==='all'){Object.keys(visibility).forEach(key=>visibility[key]=true);selectionTarget='muscles'}else if(visibility[name]!==undefined){visibility[name]=true;selectionTarget=name==='underwear'?null:name}updateVisibility()}
 function resize(){const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();needsRender=true}addEventListener('resize',resize,{passive:true});
 function setView(name){
  const size=bounds?bounds.getSize(new THREE.Vector3()):new THREE.Vector3(.5,1.73,.3),distance=Math.max(size.y*2.08,2.45);
@@ -441,9 +444,10 @@ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDow
 canvas.addEventListener('pointerdown',event=>pointerDown={x:event.clientX,y:event.clientY});
 canvas.addEventListener('pointerup',event=>{
  if(!pointerDown)return;const moved=Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);pointerDown=null;if(moved>6||!loaded)return;
+ const target=selectionTarget;
+ if(!target||!visibility[target]||!layers[target].visible)return;
  const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));raycaster.setFromCamera(pointer,camera);
- const priority=['skin','fat','muscles','tendons','skeleton'],frontLayer=priority.find(key=>(key==='skin'?(visibility.skin||visibility.underwear):visibility[key])&&layers[key].visible),visible=[];
- if(frontLayer)layers[frontLayer].traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
+ const visible=[];layers[target].traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
  const hits=raycaster.intersectObjects(visible,false);let chosen=null,partId=null;
  for(const hit of hits){const mesh=hit.object,attribute=mesh.geometry.getAttribute('_part');if(!hit.face)continue;const index=attribute?Math.round(attribute.getX(hit.face.a)):0,id=mesh.userData.partId||mesh.userData.partIds?.[index];if(!partIsVisible(id,mesh.userData.mode))continue;chosen=hit;partId=id;break}
  if(!chosen)return;
@@ -460,7 +464,7 @@ canvas.addEventListener('pointerup',event=>{
   window.parent.postMessage({type:'optimum-anatomy-selection',structure:selected},window.location.origin);
  }
 });
-document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{visibility[input.dataset.layer]=input.checked;if(input.dataset.layer==='underwear'&&input.checked)visibility.skin=false;updateVisibility()}));
+document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
 document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>preset(button.dataset.preset)));
 document.getElementById('allLayers').addEventListener('click',()=>preset('all'));
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
