@@ -83,7 +83,7 @@ test("offline shell caches all anatomy viewer runtime and generated model assets
 test("individual anatomy picking targets the explicitly selected layer", async () => {
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   assert.match(viewer, /let selectionTarget=null/);
-  assert.match(viewer, /selectionTarget=layer==='underwear'\?null:layer/);
+  assert.match(viewer, /if\(input.checked&&layer!=='underwear'\)selectionTarget=layer/);
   assert.match(viewer, /const target=selectionTarget/);
   assert.match(viewer, /layers\[target\]\.traverse/);
   assert.doesNotMatch(viewer, /frontLayer=priority\.find/);
