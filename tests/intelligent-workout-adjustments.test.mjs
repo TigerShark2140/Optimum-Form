@@ -36,6 +36,8 @@ test("Workout Centre exposes the smart-adjust preview and save flow",async()=>{
  const {readFile}=await import("node:fs/promises");
  const source=await readFile(new URL("../src/modules/workout.js",import.meta.url),"utf8");
  const worker=await readFile(new URL("../service-worker.js",import.meta.url),"utf8");
- for(const feature of ["data-plan-adjust","Preview adjustments","Save adjusted copy","recovery-readiness","adjustedFromPlanId"])assert.ok(source.includes(feature),feature);
+ const engine=await readFile(new URL("../src/modules/intelligent-workout-adjustments.js",import.meta.url),"utf8");
+ for(const feature of ["data-plan-adjust","Preview adjustments","Save adjusted copy","recovery-readiness"])assert.ok(source.includes(feature),feature);
+ assert.ok(engine.includes("adjustedFromPlanId"));
  assert.ok(worker.includes("./src/modules/intelligent-workout-adjustments.js"));
 });
