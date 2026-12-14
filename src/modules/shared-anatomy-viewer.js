@@ -45,7 +45,8 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     frame.loading = "lazy";
     frame.allow = "fullscreen";
     frame.src = VIEWER_URL.href;
-    frame.style.cssText = "display:block;width:100%;height:680px;min-height:560px;border:0;border-radius:14px;background:#090d12";
+    const embeddedHeight = window.matchMedia("(max-width: 760px)").matches ? 1380 : 1200;
+    frame.style.cssText = `display:block;width:100%;height:${embeddedHeight}px;min-height:${embeddedHeight}px;border:0;border-radius:14px;background:#090d12`;
     frame.addEventListener("load", () => {
       if (status) status.textContent = "Anatomy viewer opened. Waiting for the model to finish loading…";
     }, { once: true });
