@@ -83,6 +83,11 @@ test("coordinated BodyParts3D assets are pinned, catalogued and structurally che
   assert.ok(download.includes("joints_of_lower_limb.glb"));
   assert.ok(download.includes("bones_of_lower_limb.glb"));
   assert.ok(download.includes("connective-catalog.json"));
+  const zCatalog = JSON.parse(await read("../assets/anatomy-atlas/z-anatomy/connective-catalog.json"));
+  assert.equal(zCatalog.structures.length, 148);
+  assert.equal(zCatalog.alignmentBones.length, 12);
+  assert.equal(zCatalog.pelvicStructureNames.length, 16);
+  assert.equal(zCatalog.source.license, "CC BY-SA 4.0");
   assert.ok(download.includes("assets/male/$layer.glb"));
   assert.ok(download.includes("build-anatomy-catalog.mjs"));
   assert.ok(builder.includes("CatalogData"));
