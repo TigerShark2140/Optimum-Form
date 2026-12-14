@@ -6,7 +6,7 @@ This route is integrated into Optimum Form Original. It uses the coordinated adu
 1. Outer body / skin — regional skin meshes from BodyParts3D 4.0, including the external male genital skin.
 2. Subcutaneous fat — an illustrative inset copy of the skin surface, scaled slightly inward (about 6 mm at the outer dimensions). This is not a donor-segmented fat dataset.
 3. Muscles — the source's deep and superficial skeletal muscle meshes.
-4. Tendons & supporting tissues — 43 named structures from the Human Atlas 3D connective-tissue layer, including tendons, ligaments, fascia, retinacula and interosseous membranes. The source marks some structures as schematic reconstructions; these are identified when selected. This is broader connective-tissue coverage, not a complete tendon-only inventory.
+4. Tendons & supporting tissues — 43 named structures from the Human Atlas 3D connective-tissue layer, including tendons, ligaments, fascia, retinacula and interosseous membranes. The source marks some structures as schematic reconstructions; these are identified when selected. Geometry is calibrated to the male body using shared anatomical landmarks. This is broader connective-tissue coverage, not a complete tendon-only inventory.
 5. Skeleton — bones, cartilage, discs and teeth from the source skeleton layer.
 
 The source contains a neutral groin stand-in as well as separate external genital skin and pubic hair. This viewer hides the neutral stand-in, shows the external genital skin, and hides pubic hair by default so the anatomy remains unobstructed. No internal reproductive organs, other organs, blood vessels, or nervous-system layers are loaded.
