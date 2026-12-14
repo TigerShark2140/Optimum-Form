@@ -946,3 +946,12 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .muscle-model-attribution p{line-height:1.5}
 .muscle-recovery-home-tile small{color:var(--muted);font-size:.72rem;font-weight:500}
 @media(max-width:380px){.muscle-region-options{grid-template-columns:1fr}.muscle-model-controls .button{min-width:calc(50% - 6px)}.muscle-model-stage{height:58vh;min-height:300px}}
+
+.home-muscle-recovery-widget{display:grid;gap:12px;margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.home-muscle-recovery-widget h3{margin:0}
+.home-muscle-recovery-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.home-muscle-recovery-summary>span{display:grid;justify-items:center;gap:4px;min-width:0;padding:9px 4px;border:1px solid var(--line);border-radius:11px;background:var(--surface-raised);text-align:center}
+.home-muscle-recovery-summary i{width:10px;height:10px;border-radius:50%;background:var(--muscle-status)}
+.home-muscle-recovery-summary strong{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.home-muscle-recovery-summary small{font-size:.62rem;line-height:1.2;color:var(--muted)}
+@media(max-width:380px){.home-muscle-recovery-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.home-muscle-recovery-summary small{font-size:.7rem}}
