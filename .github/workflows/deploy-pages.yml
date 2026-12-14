@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
-          cp -R assets src styles anatomy-lab dist/
+          cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
           bash scripts/download-anatomy-assets.sh dist
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
