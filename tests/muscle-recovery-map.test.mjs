@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
 import { calculateMuscleRecovery, getExerciseMuscleRegions, getMuscleRegionForStructure, recoveryStatusForProgress } from "../src/modules/muscle-recovery.js";
 
 test("exercise metadata maps common training targets to distinct recovery groups",()=>{
@@ -31,7 +33,7 @@ test("recovery colours progress from red to yellow to green using elapsed time a
  assert.equal(red.recentSets,3);
 });
 
-test("no training history is shown as estimated recovered, not as a measured result",()=>{
+test("no training history is shown as no data, not as a measured recovery result",()=>{
  const item=calculateMuscleRecovery([],Date.now()).find(region=>region.id==="chest");
  assert.equal(item.status,"unknown");
  assert.equal(item.lastTrainedAt,null);
