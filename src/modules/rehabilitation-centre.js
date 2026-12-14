@@ -66,7 +66,7 @@ function injuryCard(injury,checkins,history=false) {
     </details>
   </article>`;
 }
-export async function renderRehabilitationCentre(root) {
+export async function renderRehabilitationCentre(root, options = {}) {
   if(!root)return;
   const records=await getAllRecords(STORE);
   const injuries=records.filter(item=>item?.kind===KIND_INJURY).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
@@ -110,7 +110,7 @@ export async function renderRehabilitationCentre(root) {
     button.disabled=true;
     try {
       await putRecord(STORE,validateInjuryInput(values));
-      await renderRehabilitationCentre(root);
+      await renderRehabilitationCentre(root, options);
     } catch(error) {
       button.disabled=false;
       if(status)status.textContent=error.message||"The injury record could not be saved. Try again.";
@@ -120,7 +120,7 @@ export async function renderRehabilitationCentre(root) {
     const injury=injuries.find(item=>item.id===button.dataset.rehabArchive);
     if(!injury||!confirm("Archive this injury record? It will remain in Injury History."))return;
     await putRecord(STORE,{...injury,status:"archived",updatedAt:new Date().toISOString()});
-    await renderRehabilitationCentre(root);
+    await renderRehabilitationCentre(root, options);
   }));
   root.querySelectorAll("[data-rehab-checkin]").forEach(button=>button.addEventListener("click",()=>{
     const injuryId=button.dataset.rehabCheckin,wrap=root.querySelector("#rehab-checkin-form-wrap");
@@ -135,9 +135,9 @@ export async function renderRehabilitationCentre(root) {
       button.disabled=true;
       try {
         await putRecord(STORE,{id:makeId("rehab-checkin"),kind:KIND_CHECKIN,injuryId:data.injuryId,date:data.date,pain,indicator:["red","yellow","green"].includes(data.indicator)?data.indicator:"red",mobility:String(data.mobility||""),notes:String(data.notes||""),createdAt:new Date().toISOString()});
-        await renderRehabilitationCentre(root);
+        await renderRehabilitationCentre(root, options);
       } catch(error) {button.disabled=false;status.textContent=error.message||"The check-in could not be saved. Try again.";}
     });
   }));
-  await renderMuscleTrainingFinder(root.querySelector("#muscle-training-finder-root"));
+  await renderMuscleTrainingFinder(root.querySelector("#muscle-training-finder-root"), options);
 }
