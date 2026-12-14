@@ -1,5 +1,5 @@
 import { getAllRecords, getRecord, putRecord } from "../core/database.js";
-import { EXERCISES } from "./workout.js";
+import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
 
 const MODEL_URL = "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb";
 const THREE_LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
@@ -13,7 +13,7 @@ export const MUSCLE_REGIONS = Object.freeze([
   {id:"shoulders",label:"Shoulders",baseHours:42,exercise:/shoulder|deltoid/i,mesh:/deltoid|supraspinatus|infraspinatus|subscapularis|teres_minor|rotator/i},
   {id:"triceps",label:"Triceps",baseHours:36,exercise:/triceps/i,mesh:/triceps/i},
   {id:"biceps",label:"Biceps",baseHours:36,exercise:/biceps/i,mesh:/biceps_brachii|brachialis/i},
-  {id:"forearms",label:"Forearms & grip",baseHours:30,exercise:/forearm|grip/i,mesh:/brachioradialis|forearm|flexor|extensor/i},
+  {id:"forearms",label:"Forearms & grip",baseHours:30,exercise:/forearm|grip/i,mesh:/brachioradialis|flexor_carpi|flexor_digitorum|extensor_carpi|extensor_digitorum|pronator|supinator/i},
   {id:"lats",label:"Lats",baseHours:48,exercise:/\blats?\b|latissimus/i,mesh:/latissimus|teres_major/i},
   {id:"upper-back",label:"Upper back",baseHours:48,exercise:/upper back|trapezius|rhomboid/i,mesh:/trapezius|rhomboid|levator_scapulae/i},
   {id:"lower-back",label:"Lower back",baseHours:42,exercise:/lower back|erector spinae/i,mesh:/erector_spinae|longissimus|iliocostalis|quadratus_lumborum/i},
@@ -54,7 +54,8 @@ export function calculateMuscleRecovery(sessions = [], now = Date.now(), overrid
     recentSets:0,manual:false
   }]));
   const cutoff = Number(now) - 7 * 24 * 60 * 60 * 1000;
-  const exerciseById = new Map(EXERCISES.map(exercise => [exercise.id,exercise]));
+  const exerciseLibrary=[...EXERCISES,...EXPANDED_PROGRAM_EXERCISES];
+  const exerciseById = new Map(exerciseLibrary.flatMap(exercise=>[[exercise.id,exercise],[String(exercise.name||"").toLowerCase(),exercise]]));
   const ordered = (Array.isArray(sessions)?sessions:[])
     .filter(session => session?.kind === "session" && Number.isFinite(new Date(session.completedAt).getTime()) && new Date(session.completedAt).getTime() <= Number(now))
     .sort((a,b) => new Date(a.completedAt)-new Date(b.completedAt));
@@ -64,7 +65,7 @@ export function calculateMuscleRecovery(sessions = [], now = Date.now(), overrid
     const effort = Number(session.effortRating);
     const effortFactor = Number.isFinite(effort) && effort >= 1 && effort <= 10 ? 0.85 + effort / 10 * 0.35 : 1.06;
     for (const entry of Array.isArray(session.entries)?session.entries:[]) {
-      const exercise = exerciseById.get(entry?.exerciseId);
+      const exercise = exerciseById.get(entry?.exerciseId) || exerciseById.get(String(entry?.exerciseName||entry?.name||"").toLowerCase()) || entry?.exercise || (entry?.muscles?{muscles:entry.muscles}:null);
       if (!exercise) continue;
       const groups = getExerciseMuscleRegions(exercise);
       if (!groups.length) continue;
@@ -73,7 +74,7 @@ export function calculateMuscleRecovery(sessions = [], now = Date.now(), overrid
       for (const id of groups) {
         const item = regions[id];
         if (completedAt >= cutoff) {
-          item.load7d += sets * (Number.isFinite(effort)?Math.max(0.5,effort/6):1);
+          item.load7d += sets * (Number.isFinite(effort)&&effort>=1&&effort<=10?Math.max(0.5,effort/6):1);
           item.recentSets += sets;
         }
         if (!item.lastTrainedAt || completedAt >= new Date(item.lastTrainedAt).getTime()) {
@@ -236,7 +237,8 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
       };
       onReady({meshes:modelMeshes,selectRegion(id){
         const target=modelMeshes.find(mesh=>mesh.userData.regionId===id);
-        if(target){selectedMesh=target;onSelect(target.name,id);applyHighlights();}
+        if(target){selectedMesh=target;onSelect(target.name,id);applyHighlights();return true;}
+        return false;
       },refresh:applyHighlights,reset(){controls.reset();}});
       applyHighlights();
       resize();
@@ -360,8 +362,7 @@ export async function renderMuscleRecovery(root) {
     const regionId=button.dataset.muscleRegion;
     const region=regions.find(item=>item.id===regionId);
     const firstName=viewerApi?.meshes.find(mesh=>mesh.userData.regionId===regionId)?.name||region.label;
-    if(viewerApi)viewerApi.selectRegion(regionId);
-    else updateDetail(firstName,regionId);
+    if(!viewerApi||!viewerApi.selectRegion(regionId))updateDetail(firstName,regionId);
   }));
   root.querySelector("#muscle-highlights-toggle").addEventListener("click",async event=>{
     highlightEnabled=!highlightEnabled;
