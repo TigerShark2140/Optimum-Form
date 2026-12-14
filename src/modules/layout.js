@@ -21,6 +21,10 @@ const layoutPending = new WeakMap();
 
 const slug = value => String(value || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const titleFor = element => {
+  if (element.classList.contains("exercise-filter-group")) {
+    const label = element.querySelector(".filter-group-title strong")?.textContent?.trim();
+    if (label) return label;
+  }
   if (element.classList.contains("filter-row")) {
     if (element.querySelector("[data-filter]")) return "Exercise Type";
     if (element.querySelector("[data-library-difficulty]")) return "Difficulty Level";
