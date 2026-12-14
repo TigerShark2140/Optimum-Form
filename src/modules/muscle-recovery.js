@@ -342,7 +342,7 @@ export async function renderHomeMuscleRecoveryWidget(root) {
   }
 }
 
-export async function renderMuscleRecovery(root) {
+export async function renderMuscleRecovery(root, options = {}) {
   if(!root)return;
   const [sessions,overrideRecord,displayRecord]=await Promise.all([
     getAllRecords("workouts"),
@@ -400,6 +400,7 @@ export async function renderMuscleRecovery(root) {
     }));
   };
 
+  root.addEventListener("optimum-anatomy-selection", event => { const structure=event.detail?.structure; if(structure) updateDetail(structure.name, event.detail.regionId); });
   root.querySelectorAll("[data-muscle-region]").forEach(button=>button.addEventListener("click",()=>{
     const regionId=button.dataset.muscleRegion;
     const region=regions.find(item=>item.id===regionId);
@@ -415,6 +416,7 @@ export async function renderMuscleRecovery(root) {
     catch(error){console.error("Muscle recovery display preference:",error);}
   });
   root.querySelector("#muscle-view-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
-  await mountSharedAnatomyViewer(root,(name,id)=>updateDetail(name,id),api=>{viewerApi=api;});
+  if (!options.sharedViewer) await mountSharedAnatomyViewer(root,(name,id)=>updateDetail(name,id),api=>{viewerApi=api;});
+  else root.classList.add("shared-anatomy-consumer");
   updateDetail("Chest","chest");
 }
