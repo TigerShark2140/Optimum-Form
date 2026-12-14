@@ -335,10 +335,18 @@ async function load(){
   const garmentMaterial=new THREE.MeshStandardMaterial({color:0x182b43,roughness:.82,metalness:0,side:THREE.DoubleSide});
   underwearMesh=new THREE.Mesh(garmentGeometry,garmentMaterial);
   underwearMesh.position.set(center.x,0,center.z+bodySize.z*.38);
-  underwearMesh.userData.layer='underwear';underwearMesh.userData.mode='underwear';underwearMesh.userData.label='Athletic underwear';
+  underwearMesh.userData.layer='underwear';underwearMesh.userData.mode='underwear';underwearMesh.userData.label='Athletic underwear · front';
   layers.underwear.add(underwearMesh);
-  const waistband=new THREE.Mesh(new THREE.BoxGeometry(half*2.02,bodyHeight*.018,bodySize.z*.13),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
+  const backGarment=new THREE.Mesh(garmentGeometry,garmentMaterial);
+  backGarment.position.set(center.x,0,center.z-bodySize.z*.50);
+  backGarment.userData.layer='underwear';backGarment.userData.mode='underwear';backGarment.userData.label='Athletic underwear · back';
+  layers.underwear.add(backGarment);
+  const waistbandGeometry=new THREE.BoxGeometry(half*2.02,bodyHeight*.018,bodySize.z*.13);
+  const waistbandMaterial=new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72});
+  const waistband=new THREE.Mesh(waistbandGeometry,waistbandMaterial);
   waistband.position.set(center.x,topY-bodyHeight*.006,center.z+bodySize.z*.50);layers.underwear.add(waistband);
+  const waistbandBack=new THREE.Mesh(waistbandGeometry,waistbandMaterial);
+  waistbandBack.position.set(center.x,topY-bodyHeight*.006,center.z-bodySize.z*.50);layers.underwear.add(waistbandBack);
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');
   if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
