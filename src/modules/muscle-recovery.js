@@ -128,12 +128,12 @@ async function loadThreeRuntime() {
   return {THREE,GLTFLoader:loaderModule.GLTFLoader,OrbitControls:controlsModule.OrbitControls,MeshoptDecoder:decoderModule.MeshoptDecoder};
 }
 
-async function mountAnatomyViewer(root,regions,highlightEnabled,onSelect,onReady) {
+async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onReady) {
   const host=root.querySelector("#muscle-model-viewer");
   const status=root.querySelector("#muscle-model-status");
   const loadButton=root.querySelector("#muscle-model-load");
   if(!host||!loadButton)return;
-  let disposed=false,renderer=null,controls=null,resizeObserver=null,frameHandle=0,modelMeshes=[];
+  let disposed=false,renderer=null,controls=null,resizeObserver=null,frameHandle=0,modelMeshes=[],scene=null,camera=null;
   let selectedMesh=null;
   const dispose=()=>{
     if(disposed)return;
@@ -158,9 +158,9 @@ async function mountAnatomyViewer(root,regions,highlightEnabled,onSelect,onReady
     try {
       const {THREE,GLTFLoader,OrbitControls,MeshoptDecoder}=await loadThreeRuntime();
       if(disposed||!host.isConnected)return;
-      const scene=new THREE.Scene();
+      scene=new THREE.Scene();
       scene.background=new THREE.Color(0x080d16);
-      const camera=new THREE.PerspectiveCamera(34,1,0.01,100);
+      camera=new THREE.PerspectiveCamera(34,1,0.01,100);
       const rendererLocal=new THREE.WebGLRenderer({antialias:true,alpha:false});
       renderer=rendererLocal;
       rendererLocal.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
@@ -223,7 +223,7 @@ async function mountAnatomyViewer(root,regions,highlightEnabled,onSelect,onReady
       });
       const applyHighlights=()=>{
         for(const mesh of modelMeshes){
-          const region=regions.find(item=>item.id===mesh.userData.regionId);
+          const region=getRegions().find(item=>item.id===mesh.userData.regionId);
           const statusColor=highlightEnabled&&region?region.color:"#000000";
           const selected=mesh===selectedMesh;
           const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
@@ -255,11 +255,11 @@ async function mountAnatomyViewer(root,regions,highlightEnabled,onSelect,onReady
       status.textContent="The 3D anatomy could not load. Connect to the internet for its first download, then try again. A successful download is cached for later offline use.";
       loadButton.disabled=false;
     }
-  },{once:true});
+  });
   root.addEventListener("optimum-muscle-highlights-change",event=>{
     highlightEnabled=Boolean(event.detail?.enabled);
     for(const mesh of modelMeshes){
-      const region=regions.find(item=>item.id===mesh.userData.regionId);
+      const region=getRegions().find(item=>item.id===mesh.userData.regionId);
       const color=highlightEnabled&&region?region.color:"#000000";
       const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
       for(const material of materials)if(material.emissive){material.emissive.set(color);material.emissiveIntensity=highlightEnabled?(mesh===selectedMesh?0.9:0.48):0;}
@@ -299,7 +299,7 @@ export async function renderMuscleRecovery(root) {
       '<section class="muscle-selected-detail" id="muscle-selected-detail" aria-live="polite"><h4>Select a muscle</h4><p class="muted">Tap a muscle on the model or choose a group below to inspect its recovery estimate.</p></section>'+
       '<section class="muscle-region-list"><h4>Muscle groups</h4><div class="muscle-region-options">'+regions.map(region=>regionMarkup(region,selectedRegionId)).join("")+'</div></section>'+
       '<p class="muted small-copy">Recovery estimates use completed workout history, exercise muscle metadata, recorded sets, effort when available and elapsed time. Soreness alone never determines recovery. Green is an estimate, not a guarantee that an injury is absent or that exercise is medically safe.</p>'+
-      '<details class="muscle-model-attribution"><summary>3D model credits &amp; licence</summary><p class="small-copy">Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d, CC BY 4.0. Original male model source: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">Open Anatomy 3D</a>.</p><p class="small-copy">Models are for education and visualisation, not diagnosis or medical decision-making.</p></details>'+
+      '<details class="muscle-model-attribution"><summary>3D model credits &amp; licence</summary><p class="small-copy">Male muscular anatomy: BodyParts3D © The Database Center for Life Science (DBCLS), CC BY 4.0; adapted and modified by open-anatomy-3d, CC BY 4.0. Original male model source: <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">Open Anatomy 3D</a>.</p><p class="small-copy">Models are for education and visualisation, not diagnosis or medical decision-making.</p></details>'+
     '</section>';
 
   const detail=root.querySelector("#muscle-selected-detail");
@@ -345,6 +345,6 @@ export async function renderMuscleRecovery(root) {
     catch(error){console.error("Muscle recovery display preference:",error);}
   });
   root.querySelector("#muscle-view-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
-  await mountAnatomyViewer(root,regions,highlightEnabled,(name,id)=>updateDetail(name,id),api=>{viewerApi=api;});
+  await mountAnatomyViewer(root,()=>regions,highlightEnabled,(name,id)=>updateDetail(name,id),api=>{viewerApi=api;});
   updateDetail("Chest","chest");
 }
