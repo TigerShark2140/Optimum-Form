@@ -89,6 +89,12 @@ jobs:
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + viewerStatus + ' | ' + errors.join(' | '));
           }
+          const layerOrder = await page.locator('[data-preset]').evaluateAll(nodes => nodes.map(node => node.dataset.preset));
+          const expectedLayerOrder = ['underwear', 'skin', 'fat', 'muscles', 'tendons', 'skeleton'];
+          if (JSON.stringify(layerOrder) !== JSON.stringify(expectedLayerOrder)) throw new Error('Anatomical layer controls are not in the approved six-layer order: ' + JSON.stringify(layerOrder));
+          if (!(await page.locator('[data-layer="underwear"]').isChecked())) throw new Error('Underwear must be the default active presentation layer.');
+          if (!(await page.locator('.layers').isVisible())) throw new Error('The six-layer controls must remain visible.');
+          if ((await page.locator('.layers .layer-content label').count()) !== 6) throw new Error('All six anatomical layer controls must remain available.');
           const layout = await page.evaluate(() => {
             const rect = selector => {
               const box = document.querySelector(selector).getBoundingClientRect();
@@ -101,7 +107,7 @@ jobs:
           }
           const debug = await page.evaluate(() => window.__anatomyDebug);
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
-          for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
+          for (const layer of ['underwear', 'skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
           if (!debug.externalGenitalSkinVisible || debug.pubicHairVisible) throw new Error('External male genital skin must be visible while pubic hair stays out of the way.');
           if (!debug.skinParts || !debug.skin.meshes) throw new Error('Outer skin layer is missing.');
           if (debug.tendonPartCount !== 43) throw new Error('Expected 43 connective-tissue structures, found ' + debug.tendonPartCount + '.');
