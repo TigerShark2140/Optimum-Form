@@ -51,7 +51,7 @@ test("the embedded atlas is part of the offline shell and deploy artifact", asyn
   const sw = await read("service-worker.js");
   const deploy = await read(".github/workflows/deploy-pages.yml");
   const validate = await read(".github/workflows/validate.yml");
-  assert.match(sw, /optimum-form-shell-v197/);
+  assert.match(sw, /optimum-form-shell-v198/);
   assert.match(sw, /\.\/anatomy-lab\/index\.html/);
   assert.match(sw, /\.\/anatomy-lab\/src\/engine\/atlas\.js/);
   assert.match(deploy, /cp -R assets src styles anatomy-lab dist\//);
