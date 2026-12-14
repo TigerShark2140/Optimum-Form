@@ -1,5 +1,6 @@
 import * as THREE from '../../assets/vendor/three/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 import { OrbitControls } from '../../assets/vendor/three/examples/jsm/controls/OrbitControls.js';
 
 const canvas=document.getElementById('scene'),statusEl=document.getElementById('status');
@@ -13,6 +14,9 @@ const key=new THREE.DirectionalLight(0xffe4d2,2.8);key.position.set(2.8,3.5,3.8)
 const fill=new THREE.DirectionalLight(0x9bb9e5,1.1);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
 const rim=new THREE.DirectionalLight(0xffffff,1.4);rim.position.set(0,2.8,-3.5);scene.add(rim);
 const loader=new GLTFLoader();
+// The Human Autonomy GLB layers use EXT_meshopt_compression. Register the
+// decoder before loadAsync or the model fails before any meshes can render.
+loader.setMeshoptDecoder(MeshoptDecoder);
 const layers={skin:new THREE.Group(),fat:new THREE.Group(),muscles:new THREE.Group(),tendons:new THREE.Group(),skeleton:new THREE.Group()};
 Object.values(layers).forEach(group=>scene.add(group));
 const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons',skeleton:'Skeleton / bones'};
@@ -161,7 +165,7 @@ document.getElementById('clearSelection').addEventListener('click',()=>document.
 document.getElementById('creditsButton').addEventListener('click',()=>document.getElementById('credits').showModal());
 function setupPanelToggle(selector,id,collapsedLabel){
  const panel=document.querySelector(selector),button=document.getElementById(id);
- if(innerWidth<=760)panel.classList.add('collapsed');
+ // Controls now live below the model in normal document flow; start expanded.
  const sync=()=>{const collapsed=panel.classList.contains('collapsed');button.textContent=collapsed?collapsedLabel:'Hide';button.setAttribute('aria-expanded',String(!collapsed))};
  sync();button.addEventListener('click',()=>{panel.classList.toggle('collapsed');sync()});
 }
