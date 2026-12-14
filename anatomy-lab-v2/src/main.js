@@ -16,6 +16,19 @@ const loader=new GLTFLoader();
 const layers={skin:new THREE.Group(),fat:new THREE.Group(),muscles:new THREE.Group(),tendons:new THREE.Group(),skeleton:new THREE.Group()};
 Object.values(layers).forEach(group=>scene.add(group));
 const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons',skeleton:'Skeleton / bones'};
+const cjkCharacters=/[\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF\\u3040-\\u30FF\\u31F0-\\u31FF]/u;
+const anatomyKindNames={skin:'Skin',muscle:'Muscle',tendon:'Tendon',bone:'Bone',cartilage:'Cartilage',disc:'Intervertebral disc',tooth:'Tooth',hair:'Hair'};
+function englishStructureName(part){
+ const sourceName=String(part?.name||'').trim();
+ if(sourceName&&!cjkCharacters.test(sourceName))return sourceName;
+ const clean=value=>String(value||'').trim().replace(/[_-]+/g,' ').replace(/\\s+/g,' ');
+ const region=clean(part?.region);
+ const system=clean(part?.system);
+ const side=clean(part?.side);
+ const kind=anatomyKindNames[part?.kind]||'Anatomical structure';
+ const context=[side&&side!=='midline'?side:'',region&&!cjkCharacters.test(region)?region:'',!region&&system&&!cjkCharacters.test(system)?system:'',kind].filter(Boolean);
+ return context.join(' ').replace(/\\b\\w/g,char=>char.toUpperCase())||'Anatomical structure';
+}
 const visibility={skin:true,fat:false,muscles:false,tendons:false,skeleton:false};
 const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
 let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null;
@@ -131,7 +144,7 @@ canvas.addEventListener('pointerup',event=>{
  for(const hit of hits){const attribute=hit.object.geometry.getAttribute('_part');if(!attribute||!hit.face)continue;const index=Math.round(attribute.getX(hit.face.a)),id=hit.object.userData.partIds?.[index];if(!partIsVisible(id,hit.object.userData.mode))continue;chosen=hit;partId=id;break}
  if(!chosen)return;
  const mesh=chosen.object,part=partId?catalogMap.get(baseId(partId)):null;
- let name=part?.name||mesh.userData.label||mesh.name||'Anatomical structure';
+ let name=part?englishStructureName(part):(mesh.userData.label||mesh.name||'Anatomical structure');
  if(mesh.userData.layer==='fat')name='Subcutaneous fat · '+name;
  document.getElementById('selectionLayer').textContent=layerLabels[mesh.userData.layer]||'ANATOMY';
  document.getElementById('selectionName').textContent=name;
