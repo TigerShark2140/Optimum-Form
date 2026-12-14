@@ -52,6 +52,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
 
   return {
     reset() { if (frame?.contentWindow) frame.contentWindow.location.reload(); },
+    send(message) { if (frame?.contentWindow) frame.contentWindow.postMessage(message, window.location.origin); },
     dispose() {
       disposed = true;
       window.removeEventListener("message", receive);
