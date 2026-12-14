@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MeshoptDecoder } from '../../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
+import { MeshoptDecoder } from '../../../assets/vendor/meshoptimizer/meshopt_decoder.mjs';
 import { atlasVertex, atlasFragment, pickVertex, pickFragment } from './shaders.js';
 
 const STRIDE = 20;
@@ -9,7 +9,7 @@ const ROW = 256; // pieces per texture row
 // same-origin 200 response that may contain a stale/truncated cached chunk. Verified
 // bytes are written under the local URL so later visits can work offline.
 const ATLAS_UPSTREAM_BASE = 'https://raw.githubusercontent.com/wangzh12023/human-atlas-3d/ac98eee25c9aa04eaebefe737aa7ed72be5c5275/public/data/';
-const ATLAS_CACHE_NAME = 'optimum-form-shell-v200';
+const ATLAS_CACHE_NAME = 'optimum-form-shell-v201';
 
 async function fetchAtlasAsset(localUrl, filename, expectedBytes = null) {
   const upstreamUrl = new URL(filename, ATLAS_UPSTREAM_BASE).href;
