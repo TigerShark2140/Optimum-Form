@@ -8,23 +8,29 @@ const CATEGORIES=["Calisthenics","Gym Equipment","Mobility & Recovery"];
 export async function renderMuscleTrainingFinder(root) {
   if(!root)return;
   const exercises=[...EXERCISES,...EXPANDED_PROGRAM_EXERCISES];
-  let selectedRegion="chest",category="All",viewerApi=null;
+  let selectedRegion=null,category="All",viewerApi=null;
   root.innerHTML =
     '<div class="muscle-training-finder">' +
     '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="training-model-reset">Reset view</button></div>' +
     '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Load the same anatomical model used throughout this app. Its first download needs internet; it is cached locally for offline use.</p>' +
     '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Select a muscle group</strong><span>Load the model, rotate it and tap a muscle to find matching exercises.</span></div></div>' +
-    '<section class="muscle-training-results" aria-live="polite"><div class="muscle-training-heading"><div><p class="eyebrow">SELECTED TARGET</p><h4 id="training-selected-label">Chest</h4></div><span id="training-exercise-count" class="muted small-copy"></span></div>' +
+    '<section class="muscle-training-results" aria-live="polite"><div class="muscle-training-heading"><div><p class="eyebrow">SELECTED TARGET</p><h4 id="training-selected-label">No muscle selected</h4></div><span id="training-exercise-count" class="muted small-copy"></span></div>' +
     '<div class="muscle-training-filters" role="group" aria-label="Exercise category"><button type="button" class="selected" data-training-category="All" aria-pressed="true">All</button>' +
     CATEGORIES.map(value=>'<button type="button" data-training-category="'+escapeHtml(value)+'" aria-pressed="false">'+escapeHtml(value)+'</button>').join("") +
-    '</div><div id="training-exercise-list" class="muscle-training-exercise-list"></div></section>' +
+    '</div><div id="training-exercise-list" class="muscle-training-exercise-list"><p class="muted small-copy">Select a muscle on the 3D model first. Matching exercises will appear here after you choose a target.</p></div></section>' +
     '<p class="muted small-copy">Exercise matches use the existing exercise library muscle-target metadata. A listed exercise may involve additional muscles. Choose movements appropriate to your experience and equipment; this finder does not assess injuries or prescribe rehabilitation.</p></div>';
   const list=root.querySelector("#training-exercise-list");
   const label=root.querySelector("#training-selected-label");
   const count=root.querySelector("#training-exercise-count");
   const renderResults=()=>{
     const region=MUSCLE_REGIONS.find(item=>item.id===selectedRegion);
-    label.textContent=region?.label||"Muscle group";
+    if(!region){
+      label.textContent="No muscle selected";
+      count.textContent="";
+      list.innerHTML='<p class="muted small-copy">Select a muscle on the 3D model first. Matching exercises will appear here after you choose a target.</p>';
+      return;
+    }
+    label.textContent=region.label;
     const matches=exercises.filter(exercise=>getExerciseMuscleRegions(exercise).includes(selectedRegion));
     const visible=category==="All"?matches:matches.filter(item=>item.category===category);
     count.textContent=visible.length+" exercises";
@@ -46,8 +52,6 @@ export async function renderMuscleTrainingFinder(root) {
     renderResults();
   }));
   root.querySelector("#training-model-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
-  await mountAnatomyViewer(root,()=>MUSCLE_REGIONS.map(region=>({...region,color:"#000000"})),true,selectRegion,api=>{viewerApi=api;api.selectRegion(selectedRegion);},{selectedOnly:true,selectionColor:"#2d8cff"});
+  await mountAnatomyViewer(root,()=>MUSCLE_REGIONS.map(region=>({...region,color:"#000000"})),true,selectRegion,api=>{viewerApi=api;},{selectedOnly:true,selectionColor:"#2d8cff"});
   renderResults();
-  const defaultMesh=viewerApi?.meshes.find(mesh=>mesh.userData.regionId===selectedRegion);
-  if(defaultMesh)viewerApi.selectRegion(selectedRegion);
 }
