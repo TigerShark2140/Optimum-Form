@@ -10,7 +10,7 @@ test("five-layer anatomy preview exposes independent layers, view controls and e
   assert.ok(html.includes('type="importmap"') && html.includes('"three":"../assets/vendor/three/three.module.js"'));
   for (const layer of ["skin", "fat", "muscles", "tendons", "skeleton"]) assert.ok(html.includes('data-layer="' + layer + '"'));
   for (const view of ["three", "front", "back", "side"]) assert.ok(html.includes('data-view="' + view + '"'));
-  for (const control of ["autoRotate", "resetView", "explode", "allLayers"]) assert.ok(html.includes('id="' + control + '"'));
+  for (const control of ["autoRotate", "resetView", "explode", "allLayers", "toggleLayers", "toggleTools"]) assert.ok(html.includes('id="' + control + '"'));
   assert.ok(js.includes("function readLayer"));
   assert.ok(js.includes("function makePartState"));
   assert.ok(js.includes("function makePartMaterial"));
