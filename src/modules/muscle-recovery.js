@@ -4,7 +4,7 @@ import { EXERCISES } from "./workout.js";
 const MODEL_URL = "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb";
 const THREE_LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
 const ORBIT_CONTROLS_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js";
-const MESHOPT_URL = "https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.module.js";
+const MESHOPT_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
 const OVERRIDES_ID = "muscle-recovery-overrides";
 const DISPLAY_ID = "muscle-recovery-display";
 
@@ -28,7 +28,8 @@ export const MUSCLE_REGIONS = Object.freeze([
 const STATUS = Object.freeze({
   red:{label:"Recovering",color:"#e34b4b"},
   yellow:{label:"Partially recovered",color:"#e5b52e"},
-  green:{label:"Estimated recovered",color:"#32a66c"}
+  green:{label:"Estimated recovered",color:"#32a66c"},
+  unknown:{label:"No training data",color:"#748195"}
 });
 
 export function getExerciseMuscleRegions(exerciseOrText) {
@@ -49,7 +50,7 @@ export function recoveryStatusForProgress(progress) {
 export function calculateMuscleRecovery(sessions = [], now = Date.now(), overrides = {}) {
   const regions = Object.fromEntries(MUSCLE_REGIONS.map(region => [region.id,{
     id:region.id,label:region.label,baseHours:region.baseHours,lastTrainedAt:null,
-    recoveryHours:null,elapsedHours:null,progress:100,status:"green",load7d:0,
+    recoveryHours:null,elapsedHours:null,progress:null,status:"unknown",load7d:0,
     recentSets:0,manual:false
   }]));
   const cutoff = Number(now) - 7 * 24 * 60 * 60 * 1000;
@@ -112,7 +113,7 @@ function dateLabel(value) {
   return Number.isFinite(date.getTime())?date.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Date unavailable";
 }
 function getStatusSummary(regions) {
-  return regions.reduce((summary,region)=>{summary[region.status]++;return summary;},{red:0,yellow:0,green:0});
+  return regions.reduce((summary,region)=>{summary[region.status]++;return summary;},{red:0,yellow:0,green:0,unknown:0});
 }
 function regionMarkup(region,selectedId) {
   return '<button type="button" class="muscle-region-option '+(selectedId===region.id?"selected":"")+'" data-muscle-region="'+region.id+'" aria-pressed="'+(selectedId===region.id)+'"><span class="muscle-status-dot" style="--muscle-status:'+region.color+'"></span><span>'+escapeHtml(region.label)+'</span><small>'+region.statusLabel+'</small></button>';
@@ -148,6 +149,7 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
   const resize=()=>{
     if(!renderer||!host.isConnected)return;
     const width=Math.max(1,host.clientWidth),height=Math.max(280,host.clientHeight);
+    camera.aspect=width/height;camera.updateProjectionMatrix();
     renderer.setSize(width,height,false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
     renderer.render(scene,camera);
@@ -251,6 +253,7 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
       };
       frameHandle=requestAnimationFrame(animate);
     } catch(error) {
+      controls?.dispose();controls=null;renderer?.dispose();renderer?.domElement?.remove();renderer=null;host.innerHTML="";
       console.error("3D muscle anatomy:",error);
       status.textContent="The 3D anatomy could not load. Connect to the internet for its first download, then try again. A successful download is cached for later offline use.";
       loadButton.disabled=false;
@@ -291,11 +294,11 @@ export async function renderMuscleRecovery(root) {
       '<p class="eyebrow">TRAINING LOAD &amp; RECOVERY ESTIMATES</p>'+
       '<h3>3D Muscle Recovery Map</h3>'+
       '<p class="muted small-copy">Explore the male muscular system from every angle. Drag to rotate horizontally, tilt vertically, and pinch or scroll to zoom.</p>'+
-      '<div class="muscle-recovery-summary"><span><i style="--muscle-status:'+STATUS.red.color+'"></i>'+summary.red+' recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>'+summary.yellow+' partial</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>'+summary.green+' estimated recovered</span></div>'+
+      '<div class="muscle-recovery-summary" id="muscle-recovery-summary"><span><i style="--muscle-status:'+STATUS.red.color+'"></i>'+summary.red+' recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>'+summary.yellow+' partial</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>'+summary.green+' estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>'+summary.unknown+' no data</span></div>'+
       '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="muscle-highlights-toggle" aria-pressed="'+highlightEnabled+'">Highlights: '+(highlightEnabled?"On":"Off")+'</button><button type="button" class="button secondary" id="muscle-view-reset">Reset view</button></div>'+
       '<p class="muted small-copy" id="muscle-model-status" role="status" aria-live="polite">The male anatomical model is about 8 MB. Its first download needs internet; after it loads, the device caches it for offline use.</p>'+
       '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>3D anatomy not loaded yet</strong><span>Load the model once while online to make it available offline.</span></div></div>'+
-      '<div class="muscle-recovery-legend"><span><i style="--muscle-status:'+STATUS.red.color+'"></i>Red · Recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>Yellow · Partially recovered</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>Green · Estimated recovered</span></div>'+
+      '<div class="muscle-recovery-legend"><span><i style="--muscle-status:'+STATUS.red.color+'"></i>Red · Recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>Yellow · Partially recovered</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>Green · Estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>Grey · No training data</span></div>'+
       '<section class="muscle-selected-detail" id="muscle-selected-detail" aria-live="polite"><h4>Select a muscle</h4><p class="muted">Tap a muscle on the model or choose a group below to inspect its recovery estimate.</p></section>'+
       '<section class="muscle-region-list"><h4>Muscle groups</h4><div class="muscle-region-options">'+regions.map(region=>regionMarkup(region,selectedRegionId)).join("")+'</div></section>'+
       '<p class="muted small-copy">Recovery estimates use completed workout history, exercise muscle metadata, recorded sets, effort when available and elapsed time. Soreness alone never determines recovery. Green is an estimate, not a guarantee that an injury is absent or that exercise is medically safe.</p>'+
@@ -322,6 +325,8 @@ export async function renderMuscleRecovery(root) {
         await putRecord("settings",{id:OVERRIDES_ID,value:next,updatedAt:new Date().toISOString()});
         Object.keys(overrides).forEach(key=>delete overrides[key]);Object.assign(overrides,next);
         regions=calculateMuscleRecovery(sessions,Date.now(),overrides);
+        const totals=getStatusSummary(regions);
+        root.querySelector("#muscle-recovery-summary").innerHTML='<span><i style="--muscle-status:'+STATUS.red.color+'"></i>'+totals.red+' recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>'+totals.yellow+' partial</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>'+totals.green+' estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>'+totals.unknown+' no data</span>';
         updateDetail(name,regionId);
         root.querySelectorAll("[data-muscle-region]").forEach(item=>{const current=regions.find(region=>region.id===item.dataset.muscleRegion);if(current){item.querySelector("small").textContent=current.statusLabel;item.querySelector(".muscle-status-dot").style.setProperty("--muscle-status",current.color);}});
         root.dispatchEvent(new CustomEvent("optimum-muscle-highlights-change",{detail:{enabled:highlightEnabled}}));
