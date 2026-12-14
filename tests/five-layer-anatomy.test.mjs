@@ -19,7 +19,8 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   assert.ok(js.includes("texelFetch(partState"));
   assert.ok(js.includes("Athletic underwear · back"));
   assert.match(js, /outer silhouette itself forms the two curved leg openings/);
-  assert.match(js, /quadraticCurveTo\(0,crotchY,0,crotchY\)/);
+  assert.ok(js.includes("quadraticCurveTo(-innerHalf*.60,crotchY,0,crotchY)"));
+  assert.ok(js.includes("quadraticCurveTo(innerHalf*.60,crotchY,innerHalf,hemY+bodyHeight*.01)"));
   assert.ok(js.includes("function buildFat"));
   assert.ok(js.includes("new THREE.ExtrudeGeometry"));
   assert.ok(js.includes("visibility={underwear:true,skin:false"));
