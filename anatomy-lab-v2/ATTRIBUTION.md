@@ -13,7 +13,7 @@ Required credit: “BodyParts3D, © The Database Center for Life Science license
 The upstream adaptation changes units and axes to metres with Y up, places the body with its soles on the floor, simplifies and quantizes meshes, merges each anatomical layer into chunked meshes, and supplies FMA part IDs and per-vertex part mappings. Its skin layer is divided into regional parts. The external male genital skin and pubic hair are separate sensitive parts; a neutral groin stand-in is included in the source model but is hidden by this viewer. External genital skin is shown, while pubic hair is hidden by default so the anatomy remains unobstructed.
 
 ## What this viewer uses
-Only the male skin, muscles, and skeleton GLBs are loaded. The muscle part table identifies five tendon structures, which this viewer renders as a separate layer. No organs, arteries, veins, or nerves are downloaded or displayed by this route.
+Only the male skin, muscles, and skeleton GLBs are loaded. The muscle part table identifies only five tendon structures, which this viewer renders as a separate layer; this is not a complete tendon inventory. No organs, arteries, veins, or nerves are downloaded or displayed by this route.
 
 The fat layer is a new illustrative inset copy of the skin surface, scaled slightly inward (about 6 mm at the outer dimensions). It is not a segmented adipose-tissue scan and must not be presented as a measured anatomical fat distribution.
 
