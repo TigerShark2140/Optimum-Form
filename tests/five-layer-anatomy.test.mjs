@@ -18,8 +18,8 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   assert.ok(js.includes("function makePartMaterial"));
   assert.ok(js.includes("texelFetch(partState"));
   assert.ok(js.includes("Athletic underwear · back"));
-  assert.match(js, /garmentShape\.holes\.push\(leftLegOpening,rightLegOpening\)/);
-  assert.match(js, /absellipse\(/);
+  assert.match(js, /outer silhouette itself forms the two curved leg openings/);
+  assert.match(js, /quadraticCurveTo\(0,crotchY,0,crotchY\)/);
   assert.ok(js.includes("function buildFat"));
   assert.ok(js.includes("new THREE.ExtrudeGeometry"));
   assert.ok(js.includes("visibility={underwear:true,skin:false"));
