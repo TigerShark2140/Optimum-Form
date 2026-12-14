@@ -14,9 +14,11 @@ test("exercise metadata maps common training targets to distinct recovery groups
 });
 
 test("expanded exercise library entries are included in recovery tracking",()=>{
- const groups=getExerciseMuscleRegions("Upper back, biceps");
- assert.ok(groups.includes("upper-back"));
- assert.ok(groups.includes("biceps"));
+ const now=Date.parse("2026-12-14T12:00:00Z");
+ const session={kind:"session",completedAt:new Date(now-3600000).toISOString(),entries:[{exerciseId:"underhand-inverted-row",sets:[{reps:8},{reps:8}]}]};
+ const regions=calculateMuscleRecovery([session],now);
+ assert.equal(regions.find(item=>item.id==="upper-back").status,"red");
+ assert.equal(regions.find(item=>item.id==="biceps").status,"red");
 });
 
 test("anatomy structure names map to their tracked muscle region",()=>{
