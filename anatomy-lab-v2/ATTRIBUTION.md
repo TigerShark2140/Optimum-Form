@@ -21,7 +21,9 @@ The separate supporting-tissue layer uses the `02_ligaments.bin` chunk and corre
 - The upstream manifest marks 24 of these structures as procedural (`k: "proc"`) schematic reconstructions. They are retained as educational illustrations and identified as schematic when selected; they are not presented as source scans.
 - Coordinates are converted from millimetres to metres to align with the BodyParts3D-based male reference body. The original structure names and source/procedural status are retained.
 
-Required credit: “Human Atlas 3D by Zihan Wang, adapted from BodyParts3D, © The Database Center for Life Science, and HuBMAP / Human Reference Atlas. CC BY 4.0.”
+Required credit: “Human Atlas 3D by Zihan Wang, © 2026, adapted from BodyParts3D, © The Database Center for Life Science. Includes project-generated schematic connective-tissue reconstructions. CC BY 4.0.”
+
+Licence: https://creativecommons.org/licenses/by/4.0/
 
 ## What this viewer uses
 Only the male skin, muscles, and skeleton GLBs are loaded from Human Autonomy. The additional 02_ligaments chunk is loaded from Human Atlas 3D. The original muscle part table identifies only five tendon structures; the separate supporting-tissue layer supplements those with 43 connective-tissue structures. This is not a complete tendon-only inventory. No organs, arteries, veins, or nerves are displayed by this route.
