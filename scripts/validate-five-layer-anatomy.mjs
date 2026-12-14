@@ -28,7 +28,7 @@ function loadLayer(name) {
   const extras = nodes[0].extras.humanBody;
   if (extras.formatVersion !== 1 || extras.layer !== name) throw new Error(name + ' layer has an unsupported humanBody metadata block.');
   if (!Array.isArray(extras.parts) || !Array.isArray(extras.boxes) || extras.parts.length !== extras.boxes.length) throw new Error(name + ' layer part table and bounds do not match.');
-  const hasPartAttribute = (document.meshes || []).some(mesh => (mesh.primitives || []).some(primitive => primitive.attributes?._part !== undefined));
+  const hasPartAttribute = (document.meshes || []).some(mesh => (mesh.primitives || []).some(primitive => primitive.attributes?._PART !== undefined));
   if (!hasPartAttribute) throw new Error(name + ' layer has no per-vertex _part mapping.');
   return { file, size, document, parts: extras.parts };
 }
