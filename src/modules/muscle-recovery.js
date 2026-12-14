@@ -276,6 +276,28 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
   root.addEventListener("DOMNodeRemoved",dispose,{once:true});
 }
 
+export async function renderHomeMuscleRecoveryWidget(root) {
+  if(!root)return;
+  try{
+    const [sessions,overrideRecord]=await Promise.all([
+      getAllRecords("workouts"),
+      getRecord("settings",OVERRIDES_ID)
+    ]);
+    const overrides=overrideRecord?.value&&typeof overrideRecord.value==="object"?overrideRecord.value:{};
+    const regions=calculateMuscleRecovery(sessions,Date.now(),overrides);
+    const summary=getStatusSummary(regions);
+    root.innerHTML='<div class="home-muscle-recovery-summary">'+
+      '<span><i style="--muscle-status:'+STATUS.red.color+'"></i><strong>'+summary.red+'</strong><small>Recovering</small></span>'+
+      '<span><i style="--muscle-status:'+STATUS.yellow.color+'"></i><strong>'+summary.yellow+'</strong><small>Partial</small></span>'+
+      '<span><i style="--muscle-status:'+STATUS.green.color+'"></i><strong>'+summary.green+'</strong><small>Estimated recovered</small></span>'+
+      '<span><i style="--muscle-status:'+STATUS.unknown.color+'"></i><strong>'+summary.unknown+'</strong><small>No data</small></span>'+
+    '</div><p class="muted small-copy">Your muscle recovery colours update from completed workout history as time passes.</p><button type="button" class="button primary" data-go="muscle-recovery">Open 3D Muscle Map</button>';
+  }catch(error){
+    root.innerHTML='<p class="muted small-copy">Your recovery snapshot could not be loaded. Open the full map to retry.</p>';
+    console.error("Home muscle recovery widget:",error);
+  }
+}
+
 export async function renderMuscleRecovery(root) {
   if(!root)return;
   const [sessions,overrideRecord,displayRecord]=await Promise.all([
