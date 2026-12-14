@@ -308,6 +308,7 @@ function fitZAnatomyRegistration(samples){
  });
  const residual=Math.max(...fitted.map(sample=>sample.residualMm));
  const rotationDegrees=2*Math.acos(Math.min(1,Math.abs(w)))*180/Math.PI;
+ if(rotationDegrees>10)throw new Error('Z-Anatomy registration requires an unsafe rotation of '+rotationDegrees.toFixed(2)+' degrees.');
  const transformMatrix=new THREE.Matrix4().compose(new THREE.Vector3(...translation),new THREE.Quaternion(x,y,z,w),new THREE.Vector3(scale,scale,scale));
  if(residual>15){const detail=fitted.map(sample=>sample.name+':'+sample.residualMm.toFixed(1)+' mm').join('; ');throw new Error('Z-Anatomy bone registration residual is '+residual.toFixed(1)+' mm after rigid/scale fitting. Per-bone residuals: '+detail);}
  return{transformMatrix,alignment:translation,alignmentScale:scale,alignmentRotationDegrees:rotationDegrees,alignmentLandmarks:fitted,alignmentResidualMm:residual};
