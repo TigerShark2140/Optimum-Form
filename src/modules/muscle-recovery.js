@@ -417,7 +417,7 @@ export async function renderMuscleRecovery(root, options = {}) {
     highlightEnabled=!highlightEnabled;
     event.currentTarget.textContent="Highlights: "+(highlightEnabled?"On":"Off");
     event.currentTarget.setAttribute("aria-pressed",String(highlightEnabled));
-    root.dispatchEvent(new CustomEvent("optimum-muscle-highlights-change",{detail:{enabled:highlightEnabled}}));
+    emitHighlights();
     try{await putRecord("settings",{id:DISPLAY_ID,value:{highlights:highlightEnabled},updatedAt:new Date().toISOString()});}
     catch(error){console.error("Muscle recovery display preference:",error);}
   });
