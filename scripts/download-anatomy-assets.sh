@@ -20,7 +20,7 @@ curl --fail --location --retry 3 --retry-delay 2 "https://cdn.jsdelivr.net/npm/o
 curl --fail --location --retry 3 --retry-delay 2 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@${ANATOMY_VERSION}/models/anatomy-female.glb" --output "$DESTINATION/assets/anatomy/anatomy-female.glb"
 test -s "$DESTINATION/assets/anatomy/anatomy-male.glb"
 test -s "$DESTINATION/assets/anatomy/anatomy-female.glb"
-curl --fail --location --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/Charleeh/ecorche/main/model/ecorche.meshopt.glb" --output "$DESTINATION/assets/anatomy/ecorche-male.meshopt.glb"
+curl --fail --location --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/Charleeh/ecorche/320805e06aee51e2e6f6b22533eb2a59d43f2d4d/model/ecorche.meshopt.glb" --output "$DESTINATION/assets/anatomy/ecorche-male.meshopt.glb"
 test -s "$DESTINATION/assets/anatomy/ecorche-male.meshopt.glb"
 test "$(head -c 4 "$DESTINATION/assets/anatomy/ecorche-male.meshopt.glb")" = "glTF"
 test "$(head -c 4 "$DESTINATION/assets/anatomy/anatomy-male.glb")" = "glTF"
