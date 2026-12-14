@@ -33,9 +33,9 @@ test("recovery colours progress from red to yellow to green using elapsed time a
 
 test("no training history is shown as estimated recovered, not as a measured result",()=>{
  const item=calculateMuscleRecovery([],Date.now()).find(region=>region.id==="chest");
- assert.equal(item.status,"green");
+ assert.equal(item.status,"unknown");
  assert.equal(item.lastTrainedAt,null);
- assert.equal(item.statusLabel,"Estimated recovered");
+ assert.equal(item.statusLabel,"No training data");
 });
 
 test("manual muscle corrections override the estimate without changing workout history",()=>{
