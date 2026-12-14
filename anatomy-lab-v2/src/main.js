@@ -237,8 +237,30 @@ function anatomyDisplayName(name,side){
  const base=String(name||'').replace(/\.[lr]$/i,'').trim();
  return side==='left'||side==='right'?(side[0].toUpperCase()+side.slice(1)+' '+base):base;
 }
-function alignZAnatomyBones(bonesScene,referenceLayer){
- bonesScene.updateMatrixWorld(true);
+function getChunkMesh(sourceScene,label){
+ sourceScene.updateMatrixWorld(true);
+ const meshes=[];sourceScene.traverse(object=>{if(object.isMesh)meshes.push(object)});
+ if(meshes.length!==1)throw new Error(label+' GLB must contain one merged mesh; found '+meshes.length+'.');
+ const mesh=meshes[0],ids=mesh.geometry?.getAttribute('_ID');
+ if(!mesh.geometry?.getAttribute('position')||!ids||ids.itemSize!==2)throw new Error(label+' GLB is missing its two-component per-structure _ID attribute.');
+ return mesh;
+}
+function collectChunkPartBounds(mesh,meshStart,meshCount){
+ const geometry=mesh.geometry,positions=geometry.getAttribute('position'),ids=geometry.getAttribute('_ID'),boxes=new Map(),point=new THREE.Vector3();
+ const end=meshStart+meshCount;
+ for(let index=0;index<positions.count;index++){
+  const partIndex=Math.round(ids.getX(index));
+  if(partIndex<meshStart||partIndex>=end)continue;
+  point.fromBufferAttribute(positions,index).applyMatrix4(mesh.matrixWorld);
+  let box=boxes.get(partIndex);
+  if(!box){box=new THREE.Box3().makeEmpty();boxes.set(partIndex,box)}
+  box.expandByPoint(point);
+ }
+ return boxes;
+}
+function alignZAnatomyBones(bonesScene,referenceLayer,catalog){
+ const mesh=getChunkMesh(bonesScene,'Z-Anatomy alignment-bone');
+ const boxes=collectChunkPartBounds(mesh,catalog.alignmentChunk.meshStart,catalog.alignmentChunk.meshCount);
  const referenceIndexById=new Map(referenceLayer.parts.map((id,index)=>[id,index]));
  const currentBoneByName=new Map();
  for(const[id,part]of catalogMap){
@@ -246,20 +268,17 @@ function alignZAnatomyBones(bonesScene,referenceLayer){
   const key=anatomyNameKey(part.name,part.side);
   if(key&&!currentBoneByName.has(key))currentBoneByName.set(key,id);
  }
- const samples=[],seen=new Set();
- bonesScene.traverse(object=>{
-  if(!object.isMesh||!object.geometry?.attributes?.position)return;
-  const id=currentBoneByName.get(anatomyNameKey(object.name));
-  if(!id||seen.has(id))return;
+ const samples=[];
+ for(const bone of catalog.alignmentBones){
+  const id=currentBoneByName.get(anatomyNameKey(bone.name,bone.side));
+  if(!id)continue;
+  const sourceBox=boxes.get(catalog.alignmentChunk.meshStart+bone.meshIndex);
   const referenceIndex=referenceIndexById.get(id),referenceBox=referenceIndex===undefined?null:referenceLayer.boxes[referenceIndex];
-  if(!Array.isArray(referenceBox)||referenceBox.length!==6)return;
-  const sourceBox=new THREE.Box3().setFromObject(object);
-  if(sourceBox.isEmpty())return;
+  if(!sourceBox||!Array.isArray(referenceBox)||referenceBox.length!==6)continue;
   const sourceCenter=sourceBox.getCenter(new THREE.Vector3());
   const referenceCenter=new THREE.Vector3((referenceBox[0]+referenceBox[3])/2,(referenceBox[1]+referenceBox[4])/2,(referenceBox[2]+referenceBox[5])/2);
-  const delta=referenceCenter.sub(sourceCenter).toArray();
-  samples.push({name:object.name,partId:id,delta});seen.add(id);
- });
+  samples.push({name:bone.name,partId:id,delta:referenceCenter.sub(sourceCenter).toArray()});
+ }
  if(samples.length<6)throw new Error('Not enough shared lower-limb bone landmarks to align the supplemental connective-tissue model ('+samples.length+').');
  const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.floor(sorted.length/2)]};
  const alignment=[0,1,2].map(axis=>median(samples.map(sample=>sample.delta[axis])));
@@ -270,36 +289,56 @@ function alignZAnatomyBones(bonesScene,referenceLayer){
  return{alignment,alignmentLandmarks:samples,alignmentResidualMm:residual*1000};
 }
 function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referenceLayer){
- const registration=alignZAnatomyBones(bonesScene,referenceLayer);
- jointsScene.position.add(new THREE.Vector3(...registration.alignment));
- jointsScene.updateMatrixWorld(true);
- const selectedByName=new Map(catalog.structures.map(structure=>[anatomyNameKey(structure.name,structure.side),structure]));
- const existingNames=new Set(layer.parts.map(id=>{const part=catalogMap.get(id);return anatomyNameKey(part?.name,part?.side)}));
- const found=new Set(),addedIds=new Set(),addedMeshes=[];
- jointsScene.traverse(object=>{
-  if(!object.isMesh||!object.geometry?.attributes?.position)return;
-  let node=object,structure=null;
-  while(node&&node!==jointsScene.parent&&!structure){structure=selectedByName.get(anatomyNameKey(node.name));node=node.parent}
-  if(!structure)return;
-  const key=anatomyNameKey(structure.name,structure.side);
-  found.add(structure.id);
-  if(existingNames.has(key))return;
-  object.material=layer.material;
-  object.userData.layer='tendons';object.userData.mode='tendon';object.userData.partId=structure.id;object.userData.partIds=[structure.id];object.userData.sourceType='source';
-  object.name=anatomyDisplayName(structure.name,structure.side);
-  object.visible=true;
-  addedMeshes.push(object);addedIds.add(structure.id);
- });
- const missing=catalog.structures.filter(structure=>!found.has(structure.id));
- if(missing.length>3)throw new Error('Supplemental connective model is missing '+missing.length+' named meshes, including '+missing.slice(0,4).map(item=>item.name).join(', ')+'.');
- for(const structure of catalog.structures){
-  const key=anatomyNameKey(structure.name,structure.side);
-  if(!addedIds.has(structure.id)||existingNames.has(key))continue;
-  const name=anatomyDisplayName(structure.name,structure.side);
-  catalogMap.set(structure.id,{id:structure.id,name,system:'connective',kind:'connective',side:structure.side||'midline',region:/sacro|pubic|iliolumbar|obturator|inguinal/i.test(name)?'Pelvis':'Lower limb',sourceType:'source',sourceLicense:'CC BY-SA 4.0'});
-  layer.parts.push(structure.id);layer.state.visibleParts.add(structure.id);
+ const registration=alignZAnatomyBones(bonesScene,referenceLayer,catalog);
+ const sourceMesh=getChunkMesh(jointsScene,'Z-Anatomy connective');
+ const geometry=sourceMesh.geometry,positions=geometry.getAttribute('position'),normals=geometry.getAttribute('normal'),ids=geometry.getAttribute('_ID'),sourceIndex=geometry.getIndex();
+ const selectedByIndex=new Map(catalog.structures.map(structure=>[catalog.jointsChunk.meshStart+structure.meshIndex,structure]));
+ const trianglesByIndex=new Map([...selectedByIndex.keys()].map(index=>[index,[]]));
+ const elementCount=sourceIndex?sourceIndex.count:positions.count;
+ if(elementCount%3!==0)throw new Error('Z-Anatomy connective chunk has an incomplete triangle.');
+ for(let offset=0;offset<elementCount;offset+=3){
+  const a=sourceIndex?Math.round(sourceIndex.getX(offset)):offset;
+  const b=sourceIndex?Math.round(sourceIndex.getX(offset+1)):offset+1;
+  const d=sourceIndex?Math.round(sourceIndex.getX(offset+2)):offset+2;
+  const partIndex=Math.round(ids.getX(a));
+  if(!selectedByIndex.has(partIndex))continue;
+  if(Math.round(ids.getX(b))!==partIndex||Math.round(ids.getX(d))!==partIndex)throw new Error('A Z-Anatomy connective triangle crosses structure boundaries.');
+  trianglesByIndex.get(partIndex).push(a,b,d);
  }
- layer.meshes.push(...addedMeshes);
+ const existingNames=new Set(layer.parts.map(id=>{const part=catalogMap.get(id);return anatomyNameKey(part?.name,part?.side)}));
+ const alignmentVector=new THREE.Vector3(...registration.alignment);
+ const normalMatrix=new THREE.Matrix3().getNormalMatrix(sourceMesh.matrixWorld);
+ const addedIds=new Set(),addedMeshes=[];
+ for(const structure of catalog.structures){
+  const partIndex=catalog.jointsChunk.meshStart+structure.meshIndex,sourceTriangles=trianglesByIndex.get(partIndex);
+  if(!sourceTriangles?.length)throw new Error('Z-Anatomy connective structure has no triangles: '+structure.name+'.');
+  const key=anatomyNameKey(structure.name,structure.side);
+  if(existingNames.has(key))continue;
+  const vertexMap=new Map(),vertices=[],normalValues=[],localIndices=[];
+  for(const globalIndex of sourceTriangles){
+   let localIndex=vertexMap.get(globalIndex);
+   if(localIndex===undefined){
+    localIndex=vertexMap.size;vertexMap.set(globalIndex,localIndex);
+    const point=new THREE.Vector3().fromBufferAttribute(positions,globalIndex).applyMatrix4(sourceMesh.matrixWorld).add(alignmentVector);
+    vertices.push(point.x,point.y,point.z);
+    if(normals){
+     const normal=new THREE.Vector3().fromBufferAttribute(normals,globalIndex).applyMatrix3(normalMatrix).normalize();
+     normalValues.push(normal.x,normal.y,normal.z);
+    }
+   }
+   localIndices.push(localIndex);
+  }
+  const partGeometry=new THREE.BufferGeometry();
+  partGeometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  if(normalValues.length===vertices.length)partGeometry.setAttribute('normal',new THREE.Float32BufferAttribute(normalValues,3));
+  partGeometry.setIndex(localIndices);
+  if(normalValues.length!==vertices.length)partGeometry.computeVertexNormals();
+  partGeometry.computeBoundingBox();partGeometry.computeBoundingSphere();
+  const id=structure.id,name=anatomyDisplayName(structure.name,structure.side),mesh=new THREE.Mesh(partGeometry,layer.material);
+  mesh.name=name;mesh.userData.layer='tendons';mesh.userData.mode='tendon';mesh.userData.partId=id;mesh.userData.partIds=[id];mesh.userData.sourceType='source';
+  layer.root.add(mesh);layer.meshes.push(mesh);layer.parts.push(id);layer.state.visibleParts.add(id);addedIds.add(id);addedMeshes.push(mesh);
+  catalogMap.set(id,{id,name,system:'connective',kind:'connective',side:structure.side||'midline',region:/sacro|pubic|iliolumbar|obturator|inguinal/i.test(name)?'Pelvis':'Lower limb',sourceType:'source',sourceLicense:'CC BY-SA 4.0'});
+ }
  layer.sourceCount+=addedIds.size;
  layer.zAnatomySourceCount=addedIds.size;
  layer.zAnatomyPelvicNames=catalog.pelvicStructureNames.filter(name=>catalog.structures.some(structure=>structure.name===name&&addedIds.has(structure.id))).map(name=>{
@@ -307,9 +346,13 @@ function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referen
   return anatomyDisplayName(name,structure?.side);
  });
  layer.zAnatomyRegistration=registration;
- jointsScene.traverse(object=>{if(object.isMesh&&!addedMeshes.includes(object))object.visible=false});
- layer.root.add(jointsScene);
- bonesScene.traverse(object=>{if(object.isMesh){object.geometry?.dispose();if(Array.isArray(object.material))object.material.forEach(material=>material.dispose());else object.material?.dispose()}});
+ for(const source of [sourceMesh]){
+  source.geometry?.dispose();
+  if(Array.isArray(source.material))source.material.forEach(material=>material.dispose());else source.material?.dispose();
+ }
+ const boneMesh=getChunkMesh(bonesScene,'Z-Anatomy alignment-bone');
+ boneMesh.geometry?.dispose();
+ if(Array.isArray(boneMesh.material))boneMesh.material.forEach(material=>material.dispose());else boneMesh.material?.dispose();
  return{partCount:addedIds.size,pelvicNames:layer.zAnatomyPelvicNames,...registration};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
