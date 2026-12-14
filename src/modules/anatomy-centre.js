@@ -12,11 +12,6 @@ export async function renderAnatomyCentre(root, options = {}) {
     '<section class="screen-content anatomy-centre">' +
       '<p class="eyebrow">ONE SHARED 3D ANATOMY SYSTEM</p><h2>Anatomy Centre</h2>' +
       '<p class="muted">Explore the body, review training recovery, record rehabilitation progress and find targeted exercises — all connected to one selected anatomical structure.</p>' +
-      '<section class="anatomy-centre-model" aria-label="Interactive anatomy model">' +
-        '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="anatomy-centre-reset">Reset view</button></div>' +
-        '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Loading the shared six-layer model. Its first load requires internet; cached assets can be used offline afterwards.</p>' +
-        '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Interactive anatomy not loaded yet</strong><span>Load the model once. It will remain in place as you switch tabs.</span></div></div>' +
-      '</section>' +
       '<nav class="anatomy-centre-tabs" role="tablist" aria-label="Anatomy Centre sections">' +
         '<button type="button" role="tab" data-anatomy-tab="atlas" aria-selected="false">Atlas</button>' +
         '<button type="button" role="tab" data-anatomy-tab="recovery" aria-selected="false">Recovery</button>' +
@@ -24,6 +19,11 @@ export async function renderAnatomyCentre(root, options = {}) {
         '<button type="button" role="tab" data-anatomy-tab="training" aria-selected="false">Training</button>' +
         '<button type="button" role="tab" data-anatomy-tab="more" aria-selected="false">More</button>' +
       '</nav>' +
+      '<section class="anatomy-centre-model" aria-label="Interactive anatomy model">' +
+        '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="anatomy-centre-reset">Reset view</button></div>' +
+        '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Loading the shared six-layer model. Its first load requires internet; cached assets can be used offline afterwards.</p>' +
+        '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Interactive anatomy not loaded yet</strong><span>Load the model once. It will remain in place as you switch tabs.</span></div></div>' +
+      '</section>' +
       '<section class="anatomy-centre-panel" data-anatomy-panel="atlas" role="tabpanel"><h3>Atlas selection</h3><div id="anatomy-centre-selection" aria-live="polite"><p class="muted">Select an individual structure in the 3D model. Its details and related tools will follow your selection in the other tabs.</p></div><p class="muted small-copy">Layer order: Underwear · Naked skin · Fat · Muscle · Tendon · Skeletal. The layer controls remain in the model above while you move between tabs.</p><p class="muted small-copy">Educational visualisation only — not a medical diagnostic tool.</p></section>' +
       '<section class="anatomy-centre-panel" data-anatomy-panel="recovery" role="tabpanel" hidden><div id="anatomy-centre-recovery-root"><p class="muted">Loading recovery data…</p></div></section>' +
       '<section class="anatomy-centre-panel" data-anatomy-panel="rehabilitation" role="tabpanel" hidden><div id="anatomy-centre-rehabilitation-root"><p class="muted">Loading rehabilitation records…</p></div></section>' +
