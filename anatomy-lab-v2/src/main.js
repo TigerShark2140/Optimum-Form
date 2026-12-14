@@ -60,14 +60,21 @@ function applyRecoveryHighlights(enabled,regions=[]){
  const texture=muscleLayer?.state?.texture,data=texture?.image?.data;
  if(!data)return;
  if(!recoveryBaseColors)recoveryBaseColors=new Uint8Array(data);
- if(!enabled){data.set(recoveryBaseColors);texture.needsUpdate=true;return;}
+ if(!enabled){
+  data.set(recoveryBaseColors);texture.needsUpdate=true;
+  if(window.__anatomyDebug){window.__anatomyDebug.recoveryHighlightsEnabled=false;window.__anatomyDebug.recoveryHighlightedPartCount=0;}
+  return;
+ }
  const statusByRegion=new Map((Array.isArray(regions)?regions:[]).map(item=>[item.id,item]));
+ let mappedParts=0;
  for(let index=0;index<muscleLayer.parts.length;index++){
   const regionId=recoveryRegionForPart(muscleLayer.parts[index]),status=statusByRegion.get(regionId);
+  if(regionId)mappedParts++;
   const rgb=hexBytes(status?.color||'#748195'),at=index*4;
   data[at]=rgb[0];data[at+1]=rgb[1];data[at+2]=rgb[2];
  }
  texture.needsUpdate=true;
+ if(window.__anatomyDebug){window.__anatomyDebug.recoveryHighlightsEnabled=true;window.__anatomyDebug.recoveryHighlightedPartCount=mappedParts;}
 }
 
 function partVisible(id,mode){
