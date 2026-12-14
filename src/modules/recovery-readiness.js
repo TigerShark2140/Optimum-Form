@@ -75,7 +75,7 @@ function resultMarkup(entry) {
   ].map(row => '<div class="readiness-factor"><span>' + row[0] + '</span><strong>' + (row[1] ?? 0) + " / " + row[2] + "</strong></div>").join("");
   return '<div class="readiness-result readiness-' + guidance.level + '">' +
     '<div class="readiness-score"><strong>' + entry.score + '</strong><span>/ 100</span></div>' +
-    '<div><p class="eyebrow">TODAY\\'S CHECK-IN</p><h4>' + esc(guidance.label) + '</h4><p class="muted">' + esc(guidance.message) + '</p></div></div>' +
+    '<div><p class="eyebrow">TODAY’S CHECK-IN</p><h4>' + esc(guidance.label) + '</h4><p class="muted">' + esc(guidance.message) + '</p></div></div>' +
     '<p>' + esc(guidance.suggestion) + '</p>' +
     '<details class="readiness-breakdown"><summary>How this score was calculated</summary><div class="readiness-factors">' + rows + '</div>' +
     '<p class="muted small-copy">Sleep contributes up to 30 points, fatigue 20, soreness 15, stress 15 and energy 20. Higher sleep and energy, and lower fatigue, soreness and stress, contribute more points.</p></details>';
@@ -98,7 +98,7 @@ export async function renderRecoveryReadiness(root) {
   const value = key => todayEntry?.[key] ?? "";
   root.innerHTML = '<div class="recovery-readiness-screen">' +
     '<section class="recovery-readiness-intro feature-panel"><p class="eyebrow">DAILY SELF-CHECK</p><h3>Recovery &amp; Readiness Centre</h3>' +
-    '<p class="muted">A quick, optional check-in to help you decide how to approach today\\'s training. Your answers and history are saved locally on this device.</p>' +
+    '<p class="muted">A quick, optional check-in to help you decide how to approach today’s training. Your answers and history are saved locally on this device.</p>' +
     '<p class="small-copy muted">This is a simple coaching guide, not a medical assessment. It never changes your workout automatically.</p></section>' +
     '<section class="recovery-checkin feature-panel"><h3>How are you feeling today?</h3>' +
     '<form id="readiness-checkin-form" class="readiness-form">' +
@@ -107,11 +107,11 @@ export async function renderRecoveryReadiness(root) {
     '<label class="field"><span>Muscle soreness</span><select name="soreness" required><option value="">Choose a rating</option>' + ratingOptions(value("soreness"), ["None", "Mild", "Moderate", "High", "Very high"]) + '</select></label>' +
     '<label class="field"><span>Stress</span><select name="stress" required><option value="">Choose a rating</option>' + ratingOptions(value("stress"), ["Very low", "Low", "Moderate", "High", "Very high"]) + '</select></label>' +
     '<label class="field"><span>Energy</span><select name="energy" required><option value="">Choose a rating</option>' + ratingOptions(value("energy"), ["Very low", "Low", "Moderate", "High", "Very high"]) + '</select></label>' +
-    '<button class="button primary" type="submit">Save today\\'s check-in</button><p id="readiness-save-status" class="muted small-copy" role="status" aria-live="polite"></p></form></section>' +
-    '<section class="recovery-result feature-panel" aria-live="polite"><h3>Today\\'s readiness guidance</h3><div id="readiness-result-content">' + resultMarkup(todayEntry) + '</div></section>' +
+    '<button class="button primary" type="submit">Save today’s check-in</button><p id="readiness-save-status" class="muted small-copy" role="status" aria-live="polite"></p></form></section>' +
+    '<section class="recovery-result feature-panel" aria-live="polite"><h3>Today’s readiness guidance</h3><div id="readiness-result-content">' + resultMarkup(todayEntry) + '</div></section>' +
     '<section class="recovery-history feature-panel"><h3>Recent check-ins</h3><div id="readiness-history-content">' + historyMarkup(entries) + '</div>' +
     '<button class="text-button" type="button" id="readiness-delete-history">Delete check-in history</button></section>' +
-    '<section class="recovery-readiness-privacy feature-panel"><h3>Your privacy</h3><p class="muted">Your check-ins remain in Optimum Form\\'s on-device storage. They are not uploaded, shared or used for tracking.</p></section></div>';
+    '<section class="recovery-readiness-privacy feature-panel"><h3>Your privacy</h3><p class="muted">Your check-ins remain in Optimum Form’s on-device storage. They are not uploaded, shared or used for tracking.</p></section></div>';
 
   const form = root.querySelector("#readiness-checkin-form");
   const status = root.querySelector("#readiness-save-status");
