@@ -14,7 +14,8 @@ test("the anatomy atlas is reachable from Home and Rehabilitation Centre", async
   assert.match(html, /data-template="anatomy-atlas"/);
   assert.match(html, /src="\.\/anatomy-lab-v2\/index\.html"/);
   assert.match(app, /"anatomy-atlas"/);
-  assert.match(app, /Interactive Anatomy Atlas/);
+  assert.match(app, /Anatomy Centre/);
+  assert.match(app, /renderAnatomyCentre/);
 });
 
 test("the atlas opens with the body surface and reproductive layer enabled", async () => {
