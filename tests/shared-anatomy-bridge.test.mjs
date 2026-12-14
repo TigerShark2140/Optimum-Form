@@ -100,7 +100,6 @@ test("embedded anatomy viewer is tall enough to show the controls without inner 
 
 test("embedded anatomy viewer hides app navigation and prevents nested scrolling", async () => {
   const viewer = await read("../anatomy-lab-v2/src/main.js");
-  const html = await read("../anatomy-lab-v2/index.html");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   assert.match(viewer, /classList\.toggle\('embedded-viewer'/);
