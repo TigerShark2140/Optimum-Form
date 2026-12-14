@@ -1,10 +1,10 @@
 import { getAllRecords, getRecord, putRecord } from "../core/database.js";
 import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
 
-const MODEL_URL = "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb";
-const THREE_LOADER_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
-const ORBIT_CONTROLS_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js";
-const MESHOPT_URL = "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
+const MODEL_URL = "../../assets/anatomy/anatomy-male.glb";
+const THREE_LOADER_URL = "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
+const ORBIT_CONTROLS_URL = "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
+const MESHOPT_URL = "../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
 const OVERRIDES_ID = "muscle-recovery-overrides";
 const DISPLAY_ID = "muscle-recovery-display";
 
@@ -320,7 +320,7 @@ export async function renderMuscleRecovery(root) {
       '<p class="muted small-copy">Explore the male muscular system from every angle. Drag to rotate horizontally, tilt vertically, and pinch or scroll to zoom.</p>'+
       '<div class="muscle-recovery-summary" id="muscle-recovery-summary"><span><i style="--muscle-status:'+STATUS.red.color+'"></i>'+summary.red+' recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>'+summary.yellow+' partial</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>'+summary.green+' estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>'+summary.unknown+' no data</span></div>'+
       '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="muscle-highlights-toggle" aria-pressed="'+highlightEnabled+'">Highlights: '+(highlightEnabled?"On":"Off")+'</button><button type="button" class="button secondary" id="muscle-view-reset">Reset view</button></div>'+
-      '<p class="muted small-copy" id="muscle-model-status" role="status" aria-live="polite">The male anatomical model is about 8 MB. Its first download needs internet; after it loads, the device caches it for offline use.</p>'+
+      '<p class="muted small-copy" id="muscle-model-status" role="status" aria-live="polite">The male anatomical model is about 8 MB. Its first download needs internet; it is served from the Optimum Form app and cached on this device for offline use.</p>'+
       '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>3D anatomy not loaded yet</strong><span>Load the model once while online to make it available offline.</span></div></div>'+
       '<div class="muscle-recovery-legend"><span><i style="--muscle-status:'+STATUS.red.color+'"></i>Red · Recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>Yellow · Partially recovered</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>Green · Estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>Grey · No training data</span></div>'+
       '<section class="muscle-selected-detail" id="muscle-selected-detail" aria-live="polite"><h4>Select a muscle</h4><p class="muted">Tap a muscle on the model or choose a group below to inspect its recovery estimate.</p></section>'+
