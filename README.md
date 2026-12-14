@@ -53,6 +53,13 @@ node --input-type=module --check < src/core/database.js
 
 GitHub Actions runs these checks for pushes and pull requests.
 
+## Rehabilitation Centre (Original foundation)
+
+- A separate top-level portal records injury details, accident context, clinician-provided diagnosis and restrictions, personal recovery check-ins, and archived injury history.
+- Records are stored in the existing local `progress` store and included in encrypted Backup & Restore.
+- The current foundation is a personal record tracker, not a diagnostic tool or physiotherapy prescription. Direct 3D muscle selection, the improved organic anatomy model, and clinician-reviewed exercise guidance are planned follow-on work.
+- Optimum Form HER remains unchanged until the Original implementation has been tested.
+
 ## Privacy and data
 
 The app is designed for local-first use. Do not add analytics, advertising, third-party tracking, cloud storage or paid APIs without explicit approval. Browser storage is not a substitute for a user-managed backup; iOS may reclaim website storage under device storage pressure.
