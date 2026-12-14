@@ -1,7 +1,7 @@
 import { getAllRecords, getRecord, putRecord } from "../core/database.js";
 import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
 
-const MODEL_URL = "../../assets/anatomy/anatomy-male.glb";
+const MODEL_URL = new URL("../../assets/anatomy/anatomy-male.glb", import.meta.url).href;
 const THREE_LOADER_URL = "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 const ORBIT_CONTROLS_URL = "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 const MESHOPT_URL = "../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
