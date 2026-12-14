@@ -3,3 +3,5 @@
 .layers.collapsed .layer-content,.tools.collapsed .tools-content{display:none}
 @media(max-width:760px){.layers.collapsed,.tools.collapsed{padding:8px 10px;width:auto;max-width:165px}.layers.collapsed .panel-heading h2{display:none}.layers.collapsed .panel-heading,.tools.collapsed .panel-heading{gap:8px}.layers.collapsed .panel-heading .eyebrow,.tools.collapsed .panel-heading .eyebrow{font-size:8px}.layers.collapsed .small-button,.tools.collapsed .small-button{padding:6px 8px;font-size:9px}}
 @media(max-width:390px){.layers.collapsed{bottom:calc(54px + env(safe-area-inset-bottom));max-height:none}.tools.collapsed{top:calc(68px + env(safe-area-inset-top));bottom:auto;width:auto;max-width:140px}}
+
+.selection[hidden]{display:none}
