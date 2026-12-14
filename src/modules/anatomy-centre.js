@@ -62,13 +62,24 @@ export async function renderAnatomyCentre(root, options = {}) {
     nestedFinder?.dispatchEvent(new CustomEvent("optimum-anatomy-selection", { detail }));
   };
 
+  let viewerApi = null, viewerReady = false, recoveryHighlights = null;
+  panelRoots.recovery.addEventListener("optimum-muscle-highlights-change", event => {
+    recoveryHighlights = event.detail;
+    if (viewerReady) viewerApi?.send({ type: "optimum-anatomy-recovery-highlights", ...recoveryHighlights });
+  });
+
   await Promise.all([
     renderMuscleRecovery(panelRoots.recovery, { sharedViewer: true }),
     renderRehabilitationCentre(panelRoots.rehabilitation, { sharedViewer: true }),
     renderMuscleTrainingFinder(panelRoots.training, { sharedViewer: true })
   ]);
 
-  const viewer = await mountSharedAnatomyViewer(root, distributeSelection, () => {}, { autoLoad: true });
+  const viewer = await mountSharedAnatomyViewer(root, distributeSelection, () => {
+    viewerReady = true;
+    if (recoveryHighlights) viewerApi?.send({ type: "optimum-anatomy-recovery-highlights", ...recoveryHighlights });
+  }, { autoLoad: true });
+  viewerApi = viewer;
+  if (viewerReady && recoveryHighlights) viewerApi?.send({ type: "optimum-anatomy-recovery-highlights", ...recoveryHighlights });
   root.querySelector("#anatomy-centre-reset")?.addEventListener("click", () => root.dispatchEvent(new Event("optimum-anatomy-view-reset")));
   const screenChange = event => {
     if (event.detail?.previous === "anatomy-centre" && event.detail?.screen !== "anatomy-centre") {
