@@ -60,6 +60,13 @@ GitHub Actions runs these checks for pushes and pull requests.
 - The current foundation is a personal record tracker, not a diagnostic tool or physiotherapy prescription. Direct 3D muscle selection, the improved organic anatomy model, and clinician-reviewed exercise guidance are planned follow-on work.
 - Optimum Form HER remains unchanged until the Original implementation has been tested.
 
+## Shared 3D anatomy and Muscle Training Finder
+
+- The app uses one shared, locally hosted anatomy asset selector for every 3D anatomy view. Original is configured for the male model; HER will use the same selector configured for the female model when its separate implementation is tested.
+- The asset pipeline downloads both male and female glTF models, and the viewer reuses the same Three.js runtime, camera controls, muscle selection and highlighting behavior.
+- Rehabilitation Centre includes a separate Muscle Training Finder. Selecting a muscle group filters the existing exercise library into Calisthenics, Gym Equipment, and Mobility & Recovery categories, with technique, safety notes and easier/harder variations where available.
+- The finder is for general training discovery and is not an injury diagnosis or rehabilitation prescription.
+
 ## Privacy and data
 
 The app is designed for local-first use. Do not add analytics, advertising, third-party tracking, cloud storage or paid APIs without explicit approval. Browser storage is not a substitute for a user-managed backup; iOS may reclaim website storage under device storage pressure.
