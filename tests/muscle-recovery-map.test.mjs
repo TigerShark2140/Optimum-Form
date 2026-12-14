@@ -54,3 +54,44 @@ test("status thresholds are stable and bounded",()=>{
  assert.equal(recoveryStatusForProgress(90),"green");
  assert.equal(recoveryStatusForProgress(140),"green");
 });
+
+
+test("the Muscle Recovery Map is available from the home grid and its own screen",async()=>{
+ const html=await read("../index.html");
+ const app=await read("../src/app.js");
+ assert.ok(html.includes('data-go="muscle-recovery"'));
+ assert.ok(html.includes('data-template="muscle-recovery"'));
+ assert.ok(app.includes('import { renderMuscleRecovery } from "./modules/muscle-recovery.js"'));
+ assert.ok(app.includes('runSectionRenderer(renderMuscleRecovery'));
+});
+
+test("the 3D anatomy viewer supports orbit, zoom, named muscle selection and a highlight switch",async()=>{
+ const html=await read("../index.html");
+ const module=await read("../src/modules/muscle-recovery.js");
+ assert.ok(html.includes('type="importmap"'));
+ assert.ok(module.includes("OrbitControls"));
+ assert.ok(module.includes("minPolarAngle"));
+ assert.ok(module.includes("maxPolarAngle"));
+ assert.ok(module.includes("raycaster.intersectObjects"));
+ assert.ok(module.includes("optimum-muscle-highlights-change"));
+ assert.ok(module.includes('id="muscle-highlights-toggle"'));
+});
+
+test("the anatomical model is cached from its pinned source for later offline use and includes required credit",async()=>{
+ const worker=await read("../service-worker.js");
+ const module=await read("../src/modules/muscle-recovery.js");
+ assert.ok(worker.includes('requestUrl.origin !== "https://cdn.jsdelivr.net"'));
+ assert.ok(worker.includes("optimum-form-shell-v187"));
+ assert.ok(module.includes("open-anatomy-3d@0.1.0/models/anatomy-male.glb"));
+ assert.ok(module.includes("BodyParts3D"));
+ assert.ok(module.includes("CC BY 4.0"));
+});
+
+test("the 3D map derives estimates from completed workouts and allows manual correction without soreness-only inference",async()=>{
+ const module=await read("../src/modules/muscle-recovery.js");
+ assert.ok(module.includes('session?.kind === "session"'));
+ assert.ok(module.includes("entry.sets"));
+ assert.ok(module.includes("effortRating"));
+ assert.ok(module.includes("OVERRIDES_ID"));
+ assert.doesNotMatch(module,/soreness\s*\?\s*["']green["']/i);
+});
