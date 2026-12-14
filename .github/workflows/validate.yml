@@ -117,6 +117,9 @@ jobs:
           for (let axis = 0; axis < 3; axis++) if (debug.tendons.min[axis] < debug.skin.min[axis] - 0.02 || debug.tendons.max[axis] > debug.skin.max[axis] + 0.02) throw new Error('Connective-tissue geometry falls outside the body surface bounds; check model alignment.');
           if (!debug.muscleVisiblePartCount || !debug.skeletonVisiblePartCount) throw new Error('Muscle or skeleton parts were not enabled.');
           if (!(await page.locator('#selection').isHidden())) throw new Error('Anatomy selection panel should start hidden.');
+          await page.screenshot({ path: '/tmp/six-layer-underwear.png' });
+          await page.locator('[data-preset="skin"]').click();
+          await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/six-layer-skin.png' });
           await page.locator('[data-preset="fat"]').click();
           await page.waitForTimeout(300);
