@@ -39,6 +39,8 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   assert.ok(js.includes("addZAnatomyConnectiveLayer"));
   assert.ok(js.includes("alignZAnatomyBones"));
   assert.ok(js.includes("getAttribute('_id')"));
+  assert.ok(js.includes("function connectiveRegion"));
+  for (const region of ["Pelvis", "Lower limb", "Upper limb", "Spine", "Thorax", "Head and neck"]) assert.ok(js.includes("return'" + region + "'"));
   assert.ok(js.includes("zAnatomyAlignmentLandmarks"));
   assert.ok(js.includes("function englishStructureName"));
   assert.ok(js.includes("cjkCharacters"));
