@@ -199,6 +199,18 @@ jobs:
           }, null, { timeout: 90000 });
           const embeddedViewerStatus = await anatomyFrame.locator('#status').textContent();
           if (!embeddedViewerStatus.startsWith('Ready')) throw new Error('The model failed inside the embedded Anatomy Centre: ' + embeddedViewerStatus);
+          const embedLayout = await anatomyFrame.evaluate(() => ({
+            mode: document.documentElement.classList.contains('embedded-viewer'),
+            backVisible: !!document.querySelector('.brand .back') && getComputedStyle(document.querySelector('.brand')).display !== 'none',
+            footerVisible: getComputedStyle(document.querySelector('.footer')).display !== 'none',
+            scrollHeight: document.documentElement.scrollHeight,
+            viewportHeight: document.documentElement.clientHeight,
+            modelVisible: !!document.querySelector('#scene') && getComputedStyle(document.querySelector('#scene')).display !== 'none',
+            layersVisible: !!document.querySelector('.layers') && getComputedStyle(document.querySelector('.layers')).display !== 'none',
+            toolsVisible: !!document.querySelector('.tools') && getComputedStyle(document.querySelector('.tools')).display !== 'none'
+          }));
+          if (!embedLayout.mode || embedLayout.backVisible || embedLayout.footerVisible || !embedLayout.modelVisible || !embedLayout.layersVisible || !embedLayout.toolsVisible) throw new Error('Embedded anatomy contains app navigation or is missing its model controls: ' + JSON.stringify(embedLayout));
+          if (embedLayout.scrollHeight > embedLayout.viewportHeight + 2) throw new Error('Embedded anatomy still requires inner scrolling: ' + JSON.stringify(embedLayout));
           await appPage.waitForFunction(() => (document.querySelector('#muscle-model-status')?.textContent || '').includes('ready'), null, { timeout: 15000 });
           await anatomyFrame.evaluate(() => window.parent.postMessage({
             type: 'optimum-anatomy-selection',
