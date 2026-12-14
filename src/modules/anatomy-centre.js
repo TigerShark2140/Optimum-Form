@@ -69,7 +69,6 @@ export async function renderAnatomyCentre(root, options = {}) {
 
   const viewer = await mountSharedAnatomyViewer(root, distributeSelection, () => {}, { autoLoad: true });
   root.querySelector("#anatomy-centre-reset")?.addEventListener("click", () => root.dispatchEvent(new Event("optimum-anatomy-view-reset")));
-  root.addEventListener("optimum-anatomy-view-reset", () => viewer?.reset());
   const screenChange = event => {
     if (event.detail?.previous === "anatomy-centre" && event.detail?.screen !== "anatomy-centre") {
       viewer?.dispose();
