@@ -7,6 +7,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("five-layer anatomy preview exposes all five independent layer switches and view controls", async () => {
   const html = await read("../anatomy-lab-v2/index.html");
   const js = await read("../anatomy-lab-v2/src/main.js");
+  assert.ok(html.includes('type="importmap"') && html.includes('"three":"../assets/vendor/three/three.module.js"'), "Three.js import map is required for the vendored loader and controls.");
   for (const layer of ["skin", "fat", "muscles", "tendons", "skeleton"]) {
     assert.ok(html.includes('data-layer="' + layer + '"'), "Missing layer switch: " + layer);
   }
