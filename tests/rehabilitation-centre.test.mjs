@@ -18,7 +18,6 @@ test("rehabilitation injury input preserves clinician restrictions without diagn
   assert.equal(record.status,"active");
 });
 
-
 test("the Rehabilitation Centre has a separate muscle training finder",async()=>{
  const rehab=await read("../src/modules/rehabilitation-centre.js");
  const finder=await read("../src/modules/muscle-training-finder.js");
@@ -45,5 +44,5 @@ test("the Muscle Training Finder consumes selected structure metadata from the s
  const bridge=await read("../src/modules/shared-anatomy-viewer.js");
  assert.match(finder,/selectedStructure=structure\|\|null/);
  assert.match(bridge,/optimum-anatomy-selection/);
- assert.match(bridge,/onSelect\?\.\(structure\.name,regionId,structure\)/);
+ assert.match(bridge,/onSelect\?\.\(structure\.name,\s*regionId,\s*structure\)/);
 });
