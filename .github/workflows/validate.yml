@@ -83,12 +83,24 @@ jobs:
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + status + ' | ' + errors.join(' | '));
           }
-          await page.locator('[data-layer="muscles"]').check();
-          await page.locator('[data-layer="skeleton"]').check();
+          await page.screenshot({ path: '/tmp/five-layer-skin.png' });
+          await page.locator('[data-preset="fat"]').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-fat.png' });
+          await page.locator('[data-preset="muscles"]').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-muscles.png' });
+          await page.locator('[data-preset="tendons"]').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-tendons.png' });
+          await page.locator('[data-preset="skeleton"]').click();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: '/tmp/five-layer-skeleton.png' });
+          await page.locator('#allLayers').click();
+          await page.waitForTimeout(300);
           await page.locator('[data-view="back"]').click();
           await page.locator('#explode').evaluate(element => { element.value = '65'; element.dispatchEvent(new Event('input', { bubbles: true })); });
-          await page.locator('#allLayers').click();
-          await page.screenshot({ path: '/tmp/five-layer-preview.png' });
+          await page.screenshot({ path: '/tmp/five-layer-all.png' });
           if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
           await browser.close();
           NODE
@@ -97,5 +109,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: five-layer-preview
-          path: /tmp/five-layer-preview.png
+          path: /tmp/five-layer-*.png
           if-no-files-found: ignore
