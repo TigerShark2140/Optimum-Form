@@ -48,6 +48,10 @@ test("every asset listed in the offline app shell exists in the repository",asyn
    assert.ok(download.includes("build-anatomy-catalog.mjs"),"Deployment download script must generate "+asset);
    continue;
   }
+  if(relative.startsWith("assets/anatomy-atlas/data/")){
+   assert.ok(download.includes("ATLAS_BASE")&&download.includes("02_ligaments"),"Deployment download script must provide "+asset);
+   continue;
+  }
   await assert.doesNotReject(()=>access(path.join(root,relative)),"Offline shell asset is missing: "+asset);
  }
 });
