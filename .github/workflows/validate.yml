@@ -83,6 +83,7 @@ jobs:
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + status + ' | ' + errors.join(' | '));
           }
+          console.log('ANATOMY_DEBUG ' + JSON.stringify(await page.evaluate(() => window.__anatomyDebug)));
           await page.screenshot({ path: '/tmp/five-layer-skin.png' });
           await page.locator('[data-preset="fat"]').click();
           await page.waitForTimeout(300);
