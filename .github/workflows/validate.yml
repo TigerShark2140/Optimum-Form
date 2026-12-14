@@ -143,6 +143,38 @@ jobs:
           await page.waitForTimeout(200);
           if (await page.locator('#selection').isHidden()) throw new Error('Tapping the model did not identify a structure.');
           if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
+
+          // Exercise the real app route and prove all tabs share one mounted iframe.
+          const appPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          await appPage.goto('http://127.0.0.1:8765/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await appPage.evaluate(async () => {
+            const db = await new Promise((resolve, reject) => {
+              const request = indexedDB.open('optimum-form', 1);
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            });
+            await new Promise((resolve, reject) => {
+              const transaction = db.transaction('settings', 'readwrite');
+              transaction.objectStore('settings').put({ id: 'setupComplete', value: true });
+              transaction.oncomplete = resolve;
+              transaction.onerror = () => reject(transaction.error);
+            });
+            db.close();
+          });
+          await appPage.reload({ waitUntil: 'domcontentloaded' });
+          await appPage.locator('[data-go="anatomy-atlas"]').waitFor({ state: 'visible', timeout: 30000 });
+          await appPage.locator('[data-go="anatomy-atlas"]').click();
+          await appPage.locator('.anatomy-centre-tabs').waitFor({ state: 'visible', timeout: 30000 });
+          await appPage.waitForFunction(() => document.querySelectorAll('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').length === 1, null, { timeout: 30000 });
+          await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
+          for (const tab of ['recovery', 'rehabilitation', 'training', 'atlas', 'more']) {
+            await appPage.locator('[data-anatomy-tab="' + tab + '"]').click();
+            if (!(await appPage.locator('[data-anatomy-panel="' + tab + '"]').isVisible())) throw new Error('Anatomy Centre tab did not open: ' + tab);
+            const shared = await appPage.evaluate(() => window.__anatomyCentreFrame === document.querySelector('.anatomy-centre iframe') && document.querySelectorAll('.anatomy-centre iframe').length === 1);
+            if (!shared) throw new Error('Switching tabs replaced or duplicated the shared anatomy viewer.');
+          }
+          if (!(await appPage.locator('#rehab-selected-anatomy').count())) throw new Error('Rehabilitation tab is missing its selected-anatomy context panel.');
+          await appPage.close();
           await browser.close();
           NODE
       - name: Upload six-layer browser screenshot
