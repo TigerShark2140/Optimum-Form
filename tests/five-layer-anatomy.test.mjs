@@ -13,6 +13,7 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   for (const control of ["autoRotate", "resetView", "explode", "allLayers", "toggleTools"]) assert.ok(html.includes('id="' + control + '"'));
   assert.ok(html.includes("1. Underwear") && html.includes("2. Naked skin") && html.includes("3. Fat") && html.includes("4. Muscle") && html.includes("5. Tendon") && html.includes("6. Skeletal"));
   assert.ok(html.includes("layer-always-visible"));
+  assert.ok(html.includes("445 structures · tendons, ligaments, fascia, aponeuroses and membranes"));
   assert.ok(js.includes("function readLayer"));
   assert.ok(js.includes("function makePartState"));
   assert.ok(js.includes("function makePartMaterial"));
