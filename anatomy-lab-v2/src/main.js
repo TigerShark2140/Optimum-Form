@@ -337,6 +337,16 @@ function alignZAnatomyBones(bonesScene,referenceLayer,catalog){
  if(samples.length<6)throw new Error('Not enough shared lower-limb bone landmarks to align the supplemental connective-tissue model ('+samples.length+').');
  return fitZAnatomyRegistration(samples);
 }
+function connectiveRegion(structure,chunk){
+ const name=String(structure.name||'').toLowerCase(),chunkId=String(chunk.id||'').toLowerCase();
+ if(/inguinal|pubic|sacro|iliolumbar|obturator|iliofemoral|ischiofemoral|pubofemoral|acetabular|hip/.test(name))return'Pelvis';
+ if(/plantar|calcaneal|femoral|tibial|fibular|iliotibial|fascia lata|gluteal|patellar|tarsal|metatarsal/.test(name)||/lower_limb|thigh|posterior_compartment_of_leg|gluteal/.test(chunkId))return'Lower limb';
+ if(/palmar|carpal|wrist|carpi|radial|ulnar|humeral|shoulder|elbow|brachial|forearm|hand|finger|metacarpal|phalangeal/.test(name)||/upper_limb|scapulohumeral/.test(chunkId))return'Upper limb';
+ if(/vertebral|intervertebral|nuchal|spinal|thoracolumbar|lumbar/.test(name)||/vertebral_column/.test(chunkId))return'Spine';
+ if(/thoracic|costal|sternocostal|rib|sternum|pectoral|diaphragm/.test(name)||/thoracic/.test(chunkId))return'Thorax';
+ if(/cranial|epicranial|digastric|hyoid|stylohyoid|eyeball|laryngeal|thyroid/.test(name)||/cranial|cervical|sense_organs/.test(chunkId))return'Head and neck';
+ return'Whole body';
+}
 function addZAnatomyConnectiveLayer(chunkScenes,bonesScene,catalog,layer,referenceLayer){
  const registration=alignZAnatomyBones(bonesScene,referenceLayer,catalog);
  if(!Array.isArray(chunkScenes)||chunkScenes.length!==catalog.chunks.length)throw new Error('Supplemental connective GLB chunk count does not match its catalogue.');
@@ -390,7 +400,7 @@ function addZAnatomyConnectiveLayer(chunkScenes,bonesScene,catalog,layer,referen
    const id=structure.id,name=anatomyDisplayName(structure.name,structure.side),mesh=new THREE.Mesh(partGeometry,layer.material);
    mesh.name=name;mesh.userData.layer='tendons';mesh.userData.mode='tendon';mesh.userData.partId=id;mesh.userData.partIds=[id];mesh.userData.sourceType='source';
    layer.root.add(mesh);layer.meshes.push(mesh);layer.parts.push(id);layer.state.visibleParts.add(id);addedIds.add(id);addedMeshes.push(mesh);existingNames.add(key);
-   catalogMap.set(id,{id,name,system:'connective',kind:'connective',side:structure.side||'midline',region:/sacro|pubic|iliolumbar|obturator|inguinal|hip/i.test(name)?'Pelvis':'Whole body',sourceType:'source',sourceLicense:'CC BY-SA 4.0'});
+   catalogMap.set(id,{id,name,system:'connective',kind:'connective',side:structure.side||'midline',region:connectiveRegion(structure,chunk),sourceType:'source',sourceLicense:'CC BY-SA 4.0'});
   }
   sourceMesh.geometry?.dispose();
   if(Array.isArray(sourceMesh.material))sourceMesh.material.forEach(material=>material.dispose());else sourceMesh.material?.dispose();
