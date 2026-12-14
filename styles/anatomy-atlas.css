@@ -23,3 +23,6 @@
   .anatomy-centre-tabs { gap:.2rem; padding:.3rem; }
   .anatomy-centre-tabs button { font-size:.7rem; padding:.6rem .1rem; }
 }
+
+.anatomy-centre .rehab-selected-anatomy { margin:0 0 1rem; padding:.85rem; border:1px solid var(--border, #263247); border-left:3px solid var(--accent, #39a5ff); border-radius:12px; background:rgba(38,145,255,.06); }
+.anatomy-centre .rehab-selected-anatomy h3 { margin:.2rem 0 .4rem; }
