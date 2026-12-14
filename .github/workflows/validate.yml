@@ -121,7 +121,7 @@ jobs:
           await page.locator('#allLayers').click();
           await page.locator('#toggleTools').click();
           await page.locator('[data-view="back"]').click();
-          await page.locator('#explode').evaluate(element => { element.value = '65'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+          await page.locator('#explode').evaluate(element => { element.value = '80'; element.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.locator('#toggleLayers').click();
           await page.locator('#toggleTools').click();
           await page.waitForTimeout(300);
