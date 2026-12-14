@@ -14,7 +14,7 @@ export async function renderAnatomyCentre(root, options = {}) {
       '<p class="muted">Explore the body, review training recovery, record rehabilitation progress and find targeted exercises — all connected to one selected anatomical structure.</p>' +
       '<section class="anatomy-centre-model" aria-label="Interactive anatomy model">' +
         '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="anatomy-centre-reset">Reset view</button></div>' +
-        '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">The shared six-layer model is ready to load. Its first load requires internet; cached assets can be used offline afterwards.</p>' +
+        '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Loading the shared six-layer model. Its first load requires internet; cached assets can be used offline afterwards.</p>' +
         '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Interactive anatomy not loaded yet</strong><span>Load the model once. It will remain in place as you switch tabs.</span></div></div>' +
       '</section>' +
       '<nav class="anatomy-centre-tabs" role="tablist" aria-label="Anatomy Centre sections">' +
@@ -67,7 +67,7 @@ export async function renderAnatomyCentre(root, options = {}) {
     renderMuscleTrainingFinder(panelRoots.training, { sharedViewer: true })
   ]);
 
-  const viewer = await mountSharedAnatomyViewer(root, distributeSelection, () => {}, { autoLoad: false });
+  const viewer = await mountSharedAnatomyViewer(root, distributeSelection, () => {}, { autoLoad: true });
   root.querySelector("#anatomy-centre-reset")?.addEventListener("click", () => root.dispatchEvent(new Event("optimum-anatomy-view-reset")));
   root.addEventListener("optimum-anatomy-view-reset", () => viewer?.reset());
   const screenChange = event => {
