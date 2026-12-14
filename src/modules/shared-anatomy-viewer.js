@@ -15,7 +15,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     const message = event.data;
     if (message?.type === "optimum-anatomy-ready") {
       if (loadButton) { loadButton.textContent = "3D anatomy ready"; loadButton.disabled = true; }
-      if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose the Muscles or Skeleton layer, then tap an individual structure.";
+      if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose the Muscle or Skeletal layer, then tap an individual structure.";
       onReady?.({
         meshes: [],
         selectRegion() { return false; },
@@ -53,7 +53,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   if (options.autoLoad) mount();
 
   return {
-    reset() { if (frame?.contentWindow) frame.contentWindow.location.reload(); },
+    reset() { if (frame?.contentWindow) frame.contentWindow.postMessage({ type: "optimum-anatomy-reset-view" }, window.location.origin); },
     send(message) { if (frame?.contentWindow) frame.contentWindow.postMessage(message, window.location.origin); },
     dispose() {
       disposed = true;
