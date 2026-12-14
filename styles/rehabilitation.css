@@ -1,0 +1,51 @@
+.rehabilitation-screen{display:grid;gap:16px}
+.rehab-panel{display:grid;gap:16px}
+.rehab-safety-note{padding:13px;border:1px solid color-mix(in srgb,#e5a93c 55%,var(--line));border-radius:13px;background:color-mix(in srgb,#e5a93c 8%,var(--surface))}
+.rehab-safety-note p{margin:6px 0 0;color:var(--muted);font-size:.82rem;line-height:1.5}
+.rehab-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rehab-summary>span{display:grid;gap:4px;justify-items:center;padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.rehab-summary strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.rehab-summary small{font-size:.7rem;color:var(--muted);text-align:center}
+.rehab-section{display:grid;gap:12px;padding:15px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.rehab-section h3{margin:0}
+.rehab-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rehab-section-heading h3{margin:3px 0 0}
+.rehab-record-list{display:grid;gap:10px}
+.rehab-injury-card{display:grid;gap:9px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface-raised)}
+.rehab-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.rehab-card-heading h4{margin:3px 0 0}
+.rehab-card-heading .eyebrow{margin:0}
+.rehab-status{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:5px 8px;border:1px solid color-mix(in srgb,var(--rehab-status) 50%,var(--line));border-radius:999px;color:var(--text);font-size:.68rem}
+.rehab-status:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--rehab-status)}
+.rehab-latest{margin:0;font-size:.8rem}
+.rehab-card-actions,.rehab-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rehab-details{padding-top:7px;border-top:1px solid var(--line)}
+.rehab-details summary{padding:5px 0;cursor:pointer;font-weight:650}
+.rehab-details dl{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1.3fr);gap:7px;margin:10px 0;font-size:.78rem}
+.rehab-details dt{color:var(--muted)}
+.rehab-details dd{margin:0;overflow-wrap:anywhere}
+.rehab-checkin-list{display:grid;gap:8px;padding-left:18px}
+.rehab-checkin-list li{display:grid;gap:4px;font-size:.78rem}
+.rehab-checkin-list li>span:first-child{font-weight:650}
+.rehab-checkin-list small{color:var(--muted);line-height:1.4}
+.rehab-form{display:grid;gap:11px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rehab-form .field{display:grid;gap:5px;min-width:0}
+.rehab-form .field label{font-size:.82rem;font-weight:600}
+.rehab-form input,.rehab-form select,.rehab-form textarea{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-raised);color:var(--text);font:inherit}
+.rehab-form textarea{resize:vertical}
+.rehab-form-wide{grid-column:1/-1}
+@media(max-width:520px){.rehab-form{grid-template-columns:1fr}.rehab-form-wide{grid-column:auto}.rehab-section-heading{align-items:flex-start;flex-direction:column}.rehab-card-heading{flex-direction:column}.rehab-details dl{grid-template-columns:1fr;gap:3px}.rehab-details dd{margin-bottom:7px}}
+
+.muscle-training-finder{display:grid;gap:12px}
+.muscle-training-results{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.muscle-training-heading,.muscle-training-exercise-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muscle-training-heading h4,.muscle-training-exercise-heading h5{margin:2px 0}
+.muscle-training-filters{display:flex;gap:7px;flex-wrap:wrap}
+.muscle-training-filters button{padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-raised);color:var(--text);font:inherit;font-size:.75rem}
+.muscle-training-filters button.selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface-raised))}
+.muscle-training-exercise-list{display:grid;gap:8px}
+.muscle-training-exercise-card{padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--surface-raised)}
+.muscle-training-exercise-heading span{font-size:.7rem;color:var(--muted);padding:4px 7px;border-radius:999px;background:var(--surface)}
+.muscle-training-exercise-card details{border-top:1px solid var(--line);padding-top:7px}
+.muscle-training-exercise-card summary{font-size:.8rem;font-weight:600;cursor:pointer}
+.muscle-training-exercise-card details p{font-size:.78rem;line-height:1.45}

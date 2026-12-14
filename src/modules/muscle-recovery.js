@@ -1,7 +1,7 @@
 import { getAllRecords, getRecord, putRecord } from "../core/database.js";
 import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
 
-const MODEL_URL = new URL("../../assets/anatomy/anatomy-male.glb", import.meta.url).href;
+import { getAnatomyModelUrl, getAnatomyModelSex } from "./anatomy-model.js";
 const THREE_LOADER_URL = "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 const ORBIT_CONTROLS_URL = "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 const MESHOPT_URL = "../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -147,7 +147,7 @@ async function loadThreeRuntime() {
   return {THREE,GLTFLoader:loaderModule.GLTFLoader,OrbitControls:controlsModule.OrbitControls,MeshoptDecoder:decoderModule.MeshoptDecoder};
 }
 
-async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onReady) {
+export async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onReady,options={}) {
   const host=root.querySelector("#muscle-model-viewer");
   const status=root.querySelector("#muscle-model-status");
   const loadButton=root.querySelector("#muscle-model-load");
@@ -188,17 +188,25 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
       renderer=rendererLocal;
       rendererLocal.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
       rendererLocal.outputColorSpace=THREE.SRGBColorSpace;
-      rendererLocal.domElement.setAttribute("aria-label","Interactive 3D male muscle anatomy. Drag to rotate, pinch to zoom, and select a muscle.");
+      // Improve perceived depth and material response without changing source anatomy geometry.
+      rendererLocal.toneMapping=THREE.ACESFilmicToneMapping;
+      rendererLocal.toneMappingExposure=1.12;
+      rendererLocal.shadowMap.enabled=true;
+      rendererLocal.shadowMap.type=THREE.PCFSoftShadowMap;
+      rendererLocal.domElement.setAttribute("aria-label","Interactive 3D "+getAnatomyModelSex()+" muscle anatomy. Drag to rotate, pinch to zoom, and select a muscle.");
       rendererLocal.domElement.style.touchAction="none";
       host.innerHTML="";
       host.append(rendererLocal.domElement);
-      scene.add(new THREE.HemisphereLight(0xe8f1ff,0x253247,2.0));
-      const keyLight=new THREE.DirectionalLight(0xffffff,2.1);keyLight.position.set(3,4,5);scene.add(keyLight);
-      const fillLight=new THREE.DirectionalLight(0x8bbdff,0.9);fillLight.position.set(-4,2,-3);scene.add(fillLight);
+      scene.add(new THREE.HemisphereLight(0xe8f1ff,0x182538,1.65));
+      const keyLight=new THREE.DirectionalLight(0xfff4e8,2.35);keyLight.position.set(3,4,5);keyLight.castShadow=true;
+      keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.near=0.1;keyLight.shadow.camera.far=30;
+      keyLight.shadow.bias=-0.00015;scene.add(keyLight);
+      const fillLight=new THREE.DirectionalLight(0x9bc8ff,1.05);fillLight.position.set(-4,2,-3);scene.add(fillLight);
+      const rimLight=new THREE.DirectionalLight(0xd8e8ff,1.35);rimLight.position.set(0,1,-5);scene.add(rimLight);
       loadStage="downloading the anatomy model";
       status.textContent="Connecting to the anatomy model…";
       const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const gltf=await new Promise((resolve,reject)=>loader.load(MODEL_URL,resolve,event=>{
+      const gltf=await new Promise((resolve,reject)=>loader.load(getAnatomyModelUrl(),resolve,event=>{
         if(event.total>0)status.textContent="Downloading anatomical model… "+Math.round(event.loaded/event.total*100)+"%";
         else status.textContent="Downloading anatomical model…";
       },reject));
@@ -213,7 +221,12 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
         object.userData.regionId=getMuscleRegionForStructure(object.name);
         const cloneMaterial=material=>{
           const copy=material.clone();
-          if(copy.emissive){object.userData.baseEmissive=copy.emissive.clone();}
+          // Preserve authored anatomy colours while softening physically based material response.
+          if("roughness" in copy)copy.roughness=Math.min(0.78,Math.max(0.48,Number(copy.roughness)||0.62));
+          if("metalness" in copy)copy.metalness=Math.min(0.08,Number(copy.metalness)||0);
+          if("envMapIntensity" in copy)copy.envMapIntensity=0.8;
+          if(copy.emissive){object.userData.baseEmissive=copy.emissive.clone();copy.emissiveIntensity=0;}
+          copy.needsUpdate=true;
           return copy;
         };
         object.material=Array.isArray(object.material)?object.material.map(cloneMaterial):cloneMaterial(object.material);
@@ -245,16 +258,17 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
         pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
         raycaster.setFromCamera(pointer,camera);
         const hit=raycaster.intersectObjects(modelMeshes,true)[0];
-        if(hit?.object){selectedMesh=hit.object;onSelect(selectedMesh.name,selectedMesh.userData.regionId);}
+        if(hit?.object){selectedMesh=hit.object;onSelect(selectedMesh.name,selectedMesh.userData.regionId);applyHighlights();}
       });
       const applyHighlights=()=>{
         for(const mesh of modelMeshes){
           const region=getRegions().find(item=>item.id===mesh.userData.regionId);
-          const statusColor=highlightEnabled&&region?region.color:"#000000";
           const selected=mesh===selectedMesh;
+          const selectedOnly=options.selectedOnly===true;
+          const statusColor=selectedOnly?(selected?(options.selectionColor||"#2d8cff"):"#000000"):(highlightEnabled&&region?region.color:"#000000");
           const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
           for(const material of materials){
-            if(material.emissive){material.emissive.set(statusColor);material.emissiveIntensity=highlightEnabled?(selected?0.9:0.48):0;}
+            if(material.emissive){material.emissive.set(statusColor);material.emissiveIntensity=selectedOnly?(selected?0.95:0):(highlightEnabled?(selected?0.9:0.48):0);}
           }
         }
       };
@@ -290,9 +304,11 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
     highlightEnabled=Boolean(event.detail?.enabled);
     for(const mesh of modelMeshes){
       const region=getRegions().find(item=>item.id===mesh.userData.regionId);
-      const color=highlightEnabled&&region?region.color:"#000000";
+      const selected=mesh===selectedMesh;
+      const selectedOnly=options.selectedOnly===true;
+      const color=selectedOnly?(selected?(options.selectionColor||"#2d8cff"):"#000000"):(highlightEnabled&&region?region.color:"#000000");
       const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-      for(const material of materials)if(material.emissive){material.emissive.set(color);material.emissiveIntensity=highlightEnabled?(mesh===selectedMesh?0.9:0.48):0;}
+      for(const material of materials)if(material.emissive){material.emissive.set(color);material.emissiveIntensity=selectedOnly?(selected?0.95:0):(highlightEnabled?(selected?0.9:0.48):0);}
     }
   });
   root.addEventListener("optimum-muscle-view-reset",()=>controls?.reset());
