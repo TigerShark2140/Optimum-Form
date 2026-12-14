@@ -86,7 +86,12 @@ jobs:
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + status + ' | ' + errors.join(' | '));
           }
-          console.log('ANATOMY_DEBUG ' + JSON.stringify(await page.evaluate(() => window.__anatomyDebug)));
+          const debug = await page.evaluate(() => window.__anatomyDebug);
+          console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
+          for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
+          if (!debug.externalGenitalVisible) throw new Error('External male anatomy parts were not included.');
+          if (!debug.muscleCategories?.tendon) throw new Error('Tendon layer has no mapped triangles.');
+          if (!debug.skeletonCategories?.bone) throw new Error('Skeleton layer has no bone triangles.');
           await page.screenshot({ path: '/tmp/five-layer-skin.png' });
           await page.locator('[data-preset="fat"]').click();
           await page.waitForTimeout(300);
