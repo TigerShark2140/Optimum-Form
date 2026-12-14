@@ -1,7 +1,6 @@
 import * as THREE from '../../assets/vendor/three/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from '../../assets/vendor/three/examples/jsm/controls/OrbitControls.js';
-import { MeshoptDecoder } from '../../assets/vendor/meshoptimizer/meshopt_decoder.mjs';
 
 const canvas=document.getElementById('scene'),statusEl=document.getElementById('status');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#090d12');
@@ -13,7 +12,7 @@ scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
 const key=new THREE.DirectionalLight(0xffe4d2,2.8);key.position.set(2.8,3.5,3.8);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bb9e5,1.1);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
 const rim=new THREE.DirectionalLight(0xffffff,1.4);rim.position.set(0,2.8,-3.5);scene.add(rim);
-const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const loader=new GLTFLoader();
 const layers={skin:new THREE.Group(),fat:new THREE.Group(),muscles:new THREE.Group(),tendons:new THREE.Group(),skeleton:new THREE.Group()};
 Object.values(layers).forEach(g=>scene.add(g));
 const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons',skeleton:'Skeleton / bones'};
