@@ -19,3 +19,8 @@ test("exercise library filter labels stay inside their own named layout widgets,
  assert.ok(source.includes('<div class="exercise-filter-group"><p class="muted small-copy filter-group-title"><strong>Difficulty Level</strong></p>'));
  assert.ok(layoutSource.includes('element.classList.contains("exercise-filter-group")'));
 });
+
+test("Exercise Library does not render an empty Exercise Library heading widget and keeps the populated list",()=>{
+ assert.ok(!source.includes('<div class="section-heading"><h3>Exercise Library</h3><p class="muted small-copy">Browse and arrange exercises.'));
+ assert.ok(source.includes('id="exercise-library-list"'));
+});
