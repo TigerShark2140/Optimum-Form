@@ -16,6 +16,9 @@ test("five-layer anatomy preview exposes independent layers, view controls and e
   assert.ok(js.includes("function makePartMaterial"));
   assert.ok(js.includes("texelFetch(partState"));
   assert.ok(js.includes("function buildFat"));
+  assert.ok(js.includes("async function buildConnectiveLayer"));
+  assert.ok(js.includes("decodeOctNormal"));
+  assert.ok(js.includes("02_ligaments.bin"));
   assert.ok(js.includes("function englishStructureName"));
   assert.ok(js.includes("cjkCharacters"));
   assert.ok(js.includes("part?englishStructureName(part)"));
@@ -36,7 +39,10 @@ test("five-layer anatomy clearly labels illustrative fat and credits BodyParts3D
   assert.ok(attribution.includes("CC BY 4.0"));
   assert.ok(!attribution.includes("CC BY-SA 4.0"));
   assert.ok(readme.includes("6 mm"));
-  assert.ok(readme.includes("five separately mapped tendon structures"));
+  assert.ok(readme.includes("43 named structures"));
+  assert.ok(readme.includes("complete tendon-only inventory"));
+  assert.ok(attribution.includes("Human Atlas 3D"));
+  assert.ok(attribution.includes("24 of these structures as procedural"));
   assert.ok(readme.includes("female HER model is out of scope"));
 });
 
@@ -48,6 +54,7 @@ test("coordinated BodyParts3D assets are pinned, catalogued and structurally che
   const deploy = await read("../.github/workflows/deploy-pages.yml");
   assert.ok(download.includes("27581152ce55ea8eec81400953961650d62e21b3"));
   assert.ok(download.includes("body-$layer.glb"));
+  assert.ok(download.includes("02_ligaments"));
   assert.ok(download.includes("assets/male/$layer.glb"));
   assert.ok(download.includes("build-anatomy-catalog.mjs"));
   assert.ok(builder.includes("CatalogData"));
