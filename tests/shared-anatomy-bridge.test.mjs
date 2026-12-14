@@ -20,7 +20,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v218/);
+  assert.match(worker, /optimum-form-shell-v219/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -51,4 +51,30 @@ test("Recovery status colours flow into the one shared anatomy muscle layer", as
   assert.match(shared, /optimum-anatomy-reset-view/);
   assert.match(viewer, /optimum-anatomy-reset-view/);
   assert.doesNotMatch(viewer, /frame\.contentWindow\.location\.reload\(\)/);
+});
+
+test("anatomy load errors remain readable on narrow screens and reach the parent app", async () => {
+  const viewer = await read("../anatomy-lab-v2/src/main.js");
+  const shared = await read("../src/modules/shared-anatomy-viewer.js");
+  const styles = await read("../anatomy-lab-v2/src/styles.css");
+  assert.match(viewer, /type:'optimum-anatomy-error',error:detail/);
+  assert.match(shared, /optimum-anatomy-error/);
+  assert.match(shared, /The 3D anatomy could not load:/);
+  assert.match(shared, /const handleLoad = \(\) =>/);
+  assert.match(shared, /loadButton\.removeEventListener\("click", handleLoad\)/);
+  assert.match(styles, /overflow-wrap:anywhere/);
+  assert.match(styles, /word-break:break-word/);
+});
+
+test("offline shell caches all anatomy viewer runtime and generated model assets", async () => {
+  const worker = await read("../service-worker.js");
+  for (const asset of [
+    "./assets/vendor/three/three.core.js",
+    "./assets/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+    "./assets/vendor/three/examples/jsm/controls/OrbitControls.js",
+    "./assets/vendor/meshoptimizer/meshopt_decoder.mjs",
+    "./assets/anatomy/body-skin.glb",
+    "./assets/anatomy/body-muscles.glb",
+    "./assets/anatomy/body-skeleton.glb"
+  ]) assert.ok(worker.includes(asset), "Missing offline anatomy asset: " + asset);
 });

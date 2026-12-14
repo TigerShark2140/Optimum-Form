@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v218";
+const CACHE_NAME = "optimum-form-shell-v219";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -41,6 +41,15 @@ const APP_SHELL = [
   "./anatomy-lab/src/content/structures.js",
   "./anatomy-lab/src/styles.css",
   "./assets/vendor/three/three.module.js",
+  "./assets/vendor/three/three.core.js",
+  "./assets/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+  "./assets/vendor/three/examples/jsm/controls/OrbitControls.js",
+  "./assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js",
+  "./assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
+  "./assets/vendor/meshoptimizer/meshopt_decoder.mjs",
+  "./assets/anatomy/body-skin.glb",
+  "./assets/anatomy/body-muscles.glb",
+  "./assets/anatomy/body-skeleton.glb",
   "./assets/vendor/three/three.core.js",
   "./assets/vendor/three/examples/jsm/loaders/GLTFLoader.js",
   "./assets/vendor/three/examples/jsm/controls/OrbitControls.js",
