@@ -99,7 +99,7 @@ test("the anatomical model is cached from its pinned source for later offline us
  const module=await read("../src/modules/muscle-recovery.js");
  assert.ok(worker.includes("if (requestUrl.origin !== self.location.origin) return;"));
  assert.ok(!worker.includes("cdn.jsdelivr.net"));
- assert.ok(worker.includes("optimum-form-shell-v191"));
+ assert.ok(worker.includes("optimum-form-shell-v192"));
  assert.ok(module.includes('new URL("../../assets/anatomy/anatomy-male.glb", import.meta.url).href'));
  assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
  const deploy=await read("../.github/workflows/deploy-pages.yml");
