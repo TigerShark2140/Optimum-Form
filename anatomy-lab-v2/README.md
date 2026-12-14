@@ -15,7 +15,7 @@ The source contains a neutral groin stand-in as well as separate external genita
 Drag to rotate, pinch/scroll to zoom, two-finger drag to pan, front/back/side/three-quarter camera presets, auto-rotation, reset, and exploded layer comparison. Tap a visible structure to show its anatomical name.
 
 ## Source and licensing
-The male skin, muscles and skeleton GLBs and their part metadata are adapted from BodyParts3D 4.0 by Nirmitee-tech's Human Autonomy project. The additional connective-tissue layer is adapted from Human Atlas 3D by Zihan Wang, using BodyParts3D and HuBMAP-derived source data. Both adapted datasets are distributed under CC BY 4.0. See ATTRIBUTION.md.
+The male skin, muscles and skeleton GLBs and their part metadata are adapted from BodyParts3D 4.0 by Nirmitee-tech's Human Autonomy project. The additional connective-tissue layer is adapted from Human Atlas 3D by Zihan Wang, using BodyParts3D source geometry and selected project-generated schematic reconstructions. Both adapted datasets are distributed under CC BY 4.0. See ATTRIBUTION.md.
 
 ## Validation gate
 Changes to this route must pass automated asset checks, browser loading checks, and a real iPhone Safari / Home Screen test before release. This anatomy viewer is Original-only; the female HER model is out of scope for this branch.
