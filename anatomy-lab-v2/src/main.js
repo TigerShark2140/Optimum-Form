@@ -556,7 +556,7 @@ async function load(){
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
    tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),zAnatomyConnectivePartCount:zAnatomyConnective.partCount,zAnatomyPelvicNames:zAnatomyConnective.pelvicNames,zAnatomyAlignment:zAnatomyConnective.alignment,zAnatomyAlignmentScale:zAnatomyConnective.alignmentScale,zAnatomyAlignmentRotationDegrees:zAnatomyConnective.alignmentRotationDegrees,zAnatomyAlignmentResidualMm:zAnatomyConnective.alignmentResidualMm,zAnatomyAlignmentLandmarks:zAnatomyConnective.alignmentLandmarks,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
   };
- }catch(error){console.error('Six-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
+ }catch(error){console.error('Six-layer anatomy failed to load:',error);const detail=error?.message||'unknown error';status('Model failed to load · '+detail,true);if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-error',error:detail},window.location.origin)}
 }
 function animate(){requestAnimationFrame(animate);controls.update();if(controls.autoRotate)needsRender=true;if(needsRender){renderer.render(scene,camera);needsRender=false}}
 resize();animate();load();
