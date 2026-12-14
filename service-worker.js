@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v186";
+const CACHE_NAME = "optimum-form-shell-v187";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const APP_SHELL = [
   "./src/modules/layout.js",
   "./src/modules/self-defence.js",
   "./src/modules/recovery-readiness.js",
+  "./src/modules/muscle-recovery.js",
   "./src/modules/intelligent-workout-adjustments.js",
   "./src/modules/ai-coach.js",
   "./src/modules/coach-plan-import.js",
@@ -59,7 +60,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
-  if (requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.origin !== self.location.origin && requestUrl.origin !== "https://cdn.jsdelivr.net") return;
 
   const networkFetch = fetch(event.request).then((response) => {
     if (response && response.ok) {
