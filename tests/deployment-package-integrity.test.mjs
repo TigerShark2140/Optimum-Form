@@ -19,7 +19,7 @@ test("GitHub Pages deployment is restricted to main and publishes the complete s
 test("validation packaging and Pages deployment use the same app entry and static asset set",async()=>{
  const validation=await read("../.github/workflows/validate.yml");
  const deployment=await read("../.github/workflows/deploy-pages.yml");
- for(const path of ["index.html","manifest.json","service-worker.js","assets","src","styles"]){
+ for(const path of ["index.html","manifest.json","service-worker.js","assets","src","styles","anatomy-lab-v2"]){
   assert.ok(validation.includes(path),"CI package must include "+path);
   assert.ok(deployment.includes(path),"Pages package must include "+path);
  }
