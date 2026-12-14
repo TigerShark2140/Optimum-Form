@@ -53,7 +53,7 @@ function triangleBuckets(geometry,partIds,layer){
  const partAttribute=geometry.getAttribute('_part');
  if(!partAttribute)throw new Error(layer+' mesh is missing its per-vertex part map.');
  const sourceIndex=geometry.index?geometry.index.array:Uint32Array.from({length:geometry.attributes.position.count},(_,i)=>i);
- const buckets=new Map();let sensitiveTriangles=0;
+ const buckets=new Map(),sensitiveById={};let sensitiveTriangles=0;
  function categoryFor(id){
   if(!id||id.endsWith('~neutral'))return '';
   const part=catalogMap.get(id);if(!part)return '';
@@ -66,11 +66,11 @@ function triangleBuckets(geometry,partIds,layer){
   const a=sourceIndex[i],b=sourceIndex[i+1],c=sourceIndex[i+2];
   const pa=Math.round(partAttribute.getX(a)),pb=Math.round(partAttribute.getX(b)),pc=Math.round(partAttribute.getX(c));
   const pi=pa===pb||pa===pc?pa:pb===pc?pb:pa;
-  const id=partIds[pi],part=catalogMap.get(id),category=categoryFor(id);if(part?.sensitive)sensitiveTriangles++;if(!category)continue;
+  const id=partIds[pi],part=catalogMap.get(id),category=categoryFor(id);if(part?.sensitive){sensitiveTriangles++;sensitiveById[id]=(sensitiveById[id]||0)+1}if(!category)continue;
   if(!buckets.has(category))buckets.set(category,[]);
   const list=buckets.get(category);list.push(a,b,c);
  }
- return{buckets,sensitiveTriangles};
+ return{buckets,sensitiveTriangles,sensitiveById};
 }
 function addCategoryMesh(source,indices,partIds,layer,category,material,target){
  const geometry=viewGeometry(source,indices);if(!geometry)return null;
@@ -84,9 +84,9 @@ function createFatShell(source,partIds){
  const mesh=new THREE.Mesh(g,materials.fat);mesh.name='Illustrative subcutaneous fat shell';mesh.userData.layer='fat';mesh.userData.partIds=partIds;mesh.userData.label='Subcutaneous fat (illustrative shell)';layers.fat.add(mesh);return mesh;
 }
 function addLayer(root,expected){
- const data=readLayer(root,expected),counts={};let sensitiveTriangles=0;
+ const data=readLayer(root,expected),counts={},sensitiveById={};let sensitiveTriangles=0;
  for(const sourceMesh of data.meshes){
-  const geometry=flatten(sourceMesh),split=triangleBuckets(geometry,data.parts,expected);sensitiveTriangles+=split.sensitiveTriangles;
+  const geometry=flatten(sourceMesh),split=triangleBuckets(geometry,data.parts,expected);sensitiveTriangles+=split.sensitiveTriangles;for(const [id,count] of Object.entries(split.sensitiveById))sensitiveById[id]=(sensitiveById[id]||0)+count;
   for(const [category,indices] of split.buckets){
    counts[category]=(counts[category]||0)+indices.length/3;
    if(expected==='skin'){
@@ -102,7 +102,7 @@ function addLayer(root,expected){
    }
   }
  }
- return{parts:data.parts,counts,sensitiveTriangles};
+ return{parts:data.parts,counts,sensitiveTriangles,sensitiveById};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(o=>{if(o.isMesh){meshes++;vertices+=o.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
@@ -165,7 +165,7 @@ async function load(){
   const skin=addLayer(skinGltf.scene,'skin'),muscles=addLayer(muscleGltf.scene,'muscles'),skeleton=addLayer(skeletonGltf.scene,'skeleton');
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');
-  window.__anatomyDebug={skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),skinParts:skin.parts.length,muscleParts:muscles.parts.length,skeletonParts:skeleton.parts.length,skinCategories:skin.counts,muscleCategories:muscles.counts,skeletonCategories:skeleton.counts,externalGenitalVisible:skin.parts.includes('FMA322817')&&skin.parts.includes('FMA54319'),externalGenitalTriangles:skin.sensitiveTriangles};
+  window.__anatomyDebug={skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),skinParts:skin.parts.length,muscleParts:muscles.parts.length,skeletonParts:skeleton.parts.length,skinCategories:skin.counts,muscleCategories:muscles.counts,skeletonCategories:skeleton.counts,externalGenitalVisible:skin.parts.includes('FMA322817')&&skin.parts.includes('FMA54319'),externalGenitalTriangles:skin.sensitiveTriangles,externalGenitalSkinTriangles:skin.sensitiveById.FMA322817||0,pubicHairTriangles:skin.sensitiveById.FMA54319||0};
  }catch(error){console.error('Five-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
