@@ -63,8 +63,13 @@ test("the Muscle Recovery Map is available from the home grid and its own screen
  const app=await read("../src/app.js");
  assert.ok(html.includes('data-go="muscle-recovery"'));
  assert.ok(html.includes('data-template="muscle-recovery"'));
+ assert.ok(html.includes('class="home-panel home-muscle-recovery-widget"'));
+ assert.ok(html.includes('id="home-muscle-recovery-widget-root"'));
  assert.ok(app.includes('import { renderMuscleRecovery } from "./modules/muscle-recovery.js"'));
  assert.ok(app.includes('runSectionRenderer(renderMuscleRecovery'));
+ assert.ok(app.includes("renderHomeMuscleRecoveryWidget"));
+ const layout=await read("../src/modules/layout.js");
+ assert.ok(layout.includes(".home-grid, .home-section, .home-panel"));
 });
 
 test("the 3D anatomy viewer supports orbit, zoom, named muscle selection and a highlight switch",async()=>{
