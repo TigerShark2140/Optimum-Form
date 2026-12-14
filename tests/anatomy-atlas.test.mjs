@@ -44,7 +44,7 @@ test("the model's schematic anatomy limitations and data licence are documented"
   assert.match(page, /schematic/);
   assert.match(page, /not a single unmodified female scan/);
   assert.match(attribution, /CC BY 4\.0/);
-  assert.match(license, /Creative Commons Attribution 4\.0/);
+  assert.match(license, /Creative\s+Commons Attribution 4\.0/);
 });
 
 test("the embedded atlas is part of the offline shell and deploy artifact", async () => {
