@@ -19,7 +19,7 @@ import { renderRehabilitationCentre } from "./modules/rehabilitation-centre.js";
 
 const main = document.querySelector("#main-content");
 const nav = document.querySelector(".bottom-nav");
-const screens = ["home", "dashboard", "workout", "self-defence", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach", "recovery-readiness", "muscle-recovery", "rehabilitation"];
+const screens = ["home", "dashboard", "workout", "self-defence", "kegel", "nutrition", "schedule", "recommendations", "goals", "progress", "settings", "ai-coach", "recovery-readiness", "muscle-recovery", "rehabilitation", "anatomy-atlas"];
 
 let dashboardActivityTab = "today";
 let savedPreferences = {appearance:"dark",units:"metric",accentColor:"blue",audioCues:true,spokenCoaching:false,vibration:false,largeText:false,highContrast:false,reduceMotion:false,scheduleReminders:false};
@@ -364,7 +364,7 @@ function showScreen(name, options={}) {
   main.innerHTML = document.querySelector(`template[data-template="${name}"]`)?.innerHTML || "";
   main.focus({preventScroll:true});
   const announcement=document.querySelector("#app-announcements");
-  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre","recovery-readiness":"Recovery & Readiness Centre","muscle-recovery":"Muscle Recovery Map","rehabilitation":"Rehabilitation Centre","self-defence":"Self-Defence & Martial Arts",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
+  const screenLabels={home:"Home",dashboard:"Dashboard",workout:"Workout Centre","recovery-readiness":"Recovery & Readiness Centre","muscle-recovery":"Muscle Recovery Map","rehabilitation":"Rehabilitation Centre","anatomy-atlas":"Interactive Anatomy Atlas","self-defence":"Self-Defence & Martial Arts",kegel:"Personal Training",edging:"Private training section opened",goals:"Goals",nutrition:"Nutrition Centre",schedule:"My Schedule",progress:"My Progress",settings:"Settings", "ai-coach":"ChatGPT Coach Plan"};
   if(announcement)announcement.textContent=screenLabels[name]||"Screen opened";
   document.querySelectorAll(".nav-item").forEach(item => {
     const selected=item.dataset.go===name;
