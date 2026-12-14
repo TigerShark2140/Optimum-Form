@@ -1,4 +1,5 @@
 import { getAllRecords, putRecord } from "../core/database.js";
+import { renderMuscleTrainingFinder } from "./muscle-training-finder.js";
 
 const STORE = "progress";
 const KIND_INJURY = "rehabilitation-injury";
@@ -94,6 +95,7 @@ export async function renderRehabilitationCentre(root) {
       </div>
       <div class="rehab-record-list">${active.length?active.map(injury=>injuryCard(injury,checkins)).join(""):'<p class="muted">No active injury records. Use Add injury to start a private record.</p>'}</div>
     </section>
+    <section class="rehab-section rehab-training-finder-section"><p class="eyebrow">TARGETED TRAINING</p><h3>Muscle Training Finder</h3><p class="muted small-copy">Select a muscle on the same 3D anatomy system used by the Muscle Recovery Map. This section finds exercises from the existing library that target the selected group. It is for general training discovery, not injury treatment.</p><div id="muscle-training-finder-root"><p class="muted">Loading the muscle training finder…</p></div></section>
     <section class="rehab-section"><p class="eyebrow">PERSONAL PROGRESS</p><h3>Recovery check-ins</h3><p class="muted small-copy">Record how you feel and any milestones you have discussed with a qualified professional. The colour is a self-reported tracking marker only, not a medical recovery rating.</p><div id="rehab-checkin-form-wrap" hidden></div></section>
     <section class="rehab-section"><p class="eyebrow">PAST RECORDS</p><h3>Injury History</h3><div class="rehab-record-list">${archived.length?archived.map(injury=>injuryCard(injury,checkins,true)).join(""):'<p class="muted">Archived injuries will appear here.</p>'}</div></section>
     <p class="muted small-copy">Your rehabilitation records are stored locally on this device in the app's existing backup category. Export a backup regularly if you want to preserve them when changing devices or clearing browser data.</p>
@@ -137,4 +139,5 @@ export async function renderRehabilitationCentre(root) {
       } catch(error) {button.disabled=false;status.textContent=error.message||"The check-in could not be saved. Try again.";}
     });
   }));
+  await renderMuscleTrainingFinder(root.querySelector("#muscle-training-finder-root"));
 }
