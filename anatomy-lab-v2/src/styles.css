@@ -56,3 +56,44 @@ html,body,#app{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
 /* Keep the embedded anatomy controls inside the taller parent viewer without an inner scroll area. */
 @media(max-width:760px){#scene{height:420px;min-height:420px;max-height:420px}}
 @media(min-width:761px){#scene{height:520px;min-height:520px;max-height:520px}}
+
+
+/* Dedicated embedded mode: show only the anatomy model and its own controls.
+   No app branding, back navigation, footer, or nested page scrolling. */
+html.embedded-viewer,html.embedded-viewer body,html.embedded-viewer #app{
+  width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden!important;
+}
+html.embedded-viewer #app{
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  padding:10px 10px 12px;min-height:0;
+}
+html.embedded-viewer .brand,
+html.embedded-viewer .footer,
+html.embedded-viewer #selection{display:none!important}
+html.embedded-viewer #scene{
+  position:relative;inset:auto;order:0;flex:0 0 420px;
+  width:100%;height:420px;min-height:420px;max-height:420px;
+  border:1px solid rgba(105,132,162,.22);border-radius:16px;
+}
+html.embedded-viewer .layers,
+html.embedded-viewer .tools{
+  position:relative;inset:auto;order:1;flex:0 0 auto;
+  width:100%;max-width:100%;max-height:none;margin:0;padding:12px;overflow:visible;
+}
+html.embedded-viewer .tools{order:2}
+html.embedded-viewer .layers.collapsed .layer-content,
+html.embedded-viewer .tools.collapsed .tools-content{display:block!important}
+html.embedded-viewer .layers .layer-content{display:block!important}
+html.embedded-viewer .presets{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}
+html.embedded-viewer .layer-list{gap:1px}
+html.embedded-viewer .layer-list label{padding:5px 6px}
+html.embedded-viewer .panel-note{display:none}
+html.embedded-viewer .tools .view-buttons{display:flex}
+html.embedded-viewer .view-buttons button,
+html.embedded-viewer .tool-row button{padding:7px 5px}
+html.embedded-viewer .gesture-hint{margin-top:5px}
+@media(min-width:761px){
+ html.embedded-viewer #scene{flex-basis:480px;height:480px;min-height:480px;max-height:480px}
+ html.embedded-viewer .layers{max-width:820px;align-self:center}
+ html.embedded-viewer .tools{max-width:820px;align-self:center}
+}
