@@ -179,6 +179,8 @@ jobs:
           }
           await appPage.locator('[data-anatomy-tab="recovery"]').click();
           await appPage.locator('#muscle-highlights-toggle').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#anatomy-centre-reset').click();
+          if (!(await appPage.evaluate(() => window.__anatomyCentreFrame === document.querySelector('.anatomy-centre iframe')))) throw new Error('Resetting the shared model must not reload or replace the iframe.');
           await appPage.locator('#muscle-highlights-toggle').click();
           await appPage.waitForFunction(() => {
             const frame = document.querySelector('.anatomy-centre iframe');
