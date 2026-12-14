@@ -25,8 +25,25 @@ Required credit: “Human Atlas 3D by Zihan Wang, © 2026, adapted from BodyPart
 
 Licence: https://creativecommons.org/licenses/by/4.0/
 
+## Supplemental joint and pelvic connective structures
+A second connective-tissue source supplements the original 43-structure layer with individually named lower-limb and pelvic joint structures from the **Z-Anatomy — The libre 3D atlas of anatomy**, distributed through the Svitylo 3D Anatomy Atlas data release.
+
+- Adaptation repository: https://github.com/authorOd/3d-anatomy-atlas
+- Pinned adaptation commit: `4704dc61f7f9929e119ec19a57d4c497e093ddb4`
+- Source Z-Anatomy commit: `e38ea5e6c7e22d229a975f3fde563a5aca52099e`
+- Data release: `1.2.0` (upstream marks this release channel as preview; its wider asset audit is pending)
+- Source geometry: `standard/joints/joints_of_lower_limb.glb`; alignment landmarks: `standard/skeletal/auditory_ossicles--bones_of_lower_limb.glb`
+- Licence for the Z-Anatomy-derived geometry: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+- The source atlas is based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0.
+
+Required credit: “Z-Anatomy — The libre 3D atlas of anatomy, CC BY-SA 4.0, based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0; adapted for Svitylo 3D Anatomy Atlas.”
+
+The viewer selects 148 named ligament and membrane meshes from the lower-limb joint chunk. Sixteen of these are pelvic structures, including the superior and inferior pubic ligaments, iliolumbar ligaments, obturator membranes, sacrospinous and sacrotuberous ligaments, and anterior, interosseous and posterior sacroiliac ligaments. Duplicate names already present in the original connective layer are skipped. The source's separate bone chunk is used only to register the added meshes against the existing male skeleton; twelve shared lower-limb bone landmarks are compared, and the viewer refuses to load the supplemental layer if their alignment residual exceeds 15 mm. The imported geometry is translated into the existing model frame; no anatomy is procedurally invented.
+
+The upstream data release is marked preview and its broader asset audit is pending. This integration is therefore an experimental, source-attributed addition under visual and alignment review; it must pass the app's own geometry checks and iPhone testing before production use. The Z-Anatomy-derived geometry remains under CC BY-SA 4.0; adaptations of that geometry must preserve the same licence and attribution. This data licence applies to those meshes, not to the app's independently implemented code.
+
 ## What this viewer uses
-Only the male skin, muscles, and skeleton GLBs are loaded from Human Autonomy. The additional 02_ligaments chunk is loaded from Human Atlas 3D. The original muscle part table identifies only five tendon structures; the separate supporting-tissue layer supplements those with 43 connective-tissue structures. This is not a complete tendon-only inventory. No organs, arteries, veins, or nerves are displayed by this route.
+Only the male skin, muscles, and skeleton GLBs are loaded from Human Autonomy. The additional 02_ligaments chunk is loaded from Human Atlas 3D, and 148 named ligament and membrane meshes are added from the Z-Anatomy-derived joint atlas after bone-landmark registration. The combined layer is a broader connective-tissue reference, not a complete tendon-only inventory. No organs, arteries, veins, or nerves are displayed by this route.
 
 The fat layer is a new illustrative inset copy of the skin surface, scaled slightly inward (about 6 mm at the outer dimensions). It is not a segmented adipose-tissue scan and must not be presented as a measured anatomical fat distribution.
 
