@@ -11,27 +11,27 @@
 </head>
 <body>
   <div id="app">
-    <canvas id="scene" aria-label="3D 人体模型"></canvas>
+    <canvas id="scene" aria-label="3D anatomical model"></canvas>
 
     <!-- brand -->
     <header class="brand">
-      <div class="eyebrow"><span class="dot"></span>INTERACTIVE ANATOMY · 交互式解剖</div>
-      <h1>Human Atlas <span class="badge">3D</span></h1>
+      <div class="eyebrow"><span class="dot"></span>OPTIMUM FORM · INTERACTIVE ANATOMY</div>
+      <h1>Optimum Form <span class="badge">ATLAS</span></h1>
       <div class="sub"><span id="pieceCount">—</span> modeled pieces <span class="sep">·</span> BodyParts3D + HRA</div>
     </header>
 
     <!-- sex switch -->
-    <div class="sex-switch card" role="radiogroup" aria-label="性别">
-      <button class="sex-btn active" data-sex="male" role="radio" aria-checked="true"><span class="sym">♂</span>男性</button>
-      <button class="sex-btn" data-sex="female" role="radio" aria-checked="false"><span class="sym">♀</span>女性</button>
+    <div class="sex-switch card" role="radiogroup" aria-label="Model sex">
+      <button class="sex-btn active" data-sex="male" role="radio" aria-checked="true"><span class="sym">♂</span>Male</button>
+      <button class="sex-btn" data-sex="female" role="radio" aria-checked="false"><span class="sym">♀</span>Female</button>
       <span class="sex-thumb"></span>
     </div>
 
     <!-- left panel -->
     <aside class="panel card" id="leftPanel">
       <div class="panel-tabs">
-        <button class="ptab active" data-tab="systems">系统 <small>Systems</small></button>
-        <button class="ptab" data-tab="regions">部位特写 <small>Regions</small></button>
+        <button class="ptab active" data-tab="systems">Systems <small>Layers</small></button>
+        <button class="ptab" data-tab="regions">Regions <small>Body regions</small></button>
       </div>
 
       <section class="tab-body" data-tab="systems">
@@ -55,7 +55,7 @@
 
       <section class="tab-body" data-tab="regions" hidden>
         <div class="panel-head">
-          <span class="title">部位特写</span>
+          <span class="title">Regions</span>
           <span class="pill" id="regionCount">0</span>
         </div>
         <div class="seg seg-wrap" id="regionGroups"></div>
@@ -67,18 +67,18 @@
     <div class="topright">
       <div class="search card" id="searchBox">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        <input id="searchInput" type="text" placeholder="Find a structure · 搜索结构" autocomplete="off" spellcheck="false" />
+        <input id="searchInput" type="text" placeholder="Find a structure" autocomplete="off" spellcheck="false" />
         <kbd>/</kbd>
         <ul class="search-results card" id="searchResults" hidden></ul>
       </div>
-      <button class="icon-btn card" id="infoBtn" title="关于 / About" aria-label="关于">
+      <button class="icon-btn card" id="infoBtn" title="About" aria-label="About">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
       </button>
     </div>
 
     <!-- inspector -->
     <aside class="inspector card" id="inspector" hidden>
-      <button class="close" id="inspClose" aria-label="关闭">
+      <button class="close" id="inspClose" aria-label="Close">
         <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
       <div class="insp-bar" id="inspBar"></div>
@@ -175,7 +175,7 @@
         <div class="eyebrow"><span class="dot"></span>INTERACTIVE ANATOMY</div>
         <div class="loader-title">Human Atlas <span class="badge">3D</span></div>
         <div class="loader-bar"><div id="loaderFill"></div></div>
-        <div class="loader-text" id="loaderText">正在加载解剖模型…</div>
+        <div class="loader-text" id="loaderText">Loading anatomy model…</div>
       </div>
     </div>
 
