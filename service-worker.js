@@ -13,6 +13,7 @@ const APP_SHELL = [
   "./src/modules/self-defence.js",
   "./src/modules/recovery-readiness.js",
   "./src/modules/muscle-recovery.js",
+  "./src/modules/anatomy-centre.js",
   "./src/modules/rehabilitation-centre.js",
   "./src/modules/anatomy-model.js",
   "./src/modules/muscle-training-finder.js",
