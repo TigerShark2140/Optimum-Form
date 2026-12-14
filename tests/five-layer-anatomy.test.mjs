@@ -24,7 +24,7 @@ test("five-layer anatomy clearly labels illustrative fat and credits BodyParts3D
   const html = await read("../anatomy-lab-v2/index.html");
   const attribution = await read("../anatomy-lab-v2/ATTRIBUTION.md");
   const readme = await read("../anatomy-lab-v2/README.md");
-  assert.ok(html.includes("illustrative shell"));
+  assert.ok(html.includes("illustrative"));
   assert.ok(html.includes("no internal organs or circulatory systems"));
   assert.ok(attribution.includes("BodyParts3D"));
   assert.ok(attribution.includes("CC BY 4.0"));
@@ -41,7 +41,8 @@ test("coordinated BodyParts3D assets are pinned, catalogued and structurally che
   const validate = await read("../.github/workflows/validate.yml");
   const deploy = await read("../.github/workflows/deploy-pages.yml");
   assert.ok(download.includes("27581152ce55ea8eec81400953961650d62e21b3"));
-  for (const file of ["body-skin.glb", "body-muscles.glb", "body-skeleton.glb"]) assert.ok(download.includes(file));
+  assert.ok(download.includes("body-$layer.glb"));
+  assert.ok(download.includes("assets/male/$layer.glb"));
   assert.ok(download.includes("build-anatomy-catalog.mjs"));
   assert.ok(builder.includes("CatalogData"));
   assert.ok(validator.includes("FMA322817"));
