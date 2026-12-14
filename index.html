@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Optimum Form</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles/app.css?v=111">
+  <link rel="stylesheet" href="./styles/app.css?v=112">
   <link rel="icon" href="./assets/app-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" sizes="180x180">
 </head>
@@ -40,6 +40,7 @@
         <button class="feature-tile" data-go="kegel"><span class="tile-icon">◎</span><span>Personal Training</span></button>
         <button class="feature-tile" data-go="schedule"><span class="tile-icon">▦</span><span>My Schedule</span></button>
         <button class="feature-tile" data-go="recovery-readiness"><span class="tile-icon">↻</span><span>Recovery &amp; Readiness</span></button>
+        <button class="feature-tile muscle-recovery-home-tile" data-go="muscle-recovery"><span class="tile-icon">◉</span><span>Muscle Recovery Map</span><small>3D anatomy · recovery colours</small></button>
         <button class="feature-tile" data-go="dashboard"><span class="tile-icon">▤</span><span>Dashboard</span></button>
         <button class="feature-tile" data-go="goals"><span class="tile-icon">◎</span><span>Goals</span></button>
         <button class="feature-tile" data-go="progress"><span class="tile-icon">⌁</span><span>My Progress</span></button>
@@ -54,6 +55,7 @@
     <section class="screen-content"><p class="eyebrow">PERSONAL SAFETY &amp; SKILL</p><h2>Self-Defence &amp; Martial Arts</h2><p class="muted">A practical learning space for awareness, confident movement and exploring martial arts.</p><div id="self-defence-root"><p class="muted">Loading your learning centre…</p></div></section>
   </template>
   <template data-template="recovery-readiness"><section class="screen-content"><p class="eyebrow">RECOVERY &amp; READINESS</p><h2>Recovery &amp; Readiness Centre</h2><p class="muted">A simple daily check-in to help you make informed training choices.</p><div id="recovery-readiness-root"><p class="muted">Loading your recovery check-in…</p></div></section></template>
+  <template data-template="muscle-recovery"><section class="screen-content"><p class="eyebrow">TRAINING LOAD &amp; RECOVERY</p><h2>Muscle Recovery Map</h2><p class="muted">Explore individual muscles in a rotatable 3D anatomical model.</p><div id="muscle-recovery-root"><p class="muted">Loading your local muscle recovery data…</p></div></section></template>
   <template data-template="dashboard"><div id="dashboard-root"><section class="screen-content"><p class="muted">Loading your snapshot…</p></section></div></template>
   <template data-template="workout"><section class="screen-content"><p class="eyebrow">TRAINING</p><h2>Workout Centre</h2><p class="muted">Plans, exercise libraries, workout sessions and fitness assessments.</p><div id="workout-root"><p class="muted">Loading your training tools…</p></div></section></template>
   <template data-template="kegel"><section class="screen-content"><p class="eyebrow">PRIVATE TRAINING</p><h2>Personal Training</h2><p class="muted">Your private training space, with separate Kegel Training and Edging Training sections.</p><section class="personal-training-portal"><div class="portal-heading"><h3>Kegel Training</h3><p class="muted small-copy">Controlled strengthening, relaxation, session guidance and progress tracking.</p></div><div id="kegel-root"><p class="muted">Loading Kegel Training…</p></div></section><section class="personal-training-portal"><div class="portal-heading"><h3>Edging Training</h3><p class="muted small-copy">A discreet, locally stored training space with independent privacy controls and saved history.</p></div><div id="personal-training-root"><p class="muted">Loading Edging Training…</p></div></section></section></template>
@@ -68,6 +70,7 @@
       <section class="ai-coach-panel feature-panel"><p class="eyebrow">OPTIONAL COACHING</p><h2>ChatGPT Coach Plan</h2><p class="muted">Loading your privacy choices and Coach workspace…</p></section>
     </section>
   </template>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
   <script type="module" src="./src/app.js"></script>
 
   <template data-template="recommendations"><section id="recommendations-root" aria-live="polite"></section></template>
