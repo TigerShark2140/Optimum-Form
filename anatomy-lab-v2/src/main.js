@@ -1,124 +1,120 @@
 import * as THREE from '../../assets/vendor/three/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import { OrbitControls } from '../../assets/vendor/three/examples/jsm/controls/OrbitControls.js';
 
 const canvas=document.getElementById('scene'),statusEl=document.getElementById('status');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#090d12');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const camera=new THREE.PerspectiveCamera(36,1,.01,30);camera.position.set(.3,1.05,3.5);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.92;
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.92;
 scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
 const key=new THREE.DirectionalLight(0xffe4d2,2.8);key.position.set(2.8,3.5,3.8);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bb9e5,1.1);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
 const rim=new THREE.DirectionalLight(0xffffff,1.4);rim.position.set(0,2.8,-3.5);scene.add(rim);
 const loader=new GLTFLoader();
 const layers={skin:new THREE.Group(),fat:new THREE.Group(),muscles:new THREE.Group(),tendons:new THREE.Group(),skeleton:new THREE.Group()};
-Object.values(layers).forEach(g=>scene.add(g));
+Object.values(layers).forEach(group=>scene.add(group));
 const layerLabels={skin:'Outer body / skin',fat:'Subcutaneous fat',muscles:'Muscles',tendons:'Tendons',skeleton:'Skeleton / bones'};
 const visibility={skin:true,fat:false,muscles:false,tendons:false,skeleton:false};
-const materials={
- skin:new THREE.MeshPhysicalMaterial({color:'#e0b49a',roughness:.72,metalness:0,sheen:.16,sheenRoughness:.78,side:THREE.DoubleSide}),
- hair:new THREE.MeshStandardMaterial({color:'#3b2a20',roughness:.9,side:THREE.DoubleSide}),
- fat:new THREE.MeshStandardMaterial({color:'#e8c98e',roughness:.96,side:THREE.DoubleSide}),
- muscle:new THREE.MeshStandardMaterial({color:'#b5473a',roughness:.76,side:THREE.DoubleSide}),
- tendon:new THREE.MeshStandardMaterial({color:'#e6dcc8',roughness:.82,side:THREE.DoubleSide}),
- bone:new THREE.MeshStandardMaterial({color:'#e8dcc4',roughness:.68,side:THREE.DoubleSide}),
- cartilage:new THREE.MeshStandardMaterial({color:'#b9d3e6',roughness:.76,side:THREE.DoubleSide}),
- disc:new THREE.MeshStandardMaterial({color:'#9fc5e8',roughness:.8,side:THREE.DoubleSide}),
- tooth:new THREE.MeshStandardMaterial({color:'#f5f1e6',roughness:.56,side:THREE.DoubleSide})
-};
-let catalogMap=new Map(),center=new THREE.Vector3(0,.9,0),bounds=null,loaded=false;
+const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
+let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false;
 function status(message,error=false){statusEl.textContent=message;statusEl.classList.toggle('error',error)}
 function baseId(id){return id.endsWith('~neutral')?id.slice(0,-8):id}
-function flatten(mesh){const g=mesh.geometry.clone();mesh.updateWorldMatrix(true,false);g.applyMatrix4(mesh.matrixWorld);g.computeBoundingBox();g.computeBoundingSphere();return g}
+function hexBytes(hex){const value=parseInt(hex.slice(1),16);return[(value>>16)&255,(value>>8)&255,value&255]}
+function partVisible(id,mode){
+ if(!id||id.endsWith('~neutral'))return false;
+ const part=catalogMap.get(baseId(id));if(!part)return false;
+ if(mode==='skin')return part.kind==='skin'||part.kind==='hair';
+ if(mode==='fat')return part.kind==='skin';
+ if(mode==='muscle')return part.kind==='muscle';
+ if(mode==='tendon')return part.kind==='tendon';
+ if(mode==='skeleton')return ['bone','cartilage','disc','tooth'].includes(part.kind);
+ return false;
+}
+function makePartState(partIds,mode){
+ const width=256,height=Math.max(1,Math.ceil(partIds.length/width)),data=new Uint8Array(width*height*4);
+ const visibleParts=new Set(),sensitive={externalGenitalSkin:false,pubicHair:false};
+ for(let i=0;i<partIds.length;i++){
+  const id=partIds[i],base=baseId(id),part=catalogMap.get(base),visible=partVisible(id,mode);
+  const colorKey=mode==='fat'?'fat':part?.kind;
+  const rgb=hexBytes(colors[colorKey]||'#d8dce2'),at=i*4;
+  data[at]=rgb[0];data[at+1]=rgb[1];data[at+2]=rgb[2];data[at+3]=visible?255:0;
+  if(visible)visibleParts.add(base);
+  if(id==='FMA322817')sensitive.externalGenitalSkin=visible;
+  if(id==='FMA54319')sensitive.pubicHair=visible;
+ }
+ const texture=new THREE.DataTexture(data,width,height,THREE.RGBAFormat,THREE.UnsignedByteType);
+ texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.flipY=false;texture.unpackAlignment=1;texture.needsUpdate=true;
+ return{texture,visibleParts,sensitive};
+}
+function makePartMaterial(texture){
+ const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:0,side:THREE.DoubleSide});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.partState={value:texture};
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>','#include <common>\nattribute float _part;\nuniform sampler2D partState;\nflat out int vPart;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvPart = int(_part);')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\nif (partTexel.a < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>','#include <common>\nuniform sampler2D partState;\nflat in int vPart;')
+   .replace('#include <color_fragment>','#include <color_fragment>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\ndiffuseColor.rgb = partTexel.rgb;');
+ };
+ material.customProgramCacheKey=()=> 'optimum-form-part-state-v1';
+ material.userData.partStateTexture=texture;
+ return material;
+}
 function readLayer(root,expected){
- root.updateMatrixWorld(true);const found=[];root.traverse(o=>{if(o.userData?.humanBody)found.push(o)});
+ root.updateMatrixWorld(true);const found=[];root.traverse(object=>{if(object.userData?.humanBody)found.push(object)});
  if(found.length!==1)throw new Error(expected+' layer metadata missing or duplicated ('+found.length+').');
  const node=found[0],meta=node.userData.humanBody;
  if(meta.formatVersion!==1||meta.layer!==expected)throw new Error('Unexpected '+expected+' layer metadata.');
- if(!Array.isArray(meta.parts)||!meta.parts.length)throw new Error(expected+' layer has no part table.');
- const meshes=[];node.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.position)meshes.push(o)});
+ if(!Array.isArray(meta.parts)||!meta.parts.length||!Array.isArray(meta.boxes)||meta.boxes.length!==meta.parts.length)throw new Error(expected+' layer part table is invalid.');
+ const meshes=[];node.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position)meshes.push(object)});
  if(!meshes.length)throw new Error(expected+' layer has no renderable mesh chunks.');
- return{parts:meta.parts,meshes};
-}
-function viewGeometry(source,indexList){
- if(!indexList.length)return null;
- const g=new THREE.BufferGeometry();
- for(const [name,attribute] of Object.entries(source.attributes))g.setAttribute(name,attribute);
- g.setIndex(indexList);g.computeBoundingSphere();return g;
-}
-function triangleBuckets(geometry,partIds,layer){
- const partAttribute=geometry.getAttribute('_part');
- if(!partAttribute)throw new Error(layer+' mesh is missing its per-vertex part map.');
- const sourceIndex=geometry.index?geometry.index.array:Uint32Array.from({length:geometry.attributes.position.count},(_,i)=>i);
- const buckets=new Map(),sensitiveById={};let sensitiveTriangles=0;
- function categoryFor(id){
-  if(!id||id.endsWith('~neutral'))return '';
-  const part=catalogMap.get(id);if(!part)return '';
-  if(layer==='skin')return part.kind==='hair'?'hair':part.kind==='skin'?'skin':'';
-  if(layer==='muscles')return part.kind==='tendon'?'tendon':part.kind==='muscle'?'muscle':'';
-  if(layer==='skeleton')return ['bone','cartilage','disc','tooth'].includes(part.kind)?part.kind:'';
-  return '';
+ for(const mesh of meshes){
+  const part=mesh.geometry.getAttribute('_part');
+  if(!part)throw new Error(expected+' mesh is missing its per-vertex part map.');
+  for(let i=0;i<part.count;i++){const index=Math.round(part.getX(i));if(index<0||index>=meta.parts.length)throw new Error(expected+' mesh has a part index outside its part table.')}
  }
- for(let i=0;i+2<sourceIndex.length;i+=3){
-  const a=sourceIndex[i],b=sourceIndex[i+1],c=sourceIndex[i+2];
-  const pa=Math.round(partAttribute.getX(a)),pb=Math.round(partAttribute.getX(b)),pc=Math.round(partAttribute.getX(c));
-  const pi=pa===pb||pa===pc?pa:pb===pc?pb:pa;
-  const id=partIds[pi],part=catalogMap.get(id),category=categoryFor(id);if(part?.sensitive){sensitiveTriangles++;sensitiveById[id]=(sensitiveById[id]||0)+1}if(!category)continue;
-  if(!buckets.has(category))buckets.set(category,[]);
-  const list=buckets.get(category);list.push(a,b,c);
+ return{meshes,parts:meta.parts};
+}
+function buildLayer(sourceScene,expected,displayLayer,mode,target){
+ const root=sourceScene.clone(true),data=readLayer(root,expected),state=makePartState(data.parts,mode),material=makePartMaterial(state.texture);
+ for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer=displayLayer;mesh.userData.mode=mode;mesh.userData.partIds=data.parts}
+ target.add(root);
+ return{root,meshes:data.meshes,parts:data.parts,state,material};
+}
+function buildFat(sourceScene){
+ const root=sourceScene.clone(true),data=readLayer(root,'skin'),state=makePartState(data.parts,'fat'),material=makePartMaterial(state.texture);
+ for(const mesh of data.meshes){
+  mesh.updateWorldMatrix(true,false);
+  const geometry=mesh.geometry.clone(),position=geometry.attributes.position,normal=geometry.attributes.normal;
+  if(!normal)throw new Error('Skin layer is missing normals needed for the fat shell.');
+  const scale=new THREE.Vector3();mesh.matrixWorld.decompose(new THREE.Vector3(),new THREE.Quaternion(),scale);
+  const offset=.006/Math.max(.1,Math.abs(scale.x));
+  for(let i=0;i<position.count;i++)position.setXYZ(i,position.getX(i)-normal.getX(i)*offset,position.getY(i)-normal.getY(i)*offset,position.getZ(i)-normal.getZ(i)*offset);
+  position.needsUpdate=true;geometry.computeBoundingSphere();mesh.geometry=geometry;mesh.material=material;
+  mesh.userData.layer='fat';mesh.userData.mode='fat';mesh.userData.partIds=data.parts;mesh.userData.label='Subcutaneous fat (illustrative shell)';
  }
- return{buckets,sensitiveTriangles,sensitiveById};
+ layers.fat.add(root);
+ return{root,meshes:data.meshes,parts:data.parts,state,material};
 }
-function addCategoryMesh(source,indices,partIds,layer,category,material,target){
- const geometry=viewGeometry(source,indices);if(!geometry)return null;
- const mesh=new THREE.Mesh(geometry,material);mesh.name=layer+' '+category;mesh.userData.layer=layer;mesh.userData.partIds=partIds;mesh.userData.category=category;target.add(mesh);return mesh;
-}
-function createFatShell(source,partIds){
- const g=source.clone();if(!g.attributes.normal)g.computeVertexNormals();
- const p=g.attributes.position,n=g.attributes.normal;
- for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)-n.getX(i)*.006,p.getY(i)-n.getY(i)*.006,p.getZ(i)-n.getZ(i)*.006);
- p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
- const mesh=new THREE.Mesh(g,materials.fat);mesh.name='Illustrative subcutaneous fat shell';mesh.userData.layer='fat';mesh.userData.partIds=partIds;mesh.userData.label='Subcutaneous fat (illustrative shell)';layers.fat.add(mesh);return mesh;
-}
-function addLayer(root,expected){
- const data=readLayer(root,expected),counts={},sensitiveById={};let sensitiveTriangles=0;
- for(const sourceMesh of data.meshes){
-  const geometry=flatten(sourceMesh),split=triangleBuckets(geometry,data.parts,expected);sensitiveTriangles+=split.sensitiveTriangles;for(const [id,count] of Object.entries(split.sensitiveById))sensitiveById[id]=(sensitiveById[id]||0)+count;
-  for(const [category,indices] of split.buckets){
-   counts[category]=(counts[category]||0)+indices.length/3;
-   if(expected==='skin'){
-    if(category==='skin'){
-     const skin=addCategoryMesh(geometry,indices,data.parts,'skin','skin',materials.skin,layers.skin);
-     if(skin)createFatShell(skin.geometry,data.parts);
-    }else if(category==='hair')addCategoryMesh(geometry,indices,data.parts,'skin','hair',materials.hair,layers.skin);
-   }else if(expected==='muscles'){
-    if(category==='muscle')addCategoryMesh(geometry,indices,data.parts,'muscles','muscle',materials.muscle,layers.muscles);
-    if(category==='tendon')addCategoryMesh(geometry,indices,data.parts,'tendons','tendon',materials.tendon,layers.tendons);
-   }else if(expected==='skeleton'){
-    addCategoryMesh(geometry,indices,data.parts,'skeleton',category,materials[category],layers.skeleton);
-   }
-  }
- }
- return{parts:data.parts,counts,sensitiveTriangles,sensitiveById};
-}
-function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(o=>{if(o.isMesh){meshes++;vertices+=o.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
+function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
- const amount=value/100,f={skin:1+amount*.045,fat:1+amount*.027,muscles:1+amount*.008,tendons:1+amount*.008,skeleton:1-amount*.022};
- for(const [key,group]of Object.entries(layers)){const scale=f[key];group.scale.setScalar(scale);group.position.set(center.x*(1-scale),center.y*(1-scale),center.z*(1-scale))}
+ const amount=value/100,f={skin:1+amount*.10,fat:1+amount*.06,muscles:1+amount*.02,tendons:1+amount*.02,skeleton:1-amount*.06};
+ for(const[key,group]of Object.entries(layers)){const scale=f[key];group.scale.setScalar(scale);group.position.set(center.x*(1-scale),center.y*(1-scale),center.z*(1-scale))}
 }
 function updateVisibility(){
- for(const [key,group]of Object.entries(layers))group.visible=visibility[key];
+ for(const[key,group]of Object.entries(layers))group.visible=visibility[key];
  document.querySelectorAll('[data-layer]').forEach(input=>input.checked=visibility[input.dataset.layer]);
  document.querySelectorAll('[data-preset]').forEach(button=>button.classList.remove('active'));
  const active=Object.keys(visibility).filter(key=>visibility[key]);
  if(active.length===1){const button=document.querySelector('[data-preset="'+active[0]+'"]');if(button)button.classList.add('active');if(active[0]==='skin')document.querySelector('[data-preset="surface"]')?.classList.add('active')}
 }
 function preset(name){Object.keys(visibility).forEach(key=>visibility[key]=false);if(name==='surface')visibility.skin=true;else if(name==='all')Object.keys(visibility).forEach(key=>visibility[key]=true);else if(visibility[name]!==undefined)visibility[name]=true;updateVisibility()}
-function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}addEventListener('resize',resize,{passive:true});
+function resize(){const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix()}addEventListener('resize',resize,{passive:true});
 function setView(name){
- const size=bounds?bounds.getSize(new THREE.Vector3()):new THREE.Vector3(.5,1.8,.3),distance=Math.max(size.y*2.08,2.45);
+ const size=bounds?bounds.getSize(new THREE.Vector3()):new THREE.Vector3(.5,1.73,.3),distance=Math.max(size.y*2.08,2.45);
  controls.target.copy(center);
  if(name==='front')camera.position.set(center.x,center.y,center.z+distance);
  else if(name==='back')camera.position.set(center.x,center.y,center.z-distance);
@@ -126,15 +122,17 @@ function setView(name){
  else camera.position.set(center.x+distance*.32,center.y+size.y*.06,center.z+distance*.95);
  camera.lookAt(center);controls.update();document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===name));
 }
+function partIsVisible(id,mode){return partVisible(id,mode)}
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null;
 canvas.addEventListener('pointerdown',event=>pointerDown={x:event.clientX,y:event.clientY});
 canvas.addEventListener('pointerup',event=>{
  if(!pointerDown)return;const moved=Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);pointerDown=null;if(moved>6||!loaded)return;
- const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));raycaster.setFromCamera(pointer,camera);
+ const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height-1)*2);raycaster.setFromCamera(pointer,camera);
  const visible=[];for(const group of Object.values(layers))if(group.visible)group.traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
- const hit=raycaster.intersectObjects(visible,false)[0];if(!hit)return;
- const mesh=hit.object,partAttribute=mesh.geometry.getAttribute('_part'),partIndex=partAttribute&&hit.face?Math.round(partAttribute.getX(hit.face.a)):-1;
- const partId=partIndex>=0?mesh.userData.partIds?.[partIndex]:null,part=partId?catalogMap.get(baseId(partId)):null;
+ const hits=raycaster.intersectObjects(visible,false);let chosen=null,partId=null;
+ for(const hit of hits){const attribute=hit.object.geometry.getAttribute('_part');if(!attribute||!hit.face)continue;const index=Math.round(attribute.getX(hit.face.a)),id=hit.object.userData.partIds?.[index];if(!partIsVisible(id,hit.object.userData.mode))continue;chosen=hit;partId=id;break}
+ if(!chosen)return;
+ const mesh=chosen.object,part=partId?catalogMap.get(baseId(partId)):null;
  let name=part?.name||mesh.userData.label||mesh.name||'Anatomical structure';
  if(mesh.userData.layer==='fat')name='Subcutaneous fat · '+name;
  document.getElementById('selectionLayer').textContent=layerLabels[mesh.userData.layer]||'ANATOMY';
@@ -161,10 +159,19 @@ async function load(){
   if(!catalogResponse.ok)throw new Error('Part catalog request failed: HTTP '+catalogResponse.status);
   const catalog=await catalogResponse.json();catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
   status('Building the five layer views…');
-  const skin=addLayer(skinGltf.scene,'skin'),muscles=addLayer(muscleGltf.scene,'muscles'),skeleton=addLayer(skeletonGltf.scene,'skeleton');
+  const skin=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
+  const fat=buildFat(skinGltf.scene);
+  const muscles=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
+  const tendons=buildLayer(muscleGltf.scene,'muscles','tendons','tendon',layers.tendons);
+  const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 5 layers');
-  window.__anatomyDebug={skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),skinParts:skin.parts.length,muscleParts:muscles.parts.length,skeletonParts:skeleton.parts.length,skinCategories:skin.counts,muscleCategories:muscles.counts,skeletonCategories:skeleton.counts,externalGenitalVisible:skin.parts.includes('FMA322817')&&skin.parts.includes('FMA54319'),externalGenitalTriangles:skin.sensitiveTriangles,externalGenitalSkinTriangles:skin.sensitiveById.FMA322817||0,pubicHairTriangles:skin.sensitiveById.FMA54319||0};
+  window.__anatomyDebug={
+   skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
+   skinParts:skin.parts.length,muscleParts:muscles.parts.length,skeletonParts:skeleton.parts.length,
+   externalGenitalSkinVisible:skin.state.sensitive.externalGenitalSkin,pubicHairVisible:skin.state.sensitive.pubicHair,
+   tendonPartCount:tendons.state.visibleParts.size,muscleVisiblePartCount:muscles.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
+  };
  }catch(error){console.error('Five-layer anatomy failed to load:',error);status('Model failed to load · '+(error?.message||'unknown error'),true)}
 }
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
