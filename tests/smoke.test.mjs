@@ -2649,7 +2649,7 @@ test("universal layout editor supports every main page and saves per-page arrang
   assert.match(app, /applyPageLayout/);
   assert.ok(app.includes("main.dataset.currentScreen=name"));
   assert.ok(worker.includes('"./src/modules/layout.js"'));
-  assert.match(worker, /optimum-form-shell-v186/);
+  assert.match(worker, /optimum-form-shell-v187/);
 });
 
 
@@ -2743,7 +2743,7 @@ test("AI Personal Coach provides a private one-way Coach Plan import", async () 
   assert.ok(importer.includes('format !== COACH_PLAN_FORMAT'));
   assert.ok(importer.includes("not in this version of the Optimum Form exercise library"));
   assert.ok(importer.includes("addRecords(entries)"));
-  assert.ok(worker.includes("optimum-form-shell-v186"));
+  assert.ok(worker.includes("optimum-form-shell-v187"));
   assert.ok(worker.includes('"./src/modules/coach-plan-import.js"'));
 });
 
