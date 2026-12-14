@@ -88,6 +88,16 @@ jobs:
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + viewerStatus + ' | ' + errors.join(' | '));
           }
+          const layout = await page.evaluate(() => {
+            const rect = selector => {
+              const box = document.querySelector(selector).getBoundingClientRect();
+              return { top: box.top + scrollY, bottom: box.bottom + scrollY };
+            };
+            return { scene: rect('#scene'), layers: rect('.layers'), tools: rect('.tools') };
+          });
+          if (layout.layers.top < layout.scene.bottom - 1 || layout.tools.top < layout.layers.bottom - 1) {
+            throw new Error('Anatomy controls overlap the model or one another: ' + JSON.stringify(layout));
+          }
           const debug = await page.evaluate(() => window.__anatomyDebug);
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
           for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
