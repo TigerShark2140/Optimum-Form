@@ -16,7 +16,7 @@ export async function renderAnatomyCentre(root, options = {}) {
       '<nav class="anatomy-centre-tabs" role="tablist" aria-label="Anatomy Centre sections">' +
         '<button type="button" role="tab" data-anatomy-tab="atlas" aria-selected="false">Atlas</button>' +
         '<button type="button" role="tab" data-anatomy-tab="recovery" aria-selected="false">Recovery</button>' +
-        '<button type="button" role="tab" data-anatomy-tab="rehabilitation" aria-selected="false">Rehabilitation</button>' +
+        '<button type="button" role="tab" data-anatomy-tab="rehabilitation" aria-label="Rehabilitation" aria-selected="false">Rehab</button>' +
         '<button type="button" role="tab" data-anatomy-tab="training" aria-selected="false">Training</button>' +
         '<button type="button" role="tab" data-anatomy-tab="more" aria-selected="false">More</button>' +
       '</nav>' +
