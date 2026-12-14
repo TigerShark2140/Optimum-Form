@@ -2,6 +2,7 @@ import { getAllRecords, getRecord, putRecord } from "../core/database.js";
 import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
 
 import { getAnatomyModelUrl, getAnatomyModelSex } from "./anatomy-model.js";
+import { mountSharedAnatomyViewer } from "./shared-anatomy-viewer.js";
 const THREE_LOADER_URL = "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 const ORBIT_CONTROLS_URL = "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 const MESHOPT_URL = "../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -414,6 +415,6 @@ export async function renderMuscleRecovery(root) {
     catch(error){console.error("Muscle recovery display preference:",error);}
   });
   root.querySelector("#muscle-view-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
-  await mountAnatomyViewer(root,()=>regions,highlightEnabled,(name,id)=>updateDetail(name,id),api=>{viewerApi=api;});
+  await mountSharedAnatomyViewer(root,(name,id)=>updateDetail(name,id),api=>{viewerApi=api;});
   updateDetail("Chest","chest");
 }
