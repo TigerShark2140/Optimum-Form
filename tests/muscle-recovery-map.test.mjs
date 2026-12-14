@@ -105,11 +105,11 @@ test("the anatomical model is cached from its pinned source for later offline us
  assert.ok(model.includes("anatomy-"));
  const html=await read("../index.html");
  assert.ok(html.includes('data-anatomy-sex="male"'));
+ const downloadScript=await read("../scripts/download-anatomy-assets.sh");
  assert.ok(downloadScript.includes("anatomy-female.glb"));
  assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
  const deploy=await read("../.github/workflows/deploy-pages.yml");
  const validate=await read("../.github/workflows/validate.yml");
- const downloadScript=await read("../scripts/download-anatomy-assets.sh");
  assert.ok(deploy.includes("download-anatomy-assets.sh"));
  assert.ok(validate.includes("download-anatomy-assets.sh"));
  assert.ok(downloadScript.includes("anatomy-male.glb"));
