@@ -6,7 +6,7 @@ function escapeHtml(value="") {
   return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
 const CATEGORIES=["Calisthenics","Gym Equipment","Mobility & Recovery"];
-export async function renderMuscleTrainingFinder(root) {
+export async function renderMuscleTrainingFinder(root, options = {}) {
   if(!root)return;
   const exercises=[...EXERCISES,...EXPANDED_PROGRAM_EXERCISES];
   let selectedRegion=null,selectedStructure=null,category="All",viewerApi=null;
@@ -49,12 +49,14 @@ export async function renderMuscleTrainingFinder(root) {
       '<p class="muted small-copy">No exercises in this category are currently tagged for this muscle group. Try All or another muscle group.</p>';
   };
   const selectRegion=(name,id,structure)=>{selectedStructure=structure||null;selectedRegion=id||null;renderResults();};
+  root.addEventListener("optimum-anatomy-selection", event => { const detail=event.detail||{}; if(detail.structure) selectRegion(detail.structure.name, detail.regionId, detail.structure); });
   root.querySelectorAll("[data-training-category]").forEach(button=>button.addEventListener("click",()=>{
     category=button.dataset.trainingCategory;
     root.querySelectorAll("[data-training-category]").forEach(item=>{const active=item===button;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));});
     renderResults();
   }));
   root.querySelector("#training-model-reset").addEventListener("click",()=>root.dispatchEvent(new Event("optimum-muscle-view-reset")));
-  await mountSharedAnatomyViewer(root,selectRegion,api=>{viewerApi=api;});
+  if (!options.sharedViewer) await mountSharedAnatomyViewer(root,selectRegion,api=>{viewerApi=api;});
+  else root.classList.add("shared-anatomy-consumer");
   renderResults();
 }
