@@ -135,7 +135,7 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
   const status=root.querySelector("#muscle-model-status");
   const loadButton=root.querySelector("#muscle-model-load");
   if(!host||!loadButton)return;
-  let disposed=false,renderer=null,controls=null,resizeObserver=null,frameHandle=0,modelMeshes=[],scene=null,camera=null;
+  let disposed=false,renderer=null,controls=null,resizeObserver=null,frameHandle=0,modelMeshes=[],scene=null,camera=null,loadStage="preparing viewer";
   let selectedMesh=null;
   const dispose=()=>{
     if(disposed)return;
@@ -158,9 +158,12 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
   loadButton.addEventListener("click",async()=>{
     loadButton.disabled=true;
     status.textContent="Preparing the 3D viewer…";
+    loadStage="loading Three.js modules";
     try {
       const {THREE,GLTFLoader,OrbitControls,MeshoptDecoder}=await loadThreeRuntime();
       if(disposed||!host.isConnected)return;
+      loadStage="initializing the WebGL renderer";
+      status.textContent="Initializing 3D graphics…";
       scene=new THREE.Scene();
       scene.background=new THREE.Color(0x080d16);
       camera=new THREE.PerspectiveCamera(34,1,0.01,100);
@@ -175,12 +178,15 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
       scene.add(new THREE.HemisphereLight(0xe8f1ff,0x253247,2.0));
       const keyLight=new THREE.DirectionalLight(0xffffff,2.1);keyLight.position.set(3,4,5);scene.add(keyLight);
       const fillLight=new THREE.DirectionalLight(0x8bbdff,0.9);fillLight.position.set(-4,2,-3);scene.add(fillLight);
+      loadStage="downloading the anatomy model";
+      status.textContent="Connecting to the anatomy model…";
       const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       const gltf=await new Promise((resolve,reject)=>loader.load(MODEL_URL,resolve,event=>{
         if(event.total>0)status.textContent="Downloading anatomical model… "+Math.round(event.loaded/event.total*100)+"%";
         else status.textContent="Downloading anatomical model…";
       },reject));
       if(disposed||!host.isConnected)return;
+      loadStage="checking the anatomy model structure";
       const muscleRoot=gltf.scene.getObjectByName("muscles");
       if(!muscleRoot)throw new Error("The anatomical model did not contain its muscle layer.");
       const systems=new Set(["skin","skeleton","muscles","organs","vessels","nerves"]);
@@ -256,8 +262,10 @@ async function mountAnatomyViewer(root,getRegions,highlightEnabled,onSelect,onRe
       frameHandle=requestAnimationFrame(animate);
     } catch(error) {
       controls?.dispose();controls=null;renderer?.dispose();renderer?.domElement?.remove();renderer=null;host.innerHTML="";
-      console.error("3D muscle anatomy:",error);
-      status.textContent="The 3D anatomy could not load. Connect to the internet for its first download, then try again. A successful download is cached for later offline use.";
+      console.error("3D muscle anatomy:",{stage:loadStage,error});
+      const detail=String(error?.message||error||"Unknown error").slice(0,240);
+      status.textContent="3D anatomy failed during "+loadStage+": "+(error?.name||"Error")+": "+detail+". Please send Aiden a screenshot of this message.";
+      loadButton.textContent="Try loading again";
       loadButton.disabled=false;
     }
   });
