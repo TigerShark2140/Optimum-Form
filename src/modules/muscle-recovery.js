@@ -124,11 +124,20 @@ async function loadThreeRuntime() {
   // Load each dependency separately so Safari reports which module URL fails.
   // Keep the "three" import-map entry available for Three.js add-on dependencies.
   const load = async (label, specifier) => {
+    let responseInfo = "resource check unavailable";
     try {
+      const response = await fetch(specifier, { cache: "no-store" });
+      const contentType = response.headers.get("content-type") || "missing content-type";
+      responseInfo = "HTTP " + response.status + ", " + contentType;
+      if (!response.ok) throw new Error(label + " resource returned " + responseInfo);
+      if (!/(javascript|ecmascript)/i.test(contentType)) {
+        const preview = (await response.clone().text()).slice(0, 90).replace(/\\s+/g, " ");
+        throw new Error(label + " returned an unexpected content type (" + responseInfo + "). Response begins: " + preview);
+      }
       return await import(specifier);
     } catch (error) {
-      const detail = String(error?.message || error || "Unknown module error").slice(0, 180);
-      throw new Error(label + " (" + specifier + ") could not be imported: " + detail, {cause:error});
+      const detail = String(error?.message || error || "Unknown module error").slice(0, 220);
+      throw new Error(label + " (" + specifier + ") could not be imported: " + detail + " [" + responseInfo + "]", {cause:error});
     }
   };
   const THREE = await load("Three.js core", new URL("../../assets/vendor/three/three.module.js", import.meta.url).href);
