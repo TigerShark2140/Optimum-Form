@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v200";
+const CACHE_NAME = "optimum-form-shell-v201";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,6 +34,7 @@ const APP_SHELL = [
   "./assets/vendor/three/examples/jsm/loaders/GLTFLoader.js",
   "./assets/vendor/three/examples/jsm/controls/OrbitControls.js",
   "./assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js",
+  "./assets/vendor/meshoptimizer/meshopt_decoder.mjs",
   "./assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
   "./src/modules/intelligent-workout-adjustments.js",
   "./src/modules/ai-coach.js",

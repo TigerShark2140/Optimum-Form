@@ -40,6 +40,10 @@ test("every asset listed in the offline app shell exists in the repository",asyn
    assert.ok(download.includes(path.posix.basename(relative)),"Deployment download script must provide "+asset);
    continue;
   }
+  if(relative.startsWith("assets/vendor/meshoptimizer/")){
+   assert.ok(download.includes("meshoptimizer@1.2.0/meshopt_decoder.mjs"),"Deployment download script must provide "+asset);
+   continue;
+  }
   await assert.doesNotReject(()=>access(path.join(root,relative)),"Offline shell asset is missing: "+asset);
  }
 });

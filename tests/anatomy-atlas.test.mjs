@@ -50,10 +50,14 @@ test("the model's schematic anatomy limitations and data licence are documented"
 test("the embedded atlas is part of the offline shell and deploy artifact", async () => {
   const sw = await read("service-worker.js");
   const atlas = await read("anatomy-lab/src/engine/atlas.js");
+  const script = await read("scripts/download-anatomy-assets.sh");
   const deploy = await read(".github/workflows/deploy-pages.yml");
   const validate = await read(".github/workflows/validate.yml");
-  assert.match(sw, /optimum-form-shell-v200/);
+  assert.match(sw, /optimum-form-shell-v201/);
   assert.match(atlas, /ATLAS_UPSTREAM_BASE/);
+  assert.match(atlas, /vendor\/meshoptimizer\/meshopt_decoder\.mjs/);
+  assert.match(script, /meshoptimizer@1\.2\.0\/meshopt_decoder\.mjs/);
+  assert.match(script, /Built from meshoptimizer 1\.2/);
   assert.match(atlas, /cache: 'no-store'/);
   assert.match(atlas, /expectedBytes !== null && bytes.byteLength !== expectedBytes/);
   assert.match(atlas, /16 \+ vLen \+ iLen !== buf.byteLength/);
@@ -62,6 +66,7 @@ test("the embedded atlas is part of the offline shell and deploy artifact", asyn
   assert.match(atlas, /cache\.put\(new Request\(localUrl\), verified\.clone\(\)\)/);
   assert.match(sw, /\.\/anatomy-lab\/index\.html/);
   assert.match(sw, /\.\/anatomy-lab\/src\/engine\/atlas\.js/);
+  assert.match(sw, /\.\/assets\/vendor\/meshoptimizer\/meshopt_decoder\.mjs/);
   assert.match(deploy, /cp -R assets src styles anatomy-lab dist\//);
   assert.match(validate, /find src anatomy-lab\/src/);
   assert.match(validate, /assets\/anatomy-atlas\/data\/manifest\.json/);
