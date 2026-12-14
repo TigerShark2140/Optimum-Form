@@ -35,3 +35,17 @@ test("Recovery Map and Muscle Training Finder mount the shared atlas instead of 
   assert.match(shared, /anatomy-lab-v2\/index\.html/);
   assert.match(shared, /optimum-anatomy-selection/);
 });
+
+test("Recovery status colours flow into the one shared anatomy muscle layer", async () => {
+  const recovery = await read("../src/modules/muscle-recovery.js");
+  const centre = await read("../src/modules/anatomy-centre.js");
+  const shared = await read("../src/modules/shared-anatomy-viewer.js");
+  const viewer = await read("../anatomy-lab-v2/src/main.js");
+  assert.match(recovery, /regions:regions\.map\(region=>\(\{id:region\.id,status:region\.status,color:region\.color\}\)\)/);
+  assert.match(recovery, /if\(options\.sharedViewer\)emitHighlights\(\)/);
+  assert.match(centre, /optimum-muscle-highlights-change/);
+  assert.match(centre, /optimum-anatomy-recovery-highlights/);
+  assert.match(shared, /send\(message\)/);
+  assert.match(viewer, /recoveryRegionForPart/);
+  assert.match(viewer, /applyRecoveryHighlights\(Boolean\(message\.enabled\),message\.regions\|\|\[\]\)/);
+});
