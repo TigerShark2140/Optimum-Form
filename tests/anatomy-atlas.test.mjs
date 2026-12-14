@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (name) => readFile(path.join(root, name), "utf8");
+
+test("the anatomy atlas is reachable from Home and Rehabilitation Centre", async () => {
+  const html = await read("index.html");
+  const app = await read("src/app.js");
+  assert.match(html, /data-go="anatomy-atlas"/);
+  assert.match(html, /data-template="anatomy-atlas"/);
+  assert.match(html, /src="\.\/anatomy-lab\/index\.html"/);
+  assert.match(app, /"anatomy-atlas"/);
+  assert.match(app, /Interactive Anatomy Atlas/);
+});
+
+test("the atlas opens with the body surface and reproductive layer enabled", async () => {
+  const ui = await read("anatomy-lab/src/ui.js");
+  assert.match(ui, /this\.sysOn\[s\] = s === 'integument' \|\| s === 'reproductive'/);
+  assert.match(ui, /name === 'surface'.*s === 'integument' \|\| s === 'reproductive'/);
+  assert.match(ui, /name === 'muscles'.*s === 'muscles'/);
+  assert.match(ui, /name === 'skeleton'.*s === 'skeleton' \|\| s === 'ligaments'/);
+  assert.match(ui, /name === 'organs'.*ORGAN_SYSTEMS\.includes\(s\)/);
+});
+
+test("the anatomy model source is pinned and its chunk inventory is validated", async () => {
+  const script = await read("scripts/download-anatomy-assets.sh");
+  const inventory = await read("anatomy-lab/ANATOMY-INVENTORY.md");
+  assert.match(script, /ac98eee25c9aa04eaebefe737aa7ed72be5c5275/);
+  assert.match(script, /manifest\.pieces\?\.length !== 2298/);
+  assert.match(script, /manifest\.chunks\?\.length !== 15/);
+  assert.match(inventory, /Scrotum \(schematic\/procedural\)/);
+  assert.match(inventory, /Clitoris \(schematic\/procedural\)/);
+  assert.match(inventory, /Skin of Vulva Region/);
+});
+
+test("the model's schematic anatomy limitations and data licence are documented", async () => {
+  const page = await read("anatomy-lab/README.md");
+  const attribution = await read("anatomy-lab/ATTRIBUTION.md");
+  const license = await read("anatomy-lab/DATA-LICENSE.txt");
+  assert.match(page, /schematic/);
+  assert.match(page, /not a single unmodified female scan/);
+  assert.match(attribution, /CC BY 4\.0/);
+  assert.match(license, /Creative Commons Attribution 4\.0/);
+});
+
+test("the embedded atlas is part of the offline shell and deploy artifact", async () => {
+  const sw = await read("service-worker.js");
+  const deploy = await read(".github/workflows/deploy-pages.yml");
+  const validate = await read(".github/workflows/validate.yml");
+  assert.match(sw, /optimum-form-shell-v197/);
+  assert.match(sw, /\.\/anatomy-lab\/index\.html/);
+  assert.match(sw, /\.\/anatomy-lab\/src\/engine\/atlas\.js/);
+  assert.match(deploy, /cp -R assets src styles anatomy-lab dist\//);
+  assert.match(validate, /find src anatomy-lab\/src/);
+  assert.match(validate, /assets\/anatomy-atlas\/data\/manifest\.json/);
+});
