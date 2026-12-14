@@ -1,0 +1,5 @@
+.anatomy-atlas-open{margin:0 0 1rem}
+.anatomy-atlas-note{margin:0 0 1rem;padding:.8rem 1rem;border:1px solid rgba(45,140,255,.28);border-radius:12px;background:rgba(45,140,255,.08);color:var(--text-secondary,#b9c8dc);font-size:.9rem;line-height:1.5}
+.anatomy-atlas-note strong{color:var(--text-primary,#edf4ff)}
+.anatomy-atlas-frame{display:block;width:100%;height:min(78vh,920px);min-height:680px;border:1px solid rgba(115,151,195,.24);border-radius:16px;background:#080b12;box-shadow:0 12px 36px rgba(0,0,0,.24)}
+@media(max-width:600px){.anatomy-atlas-frame{height:78vh;min-height:680px;border-radius:12px}.anatomy-atlas-note{font-size:.82rem}}
