@@ -18,6 +18,9 @@ test("five-layer anatomy preview exposes independent layers, view controls and e
   assert.ok(js.includes("function buildFat"));
   assert.ok(js.includes("async function buildConnectiveLayer"));
   assert.ok(js.includes("decodeOctNormal"));
+  assert.ok(js.includes("referenceLayer.boxes"));
+  assert.ok(js.includes("alignmentSamples.length<3"));
+  assert.ok(js.includes("alignmentLandmarks"));
   assert.ok(js.includes("02_ligaments.bin"));
   assert.ok(js.includes("function englishStructureName"));
   assert.ok(js.includes("cjkCharacters"));
