@@ -88,6 +88,16 @@ jobs:
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
             throw new Error('Viewer did not reach ready state: ' + viewerStatus + ' | ' + errors.join(' | '));
           }
+          const layout = await page.evaluate(() => {
+            const rect = selector => {
+              const box = document.querySelector(selector).getBoundingClientRect();
+              return { top: box.top + scrollY, bottom: box.bottom + scrollY };
+            };
+            return { scene: rect('#scene'), layers: rect('.layers'), tools: rect('.tools') };
+          });
+          if (layout.layers.top < layout.scene.bottom - 1 || layout.tools.top < layout.layers.bottom - 1) {
+            throw new Error('Anatomy controls overlap the model or one another: ' + JSON.stringify(layout));
+          }
           const debug = await page.evaluate(() => window.__anatomyDebug);
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
           for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
@@ -97,39 +107,25 @@ jobs:
           if (!debug.muscleVisiblePartCount || !debug.skeletonVisiblePartCount) throw new Error('Muscle or skeleton parts were not enabled.');
           if (!(await page.locator('#selection').isHidden())) throw new Error('Anatomy selection panel should start hidden.');
           await page.screenshot({ path: '/tmp/five-layer-skin.png' });
-          await page.locator('#toggleLayers').click();
           await page.locator('[data-preset="fat"]').click();
-          await page.locator('#toggleLayers').click();
           await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/five-layer-fat.png' });
-          await page.locator('#toggleLayers').click();
           await page.locator('[data-preset="muscles"]').click();
-          await page.locator('#toggleLayers').click();
           await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/five-layer-muscles.png' });
-          await page.locator('#toggleLayers').click();
           await page.locator('[data-preset="tendons"]').click();
-          await page.locator('#toggleLayers').click();
           await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/five-layer-tendons.png' });
-          await page.locator('#toggleLayers').click();
           await page.locator('[data-preset="skeleton"]').click();
-          await page.locator('#toggleLayers').click();
           await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/five-layer-skeleton.png' });
-          await page.locator('#toggleLayers').click();
           await page.locator('#allLayers').click();
-          await page.locator('#toggleTools').click();
           await page.locator('[data-view="back"]').click();
           await page.locator('#explode').evaluate(element => { element.value = '80'; element.dispatchEvent(new Event('input', { bubbles: true })); });
-          await page.locator('#toggleLayers').click();
-          await page.locator('#toggleTools').click();
           await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/five-layer-all.png' });
-          await page.locator('#toggleLayers').click();
           await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
           await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
-          await page.locator('#toggleTools').click();
           await page.locator('#autoRotate').click();
           await page.locator('#autoRotate').click();
           await page.locator('#resetView').click();
