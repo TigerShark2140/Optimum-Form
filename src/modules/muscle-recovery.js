@@ -121,12 +121,20 @@ function regionMarkup(region,selectedId) {
 }
 
 async function loadThreeRuntime() {
-  const [THREE,loaderModule,controlsModule,decoderModule] = await Promise.all([
-    import("three"),
-    import(THREE_LOADER_URL),
-    import(ORBIT_CONTROLS_URL),
-    import(MESHOPT_URL)
-  ]);
+  // Load each dependency separately so Safari reports which module URL fails.
+  // Keep the "three" import-map entry available for Three.js add-on dependencies.
+  const load = async (label, specifier) => {
+    try {
+      return await import(specifier);
+    } catch (error) {
+      const detail = String(error?.message || error || "Unknown module error").slice(0, 180);
+      throw new Error(label + " (" + specifier + ") could not be imported: " + detail, {cause:error});
+    }
+  };
+  const THREE = await load("Three.js core", new URL("../../assets/vendor/three/three.module.js", import.meta.url).href);
+  const loaderModule = await load("GLTFLoader", new URL(THREE_LOADER_URL, import.meta.url).href);
+  const controlsModule = await load("OrbitControls", new URL(ORBIT_CONTROLS_URL, import.meta.url).href);
+  const decoderModule = await load("Meshopt decoder", new URL(MESHOPT_URL, import.meta.url).href);
   return {THREE,GLTFLoader:loaderModule.GLTFLoader,OrbitControls:controlsModule.OrbitControls,MeshoptDecoder:decoderModule.MeshoptDecoder};
 }
 
