@@ -14,6 +14,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     if (disposed || event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
     const message = event.data;
     if (message?.type === "optimum-anatomy-ready") {
+      if (loadButton) { loadButton.textContent = "3D anatomy ready"; loadButton.disabled = true; }
       if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose the Muscles or Skeleton layer, then tap an individual structure.";
       onReady?.({
         meshes: [],
@@ -31,6 +32,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   const mount = () => {
     if (frame || disposed) return;
     loadButton.disabled = true;
+    loadButton.textContent = "Loading anatomy…";
     if (status) status.textContent = "Loading the shared anatomy model… The first load requires internet; the app caches its assets for offline use.";
     frame = document.createElement("iframe");
     frame.title = "Shared interactive male anatomy model";
