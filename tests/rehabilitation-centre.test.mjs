@@ -15,3 +15,16 @@ test("rehabilitation injury input preserves clinician restrictions without diagn
   assert.equal(record.restrictions,"Avoid overhead loading");
   assert.equal(record.status,"active");
 });
+
+
+test("the Rehabilitation Centre has a separate muscle training finder",async()=>{
+ const rehab=await read("../src/modules/rehabilitation-centre.js");
+ const finder=await read("../src/modules/muscle-training-finder.js");
+ const viewer=await read("../src/modules/muscle-recovery.js");
+ assert.ok(rehab.includes("renderMuscleTrainingFinder"));
+ assert.ok(finder.includes("getExerciseMuscleRegions"));
+ assert.ok(finder.includes("Calisthenics"));
+ assert.ok(finder.includes("Gym Equipment"));
+ assert.ok(finder.includes("Mobility & Recovery"));
+ assert.ok(viewer.includes("export async function mountAnatomyViewer"));
+});
