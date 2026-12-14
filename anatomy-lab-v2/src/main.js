@@ -241,12 +241,12 @@ function getChunkMesh(sourceScene,label){
  sourceScene.updateMatrixWorld(true);
  const meshes=[];sourceScene.traverse(object=>{if(object.isMesh)meshes.push(object)});
  if(meshes.length!==1)throw new Error(label+' GLB must contain one merged mesh; found '+meshes.length+'.');
- const mesh=meshes[0],ids=mesh.geometry?.getAttribute('_ID');
+ const mesh=meshes[0],ids=mesh.geometry?.getAttribute('_id');
  if(!mesh.geometry?.getAttribute('position')||!ids||ids.itemSize!==2)throw new Error(label+' GLB is missing its two-component per-structure _ID attribute.');
  return mesh;
 }
 function collectChunkPartBounds(mesh,meshStart,meshCount){
- const geometry=mesh.geometry,positions=geometry.getAttribute('position'),ids=geometry.getAttribute('_ID'),boxes=new Map(),point=new THREE.Vector3();
+ const geometry=mesh.geometry,positions=geometry.getAttribute('position'),ids=geometry.getAttribute('_id'),boxes=new Map(),point=new THREE.Vector3();
  const end=meshStart+meshCount;
  for(let index=0;index<positions.count;index++){
   const partIndex=Math.round(ids.getX(index));
@@ -291,7 +291,7 @@ function alignZAnatomyBones(bonesScene,referenceLayer,catalog){
 function addZAnatomyConnectiveLayer(jointsScene,bonesScene,catalog,layer,referenceLayer){
  const registration=alignZAnatomyBones(bonesScene,referenceLayer,catalog);
  const sourceMesh=getChunkMesh(jointsScene,'Z-Anatomy connective');
- const geometry=sourceMesh.geometry,positions=geometry.getAttribute('position'),normals=geometry.getAttribute('normal'),ids=geometry.getAttribute('_ID'),sourceIndex=geometry.getIndex();
+ const geometry=sourceMesh.geometry,positions=geometry.getAttribute('position'),normals=geometry.getAttribute('normal'),ids=geometry.getAttribute('_id'),sourceIndex=geometry.getIndex();
  const selectedByIndex=new Map(catalog.structures.map(structure=>[catalog.jointsChunk.meshStart+structure.meshIndex,structure]));
  const trianglesByIndex=new Map([...selectedByIndex.keys()].map(index=>[index,[]]));
  const elementCount=sourceIndex?sourceIndex.count:positions.count;
