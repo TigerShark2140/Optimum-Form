@@ -12,5 +12,5 @@ test("screen navigation normalizes Anatomy Centre aliases and notifies modules b
  assert.match(showScreen,/if\(currentScreen&&currentScreen!==name\)window\.dispatchEvent\(new CustomEvent\("optimum-form-screen-change",\{detail:\{screen:name,previous:currentScreen\}\}\)\)/);
  assert.ok(showScreen.indexOf('name = "anatomy-centre"') < showScreen.indexOf('optimum-form-screen-change'));
  assert.match(workout,/function handleWorkoutScreenChange\(event\)/);
- assert.match(workout,/event\.detail\?\.previous!== "workout"\|\|event\.detail\?\.screen=== "workout"/);
+ assert.match(workout,/event\.detail\?\.previous!=="workout"\|\|event\.detail\?\.screen==="workout"/);
 });
