@@ -12,8 +12,19 @@ Required credit: “BodyParts3D, © The Database Center for Life Science license
 
 The upstream adaptation changes units and axes to metres with Y up, places the body with its soles on the floor, simplifies and quantizes meshes, merges each anatomical layer into chunked meshes, and supplies FMA part IDs and per-vertex part mappings. Its skin layer is divided into regional parts. The external male genital skin and pubic hair are separate sensitive parts; a neutral groin stand-in is included in the source model but is hidden by this viewer. External genital skin is shown, while pubic hair is hidden by default so the anatomy remains unobstructed.
 
+## Additional connective-tissue data
+The separate supporting-tissue layer uses the `02_ligaments.bin` chunk and corresponding `manifest.json` from **Human Atlas 3D** by Zihan Wang, pinned to commit `ac98eee25c9aa04eaebefe737aa7ed72be5c5275`.
+
+- Source: https://github.com/wangzh12023/human-atlas-3d
+- Source data and adaptation licence: Creative Commons Attribution 4.0 International (CC BY 4.0), as documented by the upstream project.
+- The viewer selects 43 named structures from this chunk: tendons, ligaments, fascia, retinacula, interosseous membranes, the iliotibial tract and linea alba.
+- The upstream manifest marks 24 of these structures as procedural (`k: "proc"`) schematic reconstructions. They are retained as educational illustrations and identified as schematic when selected; they are not presented as source scans.
+- Coordinates are converted from millimetres to metres to align with the BodyParts3D-based male reference body. The original structure names and source/procedural status are retained.
+
+Required credit: “Human Atlas 3D by Zihan Wang, adapted from BodyParts3D, © The Database Center for Life Science, and HuBMAP / Human Reference Atlas. CC BY 4.0.”
+
 ## What this viewer uses
-Only the male skin, muscles, and skeleton GLBs are loaded. The muscle part table identifies only five tendon structures, which this viewer renders as a separate layer; this is not a complete tendon inventory. No organs, arteries, veins, or nerves are downloaded or displayed by this route.
+Only the male skin, muscles, and skeleton GLBs are loaded from Human Autonomy. The additional 02_ligaments chunk is loaded from Human Atlas 3D. The original muscle part table identifies only five tendon structures; the separate supporting-tissue layer supplements those with 43 connective-tissue structures. This is not a complete tendon-only inventory. No organs, arteries, veins, or nerves are displayed by this route.
 
 The fat layer is a new illustrative inset copy of the skin surface, scaled slightly inward (about 6 mm at the outer dimensions). It is not a segmented adipose-tissue scan and must not be presented as a measured anatomical fat distribution.
 
