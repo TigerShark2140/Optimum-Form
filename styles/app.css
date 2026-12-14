@@ -883,3 +883,30 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .exercise-reorder-controls .button{min-width:42px;min-height:38px;padding:6px 12px}
 .exercise-difficulty-pill{border-color:var(--accent);color:var(--accent)}
 @media(max-width:600px){.exercise-card[draggable="true"]{cursor:default}.exercise-drag-grip{font-size:1.5rem}.exercise-reorder-controls .button{min-width:44px;min-height:42px}}
+
+
+/* Recovery & Readiness Centre */
+.recovery-readiness-screen{display:grid;gap:12px}
+.recovery-readiness-screen>.feature-panel{margin:0}
+.readiness-form{display:grid;gap:14px;margin-top:16px}
+.readiness-form .field>span{font-size:.9rem;font-weight:650}
+.readiness-form .field input,.readiness-form .field select{width:100%;min-height:48px;padding:12px 13px;border:1px solid #34465e;border-radius:12px;background:#0d1522;color:var(--text)}
+.readiness-form .button{width:100%;margin-top:4px}
+.readiness-result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:#101a29}
+.readiness-result h4{margin:4px 0}
+.readiness-score{display:grid;place-items:center;align-content:center;width:78px;height:78px;border:3px solid #328fff;border-radius:50%;background:#102947}
+.readiness-score strong{font-size:1.55rem;line-height:1}
+.readiness-score span{font-size:.68rem;color:#a9c9e8}
+.readiness-ready .readiness-score{border-color:#45b98a}
+.readiness-moderate .readiness-score{border-color:#d3a94b}
+.readiness-ease .readiness-score{border-color:#e28b4d}
+.readiness-recovery .readiness-score{border-color:#d36a72}
+.readiness-breakdown{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0d1522}
+.readiness-breakdown summary{font-weight:650;cursor:pointer}
+.readiness-factors{display:grid;gap:8px;margin-top:12px}
+.readiness-factor{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #263448;font-size:.84rem}
+.readiness-history-list{display:grid;gap:8px}
+.readiness-history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#101a29}
+.readiness-history-item>div{display:grid;gap:3px}
+.readiness-history-item small{color:var(--muted);font-size:.76rem}
+@media(min-width:600px){.readiness-form{grid-template-columns:repeat(2,minmax(0,1fr))}.readiness-form .button,.readiness-form #readiness-save-status{grid-column:1/-1}}
