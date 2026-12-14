@@ -32,6 +32,7 @@ jobs:
           bash scripts/download-anatomy-assets.sh dist
           test -s dist/assets/anatomy/anatomy-male.glb
           test -s dist/assets/vendor/three/three.module.js
+          test -s dist/assets/vendor/three/three.core.js
           test -s dist/assets/vendor/three/examples/jsm/loaders/GLTFLoader.js
           test -s dist/assets/vendor/three/examples/jsm/controls/OrbitControls.js
           test -s dist/assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js
