@@ -26,7 +26,7 @@ function hexBytes(hex){const value=parseInt(hex.slice(1),16);return[(value>>16)&
 function partVisible(id,mode){
  if(!id||id.endsWith('~neutral'))return false;
  const part=catalogMap.get(baseId(id));if(!part)return false;
- if(mode==='skin')return part.kind==='skin'||part.kind==='hair';
+ if(mode==='skin')return part.kind==='skin'||(part.kind==='hair'&&id!=='FMA54319');
  if(mode==='fat')return part.kind==='skin';
  if(mode==='muscle')return part.kind==='muscle';
  if(mode==='tendon')return part.kind==='tendon';
@@ -88,23 +88,14 @@ function buildLayer(sourceScene,expected,displayLayer,mode,target){
 }
 function buildFat(sourceScene){
  const root=sourceScene.clone(true),data=readLayer(root,'skin'),state=makePartState(data.parts,'fat'),material=makePartMaterial(state.texture);
- for(const mesh of data.meshes){
-  mesh.updateWorldMatrix(true,false);
-  const geometry=mesh.geometry.clone(),position=geometry.attributes.position,normal=geometry.attributes.normal;
-  if(!normal)throw new Error('Skin layer is missing normals needed for the fat shell.');
-  const scale=new THREE.Vector3();mesh.matrixWorld.decompose(new THREE.Vector3(),new THREE.Quaternion(),scale);
-  const offset=.006/Math.max(.1,Math.abs(scale.x));
-  for(let i=0;i<position.count;i++)position.setXYZ(i,position.getX(i)-normal.getX(i)*offset,position.getY(i)-normal.getY(i)*offset,position.getZ(i)-normal.getZ(i)*offset);
-  position.needsUpdate=true;geometry.computeBoundingSphere();mesh.geometry=geometry;mesh.material=material;
-  mesh.userData.layer='fat';mesh.userData.mode='fat';mesh.userData.partIds=data.parts;mesh.userData.label='Subcutaneous fat (illustrative shell)';
- }
+ for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer='fat';mesh.userData.mode='fat';mesh.userData.partIds=data.parts;mesh.userData.label='Subcutaneous fat (illustrative shell)'}
  layers.fat.add(root);
  return{root,meshes:data.meshes,parts:data.parts,state,material};
 }
 function groupStats(group){const box=new THREE.Box3().setFromObject(group),size=box.getSize(new THREE.Vector3());let meshes=0,vertices=0;group.traverse(object=>{if(object.isMesh){meshes++;vertices+=object.geometry?.attributes?.position?.count||0}});return{meshes,vertices,min:box.min.toArray(),max:box.max.toArray(),size:size.toArray()}}
 function setExplode(value){
  needsRender=true;
- const amount=value/100,f={skin:1+amount*.10,fat:1+amount*.06,muscles:1+amount*.02,tendons:1+amount*.02,skeleton:1-amount*.06};
+ const amount=value/100,f={skin:1+amount*.10,fat:.993+amount*.06,muscles:1+amount*.02,tendons:1+amount*.02,skeleton:1-amount*.06};
  for(const[key,group]of Object.entries(layers)){const scale=f[key];group.scale.setScalar(scale);group.position.set(center.x*(1-scale),center.y*(1-scale),center.z*(1-scale))}
 }
 function updateVisibility(){
