@@ -95,9 +95,17 @@ test("the 3D anatomy viewer supports orbit, zoom, named muscle selection and a h
 test("the anatomical model is cached from its pinned source for later offline use and includes required credit",async()=>{
  const worker=await read("../service-worker.js");
  const module=await read("../src/modules/muscle-recovery.js");
- assert.ok(worker.includes('requestUrl.origin !== "https://cdn.jsdelivr.net"'));
+ assert.ok(worker.includes("if (requestUrl.origin !== self.location.origin) return;"));
+ assert.ok(!worker.includes("cdn.jsdelivr.net"));
  assert.ok(worker.includes("optimum-form-shell-v187"));
- assert.ok(module.includes("open-anatomy-3d@0.1.0/models/anatomy-male.glb"));
+ assert.ok(module.includes("../../assets/anatomy/anatomy-male.glb"));
+ assert.ok(module.includes("../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js"));
+ const deploy=await read("../.github/workflows/deploy-pages.yml");
+ const validate=await read("../.github/workflows/validate.yml");
+ const downloadScript=await read("../scripts/download-anatomy-assets.sh");
+ assert.ok(deploy.includes("download-anatomy-assets.sh"));
+ assert.ok(validate.includes("download-anatomy-assets.sh"));
+ assert.ok(downloadScript.includes("anatomy-male.glb"));
  assert.ok(module.includes("BodyParts3D"));
  assert.ok(module.includes("CC BY 4.0"));
 });
