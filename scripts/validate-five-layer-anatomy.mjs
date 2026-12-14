@@ -63,9 +63,9 @@ if (zCatalog.structures?.length !== 148 || zCatalog.alignmentBones?.length !== 1
 for (const name of ['Sacrospinous ligament.l', 'Sacrospinous ligament.r', 'Sacrotuberous ligament.l', 'Sacrotuberous ligament.r', 'Anterior sacro-iliac ligament.l', 'Interosseous sacro-iliac ligament.l', 'Posterior sacro-iliac ligament.l', 'Obturator membrane.l', 'Inferior pubic ligament', 'Superior pubic ligament']) {
   if (!zCatalog.pelvicStructureNames.includes(name)) throw new Error('Z-Anatomy connective inventory is missing pelvic structure: ' + name);
 }
-for (const [fileName, chunk, expectedMeshes] of [
-  ['joints_of_lower_limb.glb', zCatalog.jointsChunk, zCatalog.jointsChunk.meshCount],
-  ['bones_of_lower_limb.glb', zCatalog.alignmentChunk, zCatalog.alignmentChunk.meshCount]
+for (const [fileName, chunk, expectedStructures] of [
+  ['joints_of_lower_limb.glb', zCatalog.jointsChunk, 178],
+  ['bones_of_lower_limb.glb', zCatalog.alignmentChunk, 70]
 ]) {
   const file = path.join(zRoot, fileName);
   if (!fs.existsSync(file)) throw new Error('Missing Z-Anatomy geometry asset: ' + fileName);
@@ -74,6 +74,6 @@ for (const [fileName, chunk, expectedMeshes] of [
   if (createHash('sha256').update(bytes).digest('hex') !== chunk.sha256) throw new Error(fileName + ' SHA-256 differs from its pinned source manifest.');
   if ((document.meshes || []).length !== 1 || (document.meshes[0].primitives || []).length !== 1) throw new Error(fileName + ' must use the source atlas one-mesh chunk format.');
   if (document.meshes[0].primitives[0].attributes?._ID === undefined) throw new Error(fileName + ' is missing the per-vertex structure ID attribute.');
-  if (expectedMeshes < 1) throw new Error(fileName + ' has an invalid expected structure count.');
+  if (chunk.meshCount !== expectedStructures) throw new Error(fileName + ' structure count differs from the curated source inventory.');
 }
-console.log('Validated coordinated male anatomy layers: ' + skin.parts.length + ' skin entries, ' + muscles.parts.length + ' muscle/tendon entries, ' + skeleton.parts.length + ' skeleton entries; external anatomy and five tendon parts are present.');
+console.log('Validated coordinated male anatomy layers and supplemental connective source: ' + skin.parts.length + ' skin entries, ' + muscles.parts.length + ' muscle/tendon entries, ' + skeleton.parts.length + ' skeleton entries, 148 supplemental connective structures.');
