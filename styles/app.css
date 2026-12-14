@@ -873,3 +873,13 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .shopping-check input{width:20px;height:20px;accent-color:var(--accent)}
 .shopping-item.is-in-pantry .shopping-item-main strong,.shopping-item.is-purchased .shopping-item-main strong{text-decoration:line-through;opacity:.7}
 @media(max-width:420px){.recipe-scan-row{grid-template-columns:1fr 1fr}.recipe-scan-row label{grid-column:1/-1}.recipe-ingredient-fields{grid-template-columns:1fr 1fr}.shopping-check{font-size:.72rem}}
+
+/* Exercise library difficulty filters and reorder controls */
+.exercise-card[draggable="true"]{cursor:grab}
+.exercise-card.is-dragging{opacity:.48;border-style:dashed}
+.exercise-card-topline{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.exercise-drag-grip{margin-left:auto;color:var(--muted);font-size:1.35rem;line-height:1;cursor:grab;user-select:none}
+.exercise-reorder-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.exercise-reorder-controls .button{min-width:42px;min-height:38px;padding:6px 12px}
+.exercise-difficulty-pill{border-color:var(--accent);color:var(--accent)}
+@media(max-width:600px){.exercise-card[draggable="true"]{cursor:default}.exercise-drag-grip{font-size:1.5rem}.exercise-reorder-controls .button{min-width:44px;min-height:42px}}
