@@ -12,7 +12,7 @@ const REGIONS = [
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
-function makeId(prefix) {
+function isValidDateKey(value) {\n  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;\n  const [year,month,day]=value.split("-").map(Number);\n  const date=new Date(year,month-1,day);\n  return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;\n}\nfunction makeId(prefix) {
   return prefix + "-" + (globalThis.crypto?.randomUUID?.() || (Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)));
 }
 export function validateInjuryInput(input) {
@@ -22,7 +22,7 @@ export function validateInjuryInput(input) {
   const date=String(input.date||"");
   if(!title)throw new Error("Add a short injury description.");
   if(!REGIONS.includes(region))throw new Error("Choose an injury location from the list.");
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T12:00:00")))throw new Error("Choose a valid injury date.");
+  if(!isValidDateKey(date))throw new Error("Choose a valid injury date.");
   return {
     id:makeId("rehab-injury"),kind:KIND_INJURY,title,region,
     injuryType:String(input.injuryType||"Not sure / not diagnosed"),
