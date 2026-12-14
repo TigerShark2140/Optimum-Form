@@ -48,3 +48,40 @@ jobs:
           test -f dist/service-worker.js
           test -f dist/assets/app-icon.svg
           test -f dist/assets/apple-touch-icon.png
+      - name: Browser smoke test the five-layer anatomy on a phone-sized viewport
+        run: |
+          npm install --prefix /tmp/optimum-form-playwright playwright@1.56.1
+          /tmp/optimum-form-playwright/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory dist >/tmp/optimum-form-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/anatomy-lab-v2/ >/dev/null; then break; fi
+            sleep 1
+          done
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          await page.goto('http://127.0.0.1:8765/anatomy-lab-v2/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => document.querySelector('#status')?.textContent?.startsWith('Ready'), null, { timeout: 90000 });
+          await page.locator('[data-layer="muscles"]').check();
+          await page.locator('[data-layer="skeleton"]').check();
+          await page.locator('[data-view="back"]').click();
+          await page.locator('#explode').evaluate(element => { element.value = '65'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+          await page.locator('[data-preset="all"]').click();
+          await page.screenshot({ path: '/tmp/five-layer-preview.png' });
+          if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
+          await browser.close();
+          NODE
+      - name: Upload five-layer browser screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: five-layer-preview
+          path: /tmp/five-layer-preview.png
+          if-no-files-found: ignore
