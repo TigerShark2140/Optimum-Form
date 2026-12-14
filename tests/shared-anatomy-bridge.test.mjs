@@ -50,4 +50,5 @@ test("Recovery status colours flow into the one shared anatomy muscle layer", as
   assert.match(viewer, /applyRecoveryHighlights\(Boolean\(message\.enabled\),message\.regions\|\|\[\]\)/);
   assert.match(shared, /optimum-anatomy-reset-view/);
   assert.match(viewer, /optimum-anatomy-reset-view/);
+  assert.doesNotMatch(viewer, /frame\.contentWindow\.location\.reload\(\)/);
 });
