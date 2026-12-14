@@ -56,7 +56,7 @@ test("the embedded atlas is part of the offline shell and deploy artifact", asyn
   assert.match(atlas, /ATLAS_UPSTREAM_BASE/);\n  assert.match(atlas, /cache: 'no-store'/);\n  assert.match(atlas, /expectedBytes !== null && bytes.byteLength !== expectedBytes/);\n  assert.match(atlas, /16 \\+ vLen \\+ iLen !== buf.byteLength/);
   assert.match(atlas, /fetchAtlasAsset\(manifestUrl, 'manifest.json'\)/);
   assert.match(atlas, /fetchAtlasAsset\(chunkUrl, c\.name \+ '\.bin'\)/);
-  assert.match(atlas, /cache\.put\(new Request\(localUrl\), upstreamResponse\.clone\(\)\)/);
+  assert.match(atlas, /cache\\.put\\(new Request\\(localUrl\\), verified\\.clone\\(\\)\\)/);
   assert.match(sw, /\.\/anatomy-lab\/index\.html/);
   assert.match(sw, /\.\/anatomy-lab\/src\/engine\/atlas\.js/);
   assert.match(deploy, /cp -R assets src styles anatomy-lab dist\//);
