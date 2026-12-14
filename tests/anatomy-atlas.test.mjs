@@ -49,6 +49,7 @@ test("the model's schematic anatomy limitations and data licence are documented"
 });
 
 test("the embedded atlas is part of the offline shell and deploy artifact", async () => {
+  const html = await read("index.html");
   const sw = await read("service-worker.js");
   const atlas = await read("anatomy-lab/src/engine/atlas.js");
   const script = await read("scripts/download-anatomy-assets.sh");
