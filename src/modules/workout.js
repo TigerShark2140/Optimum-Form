@@ -3,6 +3,7 @@ import { playTrainingCue, prepareTrainingAudio } from "./training-cues.js";
 import { keepScreenAwake, allowScreenToSleep } from "./screen-wake.js";
 import { renderWeeklyPlanner } from "./weekly-planner.js";
 import { createOfficialExerciseMediaLoader } from "./official-exercise-media.js";
+import { buildIntelligentWorkoutAdjustment } from "./intelligent-workout-adjustments.js";
 
 const officialExerciseMediaFor = createOfficialExerciseMediaLoader({ target: "original" });
 
@@ -1030,6 +1031,38 @@ export async function renderWorkout(root, {planId=null,routinePlan=null} = {}) {
   if(f){category=f.dataset.filter;show("library");return;}
   const exButton=event.target.closest("[data-exercise-info]");
   if(exButton){const ex=EXERCISES.find(x=>x.id===exButton.dataset.exerciseInfo);if(ex)showExerciseDetail(root,ex);return;}
+  const adjustButton=event.target.closest("[data-plan-adjust]");
+  if(adjustButton){
+   const plan=plans.find(item=>item.id===adjustButton.dataset.planAdjust);if(!plan)return;
+   const readinessRecord=await getRecord("settings","recovery-readiness");
+   const todayKey=localWorkoutDateKey(new Date());
+   const todayReadiness=(Array.isArray(readinessRecord?.value?.entries)?readinessRecord.value.entries:[]).find(item=>item?.date===todayKey);
+   const substitutions=Object.fromEntries(plan.exerciseIds.map(exerciseId=>[exerciseId,buildWorkoutSubstitutionOptions(exerciseId)]));
+   const overlay=document.createElement("div");overlay.className="detail-sheet";
+   overlay.innerHTML='<form class="detail-sheet-inner" id="intelligent-adjustment-form" role="dialog" aria-modal="true" aria-label="Intelligent workout adjustments"><button type="button" class="detail-close" aria-label="Close">×</button><p class="eyebrow">PERSONALIZED PLAN REVIEW</p><h3>Smart Adjust: '+esc(plan.name)+'</h3><p class="muted small-copy">Review suggested changes based on today’s readiness, your available time and equipment. Your original plan is never overwritten.</p>'+(todayReadiness?'<p class="inline-notice">Today’s readiness: '+todayReadiness.score+' / 100</p>':'<p class="muted small-copy">No readiness check-in is saved for today. You can still adjust by time and equipment.</p>')+'<div class="field"><label for="adjust-time">Available workout time (minutes)</label><input id="adjust-time" name="availableMinutes" type="number" min="5" max="180" step="5" value="'+esc(plan.timeLimitMinutes||30)+'"></div><div class="field"><label for="adjust-equipment">Equipment available today</label><select id="adjust-equipment" name="equipment"><option value="home">Home / limited equipment</option><option value="gym">Full gym equipment</option></select><p class="muted small-copy">When gym equipment is unavailable, the review checks for a listed alternative. It will not invent a substitute.</p></div><div class="adjustment-preview" id="adjustment-preview" aria-live="polite"><p class="muted small-copy">Choose your time and equipment, then select Preview adjustments.</p></div><div class="session-actions"><button type="button" class="button secondary" data-adjust-preview>Preview adjustments</button><button type="button" class="button primary" data-adjust-apply disabled>Save adjusted copy</button></div><p class="muted small-copy">Saving creates a separate plan. The original plan, schedule and completed workout history remain unchanged.</p></form>';
+   root.append(overlay);
+   let preview=null;
+   const close=()=>overlay.remove();
+   overlay.querySelector(".detail-close").addEventListener("click",close);
+   overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+   overlay.querySelector("[data-adjust-preview]").addEventListener("click",()=>{
+    const form=overlay.querySelector("form");
+    const availableMinutes=Number(form.elements.availableMinutes.value);
+    if(!Number.isFinite(availableMinutes)||availableMinutes<5||availableMinutes>180){overlay.querySelector("#adjustment-preview").innerHTML='<p class="muted" role="alert">Enter a time between 5 and 180 minutes.</p>';preview=null;overlay.querySelector("[data-adjust-apply]").disabled=true;return;}
+    const result=buildIntelligentWorkoutAdjustment(plan,{availableMinutes,readinessScore:todayReadiness?.score,equipment:[form.elements.equipment.value],exercises:EXERCISES,substitutions,estimateDuration:estimateWorkoutDuration});
+    preview=result;
+    overlay.querySelector("#adjustment-preview").innerHTML='<h4>'+(result.status==="recovery"?"Recovery recommendation":result.status==="preview"?"Suggested adjustments":"Adjustment unavailable")+'</h4><ul>'+result.suggestions.map(item=>'<li>'+esc(item)+'</li>').join("")+'</ul>'+(result.estimate?'<p class="muted small-copy">Estimated adjusted duration: '+result.estimate.minutes+' minutes.</p>':'')+(result.adjustedPlan?'<p class="small-copy"><strong>Exercises retained:</strong> '+result.adjustedPlan.exerciseIds.length+' · <strong>Estimated time:</strong> '+(result.estimate?.minutes??"—")+' min</p>':'');
+    overlay.querySelector("[data-adjust-apply]").disabled=!result.adjustedPlan;
+   });
+   overlay.querySelector("[data-adjust-apply]").addEventListener("click",async()=>{
+    if(!preview?.adjustedPlan)return;
+    const saveButton=overlay.querySelector("[data-adjust-apply]");saveButton.disabled=true;saveButton.textContent="Saving…";
+    const copy={...preview.adjustedPlan,id:id(),kind:"plan",createdAt:new Date().toISOString(),name:plan.name+" — adjusted"};
+    try{await putRecord("workouts",copy);close();notice="Adjusted copy saved. Your original plan and history were preserved.";await renderWorkout(root);}
+    catch(error){saveButton.disabled=false;saveButton.textContent="Save adjusted copy";overlay.querySelector("#adjustment-preview").insertAdjacentHTML("beforeend",'<p class="muted" role="alert">Could not save the adjusted copy. Your original plan remains unchanged.</p>');}
+   });
+   return;
+  }
   const pButton=event.target.closest("[data-plan-info]");
   if(pButton){const p=plans.find(x=>x.id===pButton.dataset.planInfo);if(p){const names=p.exerciseIds.map(x=>EXERCISES.find(e=>e.id===x)?.name).filter(Boolean);showDetail(root,p.name,[["Goal",p.goal],["Equipment",p.equipment],["Exercises",names.join(", ")],["About",p.description || "Custom workout plan"]]);}return;}
   const edit=event.target.closest("[data-plan-edit]");
