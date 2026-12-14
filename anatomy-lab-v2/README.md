@@ -6,7 +6,7 @@ This isolated route is the first replacement candidate for the failing atlas vie
 1. Outer body / skin — regional skin meshes from BodyParts3D 4.0, including the external male genital skin.
 2. Subcutaneous fat — an illustrative inset copy of the skin surface, scaled slightly inward (about 6 mm at the outer dimensions). This is not a donor-segmented fat dataset.
 3. Muscles — the source's deep and superficial skeletal muscle meshes.
-4. Tendons — five separately mapped tendon structures from the source muscle layer.
+4. Tendons — only five separately mapped tendon structures are available from the source muscle layer; this is not yet a complete tendon inventory.
 5. Skeleton — bones, cartilage, discs and teeth from the source skeleton layer.
 
 The source contains a neutral groin stand-in as well as separate external genital skin and pubic hair. This viewer hides the neutral stand-in, shows the external genital skin, and hides pubic hair by default so the anatomy remains unobstructed. No internal reproductive organs, other organs, blood vessels, or nervous-system layers are loaded.
