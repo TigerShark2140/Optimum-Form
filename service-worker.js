@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v218";
+const CACHE_NAME = "optimum-form-shell-v219";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -29,6 +29,20 @@ const APP_SHELL = [
   "./assets/anatomy-atlas/data/02_ligaments.bin",
   "./assets/anatomy-atlas/z-anatomy/connective-catalog.json",
   "./assets/anatomy-atlas/z-anatomy/joints_of_lower_limb.glb",
+  "./assets/anatomy-atlas/z-anatomy/external_abdominal_oblique_muscle_l.glb",
+  "./assets/anatomy-atlas/z-anatomy/muscles_of_abdomen.glb",
+  "./assets/anatomy-atlas/z-anatomy/cervical_part_of_muscular_system.glb",
+  "./assets/anatomy-atlas/z-anatomy/cranial_part_of_muscular_system.glb",
+  "./assets/anatomy-atlas/z-anatomy/fasciae.glb",
+  "./assets/anatomy-atlas/z-anatomy/muscular_system_of_lower_limb.glb",
+  "./assets/anatomy-atlas/z-anatomy/anterior_compartment_of_thigh.glb",
+  "./assets/anatomy-atlas/z-anatomy/posterior_compartment_of_leg.glb",
+  "./assets/anatomy-atlas/z-anatomy/superficial_gluteal_muscles--bursae_of_upper_limb.glb",
+  "./assets/anatomy-atlas/z-anatomy/scapulohumeral_muscles--diaphragm.glb",
+  "./assets/anatomy-atlas/z-anatomy/joints_of_skull--joints_of_upper_limb.glb",
+  "./assets/anatomy-atlas/z-anatomy/joints_of_vertebral_column--laryngeal_joints.glb",
+  "./assets/anatomy-atlas/z-anatomy/thoracic_joints.glb",
+  "./assets/anatomy-atlas/z-anatomy/sense_organs.glb",
   "./assets/anatomy-atlas/z-anatomy/bones_of_lower_limb.glb",
   "./anatomy-lab/src/main.js",
   "./anatomy-lab/src/engine/atlas.js",
