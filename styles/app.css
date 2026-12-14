@@ -858,9 +858,10 @@ html[data-theme="light"][data-accent="orange"]{--blue:#b96812;--blue-soft:#ffedd
 .recipe-card-actions{justify-content:flex-end}
 .recipe-sharing-panel{margin-top:4px}
 .recipe-sharing-panel input[type=file]{max-width:100%}
-.shopping-recipe-choice{cursor:pointer;align-items:center}
-.shopping-recipe-choice>input{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
-.shopping-recipe-choice>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.shopping-recipe-choice{align-items:center}
+.shopping-recipe-select{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.shopping-recipe-select>input{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
+.shopping-recipe-select>span{display:grid;gap:4px;min-width:0;flex:1}
 .shopping-recipe-choice small,.shopping-item small{display:block;color:var(--muted);font-size:.78rem}
 .shopping-servings{display:grid;gap:4px;max-width:88px}
 .shopping-servings input{width:100%;min-height:38px;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
