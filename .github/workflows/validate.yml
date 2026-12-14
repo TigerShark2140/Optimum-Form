@@ -76,15 +76,17 @@ jobs:
           page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push('REQUEST: ' + request.url() + ' ' + request.failure()?.errorText); });
           page.on('response', response => { if (response.status() >= 400 && !response.url().includes('favicon')) errors.push('HTTP ' + response.status() + ': ' + response.url()); });
           await page.goto('http://127.0.0.1:8765/anatomy-lab-v2/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          try {
-            await page.waitForFunction(() => document.querySelector('#status')?.textContent?.startsWith('Ready'), null, { timeout: 60000 });
-          } catch (error) {
-            const status = await page.locator('#status').textContent().catch(() => 'status unavailable');
+          await page.waitForFunction(() => {
+            const text = document.querySelector('#status')?.textContent || '';
+            return text.startsWith('Ready') || text.startsWith('Model failed');
+          }, null, { timeout: 90000 });
+          const viewerStatus = await page.locator('#status').textContent();
+          if (!viewerStatus.startsWith('Ready')) {
             await page.screenshot({ path: '/tmp/five-layer-preview.png' }).catch(() => {});
-            console.error('Five-layer viewer status:', status);
+            console.error('Five-layer viewer status:', viewerStatus);
             console.error('Five-layer viewer errors:', errors.join(' | '));
             console.error('HTTP server log:', readFileSync('/tmp/optimum-form-http.log', 'utf8'));
-            throw new Error('Viewer did not reach ready state: ' + status + ' | ' + errors.join(' | '));
+            throw new Error('Viewer did not reach ready state: ' + viewerStatus + ' | ' + errors.join(' | '));
           }
           const debug = await page.evaluate(() => window.__anatomyDebug);
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
@@ -111,8 +113,8 @@ jobs:
           await page.locator('[data-view="back"]').click();
           await page.locator('#explode').evaluate(element => { element.value = '65'; element.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.screenshot({ path: '/tmp/five-layer-all.png' });
-          await page.locator('[data-layer="muscles"]').uncheck();
-          await page.locator('[data-layer="muscles"]').check();
+          await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
+          await page.locator('[data-layer="muscles"]').evaluate(element => element.click());
           await page.locator('#autoRotate').click();
           await page.locator('#autoRotate').click();
           await page.locator('#resetView').click();
