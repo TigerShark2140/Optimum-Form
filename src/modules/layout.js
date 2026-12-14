@@ -7,7 +7,7 @@ const PAGE_WIDGETS = {
   workout: "#workout-panel > *, .workout-screen > .feature-panel, .workout-screen > section",
   kegel: ".personal-training-portal > .kegel-panel, .personal-training-portal > section, .kegel-centre > .kegel-actions, .kegel-centre > .kegel-panel, .kegel-centre > section",
   edging: ".edging-centre > [data-layout-id^=\"edging-\"]",
-  nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading, .nutrition-centre > #recipe-centre-root",
+  nutrition: ".nutrition-centre > section, .nutrition-centre > .nutrition-form, .nutrition-centre > .nutrition-summary, .nutrition-centre > .nutrition-date, .nutrition-centre > .nutrition-period, .nutrition-centre > .nutrition-recommendations, .nutrition-centre > .section-heading, #recipe-centre-root > .recipe-centre",
   schedule: ".schedule-screen > .schedule-daily-routine, .schedule-screen > .schedule-view-toggle, .schedule-screen > section, .schedule-screen > div, .schedule-screen > form",
   goals: ".goals-screen > form > .feature-panel, .goals-screen > form > section",
   progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
