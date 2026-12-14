@@ -39,7 +39,7 @@ test("compact Start is styled between the title and collapse control", async () 
 test("the installed app receives the updated layout and stylesheet cache", async () => {
   const worker = await read("../service-worker.js");
   const html = await read("../index.html");
-  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-shell-v184"'));
+  assert.ok(worker.includes('const CACHE_NAME = "optimum-form-shell-v185"'));
   assert.ok(worker.includes("styles/app.css?v=111"));
   assert.ok(html.includes("styles/app.css?v=111"));
 });
@@ -63,7 +63,7 @@ test("Edging content is split into independently arrangeable widgets", async () 
 test("every Original content page has an independent layout selector", async () => {
   const source = await read("../src/modules/layout.js");
   const mapping = source.slice(source.indexOf("const PAGE_WIDGETS"), source.indexOf("const layoutObservers"));
-  for (const page of ["home", "dashboard", "recommendations", "workout", "kegel", "edging", "nutrition", "schedule", "goals", "progress", "settings", "ai-coach", "self-defence"]) {
+  for (const page of ["home", "dashboard", "recommendations", "workout", "kegel", "edging", "nutrition", "schedule", "goals", "progress", "settings", "ai-coach", "self-defence", "recovery-readiness"]) {
     const key = page.includes("-") ? '"' + page + '":' : page + ":";
     assert.ok(mapping.includes(key), "Missing page layout selector: " + page);
   }

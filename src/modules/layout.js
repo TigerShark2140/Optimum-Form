@@ -13,7 +13,8 @@ const PAGE_WIDGETS = {
   progress: ".progress-centre > section, .progress-centre > .progress-area, .progress-centre > .feature-panel",
   settings: ".settings-group, #backup-root > .backup-centre, #backup-root > .settings-group",
   "ai-coach": ".ai-coach-screen > .ai-coach-panel",
-  "self-defence": ".self-defence-intro, .self-defence-section, .self-defence-safety"
+  "self-defence": ".self-defence-intro, .self-defence-section, .self-defence-safety",
+  "recovery-readiness": ".recovery-readiness-screen > .recovery-readiness-intro, .recovery-readiness-screen > .recovery-checkin, .recovery-readiness-screen > .recovery-result, .recovery-readiness-screen > .recovery-history, .recovery-readiness-screen > .recovery-readiness-privacy"
 };
 
 const layoutObservers = new WeakMap();
