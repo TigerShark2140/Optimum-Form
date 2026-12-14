@@ -237,6 +237,7 @@ window.addEventListener('message',event=>{
  if(event.origin!==window.location.origin||event.source!==window.parent)return;
  const message=event.data;
  if(message?.type==='optimum-anatomy-recovery-highlights')applyRecoveryHighlights(Boolean(message.enabled),message.regions||[]);
+ if(message?.type==='optimum-anatomy-reset-view')document.getElementById('resetView')?.click();
 });
 function updateVisibility(){
  needsRender=true;
