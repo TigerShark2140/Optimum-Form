@@ -89,7 +89,7 @@ jobs:
           const debug = await page.evaluate(() => window.__anatomyDebug);
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
           for (const layer of ['skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
-          if (!debug.externalGenitalVisible || !debug.externalGenitalTriangles) throw new Error('External male anatomy parts were not rendered.');
+          if (!debug.externalGenitalVisible || !debug.externalGenitalSkinTriangles || !debug.pubicHairTriangles) throw new Error('External male genital skin and pubic-hair geometry were not rendered.');
           if (!debug.skinCategories?.skin || !debug.skinCategories?.hair) throw new Error('Skin or hair geometry is missing.');
           if (!debug.muscleCategories?.tendon) throw new Error('Tendon layer has no mapped triangles.');
           if (!debug.skeletonCategories?.bone) throw new Error('Skeleton layer has no bone triangles.');
