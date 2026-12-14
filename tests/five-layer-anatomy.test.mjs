@@ -19,11 +19,11 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   assert.ok(js.includes("texelFetch(partState"));
   assert.ok(js.includes("Athletic underwear · back"));
   assert.ok(js.includes("const makeGarment="));
-  assert.ok(js.includes("new THREE.ShapeGeometry(garmentShape,32)"));
+  assert.ok(js.includes("new THREE.ShapeGeometry(makeLegShape(legSide),32)"));
   assert.ok(js.includes("bezierCurveTo"));
   assert.ok(js.includes("bodySize.z*.505*surface"));
   assert.ok(js.includes("const makeWaistband="));
-  assert.ok(js.includes("new THREE.TubeGeometry(curve,32"));
+  assert.ok(js.includes("new THREE.TubeGeometry(curve,40"));
   assert.ok(js.includes("Athletic underwear · front"));
   assert.ok(js.includes("Athletic underwear · back"));
   assert.ok(js.includes("function buildFat"));
