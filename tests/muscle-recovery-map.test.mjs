@@ -66,20 +66,26 @@ test("status thresholds are stable and bounded",()=>{
 });
 
 
-test("the Muscle Recovery Map is available from the home grid and its own screen",async()=>{
+test("the recovery tools are available inside the unified Anatomy Centre",async()=>{
  const html=await read("../index.html");
  const app=await read("../src/app.js");
- assert.ok(html.includes('data-go="muscle-recovery"'));
- assert.ok(html.includes('data-template="muscle-recovery"'));
+ const centre=await read("../src/modules/anatomy-centre.js");
+ assert.ok(html.includes('data-go="anatomy-atlas"'));
+ assert.ok(html.includes('data-template="anatomy-centre"'));
+ assert.ok(html.includes('<span>Anatomy Centre</span>'));
+ assert.ok(!html.includes('data-go="muscle-recovery"'));
+ assert.ok(!html.includes('data-go="rehabilitation"'));
+ assert.ok(app.includes('renderAnatomyCentre'));
+ assert.ok(app.includes('initialTab: options.initialTab'));
+ assert.ok(centre.includes('data-anatomy-tab="recovery"'));
+ assert.ok(centre.includes('renderMuscleRecovery(panelRoots.recovery, { sharedViewer: true })'));
+ assert.ok(centre.includes('renderRehabilitationCentre(panelRoots.rehabilitation, { sharedViewer: true })'));
+ assert.ok(centre.includes('renderMuscleTrainingFinder(panelRoots.training, { sharedViewer: true })'));
  assert.ok(html.includes('class="home-panel home-muscle-recovery-widget"'));
  assert.ok(html.includes('id="home-muscle-recovery-widget-root"'));
- assert.ok(app.includes('import { renderMuscleRecovery, renderHomeMuscleRecoveryWidget } from "./modules/muscle-recovery.js"'));
- assert.ok(app.includes('runSectionRenderer(renderMuscleRecovery'));
- assert.ok(app.includes("renderHomeMuscleRecoveryWidget"));
  const layout=await read("../src/modules/layout.js");
  assert.ok(layout.includes(".home-grid, .home-section, .home-panel"));
 });
-
 test("the 3D anatomy viewer supports orbit, zoom, named muscle selection and a highlight switch",async()=>{
  const html=await read("../index.html");
  const module=await read("../src/modules/muscle-recovery.js");
