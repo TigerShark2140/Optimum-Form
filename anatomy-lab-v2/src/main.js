@@ -296,7 +296,8 @@ async function load(){
   layers.underwear.add(underwearMesh);
   const waistband=new THREE.Mesh(new THREE.BoxGeometry(half*2.02,bodyHeight*.018,bodySize.z*.13),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
   waistband.position.set(center.x,topY-bodyHeight*.006,center.z+bodySize.z*.40);layers.underwear.add(waistband);
-  setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');\n  if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
+  setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');
+  if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
    underwear:groupStats(layers.underwear),skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    underwearMeshes:groupStats(layers.underwear).meshes,skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
