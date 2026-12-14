@@ -60,6 +60,8 @@ test("anatomy load errors remain readable on narrow screens and reach the parent
   assert.match(viewer, /type:'optimum-anatomy-error',error:detail/);
   assert.match(shared, /optimum-anatomy-error/);
   assert.match(shared, /The 3D anatomy could not load:/);
+  assert.match(shared, /const handleLoad = \(\) =>/);
+  assert.match(shared, /loadButton\.removeEventListener\("click", handleLoad\)/);
   assert.match(styles, /overflow-wrap:anywhere/);
   assert.match(styles, /word-break:break-word/);
 });
