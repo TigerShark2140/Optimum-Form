@@ -177,6 +177,18 @@ jobs:
             const shared = await appPage.evaluate(() => window.__anatomyCentreFrame === document.querySelector('.anatomy-centre iframe') && document.querySelectorAll('.anatomy-centre iframe').length === 1);
             if (!shared) throw new Error('Switching tabs replaced or duplicated the shared anatomy viewer.');
           }
+          await appPage.locator('[data-anatomy-tab="recovery"]').click();
+          await appPage.locator('#muscle-highlights-toggle').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#muscle-highlights-toggle').click();
+          await appPage.waitForFunction(() => {
+            const frame = document.querySelector('.anatomy-centre iframe');
+            return frame?.contentWindow?.__anatomyDebug?.recoveryHighlightsEnabled === false;
+          }, null, { timeout: 10000 });
+          await appPage.locator('#muscle-highlights-toggle').click();
+          await appPage.waitForFunction(() => {
+            const frame = document.querySelector('.anatomy-centre iframe');
+            return frame?.contentWindow?.__anatomyDebug?.recoveryHighlightsEnabled === true && frame.contentWindow.__anatomyDebug.recoveryHighlightedPartCount > 0;
+          }, null, { timeout: 10000 });
           if (!(await appPage.locator('#rehab-selected-anatomy').count())) throw new Error('Rehabilitation tab is missing its selected-anatomy context panel.');
           await appPage.close();
           await browser.close();
