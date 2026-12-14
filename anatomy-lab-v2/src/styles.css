@@ -50,3 +50,5 @@ html,body,#app{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
  .layers.collapsed .panel-heading .eyebrow,.tools.collapsed .panel-heading .eyebrow{font-size:9px}
  .layers.collapsed .small-button,.tools.collapsed .small-button{padding:7px 9px;font-size:10px}
 }
+
+.swatch.underwear{background:#54799e}.layer-always-visible{font-size:10px;color:#9bb8d6;border:1px solid #2a4057;background:#142131;border-radius:999px;padding:6px 9px;white-space:nowrap}.layers .layer-content{display:block!important}.layers.collapsed .layer-content{display:block!important}
