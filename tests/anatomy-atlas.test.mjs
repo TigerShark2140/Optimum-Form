@@ -53,7 +53,7 @@ test("the embedded atlas is part of the offline shell and deploy artifact", asyn
   const script = await read("scripts/download-anatomy-assets.sh");
   const deploy = await read(".github/workflows/deploy-pages.yml");
   const validate = await read(".github/workflows/validate.yml");
-  assert.match(sw, /optimum-form-shell-v202/);
+  assert.match(sw, /optimum-form-shell-v203/);
   assert.match(atlas, /ATLAS_UPSTREAM_BASE/);
   assert.match(atlas, /vendor\/meshoptimizer\/meshopt_decoder\.mjs/);
   assert.match(script, /meshoptimizer@1\.2\.0\/meshopt_decoder\.mjs/);
