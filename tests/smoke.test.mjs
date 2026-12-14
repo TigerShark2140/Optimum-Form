@@ -2261,7 +2261,9 @@ test("In-app schedule reminders respect time windows, opt-in, completion and Sic
 
 test("Home and Dashboard show a helpful fallback if local data cannot be loaded", async () => {
  const app=await read("../src/app.js");
- assert.ok(app.includes('renderHomeReminders(root).then(()=>applyPageLayout(main,"home")).catch(error=>{if(root)root.innerHTML='));
+ assert.ok(app.includes('renderHomeReminders(root).catch(error=>{if(root)root.innerHTML='));
+ assert.ok(app.includes("renderHomeMuscleRecoveryWidget"));
+ assert.ok(app.includes('then(()=>applyPageLayout(main,"home"))'));
  assert.ok(app.includes('renderDashboard(root).then(()=>applyPageLayout(root,"dashboard")).catch(error=>{if(root)root.innerHTML='));
  assert.ok(app.includes("Reminders could not be loaded. Open your Schedule to review activities."));
  assert.ok(app.includes("Your dashboard could not be loaded. Please try opening it again."));
