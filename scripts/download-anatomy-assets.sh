@@ -19,3 +19,29 @@ test "$(head -c 4 "$DESTINATION/assets/anatomy/anatomy-male.glb")" = "glTF"
 test "$(head -c 4 "$DESTINATION/assets/anatomy/anatomy-female.glb")" = "glTF"
 test -s "$DESTINATION/assets/vendor/three/three.module.js"
 test -s "$DESTINATION/assets/vendor/three/three.core.js"
+
+# Layered anatomy atlas prototype (pinned upstream revision; see anatomy-lab/ATTRIBUTION.md).
+ATLAS_COMMIT="ac98eee25c9aa04eaebefe737aa7ed72be5c5275"
+ATLAS_BASE="https://raw.githubusercontent.com/wangzh12023/human-atlas-3d/${ATLAS_COMMIT}/public/data"
+ATLAS_DESTINATION="$DESTINATION/assets/anatomy-atlas/data"
+mkdir -p "$ATLAS_DESTINATION"
+curl --fail --location --retry 3 --retry-delay 2 "$ATLAS_BASE/manifest.json" --output "$ATLAS_DESTINATION/manifest.json"
+for chunk in 00_skeleton 01_muscles 02_ligaments 03_heart 04_arteries 05_veins 06_nervous 07_sensory 08_respiratory 09_digestive 10_urinary 11_reproductive 12_endocrine 13_lymphatic 14_integument; do
+  curl --fail --location --retry 3 --retry-delay 2 "$ATLAS_BASE/${chunk}.bin" --output "$ATLAS_DESTINATION/${chunk}.bin"
+done
+node --input-type=module - "$ATLAS_DESTINATION" <<'NODE'
+import fs from 'node:fs';
+import path from 'node:path';
+const root = process.argv[2];
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+if (manifest.pieces?.length !== 2298 || manifest.chunks?.length !== 15) {
+  throw new Error('Unexpected anatomy atlas manifest inventory.');
+}
+for (const chunk of manifest.chunks) {
+  const file = path.join(root, chunk.name + '.bin');
+  if (!fs.existsSync(file) || fs.statSync(file).size !== chunk.bytes) {
+    throw new Error('Missing or incomplete anatomy atlas chunk: ' + chunk.name);
+  }
+}
+console.log('Validated anatomy atlas: ' + manifest.pieces.length + ' structures, ' + manifest.chunks.length + ' chunks.');
+NODE
