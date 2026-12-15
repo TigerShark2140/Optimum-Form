@@ -22,7 +22,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v229/);
+  assert.match(worker, /optimum-form-shell-v230/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -122,6 +122,6 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   assert.match(viewer, /selectAnatomyAt\(touch\.clientX,touch\.clientY\)/);
   assert.match(viewer, /selectAnatomyAt\(event\.clientX,event\.clientY\)/);
   assert.ok(viewer.includes("if(!target){visibility.muscles=true;selectionTarget='muscles';target='muscles';updateVisibility()}"));
-  assert.match(viewer, /lastPick=\{target,hitCount:hits\.length,selected:\{id:partId,name/);
+  assert.match(viewer, /reportPick\(\{target,hitCount:hits\.length,selected:\{id:partId,name/);\n  assert.match(viewer, /highlightSelectedPart\(mesh,partId\)/);\n  assert.match(viewer, /type:'optimum-anatomy-pick-debug'/);\n  assert.match(viewer, /data\[at\]=38;data\[at\+1\]=145;data\[at\+2\]=255/);\n  assert.match(viewer, /skeletonLayer=buildLayer/);\n  assert.match(viewer, /clearSelectionHighlight/);\n  assert.match(viewer, /meshCount:visible.length/);\n  assert.match(viewer, /reportPick\(detail\)/);
   assert.match(viewer, /optimum-anatomy-selection/);
 });
