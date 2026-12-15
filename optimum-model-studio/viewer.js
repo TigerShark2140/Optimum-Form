@@ -232,6 +232,8 @@ function exportModel() {
   if (!modelRoot) return Promise.reject(new Error("The 3D model is not ready."));
   return new Promise((resolve, reject) => {
     const originalPosition = modelRoot.position.clone();
+    const expectedNames = new Set();
+    modelRoot.traverse(object => { if (object !== modelRoot && object.name) expectedNames.add(object.name); });
     const restore = () => { modelRoot.position.copy(originalPosition); modelRoot.updateMatrixWorld(true); };
     modelRoot.position.set(0, 0, 0);
     modelRoot.updateMatrixWorld(true);
@@ -242,8 +244,11 @@ function exportModel() {
       loader.setMeshoptDecoder(MeshoptDecoder);
       loader.parse(result, "", gltf => {
         const rootNames = new Set(gltf.scene.children.map(child => child.name));
-        const required = ["skin", "skeleton", "muscles"];
+        const required = ["skin", "skeleton", "muscles", "organs", "vessels", "nerves"];
         const missing = required.filter(name => !rootNames.has(name));
+        const actualNames = new Set();
+        gltf.scene.traverse(object => { if (object.name) actualNames.add(object.name); });
+        const missingIdentifiers = [...expectedNames].filter(name => !actualNames.has(name));
         let meshCount = 0, invalidMeshes = 0;
         gltf.scene.traverse(object => {
           if (!object.isMesh) return;
@@ -255,8 +260,8 @@ function exportModel() {
             if (!Number.isFinite(positions.getX(i)) || !Number.isFinite(positions.getY(i)) || !Number.isFinite(positions.getZ(i))) { invalidMeshes++; break; }
           }
         });
-        if (missing.length || meshCount < 100 || invalidMeshes) {
-          reject(new Error("Export validation failed. Missing groups: " + (missing.join(", ") || "none") + "; meshes: " + meshCount + "; invalid meshes: " + invalidMeshes + "."));
+        if (missing.length || missingIdentifiers.length || meshCount < 100 || invalidMeshes) {
+          reject(new Error("Export validation failed. Missing groups: " + (missing.join(", ") || "none") + "; missing structure identifiers: " + missingIdentifiers.length + "; meshes: " + meshCount + "; invalid meshes: " + invalidMeshes + "."));
           return;
         }
         const blob = new Blob([result], { type: "model/gltf-binary" });
