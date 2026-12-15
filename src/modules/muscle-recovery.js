@@ -3,6 +3,7 @@ import { EXERCISES, EXPANDED_PROGRAM_EXERCISES } from "./workout.js";
 
 import { getAnatomyModelUrl, getAnatomyModelSex } from "./anatomy-model.js";
 import { mountSharedAnatomyViewer } from "./shared-anatomy-viewer.js";
+import { getRecoveryRecommendations } from "./anatomy-recommendations.js";
 const THREE_LOADER_URL = "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 const ORBIT_CONTROLS_URL = "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 const MESHOPT_URL = "../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -354,6 +355,7 @@ export async function renderMuscleRecovery(root, options = {}) {
   let regions=calculateMuscleRecovery(sessions,Date.now(),overrides);
   const summary=getStatusSummary(regions);
   let selectedRegionId="chest";
+  let selectedStructure=null;
   let viewerApi=null;
   const emitHighlights=()=>root.dispatchEvent(new CustomEvent("optimum-muscle-highlights-change",{detail:{enabled:highlightEnabled,regions:regions.map(region=>({id:region.id,status:region.status,color:region.color}))}}));
   root.innerHTML=
@@ -378,7 +380,8 @@ export async function renderMuscleRecovery(root, options = {}) {
     if(toggle){const note=document.createElement("p");note.className="muted small-copy";note.textContent="Turn on the Muscle layer in the model above to see these recovery colours on the body.";toggle.after(note);}
   }
   const detail=root.querySelector("#muscle-selected-detail");
-  const updateDetail=(name,regionId)=>{
+  const updateDetail=(name,regionId,structure=null)=>{
+    if(structure)selectedStructure=structure;
     const region=regions.find(item=>item.id===regionId);
     if(!region){detail.innerHTML='<h4>'+escapeHtml(name.replace(/_/g," "))+'</h4><p class="muted">This structure is visible in the anatomical model, but it is not yet linked to a tracked exercise group.</p>';return;}
     selectedRegionId=regionId;
@@ -387,6 +390,7 @@ export async function renderMuscleRecovery(root, options = {}) {
       '<p class="muted small-copy">Last trained: '+dateLabel(region.lastTrainedAt)+'</p>'+
       '<p class="muted small-copy">Recent training load: '+region.recentSets+' sets in the last 7 days.</p>'+
       (region.lastTrainedAt?'<p class="muted small-copy">'+(region.hoursRemaining?region.hoursRemaining+' estimated hours remaining':'Estimated recovery window reached')+'</p>':'<p class="muted small-copy">No completed session has been recorded for this group.</p>')+
+      '<section class="anatomy-recovery-recommendations"><h5>Recommended recovery activities</h5><ul>'+getRecoveryRecommendations(regionId,region.status).map(item=>'<li>'+escapeHtml(item)+'</li>').join("")+'</ul></section>'+
       '<div class="muscle-manual-controls"><span class="small-copy muted">Correct this estimate</span><button type="button" class="button secondary" data-muscle-correct="red">Recovering</button><button type="button" class="button secondary" data-muscle-correct="yellow">Partial</button><button type="button" class="button secondary" data-muscle-correct="green">Recovered</button><button type="button" class="text-button" data-muscle-correct="auto">Use estimate</button></div>';
     root.querySelectorAll("[data-muscle-region]").forEach(button=>{const active=button.dataset.muscleRegion===regionId;button.classList.toggle("selected",active);button.setAttribute("aria-pressed",String(active));});
     detail.querySelectorAll("[data-muscle-correct]").forEach(button=>button.addEventListener("click",async()=>{
@@ -399,14 +403,14 @@ export async function renderMuscleRecovery(root, options = {}) {
         regions=calculateMuscleRecovery(sessions,Date.now(),overrides);
         const totals=getStatusSummary(regions);
         root.querySelector("#muscle-recovery-summary").innerHTML='<span><i style="--muscle-status:'+STATUS.red.color+'"></i>'+totals.red+' recovering</span><span><i style="--muscle-status:'+STATUS.yellow.color+'"></i>'+totals.yellow+' partial</span><span><i style="--muscle-status:'+STATUS.green.color+'"></i>'+totals.green+' estimated recovered</span><span><i style="--muscle-status:'+STATUS.unknown.color+'"></i>'+totals.unknown+' no data</span>';
-        updateDetail(name,regionId);
+        updateDetail(name,regionId,selectedStructure);
         root.querySelectorAll("[data-muscle-region]").forEach(item=>{const current=regions.find(region=>region.id===item.dataset.muscleRegion);if(current){item.querySelector("small").textContent=current.statusLabel;item.querySelector(".muscle-status-dot").style.setProperty("--muscle-status",current.color);}});
         emitHighlights();
       }catch(error){detail.insertAdjacentHTML("beforeend",'<p class="muted small-copy" role="alert">Could not save this correction. Your previous estimate remains available.</p>');console.error("Muscle recovery correction:",error);}
     }));
   };
 
-  root.addEventListener("optimum-anatomy-selection", event => { const structure=event.detail?.structure; if(structure) updateDetail(structure.name, event.detail.regionId); });
+  root.addEventListener("optimum-anatomy-selection", event => { const structure=event.detail?.structure; if(structure) updateDetail(structure.name, event.detail.regionId, structure); });
   root.querySelectorAll("[data-muscle-region]").forEach(button=>button.addEventListener("click",()=>{
     const regionId=button.dataset.muscleRegion;
     const region=regions.find(item=>item.id===regionId);
