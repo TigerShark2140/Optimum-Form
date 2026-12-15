@@ -108,7 +108,7 @@ test("embedded anatomy viewer hides app navigation and supports scrolling if con
   assert.ok(shared.includes("anatomy-lab-v2/index.html?embed=1"));
   assert.match(styles, /html\.embedded-viewer \.brand,[\s\S]*html\.embedded-viewer \.footer/);
   assert.match(styles, /html\\.embedded-viewer \\.layers,html\\.embedded-viewer \\.tools \\{ display:none!important/);
-  assert.match(shared, /embeddedHeight[\s\S]*833 : 743/);
+  assert.match(shared, /embeddedHeight[\s\S]*1083 : 966/);
 });
 
 test("anatomy picking handles iOS pointer capture and reports selected structures", async () => {
