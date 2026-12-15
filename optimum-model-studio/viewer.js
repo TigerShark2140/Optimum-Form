@@ -11,7 +11,10 @@ let meshBases = [];
 let latestDraft = null;
 
 function message(text) {
-  if (host) host.innerHTML = '<div class="viewport-message">' + text + '</div>';
+  if (!host) return;
+  let overlay = host.querySelector(".viewport-message");
+  if (!overlay) { overlay = document.createElement("div"); overlay.className = "viewport-message"; host.appendChild(overlay); }
+  overlay.textContent = text;
 }
 function init() {
   if (!host || renderer) return;
