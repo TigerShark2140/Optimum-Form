@@ -49,7 +49,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(downloads.length, 1, "Original export should be one ZIP containing the three coordinated layer GLBs");
     assert.equal(downloads[0].suggestedFilename(), "optimum-model-studio-original-approved.zip");
     const maleZipPath = await downloads[0].path(), maleZip = fs.readFileSync(maleZipPath);
-    assert.equal(maleZip.toString("ascii", 0, 4), "PK\\x03\\x04", "Original export should be a ZIP archive");
+    assert.equal(maleZip.toString("ascii", 0, 4), "PK\x03\x04", "Original export should be a ZIP archive");
     for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "manifest.json"]) {
       assert.ok(maleZip.includes(Buffer.from(name)), "Original ZIP should contain " + name);
     }
