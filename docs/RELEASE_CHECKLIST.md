@@ -40,7 +40,7 @@ Use the iPhone 12 mini running iOS 27.2.1.
 - [ ] Verify front, side, rear and three-quarter views, touch rotation, pinch zoom, wireframe and A/B comparison.
 - [ ] Verify undo/redo, reset, local draft persistence and named versions.
 - [ ] Export Original and confirm the ZIP contains skin, muscles, skeleton and manifest files; verify the Human Autonomy metadata and _part identifiers survive re-import.
-- [ ] Export HER and confirm the complete female GLB retains its named anatomy groups and valid geometry.
+- [ ] Export HER and confirm the complete female GLB retains its named anatomy groups and valid geometry; verify the HER viewer applies its surface-smoothing pass once on re-import.
 - [ ] Re-import the approved files into staging copies of Original and HER. Confirm muscle selection, skeletal/tendon alignment, regenerated fat, briefs fit and recovery highlights before any production replacement.
 - [ ] On the iPhone 12 mini, verify the Studio can be added to the Home Screen, controls do not overlap the model, downloads save to Files, the Original ZIP opens, and both models work offline after their first load.
 
