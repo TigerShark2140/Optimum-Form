@@ -1,6 +1,6 @@
 # Optimum Model Studio — Initial App Design
 
-Status: design proposal; no production app code or model assets have been changed.
+Status: implementation in progress on a clean release branch. The standalone Studio interface, local editing workflow and source-model loaders are implemented; Original and HER app runtime code remain untouched.
 
 ## Purpose
 A standalone, offline-first 3D model editor for preparing the male model used by Optimum Form Original and the female model used by Optimum Form HER. Studio is a model-authoring tool only; it does not replace either fitness app or its anatomy/recovery logic.
@@ -31,8 +31,11 @@ A standalone, offline-first 3D model editor for preparing the male model used by
 Each control must affect real mesh geometry or a supported morph target, not merely scale the whole object or apply a visual overlay. The editor should show the affected region and warn when a change could distort joints, skin, or anatomical alignment.
 
 ## Model handling
-- Begin by importing copies of the existing male and female source models, after locating and verifying their actual assets and licences.
-- Keep the imported source untouched as the reset baseline.
+- Original uses the pinned Human Autonomy BodyParts3D skin, muscle and skeleton GLBs. HER uses the pinned Open Anatomy female GLB plus the current HER surface-smoothing and briefs presentation.
+- Keep the imported source untouched as the reset baseline; apply edits to in-memory copies only.
+- The models have no supported morph targets or skin rig. Studio uses consistent vertex-space deformation across the aligned layers and recalculates normals.
+- Original exports a ZIP containing separate skin, muscle and skeleton GLBs plus a manifest. HER exports one complete female anatomy GLB. Both exports are reloaded and validated before download.
+- Original's fat layer is regenerated from updated skin; its separate tendon/connective-tissue layer is re-registered to the exported skeleton by the existing viewer and must be visually checked during integration.
 - Determine whether each model has a compatible rig, blend shapes/morph targets, UVs, material slots and anatomical part identifiers before choosing the editing method.
 - If topology changes, record a mapping plan for muscle, tendon, bone and region identifiers. Do not claim anatomy selection compatibility until tested.
 
@@ -44,13 +47,12 @@ Each control must affect real mesh geometry or a supported morph target, not mer
 - Require visual approval and an integration test before any app receives a replacement model.
 
 ## Build sequence
-1. Approve the screen layout and controls.
-2. Audit the existing male and female model assets and technical compatibility.
-3. Build the standalone shell and viewport with a verified source model.
-4. Add proportion controls incrementally and validate actual geometry changes.
-5. Add versioning and export validation.
-6. Test on iPhone Safari/Home Screen.
-7. Only then consider a separately reviewed integration into Original and HER.
+1. Screen layout and phone-first controls implemented.
+2. Actual Original and HER source models audited and loaded.
+3. Live proportion deformation, comparison, undo/redo and local named versions implemented.
+4. Original ZIP and HER GLB export paths implemented with re-import validation.
+5. Automated mobile-browser validation in progress; physical iPhone Safari/Home Screen acceptance remains required.
+6. Only after approval, test exported models in staging copies of Original and HER; never replace production assets automatically.
 
 ## First-screen layout sketch
 
