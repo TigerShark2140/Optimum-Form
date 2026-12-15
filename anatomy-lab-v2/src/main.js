@@ -429,7 +429,7 @@ function updateVisibility(){
  const active=Object.keys(visibility).filter(key=>visibility[key]);
  if(active.length===1){const button=document.querySelector('[data-preset="'+active[0]+'"]');if(button)button.classList.add('active');if(active[0]==='skin')document.querySelector('[data-preset="surface"]')?.classList.add('active')}
 }
-function preset(name){Object.keys(visibility).forEach(key=>visibility[key]=false);if(name==='all'){Object.keys(visibility).forEach(key=>visibility[key]=true);selectionTarget='muscles'}else if(visibility[name]!==undefined){visibility[name]=true;selectionTarget=name==='underwear'?null:name}updateVisibility()}
+function preset(name){lastPickAt=-Infinity;Object.keys(visibility).forEach(key=>visibility[key]=false);if(name==='all'){Object.keys(visibility).forEach(key=>visibility[key]=true);selectionTarget='muscles'}else if(visibility[name]!==undefined){visibility[name]=true;selectionTarget=name==='underwear'?null:name}updateVisibility()}
 function resize(){const width=canvas.clientWidth||innerWidth,height=canvas.clientHeight||innerHeight;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();needsRender=true}addEventListener('resize',resize,{passive:true});
 function setView(name){
  const size=bounds?bounds.getSize(new THREE.Vector3()):new THREE.Vector3(.5,1.73,.3),distance=Math.max(size.y*2.08,2.45);
@@ -550,7 +550,7 @@ canvas.addEventListener('click',event=>{
  pointerDown=null;touchDown=null;
  selectAnatomyAt(event.clientX,event.clientY);
 },true);
-document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
+document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{lastPickAt=-Infinity;const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
 document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>preset(button.dataset.preset)));
 document.getElementById('allLayers').addEventListener('click',()=>preset('all'));
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
