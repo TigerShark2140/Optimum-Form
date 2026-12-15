@@ -327,7 +327,7 @@ function updateBriefUniforms() {
 function setClothingVisible(enabled) {
   clothingVisible = !!enabled;
   if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;
-  if (currentModel === "original" && maleAppearanceRoot) { if (maleAppearanceRoot.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible; if (maleAppearanceRoot.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible; }
+  if (currentModel === "original" && maleAppearanceRoot) { const flat = Object.assign({}, ...Object.values(latestDraft || {})); if (maleAppearanceRoot.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible; if (maleAppearanceRoot.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible && flat.pubicHair !== false; }
   clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });
 }
 function setLayerVisibility() {
