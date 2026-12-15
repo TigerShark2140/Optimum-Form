@@ -1,10 +1,12 @@
 import { getAllRecords, putRecord } from "../core/database.js";
 import { renderMuscleTrainingFinder } from "./muscle-training-finder.js";
+import { getRehabRecommendations } from "./anatomy-recommendations.js";
 
 const STORE = "progress";
 const KIND_INJURY = "rehabilitation-injury";
 const KIND_CHECKIN = "rehabilitation-checkin";
 let selectedAnatomy = null;
+let selectedAnatomyRegionId = null;
 const REGIONS = [
   "Neck", "Upper back", "Lower back", "Chest", "Shoulder", "Upper arm",
   "Elbow", "Forearm", "Wrist / hand", "Abdomen", "Hip", "Gluteal area",
@@ -53,6 +55,17 @@ function formatDate(value) {
   const date=new Date(value+"T12:00:00");
   return Number.isNaN(date.getTime())?escapeHtml(value):date.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
 }
+function renderSelectedAnatomy(structure, regionId) {
+  if (!structure) return '<p class="eyebrow">SELECTED ANATOMY</p><h3>No structure selected</h3><p class="muted small-copy">Choose a body structure in the model above. This selection can help you describe the area in your personal records.</p>';
+  const recommendations = structure.kind === "muscle" ? getRehabRecommendations(regionId) : [];
+  const cards = recommendations.map(([name,type,instruction]) =>
+    '<article class="anatomy-recommendation-card"><div><strong>'+escapeHtml(name)+'</strong><span>'+escapeHtml(type)+'</span></div><p>'+escapeHtml(instruction)+'</p></article>'
+  ).join("");
+  return '<p class="eyebrow">SELECTED ANATOMY</p><h3>'+escapeHtml(structure.name||"Selected structure")+'</h3><p class="muted small-copy">Layer: '+escapeHtml(structure.layer||"Anatomy")+' · Type: '+escapeHtml(structure.kind||"Structure")+'</p>'+
+    '<p class="small-copy">If this area is a concern, record when it began, what activities affect it, changes in movement or function, and any professional instructions. A selected structure does not diagnose an injury or establish exercise safety.</p>'+
+    (cards?'<div class="anatomy-recommendations"><p class="eyebrow">GENTLE MOVEMENT IDEAS</p><h4>Recommended stretches &amp; light exercises</h4><p class="muted small-copy">Suggestions are general movement ideas, not treatment. Stay in a comfortable range and stop if pain, tingling or symptoms increase.</p>'+cards+'</div>':
+    '<p class="muted small-copy">Gentle movement recommendations are currently mapped to selected muscles. For bones, joints or other structures, follow qualified clinical guidance rather than applying a muscle stretch.</p>');
+}
 function injuryCard(injury,checkins,history=false) {
   const logs=checkins.filter(item=>item.injuryId===injury.id).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const latest=logs[0];
@@ -74,9 +87,7 @@ export async function renderRehabilitationCentre(root, options = {}) {
   const checkins=records.filter(item=>item?.kind===KIND_CHECKIN);
   const active=injuries.filter(item=>item.status!=="archived");
   const archived=injuries.filter(item=>item.status==="archived");
-  const selectedAnatomyMarkup = selectedAnatomy
-    ? '<p class="eyebrow">SELECTED ANATOMY</p><h3>'+escapeHtml(selectedAnatomy.name||"Selected structure")+'</h3><p class="muted small-copy">Layer: '+escapeHtml(selectedAnatomy.layer||"Anatomy")+' · Type: '+escapeHtml(selectedAnatomy.kind||"Structure")+'</p><p class="small-copy">If this area is a concern, record when it began, what activities affect it, changes in movement or function, and any professional instructions. A selected structure does not diagnose an injury or establish exercise safety.</p>'
-    : '<p class="eyebrow">SELECTED ANATOMY</p><h3>No structure selected</h3><p class="muted small-copy">Choose a body structure in the model above. This selection can help you describe the area in your personal records.</p>';
+  const selectedAnatomyMarkup = renderSelectedAnatomy(selectedAnatomy, selectedAnatomyRegionId);
   root.innerHTML=`<section class="rehab-panel">
     <section class="rehab-selected-anatomy" id="rehab-selected-anatomy" aria-live="polite">${selectedAnatomyMarkup}</section>
     <div class="rehab-safety-note" role="note"><strong>Important</strong><p>This is a personal record and progress tracker, not a diagnostic tool or physiotherapy prescription. It does not determine whether an injury is safe to exercise. Follow your clinician's instructions. Seek urgent medical help for severe or rapidly worsening symptoms, major deformity, new numbness or weakness, or loss of bladder or bowel control.</p></div>
@@ -111,7 +122,8 @@ export async function renderRehabilitationCentre(root, options = {}) {
       const panel=root.querySelector("#rehab-selected-anatomy");
       if(!structure||!panel)return;
       selectedAnatomy=structure;
-      panel.innerHTML='<p class="eyebrow">SELECTED ANATOMY</p><h3>'+escapeHtml(structure.name||"Selected structure")+'</h3><p class="muted small-copy">Layer: '+escapeHtml(structure.layer||"Anatomy")+' · Type: '+escapeHtml(structure.kind||"Structure")+'</p><p class="small-copy">If this area is a concern, record when it began, what activities affect it, changes in movement or function, and any professional instructions. A selected structure does not diagnose an injury or establish exercise safety.</p>';
+      selectedAnatomyRegionId=event.detail?.regionId||null;
+      panel.innerHTML=renderSelectedAnatomy(selectedAnatomy,selectedAnatomyRegionId);
     });
     root.dataset.anatomySelectionBound = "true";
   }
