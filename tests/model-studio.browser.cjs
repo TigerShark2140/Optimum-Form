@@ -27,6 +27,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     for (const id of ["#maleHair", "#maleBeard", "#maleEyes", "#maleSkinTone", "#maleGenital"]) {
       assert.equal(await page.locator(id + " option").count(), 6, id + " should offer six presets");
     }
+    const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
     await page.locator("#maleEyes").selectOption("amber");
@@ -35,6 +36,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#malePubicHair").uncheck();
     let appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "male appearance geometry should be generated");
+    assert.notDeepEqual(appearance.genitalSize, defaultAppearance.genitalSize, "genital size/shape presets should change the actual external-anatomy geometry");
     assert.equal(appearance.skinTone, "4d3027", "skin tone preset should recolour the male skin material");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     await page.locator("#malePubicHair").check();
