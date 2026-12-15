@@ -20,7 +20,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v224/);
+  assert.match(worker, /optimum-form-shell-v225/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -113,6 +113,10 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   assert.match(viewer, /window\.addEventListener\('pointerup',[\s\S]*?\},true\)/);
   assert.match(viewer, /window\.addEventListener\('pointercancel'/);
+  assert.match(viewer, /canvas\.addEventListener\('touchstart'/);
+  assert.match(viewer, /window\.addEventListener\('touchend'/);
+  assert.match(viewer, /window\.addEventListener\('touchcancel'/);
+  assert.match(viewer, /selectAnatomyAt\(touch\.clientX,touch\.clientY\)/);
   assert.match(viewer, /selectAnatomyAt\(event\.clientX,event\.clientY\)/);
   assert.match(viewer, /lastPick=\{target,hitCount:hits\.length,selected:\{id:partId,name/);
   assert.match(viewer, /optimum-anatomy-selection/);

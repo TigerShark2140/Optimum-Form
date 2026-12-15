@@ -441,7 +441,7 @@ function setView(name){
  camera.lookAt(center);controls.update();document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===name));
 }
 function partIsVisible(id,mode){return partVisible(id,mode)}
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null,lastPickAt=-Infinity;
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null,touchDown=null,lastPickAt=-Infinity;
 canvas.addEventListener('pointerdown',event=>{
  if(event.isPrimary===false)return;
  pointerDown={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
@@ -504,12 +504,29 @@ window.addEventListener('pointerup',event=>{
  selectAnatomyAt(event.clientX,event.clientY);
 },true);
 window.addEventListener('pointercancel',()=>{pointerDown=null},true);
+// iOS standalone Safari can occasionally lose the pointerup/click sequence
+// when OrbitControls captures a touch. Keep a native touch fallback as well.
+canvas.addEventListener('touchstart',event=>{
+ if(event.touches.length!==1){touchDown=null;return}
+ const touch=event.touches[0];touchDown={x:touch.clientX,y:touch.clientY};
+},{passive:true});
+window.addEventListener('touchend',event=>{
+ if(!touchDown)return;
+ const down=touchDown;touchDown=null;
+ const touch=event.changedTouches[0];
+ if(!touch||Math.hypot(touch.clientX-down.x,touch.clientY-down.y)>12)return;
+ const rect=canvas.getBoundingClientRect();
+ if(touch.clientX<rect.left||touch.clientX>rect.right||touch.clientY<rect.top||touch.clientY>rect.bottom)return;
+ if(performance.now()-lastPickAt<500)return;
+ selectAnatomyAt(touch.clientX,touch.clientY);
+},true);
+window.addEventListener('touchcancel',()=>{touchDown=null},true);
 // Safari/iOS may synthesize a click even when pointer capture retargets or
 // cancels the original pointer sequence. Use that tap as a fallback, while
-// suppressing the duplicate click when pointerup already performed the pick.
+// suppressing duplicate picks when pointerup or touchend already handled it.
 canvas.addEventListener('click',event=>{
  if(performance.now()-lastPickAt<500)return;
- pointerDown=null;
+ pointerDown=null;touchDown=null;
  selectAnatomyAt(event.clientX,event.clientY);
 },true);
 document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
