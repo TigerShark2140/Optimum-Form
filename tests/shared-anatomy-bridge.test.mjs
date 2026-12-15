@@ -92,23 +92,22 @@ test("individual anatomy picking targets the explicitly selected layer", async (
   assert.doesNotMatch(viewer, /frontLayer=priority\.find/);
 });
 
-test("embedded anatomy viewer is tall enough to show the controls without inner scrolling", async () => {
+test("embedded anatomy viewer uses the compact scene size and keeps all controls reachable", async () => {
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
-  assert.match(shared, /embeddedHeight[\s\S]*1850[\s\S]*1650/);
-  assert.match(styles, /#scene\{height:420px;min-height:420px;max-height:420px\}/);
-  assert.match(styles, /#scene\{height:520px;min-height:520px;max-height:520px\}/);
+  assert.match(shared, /embeddedHeight[\\s\\S]*555 : 495/);
+  assert.match(styles, /html\.embedded-viewer #scene\{flex:0 0 220px;height:220px;min-height:220px;max-height:220px\}/);
 });
 
 
-test("embedded anatomy viewer hides app navigation and prevents nested scrolling", async () => {
+test("embedded anatomy viewer hides app navigation and allows scrolling inside the compact window", async () => {
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   assert.match(viewer, /classList\.toggle\('embedded-viewer'/);
   assert.ok(shared.includes("anatomy-lab-v2/index.html?embed=1"));
   assert.match(styles, /html\.embedded-viewer \.brand,[\s\S]*html\.embedded-viewer \.footer/);
-  assert.match(styles, /html\.embedded-viewer,html\.embedded-viewer body,html\.embedded-viewer #app\{[\s\S]*overflow:hidden!important/);
+  assert.match(styles, /html\.embedded-viewer,html\.embedded-viewer body,html\.embedded-viewer #app\{[\s\S]*overflow-x:hidden!important;overflow-y:auto!important/);
   assert.match(shared, /embeddedHeight[\\s\\S]*555 : 495/);
 });
 
