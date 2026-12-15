@@ -248,9 +248,17 @@ jobs:
           await appPage.locator('#muscle-model-status').getByText('Embedded retry regression check').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('#muscle-model-load').getByText('Try loading again').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.getByRole('button', { name: 'Try loading again', exact: true }).click();
-          await appPage.waitForFunction(() => document.querySelectorAll('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').length === 1, null, { timeout: 15000 });
+          await appPage.waitForFunction(() => {
+            const iframe = document.querySelector('.anatomy-centre iframe[title="Shared interactive male anatomy model"]');
+            if (!iframe) return false;
+            try { return iframe.contentWindow.location.href.includes('/anatomy-lab-v2/index.html'); }
+            catch { return false; }
+          }, null, { timeout: 30000 });
+          await appPage.waitForFunction(() => Array.from(document.querySelector('.anatomy-centre iframe')?.contentWindow ? [document.querySelector('.anatomy-centre iframe').contentWindow] : []).some(frame => {
+            try { return !!frame.document.querySelector('#status'); } catch { return false; }
+          }), null, { timeout: 30000 });
           anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
-          if (!anatomyFrame) throw new Error('Retry did not remount the embedded anatomy viewer.');
+          if (!anatomyFrame) throw new Error('Retry iframe navigation did not complete within 30 seconds.');
           await anatomyFrame.waitForFunction(() => {
             const text = document.querySelector('#status')?.textContent || '';
             return text.startsWith('Ready') || text.startsWith('Model failed');
