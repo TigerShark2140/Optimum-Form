@@ -113,7 +113,8 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   assert.match(viewer, /window\.addEventListener\('pointerup',[\s\S]*?\},true\)/);
   assert.match(viewer, /window\.addEventListener\('pointercancel'/);
-  assert.match(viewer, /canvas\.addEventListener\('touchstart'/);
+  assert.match(viewer, /window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/);
+  assert.match(viewer, /window\.addEventListener\('touchstart',[\s\S]*?\},true\)/);
   assert.match(viewer, /window\.addEventListener\('touchend'/);
   assert.match(viewer, /window\.addEventListener\('touchcancel'/);
   assert.match(viewer, /selectAnatomyAt\(touch\.clientX,touch\.clientY\)/);
