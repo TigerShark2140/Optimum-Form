@@ -1,0 +1,500 @@
+import * as THREE from "three";
+import { GLTFLoader } from "../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
+import { OrbitControls } from "../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
+import { MeshoptDecoder as ThreeMeshoptDecoder } from "../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
+import { MeshoptDecoder as HumanMeshoptDecoder } from "../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
+import { GLTFExporter } from "../assets/vendor/three/examples/jsm/exporters/GLTFExporter.js";
+
+const host = document.getElementById("threeViewport");
+const status = document.querySelector(".viewhead .status");
+let renderer, scene, camera, controls, modelRoot, bounds;
+let currentModel = "original", loadToken = 0, wireframe = false;
+let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, clothingVisible = false;
+
+function message(text) {
+  if (!host) return;
+  let overlay = host.querySelector(".viewport-message");
+  if (!overlay) { overlay = document.createElement("div"); overlay.className = "viewport-message"; host.appendChild(overlay); }
+  overlay.textContent = text;
+}
+function setStatus(text, ok = false) {
+  if (!status) return;
+  status.textContent = text;
+  status.classList.toggle("connected", ok);
+}
+function init() {
+  if (!host || renderer) return;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1420);
+  camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  host.replaceChildren(renderer.domElement);
+  renderer.domElement.setAttribute("aria-label", "Interactive 3D body model. Drag to rotate, pinch to zoom, and use camera buttons for preset views.");
+  renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
+  scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x253247, 2));
+  const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffa9d5, 0.8); fill.position.set(-4, 2, -3); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(0, 2, -4); scene.add(rim);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.075; controls.enablePan = true;
+  controls.minDistance = 0.6; controls.maxDistance = 8;
+  const resize = () => {
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+    camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false);
+  };
+  new ResizeObserver(resize).observe(host); resize();
+  const tick = () => { requestAnimationFrame(tick); controls.update(); renderer.render(scene, camera); };
+  tick();
+}
+function disposeModel() {
+  if (!modelRoot) return;
+  scene.remove(modelRoot);
+  modelRoot.traverse(object => {
+    if (object.geometry) object.geometry.dispose();
+    if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
+  });
+  if (femaleMicrotexture) { femaleMicrotexture.dispose(); femaleMicrotexture = null; }
+  modelRoot = null; skinRoot = null; layerRoots = {}; meshBases = []; briefUniforms = [];
+}
+function floatAttribute(source) {
+  const data = new Float32Array(source.count * 3);
+  for (let i = 0; i < source.count; i++) {
+    data[i * 3] = source.getX(i); data[i * 3 + 1] = source.getY(i); data[i * 3 + 2] = source.getZ(i);
+  }
+  return new THREE.Float32BufferAttribute(data, 3);
+}
+function prepareGeometryPositions(root) {
+  root.traverse(object => {
+    if (!object.isMesh || !object.geometry?.attributes?.position) return;
+    object.geometry.setAttribute("position", floatAttribute(object.geometry.attributes.position));
+    if (object.geometry.attributes.normal) object.geometry.setAttribute("normal", floatAttribute(object.geometry.attributes.normal));
+  });
+}
+function captureBaseGeometry() {
+  meshBases = [];
+  modelRoot.traverse(object => {
+    if (!object.isMesh || !object.geometry?.attributes?.position) return;
+    const position = object.geometry.attributes.position;
+    const base = position.array.slice();
+    const sourceNormal = object.geometry.attributes.normal;
+    const normalArray = sourceNormal ? sourceNormal.array.slice() : null;
+    const attr = new THREE.Float32BufferAttribute(base.slice(), 3);
+    object.geometry.setAttribute("position", attr); object.geometry.deleteAttribute("normal");
+    meshBases.push({ mesh: object, array: base, normalArray, attr });
+  });
+}
+function applyMaleSkinPresentation(root) {
+  root.traverse(object => {
+    if (object.isMesh) object.material = new THREE.MeshStandardMaterial({ color: "#e0b49a", roughness: 0.78, metalness: 0, side: THREE.DoubleSide });
+  });
+}
+function createMaleUnderwear(skinBounds) {
+  const group = new THREE.Group(); group.name = "underwear";
+  const size = skinBounds.getSize(new THREE.Vector3()), center = skinBounds.getCenter(new THREE.Vector3());
+  const bodyHeight = size.y, bodyWidth = size.x;
+  const half = bodyWidth * 0.205, topHalf = half * 0.94, innerHalf = half * 0.46;
+  const topY = skinBounds.min.y + bodyHeight * 0.535, hemY = skinBounds.min.y + bodyHeight * 0.425, crotchY = skinBounds.min.y + bodyHeight * 0.395;
+  const garmentMaterial = new THREE.MeshStandardMaterial({ color: 0x263f5b, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
+  const makeLegShape = legSide => {
+    const sign = legSide < 0 ? -1 : 1, shape = new THREE.Shape();
+    shape.moveTo(0, topY);
+    shape.bezierCurveTo(sign * topHalf * 0.48, topY + bodyHeight * 0.004, sign * topHalf * 0.88, topY - bodyHeight * 0.018, sign * topHalf, topY - bodyHeight * 0.045);
+    shape.bezierCurveTo(sign * half * 1.02, topY - bodyHeight * 0.075, sign * half * 0.98, hemY + bodyHeight * 0.045, sign * half * 0.82, hemY);
+    shape.quadraticCurveTo(sign * innerHalf * 0.92, hemY - bodyHeight * 0.012, sign * innerHalf * 0.62, crotchY + bodyHeight * 0.012);
+    shape.quadraticCurveTo(sign * innerHalf * 0.32, crotchY - bodyHeight * 0.002, 0, crotchY + bodyHeight * 0.004);
+    shape.lineTo(0, topY); return shape;
+  };
+  const makeGarment = side => {
+    const panels = new THREE.Group(); panels.name = side > 0 ? "brief-front-panels" : "brief-rear-panels";
+    for (const legSide of [-1, 1]) {
+      const geometry = new THREE.ShapeGeometry(makeLegShape(legSide), 32), position = geometry.getAttribute("position");
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i), y = position.getY(i), xRatio = Math.min(0.98, Math.abs(x) / (bodyWidth * 0.5));
+        const yRatio = Math.min(0.92, Math.abs((y - (topY + hemY) * 0.5) / (bodyHeight * 0.105)));
+        const surface = Math.sqrt(Math.max(0.025, 1 - xRatio * xRatio * 0.72 - yRatio * yRatio * 0.28));
+        position.setZ(i, center.z + side * (size.z * 0.505 * surface + 0.006));
+      }
+      position.needsUpdate = true; geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geometry, garmentMaterial.clone());
+      mesh.name = side > 0 ? "athletic-brief-front" : "athletic-brief-back"; panels.add(mesh);
+    }
+    group.add(panels);
+  };
+  makeGarment(1); makeGarment(-1);
+  const bandMaterial = new THREE.MeshStandardMaterial({ color: 0x54799e, roughness: 0.72 });
+  for (const side of [1, -1]) {
+    const points = [];
+    for (let i = 0; i <= 20; i++) {
+      const x = -topHalf + (topHalf * 2 * i / 20), ratio = Math.min(0.98, Math.abs(x) / (bodyWidth * 0.5));
+      const surface = Math.sqrt(Math.max(0.025, 1 - ratio * ratio * 0.72));
+      points.push(new THREE.Vector3(center.x + x, topY - bodyHeight * 0.006, center.z + side * (size.z * 0.505 * surface + 0.012)));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, bodyHeight * 0.008, 8, false), bandMaterial.clone());
+    mesh.name = side > 0 ? "brief-front-waistband" : "brief-rear-waistband"; group.add(mesh);
+  }
+  return group;
+}
+function createSkinMicrotexture() {
+  const size = 256, pixels = new Uint8Array(size * size); let seed = 73421;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const fine = ((seed >>> 24) / 255 - 0.5) * 13;
+    const wave = Math.sin(x * 0.19 + Math.sin(y * 0.07)) * 1.8 + Math.sin(y * 0.13 + Math.cos(x * 0.05)) * 1.5;
+    pixels[y * size + x] = Math.max(0, Math.min(255, 128 + fine + wave));
+  }
+  const texture = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
+  texture.wrapS = THREE.RepeatWrapping; texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(3, 3);
+  texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
+  return texture;
+}
+function smoothFemaleSkinSurface(skin) {
+  if (!skin) return;
+  skin.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(skin), size = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());
+  const halfWidth = size.x * 0.12, lowerY = bounds.min.y + size.y * 0.28, upperY = bounds.min.y + size.y * 0.49;
+  const flattenZ = bounds.max.z - size.z * 0.28, edgeY = size.y * 0.018, edgeZ = size.z * 0.035;
+  const soft = (a, b, value) => { const t = THREE.MathUtils.clamp((value - a) / Math.max(0.00001, b - a), 0, 1); return t * t * (3 - 2 * t); };
+  skin.traverse(object => {
+    if (!object.isMesh || !object.geometry?.attributes?.position) return;
+    object.updateWorldMatrix(true, false);
+    const geometry = object.geometry, position = geometry.attributes.position, inverse = object.matrixWorld.clone().invert();
+    const local = new THREE.Vector3(), world = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      local.fromBufferAttribute(position, i); world.copy(local).applyMatrix4(object.matrixWorld);
+      const xMask = 1 - soft(halfWidth * 0.55, halfWidth, Math.abs(world.x - center.x));
+      const yMask = soft(lowerY, lowerY + edgeY, world.y) * (1 - soft(upperY - edgeY, upperY, world.y));
+      const frontMask = soft(flattenZ - edgeZ, flattenZ + edgeZ, world.z), mask = xMask * yMask * frontMask;
+      let changed = false;
+      if (mask > 0 && world.z > flattenZ) { world.z -= (world.z - flattenZ) * mask * 0.95; changed = true; }
+      world.applyMatrix4(inverse);
+      const chestFront = soft(0.005, 0.025, world.z);
+      const leftBreast = Math.exp(-(Math.pow((world.x + 0.13) / 0.092, 2) + Math.pow((world.y - 0.47) / 0.078, 2)) * 1.45);
+      const rightBreast = Math.exp(-(Math.pow((world.x - 0.13) / 0.092, 2) + Math.pow((world.y - 0.47) / 0.078, 2)) * 1.45);
+      const breastFullness = (leftBreast + rightBreast) * chestFront;
+      if (breastFullness > 0.001) {
+        world.z += 0.036 * breastFullness;
+        world.x += (world.x < 0 ? -1 : 1) * 0.007 * breastFullness;
+        changed = true;
+      }
+      if (changed) position.setXYZ(i, world.x, world.y, world.z);
+    }
+    position.needsUpdate = true; geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+  });
+}
+function makeBriefMaterial(source, initialBounds) {
+  const material = source.clone();
+  const centerX = (initialBounds.min.x + initialBounds.max.x) / 2, width = (initialBounds.max.x - initialBounds.min.x) * 0.39;
+  const bottom = initialBounds.min.y + (initialBounds.max.y - initialBounds.min.y) * 0.365, top = initialBounds.min.y + (initialBounds.max.y - initialBounds.min.y) * 0.565;
+  const uniform = { value: new THREE.Vector4(centerX, width, bottom, top) };
+  const clothingUniform = { value: clothingVisible ? 1 : 0 };
+  material.userData.herBriefUniform = uniform; material.userData.herClothingUniform = clothingUniform; clothingUniforms.push(clothingUniform);
+  material.onBeforeCompile = shader => {
+    shader.uniforms.herBriefs = uniform; shader.uniforms.herClothingEnabled = clothingUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;\nvarying vec3 vHerSkinLocal;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerBriefWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvHerSkinLocal = transformed;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;\nvarying vec3 vHerSkinLocal;\nuniform vec4 herBriefs;\nuniform float herClothingEnabled;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat herNX = vHerSkinLocal.x * 0.5 + 0.5;\nfloat herNY = vHerSkinLocal.y * 0.5 + 0.5;\nfloat herFront = smoothstep(0.005, 0.025, vHerSkinLocal.z);\nfloat herX = abs(vHerBriefWorld.x - herBriefs.x);\nfloat herWidth = herBriefs.y;\nfloat herBottom = herBriefs.z;\nfloat herTop = herBriefs.w;\nfloat herLegEdge = herBottom + 0.035 * smoothstep(herWidth * 0.48, herWidth, herX);\nfloat herBriefMask = step(herX, herWidth) * step(herLegEdge, vHerBriefWorld.y) * step(vHerBriefWorld.y, herTop);\nfloat herCupL = length(vec2((herNX - 0.435) / 0.079, (herNY - 0.735) / 0.052));\nfloat herCupR = length(vec2((herNX - 0.565) / 0.079, (herNY - 0.735) / 0.052));\nfloat herBraCups = (1.0 - smoothstep(0.88, 1.02, min(herCupL, herCupR))) * herFront;\nfloat herBraBand = (1.0 - smoothstep(0.006, 0.018, abs(herNY - 0.682))) * step(0.37, herNX) * (1.0 - step(0.63, herNX)) * herFront;\nfloat herClothingMask = max(herBriefMask, max(herBraCups, herBraBand)) * herClothingEnabled;\nvec3 herBlue = vec3(0.035, 0.19, 0.78);\ndiffuseColor.rgb = mix(diffuseColor.rgb, herBlue, herClothingMask);\nfloat herAreolaL = length(vec2((herNX - 0.435) / 0.013, (herNY - 0.735) / 0.011));\nfloat herAreolaR = length(vec2((herNX - 0.565) / 0.013, (herNY - 0.735) / 0.011));\nfloat herNippleL = length(vec2((herNX - 0.435) / 0.0038, (herNY - 0.735) / 0.0038));\nfloat herNippleR = length(vec2((herNX - 0.565) / 0.0038, (herNY - 0.735) / 0.0038));\nfloat herAreolaMask = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;\nfloat herNippleMask = (1.0 - smoothstep(0.58, 1.0, min(herNippleL, herNippleR))) * herFront;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.23, 0.25), herAreolaMask * 0.68);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.20, 0.24), herNippleMask * 0.82);");
+
+  };
+  material.customProgramCacheKey = () => "optimum-her-painted-blue-briefs-v1"; material.needsUpdate = true; briefUniforms.push(uniform); return material;
+}
+function applyFemaleSkinPresentation(root) {
+  femaleMicrotexture = createSkinMicrotexture();
+  const skinBounds = new THREE.Box3().setFromObject(root);
+  root.traverse(object => {
+    if (!object.isMesh) return;
+    object.frustumCulled = false;
+    const originals = Array.isArray(object.material) ? object.material : [object.material];
+    const briefs = originals.map(original => {
+      const base = original.clone(); base.color.set("#d8a88d"); base.side = THREE.DoubleSide; base.roughness = 0.78; base.metalness = 0;
+      base.bumpMap = femaleMicrotexture; base.bumpScale = 0.0045; return makeBriefMaterial(base, skinBounds);
+    });
+    object.material = Array.isArray(object.material) ? briefs : briefs[0];
+  });
+}
+function updateBriefUniforms() {
+  if (currentModel !== "her" || !skinRoot || !briefUniforms.length) return;
+  const box = new THREE.Box3().setFromObject(skinRoot), size = box.getSize(new THREE.Vector3());
+  const centerX = (box.min.x + box.max.x) / 2, width = size.x * 0.39, bottom = box.min.y + size.y * 0.365, top = box.min.y + size.y * 0.565;
+  briefUniforms.forEach(uniform => uniform.value.set(centerX, width, bottom, top));
+}
+function setClothingVisible(enabled) {
+  clothingVisible = !!enabled;
+  if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;
+  clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });
+}
+function setLayerVisibility() {
+  if (!modelRoot) return;
+  if (currentModel === "original") Object.entries(layerRoots).forEach(([name, group]) => { group.visible = name === "skin" || (name === "underwear" && clothingVisible); });
+  else ["skin", "muscles", "skeleton", "organs", "vessels", "nerves"].forEach(name => { const group = modelRoot.getObjectByName(name); if (group) group.visible = name === "skin"; });
+}
+function loadOriginalLayers() {
+  const loader = new GLTFLoader().setMeshoptDecoder(HumanMeshoptDecoder);
+  return Promise.all([
+    loader.loadAsync("../assets/anatomy/body-skin.glb"),
+    loader.loadAsync("../assets/anatomy/body-muscles.glb"),
+    loader.loadAsync("../assets/anatomy/body-skeleton.glb")
+  ]);
+}
+async function loadModel(model) {
+  const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; clothingUniforms = []; disposeModel();
+  setStatus("LOADING MODEL"); message("Loading the " + (model === "her" ? "HER female" : "Original male") + " source model…");
+  try {
+    init();
+    modelRoot = new THREE.Group(); modelRoot.name = "StudioModel";
+    if (model === "original") {
+      const layers = await loadOriginalLayers();
+      if (token !== loadToken) return;
+      ["skin", "muscles", "skeleton"].forEach((name, index) => {
+        const wrapper = new THREE.Group(); wrapper.name = name; wrapper.add(layers[index].scene); modelRoot.add(wrapper); layerRoots[name] = wrapper;
+      });
+      skinRoot = layerRoots.skin; scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
+      prepareGeometryPositions(modelRoot); applyMaleSkinPresentation(skinRoot);
+      const skinBounds = new THREE.Box3().setFromObject(skinRoot);
+      const underwear = createMaleUnderwear(skinBounds); modelRoot.add(underwear); layerRoots.underwear = underwear;
+    } else {
+      const loader = new GLTFLoader().setMeshoptDecoder(ThreeMeshoptDecoder);
+      const gltf = await loader.loadAsync("../assets/anatomy/anatomy-female.glb");
+      if (token !== loadToken) return;
+      modelRoot.add(gltf.scene); scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
+      skinRoot = modelRoot.getObjectByName("skin");
+      if (!skinRoot) throw new Error("HER female source is missing its skin layer.");
+      prepareGeometryPositions(modelRoot); applyFemaleSkinPresentation(skinRoot);
+    }
+    if (token !== loadToken) return;
+    modelRoot.updateMatrixWorld(true);
+    const skinBounds = new THREE.Box3().setFromObject(skinRoot), center = skinBounds.getCenter(new THREE.Vector3()), size = skinBounds.getSize(new THREE.Vector3());
+    modelRoot.position.sub(center); modelRoot.updateMatrixWorld(true);
+    bounds = new THREE.Box3().setFromObject(skinRoot);
+    controls.target.set(0, 0, 0);
+    const distance = Math.max(size.y, size.x, size.z) * 2.2;
+    camera.position.set(0, size.y * 0.04, distance); camera.near = Math.max(0.001, distance / 100); camera.far = distance * 20; camera.updateProjectionMatrix();
+    controls.minDistance = Math.max(0.35, size.y * 0.75); controls.maxDistance = size.y * 6; controls.update();
+    captureBaseGeometry(); setLayerVisibility(); setClothingVisible(clothingVisible); setWireframe(wireframe); setStatus("MODEL CONNECTED", true);
+    host.querySelector(".viewport-message")?.remove();
+    applyDraft(window.OptimumStudioState?.() || {});
+  } catch (error) {
+    if (token !== loadToken) return;
+    console.error("Optimum Model Studio model load failed", error);
+    setStatus("MODEL LOAD FAILED"); message("The model could not be loaded. " + (error?.message || "Check the connection and refresh to retry."));
+  }
+}
+const clamp01 = n => Math.max(0, Math.min(1, n));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const band = (a, b, fade, t) => smooth(a, a + fade, t) * (1 - smooth(b - fade, b, t));
+const delta = value => ((Number(value ?? 50) - 50) / 50);
+function isVisibleInScene(object) {
+  let current = object; while (current) { if (!current.visible) return false; current = current.parent; } return true;
+}
+function applyDraft(draft, options = {}) {
+  latestDraft = draft || {};
+  if (!modelRoot || !meshBases.length) return;
+  const flat = Object.assign({}, ...Object.values(latestDraft)), height = 1 + delta(flat.height) * 0.12;
+  const yMin = bounds.min.y, yMax = bounds.max.y, h = Math.max(0.001, yMax - yMin), v = new THREE.Vector3();
+  for (const item of meshBases) {
+    const { mesh, array, attr } = item; mesh.updateWorldMatrix(true, false);
+    const worldMatrix = mesh.matrixWorld, inverseWorldMatrix = worldMatrix.clone().invert();
+    for (let i = 0; i < array.length; i += 3) {
+      v.set(array[i], array[i + 1], array[i + 2]).applyMatrix4(worldMatrix);
+      const t = clamp01((v.y - yMin) / h), ax = Math.abs(v.x);
+      const armZone = band(0.51,0.88,0.06,t) * smooth(0.13,0.30,ax);
+      const forearmZone = band(0.42,0.64,0.05,t) * smooth(0.13,0.30,ax);
+      const thighZone = band(0.27,0.49,0.05,t) * smooth(0.025,0.22,ax);
+      const calfZone = band(0.07,0.29,0.05,t) * smooth(0.025,0.20,ax);
+      const upperArmLengthZone = band(0.58,0.85,0.05,t) * smooth(0.13,0.30,ax);
+      const thighLengthZone = band(0.29,0.50,0.05,t) * smooth(0.025,0.22,ax);
+      const lowerLegLengthZone = band(0.08,0.31,0.05,t) * smooth(0.025,0.20,ax);
+      const shoulderZone = band(0.72,0.91,0.07,t), chestZone = band(0.63,0.79,0.07,t);
+      const waistZone = band(0.48,0.61,0.05,t), pelvisZone = band(0.36,0.51,0.06,t);
+      const bodyWidth = 1 + delta(flat.bodyWidth) * 0.12;
+      const shoulder = 1 + delta(flat.shoulderWidth) * 0.17 * shoulderZone;
+      const chest = 1 + delta(flat.chestWidth) * 0.15 * chestZone;
+      const waist = 1 + delta(flat.waistWidth) * 0.17 * waistZone;
+      const hips = 1 + delta(flat.hipWidth) * 0.17 * pelvisZone;
+      const arms = 1 + delta(flat.upperArmSize) * 0.13 * armZone + delta(flat.forearmSize) * 0.10 * band(0.48,0.69,0.05,t) * smooth(0.13,0.30,ax);
+      const legs = 1 + delta(flat.thighSize) * 0.14 * thighZone + delta(flat.calfSize) * 0.12 * calfZone;
+      v.x *= bodyWidth * shoulder * chest * waist * hips * arms * legs;
+      const chestDepth = 1 + delta(flat.chestDepth) * 0.14 * chestZone;
+      const waistDepth = 1 + delta(flat.waistDepth) * 0.14 * waistZone;
+      const pelvisDepth = 1 + delta(flat.pelvisDepth) * 0.14 * pelvisZone;
+      const glutes = 1 + delta(flat.gluteVolume) * 0.16 * pelvisZone;
+      v.z *= chestDepth * waistDepth * pelvisDepth * (v.z < 0 ? glutes : 1);
+      if (currentModel === "her") {
+        const front = smooth(0.005,0.075,v.z), breastZone = chestZone * front * (1 - smooth(0.30,0.48,ax));
+        v.z *= 1 + delta(flat.breastVolume) * 0.16 * breastZone + delta(flat.breastProjection) * 0.18 * breastZone;
+        v.x *= 1 + delta(flat.breastSpacing) * 0.09 * breastZone;
+        v.z *= 1 + delta(flat.breastShape) * 0.07 * breastZone * smooth(0.68,0.78,t);
+      }
+      const pelvisPivot = yMin + h * 0.48, shoulderPivot = yMin + h * 0.82, elbowPivot = yMin + h * 0.60, kneePivot = yMin + h * 0.30;
+      const ratio = delta(flat.torsoLeg); let y = v.y;
+      y = pelvisPivot + (y - pelvisPivot) * (y >= pelvisPivot ? 1 + ratio * 0.06 : 1 - ratio * 0.06);
+      y += (y - shoulderPivot) * delta(flat.upperArmLength) * 0.12 * upperArmLengthZone;
+      y += (y - elbowPivot) * delta(flat.forearmLength) * 0.12 * forearmZone;
+      y += (y - pelvisPivot) * delta(flat.thighLength) * 0.12 * thighLengthZone;
+      y += (y - kneePivot) * delta(flat.lowerLegLength) * 0.12 * lowerLegLengthZone;
+      v.y = y * height; v.applyMatrix4(inverseWorldMatrix); attr.setXYZ(i / 3, v.x, v.y, v.z);
+    }
+    attr.needsUpdate = true;
+    if (isVisibleInScene(mesh)) mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeBoundingSphere();
+  }
+  if(currentModel==="her"&&options.applySurface!==false)smoothFemaleSkinSurface(skinRoot);
+  updateBriefUniforms();
+}
+function showSource() {
+  if (!modelRoot || !meshBases.length) return false;
+  for (const item of meshBases) {
+    item.attr.array.set(item.array); item.attr.needsUpdate = true;
+    if (item.normalArray) item.mesh.geometry.setAttribute("normal", new THREE.Float32BufferAttribute(item.normalArray.slice(), 3));
+    else item.mesh.geometry.deleteAttribute("normal");
+    if (!item.normalArray && isVisibleInScene(item.mesh)) item.mesh.geometry.computeVertexNormals();
+    item.mesh.geometry.computeBoundingSphere();
+  }
+  if(currentModel==="her")smoothFemaleSkinSurface(skinRoot);
+  updateBriefUniforms(); return true;
+}
+function showEdited() { if (!modelRoot) return false; applyDraft(latestDraft || window.OptimumStudioState?.() || {}); return true; }
+function setView(view) {
+  if (!modelRoot || !bounds) return;
+  const size = bounds.getSize(new THREE.Vector3()), d = Math.max(size.y,size.x,size.z) * 2.2;
+  const positions = { front:[0,0,d], side:[d,0,0], back:[0,0,-d], three:[d*0.72,d*0.12,d*0.72] };
+  const p = positions[view] || positions.front; camera.position.set(p[0],p[1],p[2]); controls.target.set(0,0,0); controls.update();
+}
+function setWireframe(enabled) {
+  wireframe = !!enabled; if (!modelRoot) return;
+  modelRoot.traverse(object => { if (object.isMesh) (Array.isArray(object.material)?object.material:[object.material]).forEach(material=>{material.wireframe=wireframe;material.needsUpdate=true;}); });
+}
+function exportBinary(input) { return new Promise((resolve,reject)=>new GLTFExporter().parse(input,resolve,reject,{binary:true,onlyVisible:false})); }
+function parseExport(buffer, decoder) { return new Promise((resolve,reject)=>new GLTFLoader().setMeshoptDecoder(decoder).parse(buffer,"",resolve,reject)); }
+function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
+  const actualNames = new Set(), root = gltf.scene, metadata = [], meshDiagnostics = [];
+  root.traverse(object => { if (object.name) actualNames.add(object.name); if (object.userData?.humanBody) metadata.push(object.userData.humanBody); });
+  const missingNames = [...expectedNames].filter(name=>!actualNames.has(name));
+  const missingGroups = requiredGroups.filter(name=>!root.getObjectByName(name));
+  const layerMeta = humanLayer ? metadata.find(item=>item.layer===humanLayer && item.formatVersion===1) : null;
+  let meshCount=0, invalidMeshes=0;
+  root.traverse(object=>{
+    if(!object.isMesh)return;
+    meshCount++;
+    const positions=object.geometry?.attributes?.position, normals=object.geometry?.attributes?.normal;
+    if(!positions?.count||!normals?.count){invalidMeshes++;meshDiagnostics.push(object.name+": missing position or normal attributes");return;}
+    for(let i=0;i<positions.count;i++) {
+      if(!Number.isFinite(positions.getX(i))||!Number.isFinite(positions.getY(i))||!Number.isFinite(positions.getZ(i))) {
+        invalidMeshes++;meshDiagnostics.push(object.name+": non-finite position at vertex "+i);break;
+      }
+    }
+    if(humanLayer){
+      const parts=object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART");
+      if(!parts){invalidMeshes++;meshDiagnostics.push(object.name+": missing _part attribute; found "+Object.keys(object.geometry.attributes).join(","));return;}
+      if(parts.count!==positions.count){invalidMeshes++;meshDiagnostics.push(object.name+": _part count "+parts.count+" differs from POSITION count "+positions.count);return;}
+      if(!layerMeta?.parts?.length){invalidMeshes++;meshDiagnostics.push(object.name+": metadata part table missing or empty");return;}
+      let bad=0,min=Infinity,max=-Infinity;
+      for(let i=0;i<parts.count;i++){
+        const value=parts.getX(i),part=Math.round(value);min=Math.min(min,part);max=Math.max(max,part);
+        if(!Number.isFinite(value)||part<0||part>=layerMeta.parts.length){bad++;if(bad===1)meshDiagnostics.push(object.name+": invalid part index "+value+" at vertex "+i+" (part table length "+layerMeta.parts.length+")");}
+      }
+      if(bad){invalidMeshes++;meshDiagnostics.push(object.name+": "+bad+" invalid part indices; observed range "+min+".."+max);}
+    }
+  });
+  if(missingNames.length||missingGroups.length||meshCount<1||invalidMeshes||(humanLayer&&!layerMeta)){
+    if(humanLayer&&!layerMeta)meshDiagnostics.push("missing humanBody metadata for layer "+humanLayer+"; found layers "+metadata.map(item=>item.layer).join(","));
+    throw new Error("Export validation failed ("+(humanLayer||"HER")+"): missing names "+missingNames.length+", groups "+missingGroups.join(",")+", meshes "+meshCount+", invalid "+invalidMeshes+". "+meshDiagnostics.join(" | "));
+  }
+  return meshCount;
+}
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function makeZip(files) {
+  const encoder = new TextEncoder(), localParts = [], centralParts = [];
+  let offset = 0, centralSize = 0;
+  for (const file of files) {
+    const name = encoder.encode(file.name), data = file.data instanceof Uint8Array ? file.data : new Uint8Array(file.data);
+    const crc = crc32(data), local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0, true); lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true); lv.setUint16(12, 0, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true); local.set(name, 30);
+    const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+    central.set(name, 46);
+    localParts.push(local, data); centralParts.push(central);
+    offset += local.length + data.length; centralSize += central.length;
+  }
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true);
+  return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function exportModel(){
+  if(!modelRoot)throw new Error("The 3D model is not ready.");
+  const originalPosition=modelRoot.position.clone(),results=[],removedBumps=[],renamedPartAttributes=[];
+  if(currentModel==="her")applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:false});
+  if(currentModel==="her"&&skinRoot)skinRoot.traverse(object=>{if(!object.isMesh)return;const mats=Array.isArray(object.material)?object.material:[object.material];mats.forEach(material=>{if(material.bumpMap){removedBumps.push({material,texture:material.bumpMap});material.bumpMap=null;material.needsUpdate=true;}});});
+  if(currentModel==="original")modelRoot.traverse(object=>{
+    if(!object.isMesh)return;
+    const part=object.geometry.getAttribute("_part");
+    if(part){object.geometry.deleteAttribute("_part");object.geometry.setAttribute("part",part);renamedPartAttributes.push({geometry:object.geometry,part});}
+  });
+  modelRoot.position.set(0,0,0);modelRoot.updateMatrixWorld(true);
+  try{
+    if(currentModel==="original"){
+      for(const name of ["skin","muscles","skeleton"]){
+        const group=layerRoots[name],expected=new Set();
+        group.traverse(object=>{if(object.name&&object.name!=="Scene")expected.add(object.name);if(object.isMesh)object.geometry.computeVertexNormals();});
+        const buffer=await exportBinary(group),gltf=await parseExport(buffer,HumanMeshoptDecoder);
+        const count=inspectExport(gltf,expected,[],name);
+        results.push({buffer,name:"body-"+name+"-approved.glb",meshCount:count});
+      }
+    }else{
+      const expected=new Set();
+      modelRoot.traverse(object=>{if(object!==modelRoot&&object.name&&object.name!=="Scene")expected.add(object.name);if(object.isMesh)object.geometry.computeVertexNormals();});
+      const buffer=await exportBinary(modelRoot),gltf=await parseExport(buffer,ThreeMeshoptDecoder);
+      const count=inspectExport(gltf,expected,["skin","muscles","skeleton"]);
+      results.push({buffer,name:"anatomy-female-approved.glb",meshCount:count});
+    }
+  }finally{
+    modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);
+    renamedPartAttributes.forEach(item=>{item.geometry.deleteAttribute("part");item.geometry.setAttribute("_part",item.part);});
+    removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});
+    applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:true});
+  }
+  if(currentModel==="original"){
+    const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin","muscles","skeleton"],files:results.map(result=>result.name),note:"Replace the corresponding Original body-layer assets only after a separate integration test."};
+    const files=results.map(result=>({name:result.name,data:result.buffer}));
+    files.push({name:"manifest.json",data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});
+    downloadBlob(makeZip(files),"optimum-model-studio-original-approved.zip");
+    return {meshCount:results.reduce((sum,result)=>sum+result.meshCount,0),fileName:"optimum-model-studio-original-approved.zip"};
+  }
+  downloadBlob(new Blob([results[0].buffer],{type:"model/gltf-binary"}),results[0].name);
+  return {meshCount:results[0].meshCount,fileName:results[0].name};
+}
+function getStats(){
+  let vertexCount=0,checksum=0;
+  for(const item of meshBases){const a=item.attr.array;vertexCount+=a.length/3;const step=Math.max(3,Math.floor(a.length/120));for(let i=0;i<a.length;i+=step)checksum+=a[i]*(i+1);}
+  return {meshCount:meshBases.length,vertexCount,checksum};
+}
+function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
+window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,setClothingVisible,getClothingState,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+const active=document.querySelector("[data-model].active")?.dataset.model||"original";
+loadModel(active);

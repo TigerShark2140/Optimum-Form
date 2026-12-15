@@ -1,0 +1,122 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
+
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+  });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const pageErrors = [], consoleErrors = [], failedRequests = [], downloads = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + request.failure()?.errorText));
+  page.on("download", download => downloads.push(download));
+  try {
+    await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => !!window.OptimumStudioViewer, null, { timeout: 20000 });
+    await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
+    assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "Original model must load successfully");
+    assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
+    await page.locator('[data-presentation="clothing"]').click();
+    assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, true, "Original clothing tab should show the fitted boxers mesh");
+    await page.locator('[data-presentation="skin"]').click();
+    assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, false, "Original Naked Skin tab should hide the boxers mesh");
+    await page.evaluate(async () => {
+      if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable");
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(async () => {
+          const registrations = await navigator.serviceWorker.getRegistrations().catch(() => []);
+          reject(new Error("Timed out waiting for service worker installation; registrations=" + JSON.stringify(registrations.map(reg => ({ scope: reg.scope, active: !!reg.active, installing: !!reg.installing, waiting: !!reg.waiting }))) + "; controller=" + !!navigator.serviceWorker.controller));
+        }, 60000))
+      ]);
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
+    await page.evaluate(() => { if (!navigator.serviceWorker.controller) throw new Error("Studio page is not controlled by the offline app shell"); });
+    await page.context().setOffline(true);
+    await page.locator('[data-model="her"]').click();
+    await page.waitForFunction(() => document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
+    await page.locator('[data-model="original"]').click();
+    await page.waitForFunction(() => document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
+    await page.context().setOffline(false);
+
+    const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.ok(originalStart.meshCount >= 3, "Original should load skin, muscle and skeleton layer meshes");
+    assert.ok(originalStart.vertexCount > 500000, "Original should load all three detailed body layers");
+
+    await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    const originalEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.notEqual(originalEdited.checksum, originalStart.checksum, "body width slider must deform real mesh vertices");
+    assert.equal(await page.evaluate(() => window.OptimumStudioState().overall.bodyWidth), 82);
+
+    await page.locator('[data-panel="compare"]').click();
+    await page.locator("#compareSource").click();
+    const sourceAgain = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.equal(sourceAgain.checksum, originalStart.checksum, "source comparison must restore baseline vertices");
+    await page.locator("#compareEdited").click();
+    const editedAgain = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.equal(editedAgain.checksum, originalEdited.checksum, "edited comparison must restore current draft vertices");
+
+    await page.locator('[data-panel="versions"]').click();
+    await page.locator("#versionName").fill("Browser QA Original");
+    await page.locator("#saveVersion").click();
+    assert.ok((await page.locator("#savedList").innerText()).includes("Browser QA Original"));
+
+    await page.locator('[data-panel="export"]').click();
+    await page.locator("#approveExport").check();
+    await page.locator("#exportMesh").click();
+    await page.waitForFunction(() => { const text = document.querySelector("#exportStatus")?.textContent || ""; return text.includes("Validated and exported") || text.includes("Export validation failed"); }, null, { timeout: 120000 });
+    assert.ok((await page.locator("#exportStatus").textContent()).includes("Validated and exported"), "Original export must pass metadata and part-index validation");
+    assert.equal(downloads.length, 1, "Original export should be one ZIP containing the three coordinated layer GLBs");
+    assert.equal(downloads[0].suggestedFilename(), "optimum-model-studio-original-approved.zip");
+    const maleZipPath = await downloads[0].path(), maleZip = fs.readFileSync(maleZipPath);
+    assert.equal(maleZip.toString("ascii", 0, 4), "PK\x03\x04", "Original export should be a ZIP archive");
+    for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "manifest.json"]) {
+      assert.ok(maleZip.includes(Buffer.from(name)), "Original ZIP should contain " + name);
+    }
+
+    await page.locator('[data-model="her"]').click();
+    await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
+    assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "HER model must load successfully");
+    await page.locator('[data-presentation="clothing"]').click();
+    const herClothing = await page.evaluate(() => window.OptimumStudioViewer.getClothingState());
+    assert.ok(herClothing.femaleUniforms.length > 0 && herClothing.femaleUniforms.every(value => value === 1), "HER clothing tab should enable the bra and panties preview");
+    await page.locator('[data-presentation="skin"]').click();
+    const herSkin = await page.evaluate(() => window.OptimumStudioViewer.getClothingState());
+    assert.ok(herSkin.femaleUniforms.every(value => value === 0), "HER Naked Skin tab should hide the clothing overlay");
+    await page.locator('[data-group="detail"]').click();
+    assert.ok(await page.locator("#breastVolume").count(), "HER should expose breast proportion controls");
+    const femaleStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    await page.locator("#breastVolume").evaluate(el => { el.value = "85"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    const femaleEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.notEqual(femaleEdited.checksum, femaleStart.checksum, "HER breast control must deform actual skin mesh vertices");
+
+    await page.locator('[data-panel="export"]').click();
+    const downloadsBeforeHer = downloads.length;
+    await page.locator("#approveExport").check();
+    const herDownloadPromise = page.waitForEvent("download", { timeout: 120000 });
+    await page.locator("#exportMesh").click();
+    await page.waitForFunction(() => { const text = document.querySelector("#exportStatus")?.textContent || ""; return text.includes("Validated and exported") || text.includes("Export validation failed"); }, null, { timeout: 120000 });
+    assert.ok((await page.locator("#exportStatus").textContent()).includes("Validated and exported"), "HER export must pass structure and geometry validation");
+    const download = await herDownloadPromise;
+    assert.equal(downloads.length - downloadsBeforeHer, 1, "HER export should produce one combined female GLB");
+    const filePath = await download.path();
+    const bytes = fs.readFileSync(filePath);
+    assert.equal(bytes.toString("ascii", 0, 4), "glTF", "approved export must be a binary GLB");
+    assert.ok(bytes.length > 1000000, "exported anatomy GLB should contain the full model");
+    await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), null, { timeout: 120000 });
+    assert.deepEqual(pageErrors, [], "browser should not report uncaught JavaScript errors");
+    assert.doesNotMatch(consoleErrors.join("\n"), /Shader Error|GLSL|fragment shader|vertex shader/i, "female presentation shaders must compile without WebGL errors");
+    process.stdout.write("Studio browser smoke test passed: both real models loaded, geometry edits and A/B comparison worked, local versions saved, and approved Original/HER GLB exports validated.\n");
+  } catch (error) {
+    const statusText = await page.locator(".status").textContent().catch(() => "missing status");
+    const bodyText = await page.locator("body").innerText().catch(() => "missing body");
+    console.error(JSON.stringify({ statusText, pageErrors, consoleErrors, failedRequests, bodyText: bodyText.slice(0, 2500) }, null, 2));
+    throw error;
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exit(1); });
