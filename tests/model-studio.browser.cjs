@@ -8,10 +8,11 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
-  const pageErrors = [], consoleErrors = [], failedRequests = [];
+  const pageErrors = [], consoleErrors = [], failedRequests = [], downloads = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + request.failure()?.errorText));
+  page.on("download", download => downloads.push(download));
   try {
     await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!window.OptimumStudioViewer, null, { timeout: 20000 });
@@ -40,6 +41,18 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#saveVersion").click();
     assert.ok((await page.locator("#savedList").innerText()).includes("Browser QA Original"));
 
+    await page.locator('[data-panel="export"]').click();
+    await page.locator("#approveExport").check();
+    await page.locator("#exportMesh").click();
+    await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), null, { timeout: 120000 });
+    assert.equal(downloads.length, 3, "Original export should produce separate skin, muscles and skeleton GLBs");
+    const maleNames = downloads.map(download => download.suggestedFilename()).sort();
+    assert.deepEqual(maleNames, ["body-muscles-approved.glb", "body-skeleton-approved.glb", "body-skin-approved.glb"]);
+    for (const download of downloads) {
+      const path = await download.path(), data = fs.readFileSync(path);
+      assert.equal(data.toString("ascii", 0, 4), "glTF", "each Original layer export must be a binary GLB");
+    }
+
     await page.locator('[data-model="her"]').click();
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "HER model must load successfully");
@@ -62,7 +75,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(bytes.length > 1000000, "exported anatomy GLB should contain the full model");
     await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), null, { timeout: 120000 });
     assert.deepEqual(pageErrors, [], "browser should not report uncaught JavaScript errors");
-    process.stdout.write("Studio browser smoke test passed: both models loaded, real mesh deformation worked, A/B compare and local versions worked, approved GLB export validated.\n");
+    process.stdout.write("Studio browser smoke test passed: both real models loaded, geometry edits and A/B comparison worked, local versions saved, and approved Original/HER GLB exports validated.\n");
   } catch (error) {
     const statusText = await page.locator(".status").textContent().catch(() => "missing status");
     const bodyText = await page.locator("body").innerText().catch(() => "missing body");
