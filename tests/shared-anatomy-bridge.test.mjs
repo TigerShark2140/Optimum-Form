@@ -107,6 +107,7 @@ test("embedded anatomy viewer hides its internal controls and app navigation", a
   assert.match(viewer, /classList\.toggle\('embedded-viewer'/);
   assert.ok(shared.includes("anatomy-lab-v2/index.html?embed=1"));
   assert.match(styles, /html\.embedded-viewer \.brand,[\s\S]*html\.embedded-viewer \.footer/);
+  assert.match(viewer, /lastPickAt=-Infinity;[\s\S]*?const layer=message\.layer/);
   assert.match(styles, /html\.embedded-viewer \.layers,html\.embedded-viewer \.tools \{ display:none!important/);
   assert.match(shared, /embeddedHeight[\s\S]*1083 : 966/);
 });
