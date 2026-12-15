@@ -14,13 +14,15 @@ test("layered anatomy reports the exact selected structure to its embedding app"
   assert.match(viewer, /side:part\?\.side/);
   assert.match(viewer, /layer:mesh\.userData\.layer/);
   assert.match(viewer, /window\.location\.origin/);
+  assert.match(viewer, /selectAnatomyAt\(event\.clientX,event\.clientY\)/);
+  assert.match(viewer, /selectAnatomyAt\(touch\.clientX,touch\.clientY\)/);
 });
 
 test("layered anatomy announces readiness and is included in the refreshed offline shell", async () => {
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v227/);
+  assert.match(worker, /optimum-form-shell-v228/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
