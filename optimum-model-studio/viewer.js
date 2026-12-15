@@ -382,7 +382,8 @@ function downloadGlb(buffer,name){
 }
 async function exportModel(){
   if(!modelRoot)throw new Error("The 3D model is not ready.");
-  const originalPosition=modelRoot.position.clone(),results=[];
+  const originalPosition=modelRoot.position.clone(),results=[],removedBumps=[];
+  if(currentModel==="her"&&skinRoot)skinRoot.traverse(object=>{if(!object.isMesh)return;const mats=Array.isArray(object.material)?object.material:[object.material];mats.forEach(material=>{if(material.bumpMap){removedBumps.push({material,texture:material.bumpMap});material.bumpMap=null;material.needsUpdate=true;}});});
   modelRoot.position.set(0,0,0);modelRoot.updateMatrixWorld(true);
   try{
     if(currentModel==="original"){
@@ -401,7 +402,7 @@ async function exportModel(){
       results.push({buffer,name:"anatomy-female-approved.glb",meshCount:count});
     }
   }finally{
-    modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);applyDraft(latestDraft||window.OptimumStudioState?.()||{});
+    modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});applyDraft(latestDraft||window.OptimumStudioState?.()||{});
   }
   results.forEach(result=>downloadGlb(result.buffer,result.name));
   return {meshCount:results.reduce((sum,result)=>sum+result.meshCount,0),fileName:results.map(result=>result.name).join(", ")};
