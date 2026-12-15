@@ -95,7 +95,7 @@ test("individual anatomy picking targets the explicitly selected layer", async (
 test("embedded anatomy viewer uses the compact scene size and keeps all controls reachable", async () => {
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
-  assert.match(shared, /embeddedHeight[\\s\\S]*555 : 495/);
+  assert.match(shared, /embeddedHeight[\s\S]*555 : 495/);
   assert.match(styles, /html\.embedded-viewer #scene\{flex:0 0 220px;height:220px;min-height:220px;max-height:220px\}/);
 });
 
@@ -108,7 +108,7 @@ test("embedded anatomy viewer hides app navigation and allows scrolling inside t
   assert.ok(shared.includes("anatomy-lab-v2/index.html?embed=1"));
   assert.match(styles, /html\.embedded-viewer \.brand,[\s\S]*html\.embedded-viewer \.footer/);
   assert.match(styles, /html\.embedded-viewer,html\.embedded-viewer body,html\.embedded-viewer #app\{[\s\S]*overflow-x:hidden!important;overflow-y:auto!important/);
-  assert.match(shared, /embeddedHeight[\\s\\S]*555 : 495/);
+  assert.match(shared, /embeddedHeight[\s\S]*555 : 495/);
 });
 
 test("anatomy picking handles iOS pointer capture and reports selected structures", async () => {
