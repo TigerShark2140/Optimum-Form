@@ -425,6 +425,7 @@ window.addEventListener('message',event=>{
   lastPickAt=-Infinity;
   const layer=message.layer;visibility[layer]=Boolean(message.enabled);
   if(layer==='underwear'&&message.enabled)visibility.skin=false;
+  if(layer==='skin'&&message.enabled)visibility.underwear=false;
   if(message.enabled&&layer!=='underwear')selectionTarget=layer;
   else if(!message.enabled&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;
   updateVisibility();
