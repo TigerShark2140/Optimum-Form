@@ -211,20 +211,20 @@ jobs:
               ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.appRootOverflow)) {
-            throw new Error('The installed-app page does not expose the increased embedded Anatomy Centre window: ' + JSON.stringify(outerFrameLayout));
+            throw new Error('The installed-app page does not expose the increased 3D model display: ' + JSON.stringify(outerFrameLayout));
           }
           const widgetLayout = await appPage.evaluate(() => {
             const model = document.querySelector('.anatomy-centre-model');
-            const controls = document.querySelector('.anatomy-control-widgets');
-            const layers = document.querySelector('.anatomy-layer-widget');
-            const views = document.querySelector('.anatomy-view-widget');
+            const controls = document.querySelector('.anatomy-centre-controls');
+            const layers = document.querySelector('.anatomy-page-layers');
+            const views = document.querySelector('.anatomy-page-tools');
             return { modelBottom: model?.getBoundingClientRect().bottom || 0, controlsTop: controls?.getBoundingClientRect().top || 0,
               layersVisible: Boolean(layers && getComputedStyle(layers).display !== 'none'),
               viewsVisible: Boolean(views && getComputedStyle(views).display !== 'none'),
-              duplicateResetButtons: document.querySelectorAll('#anatomy-centre-reset').length };
+              duplicateResetButtons: document.querySelectorAll('#resetView').length };
           });
           if (!widgetLayout.layersVisible || !widgetLayout.viewsVisible || widgetLayout.controlsTop < widgetLayout.modelBottom - 2 || widgetLayout.duplicateResetButtons !== 1) {
-            throw new Error('The Anatomy controls are not displayed as two separate widgets below the model: ' + JSON.stringify(widgetLayout));
+            throw new Error('The original Anatomy controls are not displayed directly below the model: ' + JSON.stringify(widgetLayout));
           }
           await appPage.screenshot({ path: '/tmp/six-layer-anatomy-centre-window.png', fullPage: true });
           await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
@@ -244,17 +244,17 @@ jobs:
           }, null, { timeout: 90000 });
           const embeddedViewerStatus = await anatomyFrame.locator('#status').textContent();
           if (!embeddedViewerStatus.startsWith('Ready')) throw new Error('The model failed inside the embedded Anatomy Centre: ' + embeddedViewerStatus);
-          // Exercise the two native app control widgets through the iframe message bridge.
-          await appPage.locator('[data-anatomy-view="front"]').click();
+          // Exercise the original anatomy controls placed directly on the app page.
+          await appPage.locator('[data-view="front"]').click();
           await anatomyFrame.waitForFunction(() => document.querySelector('[data-view="front"]')?.classList.contains('active'));
-          await appPage.locator('#anatomy-auto-rotate').click();
+          await appPage.locator('#autoRotate').click();
           await anatomyFrame.waitForFunction(() => document.querySelector('#autoRotate')?.classList.contains('active'));
-          await appPage.locator('#anatomy-explode').evaluate(input => { input.value = '35'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+          await appPage.locator('#explode').evaluate(input => { input.value = '35'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           await anatomyFrame.waitForFunction(() => document.querySelector('#explode')?.value === '35');
-          await appPage.locator('#anatomy-centre-reset').click();
+          await appPage.locator('#resetView').click();
           await anatomyFrame.waitForFunction(() => document.querySelector('[data-view="three"]')?.classList.contains('active') && document.querySelector('#explode')?.value === '0');
-          await appPage.locator('[data-anatomy-layer="underwear"]').uncheck();
-          await appPage.locator('[data-anatomy-layer="muscles"]').check();
+          await appPage.locator('[data-layer="underwear"]').uncheck();
+          await appPage.locator('[data-layer="muscles"]').check();
           await anatomyFrame.waitForFunction(() => !document.querySelector('[data-layer="underwear"]')?.checked && document.querySelector('[data-layer="muscles"]')?.checked);
           // Exercise real touch selection through the actual embedded app iframe.
           // The parent widget commands above must preserve the working anatomy picker.
@@ -265,8 +265,8 @@ jobs:
           await appPage.waitForFunction(() => document.querySelector('#anatomy-centre-selection')?.textContent?.includes('Muscle'), null, { timeout: 10000 });
           const embeddedMusclePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
           if (embeddedMusclePick.selected.kind !== 'muscle') throw new Error('Embedded Anatomy Centre did not select a muscle from touch input: ' + JSON.stringify(embeddedMusclePick));
-          await appPage.locator('[data-anatomy-layer="muscles"]').uncheck();
-          await appPage.locator('[data-anatomy-layer="skeleton"]').check();
+          await appPage.locator('[data-layer="muscles"]').uncheck();
+          await appPage.locator('[data-layer="skeleton"]').check();
           await anatomyFrame.waitForFunction(() => !document.querySelector('[data-layer="muscles"]')?.checked && document.querySelector('[data-layer="skeleton"]')?.checked);
           const bonePoint = await anatomyFrame.evaluate(() => window.__anatomyDebug.pickPoint('skeleton'));
           if (!bonePoint) throw new Error('Could not find a visible projected bone surface to tap.');
@@ -274,8 +274,8 @@ jobs:
           await anatomyFrame.waitForFunction(() => window.__anatomyDebug?.lastPick?.selected?.kind === 'bone', null, { timeout: 10000 });
           const embeddedBonePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
           if (embeddedBonePick.selected.kind !== 'bone') throw new Error('Embedded Anatomy Centre did not select a bone from touch input: ' + JSON.stringify(embeddedBonePick));
-          await appPage.locator('[data-anatomy-layer="skeleton"]').uncheck();
-          await appPage.locator('[data-anatomy-layer="muscles"]').check();
+          await appPage.locator('[data-layer="skeleton"]').uncheck();
+          await appPage.locator('[data-layer="muscles"]').check();
           await anatomyFrame.waitForFunction(() => !document.querySelector('[data-layer="skeleton"]')?.checked && document.querySelector('[data-layer="muscles"]')?.checked);
           const embedLayout = await anatomyFrame.evaluate(() => ({
             mode: document.documentElement.classList.contains('embedded-viewer'),
@@ -306,7 +306,7 @@ jobs:
           if (await appPage.locator('#anatomy-centre-training-root .muscle-training-exercise-card').count() === 0) throw new Error('The selected chest muscle did not produce any recommended exercises.');
           await appPage.locator('[data-anatomy-tab="recovery"]').click();
           await appPage.locator('#muscle-highlights-toggle').waitFor({ state: 'visible', timeout: 10000 });
-          await appPage.locator('#anatomy-centre-reset').click();
+          await appPage.locator('#resetView').click();
           if (!(await appPage.evaluate(() => window.__anatomyCentreFrame === document.querySelector('.anatomy-centre iframe')))) throw new Error('Resetting the shared model must not reload or replace the iframe.');
           await appPage.locator('#muscle-highlights-toggle').click();
           await appPage.waitForFunction(() => {
