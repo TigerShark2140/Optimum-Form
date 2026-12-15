@@ -46,6 +46,7 @@ GitHub Actions audits the model files, checks JavaScript and shell syntax, and r
 
 ## Attribution
 
-- Original body layers: Human Autonomy, source commit pinned above; attribution/licensing is carried forward from the source project's anatomy lab.
-- HER female model: Open Anatomy 3D, version 0.1.0; CC BY 4.0.
+- Original body layers: BodyParts3D 4.0, adapted and curated by Nirmitee-tech Human Autonomy, pinned to the source commit above. Required credit: “BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.” CC BY 4.0.
+- HER female model: Open Anatomy 3D, version 0.1.0; CC BY 4.0. Required credit: “Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d, CC BY 4.0.”
+- Both model sets are for education and visualization, not diagnosis.
 - Three.js: MIT License.
