@@ -204,14 +204,14 @@ jobs:
               appRootOverflow: getComputedStyle(appRoot).overflow
             };
           });
-          if (outerFrameLayout.stageHeight < 1063 || outerFrameLayout.stageHeight > 1103 ||
-              outerFrameLayout.iframeHeight < 1063 || outerFrameLayout.iframeHeight > 1103 ||
+          if (outerFrameLayout.stageHeight < 630 || outerFrameLayout.stageHeight > 670 ||
+              outerFrameLayout.iframeHeight < 630 || outerFrameLayout.iframeHeight > 670 ||
               outerFrameLayout.modelSectionHeight < 1063 || outerFrameLayout.modelSectionHeight > 1400 ||
               outerFrameLayout.documentScrollHeight + 2 < outerFrameLayout.frameBottom ||
               ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.appRootOverflow)) {
-            throw new Error('The installed-app page does not expose the increased 3D model display: ' + JSON.stringify(outerFrameLayout));
+            throw new Error('The installed-app page does not expose the reduced 3D model display: ' + JSON.stringify(outerFrameLayout));
           }
           const widgetLayout = await appPage.evaluate(() => {
             const model = document.querySelector('.anatomy-centre-model');
