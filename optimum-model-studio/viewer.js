@@ -169,13 +169,16 @@ function smoothFemaleSkinSurface(skin) {
       const frontMask = soft(flattenZ - edgeZ, flattenZ + edgeZ, world.z), mask = xMask * yMask * frontMask;
       let changed = false;
       if (mask > 0 && world.z > flattenZ) { world.z -= (world.z - flattenZ) * mask * 0.95; changed = true; }
-      const breastY = bounds.min.y + size.y * 0.70, breastOffsetX = size.x * 0.27, breastRadiusX = size.x * 0.28, breastRadiusY = size.y * 0.15;
-      const chestFront = soft(center.z, center.z + size.z * 0.10, world.z);
-      const left = Math.exp(-(Math.pow((world.x - (center.x - breastOffsetX)) / breastRadiusX, 2) + Math.pow((world.y - breastY) / breastRadiusY, 2)) * 1.15);
-      const right = Math.exp(-(Math.pow((world.x - (center.x + breastOffsetX)) / breastRadiusX, 2) + Math.pow((world.y - breastY) / breastRadiusY, 2)) * 1.15);
-      const fullness = (left + right) * chestFront;
-      if (fullness > 0.001) { world.z += size.y * 0.30 * fullness; world.x += (world.x < center.x ? -1 : 1) * size.x * 0.06 * fullness; changed = true; }
       world.applyMatrix4(inverse);
+      const chestFront = soft(0.005, 0.025, world.z);
+      const leftBreast = Math.exp(-(Math.pow((world.x + 0.13) / 0.092, 2) + Math.pow((world.y - 0.47) / 0.078, 2)) * 1.45);
+      const rightBreast = Math.exp(-(Math.pow((world.x - 0.13) / 0.092, 2) + Math.pow((world.y - 0.47) / 0.078, 2)) * 1.45);
+      const breastFullness = (leftBreast + rightBreast) * chestFront;
+      if (breastFullness > 0.001) {
+        world.z += 0.036 * breastFullness;
+        world.x += (world.x < 0 ? -1 : 1) * 0.007 * breastFullness;
+        changed = true;
+      }
       if (changed) position.setXYZ(i, world.x, world.y, world.z);
     }
     position.needsUpdate = true; geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere(); object.geometry = geometry;
