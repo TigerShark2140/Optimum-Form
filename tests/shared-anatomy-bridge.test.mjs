@@ -154,17 +154,17 @@ test("the original anatomy layer and view controls are used directly on the app 
 });
 
 
-test("default underwear uses a concealed copy of the skin surface with black boxer-briefs", async () => {
+test("default underwear uses a concealed skin surface, a groin continuity bridge, and blue boxer-briefs", async () => {
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const centre = await read("../src/modules/anatomy-centre.js");
   assert.match(viewer, /underwearLayer=buildLayer\(skinGltf\.scene,'skin','underwear','underwear',layers\.underwear,\{briefs:briefsUniforms\}\)/);
   assert.match(viewer, /mode==='underwear'[\s\S]*FMA54319/);
   assert.match(viewer, /vBriefWorld/);
-  assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.008, 0\.008, 0\.008\)/);
+  assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.035, 0\.24, 0\.72\)/);
   assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.205,briefHem,briefTop\)/);
   assert.doesNotMatch(viewer, /const makeGarment=/);
   assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
-  assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
+  assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);\n  assert.match(viewer, /buildGroinSkinBridge\(underwearLayer,briefsUniforms\)/);\n  assert.match(viewer, /underwearSkinBridge: Boolean\(groinSkinBridge\)/);\n  assert.match(viewer, /FMA322817/);
   assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.34/);
   assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
   assert.match(centre, /black boxer-briefs/);
