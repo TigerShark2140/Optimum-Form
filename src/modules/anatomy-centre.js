@@ -30,7 +30,7 @@ export async function renderAnatomyCentre(root, options = {}) {
         '<div class="layer-content"><button id="allLayers" class="small-button all-layers-button" type="button">All layers</button>' +
         '<div class="presets"><button type="button" data-preset="underwear" class="active">Underwear</button><button type="button" data-preset="skin">Naked skin</button><button type="button" data-preset="fat">Fat</button><button type="button" data-preset="muscles">Muscle</button><button type="button" data-preset="tendons">Tendon</button><button type="button" data-preset="skeleton">Skeletal</button></div>' +
         '<div class="layer-list">' +
-          '<label><input type="checkbox" data-layer="underwear" checked><span class="swatch underwear"></span><span><b>1. Underwear</b><small>Discreet default presentation</small></span></label>' +
+          '<label><input type="checkbox" data-layer="underwear" checked><span class="swatch underwear"></span><span><b>1. Underwear</b><small>Skin surface with black boxer-briefs; external anatomy concealed</small></span></label>' +
           '<label><input type="checkbox" data-layer="skin"><span class="swatch skin"></span><span><b>2. Naked skin</b><small>Complete external skin anatomy</small></span></label>' +
           '<label><input type="checkbox" data-layer="fat"><span class="swatch fat"></span><span><b>3. Fat</b><small>Illustrative inset shell</small></span></label>' +
           '<label><input type="checkbox" data-layer="muscles"><span class="swatch muscle"></span><span><b>4. Muscle</b><small>Deep and superficial muscle groups</small></span></label>' +
@@ -117,9 +117,9 @@ export async function renderAnatomyCentre(root, options = {}) {
   const sendViewerCommand = message => viewerApi?.send(message);
   root.querySelectorAll("[data-layer]").forEach(input => input.addEventListener("change", () => {
     viewerApi?.setLayer(input.dataset.layer, input.checked);
-    if (input.dataset.layer === "underwear" && input.checked) {
-      const skin = root.querySelector('[data-layer="skin"]');
-      if (skin) skin.checked = false;
+    if (input.checked && ["underwear", "skin"].includes(input.dataset.layer)) {
+      const otherLayer = root.querySelector('[data-layer="' + (input.dataset.layer === "underwear" ? "skin" : "underwear") + '"]');
+      if (otherLayer) { otherLayer.checked = false; viewerApi?.setLayer(otherLayer.dataset.layer, false); }
     }
   }));
   root.querySelectorAll("[data-preset]").forEach(button => button.addEventListener("click", () => {
