@@ -260,7 +260,7 @@ jobs:
             toolsVisible: !!document.querySelector('.tools') && getComputedStyle(document.querySelector('.tools')).display !== 'none'
           }));
           if (!embedLayout.mode || embedLayout.backVisible || embedLayout.footerVisible || !embedLayout.modelVisible || !embedLayout.layersVisible || !embedLayout.toolsVisible) throw new Error('Embedded anatomy contains app navigation or is missing its model controls: ' + JSON.stringify(embedLayout));
-          if (embedLayout.scrollHeight <= embedLayout.viewportHeight + 2) throw new Error('The compact embedded viewer should provide internal scrolling so all controls remain reachable in the shorter window: ' + JSON.stringify(embedLayout));
+          if (embedLayout.scrollHeight > embedLayout.viewportHeight + 2) throw new Error('The compact embedded viewer should fit the model and controls without internal scrolling: ' + JSON.stringify(embedLayout));
           await anatomyFrame.locator('.layers').scrollIntoViewIfNeeded();
           if (!(await anatomyFrame.locator('.layers').isVisible()) || (await anatomyFrame.locator('.layer-list label').count()) !== 6) throw new Error('All six layer controls must remain reachable inside the shorter embedded window.');
           await anatomyFrame.locator('.tools').scrollIntoViewIfNeeded();
