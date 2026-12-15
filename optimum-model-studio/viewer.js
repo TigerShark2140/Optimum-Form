@@ -294,6 +294,8 @@ function applyDraft(draft, options = {}) {
   if (!modelRoot || !meshBases.length) return;
   const flat = Object.assign({}, ...Object.values(latestDraft)), height = 1 + delta(flat.height) * 0.12;
   const yMin = bounds.min.y, yMax = bounds.max.y, h = Math.max(0.001, yMax - yMin), v = new THREE.Vector3();
+  const herSkinMeshes = new Set();
+  if (currentModel === "her" && skinRoot) skinRoot.traverse(object => { if (object.isMesh) herSkinMeshes.add(object); });
   for (const item of meshBases) {
     const { mesh, array, attr } = item; mesh.updateWorldMatrix(true, false);
     const worldMatrix = mesh.matrixWorld, inverseWorldMatrix = worldMatrix.clone().invert();
@@ -322,7 +324,7 @@ function applyDraft(draft, options = {}) {
       const pelvisDepth = 1 + delta(flat.pelvisDepth) * 0.14 * pelvisZone;
       const glutes = 1 + delta(flat.gluteVolume) * 0.16 * pelvisZone;
       v.z *= chestDepth * waistDepth * pelvisDepth * (v.z < 0 ? glutes : 1);
-      if (currentModel === "her") {
+      if (currentModel === "her" && herSkinMeshes.has(mesh)) {
         // Two independent, localized breast influence fields. All coordinates
         // are measured against the female base-body bounds, not the rib cage.
         const bodyWidth = Math.max(0.001, bounds.max.x - bounds.min.x);
