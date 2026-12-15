@@ -237,7 +237,7 @@ jobs:
           if (!musclePoint) throw new Error('Could not find a visible projected muscle surface to tap.');
           await anatomyFrame.locator('#scene').tap({ position: { x: musclePoint.x, y: musclePoint.y } });
           await anatomyFrame.waitForFunction(() => window.__anatomyDebug?.lastPick?.selected?.kind === 'muscle', null, { timeout: 10000 });
-          await appPage.locator('#anatomy-centre-selection').getByText(/.+/).waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.waitForFunction(() => document.querySelector('#anatomy-centre-selection')?.textContent?.includes('Muscle'), null, { timeout: 10000 });
           const embeddedMusclePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
           if (embeddedMusclePick.selected.kind !== 'muscle') throw new Error('Embedded Anatomy Centre did not select a muscle from touch input: ' + JSON.stringify(embeddedMusclePick));
           await anatomyFrame.locator('[data-preset="skeleton"]').click();
