@@ -249,7 +249,7 @@ jobs:
           await anatomyFrame.waitForFunction(() => document.querySelector('[data-view="front"]')?.classList.contains('active'));
           await appPage.locator('#anatomy-auto-rotate').click();
           await anatomyFrame.waitForFunction(() => document.querySelector('#autoRotate')?.classList.contains('active'));
-          await appPage.locator('#anatomy-explode').fill('35');
+          await appPage.locator('#anatomy-explode').evaluate(input => { input.value = '35'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           await anatomyFrame.waitForFunction(() => document.querySelector('#explode')?.value === '35');
           await appPage.locator('#anatomy-centre-reset').click();
           await anatomyFrame.waitForFunction(() => document.querySelector('[data-view="three"]')?.classList.contains('active') && document.querySelector('#explode')?.value === '0');
