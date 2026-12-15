@@ -29,6 +29,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     }
     assert.equal(await page.locator("#maleGenital option").count(), 7, "genital selector should include the preserved original plus six replacement options");
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    process.stdout.write("MALE_SOURCE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance.sourceGenitalDebug) + "\\n");
     assert.ok(defaultAppearance.sourceGenitalSeparated && defaultAppearance.sourceGenitalFaces > 0, "source external anatomy must be separated from the base skin mesh");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
