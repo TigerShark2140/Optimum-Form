@@ -49,6 +49,7 @@ const APP_SHELL = [
   "./assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
   "./assets/vendor/three/examples/jsm/exporters/GLTFExporter.js",
   "./assets/vendor/meshoptimizer/meshopt_decoder.mjs",
+  "./optimum-model-studio/",
   "./optimum-model-studio/index.html",
   "./optimum-model-studio/viewer.js",
   "./optimum-model-studio/manifest.webmanifest",
