@@ -77,4 +77,9 @@ $("approveExport").onchange=()=>{$("exportMesh").disabled=!$("approveExport").ch
 $("exportMesh").onclick=async()=>{if(!$("approveExport").checked||!window.OptimumStudioViewer?.isReady())return;$("exportMesh").disabled=true;$("exportStatus").textContent="Exporting and validating the edited anatomy mesh…";try{const result=await window.OptimumStudioViewer.exportModel();$("exportStatus").textContent="Validated and exported "+result.meshCount+" meshes: "+result.fileName;}catch(error){$("exportStatus").textContent="Export validation failed: "+(error?.message||"Unknown error");}finally{$("exportMesh").disabled=!$("approveExport").checked}};
 $("exportSettings").onclick=()=>{let blob=new Blob([JSON.stringify({app:"Optimum Model Studio",model,format:"draft-proportion-settings-v1",notice:"Settings only; not a 3D mesh.",values:state},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="optimum-model-studio-"+model+"-settings.json";a.click();URL.revokeObjectURL(a.href)};
 setModel("original");renderVersions();updateUndo();
-</script></body></html>
+</script><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("../service-worker.js", { scope: "../" }).catch(error => console.warn("Offline cache registration unavailable:", error)));
+}
+</script>
+</body></html>
