@@ -15,8 +15,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
     assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
     const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
-    assert.ok(originalStart.meshCount >= 120, "Original model should load its named meshes");
-    assert.ok(originalStart.vertexCount > 100000, "Original model should contain detailed geometry");
+    assert.ok(originalStart.meshCount >= 3, "Original should load skin, muscle and skeleton layer meshes");
+    assert.ok(originalStart.vertexCount > 500000, "Original should load all three detailed body layers");
 
     await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     const originalEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
