@@ -204,14 +204,14 @@ jobs:
               appRootOverflow: getComputedStyle(appRoot).overflow
             };
           });
-          if (outerFrameLayout.stageHeight < 1090 || outerFrameLayout.stageHeight > 1130 ||
-              outerFrameLayout.iframeHeight < 1090 || outerFrameLayout.iframeHeight > 1130 ||
-              outerFrameLayout.modelSectionHeight < 1090 || outerFrameLayout.modelSectionHeight > 1400 ||
+          if (outerFrameLayout.stageHeight < 535 || outerFrameLayout.stageHeight > 575 ||
+              outerFrameLayout.iframeHeight < 535 || outerFrameLayout.iframeHeight > 575 ||
+              outerFrameLayout.modelSectionHeight < 535 || outerFrameLayout.modelSectionHeight > 650 ||
               outerFrameLayout.documentScrollHeight + 2 < outerFrameLayout.frameBottom ||
               ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.appRootOverflow)) {
-            throw new Error('The installed-app page does not expose the reduced-height embedded Anatomy Centre window: ' + JSON.stringify(outerFrameLayout));
+            throw new Error('The installed-app page does not expose the further-reduced embedded Anatomy Centre window: ' + JSON.stringify(outerFrameLayout));
           }
           await appPage.screenshot({ path: '/tmp/six-layer-anatomy-centre-window.png', fullPage: true });
           await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
@@ -260,7 +260,12 @@ jobs:
             toolsVisible: !!document.querySelector('.tools') && getComputedStyle(document.querySelector('.tools')).display !== 'none'
           }));
           if (!embedLayout.mode || embedLayout.backVisible || embedLayout.footerVisible || !embedLayout.modelVisible || !embedLayout.layersVisible || !embedLayout.toolsVisible) throw new Error('Embedded anatomy contains app navigation or is missing its model controls: ' + JSON.stringify(embedLayout));
-          if (embedLayout.scrollHeight > embedLayout.viewportHeight + 2) throw new Error('Embedded anatomy still requires inner scrolling: ' + JSON.stringify(embedLayout));
+          if (embedLayout.scrollHeight <= embedLayout.viewportHeight + 2) throw new Error('The compact embedded viewer should provide internal scrolling so all controls remain reachable in the shorter window: ' + JSON.stringify(embedLayout));
+          await anatomyFrame.locator('.layers').scrollIntoViewIfNeeded();
+          if (!(await anatomyFrame.locator('.layers').isVisible()) || (await anatomyFrame.locator('.layer-list label').count()) !== 6) throw new Error('All six layer controls must remain reachable inside the shorter embedded window.');
+          await anatomyFrame.locator('.tools').scrollIntoViewIfNeeded();
+          if (!(await anatomyFrame.locator('.tools').isVisible()) || !(await anatomyFrame.locator('#resetView').isVisible())) throw new Error('The model tools must remain reachable inside the shorter embedded window.');
+          await anatomyFrame.evaluate(() => window.scrollTo(0, 0));
           await appPage.waitForFunction(() => (document.querySelector('#muscle-model-status')?.textContent || '').includes('ready'), null, { timeout: 15000 });
           await anatomyFrame.evaluate(() => window.parent.postMessage({
             type: 'optimum-anatomy-selection',
