@@ -19,6 +19,14 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "Original model must load successfully");
     assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
+    await page.evaluate(async () => { if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable"); await navigator.serviceWorker.ready; });
+    await page.context().setOffline(true);
+    await page.locator('[data-model="her"]').click();
+    await page.waitForFunction(() => document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
+    await page.locator('[data-model="original"]').click();
+    await page.waitForFunction(() => document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
+    await page.context().setOffline(false);
+
     const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     assert.ok(originalStart.meshCount >= 3, "Original should load skin, muscle and skeleton layer meshes");
     assert.ok(originalStart.vertexCount > 500000, "Original should load all three detailed body layers");
