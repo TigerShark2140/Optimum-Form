@@ -313,6 +313,16 @@ function exportModel() {
   });
 }
 
-window.OptimumStudioViewer = { loadModel, applyDraft, setView, setWireframe, showSource, showEdited, exportModel, isReady: () => !!modelRoot };
+function getStats() {
+  let vertexCount = 0, checksum = 0;
+  for (const item of meshBases) {
+    const a = item.attr.array;
+    vertexCount += a.length / 3;
+    const step = Math.max(3, Math.floor(a.length / 120));
+    for (let i = 0; i < a.length; i += step) checksum += a[i] * (i + 1);
+  }
+  return { meshCount: meshBases.length, vertexCount, checksum };
+}
+window.OptimumStudioViewer = { loadModel, applyDraft, setView, setWireframe, showSource, showEdited, exportModel, getStats, isReady: () => !!modelRoot };
 const active = document.querySelector("[data-model].active")?.dataset.model || "original";
 loadModel(active);
