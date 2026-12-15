@@ -60,7 +60,7 @@ test("Anatomy Centre keeps the model visible above its tab panels on small scree
 
 test("shared anatomy viewer frame is increased 25% from the smaller setting", async () => {
   const viewer = await read("../src/modules/shared-anatomy-viewer.js");
-  assert.match(viewer, /matches \? 555 : 495/);
+  assert.match(viewer, /matches \? 694 : 619/);
   assert.match(viewer, /frame\.style\.cssText = `display:block;width:100%;height:\$\{embeddedHeight\}px/);
   assert.match(viewer, /host\.style\.setProperty\("height", embeddedHeight \+ "px", "important"\)/);
 });
