@@ -119,7 +119,7 @@ function makePartMaterial(texture,options={}){
    .replace('#include <project_vertex>','#include <project_vertex>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\nif (partTexel.a < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>','#include <common>\nuniform sampler2D partState;\nflat in int vPart;'+(options.briefs?'\nin vec3 vBriefWorld;\nuniform vec4 briefs;':''))
-   .replace('#include <color_fragment>','#include <color_fragment>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\ndiffuseColor.rgb = partTexel.rgb;'+(options.briefs?'\nfloat briefX = abs(vBriefWorld.x - briefs.x);\nfloat briefBottom = mix(briefs.z, briefs.z - (briefs.w - briefs.z) * 0.34, smoothstep(0.0, briefs.y, briefX));\nfloat briefMask = step(briefX, briefs.y) * step(briefBottom, vBriefWorld.y) * step(vBriefWorld.y, briefs.w);\nif (briefMask > 0.5) diffuseColor.rgb = vec3(0.035, 0.24, 0.72);':''));
+   .replace('#include <color_fragment>','#include <color_fragment>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\ndiffuseColor.rgb = partTexel.rgb;'+(options.briefs?'\nfloat briefX = abs(vBriefWorld.x - briefs.x);\nfloat briefBottom = mix(briefs.z, briefs.z - (briefs.w - briefs.z) * 0.55, smoothstep(0.0, briefs.y, briefX));\nfloat briefMask = step(briefX, briefs.y) * step(briefBottom, vBriefWorld.y) * step(vBriefWorld.y, briefs.w);\nif (briefMask > 0.5) diffuseColor.rgb = vec3(0.035, 0.24, 0.72);':''));
  };
  material.customProgramCacheKey=()=> options.briefs?'optimum-form-skin-painted-blue-briefs-v2':'optimum-form-part-state-v1';
  material.userData.partStateTexture=texture;
@@ -161,14 +161,14 @@ function buildGroinSkinBridge(underwearLayer,briefsUniforms){
  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:colors.skin,roughness:.78,metalness:0,side:THREE.DoubleSide}));
  mesh.name='Groin skin continuity bridge';
  mesh.position.copy(center);
- mesh.scale.set(size.x*.78,size.y*.78,Math.max(size.z*.48,.012));
+ mesh.scale.set(size.x*.78,size.y*.78,Math.max(size.z*.24,.006));
  mesh.userData.layer='underwear';mesh.userData.mode='underwear';mesh.userData.skinBridge=true;
  mesh.material.onBeforeCompile=shader=>{
   shader.uniforms.briefs={value:briefsUniforms};
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nout vec3 vBriefWorld;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvBriefWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nin vec3 vBriefWorld;\nuniform vec4 briefs;')
-   .replace('#include <color_fragment>','#include <color_fragment>\nfloat briefX=abs(vBriefWorld.x-briefs.x);\nfloat briefBottom=mix(briefs.z,briefs.z-(briefs.w-briefs.z)*.34,smoothstep(0.0,briefs.y,briefX));\nfloat briefMask=step(briefX,briefs.y)*step(briefBottom,vBriefWorld.y)*step(vBriefWorld.y,briefs.w);\nif(briefMask>.5)diffuseColor.rgb=vec3(0.035,0.24,0.72);');
+   .replace('#include <color_fragment>','#include <color_fragment>\nfloat briefX=abs(vBriefWorld.x-briefs.x);\nfloat briefBottom=mix(briefs.z,briefs.z-(briefs.w-briefs.z)*.55,smoothstep(0.0,briefs.y,briefX));\nfloat briefMask=step(briefX,briefs.y)*step(briefBottom,vBriefWorld.y)*step(vBriefWorld.y,briefs.w);\nif(briefMask>.5)diffuseColor.rgb=vec3(0.035,0.24,0.72);');
  };
  mesh.material.customProgramCacheKey=()=>'optimum-form-groin-skin-bridge-blue-briefs-v1';
  layers.underwear.add(mesh);
@@ -665,7 +665,7 @@ async function load(){
   const briefTop=bounds.min.y+bodyHeight*.535;
   const briefHem=bounds.min.y+bodyHeight*.425;
   const briefCrotch=bounds.min.y+bodyHeight*.395;
-  briefsUniforms.set(center.x,bodyWidth*.205,briefHem,briefTop);
+  briefsUniforms.set(center.x,bodyWidth*.225,briefHem,briefTop);
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');
   if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
