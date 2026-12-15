@@ -71,8 +71,17 @@ function captureBaseGeometry() {
   meshBases = [];
   modelRoot.traverse(object => {
     if (!object.isMesh || !object.geometry?.attributes?.position) return;
-    const attr = object.geometry.attributes.position;
-    meshBases.push({ mesh: object, array: attr.array.slice(), attr });
+    const source = object.geometry.attributes.position;
+    const base = new Float32Array(source.count * 3);
+    for (let i = 0; i < source.count; i++) {
+      base[i * 3] = source.getX(i);
+      base[i * 3 + 1] = source.getY(i);
+      base[i * 3 + 2] = source.getZ(i);
+    }
+    const attr = new THREE.Float32BufferAttribute(base.slice(), 3);
+    object.geometry.setAttribute("position", attr);
+    object.geometry.deleteAttribute("normal");
+    meshBases.push({ mesh: object, array: base, attr });
   });
 }
 function loadModel(model) {
@@ -140,9 +149,10 @@ function applyDraft(draft) {
   for (const item of meshBases) {
     const { mesh, array, attr } = item;
     mesh.updateWorldMatrix(true, false);
+    const worldMatrix = mesh.matrixWorld;
+    const inverseWorldMatrix = worldMatrix.clone().invert();
     for (let i = 0; i < array.length; i += 3) {
-      v.set(array[i], array[i + 1], array[i + 2]);
-      mesh.localToWorld(v);
+      v.set(array[i], array[i + 1], array[i + 2]).applyMatrix4(worldMatrix);
       const t = clamp01((v.y - yMin) / h);
       const ax = Math.abs(v.x);
       const armZone = band(0.51, 0.88, 0.06, t) * smooth(0.13, 0.30, ax);
@@ -174,7 +184,7 @@ function applyDraft(draft) {
         v.z *= 1 + delta(flat.breastShape) * 0.07 * breastZone * smooth(0.68,0.78,t);
       }
       v.y *= height;
-      mesh.worldToLocal(v);
+      v.applyMatrix4(inverseWorldMatrix);
       attr.setXYZ(i / 3, v.x, v.y, v.z);
     }
     attr.needsUpdate = true;
