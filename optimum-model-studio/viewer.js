@@ -100,39 +100,33 @@ function applyMaleSkinPresentation(root) {
   });
 }
 function extractMaleSourceGenital(root, sourceMetadata={}) {
-  // GLTFLoader stores GLB asset-level extras on parser.json.asset, not on scene nodes.
-  // Search both the parsed source metadata and scene userData for the part catalogue.
-  let catalog=[];
-  const findCatalog=(value,depth=0)=>{
-    if(!value||typeof value!=="object"||depth>6||catalog.length)return;
-    if(Array.isArray(value)&&value.length&&value.some(item=>item&&typeof item==="object"&&("name" in item))){
-      catalog=value;return;
-    }
-    for(const child of Object.values(value))findCatalog(child,depth+1);
-  };
-  findCatalog(sourceMetadata);
-  root.traverse(object=>{if(!catalog.length)findCatalog(object.userData?.humanBody||object.userData);});
-  const named=catalog.map((part,index)=>({part,index,name:String(part?.name||"")}));
-  const targets=named.filter(({name})=>/penis|scrotum|testis|external genital|genitalia/i.test(name));
-  const hairTargets=named.filter(({name})=>/(scalp|head|pubic).{0,18}hair|hair.{0,18}(scalp|head|pubic)/i.test(name));
-  maleSourceGenitalParts=targets.map(x=>x.part.name);
-  const genitalIds=new Set(targets.map(x=>Number.isInteger(x.part?.id)?x.part.id:x.index));
-  const hairIds=new Set(hairTargets.map(x=>Number.isInteger(x.part?.id)?x.part.id:x.index));
-  const removeIds=new Set([...genitalIds,...hairIds]); if(!removeIds.size)return null;
-  const extracted=new THREE.Group(); extracted.name="male-original-average";
-  root.updateMatrixWorld(true); modelRoot.updateMatrixWorld(true);
-  const inverseModel=modelRoot.matrixWorld.clone().invert(); let faces=0,removedHairFaces=0;
+  // The Human Autonomy GLB stores the part catalogue as string IDs on the
+  // skin node. _PART is a zero-based index into that exact array (not an ID).
+  let metadata=sourceMetadata?.humanBody||sourceMetadata;
+  root.traverse(object=>{if(!metadata?.parts&&object.userData?.humanBody?.parts)metadata=object.userData.humanBody;});
+  const sourceParts=Array.isArray(metadata?.parts)?metadata.parts:[];
+  if(!sourceParts.length)throw new Error("Male source skin has no humanBody.parts mapping; refusing to leave embedded anatomy in the base.");
+  const genitalPartIds=new Set(["FMA322817","FMA22984~neutral"]);
+  const pubicHairPartIds=new Set(["FMA54319"]);
+  const genitalPartIndexes=new Set(sourceParts.map((id,index)=>genitalPartIds.has(id)?index:-1).filter(index=>index>=0));
+  const hairPartIndexes=new Set(sourceParts.map((id,index)=>pubicHairPartIds.has(id)?index:-1).filter(index=>index>=0));
+  if(!genitalPartIndexes.size)throw new Error("Male source GLB is missing its mapped external-genital skin parts.");
+  if(!hairPartIndexes.size)throw new Error("Male source GLB is missing its mapped pubic-hair part.");
+  maleSourceGenitalParts=[...genitalPartIds].filter(id=>sourceParts.includes(id));
+  const extracted=new THREE.Group();extracted.name="male-original-average";
+  root.updateMatrixWorld(true);modelRoot.updateMatrixWorld(true);
+  const inverseModel=modelRoot.matrixWorld.clone().invert();let faces=0,removedHairFaces=0,baseGenitalFaces=0;
   root.traverse(mesh=>{
     if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
-    const geometry=mesh.geometry,part=geometry.getAttribute("_part")||geometry.getAttribute("_PART"); if(!part)return;
-    const position=geometry.attributes.position, source=geometry.index;
-    const indices=source?Array.from(source.array):Array.from({length:position.count},(_,i)=>i), keep=[],take=[];
+    const geometry=mesh.geometry,part=geometry.getAttribute("_PART")||geometry.getAttribute("_part");if(!part)return;
+    const position=geometry.attributes.position,source=geometry.index;
+    const indices=source?Array.from(source.array):Array.from({length:position.count},(_,i)=>i),keep=[],take=[];
     for(let i=0;i+2<indices.length;i+=3){
       const tri=indices.slice(i,i+3),values=tri.map(index=>Math.round(part.getX(index)));
-      const genitalHits=values.reduce((n,id)=>n+(genitalIds.has(id)?1:0),0);
-      const hairHits=values.reduce((n,id)=>n+(hairIds.has(id)?1:0),0);
+      const genitalHits=values.reduce((n,id)=>n+(genitalPartIndexes.has(id)?1:0),0);
+      const hairHits=values.reduce((n,id)=>n+(hairPartIndexes.has(id)?1:0),0);
       if(genitalHits>=2)take.push(...tri);
-      else if(hairHits>=2){removedHairFaces++;/* embedded scalp/pubic hair is intentionally excluded from clean skin */}
+      else if(hairHits>=2)removedHairFaces++;
       else keep.push(...tri);
     }
     if(take.length){
@@ -145,11 +139,18 @@ function extractMaleSourceGenital(root, sourceMetadata={}) {
       geometry.setIndex(keep);geometry.clearGroups();if(keep.length)geometry.addGroup(0,keep.length,0);
       geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
     }
+    // Verify that neither external-genital nor pubic-hair triangles remain
+    // in the new clean base mesh.
+    const remaining=geometry.index?Array.from(geometry.index.array):Array.from({length:position.count},(_,i)=>i);
+    for(let i=0;i+2<remaining.length;i+=3){
+      const ids=remaining.slice(i,i+3).map(index=>Math.round(part.getX(index)));
+      if(ids.filter(id=>genitalPartIndexes.has(id)).length>=2)baseGenitalFaces++;
+    }
   });
   maleSourceGenitalFaces=faces;
-  maleSourceGenitalDebug={catalogCount:catalog.length,catalogNames:catalog.map(part=>part?.name||null),metadataKeys:Object.keys(sourceMetadata||{}),embeddedHairParts:hairTargets.map(x=>x.name),removedHairFaces,partIdValues:[] ,meshSummary:[]};
-  root.traverse(object=>{if(object.isMesh){const attr=object.geometry?.getAttribute("_PART")||object.geometry?.getAttribute("_part");const ids=new Set();if(attr)for(let i=0;i<attr.count;i++)ids.add(Math.round(attr.getX(i)));maleSourceGenitalDebug.meshSummary.push({name:object.name,attributes:Object.keys(object.geometry?.attributes||{}),userDataKeys:Object.keys(object.userData||{}),vertexCount:object.geometry?.attributes?.position?.count||0,partIds:[...ids].sort((a,b)=>a-b)});}});
-  return faces?extracted:null;
+  maleSourceGenitalDebug={metadataLayer:metadata.layer,sourcePartCount:sourceParts.length,genitalPartIds:[...genitalPartIds],genitalPartIndexes:[...genitalPartIndexes],pubicHairPartIds:[...pubicHairPartIds],pubicHairPartIndexes:[...hairPartIndexes],extractedGenitalFaces:faces,removedPubicHairFaces:removedHairFaces,remainingGenitalFacesInBase:baseGenitalFaces,cleanBase:faces>0&&baseGenitalFaces===0&&removedHairFaces>0};
+  if(!faces||baseGenitalFaces)throw new Error("Could not create a verified anatomy-free male base from the source part map.");
+  return extracted;
 }
 const maleSkinTones = ["#f6dfc9", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#4d3027"];
 const maleEyeColors = { blue:"#397eb7", green:"#4c8b5b", brown:"#65402c", hazel:"#9a7540", grey:"#82939d", amber:"#bd8735" };
@@ -426,7 +427,7 @@ async function loadModel(model) {
       });
       skinRoot = layerRoots.skin; scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
       prepareGeometryPositions(modelRoot); applyMaleSkinPresentation(skinRoot);
-      maleSourceGenitalRoot=extractMaleSourceGenital(skinRoot,layers[0]?.parser?.json?.asset?.extras?.humanBody||layers[0]?.parser?.json?.asset?.extras||{});
+      maleSourceGenitalRoot=extractMaleSourceGenital(skinRoot);
       if(maleSourceGenitalRoot)modelRoot.add(maleSourceGenitalRoot);
       const skinBounds = new THREE.Box3().setFromObject(skinRoot);
       const underwear = createMaleUnderwear(skinBounds); modelRoot.add(underwear); layerRoots.underwear = underwear;
