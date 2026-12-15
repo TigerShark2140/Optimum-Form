@@ -579,7 +579,7 @@ document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener
 document.getElementById('autoRotate').addEventListener('click',event=>{controls.autoRotate=!controls.autoRotate;needsRender=true;event.currentTarget.classList.toggle('active',controls.autoRotate)});
 document.getElementById('resetView').addEventListener('click',()=>{controls.autoRotate=false;document.getElementById('autoRotate').classList.remove('active');document.getElementById('explode').value='0';document.getElementById('explodeValue').textContent='0%';setExplode(0);setView('three')});
 document.getElementById('explode').addEventListener('input',event=>{document.getElementById('explodeValue').textContent=event.target.value+'%';setExplode(Number(event.target.value))});
-document.getElementById('clearSelection').addEventListener('click',()=>document.getElementById('selection').hidden=true);
+document.getElementById('clearSelection').addEventListener('click',()=>{clearSelectionHighlight();document.getElementById('selection').hidden=true});
 document.getElementById('creditsButton').addEventListener('click',()=>document.getElementById('credits').showModal());
 function setupPanelToggle(selector,id,collapsedLabel){
  const panel=document.querySelector(selector),button=document.getElementById(id);
