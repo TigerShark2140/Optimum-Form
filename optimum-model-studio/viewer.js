@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 import { MeshoptDecoder } from "../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GLTFExporter } from "../assets/vendor/three/examples/jsm/exporters/GLTFExporter.js";
 
 const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
@@ -226,6 +227,53 @@ function setWireframe(enabled) {
     mats.forEach(material => { material.wireframe = wireframe; material.needsUpdate = true; });
   });
 }
-window.OptimumStudioViewer = { loadModel, applyDraft, setView, setWireframe };
+
+function exportModel() {
+  if (!modelRoot) return Promise.reject(new Error("The 3D model is not ready."));
+  return new Promise((resolve, reject) => {
+    const originalPosition = modelRoot.position.clone();
+    const restore = () => { modelRoot.position.copy(originalPosition); modelRoot.updateMatrixWorld(true); };
+    modelRoot.position.set(0, 0, 0);
+    modelRoot.updateMatrixWorld(true);
+    const exporter = new GLTFExporter();
+    exporter.parse(modelRoot, result => {
+      restore();
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      loader.parse(result, "", gltf => {
+        const rootNames = new Set(gltf.scene.children.map(child => child.name));
+        const required = ["skin", "skeleton", "muscles"];
+        const missing = required.filter(name => !rootNames.has(name));
+        let meshCount = 0, invalidMeshes = 0;
+        gltf.scene.traverse(object => {
+          if (!object.isMesh) return;
+          meshCount++;
+          const positions = object.geometry?.attributes?.position;
+          const normals = object.geometry?.attributes?.normal;
+          if (!positions?.count || !normals?.count) { invalidMeshes++; return; }
+          for (let i = 0; i < positions.count; i++) {
+            if (!Number.isFinite(positions.getX(i)) || !Number.isFinite(positions.getY(i)) || !Number.isFinite(positions.getZ(i))) { invalidMeshes++; break; }
+          }
+        });
+        if (missing.length || meshCount < 100 || invalidMeshes) {
+          reject(new Error("Export validation failed. Missing groups: " + (missing.join(", ") || "none") + "; meshes: " + meshCount + "; invalid meshes: " + invalidMeshes + "."));
+          return;
+        }
+        const blob = new Blob([result], { type: "model/gltf-binary" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "optimum-model-studio-" + currentModel + "-approved.glb";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        resolve({ meshCount, fileName: link.download });
+      }, error => reject(error));
+    }, error => { restore(); reject(error); }, { binary: true, onlyVisible: false });
+  });
+}
+
+window.OptimumStudioViewer = { loadModel, applyDraft, setView, setWireframe, exportModel, isReady: () => !!modelRoot };
 const active = document.querySelector("[data-model].active")?.dataset.model || "original";
 loadModel(active);
