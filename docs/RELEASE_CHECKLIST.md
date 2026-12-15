@@ -31,6 +31,19 @@ Use the iPhone 12 mini running iOS 27.2.1.
 - [ ] Enable reduced-motion preferences and confirm animated guidance remains understandable without motion; check layout at 320 px and 375 px widths.
 - [ ] Review every exercise from the supplied Work out program in the exercise library; confirm each has a relevant three-stage body-style guide, readable technique notes and a working local photo override.
 
+## Optimum Model Studio acceptance
+
+- [ ] Confirm the Studio route is separate from Original and HER and does not change either app's runtime code.
+- [ ] Confirm Original loads the three pinned skin, muscle and skeleton layers with its blue briefs presentation.
+- [ ] Confirm HER loads the current female source mesh with the existing surface shaping, blue briefs and breast controls.
+- [ ] Move each proportion control and verify real vertices change across every aligned source layer.
+- [ ] Verify front, side, rear and three-quarter views, touch rotation, pinch zoom, wireframe and A/B comparison.
+- [ ] Verify undo/redo, reset, local draft persistence and named versions.
+- [ ] Export Original and confirm the ZIP contains skin, muscles, skeleton and manifest files; verify the Human Autonomy metadata and _part identifiers survive re-import.
+- [ ] Export HER and confirm the complete female GLB retains its named anatomy groups and valid geometry.
+- [ ] Re-import the approved files into staging copies of Original and HER. Confirm muscle selection, skeletal/tendon alignment, regenerated fat, briefs fit and recovery highlights before any production replacement.
+- [ ] On the iPhone 12 mini, verify the Studio can be added to the Home Screen, controls do not overlap the model, downloads save to Files, the Original ZIP opens, and both models work offline after their first load.
+
 ## Data and privacy
 
 - Records are stored locally in the app's IndexedDB database. No mandatory account or cloud service is required.
