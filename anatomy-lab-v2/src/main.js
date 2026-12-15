@@ -708,7 +708,9 @@ async function load(){
     const index=attr?Math.round(attr.getX(hit.face.a)):0;
     const id=object.userData.partId||object.userData.partIds?.[index];
     if(!id||!partIsVisible(id,object.userData.mode))return;
-    candidates.push({x:(projected.x+1)*rect.width/2,y:(1-projected.y)*rect.height/2,id,kind:catalogMap.get(baseId(id))?.kind||object.userData.mode||'structure',distance:Math.hypot(projected.x,projected.y)});
+    const kind=catalogMap.get(baseId(id))?.kind||object.userData.mode||'structure';
+    if(target==='skeleton'&&kind!=='bone')return;
+    candidates.push({x:(projected.x+1)*rect.width/2,y:(1-projected.y)*rect.height/2,id,kind,distance:Math.hypot(projected.x,projected.y)});
    });
    candidates.sort((a,b)=>a.distance-b.distance);
    return candidates[0]||null;
