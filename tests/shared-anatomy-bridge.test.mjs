@@ -22,7 +22,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v239/);
+  assert.match(worker, /optimum-form-shell-v240/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -149,4 +149,17 @@ test("the original anatomy layer and view controls are used directly on the app 
   assert.match(centre, /viewerApi\?\.setLayer/);
   assert.match(centre, /viewerApi\?\.setPreset/);
   assert.match(centre, /viewerApi\?\.setView/);
+});
+
+
+test("default underwear uses a concealed copy of the skin surface with black boxer-briefs", async () => {
+  const viewer = await read("../anatomy-lab-v2/src/main.js");
+  const centre = await read("../src/modules/anatomy-centre.js");
+  assert.match(viewer, /underwearLayer=buildLayer\(skinGltf\.scene,'skin','underwear','underwear',layers\.underwear\)/);
+  assert.match(viewer, /mode==='underwear'[\s\S]*FMA322817[\s\S]*FMA54319/);
+  assert.match(viewer, /color:0x050505/);
+  assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
+  assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
+  assert.match(centre, /black boxer-briefs/);
+  assert.match(centre, /otherLayer\.checked = false/);
 });
