@@ -12,7 +12,7 @@ Standalone, phone-first editor for the actual Original male and HER female body 
 - Proportion controls deform the actual in-memory vertices across all source layers, not a CSS overlay or whole-object preview scale. Source GLB files remain untouched.
 - Includes overall width and height, torso-to-leg ratio, shoulder/chest/waist/hip dimensions, arm and leg length/circumference controls, glute volume, and HER-specific breast volume/projection/spacing/shape controls.
 - Local draft persistence, undo/redo, reset group/all, named local versions, source-versus-edited A/B comparison and JSON settings export.
-- Explicit approval-gated GLB export. Original exports separate skin, muscles and skeleton GLBs; HER exports the complete female anatomy GLB. Exports are reloaded and checked before download.
+- Explicit approval-gated GLB export. Original exports one ZIP containing separate skin, muscles and skeleton GLBs plus a manifest; HER exports the complete female anatomy GLB. Exports are reloaded and checked before download.
 - The model selector keeps Original and HER drafts separate. No model is automatically written into either app.
 
 ## Source model audit
