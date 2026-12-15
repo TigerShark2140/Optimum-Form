@@ -227,9 +227,10 @@ function loadOriginalLayers() {
   ]);
 }
 async function loadModel(model) {
-  const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; disposeModel(); init();
+  const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; disposeModel();
   setStatus("LOADING MODEL"); message("Loading the " + (model === "her" ? "HER female" : "Original male") + " source model…");
   try {
+    init();
     modelRoot = new THREE.Group(); modelRoot.name = "StudioModel";
     if (model === "original") {
       const layers = await loadOriginalLayers();
