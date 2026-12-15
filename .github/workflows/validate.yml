@@ -204,13 +204,14 @@ jobs:
               appRootOverflow: getComputedStyle(appRoot).overflow
             };
           });
-          if (outerFrameLayout.stageHeight < 1800 || outerFrameLayout.iframeHeight < 1800 ||
-              outerFrameLayout.modelSectionHeight < 1800 ||
+          if (outerFrameLayout.stageHeight < 1090 || outerFrameLayout.stageHeight > 1130 ||
+              outerFrameLayout.iframeHeight < 1090 || outerFrameLayout.iframeHeight > 1130 ||
+              outerFrameLayout.modelSectionHeight < 1090 || outerFrameLayout.modelSectionHeight > 1400 ||
               outerFrameLayout.documentScrollHeight + 2 < outerFrameLayout.frameBottom ||
               ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.appRootOverflow)) {
-            throw new Error('The installed-app page does not expose the full-height embedded Anatomy Centre window: ' + JSON.stringify(outerFrameLayout));
+            throw new Error('The installed-app page does not expose the reduced-height embedded Anatomy Centre window: ' + JSON.stringify(outerFrameLayout));
           }
           await appPage.screenshot({ path: '/tmp/six-layer-anatomy-centre-window.png', fullPage: true });
           await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
