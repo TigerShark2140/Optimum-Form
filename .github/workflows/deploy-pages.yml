@@ -32,6 +32,9 @@ jobs:
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           cp -R optimum-model-studio dist/optimum-model-studio
           bash scripts/build-model-studio-assets.sh dist
+          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb
+          test -s dist/optimum-model-studio/index.html
+          test -s dist/assets/vendor/three/examples/jsm/exporters/GLTFExporter.js
           test -s dist/assets/anatomy-atlas/z-anatomy/bones_of_lower_limb.glb
           test -s dist/assets/anatomy-atlas/z-anatomy/joints_of_lower_limb.glb
       - name: Configure GitHub Pages
