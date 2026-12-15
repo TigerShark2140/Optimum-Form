@@ -43,6 +43,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.sourceGenitalVisible, false, "the preserved original anatomy must be hidden when an alternative is selected");
     assert.equal(appearance.skinTone, "4d3027", "skin tone preset should recolour the male skin material");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
+    assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
+    assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
     await page.locator("#malePubicHair").check();
     await page.locator('[data-presentation="clothing"]').click();
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
