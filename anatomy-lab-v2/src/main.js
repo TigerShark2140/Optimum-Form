@@ -420,6 +420,24 @@ window.addEventListener('message',event=>{
  const message=event.data;
  if(message?.type==='optimum-anatomy-recovery-highlights')applyRecoveryHighlights(Boolean(message.enabled),message.regions||[]);
  if(message?.type==='optimum-anatomy-reset-view')document.getElementById('resetView')?.click();
+ if(message?.type==='optimum-anatomy-layer-toggle'&&visibility[message.layer]!==undefined){
+  const layer=message.layer;visibility[layer]=Boolean(message.enabled);
+  if(layer==='underwear'&&message.enabled)visibility.skin=false;
+  if(message.enabled&&layer!=='underwear')selectionTarget=layer;
+  else if(!message.enabled&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;
+  updateVisibility();
+ }
+ if(message?.type==='optimum-anatomy-show-all-layers')preset('all');
+ if(message?.type==='optimum-anatomy-set-view'&&['three','front','back','side'].includes(message.view))setView(message.view);
+ if(message?.type==='optimum-anatomy-auto-rotate'){
+  controls.autoRotate=Boolean(message.enabled);needsRender=true;
+  document.getElementById('autoRotate')?.classList.toggle('active',controls.autoRotate);
+ }
+ if(message?.type==='optimum-anatomy-explode'){
+  const value=Math.max(0,Math.min(100,Number(message.value)||0));
+  document.getElementById('explode').value=String(value);
+  document.getElementById('explodeValue').textContent=value+'%';setExplode(value);
+ }
 });
 function updateVisibility(){
  needsRender=true;
