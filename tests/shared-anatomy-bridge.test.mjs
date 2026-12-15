@@ -100,7 +100,7 @@ test("embedded anatomy viewer uses the compact scene size and keeps all controls
 });
 
 
-test("embedded anatomy viewer hides app navigation and allows scrolling inside the compact window", async () => {
+test("embedded anatomy viewer hides app navigation and supports scrolling if controls overflow", async () => {
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
