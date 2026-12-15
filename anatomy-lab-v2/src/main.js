@@ -441,12 +441,13 @@ function setView(name){
  camera.lookAt(center);controls.update();document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===name));
 }
 function partIsVisible(id,mode){return partVisible(id,mode)}
-const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null;
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null,lastPickAt=-Infinity;
 canvas.addEventListener('pointerdown',event=>{
  if(event.isPrimary===false)return;
  pointerDown={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
 },{passive:true});
 function selectAnatomyAt(clientX,clientY){
+ lastPickAt=performance.now();
  if(!loaded)return;
  const target=selectionTarget;
  if(!target||!visibility[target]||!layers[target].visible){
@@ -503,6 +504,14 @@ window.addEventListener('pointerup',event=>{
  selectAnatomyAt(event.clientX,event.clientY);
 },true);
 window.addEventListener('pointercancel',()=>{pointerDown=null},true);
+// Safari/iOS may synthesize a click even when pointer capture retargets or
+// cancels the original pointer sequence. Use that tap as a fallback, while
+// suppressing the duplicate click when pointerup already performed the pick.
+canvas.addEventListener('click',event=>{
+ if(performance.now()-lastPickAt<500)return;
+ pointerDown=null;
+ selectAnatomyAt(event.clientX,event.clientY);
+},true);
 document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
 document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>preset(button.dataset.preset)));
 document.getElementById('allLayers').addEventListener('click',()=>preset('all'));

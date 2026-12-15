@@ -230,6 +230,20 @@ jobs:
           }, null, { timeout: 90000 });
           const embeddedViewerStatus = await anatomyFrame.locator('#status').textContent();
           if (!embeddedViewerStatus.startsWith('Ready')) throw new Error('The model failed inside the embedded Anatomy Centre: ' + embeddedViewerStatus);
+          // Exercise real touch selection through the actual embedded app iframe.
+          // The standalone-viewer tap above does not cover iframe event routing.
+          await anatomyFrame.locator('[data-preset="muscles"]').click();
+          await anatomyFrame.locator('#scene').tap({ position: { x: 187, y: 205 } });
+          await anatomyFrame.waitForFunction(() => window.__anatomyDebug?.lastPick?.selected?.kind === 'muscle', null, { timeout: 10000 });
+          await appPage.locator('#anatomy-centre-selection').getByText(/.+/).waitFor({ state: 'visible', timeout: 10000 });
+          const embeddedMusclePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
+          if (embeddedMusclePick.selected.kind !== 'muscle') throw new Error('Embedded Anatomy Centre did not select a muscle from touch input: ' + JSON.stringify(embeddedMusclePick));
+          await anatomyFrame.locator('[data-preset="skeleton"]').click();
+          await anatomyFrame.locator('#scene').tap({ position: { x: 187, y: 205 } });
+          await anatomyFrame.waitForFunction(() => window.__anatomyDebug?.lastPick?.selected?.kind === 'bone', null, { timeout: 10000 });
+          const embeddedBonePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
+          if (embeddedBonePick.selected.kind !== 'bone') throw new Error('Embedded Anatomy Centre did not select a bone from touch input: ' + JSON.stringify(embeddedBonePick));
+          await anatomyFrame.locator('[data-preset="muscles"]').click();
           const embedLayout = await anatomyFrame.evaluate(() => ({
             mode: document.documentElement.classList.contains('embedded-viewer'),
             backVisible: !!document.querySelector('.brand .back') && getComputedStyle(document.querySelector('.brand')).display !== 'none',
