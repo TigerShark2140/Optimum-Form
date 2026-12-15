@@ -161,7 +161,7 @@ function smoothFemaleSkinSurface(skin) {
   skin.traverse(object => {
     if (!object.isMesh || !object.geometry?.attributes?.position) return;
     object.updateWorldMatrix(true, false);
-    const geometry = object.geometry.clone(), position = geometry.attributes.position, inverse = object.matrixWorld.clone().invert();
+    const geometry = object.geometry, position = geometry.attributes.position, inverse = object.matrixWorld.clone().invert();
     const local = new THREE.Vector3(), world = new THREE.Vector3();
     for (let i = 0; i < position.count; i++) {
       local.fromBufferAttribute(position, i); world.copy(local).applyMatrix4(object.matrixWorld);
@@ -182,7 +182,7 @@ function smoothFemaleSkinSurface(skin) {
       }
       if (changed) position.setXYZ(i, world.x, world.y, world.z);
     }
-    position.needsUpdate = true; geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere(); object.geometry = geometry;
+    position.needsUpdate = true; geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
   });
 }
 function makeBriefMaterial(source, initialBounds) {
@@ -259,7 +259,7 @@ async function loadModel(model) {
       modelRoot.add(gltf.scene); scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
       skinRoot = modelRoot.getObjectByName("skin");
       if (!skinRoot) throw new Error("HER female source is missing its skin layer.");
-      prepareGeometryPositions(modelRoot); smoothFemaleSkinSurface(skinRoot); applyFemaleSkinPresentation(skinRoot);
+      prepareGeometryPositions(modelRoot); applyFemaleSkinPresentation(skinRoot);
     }
     if (token !== loadToken) return;
     modelRoot.updateMatrixWorld(true);
@@ -286,7 +286,7 @@ const delta = value => ((Number(value ?? 50) - 50) / 50);
 function isVisibleInScene(object) {
   let current = object; while (current) { if (!current.visible) return false; current = current.parent; } return true;
 }
-function applyDraft(draft) {
+function applyDraft(draft, options = {}) {
   latestDraft = draft || {};
   if (!modelRoot || !meshBases.length) return;
   const flat = Object.assign({}, ...Object.values(latestDraft)), height = 1 + delta(flat.height) * 0.12;
@@ -338,6 +338,7 @@ function applyDraft(draft) {
     if (isVisibleInScene(mesh)) mesh.geometry.computeVertexNormals();
     mesh.geometry.computeBoundingSphere();
   }
+  if(currentModel==="her"&&options.applySurface!==false)smoothFemaleSkinSurface(skinRoot);
   updateBriefUniforms();
 }
 function showSource() {
@@ -349,6 +350,7 @@ function showSource() {
     if (!item.normalArray && isVisibleInScene(item.mesh)) item.mesh.geometry.computeVertexNormals();
     item.mesh.geometry.computeBoundingSphere();
   }
+  if(currentModel==="her")smoothFemaleSkinSurface(skinRoot);
   updateBriefUniforms(); return true;
 }
 function showEdited() { if (!modelRoot) return false; applyDraft(latestDraft || window.OptimumStudioState?.() || {}); return true; }
@@ -441,6 +443,7 @@ function downloadBlob(blob, name) {
 async function exportModel(){
   if(!modelRoot)throw new Error("The 3D model is not ready.");
   const originalPosition=modelRoot.position.clone(),results=[],removedBumps=[],renamedPartAttributes=[];
+  if(currentModel==="her")applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:false});
   if(currentModel==="her"&&skinRoot)skinRoot.traverse(object=>{if(!object.isMesh)return;const mats=Array.isArray(object.material)?object.material:[object.material];mats.forEach(material=>{if(material.bumpMap){removedBumps.push({material,texture:material.bumpMap});material.bumpMap=null;material.needsUpdate=true;}});});
   if(currentModel==="original")modelRoot.traverse(object=>{
     if(!object.isMesh)return;
@@ -468,7 +471,7 @@ async function exportModel(){
     modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);
     renamedPartAttributes.forEach(item=>{item.geometry.deleteAttribute("part");item.geometry.setAttribute("_part",item.part);});
     removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});
-    applyDraft(latestDraft||window.OptimumStudioState?.()||{});
+    applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:true});
   }
   if(currentModel==="original"){
     const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin","muscles","skeleton"],files:results.map(result=>result.name),note:"Replace the corresponding Original body-layer assets only after a separate integration test."};
