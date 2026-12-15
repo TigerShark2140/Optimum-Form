@@ -184,13 +184,32 @@ jobs:
           await appPage.waitForFunction(() => document.querySelectorAll('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').length === 1, null, { timeout: 30000 });
           const outerFrameLayout = await appPage.locator('.anatomy-centre-model .muscle-model-stage').evaluate(stage => {
             const iframe = stage.querySelector('iframe');
+            const modelSection = stage.parentElement;
+            const appRoot = stage.closest('.anatomy-centre');
             const stageRect = stage.getBoundingClientRect();
             const frameRect = iframe?.getBoundingClientRect();
-            return { stageHeight: stageRect.height, iframeHeight: frameRect?.height || 0, overflow: getComputedStyle(stage).overflow };
+            const sectionRect = modelSection?.getBoundingClientRect();
+            const frameBottom = frameRect ? frameRect.bottom + window.scrollY : 0;
+            return {
+              stageHeight: stageRect.height,
+              iframeHeight: frameRect?.height || 0,
+              modelSectionHeight: sectionRect?.height || 0,
+              documentScrollHeight: document.documentElement.scrollHeight,
+              frameBottom,
+              stageOverflow: getComputedStyle(stage).overflow,
+              sectionOverflow: getComputedStyle(modelSection).overflow,
+              appRootOverflow: getComputedStyle(appRoot).overflow
+            };
           });
-          if (outerFrameLayout.stageHeight + 2 < outerFrameLayout.iframeHeight || ['hidden', 'clip'].includes(outerFrameLayout.overflow)) {
-            throw new Error('The outer Anatomy Centre window clips the taller embedded viewer: ' + JSON.stringify(outerFrameLayout));
+          if (outerFrameLayout.stageHeight < 1800 || outerFrameLayout.iframeHeight < 1800 ||
+              outerFrameLayout.modelSectionHeight < 1800 ||
+              outerFrameLayout.documentScrollHeight + 2 < outerFrameLayout.frameBottom ||
+              ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
+              ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
+              ['hidden', 'clip'].includes(outerFrameLayout.appRootOverflow)) {
+            throw new Error('The installed-app page does not expose the full-height embedded Anatomy Centre window: ' + JSON.stringify(outerFrameLayout));
           }
+          await appPage.screenshot({ path: '/tmp/six-layer-anatomy-centre-window.png', fullPage: true });
           await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
           for (const tab of ['recovery', 'rehabilitation', 'training', 'atlas', 'more']) {
             await appPage.locator('[data-anatomy-tab="' + tab + '"]').click();
