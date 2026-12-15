@@ -4,7 +4,7 @@ on:
   # main push. Run our generated-asset deployment AFTER that workflow finishes,
   # otherwise its plain-source artifact can overwrite the anatomy GLBs.
   workflow_run:
-    workflows: ["Validate Optimum Form"]
+    workflows: ["Validate Optimum Form", "Validate Optimum Model Studio"]
     types: [completed]
   workflow_dispatch:
 permissions:
