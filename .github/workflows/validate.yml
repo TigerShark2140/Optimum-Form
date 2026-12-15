@@ -150,13 +150,16 @@ jobs:
           await page.locator('#autoRotate').click();
           await page.locator('#autoRotate').click();
           await page.locator('#resetView').click();
-          await page.locator('#scene').click({ position: { x: 187, y: 205 } });
+          await page.locator('#scene').tap({ position: { x: 187, y: 205 } });
           await page.waitForTimeout(200);
-          if (await page.locator('#selection').isHidden()) throw new Error('Tapping the selected muscle layer did not identify an individual structure.');
+          if (await page.locator('#selection').isHidden()) throw new Error('Touching the selected muscle layer did not identify an individual structure: ' + JSON.stringify(await page.evaluate(() => window.__anatomyDebug?.lastPick)));
+          if (await page.evaluate(() => window.__anatomyDebug?.lastPick?.selected?.kind) !== 'muscle') throw new Error('Muscle touch did not resolve to a muscle: ' + JSON.stringify(await page.evaluate(() => window.__anatomyDebug?.lastPick)));
+          
           await page.locator('[data-preset="skeleton"]').click();
-          await page.locator('#scene').click({ position: { x: 187, y: 205 } });
+          await page.locator('#scene').tap({ position: { x: 187, y: 205 } });
           await page.waitForTimeout(200);
-          if (await page.locator('#selection').isHidden()) throw new Error('Tapping the selected skeletal layer did not identify an individual bone.');
+          if (await page.locator('#selection').isHidden()) throw new Error('Touching the selected skeletal layer did not identify an individual bone: ' + JSON.stringify(await page.evaluate(() => window.__anatomyDebug?.lastPick)));
+          if (await page.evaluate(() => window.__anatomyDebug?.lastPick?.selected?.kind) !== 'bone') throw new Error('Skeletal touch did not resolve to a bone: ' + JSON.stringify(await page.evaluate(() => window.__anatomyDebug?.lastPick)));
           if ((await page.locator('#selectionLayer').textContent()).trim() !== 'Skeletal') throw new Error('The selected structure did not come from the skeletal layer.');
           if (errors.length) throw new Error('Browser console errors: ' + errors.join(' | '));
 

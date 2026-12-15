@@ -442,29 +442,67 @@ function setView(name){
 }
 function partIsVisible(id,mode){return partVisible(id,mode)}
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null;
-canvas.addEventListener('pointerdown',event=>pointerDown={x:event.clientX,y:event.clientY});
-canvas.addEventListener('pointerup',event=>{
- if(!pointerDown)return;const moved=Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y);pointerDown=null;if(moved>6||!loaded)return;
+canvas.addEventListener('pointerdown',event=>{
+ if(event.isPrimary===false)return;
+ pointerDown={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
+},{passive:true});
+function selectAnatomyAt(clientX,clientY){
+ if(!loaded)return;
  const target=selectionTarget;
- if(!target||!visibility[target]||!layers[target].visible)return;
- const rect=canvas.getBoundingClientRect();pointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1));raycaster.setFromCamera(pointer,camera);
- const visible=[];layers[target].traverse(object=>{if(object.isMesh&&object.visible)visible.push(object)});
- const hits=raycaster.intersectObjects(visible,false);let chosen=null,partId=null;
- for(const hit of hits){const mesh=hit.object,attribute=mesh.geometry.getAttribute('_part');if(!hit.face)continue;const index=attribute?Math.round(attribute.getX(hit.face.a)):0,id=mesh.userData.partId||mesh.userData.partIds?.[index];if(!partIsVisible(id,mesh.userData.mode))continue;chosen=hit;partId=id;break}
- if(!chosen)return;
+ if(!target||!visibility[target]||!layers[target].visible){
+  if(window.__anatomyDebug)window.__anatomyDebug.lastPick={target:target||null,hitCount:0,selected:null,reason:'No selectable layer is active'};
+  return;
+ }
+ const rect=canvas.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ pointer.set((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height*2-1));
+ raycaster.setFromCamera(pointer,camera);
+ const visible=[];
+ layers[target].traverse(object=>{
+  if(object.isMesh&&object.visible){
+   object.updateWorldMatrix(true,false);
+   visible.push(object);
+  }
+ });
+ const hits=raycaster.intersectObjects(visible,false);
+ let chosen=null,partId=null;
+ for(const hit of hits){
+  const mesh=hit.object,attribute=mesh.geometry.getAttribute('_part');
+  if(!hit.face)continue;
+  const index=attribute?Math.round(attribute.getX(hit.face.a)):0;
+  const id=mesh.userData.partId||mesh.userData.partIds?.[index];
+  if(!id||!partIsVisible(id,mesh.userData.mode))continue;
+  chosen=hit;partId=id;break;
+ }
+ if(!chosen){
+  if(window.__anatomyDebug)window.__anatomyDebug.lastPick={target,hitCount:hits.length,selected:null,reason:'No selectable anatomy mesh intersected'};
+  return;
+ }
  const mesh=chosen.object,part=partId?catalogMap.get(baseId(partId)):null;
  let name=part?englishStructureName(part):(mesh.userData.label||mesh.name||'Anatomical structure');
- if(mesh.userData.layer==='fat')name='Subcutaneous fat · '+name;if(part?.sourceType==='schematic')name+=' · schematic reconstruction';
+ if(mesh.userData.layer==='fat')name='Subcutaneous fat · '+name;
+ if(part?.sourceType==='schematic')name+=' · schematic reconstruction';
  document.getElementById('selectionLayer').textContent=layerLabels[mesh.userData.layer]||'ANATOMY';
  document.getElementById('selectionName').textContent=name;
  document.getElementById('selection').hidden=false;
- // Keep the parent app in sync so the Recovery Map and Rehabilitation Centre
- // can consume the exact same selected anatomical structure as the atlas.
+ if(window.__anatomyDebug)window.__anatomyDebug.lastPick={target,hitCount:hits.length,selected:{id:partId,name,kind:part?.kind||mesh.userData.mode||'structure',layer:mesh.userData.layer||''}};
  if(window.parent!==window){
   const selected={id:partId,name,kind:part?.kind||mesh.userData.mode||'structure',system:part?.system||'',region:part?.region||'',side:part?.side||'',layer:mesh.userData.layer||'',sourceType:part?.sourceType||mesh.userData.sourceType||'source'};
   window.parent.postMessage({type:'optimum-anatomy-selection',structure:selected},window.location.origin);
  }
-});
+}
+// Listen at window capture level: iOS can retarget a touch's pointerup after
+// OrbitControls captures the pointer, so a canvas-only pointerup can be missed.
+window.addEventListener('pointerup',event=>{
+ if(!pointerDown)return;
+ const down=pointerDown;pointerDown=null;
+ if(down.pointerId!==undefined&&event.pointerId!==down.pointerId)return;
+ if(Math.hypot(event.clientX-down.x,event.clientY-down.y)>12)return;
+ const rect=canvas.getBoundingClientRect();
+ if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+ selectAnatomyAt(event.clientX,event.clientY);
+},true);
+window.addEventListener('pointercancel',()=>{pointerDown=null},true);
 document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
 document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>preset(button.dataset.preset)));
 document.getElementById('allLayers').addEventListener('click',()=>preset('all'));

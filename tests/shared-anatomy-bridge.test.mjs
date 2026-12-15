@@ -108,3 +108,12 @@ test("embedded anatomy viewer hides app navigation and prevents nested scrolling
   assert.match(styles, /html\.embedded-viewer,html\.embedded-viewer body,html\.embedded-viewer #app\{[\s\S]*overflow:hidden!important/);
   assert.match(shared, /embeddedHeight[\s\S]*1850 : 1650/);
 });
+
+\ntest("anatomy picking handles iOS pointer capture and reports selected structures", async () => {
+  const viewer = await read("../anatomy-lab-v2/src/main.js");
+  assert.match(viewer, /window\.addEventListener\('pointerup',[\s\S]*?\},true\)/);
+  assert.match(viewer, /window\.addEventListener\('pointercancel'/);
+  assert.match(viewer, /selectAnatomyAt\(event\.clientX,event\.clientY\)/);
+  assert.match(viewer, /lastPick=\{target,hitCount:hits\.length,selected:\{id:partId,name/);
+  assert.match(viewer, /optimum-anatomy-selection/);
+});
