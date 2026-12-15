@@ -207,7 +207,7 @@ function applyMaleAppearance(flat={}) {
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
     maleAppearanceRoot.traverse(object=>{object.geometry?.dispose();if(object.material){(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>material.dispose());}});
   }
-  maleAppearanceRoot=createMaleAppearance(bounds,appearance); skinRoot.add(maleAppearanceRoot); maleAppearanceSignature=signature;
+  maleAppearanceRoot=createMaleAppearance(bounds,appearance); modelRoot.add(maleAppearanceRoot); maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
   if(genital)genital.visible=!clothingVisible;
   if(pubic)pubic.visible=!clothingVisible&&appearance.pubicHair;
@@ -614,6 +614,13 @@ async function exportModel(){
         const count=inspectExport(gltf,expected,[],name);
         results.push({buffer,name:"body-"+name+"-approved.glb",meshCount:count});
       }
+      if(maleAppearanceRoot){
+        const expected=new Set();
+        maleAppearanceRoot.traverse(object=>{if(object.name)expected.add(object.name);});
+        const buffer=await exportBinary(maleAppearanceRoot),gltf=await parseExport(buffer,HumanMeshoptDecoder);
+        const count=inspectExport(gltf,expected,[]);
+        results.push({buffer,name:"male-appearance-approved.glb",meshCount:count});
+      }
     }else{
       const expected=new Set();
       modelRoot.traverse(object=>{if(object!==modelRoot&&object.name&&object.name!=="Scene")expected.add(object.name);if(object.isMesh)object.geometry.computeVertexNormals();});
@@ -628,7 +635,7 @@ async function exportModel(){
     applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:true});
   }
   if(currentModel==="original"){
-    const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin","muscles","skeleton"],files:results.map(result=>result.name),note:"Replace the corresponding Original body-layer assets only after a separate integration test."};
+    const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin","muscles","skeleton"],appearanceFile:maleAppearanceRoot?"male-appearance-approved.glb":null,files:results.map(result=>result.name),note:"The appearance overlay is a separate GLB; integrating it into the Original app requires a separate app-side change and visual test."};
     const files=results.map(result=>({name:result.name,data:result.buffer}));
     files.push({name:"manifest.json",data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});
     downloadBlob(makeZip(files),"optimum-model-studio-original-approved.zip");
