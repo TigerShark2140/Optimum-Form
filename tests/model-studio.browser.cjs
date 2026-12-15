@@ -12,7 +12,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
   page.on("pageerror", error => pageErrors.push(error.message));
   try {
     await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", { timeout: 120000 });
+    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
     assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
     const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     assert.ok(originalStart.meshCount >= 120, "Original model should load its named meshes");
@@ -37,7 +37,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok((await page.locator("#savedList").innerText()).includes("Browser QA Original"));
 
     await page.locator('[data-model="her"]').click();
-    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", { timeout: 120000 });
+    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
     await page.locator('[data-group="detail"]').click();
     assert.ok(await page.locator("#breastVolume").count(), "HER should expose breast proportion controls");
     const femaleStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
@@ -48,14 +48,14 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator('[data-panel="export"]').click();
     await page.locator("#approveExport").check();
     const [download] = await Promise.all([
-      page.waitForEvent("download", { timeout: 120000 }),
+      page.waitForEvent("download", null, { timeout: 120000 }),
       page.locator("#exportMesh").click()
     ]);
     const filePath = await download.path();
     const bytes = fs.readFileSync(filePath);
     assert.equal(bytes.toString("ascii", 0, 4), "glTF", "approved export must be a binary GLB");
     assert.ok(bytes.length > 1000000, "exported anatomy GLB should contain the full model");
-    await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), { timeout: 120000 });
+    await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), null, { timeout: 120000 });
     assert.deepEqual(pageErrors, [], "browser should not report uncaught JavaScript errors");
     process.stdout.write("Studio browser smoke test passed: both models loaded, real mesh deformation worked, A/B compare and local versions worked, approved GLB export validated.\n");
   } finally {
