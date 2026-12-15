@@ -387,9 +387,43 @@ function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
   }
   return meshCount;
 }
-function downloadGlb(buffer,name){
-  const url=URL.createObjectURL(new Blob([buffer],{type:"model/gltf-binary"})),link=document.createElement("a");
-  link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function makeZip(files) {
+  const encoder = new TextEncoder(), localParts = [], centralParts = [];
+  let offset = 0, centralSize = 0;
+  for (const file of files) {
+    const name = encoder.encode(file.name), data = file.data instanceof Uint8Array ? file.data : new Uint8Array(file.data);
+    const crc = crc32(data), local = new Uint8Array(30 + name.length), lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0, true); lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true); lv.setUint16(12, 0, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true); local.set(name, 30);
+    const central = new Uint8Array(46 + name.length), cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+    central.set(name, 46);
+    localParts.push(local, data); centralParts.push(central);
+    offset += local.length + data.length; centralSize += central.length;
+  }
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true);
+  return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 async function exportModel(){
   if(!modelRoot)throw new Error("The 3D model is not ready.");
@@ -415,8 +449,15 @@ async function exportModel(){
   }finally{
     modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});applyDraft(latestDraft||window.OptimumStudioState?.()||{});
   }
-  results.forEach(result=>downloadGlb(result.buffer,result.name));
-  return {meshCount:results.reduce((sum,result)=>sum+result.meshCount,0),fileName:results.map(result=>result.name).join(", ")};
+  if(currentModel==="original"){
+    const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin","muscles","skeleton"],files:results.map(result=>result.name),note:"Replace the corresponding Original body-layer assets only after a separate integration test."};
+    const files=results.map(result=>({name:result.name,data:result.buffer}));
+    files.push({name:"manifest.json",data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});
+    downloadBlob(makeZip(files),"optimum-model-studio-original-approved.zip");
+    return {meshCount:results.reduce((sum,result)=>sum+result.meshCount,0),fileName:"optimum-model-studio-original-approved.zip"};
+  }
+  downloadBlob(new Blob([results[0].buffer],{type:"model/gltf-binary"}),results[0].name);
+  return {meshCount:results[0].meshCount,fileName:results[0].name};
 }
 function getStats(){
   let vertexCount=0,checksum=0;
