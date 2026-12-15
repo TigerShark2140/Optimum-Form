@@ -268,10 +268,13 @@ jobs:
           await appPage.locator('#anatomy-centre-selection').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('[data-anatomy-tab="recovery"]').click();
           await appPage.locator('#muscle-selected-detail').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#muscle-selected-detail').getByText('Recommended recovery activities').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('[data-anatomy-tab="rehabilitation"]').click();
           await appPage.locator('#rehab-selected-anatomy').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          await appPage.locator('#rehab-selected-anatomy').getByText('Recommended stretches & light exercises').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('[data-anatomy-tab="training"]').click();
           await appPage.locator('#anatomy-centre-training-root').getByText('Pectoralis major').waitFor({ state: 'visible', timeout: 10000 });
+          if (await appPage.locator('#anatomy-centre-training-root .muscle-training-exercise-card').count() === 0) throw new Error('The selected chest muscle did not produce any recommended exercises.');
           await appPage.locator('[data-anatomy-tab="recovery"]').click();
           await appPage.locator('#muscle-highlights-toggle').waitFor({ state: 'visible', timeout: 10000 });
           await appPage.locator('#anatomy-centre-reset').click();
