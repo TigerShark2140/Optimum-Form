@@ -19,6 +19,14 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       if (loadButton) { loadButton.textContent = "Try loading again"; loadButton.disabled = false; }
       return;
     }
+    if (message?.type === "optimum-anatomy-pick-debug") {
+      const detail = message.detail || {};
+      if (status) {
+        if (detail.selected?.name) status.textContent = "Selected: " + detail.selected.name + " · " + (detail.selected.layer || detail.target || "Anatomy");
+        else if (detail.reason === "No selectable anatomy mesh intersected") status.textContent = "Tap received by the 3D viewer, but no selectable part was found (" + (detail.hitCount ?? 0) + " surface hits).";
+        else status.textContent = "3D viewer received the tap · " + String(detail.reason || "checking anatomy selection");
+      }
+    }
     if (message?.type === "optimum-anatomy-ready") {
       if (loadButton) { loadButton.textContent = "3D anatomy ready"; loadButton.disabled = true; }
       if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose a layer, then tap an individual structure.";
