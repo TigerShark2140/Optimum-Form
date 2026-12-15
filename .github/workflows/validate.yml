@@ -244,8 +244,20 @@ jobs:
           }, null, { timeout: 90000 });
           const embeddedViewerStatus = await anatomyFrame.locator('#status').textContent();
           if (!embeddedViewerStatus.startsWith('Ready')) throw new Error('The model failed inside the embedded Anatomy Centre: ' + embeddedViewerStatus);
+          // Exercise the two native app control widgets through the iframe message bridge.
+          await appPage.locator('[data-anatomy-view="front"]').click();
+          await anatomyFrame.waitForFunction(() => document.querySelector('[data-view="front"]')?.classList.contains('active'));
+          await appPage.locator('#anatomy-auto-rotate').click();
+          await anatomyFrame.waitForFunction(() => document.querySelector('#autoRotate')?.classList.contains('active'));
+          await appPage.locator('#anatomy-explode').fill('35');
+          await anatomyFrame.waitForFunction(() => document.querySelector('#explode')?.value === '35');
+          await appPage.locator('#anatomy-centre-reset').click();
+          await anatomyFrame.waitForFunction(() => document.querySelector('[data-view="three"]')?.classList.contains('active') && document.querySelector('#explode')?.value === '0');
+          await appPage.locator('[data-anatomy-layer="underwear"]').uncheck();
+          await appPage.locator('[data-anatomy-layer="muscles"]').check();
+          await anatomyFrame.waitForFunction(() => !document.querySelector('[data-layer="underwear"]')?.checked && document.querySelector('[data-layer="muscles"]')?.checked);
           // Exercise real touch selection through the actual embedded app iframe.
-          // The standalone-viewer tap above does not cover iframe event routing.
+          // The parent widget commands above must preserve the working anatomy picker.
           await anatomyFrame.locator('[data-preset="muscles"]').click();
           const musclePoint = await anatomyFrame.evaluate(() => window.__anatomyDebug.pickPoint('muscles'));
           if (!musclePoint) throw new Error('Could not find a visible projected muscle surface to tap.');
