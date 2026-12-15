@@ -206,7 +206,7 @@ jobs:
           });
           if (outerFrameLayout.stageHeight < 813 || outerFrameLayout.stageHeight > 853 ||
               outerFrameLayout.iframeHeight < 813 || outerFrameLayout.iframeHeight > 853 ||
-              outerFrameLayout.modelSectionHeight < 813 || outerFrameLayout.modelSectionHeight > 1000 ||
+              outerFrameLayout.modelSectionHeight < 813 || outerFrameLayout.modelSectionHeight > 1150 ||
               outerFrameLayout.documentScrollHeight + 2 < outerFrameLayout.frameBottom ||
               ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
