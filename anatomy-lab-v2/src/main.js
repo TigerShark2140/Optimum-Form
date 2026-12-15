@@ -453,8 +453,12 @@ window.addEventListener('pointerdown',event=>{
 function selectAnatomyAt(clientX,clientY){
  lastPickAt=performance.now();
  if(!loaded)return;
- const target=selectionTarget;
- if(!target||!visibility[target]||!layers[target].visible){
+ let target=selectionTarget;
+ // If the user taps the model before choosing a layer, make the muscle layer
+ // the useful default instead of silently ignoring the tap. The skeletal layer
+ // remains explicitly selectable from its layer control.
+ if(!target){visibility.muscles=true;selectionTarget='muscles';target='muscles';updateVisibility()}
+ if(!visibility[target]||!layers[target].visible){
   if(window.__anatomyDebug)window.__anatomyDebug.lastPick={target:target||null,hitCount:0,selected:null,reason:'No selectable layer is active'};
   return;
  }
