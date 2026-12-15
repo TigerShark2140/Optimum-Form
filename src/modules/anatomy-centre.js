@@ -25,6 +25,19 @@ export async function renderAnatomyCentre(root, options = {}) {
         '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Loading the shared six-layer model. Its first load requires internet; cached assets can be used offline afterwards.</p>' +
         '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Interactive anatomy not loaded yet</strong><span>Load the model once. It will remain in place as you switch tabs.</span></div></div>' +
       '</section>' +
+      '<section class="anatomy-control-widgets" aria-label="Anatomy model controls">' +
+        '<section class="anatomy-control-widget anatomy-layer-widget"><div class="anatomy-widget-heading"><h3>Body layers</h3><span class="muted small-copy">Choose what to show</span></div><div class="anatomy-layer-options">' +
+          '<label><input type="checkbox" data-anatomy-layer="underwear" checked><span>1. Underwear</span></label>' +
+          '<label><input type="checkbox" data-anatomy-layer="skin"><span>2. Naked skin</span></label>' +
+          '<label><input type="checkbox" data-anatomy-layer="fat"><span>3. Fat</span></label>' +
+          '<label><input type="checkbox" data-anatomy-layer="muscles"><span>4. Muscle</span></label>' +
+          '<label><input type="checkbox" data-anatomy-layer="tendons"><span>5. Tendon</span></label>' +
+          '<label><input type="checkbox" data-anatomy-layer="skeleton"><span>6. Skeletal</span></label>' +
+        '</div><button type="button" class="button secondary anatomy-all-layers" id="anatomy-all-layers">Show all layers</button></section>' +
+        '<section class="anatomy-control-widget anatomy-view-widget"><div class="anatomy-widget-heading"><h3>View controls</h3><span class="muted small-copy">Adjust your view</span></div><div class="anatomy-view-options">' +
+          '<button type="button" data-anatomy-view="three" class="selected">¾ View</button><button type="button" data-anatomy-view="front">Front</button><button type="button" data-anatomy-view="back">Back</button><button type="button" data-anatomy-view="side">Side</button>' +
+        '</div><div class="anatomy-view-actions"><button type="button" class="button secondary" id="anatomy-auto-rotate">Auto rotate</button><button type="button" class="button secondary" id="anatomy-centre-reset">Reset view</button></div><label class="anatomy-explode-control" for="anatomy-explode"><span>Exploded layer view</span><output id="anatomy-explode-value">0%</output><input id="anatomy-explode" type="range" min="0" max="100" value="0"></label></section>' +
+      '</section>' +
       '<section class="anatomy-centre-panel" id="anatomy-panel-atlas" data-anatomy-panel="atlas" aria-labelledby="anatomy-tab-atlas" role="tabpanel"><h3>Atlas selection</h3><div id="anatomy-centre-selection" aria-live="polite"><p class="muted">Select an individual structure in the 3D model. Its details and related tools will follow your selection in the other tabs.</p></div><p class="muted small-copy">Layer order: Underwear · Naked skin · Fat · Muscle · Tendon · Skeletal. The layer controls remain in the model above while you move between tabs.</p><p class="muted small-copy">Educational visualisation only — not a medical diagnostic tool.</p></section>' +
       '<section class="anatomy-centre-panel" id="anatomy-panel-recovery" data-anatomy-panel="recovery" aria-labelledby="anatomy-tab-recovery" role="tabpanel" hidden><div id="anatomy-centre-recovery-root"><p class="muted">Loading recovery data…</p></div></section>' +
       '<section class="anatomy-centre-panel" id="anatomy-panel-rehabilitation" data-anatomy-panel="rehabilitation" aria-labelledby="anatomy-tab-rehabilitation" role="tabpanel" hidden><div id="anatomy-centre-rehabilitation-root"><p class="muted">Loading rehabilitation records…</p></div></section>' +
@@ -96,7 +109,34 @@ export async function renderAnatomyCentre(root, options = {}) {
   }, { autoLoad: true });
   viewerApi = viewer;
   if (viewerReady && recoveryHighlights) viewerApi?.send({ type: "optimum-anatomy-recovery-highlights", ...recoveryHighlights });
-  root.querySelector("#anatomy-centre-reset")?.addEventListener("click", () => root.dispatchEvent(new Event("optimum-anatomy-view-reset")));
+  const sendViewerCommand = message => viewerApi?.send(message);
+  root.querySelectorAll("[data-anatomy-layer]").forEach(input => input.addEventListener("change", () => {
+    sendViewerCommand({ type: "optimum-anatomy-layer-toggle", layer: input.dataset.anatomyLayer, enabled: input.checked });
+  }));
+  root.querySelector("#anatomy-all-layers")?.addEventListener("click", () => {
+    root.querySelectorAll("[data-anatomy-layer]").forEach(input => { input.checked = true; });
+    sendViewerCommand({ type: "optimum-anatomy-show-all-layers" });
+  });
+  root.querySelectorAll("[data-anatomy-view]").forEach(button => button.addEventListener("click", () => {
+    root.querySelectorAll("[data-anatomy-view]").forEach(item => item.classList.toggle("selected", item === button));
+    sendViewerCommand({ type: "optimum-anatomy-set-view", view: button.dataset.anatomyView });
+  }));
+  root.querySelector("#anatomy-auto-rotate")?.addEventListener("click", event => {
+    const enabled = !event.currentTarget.classList.contains("selected");
+    event.currentTarget.classList.toggle("selected", enabled);
+    sendViewerCommand({ type: "optimum-anatomy-auto-rotate", enabled });
+  });
+  root.querySelector("#anatomy-explode")?.addEventListener("input", event => {
+    root.querySelector("#anatomy-explode-value").textContent = event.target.value + "%";
+    sendViewerCommand({ type: "optimum-anatomy-explode", value: Number(event.target.value) });
+  });
+  root.querySelector("#anatomy-centre-reset")?.addEventListener("click", () => {
+    root.querySelector("#anatomy-explode").value = "0";
+    root.querySelector("#anatomy-explode-value").textContent = "0%";
+    root.querySelector("#anatomy-auto-rotate")?.classList.remove("selected");
+    root.querySelectorAll("[data-anatomy-view]").forEach(item => item.classList.toggle("selected", item.dataset.anatomyView === "three"));
+    sendViewerCommand({ type: "optimum-anatomy-reset-view" });
+  });
   const screenChange = event => {
     if (event.detail?.previous === "anatomy-centre" && event.detail?.screen !== "anatomy-centre") {
       viewer?.dispose();
