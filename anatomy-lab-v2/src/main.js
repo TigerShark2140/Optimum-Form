@@ -449,6 +449,10 @@ window.addEventListener('pointerdown',event=>{
  const rect=canvas.getBoundingClientRect();
  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
  pointerDown={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
+ // Pick on contact-down as well as release. iOS Safari can deliver the
+ // initial pointer event but lose/retarget pointerup inside an embedded canvas.
+ // The release handlers remain as a fallback for browsers that only tap on up.
+ if(performance.now()-lastPickAt>=500)selectAnatomyAt(event.clientX,event.clientY);
 },true);
 function selectAnatomyAt(clientX,clientY){
  lastPickAt=performance.now();
@@ -509,6 +513,7 @@ window.addEventListener('pointerup',event=>{
  if(Math.hypot(event.clientX-down.x,event.clientY-down.y)>12)return;
  const rect=canvas.getBoundingClientRect();
  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+ if(performance.now()-lastPickAt<500)return;
  selectAnatomyAt(event.clientX,event.clientY);
 },true);
 window.addEventListener('pointercancel',()=>{pointerDown=null},true);
@@ -522,6 +527,9 @@ window.addEventListener('touchstart',event=>{
  const touch=event.touches[0],rect=canvas.getBoundingClientRect();
  if(touch.clientX<rect.left||touch.clientX>rect.right||touch.clientY<rect.top||touch.clientY>rect.bottom){touchDown=null;return}
  touchDown={x:touch.clientX,y:touch.clientY};
+ // Native touch fallback: some iOS standalone sessions do not produce a
+ // usable PointerEvent sequence for an iframe canvas.
+ if(performance.now()-lastPickAt>=500)selectAnatomyAt(touch.clientX,touch.clientY);
 },true);
 window.addEventListener('touchend',event=>{
  if(!touchDown)return;
