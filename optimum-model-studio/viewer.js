@@ -400,14 +400,14 @@ async function exportModel(){
     if(currentModel==="original"){
       for(const name of ["skin","muscles","skeleton"]){
         const group=layerRoots[name],expected=new Set();
-        group.traverse(object=>{if(object.name)expected.add(object.name);if(object.isMesh)object.geometry.computeVertexNormals();});
+        group.traverse(object=>{if(object.name&&object.name!=="Scene")expected.add(object.name);if(object.isMesh)object.geometry.computeVertexNormals();});
         const buffer=await exportBinary(group),gltf=await parseExport(buffer,HumanMeshoptDecoder);
         const count=inspectExport(gltf,expected,[],name);
         results.push({buffer,name:"body-"+name+"-approved.glb",meshCount:count});
       }
     }else{
       const expected=new Set();
-      modelRoot.traverse(object=>{if(object!==modelRoot&&object.name)expected.add(object.name);if(object.isMesh)object.geometry.computeVertexNormals();});
+      modelRoot.traverse(object=>{if(object!==modelRoot&&object.name&&object.name!=="Scene")expected.add(object.name);if(object.isMesh)object.geometry.computeVertexNormals();});
       const buffer=await exportBinary(modelRoot),gltf=await parseExport(buffer,ThreeMeshoptDecoder);
       const count=inspectExport(gltf,expected,["skin","muscles","skeleton"]);
       results.push({buffer,name:"anatomy-female-approved.glb",meshCount:count});
