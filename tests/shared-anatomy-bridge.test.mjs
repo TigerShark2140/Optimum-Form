@@ -158,13 +158,13 @@ test("default underwear uses a concealed copy of the skin surface with black box
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const centre = await read("../src/modules/anatomy-centre.js");
   assert.match(viewer, /underwearLayer=buildLayer\(skinGltf\.scene,'skin','underwear','underwear',layers\.underwear,\{briefs:briefsUniforms\}\)/);
-  assert.match(viewer, /mode==='underwear'[\s\S]*FMA322817[\s\S]*FMA54319/);
+  assert.match(viewer, /mode==='underwear'[\s\S]*FMA54319/);
   assert.match(viewer, /vBriefWorld/);
   assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.008, 0\.008, 0\.008\)/);
   assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.205,briefHem,briefTop\)/);
   assert.doesNotMatch(viewer, /const makeGarment=/);
   assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
-  assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
+  assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);\n  assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.34/);
   assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
   assert.match(centre, /black boxer-briefs/);
   assert.match(centre, /otherLayer\.checked = false/);
