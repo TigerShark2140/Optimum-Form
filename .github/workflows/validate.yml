@@ -204,9 +204,9 @@ jobs:
               appRootOverflow: getComputedStyle(appRoot).overflow
             };
           });
-          if (outerFrameLayout.stageHeight < 630 || outerFrameLayout.stageHeight > 670 ||
-              outerFrameLayout.iframeHeight < 630 || outerFrameLayout.iframeHeight > 670 ||
-              outerFrameLayout.modelSectionHeight < 780 || outerFrameLayout.modelSectionHeight > 900 ||
+          if (outerFrameLayout.stageHeight < 370 || outerFrameLayout.stageHeight > 410 ||
+              outerFrameLayout.iframeHeight < 370 || outerFrameLayout.iframeHeight > 410 ||
+              outerFrameLayout.modelSectionHeight < 510 || outerFrameLayout.modelSectionHeight > 580 ||
               outerFrameLayout.documentScrollHeight + 2 < outerFrameLayout.frameBottom ||
               ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
