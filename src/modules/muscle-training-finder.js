@@ -15,7 +15,7 @@ export async function renderMuscleTrainingFinder(root, options = {}) {
     '<div class="muscle-model-controls"><button type="button" class="button primary" id="muscle-model-load">Load 3D anatomy</button><button type="button" class="button secondary" id="training-model-reset">Reset view</button></div>' +
     '<p id="muscle-model-status" class="muted small-copy" role="status" aria-live="polite">Load the same anatomical model used throughout this app. Its first download needs internet; it is cached locally for offline use.</p>' +
     '<div class="muscle-model-stage" id="muscle-model-viewer"><div class="muscle-model-placeholder"><strong>Select a muscle group</strong><span>Load the model, rotate it and tap a muscle to find matching exercises.</span></div></div>' +
-    '<section class="muscle-training-results" aria-live="polite"><div class="muscle-training-heading"><div><p class="eyebrow">SELECTED TARGET</p><h4 id="training-selected-label">No muscle selected</h4></div><span id="training-exercise-count" class="muted small-copy"></span></div>' +
+    '<section class="muscle-training-results" aria-live="polite"><div class="muscle-training-heading"><div><p class="eyebrow">RECOMMENDED FOR SELECTED MUSCLE</p><h4 id="training-selected-label">No muscle selected</h4></div><span id="training-exercise-count" class="muted small-copy"></span></div>' +
     '<div class="muscle-training-filters" role="group" aria-label="Exercise category"><button type="button" class="selected" data-training-category="All" aria-pressed="true">All</button>' +
     CATEGORIES.map(value=>'<button type="button" data-training-category="'+escapeHtml(value)+'" aria-pressed="false">'+escapeHtml(value)+'</button>').join("") +
     '</div><div id="training-exercise-list" class="muscle-training-exercise-list"><p class="muted small-copy">Select a muscle on the 3D model first. Matching exercises will appear here after you choose a target.</p></div></section>' +
@@ -46,7 +46,7 @@ export async function renderMuscleTrainingFinder(root, options = {}) {
       (exercise.easier?'<p><strong>Easier option:</strong> '+escapeHtml(exercise.easier)+'</p>':"") +
       (exercise.harder?'<p><strong>Progression:</strong> '+escapeHtml(exercise.harder)+'</p>':"") +
       '</details></article>').join("") :
-      '<p class="muted small-copy">No exercises in this category are currently tagged for this muscle group. Try All or another muscle group.</p>';
+      '<p class="muted small-copy">No exercises in this category are currently tagged for this muscle group. Try All or another muscle group.</p>');
   };
   const selectRegion=(name,id,structure)=>{selectedStructure=structure||null;selectedRegion=id||null;renderResults();};
   root.addEventListener("optimum-anatomy-selection", event => { const detail=event.detail||{}; if(detail.structure) selectRegion(detail.structure.name, detail.regionId, detail.structure); });
