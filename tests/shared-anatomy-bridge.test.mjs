@@ -22,7 +22,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v236/);
+  assert.match(worker, /optimum-form-shell-v237/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
