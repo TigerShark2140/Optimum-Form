@@ -39,3 +39,15 @@
   width:100%;
   max-width:100%;
 }
+
+
+/* Context-aware exercise, rehabilitation and recovery recommendations. */
+.anatomy-recommendations { margin-top:1rem; padding-top:.85rem; border-top:1px solid var(--border,#263247); }
+.anatomy-recommendations h4,.anatomy-recovery-recommendations h5 { margin:.25rem 0 .55rem; }
+.anatomy-recommendation-card { margin:.55rem 0; padding:.75rem; border:1px solid var(--border,#263247); border-radius:11px; background:rgba(255,255,255,.025); }
+.anatomy-recommendation-card > div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; }
+.anatomy-recommendation-card > div span { color:var(--accent,#39a5ff); font-size:.78rem; font-weight:650; }
+.anatomy-recommendation-card p { margin:.45rem 0 0; color:var(--text-secondary,#b9c8dc); font-size:.88rem; line-height:1.5; }
+.anatomy-recovery-recommendations { margin:.9rem 0; padding:.8rem; border:1px solid var(--border,#263247); border-radius:11px; background:rgba(255,255,255,.025); }
+.anatomy-recovery-recommendations ul { margin:.4rem 0 0; padding-left:1.15rem; }
+.anatomy-recovery-recommendations li { margin:.4rem 0; color:var(--text-secondary,#b9c8dc); font-size:.88rem; line-height:1.45; }
