@@ -40,7 +40,7 @@ const visibility={underwear:true,skin:false,fat:false,muscles:false,tendons:fals
 // select deep muscles and bones even while the underwear/skin presentation stays visible.
 let selectionTarget=null;
 const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
-let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,tendonLayer=null,underwearMesh=null,recoveryBaseColors=null;
+let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,skeletonLayer=null,tendonLayer=null,underwearMesh=null,recoveryBaseColors=null,activeSelectionHighlight=null;
 controls.addEventListener('change',()=>{needsRender=true});
 function status(message,error=false){statusEl.textContent=message;statusEl.classList.toggle('error',error)}
 function baseId(id){return id.endsWith('~neutral')?id.slice(0,-8):id}
@@ -441,6 +441,27 @@ function setView(name){
  camera.lookAt(center);controls.update();document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===name));
 }
 function partIsVisible(id,mode){return partVisible(id,mode)}
+function clearSelectionHighlight(){
+ if(!activeSelectionHighlight)return;
+ const {texture,index,rgba}=activeSelectionHighlight,data=texture?.image?.data;
+ if(data&&index>=0){const at=index*4;data.set(rgba,at);texture.needsUpdate=true}
+ activeSelectionHighlight=null;needsRender=true;
+}
+function highlightSelectedPart(mesh,partId){
+ clearSelectionHighlight();
+ const layer=mesh?.userData?.layer==='muscles'?muscleLayer:mesh?.userData?.layer==='skeleton'?skeletonLayer:null;
+ if(!layer?.state?.texture||!Array.isArray(mesh.userData.partIds))return;
+ const index=mesh.userData.partIds.indexOf(partId);
+ if(index<0)return;
+ const texture=layer.state.texture,data=texture.image.data,at=index*4;
+ activeSelectionHighlight={texture,index,rgba:Array.from(data.slice(at,at+4))};
+ data[at]=38;data[at+1]=145;data[at+2]=255;data[at+3]=255;
+ texture.needsUpdate=true;needsRender=true;
+}
+function reportPick(detail){
+ if(window.__anatomyDebug)window.__anatomyDebug.lastPick=detail;
+ if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-pick-debug',detail},window.location.origin);
+}
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null,touchDown=null,lastPickAt=-Infinity;
 // Capture the initial contact at the window level, before OrbitControls can
 // capture or retarget the pointer inside iOS's embedded standalone viewer.
@@ -456,14 +477,14 @@ window.addEventListener('pointerdown',event=>{
 },true);
 function selectAnatomyAt(clientX,clientY){
  lastPickAt=performance.now();
- if(!loaded)return;
+ if(!loaded){reportPick({selected:null,reason:'Model is not loaded yet',loaded:false,clientX,clientY});return}
  let target=selectionTarget;
  // If the user taps the model before choosing a layer, make the muscle layer
  // the useful default instead of silently ignoring the tap. The skeletal layer
  // remains explicitly selectable from its layer control.
  if(!target){visibility.muscles=true;selectionTarget='muscles';target='muscles';updateVisibility()}
  if(!visibility[target]||!layers[target].visible){
-  if(window.__anatomyDebug)window.__anatomyDebug.lastPick={target:target||null,hitCount:0,selected:null,reason:'No selectable layer is active'};
+  reportPick({target:target||null,hitCount:0,selected:null,reason:'No selectable layer is active',loaded,clientX,clientY});
   return;
  }
  const rect=canvas.getBoundingClientRect();
@@ -488,17 +509,18 @@ function selectAnatomyAt(clientX,clientY){
   chosen=hit;partId=id;break;
  }
  if(!chosen){
-  if(window.__anatomyDebug)window.__anatomyDebug.lastPick={target,hitCount:hits.length,selected:null,reason:'No selectable anatomy mesh intersected'};
+  reportPick({target,hitCount:hits.length,meshCount:visible.length,selected:null,reason:'No selectable anatomy mesh intersected',loaded,clientX,clientY,canvas:{left:rect.left,top:rect.top,width:rect.width,height:rect.height}});
   return;
  }
  const mesh=chosen.object,part=partId?catalogMap.get(baseId(partId)):null;
  let name=part?englishStructureName(part):(mesh.userData.label||mesh.name||'Anatomical structure');
  if(mesh.userData.layer==='fat')name='Subcutaneous fat · '+name;
  if(part?.sourceType==='schematic')name+=' · schematic reconstruction';
+ highlightSelectedPart(mesh,partId);
  document.getElementById('selectionLayer').textContent=layerLabels[mesh.userData.layer]||'ANATOMY';
  document.getElementById('selectionName').textContent=name;
  document.getElementById('selection').hidden=false;
- if(window.__anatomyDebug)window.__anatomyDebug.lastPick={target,hitCount:hits.length,selected:{id:partId,name,kind:part?.kind||mesh.userData.mode||'structure',layer:mesh.userData.layer||''}};
+ reportPick({target,hitCount:hits.length,selected:{id:partId,name,kind:part?.kind||mesh.userData.mode||'structure',layer:mesh.userData.layer||''},loaded,clientX,clientY,mesh:mesh.name||'anatomy mesh'});
  if(window.parent!==window){
   const selected={id:partId,name,kind:part?.kind||mesh.userData.mode||'structure',system:part?.system||'',region:part?.region||'',side:part?.side||'',layer:mesh.userData.layer||'',sourceType:part?.sourceType||mesh.userData.sourceType||'source'};
   window.parent.postMessage({type:'optimum-anatomy-selection',structure:selected},window.location.origin);
@@ -586,7 +608,8 @@ async function load(){
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
-  const skeleton=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
+  skeletonLayer=buildLayer(skeletonGltf.scene,'skeleton','skeleton','skeleton',layers.skeleton);
+  const skeleton=skeletonLayer;
   tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
   const zAnatomyConnective=addZAnatomyConnectiveLayer(zJointsGltf.scene,zBonesGltf.scene,zCatalog,tendonLayer,skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
