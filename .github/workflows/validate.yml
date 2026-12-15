@@ -37,7 +37,5 @@ jobs:
           test -f dist/optimum-model-studio/index.html
           node -e 'const fs=require("fs");const html=fs.readFileSync("optimum-model-studio/index.html","utf8");const script=html.split("<script>")[1];if(!script)throw new Error("Studio inline script not found");fs.writeFileSync("/tmp/oms-inline.js",script.split("</script>")[0]);'
           node --check /tmp/oms-inline.js
-          mkdir -p /tmp/oms-models
-          curl --fail --location --retry 3 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb" --output /tmp/oms-models/anatomy-male.glb
-          curl --fail --location --retry 3 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-female.glb" --output /tmp/oms-models/anatomy-female.glb
-          node scripts/inspect-studio-glb.mjs /tmp/oms-models/anatomy-male.glb /tmp/oms-models/anatomy-female.glb
+          bash scripts/build-model-studio-assets.sh dist
+          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/anatomy-male.glb dist/assets/anatomy/anatomy-female.glb
