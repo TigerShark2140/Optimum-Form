@@ -36,6 +36,7 @@ test("Recovery Map and Muscle Training Finder mount the shared atlas instead of 
   assert.match(rehab, /renderMuscleTrainingFinder/);
   assert.match(shared, /anatomy-lab-v2\/index\.html/);
   assert.match(shared, /optimum-anatomy-selection/);
+  assert.match(shared, /3D anatomy ready · Selected:/);
 });
 
 test("Recovery status colours flow into the one shared anatomy muscle layer", async () => {
