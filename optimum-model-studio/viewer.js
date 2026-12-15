@@ -192,8 +192,13 @@ function makeBriefMaterial(source, initialBounds) {
   material.userData.herBriefUniform = uniform;
   material.onBeforeCompile = shader => {
     shader.uniforms.herBriefs = uniform;
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHerBriefWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHerBriefWorld;\nuniform vec4 herBriefs;").replace("#include <color_fragment>", "#include <color_fragment>\nfloat herX = abs(vHerBriefWorld.x - herBriefs.x);\nfloat herWidth = herBriefs.y;\nfloat herBottom = herBriefs.z;\nfloat herTop = herBriefs.w;\nfloat herLegEdge = herBottom + 0.035 * smoothstep(herWidth * 0.48, herWidth, herX);\nfloat herMask = step(herX, herWidth) * step(herLegEdge, vHerBriefWorld.y) * step(vHerBriefWorld.y, herTop);\nvec3 herBlue = vec3(0.035, 0.19, 0.78);\ndiffuseColor.rgb = mix(diffuseColor.rgb, herBlue, herMask);");
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\\nvarying vec3 vHerBriefWorld;\\nvarying vec3 vHerSkinLocal;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\\nvHerBriefWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\\nvHerSkinLocal = transformed;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\\nvarying vec3 vHerBriefWorld;\\nvarying vec3 vHerSkinLocal;\\nuniform vec4 herBriefs;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\\nfloat herX = abs(vHerBriefWorld.x - herBriefs.x);\\nfloat herWidth = herBriefs.y;\\nfloat herBottom = herBriefs.z;\\nfloat herTop = herBriefs.w;\\nfloat herLegEdge = herBottom + 0.035 * smoothstep(herWidth * 0.48, herWidth, herX);\\nfloat herMask = step(herX, herWidth) * step(herLegEdge, vHerBriefWorld.y) * step(vHerBriefWorld.y, herTop);\\nvec3 herBlue = vec3(0.035, 0.19, 0.78);\\ndiffuseColor.rgb = mix(diffuseColor.rgb, herBlue, herMask);\\nfloat herNX = vHerSkinLocal.x * 0.5 + 0.5;\\nfloat herNY = vHerSkinLocal.y * 0.5 + 0.5;\\nfloat herFront = smoothstep(0.005, 0.025, vHerSkinLocal.z);\\nfloat herAreolaL = length(vec2((herNX - 0.435) / 0.013, (herNY - 0.735) / 0.011));\\nfloat herAreolaR = length(vec2((herNX - 0.565) / 0.013, (herNY - 0.735) / 0.011));\\nfloat herNippleL = length(vec2((herNX - 0.435) / 0.0038, (herNY - 0.735) / 0.0038));\\nfloat herNippleR = length(vec2((herNX - 0.565) / 0.0038, (herNY - 0.735) / 0.0038));\\nfloat herAreolaMask = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;\\nfloat herNippleMask = (1.0 - smoothstep(0.58, 1.0, min(herNippleL, herNippleR))) * herFront;\\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.23, 0.25), herAreolaMask * 0.68);\\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.20, 0.24), herNippleMask * 0.82);");
+
   };
   material.customProgramCacheKey = () => "optimum-her-painted-blue-briefs-v1"; material.needsUpdate = true; briefUniforms.push(uniform); return material;
 }
