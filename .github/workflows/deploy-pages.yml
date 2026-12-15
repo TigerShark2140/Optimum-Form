@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean'))
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -30,6 +30,11 @@ jobs:
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
           bash scripts/download-anatomy-assets.sh dist
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
+          if [ -f scripts/build-model-studio-assets.sh ]; then
+            cp -R optimum-model-studio dist/optimum-model-studio
+            bash scripts/build-model-studio-assets.sh dist
+            node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb
+          fi
           test -s dist/assets/anatomy-atlas/z-anatomy/bones_of_lower_limb.glb
           test -s dist/assets/anatomy-atlas/z-anatomy/joints_of_lower_limb.glb
       - name: Configure GitHub Pages
