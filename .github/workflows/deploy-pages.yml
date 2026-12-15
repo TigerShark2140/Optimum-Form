@@ -30,6 +30,8 @@ jobs:
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
           bash scripts/download-anatomy-assets.sh dist
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
+          cp -R optimum-model-studio dist/optimum-model-studio
+          bash scripts/build-model-studio-assets.sh dist
           test -s dist/assets/anatomy-atlas/z-anatomy/bones_of_lower_limb.glb
           test -s dist/assets/anatomy-atlas/z-anatomy/joints_of_lower_limb.glb
       - name: Configure GitHub Pages
