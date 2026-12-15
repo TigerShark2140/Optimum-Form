@@ -10,6 +10,7 @@ ANATOMY="${DESTINATION}/assets/anatomy"
 mkdir -p "$VENDOR/examples/jsm/loaders" "$VENDOR/examples/jsm/controls" "$VENDOR/examples/jsm/libs" "$VENDOR/examples/jsm/utils" "$VENDOR/examples/jsm/exporters" "$DESTINATION/assets/vendor/meshoptimizer" "$ANATOMY"
 fetch() {
   local url="$1" output="$2"
+  if [ -s "$output" ]; then return; fi
   curl --fail --location --retry 3 --retry-delay 2 "$url" --output "$output"
   test -s "$output"
 }
