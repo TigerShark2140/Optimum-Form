@@ -265,20 +265,36 @@ async function loadModel(model) {
       modelRoot.add(gltf.scene); scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
       skinRoot = modelRoot.getObjectByName("skin");
       if (!skinRoot) throw new Error("HER female source is missing its skin layer.");
+      // Some source GLBs mark nested nodes hidden. Explicitly reveal the complete
+      // skin branch and its ancestors before considering the model loaded.
+      for (let node = skinRoot; node; node = node.parent) node.visible = true;
+      skinRoot.traverse(object => { object.visible = true; });
       prepareGeometryPositions(modelRoot); applyFemaleSkinPresentation(skinRoot);
     }
     if (token !== loadToken) return;
     modelRoot.updateMatrixWorld(true);
-    const skinBounds = new THREE.Box3().setFromObject(skinRoot), center = skinBounds.getCenter(new THREE.Vector3()), size = skinBounds.getSize(new THREE.Vector3());
+    let skinBounds = new THREE.Box3().setFromObject(skinRoot);
+    if (skinBounds.isEmpty()) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " skin layer has no visible geometry.");
+    const center = skinBounds.getCenter(new THREE.Vector3()), size = skinBounds.getSize(new THREE.Vector3());
+    if (![size.x, size.y, size.z].every(Number.isFinite) || size.length() < 0.01) throw new Error("The loaded skin layer has invalid or zero-sized geometry.");
     modelRoot.position.sub(center); modelRoot.updateMatrixWorld(true);
     bounds = new THREE.Box3().setFromObject(skinRoot);
     controls.target.set(0, 0, 0);
-    const distance = Math.max(size.y, size.x, size.z) * 2.2;
-    camera.position.set(0, size.y * 0.04, distance); camera.near = Math.max(0.001, distance / 100); camera.far = distance * 20; camera.updateProjectionMatrix();
-    controls.minDistance = Math.max(0.35, size.y * 0.75); controls.maxDistance = size.y * 6; controls.update();
-    captureBaseGeometry(); setLayerVisibility(); setClothingVisible(clothingVisible); setWireframe(wireframe); setStatus("MODEL CONNECTED", true);
-    host.querySelector(".viewport-message")?.remove();
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere());
+    const distance = Math.max(0.5, sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 1.25);
+    camera.position.set(0, 0, distance); camera.near = Math.max(0.001, distance / 100); camera.far = distance * 20; camera.updateProjectionMatrix();
+    controls.minDistance = Math.max(0.15, sphere.radius * 0.2); controls.maxDistance = Math.max(8, sphere.radius * 12); controls.update();
+    captureBaseGeometry(); setLayerVisibility(); setClothingVisible(clothingVisible); setWireframe(wireframe);
     applyDraft(window.OptimumStudioState?.() || {});
+    scene.updateMatrixWorld(true); renderer.render(scene, camera);
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const visibleMeshes = [];
+    skinRoot.traverse(object => { if (object.isMesh && object.visible && object.geometry?.attributes?.position) visibleMeshes.push(object); });
+    if (!visibleMeshes.length) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " model loaded, but has no visible skin meshes to render.");
+    if (!frustum.intersectsSphere(bounds.getBoundingSphere(new THREE.Sphere()))) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " model is outside the camera view.");
+    if (!renderer.info.render.calls) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " model produced no render draw calls.");
+    setStatus("MODEL CONNECTED", true);
+    host.querySelector(".viewport-message")?.remove();
   } catch (error) {
     if (token !== loadToken) return;
     console.error("Optimum Model Studio model load failed", error);
@@ -493,6 +509,15 @@ function getStats(){
   let vertexCount=0,checksum=0;
   for(const item of meshBases){const a=item.attr.array;vertexCount+=a.length/3;const step=Math.max(3,Math.floor(a.length/120));for(let i=0;i<a.length;i+=step)checksum+=a[i]*(i+1);}
   return {meshCount:meshBases.length,vertexCount,checksum};
+}
+function getRenderDiagnostics(){
+  if(!modelRoot||!skinRoot||!renderer||!camera) return {ready:false,visibleMeshCount:0,visibleVertexCount:0,drawCalls:0,inView:false};
+  scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); renderer.render(scene,camera);
+  let visibleMeshCount=0,visibleVertexCount=0;
+  skinRoot.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position){visibleMeshCount++;visibleVertexCount+=object.geometry.attributes.position.count;}});
+  const box=new THREE.Box3().setFromObject(skinRoot), sphere=box.getBoundingSphere(new THREE.Sphere());
+  const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
 }
 function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
 window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,setClothingVisible,getClothingState,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
