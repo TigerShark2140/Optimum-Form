@@ -440,8 +440,13 @@ function downloadBlob(blob, name) {
 }
 async function exportModel(){
   if(!modelRoot)throw new Error("The 3D model is not ready.");
-  const originalPosition=modelRoot.position.clone(),results=[],removedBumps=[];
+  const originalPosition=modelRoot.position.clone(),results=[],removedBumps=[],renamedPartAttributes=[];
   if(currentModel==="her"&&skinRoot)skinRoot.traverse(object=>{if(!object.isMesh)return;const mats=Array.isArray(object.material)?object.material:[object.material];mats.forEach(material=>{if(material.bumpMap){removedBumps.push({material,texture:material.bumpMap});material.bumpMap=null;material.needsUpdate=true;}});});
+  if(currentModel==="original")modelRoot.traverse(object=>{
+    if(!object.isMesh)return;
+    const part=object.geometry.getAttribute("_part");
+    if(part){object.geometry.deleteAttribute("_part");object.geometry.setAttribute("part",part);renamedPartAttributes.push({geometry:object.geometry,part});}
+  });
   modelRoot.position.set(0,0,0);modelRoot.updateMatrixWorld(true);
   try{
     if(currentModel==="original"){
@@ -460,7 +465,10 @@ async function exportModel(){
       results.push({buffer,name:"anatomy-female-approved.glb",meshCount:count});
     }
   }finally{
-    modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});applyDraft(latestDraft||window.OptimumStudioState?.()||{});
+    modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);
+    renamedPartAttributes.forEach(item=>{item.geometry.deleteAttribute("part");item.geometry.setAttribute("_part",item.part);});
+    removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});
+    applyDraft(latestDraft||window.OptimumStudioState?.()||{});
   }
   if(currentModel==="original"){
     const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin","muscles","skeleton"],files:results.map(result=>result.name),note:"Replace the corresponding Original body-layer assets only after a separate integration test."};
