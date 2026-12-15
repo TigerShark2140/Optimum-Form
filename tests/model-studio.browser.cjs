@@ -1,0 +1,64 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
+
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"]
+  });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  try {
+    await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", { timeout: 120000 });
+    assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
+    const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.ok(originalStart.meshCount >= 120, "Original model should load its named meshes");
+    assert.ok(originalStart.vertexCount > 100000, "Original model should contain detailed geometry");
+
+    await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    const originalEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.notEqual(originalEdited.checksum, originalStart.checksum, "body width slider must deform real mesh vertices");
+    assert.equal(await page.evaluate(() => window.OptimumStudioState().overall.bodyWidth), 82);
+
+    await page.locator('[data-panel="compare"]').click();
+    await page.locator("#compareSource").click();
+    const sourceAgain = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.equal(sourceAgain.checksum, originalStart.checksum, "source comparison must restore baseline vertices");
+    await page.locator("#compareEdited").click();
+    const editedAgain = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.equal(editedAgain.checksum, originalEdited.checksum, "edited comparison must restore current draft vertices");
+
+    await page.locator('[data-panel="versions"]').click();
+    await page.locator("#versionName").fill("Browser QA Original");
+    await page.locator("#saveVersion").click();
+    assert.ok((await page.locator("#savedList").innerText()).includes("Browser QA Original"));
+
+    await page.locator('[data-model="her"]').click();
+    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", { timeout: 120000 });
+    await page.locator('[data-group="detail"]').click();
+    assert.ok(await page.locator("#breastVolume").count(), "HER should expose breast proportion controls");
+    const femaleStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    await page.locator("#breastVolume").evaluate(el => { el.value = "85"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    const femaleEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.notEqual(femaleEdited.checksum, femaleStart.checksum, "HER breast control must deform actual skin mesh vertices");
+
+    await page.locator('[data-panel="export"]').click();
+    await page.locator("#approveExport").check();
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 120000 }),
+      page.locator("#exportMesh").click()
+    ]);
+    const filePath = await download.path();
+    const bytes = fs.readFileSync(filePath);
+    assert.equal(bytes.toString("ascii", 0, 4), "glTF", "approved export must be a binary GLB");
+    assert.ok(bytes.length > 1000000, "exported anatomy GLB should contain the full model");
+    await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), { timeout: 120000 });
+    assert.deepEqual(pageErrors, [], "browser should not report uncaught JavaScript errors");
+    process.stdout.write("Studio browser smoke test passed: both models loaded, real mesh deformation worked, A/B compare and local versions worked, approved GLB export validated.\n");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exit(1); });
