@@ -46,12 +46,12 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#exportMesh").click();
     await page.waitForFunction(() => { const text = document.querySelector("#exportStatus")?.textContent || ""; return text.includes("Validated and exported") || text.includes("Export validation failed"); }, null, { timeout: 120000 });
     assert.ok((await page.locator("#exportStatus").textContent()).includes("Validated and exported"), "Original export must pass metadata and part-index validation");
-    assert.equal(downloads.length, 3, "Original export should produce separate skin, muscles and skeleton GLBs");
-    const maleNames = downloads.map(download => download.suggestedFilename()).sort();
-    assert.deepEqual(maleNames, ["body-muscles-approved.glb", "body-skeleton-approved.glb", "body-skin-approved.glb"]);
-    for (const download of downloads) {
-      const path = await download.path(), data = fs.readFileSync(path);
-      assert.equal(data.toString("ascii", 0, 4), "glTF", "each Original layer export must be a binary GLB");
+    assert.equal(downloads.length, 1, "Original export should be one ZIP containing the three coordinated layer GLBs");
+    assert.equal(downloads[0].suggestedFilename(), "optimum-model-studio-original-approved.zip");
+    const maleZipPath = await downloads[0].path(), maleZip = fs.readFileSync(maleZipPath);
+    assert.equal(maleZip.toString("ascii", 0, 4), "PK\\x03\\x04", "Original export should be a ZIP archive");
+    for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "manifest.json"]) {
+      assert.ok(maleZip.includes(Buffer.from(name)), "Original ZIP should contain " + name);
     }
 
     await page.locator('[data-model="her"]').click();
