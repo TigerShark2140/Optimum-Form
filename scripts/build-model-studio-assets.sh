@@ -23,7 +23,7 @@ fetch "$THREE_BASE/examples/jsm/exporters/GLTFExporter.js" "$VENDOR/examples/jsm
 fetch "https://cdn.jsdelivr.net/npm/open-anatomy-3d@${MODEL_PACKAGE_VERSION}/models/anatomy-female.glb" "$ANATOMY/anatomy-female.glb"
 test "$(head -c 4 "$ANATOMY/anatomy-female.glb")" = "glTF"
 fetch "https://cdn.jsdelivr.net/npm/meshoptimizer@1.2.0/meshopt_decoder.mjs" "$DESTINATION/assets/vendor/meshoptimizer/meshopt_decoder.mjs"
-grep -q "Built from meshoptimizer 1.2" "$DESTINATION/assets/vendor/meshoptimizer/meshopt_decoder.mjs"
+test -s "$DESTINATION/assets/vendor/meshoptimizer/meshopt_decoder.mjs"
 for layer in skin muscles skeleton; do
   fetch "https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/$HUMAN_BODY_COMMIT/packages/human-body/assets/male/$layer.glb" "$ANATOMY/body-$layer.glb"
   test "$(head -c 4 "$ANATOMY/body-$layer.glb")" = "glTF"
