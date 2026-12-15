@@ -152,39 +152,18 @@ function createSkinMicrotexture() {
   return texture;
 }
 function smoothFemaleSkinSurface(skin) {
+  // Breast shaping is performed from the immutable base vertices in applyDraft.
+  // This function deliberately does not move torso vertices: doing so here
+  // caused cumulative broad chest/rib-cage deformation on repeated slider input.
   if (!skin) return;
-  skin.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(skin), size = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());
-  const halfWidth = size.x * 0.12, lowerY = bounds.min.y + size.y * 0.28, upperY = bounds.min.y + size.y * 0.49;
-  const flattenZ = bounds.max.z - size.z * 0.28, edgeY = size.y * 0.018, edgeZ = size.z * 0.035;
-  const soft = (a, b, value) => { const t = THREE.MathUtils.clamp((value - a) / Math.max(0.00001, b - a), 0, 1); return t * t * (3 - 2 * t); };
   skin.traverse(object => {
     if (!object.isMesh || !object.geometry?.attributes?.position) return;
-    object.updateWorldMatrix(true, false);
-    const geometry = object.geometry, position = geometry.attributes.position, inverse = object.matrixWorld.clone().invert();
-    const local = new THREE.Vector3(), world = new THREE.Vector3();
-    for (let i = 0; i < position.count; i++) {
-      local.fromBufferAttribute(position, i); world.copy(local).applyMatrix4(object.matrixWorld);
-      const xMask = 1 - soft(halfWidth * 0.55, halfWidth, Math.abs(world.x - center.x));
-      const yMask = soft(lowerY, lowerY + edgeY, world.y) * (1 - soft(upperY - edgeY, upperY, world.y));
-      const frontMask = soft(flattenZ - edgeZ, flattenZ + edgeZ, world.z), mask = xMask * yMask * frontMask;
-      let changed = false;
-      if (mask > 0 && world.z > flattenZ) { world.z -= (world.z - flattenZ) * mask * 0.95; changed = true; }
-      world.applyMatrix4(inverse);
-      const chestFront = soft(0.005, 0.025, world.z);
-      const leftBreast = Math.exp(-(Math.pow((world.x + 0.13) / 0.092, 2) + Math.pow((world.y - 0.47) / 0.078, 2)) * 1.45);
-      const rightBreast = Math.exp(-(Math.pow((world.x - 0.13) / 0.092, 2) + Math.pow((world.y - 0.47) / 0.078, 2)) * 1.45);
-      const breastFullness = (leftBreast + rightBreast) * chestFront;
-      if (breastFullness > 0.001) {
-        world.z += 0.036 * breastFullness;
-        world.x += (world.x < 0 ? -1 : 1) * 0.007 * breastFullness;
-        changed = true;
-      }
-      if (changed) position.setXYZ(i, world.x, world.y, world.z);
-    }
-    position.needsUpdate = true; geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+    object.geometry.computeVertexNormals();
+    object.geometry.computeBoundingBox();
+    object.geometry.computeBoundingSphere();
   });
 }
+
 function makeBriefMaterial(source, initialBounds) {
   const material = source.clone();
   const centerX = (initialBounds.min.x + initialBounds.max.x) / 2, width = (initialBounds.max.x - initialBounds.min.x) * 0.39;
@@ -344,10 +323,36 @@ function applyDraft(draft, options = {}) {
       const glutes = 1 + delta(flat.gluteVolume) * 0.16 * pelvisZone;
       v.z *= chestDepth * waistDepth * pelvisDepth * (v.z < 0 ? glutes : 1);
       if (currentModel === "her") {
-        const front = smooth(0.005,0.075,v.z), breastZone = chestZone * front * (1 - smooth(0.30,0.48,ax));
-        v.z *= 1 + delta(flat.breastVolume) * 0.16 * breastZone + delta(flat.breastProjection) * 0.18 * breastZone;
-        v.x *= 1 + delta(flat.breastSpacing) * 0.09 * breastZone;
-        v.z *= 1 + delta(flat.breastShape) * 0.07 * breastZone * smooth(0.68,0.78,t);
+        // Two independent, localized breast influence fields. All coordinates
+        // are measured against the female base-body bounds, not the rib cage.
+        const bodyWidth = Math.max(0.001, bounds.max.x - bounds.min.x);
+        const bodyDepth = Math.max(0.001, bounds.max.z - bounds.min.z);
+        const depthT = (v.z - bounds.min.z) / bodyDepth;
+        const frontSurface = smooth(0.58, 0.84, depthT);
+        const centerY = yMin + h * 0.705;
+        const spacing = delta(flat.breastSpacing) * bodyWidth * 0.035;
+        const volume = delta(flat.breastVolume);
+        const projection = delta(flat.breastProjection);
+        const shapeValue = Number(flat.breastShape ?? 0);
+        const shapeIndex = shapeValue > 4 ? Math.round(shapeValue / 25) : Math.round(shapeValue);
+        const profile = [
+          { upper: 1.00, lower: 1.00, width: 1.00 }, // round
+          { upper: 0.78, lower: 1.16, width: 0.96 }, // teardrop
+          { upper: 0.88, lower: 1.18, width: 0.92 }, // bell
+          { upper: 0.92, lower: 0.92, width: 0.90 }, // athletic
+          { upper: 1.00, lower: 1.00, width: 1.08 }  // wide-set
+        ][Math.max(0, Math.min(4, shapeIndex))];
+        for (const side of [-1, 1]) {
+          const breastX = side * (bodyWidth * 0.135 + spacing);
+          const dx = (v.x - breastX) / (bodyWidth * 0.105 * profile.width * (1 + volume * 0.12));
+          const dy = (v.y - centerY) / (h * 0.050);
+          const verticalProfile = dy < 0 ? profile.upper : profile.lower;
+          const influence = Math.exp(-2.15 * dx * dx - 2.0 * dy * dy) * frontSurface;
+          // Volume changes local fullness; projection changes forward depth.
+          v.z += bodyWidth * (0.052 * volume + 0.068 * projection) * influence * verticalProfile;
+          // Spacing moves each breast's own footprint, never the sternum/ribs.
+          v.x += side * spacing * 0.45 * influence;
+        }
       }
       const pelvisPivot = yMin + h * 0.48, shoulderPivot = yMin + h * 0.82, elbowPivot = yMin + h * 0.60, kneePivot = yMin + h * 0.30;
       const ratio = delta(flat.torsoLeg); let y = v.y;
