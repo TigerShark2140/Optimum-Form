@@ -40,7 +40,7 @@ const visibility={underwear:true,skin:false,fat:false,muscles:false,tendons:fals
 // select deep muscles and bones even while the underwear/skin presentation stays visible.
 let selectionTarget=null;
 const colors={skin:'#e0b49a',hair:'#3b2a20',fat:'#e8c98e',muscle:'#b5473a',tendon:'#e6dcc8',bone:'#e8dcc4',cartilage:'#b9d3e6',disc:'#9fc5e8',tooth:'#f5f1e6'};
-let catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,skeletonLayer=null,tendonLayer=null,underwearMesh=null,recoveryBaseColors=null,activeSelectionHighlight=null;
+let underwearLayer=null,catalogMap=new Map(),center=new THREE.Vector3(0,.86,0),bounds=null,loaded=false,needsRender=true,skinLayer=null,fatLayer=null,muscleLayer=null,skeletonLayer=null,tendonLayer=null,underwearMesh=null,recoveryBaseColors=null,activeSelectionHighlight=null;
 controls.addEventListener('change',()=>{needsRender=true});
 function status(message,error=false){statusEl.textContent=message;statusEl.classList.toggle('error',error)}
 function baseId(id){return id.endsWith('~neutral')?id.slice(0,-8):id}
@@ -84,6 +84,7 @@ function applyRecoveryHighlights(enabled,regions=[]){
 function partVisible(id,mode){
  if(!id||id.endsWith('~neutral'))return false;
  const part=catalogMap.get(baseId(id));if(!part)return false;
+ if(mode==='underwear')return (part.kind==='skin'||part.kind==='hair')&&id!=='FMA322817'&&id!=='FMA54319';
  if(mode==='skin')return part.kind==='skin'||(part.kind==='hair'&&id!=='FMA54319');
  if(mode==='fat')return part.kind==='skin';
  if(mode==='muscle')return part.kind==='muscle';
@@ -442,7 +443,7 @@ window.addEventListener('message',event=>{
 });
 function updateVisibility(){
  needsRender=true;
- for(const[key,group]of Object.entries(layers))group.visible=key==='skin'?(visibility.skin||visibility.underwear):visibility[key];
+ for(const[key,group]of Object.entries(layers))group.visible=Boolean(visibility[key]);
  document.querySelectorAll('[data-layer]').forEach(input=>input.checked=visibility[input.dataset.layer]);
  document.querySelectorAll('[data-preset]').forEach(button=>button.classList.remove('active'));
  const active=Object.keys(visibility).filter(key=>visibility[key]);
@@ -624,6 +625,7 @@ async function load(){
   if(!zCatalogResponse.ok)throw new Error('Supplemental connective-tissue catalog request failed: HTTP '+zCatalogResponse.status);
   const [catalog,connectiveManifest,connectiveChunk,zCatalog]=await Promise.all([catalogResponse.json(),connectiveManifestResponse.json(),connectiveChunkResponse.arrayBuffer(),zCatalogResponse.json()]);catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
   status('Building the six layer views…');
+  underwearLayer=buildLayer(skinGltf.scene,'skin','underwear','underwear',layers.underwear);
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
@@ -637,7 +639,7 @@ async function load(){
   const bodySize=bounds.getSize(new THREE.Vector3()),bodyHeight=bodySize.y,bodyWidth=bodySize.x;
   const half=bodyWidth*.205,topHalf=half*.94,innerHalf=half*.46;
   const topY=bounds.min.y+bodyHeight*.535,hemY=bounds.min.y+bodyHeight*.425,crotchY=bounds.min.y+bodyHeight*.395;
-  const garmentMaterial=new THREE.MeshStandardMaterial({color:0x263f5b,roughness:.88,metalness:0,side:THREE.DoubleSide});
+  const garmentMaterial=new THREE.MeshStandardMaterial({color:0x050505,roughness:.92,metalness:0,side:THREE.DoubleSide});
   const makeLegShape=(legSide)=>{
    const sign=legSide<0?-1:1,shape=new THREE.Shape();
    shape.moveTo(0,topY);
@@ -676,14 +678,14 @@ async function load(){
     points.push(new THREE.Vector3(center.x+x,topY-bodyHeight*.006,center.z+side*(bodySize.z*.505*surface+.012)));
    }
    const curve=new THREE.CatmullRomCurve3(points);
-   const band=new THREE.Mesh(new THREE.TubeGeometry(curve,40,bodyHeight*.008,8,false),new THREE.MeshStandardMaterial({color:0x54799e,roughness:.72}));
+   const band=new THREE.Mesh(new THREE.TubeGeometry(curve,40,bodyHeight*.008,8,false),new THREE.MeshStandardMaterial({color:0x050505,roughness:.92}));
    band.userData.layer='underwear';layers.underwear.add(band);
   };
   makeWaistband(1);makeWaistband(-1);
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');
   if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
-   underwear:groupStats(layers.underwear),skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
+   underwear:groupStats(layers.underwear),underwearSkinParts:underwearLayer.state.visibleParts.size,underwearExternalGenitalHidden:!underwearLayer.state.sensitive.externalGenitalSkin,underwearPubicHairHidden:!underwearLayer.state.sensitive.pubicHair,skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    underwearMeshes:groupStats(layers.underwear).meshes,skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
    tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),zAnatomyConnectivePartCount:zAnatomyConnective.partCount,zAnatomyPelvicNames:zAnatomyConnective.pelvicNames,zAnatomyAlignment:zAnatomyConnective.alignment,zAnatomyAlignmentScale:zAnatomyConnective.alignmentScale,zAnatomyAlignmentRotationDegrees:zAnatomyConnective.alignmentRotationDegrees,zAnatomyAlignmentResidualMm:zAnatomyConnective.alignmentResidualMm,zAnatomyAlignmentLandmarks:zAnatomyConnective.alignmentLandmarks,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
