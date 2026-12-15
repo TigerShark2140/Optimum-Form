@@ -57,8 +57,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.genitalVisible, false, "genital anatomy should remain covered by boxers");
     await page.locator('[data-presentation="skin"]').click();
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    assert.equal(appearance.genitalVisible, false, "generated replacement must be hidden for the preserved Original Average option");
-    assert.equal(appearance.sourceGenitalVisible, true, "the exact source anatomy must appear as Original Average");
+    assert.equal(appearance.genitalVisible, true, "the selected generated replacement should appear in Naked Skin mode");
+    assert.equal(appearance.sourceGenitalVisible, false, "the preserved source anatomy must stay hidden when a replacement is selected");
     assert.equal(appearance.pubicHairVisible, true, "pubic hair should appear when enabled in Naked Skin mode");
     await page.locator("#malePubicHair").uncheck();
     await page.locator('[data-presentation="clothing"]').click();
@@ -71,6 +71,9 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#maleEyes").selectOption("blue");
     await page.locator("#maleSkinTone").selectOption("0");
     await page.locator("#maleGenital").selectOption("2");
+    appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.equal(appearance.genitalVisible, false, "generated replacement must be hidden for the preserved Original Average option");
+    assert.equal(appearance.sourceGenitalVisible, true, "the exact source anatomy must appear as Original Average");
     await page.evaluate(async () => {
       if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable");
       await Promise.race([
