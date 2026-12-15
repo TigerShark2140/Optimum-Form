@@ -268,7 +268,7 @@ async function loadModel(model) {
     const distance = Math.max(size.y, size.x, size.z) * 2.2;
     camera.position.set(0, size.y * 0.04, distance); camera.near = Math.max(0.001, distance / 100); camera.far = distance * 20; camera.updateProjectionMatrix();
     controls.minDistance = Math.max(0.35, size.y * 0.75); controls.maxDistance = size.y * 6; controls.update();
-    captureBaseGeometry(); setLayerVisibility(); setStatus("MODEL CONNECTED", true);
+    captureBaseGeometry(); setLayerVisibility(); setWireframe(wireframe); setStatus("MODEL CONNECTED", true);
     host.querySelector(".viewport-message")?.remove();
     applyDraft(window.OptimumStudioState?.() || {});
   } catch (error) {
