@@ -8,8 +8,10 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"]
   });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
-  const pageErrors = [];
+  const pageErrors = [], consoleErrors = [], failedRequests = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + request.failure()?.errorText));
   try {
     await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
@@ -58,6 +60,11 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), null, { timeout: 120000 });
     assert.deepEqual(pageErrors, [], "browser should not report uncaught JavaScript errors");
     process.stdout.write("Studio browser smoke test passed: both models loaded, real mesh deformation worked, A/B compare and local versions worked, approved GLB export validated.\n");
+  } catch (error) {
+    const statusText = await page.locator(".status").textContent().catch(() => "missing status");
+    const bodyText = await page.locator("body").innerText().catch(() => "missing body");
+    console.error(JSON.stringify({ statusText, pageErrors, consoleErrors, failedRequests, bodyText: bodyText.slice(0, 2500) }, null, 2));
+    throw error;
   } finally {
     await browser.close();
   }
