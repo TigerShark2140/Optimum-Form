@@ -39,7 +39,7 @@ GitHub Actions runs the asset download, GLB structure audit, JavaScript syntax c
 
 ## Not ready for production export yet
 
-- Before/after comparison is a placeholder.
+- A/B comparison toggles between the untouched source geometry and the edited geometry in the same 3D viewport and camera angle.
 - Explicit approval-gated GLB export is enabled. The exported file is reloaded and checked for all six layer groups, retained named structure identifiers, valid position/normal attributes and a minimum anatomy mesh count before download. Settings JSON export is also available.
 - Materials, fat-layer editing, muscle-definition editing and anatomical identifier mapping need further work.
 - Physical testing on iPhone Safari / Home Screen is still required, including a real export and re-import test.
