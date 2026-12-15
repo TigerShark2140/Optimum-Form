@@ -43,7 +43,7 @@ jobs:
       - name: Install Chromium for mobile browser validation
         run: |
           npm install --prefix /tmp/oms-browser playwright@1.56.0
-          /tmp/oms-browser/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/oms-browser/node_modules/.bin/playwright install chromium
       - name: Run the real-model mobile browser test
         timeout-minutes: 15
         run: |
