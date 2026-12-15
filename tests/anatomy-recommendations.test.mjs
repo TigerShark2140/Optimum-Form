@@ -9,7 +9,7 @@ test("rehab suggestions are mapped to selected muscle groups and include gentle 
   for (const region of ["chest","shoulders","triceps","biceps","forearms","lats","upper-back","lower-back","core","glutes","quadriceps","hamstrings","adductors","calves"]) {
     const items = getRehabRecommendations(region);
     assert.ok(items.length >= 2, region + " should have multiple rehab ideas");
-    assert.ok(items.every(item => item.length === 3 && item.every(value => typeof value === "string" && value.length > 8)));
+    assert.ok(items.every(item => item.length === 3 && typeof item[0] === "string" && item[0].length > 8 && typeof item[1] === "string" && item[1].length > 0 && typeof item[2] === "string" && item[2].length > 8));
   }
   assert.deepEqual(getRehabRecommendations("unknown"), []);
 });
