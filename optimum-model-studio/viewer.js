@@ -9,7 +9,7 @@ const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds;
 let currentModel = "original", loadToken = 0, wireframe = false;
-let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], femaleMicrotexture = null;
+let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, clothingVisible = false;
 
 function message(text) {
   if (!host) return;
@@ -190,15 +190,16 @@ function makeBriefMaterial(source, initialBounds) {
   const centerX = (initialBounds.min.x + initialBounds.max.x) / 2, width = (initialBounds.max.x - initialBounds.min.x) * 0.39;
   const bottom = initialBounds.min.y + (initialBounds.max.y - initialBounds.min.y) * 0.365, top = initialBounds.min.y + (initialBounds.max.y - initialBounds.min.y) * 0.565;
   const uniform = { value: new THREE.Vector4(centerX, width, bottom, top) };
-  material.userData.herBriefUniform = uniform;
+  const clothingUniform = { value: clothingVisible ? 1 : 0 };
+  material.userData.herBriefUniform = uniform; material.userData.herClothingUniform = clothingUniform; clothingUniforms.push(clothingUniform);
   material.onBeforeCompile = shader => {
-    shader.uniforms.herBriefs = uniform;
+    shader.uniforms.herBriefs = uniform; shader.uniforms.herClothingEnabled = clothingUniform;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\\nvarying vec3 vHerBriefWorld;\\nvarying vec3 vHerSkinLocal;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\\nvHerBriefWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\\nvHerSkinLocal = transformed;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\\nvarying vec3 vHerBriefWorld;\\nvarying vec3 vHerSkinLocal;\\nuniform vec4 herBriefs;")
-      .replace("#include <color_fragment>", "#include <color_fragment>\\nfloat herX = abs(vHerBriefWorld.x - herBriefs.x);\\nfloat herWidth = herBriefs.y;\\nfloat herBottom = herBriefs.z;\\nfloat herTop = herBriefs.w;\\nfloat herLegEdge = herBottom + 0.035 * smoothstep(herWidth * 0.48, herWidth, herX);\\nfloat herMask = step(herX, herWidth) * step(herLegEdge, vHerBriefWorld.y) * step(vHerBriefWorld.y, herTop);\\nvec3 herBlue = vec3(0.035, 0.19, 0.78);\\ndiffuseColor.rgb = mix(diffuseColor.rgb, herBlue, herMask);\\nfloat herNX = vHerSkinLocal.x * 0.5 + 0.5;\\nfloat herNY = vHerSkinLocal.y * 0.5 + 0.5;\\nfloat herFront = smoothstep(0.005, 0.025, vHerSkinLocal.z);\\nfloat herAreolaL = length(vec2((herNX - 0.435) / 0.013, (herNY - 0.735) / 0.011));\\nfloat herAreolaR = length(vec2((herNX - 0.565) / 0.013, (herNY - 0.735) / 0.011));\\nfloat herNippleL = length(vec2((herNX - 0.435) / 0.0038, (herNY - 0.735) / 0.0038));\\nfloat herNippleR = length(vec2((herNX - 0.565) / 0.0038, (herNY - 0.735) / 0.0038));\\nfloat herAreolaMask = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;\\nfloat herNippleMask = (1.0 - smoothstep(0.58, 1.0, min(herNippleL, herNippleR))) * herFront;\\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.23, 0.25), herAreolaMask * 0.68);\\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.20, 0.24), herNippleMask * 0.82);");
+      .replace("#include <common>", "#include <common>\\nvarying vec3 vHerBriefWorld;\\nvarying vec3 vHerSkinLocal;\\nuniform vec4 herBriefs;\\nuniform float herClothingEnabled;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\\nfloat herX = abs(vHerBriefWorld.x - herBriefs.x);\\nfloat herWidth = herBriefs.y;\\nfloat herBottom = herBriefs.z;\\nfloat herTop = herBriefs.w;\\nfloat herLegEdge = herBottom + 0.035 * smoothstep(herWidth * 0.48, herWidth, herX);\\nfloat herBriefMask = step(herX, herWidth) * step(herLegEdge, vHerBriefWorld.y) * step(vHerBriefWorld.y, herTop);\\nfloat herCupL = length(vec2((herNX - 0.435) / 0.079, (herNY - 0.735) / 0.052));\\nfloat herCupR = length(vec2((herNX - 0.565) / 0.079, (herNY - 0.735) / 0.052));\\nfloat herBraCups = (1.0 - smoothstep(0.88, 1.02, min(herCupL, herCupR))) * herFront;\\nfloat herBraBand = (1.0 - smoothstep(0.006, 0.018, abs(herNY - 0.682))) * step(0.37, herNX) * (1.0 - step(0.63, herNX)) * herFront;\\nfloat herClothingMask = max(herBriefMask, max(herBraCups, herBraBand)) * herClothingEnabled;\\nvec3 herBlue = vec3(0.035, 0.19, 0.78);\\ndiffuseColor.rgb = mix(diffuseColor.rgb, herBlue, herClothingMask);\\nfloat herNX = vHerSkinLocal.x * 0.5 + 0.5;\\nfloat herNY = vHerSkinLocal.y * 0.5 + 0.5;\\nfloat herFront = smoothstep(0.005, 0.025, vHerSkinLocal.z);\\nfloat herAreolaL = length(vec2((herNX - 0.435) / 0.013, (herNY - 0.735) / 0.011));\\nfloat herAreolaR = length(vec2((herNX - 0.565) / 0.013, (herNY - 0.735) / 0.011));\\nfloat herNippleL = length(vec2((herNX - 0.435) / 0.0038, (herNY - 0.735) / 0.0038));\\nfloat herNippleR = length(vec2((herNX - 0.565) / 0.0038, (herNY - 0.735) / 0.0038));\\nfloat herAreolaMask = (1.0 - smoothstep(0.72, 1.0, min(herAreolaL, herAreolaR))) * herFront;\\nfloat herNippleMask = (1.0 - smoothstep(0.58, 1.0, min(herNippleL, herNippleR))) * herFront;\\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.23, 0.25), herAreolaMask * 0.68);\\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.60, 0.20, 0.24), herNippleMask * 0.82);");
 
   };
   material.customProgramCacheKey = () => "optimum-her-painted-blue-briefs-v1"; material.needsUpdate = true; briefUniforms.push(uniform); return material;
@@ -223,9 +224,9 @@ function updateBriefUniforms() {
   const centerX = (box.min.x + box.max.x) / 2, width = size.x * 0.39, bottom = box.min.y + size.y * 0.365, top = box.min.y + size.y * 0.565;
   briefUniforms.forEach(uniform => uniform.value.set(centerX, width, bottom, top));
 }
-function setLayerVisibility() {
+function setClothingVisible(enabled) {\n  clothingVisible = !!enabled;\n  if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;\n  clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });\n}\nfunction setLayerVisibility() {
   if (!modelRoot) return;
-  if (currentModel === "original") Object.entries(layerRoots).forEach(([name, group]) => { group.visible = name === "skin" || name === "underwear"; });
+  if (currentModel === "original") Object.entries(layerRoots).forEach(([name, group]) => { group.visible = name === "skin" || (name === "underwear" && clothingVisible); });
   else ["skin", "muscles", "skeleton", "organs", "vessels", "nerves"].forEach(name => { const group = modelRoot.getObjectByName(name); if (group) group.visible = name === "skin"; });
 }
 function loadOriginalLayers() {
@@ -270,7 +271,7 @@ async function loadModel(model) {
     const distance = Math.max(size.y, size.x, size.z) * 2.2;
     camera.position.set(0, size.y * 0.04, distance); camera.near = Math.max(0.001, distance / 100); camera.far = distance * 20; camera.updateProjectionMatrix();
     controls.minDistance = Math.max(0.35, size.y * 0.75); controls.maxDistance = size.y * 6; controls.update();
-    captureBaseGeometry(); setLayerVisibility(); setWireframe(wireframe); setStatus("MODEL CONNECTED", true);
+    captureBaseGeometry(); setLayerVisibility(); setClothingVisible(clothingVisible); setWireframe(wireframe); setStatus("MODEL CONNECTED", true);
     host.querySelector(".viewport-message")?.remove();
     applyDraft(window.OptimumStudioState?.() || {});
   } catch (error) {
@@ -488,6 +489,6 @@ function getStats(){
   for(const item of meshBases){const a=item.attr.array;vertexCount+=a.length/3;const step=Math.max(3,Math.floor(a.length/120));for(let i=0;i<a.length;i+=step)checksum+=a[i]*(i+1);}
   return {meshCount:meshBases.length,vertexCount,checksum};
 }
-window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,setClothingVisible,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
