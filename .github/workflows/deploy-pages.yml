@@ -26,6 +26,7 @@ jobs:
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles dist/
           cp -R optimum-model-studio dist/optimum-model-studio
+          bash scripts/build-model-studio-assets.sh dist
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
