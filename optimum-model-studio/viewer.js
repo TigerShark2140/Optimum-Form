@@ -365,25 +365,38 @@ function setWireframe(enabled) {
 function exportBinary(input) { return new Promise((resolve,reject)=>new GLTFExporter().parse(input,resolve,reject,{binary:true,onlyVisible:false})); }
 function parseExport(buffer, decoder) { return new Promise((resolve,reject)=>new GLTFLoader().setMeshoptDecoder(decoder).parse(buffer,"",resolve,reject)); }
 function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
-  const actualNames = new Set(), root = gltf.scene, metadata = [];
+  const actualNames = new Set(), root = gltf.scene, metadata = [], meshDiagnostics = [];
   root.traverse(object => { if (object.name) actualNames.add(object.name); if (object.userData?.humanBody) metadata.push(object.userData.humanBody); });
   const missingNames = [...expectedNames].filter(name=>!actualNames.has(name));
   const missingGroups = requiredGroups.filter(name=>!root.getObjectByName(name));
   const layerMeta = humanLayer ? metadata.find(item=>item.layer===humanLayer && item.formatVersion===1) : null;
   let meshCount=0, invalidMeshes=0;
   root.traverse(object=>{
-    if(!object.isMesh)return; meshCount++;
+    if(!object.isMesh)return;
+    meshCount++;
     const positions=object.geometry?.attributes?.position, normals=object.geometry?.attributes?.normal;
-    if(!positions?.count||!normals?.count){invalidMeshes++;return;}
-    for(let i=0;i<positions.count;i++) if(!Number.isFinite(positions.getX(i))||!Number.isFinite(positions.getY(i))||!Number.isFinite(positions.getZ(i))){invalidMeshes++;break;}
+    if(!positions?.count||!normals?.count){invalidMeshes++;meshDiagnostics.push(object.name+": missing position or normal attributes");return;}
+    for(let i=0;i<positions.count;i++) {
+      if(!Number.isFinite(positions.getX(i))||!Number.isFinite(positions.getY(i))||!Number.isFinite(positions.getZ(i))) {
+        invalidMeshes++;meshDiagnostics.push(object.name+": non-finite position at vertex "+i);break;
+      }
+    }
     if(humanLayer){
-      const parts=object.geometry.getAttribute("_part");
-      if(!parts||parts.count!==positions.count||!layerMeta?.parts?.length){invalidMeshes++;return;}
-      for(let i=0;i<parts.count;i++){const part=Math.round(parts.getX(i));if(part<0||part>=layerMeta.parts.length){invalidMeshes++;break;}}
+      const parts=object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART");
+      if(!parts){invalidMeshes++;meshDiagnostics.push(object.name+": missing _part attribute; found "+Object.keys(object.geometry.attributes).join(","));return;}
+      if(parts.count!==positions.count){invalidMeshes++;meshDiagnostics.push(object.name+": _part count "+parts.count+" differs from POSITION count "+positions.count);return;}
+      if(!layerMeta?.parts?.length){invalidMeshes++;meshDiagnostics.push(object.name+": metadata part table missing or empty");return;}
+      let bad=0,min=Infinity,max=-Infinity;
+      for(let i=0;i<parts.count;i++){
+        const value=parts.getX(i),part=Math.round(value);min=Math.min(min,part);max=Math.max(max,part);
+        if(!Number.isFinite(value)||part<0||part>=layerMeta.parts.length){bad++;if(bad===1)meshDiagnostics.push(object.name+": invalid part index "+value+" at vertex "+i+" (part table length "+layerMeta.parts.length+")");}
+      }
+      if(bad){invalidMeshes++;meshDiagnostics.push(object.name+": "+bad+" invalid part indices; observed range "+min+".."+max);}
     }
   });
-  if(missingNames.length||missingGroups.length||meshCount<1||invalidMeshes|| (humanLayer&&!layerMeta)){
-    throw new Error("Export validation failed ("+(humanLayer||"HER")+"): missing names "+missingNames.length+", groups "+missingGroups.join(", ")+", meshes "+meshCount+", invalid "+invalidMeshes+".");
+  if(missingNames.length||missingGroups.length||meshCount<1||invalidMeshes||(humanLayer&&!layerMeta)){
+    if(humanLayer&&!layerMeta)meshDiagnostics.push("missing humanBody metadata for layer "+humanLayer+"; found layers "+metadata.map(item=>item.layer).join(","));
+    throw new Error("Export validation failed ("+(humanLayer||"HER")+"): missing names "+missingNames.length+", groups "+missingGroups.join(",")+", meshes "+meshCount+", invalid "+invalidMeshes+". "+meshDiagnostics.join(" | "));
   }
   return meshCount;
 }
