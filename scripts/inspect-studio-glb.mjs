@@ -32,7 +32,7 @@ function inspect(file) {
       morphTargets: mesh.primitives?.reduce((n,p)=>n+(p.targets?.length||0),0)||0, attributes: [...new Set((mesh.primitives || []).flatMap(p => Object.keys(p.attributes || {})))], extrasKeys: Object.keys(mesh.extras || {}), min, max };
   });
   const roots = (json.scenes?.[json.scene || 0]?.nodes || []).map(i => nodes[i]);
-  console.log(JSON.stringify({file:path.basename(file),bytes:data.length,sceneCount:json.scenes?.length||0,nodeCount:nodes.length,meshCount:meshes.length,skinCount:json.skins?.length||0,roots,nodes,meshes},null,2));
+  console.log(JSON.stringify({file:path.basename(file),bytes:data.length,assetExtrasKeys:Object.keys(json.asset?.extras||{}),humanBodyMetadata:json.asset?.extras?.humanBody||null,sceneCount:json.scenes?.length||0,nodeCount:nodes.length,meshCount:meshes.length,skinCount:json.skins?.length||0,roots,nodes,meshes},null,2));
 }
 for (const file of process.argv.slice(2)) inspect(file);
 if (process.argv.length < 3) throw new Error("Pass one or more GLB file paths.");
