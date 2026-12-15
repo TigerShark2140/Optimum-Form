@@ -109,6 +109,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(bytes.length > 1000000, "exported anatomy GLB should contain the full model");
     await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), null, { timeout: 120000 });
     assert.deepEqual(pageErrors, [], "browser should not report uncaught JavaScript errors");
+    assert.doesNotMatch(consoleErrors.join("\n"), /Shader Error|GLSL|fragment shader|vertex shader/i, "female presentation shaders must compile without WebGL errors");
     process.stdout.write("Studio browser smoke test passed: both real models loaded, geometry edits and A/B comparison worked, local versions saved, and approved Original/HER GLB exports validated.\n");
   } catch (error) {
     const statusText = await page.locator(".status").textContent().catch(() => "missing status");
