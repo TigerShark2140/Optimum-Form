@@ -26,3 +26,16 @@
 
 .anatomy-centre .rehab-selected-anatomy { margin:0 0 1rem; padding:.85rem; border:1px solid var(--border, #263247); border-left:3px solid var(--accent, #39a5ff); border-radius:12px; background:rgba(38,145,255,.06); }
 .anatomy-centre .rehab-selected-anatomy h3 { margin:.2rem 0 .4rem; }
+
+/* The embedded atlas owns its full document height; never clip it to the legacy 560px canvas stage. */
+.anatomy-centre-model .muscle-model-stage {
+  display:block;
+  height:auto;
+  min-height:0;
+  overflow:visible;
+}
+.anatomy-centre-model .muscle-model-stage > iframe {
+  display:block;
+  width:100%;
+  max-width:100%;
+}

@@ -51,6 +51,7 @@ test("recovery, rehabilitation and training consume shared selections without mo
 test("Anatomy Centre keeps the model visible above its tab panels on small screens", async () => {
   const css = await read("../styles/anatomy-atlas.css");
   assert.match(css, /\.anatomy-centre-model/);
+  assert.match(css, /\.anatomy-centre-model \.muscle-model-stage \{[\s\S]*?height:auto;[\s\S]*?min-height:0;[\s\S]*?overflow:visible;/, "shared viewer parent must expand to the iframe height instead of clipping it");
   assert.match(css, /\.anatomy-centre-panel\[hidden\]/);
   assert.match(css, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(css, /\.rehab-training-finder-section \{ display:none/);
