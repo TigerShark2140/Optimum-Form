@@ -24,19 +24,22 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator('[data-presentation="skin"]').click();
     assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, false, "Original Naked Skin tab should hide the boxers mesh");
     assert.equal(await page.locator("#maleAppearance").isVisible(), true, "Male appearance panel should be visible for Original");
-    for (const id of ["#maleHair", "#maleBeard", "#maleEyes", "#maleSkinTone", "#maleGenital"]) {
+    for (const id of ["#maleHair", "#maleBeard", "#maleEyes", "#maleSkinTone"]) {
       assert.equal(await page.locator(id + " option").count(), 6, id + " should offer six presets");
     }
+    assert.equal(await page.locator("#maleGenital option").count(), 7, "genital selector should include the preserved original plus six replacement options");
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.ok(defaultAppearance.sourceGenitalSeparated && defaultAppearance.sourceGenitalFaces > 0, "source external anatomy must be separated from the base skin mesh");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
     await page.locator("#maleEyes").selectOption("amber");
     await page.locator("#maleSkinTone").selectOption("5");
-    await page.locator("#maleGenital").selectOption("5");
+    await page.locator("#maleGenital").selectOption("6");
     await page.locator("#malePubicHair").uncheck();
     let appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "male appearance geometry should be generated");
     assert.notDeepEqual(appearance.genitalSize, defaultAppearance.genitalSize, "genital size/shape presets should change the actual external-anatomy geometry");
+    assert.equal(appearance.sourceGenitalVisible, false, "the preserved original anatomy must be hidden when an alternative is selected");
     assert.equal(appearance.skinTone, "4d3027", "skin tone preset should recolour the male skin material");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     await page.locator("#malePubicHair").check();
@@ -45,7 +48,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.genitalVisible, false, "genital anatomy should remain covered by boxers");
     await page.locator('[data-presentation="skin"]').click();
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    assert.equal(appearance.genitalVisible, true, "genital anatomy should appear in Naked Skin mode");
+    assert.equal(appearance.genitalVisible, false, "generated replacement must be hidden for the preserved Original Average option");
+    assert.equal(appearance.sourceGenitalVisible, true, "the exact source anatomy must appear as Original Average");
     assert.equal(appearance.pubicHairVisible, true, "pubic hair should appear when enabled in Naked Skin mode");
     await page.locator("#malePubicHair").uncheck();
     await page.locator('[data-presentation="clothing"]').click();
