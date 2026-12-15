@@ -696,21 +696,26 @@ async function load(){
    const candidates=[];
    layers[target]?.traverse(object=>{
     if(!object.isMesh||!object.visible||!object.geometry)return;
-    if(!object.geometry.boundingSphere)object.geometry.computeBoundingSphere();
-    const world=object.geometry.boundingSphere.center.clone().applyMatrix4(object.matrixWorld);
-    const projected=world.clone().project(camera);
-    if(projected.z< -1||projected.z>1||Math.abs(projected.x)>.92||Math.abs(projected.y)>.92)return;
-    const point=new THREE.Vector2(projected.x,projected.y);
-    raycaster.setFromCamera(point,camera);
-    const hit=raycaster.intersectObject(object,false)[0];
-    if(!hit?.face)return;
-    const attr=object.geometry.getAttribute('_part');
-    const index=attr?Math.round(attr.getX(hit.face.a)):0;
-    const id=object.userData.partId||object.userData.partIds?.[index];
-    if(!id||!partIsVisible(id,object.userData.mode))return;
-    const kind=catalogMap.get(baseId(id))?.kind||object.userData.mode||'structure';
-    if(target==='skeleton'&&kind!=='bone')return;
-    candidates.push({x:(projected.x+1)*rect.width/2,y:(1-projected.y)*rect.height/2,id,kind,distance:Math.hypot(projected.x,projected.y)});
+    const position=object.geometry.getAttribute('position'),partAttribute=object.geometry.getAttribute('_part');
+    if(!position||!partAttribute)return;
+    const stride=Math.max(1,Math.floor(position.count/160));
+    for(let vertex=0;vertex<position.count;vertex+=stride){
+     const index=Math.round(partAttribute.getX(vertex)),id=object.userData.partId||object.userData.partIds?.[index];
+     if(!id||!partIsVisible(id,object.userData.mode))continue;
+     const kind=catalogMap.get(baseId(id))?.kind||object.userData.mode||'structure';
+     if(target==='skeleton'&&kind!=='bone')continue;
+     const world=new THREE.Vector3().fromBufferAttribute(position,vertex).applyMatrix4(object.matrixWorld);
+     const projected=world.project(camera);
+     if(projected.z< -1||projected.z>1||Math.abs(projected.x)>.92||Math.abs(projected.y)>.92)continue;
+     raycaster.setFromCamera(new THREE.Vector2(projected.x,projected.y),camera);
+     const hit=raycaster.intersectObject(object,false)[0];
+     if(!hit?.face)continue;
+     const hitIndex=Math.round(partAttribute.getX(hit.face.a)),hitId=object.userData.partId||object.userData.partIds?.[hitIndex];
+     if(!hitId||!partIsVisible(hitId,object.userData.mode))continue;
+     const hitKind=catalogMap.get(baseId(hitId))?.kind||object.userData.mode||'structure';
+     if(target==='skeleton'&&hitKind!=='bone')continue;
+     candidates.push({x:(projected.x+1)*rect.width/2,y:(1-projected.y)*rect.height/2,id:hitId,kind:hitKind,distance:Math.hypot(projected.x,projected.y)});
+    }
    });
    candidates.sort((a,b)=>a.distance-b.distance);
    return candidates[0]||null;
