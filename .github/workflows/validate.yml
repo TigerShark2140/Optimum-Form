@@ -204,14 +204,27 @@ jobs:
               appRootOverflow: getComputedStyle(appRoot).overflow
             };
           });
-          if (outerFrameLayout.stageHeight < 813 || outerFrameLayout.stageHeight > 853 ||
-              outerFrameLayout.iframeHeight < 813 || outerFrameLayout.iframeHeight > 853 ||
-              outerFrameLayout.modelSectionHeight < 813 || outerFrameLayout.modelSectionHeight > 1150 ||
+          if (outerFrameLayout.stageHeight < 1063 || outerFrameLayout.stageHeight > 1103 ||
+              outerFrameLayout.iframeHeight < 1063 || outerFrameLayout.iframeHeight > 1103 ||
+              outerFrameLayout.modelSectionHeight < 1063 || outerFrameLayout.modelSectionHeight > 1400 ||
               outerFrameLayout.documentScrollHeight + 2 < outerFrameLayout.frameBottom ||
               ['hidden', 'clip'].includes(outerFrameLayout.stageOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.sectionOverflow) ||
               ['hidden', 'clip'].includes(outerFrameLayout.appRootOverflow)) {
             throw new Error('The installed-app page does not expose the increased embedded Anatomy Centre window: ' + JSON.stringify(outerFrameLayout));
+          }
+          const widgetLayout = await appPage.evaluate(() => {
+            const model = document.querySelector('.anatomy-centre-model');
+            const controls = document.querySelector('.anatomy-control-widgets');
+            const layers = document.querySelector('.anatomy-layer-widget');
+            const views = document.querySelector('.anatomy-view-widget');
+            return { modelBottom: model?.getBoundingClientRect().bottom || 0, controlsTop: controls?.getBoundingClientRect().top || 0,
+              layersVisible: Boolean(layers && getComputedStyle(layers).display !== 'none'),
+              viewsVisible: Boolean(views && getComputedStyle(views).display !== 'none'),
+              duplicateResetButtons: document.querySelectorAll('#anatomy-centre-reset').length };
+          });
+          if (!widgetLayout.layersVisible || !widgetLayout.viewsVisible || widgetLayout.controlsTop < widgetLayout.modelBottom - 2 || widgetLayout.duplicateResetButtons !== 1) {
+            throw new Error('The Anatomy controls are not displayed as two separate widgets below the model: ' + JSON.stringify(widgetLayout));
           }
           await appPage.screenshot({ path: '/tmp/six-layer-anatomy-centre-window.png', fullPage: true });
           await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
