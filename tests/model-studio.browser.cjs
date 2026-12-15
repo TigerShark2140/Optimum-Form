@@ -23,6 +23,41 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, true, "Original clothing tab should show the fitted boxers mesh");
     await page.locator('[data-presentation="skin"]').click();
     assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, false, "Original Naked Skin tab should hide the boxers mesh");
+    assert.equal(await page.locator("#maleAppearance").isVisible(), true, "Male appearance panel should be visible for Original");
+    for (const id of ["#maleHair", "#maleBeard", "#maleEyes", "#maleSkinTone", "#maleGenital"]) {
+      assert.equal(await page.locator(id + " option").count(), 6, id + " should offer six presets");
+    }
+    const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    await page.locator("#maleHair").selectOption("curly");
+    await page.locator("#maleBeard").selectOption("full-beard");
+    await page.locator("#maleEyes").selectOption("amber");
+    await page.locator("#maleSkinTone").selectOption("5");
+    await page.locator("#maleGenital").selectOption("5");
+    await page.locator("#malePubicHair").uncheck();
+    let appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "male appearance geometry should be generated");
+    assert.notDeepEqual(appearance.genitalSize, defaultAppearance.genitalSize, "genital size/shape presets should change the actual external-anatomy geometry");
+    assert.equal(appearance.skinTone, "4d3027", "skin tone preset should recolour the male skin material");
+    assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
+    await page.locator("#malePubicHair").check();
+    await page.locator('[data-presentation="clothing"]').click();
+    appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.equal(appearance.genitalVisible, false, "genital anatomy should remain covered by boxers");
+    await page.locator('[data-presentation="skin"]').click();
+    appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.equal(appearance.genitalVisible, true, "genital anatomy should appear in Naked Skin mode");
+    assert.equal(appearance.pubicHairVisible, true, "pubic hair should appear when enabled in Naked Skin mode");
+    await page.locator("#malePubicHair").uncheck();
+    await page.locator('[data-presentation="clothing"]').click();
+    await page.locator('[data-presentation="skin"]').click();
+    appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.equal(appearance.pubicHairVisible, false, "pubic-hair preference should remain off after changing clothing modes");
+    await page.locator("#malePubicHair").check();
+    await page.locator("#maleHair").selectOption("crew");
+    await page.locator("#maleBeard").selectOption("clean");
+    await page.locator("#maleEyes").selectOption("blue");
+    await page.locator("#maleSkinTone").selectOption("0");
+    await page.locator("#maleGenital").selectOption("2");
     await page.evaluate(async () => {
       if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable");
       await Promise.race([
@@ -75,7 +110,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(maleDownload.suggestedFilename(), "optimum-model-studio-original-approved.zip");
     const maleZipPath = await maleDownload.path(), maleZip = fs.readFileSync(maleZipPath);
     assert.equal(maleZip.toString("ascii", 0, 4), "PK\x03\x04", "Original export should be a ZIP archive");
-    for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "manifest.json"]) {
+    for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "male-appearance-approved.glb", "manifest.json"]) {
       assert.ok(maleZip.includes(Buffer.from(name)), "Original ZIP should contain " + name);
     }
 
