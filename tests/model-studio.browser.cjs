@@ -82,6 +82,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator('[data-model="her"]').click();
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "HER model must load successfully");
+    const herShot = await page.screenshot({ type: "jpeg", quality: 55, fullPage: false });
+    process.stdout.write("HER_SCREENSHOT_BASE64=" + herShot.toString("base64") + "\\n");
     const herRender = await page.evaluate(() => window.OptimumStudioViewer.getRenderDiagnostics());
     assert.ok(herRender.ready, "HER viewer must be initialized");
     assert.ok(herRender.visibleMeshCount > 0, "HER female skin must contain visible renderable meshes");
