@@ -593,7 +593,7 @@ canvas.addEventListener('click',event=>{
  pointerDown=null;touchDown=null;
  selectAnatomyAt(event.clientX,event.clientY);
 },true);
-document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{lastPickAt=-Infinity;const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
+document.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{lastPickAt=-Infinity;const layer=input.dataset.layer;visibility[layer]=input.checked;if(layer==='underwear'&&input.checked)visibility.skin=false;if(layer==='skin'&&input.checked)visibility.underwear=false;if(input.checked&&layer!=='underwear')selectionTarget=layer;else if(!input.checked&&selectionTarget===layer)selectionTarget=['muscles','skeleton','tendons','fat','skin'].find(key=>visibility[key])||null;updateVisibility()}));
 document.querySelectorAll('[data-preset]').forEach(button=>button.addEventListener('click',()=>preset(button.dataset.preset)));
 document.getElementById('allLayers').addEventListener('click',()=>preset('all'));
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
