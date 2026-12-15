@@ -22,7 +22,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v235/);
+  assert.match(worker, /optimum-form-shell-v236/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -95,8 +95,8 @@ test("individual anatomy picking targets the explicitly selected layer", async (
 test("embedded anatomy viewer uses the compact scene size and keeps all controls reachable", async () => {
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
-  assert.match(shared, /embeddedHeight[\s\S]*833 : 743/);
-  assert.match(styles, /html\.embedded-viewer #scene\{flex:0 0 220px;height:220px;min-height:220px;max-height:220px\}/);
+  assert.match(shared, /embeddedHeight[\s\S]*1083 : 966/);
+  assert.match(styles, /html\\.embedded-viewer #scene[\\s\\S]*flex:1 1 auto/);
 });
 
 
@@ -107,7 +107,7 @@ test("embedded anatomy viewer hides app navigation and supports scrolling if con
   assert.match(viewer, /classList\.toggle\('embedded-viewer'/);
   assert.ok(shared.includes("anatomy-lab-v2/index.html?embed=1"));
   assert.match(styles, /html\.embedded-viewer \.brand,[\s\S]*html\.embedded-viewer \.footer/);
-  assert.match(styles, /html\.embedded-viewer,html\.embedded-viewer body,html\.embedded-viewer #app\{[\s\S]*overflow-x:hidden!important;overflow-y:auto!important/);
+  assert.match(styles, /html\\.embedded-viewer \\.layers,html\\.embedded-viewer \\.tools \\{ display:none!important/);
   assert.match(shared, /embeddedHeight[\s\S]*833 : 743/);
 });
 
@@ -131,4 +131,15 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   assert.match(viewer, /meshCount:visible.length/);
   assert.match(viewer, /function reportPick\(detail\)/);
   assert.match(viewer, /optimum-anatomy-selection/);
+});
+
+test("parent Anatomy widgets send layer and camera commands to the canvas-only viewer", async () => {
+  const centre = await read("../src/modules/anatomy-centre.js");
+  const viewer = await read("../anatomy-lab-v2/src/main.js");
+  const styles = await read("../anatomy-lab-v2/src/styles.css");
+  for (const command of ["optimum-anatomy-layer-toggle","optimum-anatomy-show-all-layers","optimum-anatomy-set-view","optimum-anatomy-auto-rotate","optimum-anatomy-explode"]) {
+    assert.ok(centre.includes(command), "Missing parent widget command: " + command);
+    assert.ok(viewer.includes(command), "Viewer does not handle command: " + command);
+  }
+  assert.match(styles, /html\\.embedded-viewer \\.layers,html\\.embedded-viewer \\.tools \\{ display:none!important/);
 });
