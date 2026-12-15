@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, fix/kegel-persistence-safety]
+    branches: [development, main, fix/kegel-persistence-safety, feature/optimum-model-studio]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -33,3 +33,5 @@ jobs:
           test -f dist/service-worker.js
           test -f dist/assets/app-icon.svg
           test -f dist/assets/apple-touch-icon.png
+          cp -R optimum-model-studio dist/optimum-model-studio
+          test -f dist/optimum-model-studio/index.html
