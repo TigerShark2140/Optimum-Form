@@ -182,6 +182,15 @@ jobs:
           await appPage.locator('[data-go="anatomy-atlas"]').click();
           await appPage.locator('.anatomy-centre-tabs').waitFor({ state: 'visible', timeout: 30000 });
           await appPage.waitForFunction(() => document.querySelectorAll('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').length === 1, null, { timeout: 30000 });
+          const outerFrameLayout = await appPage.locator('.anatomy-centre-model .muscle-model-stage').evaluate(stage => {
+            const iframe = stage.querySelector('iframe');
+            const stageRect = stage.getBoundingClientRect();
+            const frameRect = iframe?.getBoundingClientRect();
+            return { stageHeight: stageRect.height, iframeHeight: frameRect?.height || 0, overflow: getComputedStyle(stage).overflow };
+          });
+          if (outerFrameLayout.stageHeight + 2 < outerFrameLayout.iframeHeight || ['hidden', 'clip'].includes(outerFrameLayout.overflow)) {
+            throw new Error('The outer Anatomy Centre window clips the taller embedded viewer: ' + JSON.stringify(outerFrameLayout));
+          }
           await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
           for (const tab of ['recovery', 'rehabilitation', 'training', 'atlas', 'more']) {
             await appPage.locator('[data-anatomy-tab="' + tab + '"]').click();
