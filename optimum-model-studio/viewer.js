@@ -8,6 +8,7 @@ const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds, raf, wireframe = false;
 let currentModel = "original";
+let compareMode = false;
 let meshBases = [];
 let latestDraft = null;
 
@@ -79,10 +80,20 @@ function captureBaseGeometry() {
       base[i * 3 + 1] = source.getY(i);
       base[i * 3 + 2] = source.getZ(i);
     }
+    const sourceNormal = object.geometry.attributes.normal;
+    let normalBase = null;
+    if (sourceNormal) {
+      normalBase = new Float32Array(sourceNormal.count * 3);
+      for (let i = 0; i < sourceNormal.count; i++) {
+        normalBase[i * 3] = sourceNormal.getX(i);
+        normalBase[i * 3 + 1] = sourceNormal.getY(i);
+        normalBase[i * 3 + 2] = sourceNormal.getZ(i);
+      }
+    }
     const attr = new THREE.Float32BufferAttribute(base.slice(), 3);
     object.geometry.setAttribute("position", attr);
     object.geometry.deleteAttribute("normal");
-    meshBases.push({ mesh: object, array: base, attr });
+    meshBases.push({ mesh: object, array: base, normalArray: normalBase, attr });
   });
 }
 function loadModel(model) {
@@ -142,6 +153,7 @@ const band = (a, b, fade, t) => smooth(a, a + fade, t) * (1 - smooth(b - fade, b
 const delta = value => ((Number(value ?? 50) - 50) / 50);
 function applyDraft(draft) {
   latestDraft = draft || {};
+  compareMode = false;
   if (!modelRoot || !meshBases.length) return;
   const flat = Object.assign({}, ...Object.values(latestDraft));
   const height = 1 + delta(flat.height) * 0.12;
@@ -208,6 +220,28 @@ function applyDraft(draft) {
     item.mesh.geometry.computeBoundingSphere();
   }
 }
+
+function showSource() {
+  if (!modelRoot || !meshBases.length) return false;
+  compareMode = true;
+  for (const item of meshBases) {
+    item.attr.array.set(item.array);
+    item.attr.needsUpdate = true;
+    const geometry = item.mesh.geometry;
+    if (item.normalArray) geometry.setAttribute("normal", new THREE.Float32BufferAttribute(item.normalArray.slice(), 3));
+    else geometry.deleteAttribute("normal");
+    if (!item.normalArray) geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+  }
+  return true;
+}
+function showEdited() {
+  if (!modelRoot) return false;
+  compareMode = false;
+  applyDraft(latestDraft || window.OptimumStudioState?.() || {});
+  return true;
+}
+
 function setView(view) {
   if (!modelRoot || !bounds) return;
   const size = bounds.getSize(new THREE.Vector3());
@@ -279,6 +313,6 @@ function exportModel() {
   });
 }
 
-window.OptimumStudioViewer = { loadModel, applyDraft, setView, setWireframe, exportModel, isReady: () => !!modelRoot };
+window.OptimumStudioViewer = { loadModel, applyDraft, setView, setWireframe, showSource, showEdited, exportModel, isReady: () => !!modelRoot };
 const active = document.querySelector("[data-model].active")?.dataset.model || "original";
 loadModel(active);
