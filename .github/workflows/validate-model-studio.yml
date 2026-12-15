@@ -1,7 +1,7 @@
 name: Validate Optimum Model Studio
 on:
   push:
-    branches: [feature/optimum-model-studio-clean]
+    branches: [main, feature/optimum-model-studio-clean]
   pull_request:
     branches: [main]
   workflow_dispatch:
