@@ -164,7 +164,8 @@ test("default underwear uses a concealed copy of the skin surface with black box
   assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.205,briefHem,briefTop\)/);
   assert.doesNotMatch(viewer, /const makeGarment=/);
   assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
-  assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);\n  assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.34/);
+  assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
+  assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.34/);
   assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
   assert.match(centre, /black boxer-briefs/);
   assert.match(centre, /otherLayer\.checked = false/);
