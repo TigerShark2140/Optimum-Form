@@ -21,7 +21,7 @@ function inspect(file) {
   (json.nodes || []).forEach((node, parent) => (node.children || []).forEach(child => parents.set(child, parent)));
   const nodes = (json.nodes || []).map((node, index) => ({
     index, name: node.name || "(unnamed)", parent: parents.has(index) ? (json.nodes[parents.get(index)].name || parents.get(index)) : null,
-    mesh: node.mesh ?? null, translation: node.translation || [0,0,0], scale: node.scale || [1,1,1]
+    mesh: node.mesh ?? null, translation: node.translation || [0,0,0], scale: node.scale || [1,1,1], matrix: node.matrix || null
   }));
   const meshes = (json.meshes || []).map((mesh, index) => {
     const positions = (mesh.primitives || []).map(p => json.accessors?.[p.attributes?.POSITION]).filter(Boolean);
