@@ -108,7 +108,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(maleDownload.suggestedFilename(), "optimum-model-studio-original-approved.zip");
     const maleZipPath = await maleDownload.path(), maleZip = fs.readFileSync(maleZipPath);
     assert.equal(maleZip.toString("ascii", 0, 4), "PK\x03\x04", "Original export should be a ZIP archive");
-    for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "manifest.json"]) {
+    for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "male-appearance-approved.glb", "manifest.json"]) {
       assert.ok(maleZip.includes(Buffer.from(name)), "Original ZIP should contain " + name);
     }
 
