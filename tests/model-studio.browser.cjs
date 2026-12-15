@@ -34,6 +34,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.sourceGenitalDebug.cleanBase, true, "new male base must contain no embedded external anatomy or pubic-hair triangles");
     assert.equal(defaultAppearance.sourceGenitalDebug.remainingGenitalFacesInBase, 0, "all external-genital triangles must be removed from the base mesh");
     assert.ok(defaultAppearance.sourceGenitalDebug.removedPubicHairFaces > 0, "embedded pubic-hair triangles must be removed from the base mesh");
+    assert.equal(defaultAppearance.sourceGenitalDebug.remainingPubicHairFacesInBase, 0, "no pubic-hair triangles may remain in the clean base mesh");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
     await page.locator("#maleEyes").selectOption("amber");
