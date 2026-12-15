@@ -35,3 +35,5 @@ jobs:
           test -f dist/assets/apple-touch-icon.png
           cp -R optimum-model-studio dist/optimum-model-studio
           test -f dist/optimum-model-studio/index.html
+          node -e 'const fs=require("fs");const html=fs.readFileSync("optimum-model-studio/index.html","utf8");const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];if(!scripts.length)throw new Error("Studio inline script not found");fs.writeFileSync("/tmp/oms-inline.js",scripts.map(x=>x[1]).join("\\n"));'
+          node --check /tmp/oms-inline.js
