@@ -204,10 +204,10 @@ function applyMaleAppearance(flat={}) {
   const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
-    modelRoot.remove(maleAppearanceRoot);
+    maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
     maleAppearanceRoot.traverse(object=>{object.geometry?.dispose();if(object.material){(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>material.dispose());}});
   }
-  maleAppearanceRoot=createMaleAppearance(bounds,appearance); modelRoot.add(maleAppearanceRoot); maleAppearanceSignature=signature;
+  maleAppearanceRoot=createMaleAppearance(bounds,appearance); skinRoot.add(maleAppearanceRoot); maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
   if(genital)genital.visible=!clothingVisible;
   if(pubic)pubic.visible=!clothingVisible&&appearance.pubicHair;
