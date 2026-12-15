@@ -156,9 +156,13 @@ function applyDraft(draft) {
       const t = clamp01((v.y - yMin) / h);
       const ax = Math.abs(v.x);
       const armZone = band(0.51, 0.88, 0.06, t) * smooth(0.13, 0.30, ax);
+      const forearmZone = band(0.42, 0.64, 0.05, t) * smooth(0.13, 0.30, ax);
       const legZone = band(0.07, 0.49, 0.04, t) * smooth(0.025, 0.22, ax);
       const thighZone = band(0.27, 0.49, 0.05, t) * smooth(0.025, 0.22, ax);
       const calfZone = band(0.07, 0.29, 0.05, t) * smooth(0.025, 0.20, ax);
+      const upperArmLengthZone = band(0.58, 0.85, 0.05, t) * smooth(0.13, 0.30, ax);
+      const thighLengthZone = band(0.29, 0.50, 0.05, t) * smooth(0.025, 0.22, ax);
+      const lowerLegLengthZone = band(0.08, 0.31, 0.05, t) * smooth(0.025, 0.20, ax);
       const shoulderZone = band(0.72, 0.91, 0.07, t);
       const chestZone = band(0.63, 0.79, 0.07, t);
       const waistZone = band(0.48, 0.61, 0.05, t);
