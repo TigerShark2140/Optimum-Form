@@ -22,9 +22,9 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     if (message?.type === "optimum-anatomy-pick-debug") {
       const detail = message.detail || {};
       if (status) {
-        if (detail.selected?.name) status.textContent = "Selected: " + detail.selected.name + " · " + (detail.selected.layer || detail.target || "Anatomy");
-        else if (detail.reason === "No selectable anatomy mesh intersected") status.textContent = "Tap received by the 3D viewer, but no selectable part was found (" + (detail.hitCount ?? 0) + " surface hits).";
-        else status.textContent = "3D viewer received the tap · " + String(detail.reason || "checking anatomy selection");
+        if (detail.selected?.name) status.textContent = "3D anatomy ready · Selected: " + detail.selected.name + " · " + (detail.selected.layer || detail.target || "Anatomy");
+        else if (detail.reason === "No selectable anatomy mesh intersected") status.textContent = "3D anatomy ready · Tap received by the 3D viewer, but no selectable part was found (" + (detail.hitCount ?? 0) + " surface hits).";
+        else status.textContent = "3D anatomy ready · Viewer received the tap · " + String(detail.reason || "checking anatomy selection");
       }
     }
     if (message?.type === "optimum-anatomy-ready") {
