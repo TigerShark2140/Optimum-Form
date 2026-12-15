@@ -115,3 +115,17 @@ html.embedded-viewer .view-buttons button,html.embedded-viewer .tool-row button{
 html.embedded-viewer .explode-control{margin-top:7px;padding-top:7px}
 html.embedded-viewer .gesture-hint{font-size:8px;line-height:1.35}
 @media(min-width:761px){html.embedded-viewer #scene{flex-basis:200px;height:200px;min-height:200px;max-height:200px}}
+
+/* In the combined Anatomy Centre widget, render only the interactive model.
+   Layer and camera controls are native app widgets directly below the model. */
+html.embedded-viewer,html.embedded-viewer body,html.embedded-viewer #app {
+  width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden!important;
+}
+html.embedded-viewer #app { display:flex;flex-direction:column;gap:0;padding:0; }
+html.embedded-viewer .brand,html.embedded-viewer .footer,html.embedded-viewer #selection,
+html.embedded-viewer .layers,html.embedded-viewer .tools { display:none!important; }
+html.embedded-viewer #scene {
+  display:block;position:relative;inset:auto;flex:1 1 auto;order:0;
+  width:100%;height:100%;min-height:0;max-height:none;
+  border:0;border-radius:0;background:#090d12;
+}
