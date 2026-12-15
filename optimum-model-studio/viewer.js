@@ -112,31 +112,42 @@ function extractMaleSourceGenital(root, sourceMetadata={}) {
   };
   findCatalog(sourceMetadata);
   root.traverse(object=>{if(!catalog.length)findCatalog(object.userData?.humanBody||object.userData);});
-  const targets=catalog.map((part,index)=>({part,index})).filter(({part})=>/penis|scrotum|testis|external genital|genitalia/i.test(String(part.name||"")));
+  const named=catalog.map((part,index)=>({part,index,name:String(part?.name||"")}));
+  const targets=named.filter(({name})=>/penis|scrotum|testis|external genital|genitalia/i.test(name));
+  const hairTargets=named.filter(({name})=>/(scalp|head|pubic).{0,18}hair|hair.{0,18}(scalp|head|pubic)/i.test(name));
   maleSourceGenitalParts=targets.map(x=>x.part.name);
-  const ids=new Set(targets.map(x=>x.index)); if(!ids.size)return null;
+  const genitalIds=new Set(targets.map(x=>Number.isInteger(x.part?.id)?x.part.id:x.index));
+  const hairIds=new Set(hairTargets.map(x=>Number.isInteger(x.part?.id)?x.part.id:x.index));
+  const removeIds=new Set([...genitalIds,...hairIds]); if(!removeIds.size)return null;
   const extracted=new THREE.Group(); extracted.name="male-original-average";
   root.updateMatrixWorld(true); modelRoot.updateMatrixWorld(true);
-  const inverseModel=modelRoot.matrixWorld.clone().invert(); let faces=0;
+  const inverseModel=modelRoot.matrixWorld.clone().invert(); let faces=0,removedHairFaces=0;
   root.traverse(mesh=>{
     if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
     const geometry=mesh.geometry,part=geometry.getAttribute("_part")||geometry.getAttribute("_PART"); if(!part)return;
     const position=geometry.attributes.position, source=geometry.index;
     const indices=source?Array.from(source.array):Array.from({length:position.count},(_,i)=>i), keep=[],take=[];
     for(let i=0;i+2<indices.length;i+=3){
-      const tri=indices.slice(i,i+3),hits=tri.reduce((n,index)=>n+(ids.has(Math.round(part.getX(index)))?1:0),0);
-      (hits>=2?take:keep).push(...tri);
+      const tri=indices.slice(i,i+3),values=tri.map(index=>Math.round(part.getX(index)));
+      const genitalHits=values.reduce((n,id)=>n+(genitalIds.has(id)?1:0),0);
+      const hairHits=values.reduce((n,id)=>n+(hairIds.has(id)?1:0),0);
+      if(genitalHits>=2)take.push(...tri);
+      else if(hairHits>=2){removedHairFaces++;/* embedded scalp/pubic hair is intentionally excluded from clean skin */}
+      else keep.push(...tri);
     }
-    if(!take.length)return;
-    const partGeometry=geometry.clone();partGeometry.setIndex(take);partGeometry.clearGroups();partGeometry.addGroup(0,take.length,0);
-    partGeometry.computeVertexNormals();partGeometry.computeBoundingBox();partGeometry.computeBoundingSphere();
-    const copy=new THREE.Mesh(partGeometry,mesh.material.clone());copy.name="original-average-external-anatomy";
-    mesh.updateWorldMatrix(true,false);copy.applyMatrix4(inverseModel.clone().multiply(mesh.matrixWorld));extracted.add(copy);
-    geometry.setIndex(keep);geometry.clearGroups();if(keep.length)geometry.addGroup(0,keep.length,0);
-    geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();faces+=take.length/3;
+    if(take.length){
+      const partGeometry=geometry.clone();partGeometry.setIndex(take);partGeometry.clearGroups();partGeometry.addGroup(0,take.length,0);
+      partGeometry.computeVertexNormals();partGeometry.computeBoundingBox();partGeometry.computeBoundingSphere();
+      const copy=new THREE.Mesh(partGeometry,mesh.material.clone());copy.name="original-average-external-anatomy";
+      mesh.updateWorldMatrix(true,false);copy.applyMatrix4(inverseModel.clone().multiply(mesh.matrixWorld));extracted.add(copy);faces+=take.length/3;
+    }
+    if(take.length||keep.length!==indices.length){
+      geometry.setIndex(keep);geometry.clearGroups();if(keep.length)geometry.addGroup(0,keep.length,0);
+      geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+    }
   });
   maleSourceGenitalFaces=faces;
-  maleSourceGenitalDebug={catalogCount:catalog.length,catalogNames:catalog.map(part=>part?.name||null),metadataKeys:Object.keys(sourceMetadata||{}),partIdValues:[] ,meshSummary:[]};
+  maleSourceGenitalDebug={catalogCount:catalog.length,catalogNames:catalog.map(part=>part?.name||null),metadataKeys:Object.keys(sourceMetadata||{}),embeddedHairParts:hairTargets.map(x=>x.name),removedHairFaces,partIdValues:[] ,meshSummary:[]};
   root.traverse(object=>{if(object.isMesh){const attr=object.geometry?.getAttribute("_PART")||object.geometry?.getAttribute("_part");const ids=new Set();if(attr)for(let i=0;i<attr.count;i++)ids.add(Math.round(attr.getX(i)));maleSourceGenitalDebug.meshSummary.push({name:object.name,attributes:Object.keys(object.geometry?.attributes||{}),userDataKeys:Object.keys(object.userData||{}),vertexCount:object.geometry?.attributes?.position?.count||0,partIds:[...ids].sort((a,b)=>a-b)});}});
   return faces?extracted:null;
 }
@@ -726,7 +737,7 @@ function getRenderDiagnostics(){
   return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,renderedPixelCount,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
 }
 function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
-function getMaleAppearanceDiagnostics(){const genital=maleAppearanceRoot?.userData.genital,box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),sourceBox=maleSourceGenitalRoot?new THREE.Box3().setFromObject(maleSourceGenitalRoot):new THREE.Box3();return {ready:currentModel==="original"&&!!maleAppearanceRoot,parts:maleAppearanceRoot?.children.map(object=>object.name)||[],genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),sourceGenitalVisible:!!maleSourceGenitalRoot?.visible,sourceGenitalSeparated:maleSourceGenitalFaces>0,sourceGenitalFaces:maleSourceGenitalFaces,sourceGenitalParts:maleSourceGenitalParts,sourceGenitalDebug:maleSourceGenitalDebug,sourceGenitalSize:sourceBox.isEmpty()?[]:sourceBox.getSize(new THREE.Vector3()).toArray(),pubicHairVisible:!!maleAppearanceRoot?.userData.pubic?.visible,skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null};}
+function getMaleAppearanceDiagnostics(){const genital=maleAppearanceRoot?.userData.genital,pubic=maleAppearanceRoot?.userData.pubic,box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),sourceBox=maleSourceGenitalRoot?new THREE.Box3().setFromObject(maleSourceGenitalRoot):new THREE.Box3();return {ready:currentModel==="original"&&!!maleAppearanceRoot,parts:maleAppearanceRoot?.children.map(object=>object.name)||[],genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),sourceGenitalVisible:!!maleSourceGenitalRoot?.visible,sourceGenitalSeparated:maleSourceGenitalFaces>0,sourceGenitalFaces:maleSourceGenitalFaces,sourceGenitalParts:maleSourceGenitalParts,sourceGenitalDebug:maleSourceGenitalDebug,sourceGenitalSize:sourceBox.isEmpty()?[]:sourceBox.getSize(new THREE.Vector3()).toArray(),pubicHairVisible:!!pubic?.visible,pubicHairIndependent:!!pubic&&pubic.parent===maleAppearanceRoot&&genital?.children.every(child=>!/(pubic|hair)/i.test(child.name)),pubicHairMeshCount:pubic?.children.filter(child=>child.isMesh).length||0,skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null};}
 window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,setClothingVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
