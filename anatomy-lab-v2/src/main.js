@@ -112,15 +112,16 @@ function makePartMaterial(texture,options={}){
  const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:0,side:THREE.DoubleSide,transparent:Boolean(options.transparent),opacity:options.opacity??1,depthWrite:options.depthWrite??true});
  material.onBeforeCompile=shader=>{
   shader.uniforms.partState={value:texture};
+  if(options.briefs)shader.uniforms.briefs={value:options.briefs};
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>\nattribute float _part;\nuniform sampler2D partState;\nflat out int vPart;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvPart = int(_part);')
+   .replace('#include <common>','#include <common>\nattribute float _part;\nuniform sampler2D partState;\nflat out int vPart;'+(options.briefs?'\nout vec3 vBriefWorld;':''))
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvPart = int(_part);'+(options.briefs?'\nvBriefWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;':''))
    .replace('#include <project_vertex>','#include <project_vertex>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\nif (partTexel.a < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
   shader.fragmentShader=shader.fragmentShader
-   .replace('#include <common>','#include <common>\nuniform sampler2D partState;\nflat in int vPart;')
-   .replace('#include <color_fragment>','#include <color_fragment>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\ndiffuseColor.rgb = partTexel.rgb;');
+   .replace('#include <common>','#include <common>\nuniform sampler2D partState;\nflat in int vPart;'+(options.briefs?'\nin vec3 vBriefWorld;\nuniform vec4 briefs;':''))
+   .replace('#include <color_fragment>','#include <color_fragment>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\ndiffuseColor.rgb = partTexel.rgb;'+(options.briefs?'\nfloat briefX = abs(vBriefWorld.x - briefs.x);\nfloat briefBottom = mix(briefs.z, briefs.w, smoothstep(briefs.y * 0.42, briefs.y, briefX));\nfloat briefMask = step(briefX, briefs.y) * step(briefBottom, vBriefWorld.y) * step(vBriefWorld.y, briefs.w + (briefs.w - briefs.z));\nif (briefMask > 0.5) diffuseColor.rgb = vec3(0.008, 0.008, 0.008);':''));
  };
- material.customProgramCacheKey=()=> 'optimum-form-part-state-v1';
+ material.customProgramCacheKey=()=> options.briefs?'optimum-form-skin-painted-briefs-v1':'optimum-form-part-state-v1';
  material.userData.partStateTexture=texture;
  return material;
 }
@@ -139,8 +140,8 @@ function readLayer(root,expected){
  }
  return{meshes,parts:meta.parts,boxes:meta.boxes};
 }
-function buildLayer(sourceScene,expected,displayLayer,mode,target){
- const root=sourceScene.clone(true),data=readLayer(root,expected),state=makePartState(data.parts,mode),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
+function buildLayer(sourceScene,expected,displayLayer,mode,target,options={}){
+ const root=sourceScene.clone(true),data=readLayer(root,expected),state=makePartState(data.parts,mode),material=makePartMaterial(state.texture,options),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false,...options});
  for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer=displayLayer;mesh.userData.mode=mode;mesh.userData.partIds=data.parts}
  target.add(root);
  return{root,meshes:data.meshes,parts:data.parts,boxes:data.boxes,state,material,transparentMaterial};
@@ -491,19 +492,14 @@ window.addEventListener('pointerdown',event=>{
  const rect=canvas.getBoundingClientRect();
  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
  pointerDown={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
- // Pick on contact-down as well as release. iOS Safari can deliver the
- // initial pointer event but lose/retarget pointerup inside an embedded canvas.
- // The release handlers remain as a fallback for browsers that only tap on up.
- if(performance.now()-lastPickAt>=500)selectAnatomyAt(event.clientX,event.clientY);
+ // Defer selection until release so a drag/rotation never changes the active layer.
 },true);
 function selectAnatomyAt(clientX,clientY){
  lastPickAt=performance.now();
  if(!loaded){reportPick({selected:null,reason:'Model is not loaded yet',loaded:false,clientX,clientY});return}
  let target=selectionTarget;
- // If the user taps the model before choosing a layer, make the muscle layer
- // the useful default instead of silently ignoring the tap. The skeletal layer
- // remains explicitly selectable from its layer control.
- if(!target){visibility.muscles=true;selectionTarget='muscles';target='muscles';updateVisibility()}
+ // Never change layers as a side effect of touching the model. A selectable
+ // layer must be chosen explicitly with the layer controls first.
  if(!visibility[target]||!layers[target].visible){
   reportPick({target:target||null,hitCount:0,selected:null,reason:'No selectable layer is active',loaded,clientX,clientY});
   return;
@@ -570,9 +566,7 @@ window.addEventListener('touchstart',event=>{
  const touch=event.touches[0],rect=canvas.getBoundingClientRect();
  if(touch.clientX<rect.left||touch.clientX>rect.right||touch.clientY<rect.top||touch.clientY>rect.bottom){touchDown=null;return}
  touchDown={x:touch.clientX,y:touch.clientY};
- // Native touch fallback: some iOS standalone sessions do not produce a
- // usable PointerEvent sequence for an iframe canvas.
- if(performance.now()-lastPickAt>=500)selectAnatomyAt(touch.clientX,touch.clientY);
+ // Wait for touchend; touchstart may become a rotation gesture.
 },true);
 window.addEventListener('touchend',event=>{
  if(!touchDown)return;
@@ -626,7 +620,8 @@ async function load(){
   if(!zCatalogResponse.ok)throw new Error('Supplemental connective-tissue catalog request failed: HTTP '+zCatalogResponse.status);
   const [catalog,connectiveManifest,connectiveChunk,zCatalog]=await Promise.all([catalogResponse.json(),connectiveManifestResponse.json(),connectiveChunkResponse.arrayBuffer(),zCatalogResponse.json()]);catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
   status('Building the six layer views…');
-  underwearLayer=buildLayer(skinGltf.scene,'skin','underwear','underwear',layers.underwear);
+  const briefsUniforms=new THREE.Vector4();
+  underwearLayer=buildLayer(skinGltf.scene,'skin','underwear','underwear',layers.underwear,{briefs:briefsUniforms});
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
@@ -635,58 +630,17 @@ async function load(){
   tendonLayer=await buildConnectiveLayer(connectiveManifest,connectiveChunk,layers.tendons,muscleLayer);
   const zAnatomyConnective=addZAnatomyConnectiveLayer(zJointsGltf.scene,zBonesGltf.scene,zCatalog,tendonLayer,skeleton);
   bounds=new THREE.Box3().setFromObject(layers.skin);center=bounds.getCenter(new THREE.Vector3());
-  // Build fitted, two-leg briefs locally so the overlay reads as clothing,
-  // not as a single hanging panel. Each leg has its own curved inner opening.
+  // Paint the boxer-brief area directly onto the skin surface in its material shader.
+  // No separate garment geometry, panel, or floating cover is created.
   const bodySize=bounds.getSize(new THREE.Vector3()),bodyHeight=bodySize.y,bodyWidth=bodySize.x;
-  const half=bodyWidth*.205,topHalf=half*.94,innerHalf=half*.46;
-  const topY=bounds.min.y+bodyHeight*.535,hemY=bounds.min.y+bodyHeight*.425,crotchY=bounds.min.y+bodyHeight*.395;
-  const garmentMaterial=new THREE.MeshStandardMaterial({color:0x050505,roughness:.92,metalness:0,side:THREE.DoubleSide});
-  const makeLegShape=(legSide)=>{
-   const sign=legSide<0?-1:1,shape=new THREE.Shape();
-   shape.moveTo(0,topY);
-   shape.bezierCurveTo(sign*topHalf*.48,topY+bodyHeight*.004,sign*topHalf*.88,topY-bodyHeight*.018,sign*topHalf,topY-bodyHeight*.045);
-   shape.bezierCurveTo(sign*half*1.02,topY-bodyHeight*.075,sign*half*.98,hemY+bodyHeight*.045,sign*half*.82,hemY);
-   shape.quadraticCurveTo(sign*innerHalf*.92,hemY-bodyHeight*.012,sign*innerHalf*.62,crotchY+bodyHeight*.012);
-   shape.quadraticCurveTo(sign*innerHalf*.32,crotchY-bodyHeight*.002,0,crotchY+bodyHeight*.004);
-   shape.lineTo(0,topY);
-   return shape;
-  };
-  const makeGarment=(side)=>{
-   const group=new THREE.Group();
-   for(const legSide of [-1,1]){
-    const geometry=new THREE.ShapeGeometry(makeLegShape(legSide),32),position=geometry.getAttribute('position');
-    for(let i=0;i<position.count;i++){
-     const x=position.getX(i),y=position.getY(i),xRatio=Math.min(.98,Math.abs(x)/(bodyWidth*.5));
-     const yRatio=Math.min(.92,Math.abs((y-(topY+hemY)*.5)/(bodyHeight*.105)));
-     const surface=Math.sqrt(Math.max(.025,1-xRatio*xRatio*.72-yRatio*yRatio*.28));
-     position.setZ(i,center.z+side*(bodySize.z*.505*surface+.006));
-    }
-    position.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();
-    const mesh=new THREE.Mesh(geometry,garmentMaterial);
-    mesh.userData.layer='underwear';mesh.userData.mode='underwear';
-    mesh.userData.label=side>0?'Athletic underwear · front':'Athletic underwear · back';
-    group.add(mesh);
-   }
-   layers.underwear.add(group);return group;
-  };
-  underwearMesh=makeGarment(1);makeGarment(-1);
-  // The elastic waistband follows the curved waist surface on both sides.
-  const makeWaistband=(side)=>{
-   const points=[];
-   for(let i=0;i<=20;i++){
-    const x=-topHalf+(topHalf*2*i/20),ratio=Math.min(.98,Math.abs(x)/(bodyWidth*.5));
-    const surface=Math.sqrt(Math.max(.025,1-ratio*ratio*.72));
-    points.push(new THREE.Vector3(center.x+x,topY-bodyHeight*.006,center.z+side*(bodySize.z*.505*surface+.012)));
-   }
-   const curve=new THREE.CatmullRomCurve3(points);
-   const band=new THREE.Mesh(new THREE.TubeGeometry(curve,40,bodyHeight*.008,8,false),new THREE.MeshStandardMaterial({color:0x050505,roughness:.92}));
-   band.userData.layer='underwear';layers.underwear.add(band);
-  };
-  makeWaistband(1);makeWaistband(-1);
+  const briefTop=bounds.min.y+bodyHeight*.535;
+  const briefHem=bounds.min.y+bodyHeight*.425;
+  const briefCrotch=bounds.min.y+bodyHeight*.395;
+  briefsUniforms.set(center.x,bodyWidth*.205,briefCrotch,briefTop);
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');
   if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
-   underwear:groupStats(layers.underwear),underwearSkinParts:underwearLayer.state.visibleParts.size,underwearExternalGenitalHidden:!underwearLayer.state.sensitive.externalGenitalSkin,underwearPubicHairHidden:!underwearLayer.state.sensitive.pubicHair,skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
+   underwear:groupStats(layers.underwear),underwearSkinParts:underwearLayer.state.visibleParts.size,underwearUsesSkinSurface:true,underwearSeparateCoverMeshes:0,underwearExternalGenitalHidden:!underwearLayer.state.sensitive.externalGenitalSkin,underwearPubicHairHidden:!underwearLayer.state.sensitive.pubicHair,skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    underwearMeshes:groupStats(layers.underwear).meshes,skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
    tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),zAnatomyConnectivePartCount:zAnatomyConnective.partCount,zAnatomyPelvicNames:zAnatomyConnective.pelvicNames,zAnatomyAlignment:zAnatomyConnective.alignment,zAnatomyAlignmentScale:zAnatomyConnective.alignmentScale,zAnatomyAlignmentRotationDegrees:zAnatomyConnective.alignmentRotationDegrees,zAnatomyAlignmentResidualMm:zAnatomyConnective.alignmentResidualMm,zAnatomyAlignmentLandmarks:zAnatomyConnective.alignmentLandmarks,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
