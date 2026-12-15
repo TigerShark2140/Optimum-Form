@@ -421,6 +421,7 @@ window.addEventListener('message',event=>{
  if(message?.type==='optimum-anatomy-recovery-highlights')applyRecoveryHighlights(Boolean(message.enabled),message.regions||[]);
  if(message?.type==='optimum-anatomy-reset-view')document.getElementById('resetView')?.click();
  if(message?.type==='optimum-anatomy-layer-toggle'&&visibility[message.layer]!==undefined){
+  lastPickAt=-Infinity;
   const layer=message.layer;visibility[layer]=Boolean(message.enabled);
   if(layer==='underwear'&&message.enabled)visibility.skin=false;
   if(message.enabled&&layer!=='underwear')selectionTarget=layer;
