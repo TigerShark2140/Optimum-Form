@@ -6,11 +6,11 @@ Standalone, phone-first editor for the actual Original male and HER female body 
 
 - Original loads the same three pinned Human Autonomy body layers used by the Original anatomy centre: skin, muscles and skeleton.
 - HER loads the same pinned Open Anatomy female GLB used by the HER anatomy viewer. Studio applies the current HER skin-smoothing and breast-shape pass after each edit for preview; the HER export writes edited raw geometry so the existing HER viewer applies that surface pass once when it loads the model.
-- The Original model receives the app's blue athletic-brief geometry. HER uses the existing blue briefs skin shader by default, so external anatomy is covered in the editor.
+- The Original model receives the app's blue athletic-brief geometry. Its isolated Male Appearance panel provides six procedural hairstyles, six facial-hair presets, six eye colours, six skin-tone presets, a pubic-hair toggle, and six external-anatomy size/shape presets. External anatomy and pubic hair are visible only in Naked Skin mode. HER uses the existing blue briefs skin shader by default, so external anatomy is covered in the editor.
 - Uses a locally bundled Three.js runtime, GLTFLoader, OrbitControls, GLTFExporter and the matching Meshopt decoders. The build downloads pinned runtime/model files into the Pages artifact; the app does not depend on a runtime CDN.
 - Interactive 3D preview with orbit, zoom, pan, front/side/back/three-quarter views and wireframe.
 - Proportion controls deform the actual in-memory vertices across all source layers, not a CSS overlay or whole-object preview scale. Source GLB files remain untouched.
-- Includes overall width and height, torso-to-leg ratio, shoulder/chest/waist/hip dimensions, arm and leg length/circumference controls, glute volume, and HER-specific breast volume/projection/spacing/shape controls.
+- Includes overall width and height, torso-to-leg ratio, shoulder/chest/waist/hip dimensions, arm and leg length/circumference controls, glute volume, and HER-specific breast volume/projection/spacing/shape controls. Male appearance settings are stored with the Original draft and remain independent of HER.
 - Local draft persistence, undo/redo, reset group/all, named local versions, source-versus-edited A/B comparison and JSON settings export.
 - Explicit approval-gated GLB export. Original exports one ZIP containing separate skin, muscles and skeleton GLBs plus a manifest; HER exports the complete female anatomy GLB. Exports are reloaded and checked before download.
 - The model selector keeps Original and HER drafts separate. No model is automatically written into either app.
