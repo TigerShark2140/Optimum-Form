@@ -4,7 +4,7 @@ on:
   # main push. Run our generated-asset deployment AFTER that workflow finishes,
   # otherwise its plain-source artifact can overwrite the anatomy GLBs.
   workflow_run:
-    workflows: ["Validate Optimum Form"]
+    workflows: ["Validate Optimum Form", "Validate Optimum Model Studio"]
     types: [completed]
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean'))
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -46,7 +46,7 @@ jobs:
         with:
           path: ./dist
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean'))
     needs: build
     environment:
       name: github-pages
