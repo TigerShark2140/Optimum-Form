@@ -9,7 +9,7 @@ const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds;
 let currentModel = "original", loadToken = 0, wireframe = false;
-let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [];
+let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], femaleMicrotexture = null;
 
 function message(text) {
   if (!host) return;
@@ -56,6 +56,7 @@ function disposeModel() {
     if (object.geometry) object.geometry.dispose();
     if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
   });
+  if (femaleMicrotexture) { femaleMicrotexture.dispose(); femaleMicrotexture = null; }
   modelRoot = null; skinRoot = null; layerRoots = {}; meshBases = []; briefUniforms = [];
 }
 function floatAttribute(source) {
@@ -203,14 +204,15 @@ function makeBriefMaterial(source, initialBounds) {
   material.customProgramCacheKey = () => "optimum-her-painted-blue-briefs-v1"; material.needsUpdate = true; briefUniforms.push(uniform); return material;
 }
 function applyFemaleSkinPresentation(root) {
-  const texture = createSkinMicrotexture(), skinBounds = new THREE.Box3().setFromObject(root);
+  femaleMicrotexture = createSkinMicrotexture();
+  const skinBounds = new THREE.Box3().setFromObject(root);
   root.traverse(object => {
     if (!object.isMesh) return;
     object.frustumCulled = false;
     const originals = Array.isArray(object.material) ? object.material : [object.material];
     const briefs = originals.map(original => {
       const base = original.clone(); base.color.set("#d8a88d"); base.side = THREE.DoubleSide; base.roughness = 0.78; base.metalness = 0;
-      base.bumpMap = texture; base.bumpScale = 0.0045; return makeBriefMaterial(base, skinBounds);
+      base.bumpMap = femaleMicrotexture; base.bumpScale = 0.0045; return makeBriefMaterial(base, skinBounds);
     });
     object.material = Array.isArray(object.material) ? briefs : briefs[0];
   });
