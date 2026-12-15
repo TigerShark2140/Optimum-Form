@@ -442,10 +442,14 @@ function setView(name){
 }
 function partIsVisible(id,mode){return partVisible(id,mode)}
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=null,touchDown=null,lastPickAt=-Infinity;
-canvas.addEventListener('pointerdown',event=>{
+// Capture the initial contact at the window level, before OrbitControls can
+// capture or retarget the pointer inside iOS's embedded standalone viewer.
+window.addEventListener('pointerdown',event=>{
  if(event.isPrimary===false)return;
+ const rect=canvas.getBoundingClientRect();
+ if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
  pointerDown={x:event.clientX,y:event.clientY,pointerId:event.pointerId};
-},{passive:true});
+},true);
 function selectAnatomyAt(clientX,clientY){
  lastPickAt=performance.now();
  if(!loaded)return;
@@ -506,10 +510,15 @@ window.addEventListener('pointerup',event=>{
 window.addEventListener('pointercancel',()=>{pointerDown=null},true);
 // iOS standalone Safari can occasionally lose the pointerup/click sequence
 // when OrbitControls captures a touch. Keep a native touch fallback as well.
-canvas.addEventListener('touchstart',event=>{
+// Also capture native touchstart globally. Some iOS WebKit versions retarget
+// touch sequences inside an iframe, so relying on a canvas-bubble listener is
+// not sufficient for the first contact.
+window.addEventListener('touchstart',event=>{
  if(event.touches.length!==1){touchDown=null;return}
- const touch=event.touches[0];touchDown={x:touch.clientX,y:touch.clientY};
-},{passive:true});
+ const touch=event.touches[0],rect=canvas.getBoundingClientRect();
+ if(touch.clientX<rect.left||touch.clientX>rect.right||touch.clientY<rect.top||touch.clientY>rect.bottom){touchDown=null;return}
+ touchDown={x:touch.clientX,y:touch.clientY};
+},true);
 window.addEventListener('touchend',event=>{
  if(!touchDown)return;
  const down=touchDown;touchDown=null;
