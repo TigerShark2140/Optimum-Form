@@ -258,7 +258,6 @@ jobs:
           await anatomyFrame.waitForFunction(() => !document.querySelector('[data-layer="underwear"]')?.checked && document.querySelector('[data-layer="muscles"]')?.checked);
           // Exercise real touch selection through the actual embedded app iframe.
           // The parent widget commands above must preserve the working anatomy picker.
-          await anatomyFrame.locator('[data-preset="muscles"]').click();
           const musclePoint = await anatomyFrame.evaluate(() => window.__anatomyDebug.pickPoint('muscles'));
           if (!musclePoint) throw new Error('Could not find a visible projected muscle surface to tap.');
           await anatomyFrame.locator('#scene').tap({ position: { x: musclePoint.x, y: musclePoint.y } });
@@ -266,14 +265,18 @@ jobs:
           await appPage.waitForFunction(() => document.querySelector('#anatomy-centre-selection')?.textContent?.includes('Muscle'), null, { timeout: 10000 });
           const embeddedMusclePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
           if (embeddedMusclePick.selected.kind !== 'muscle') throw new Error('Embedded Anatomy Centre did not select a muscle from touch input: ' + JSON.stringify(embeddedMusclePick));
-          await anatomyFrame.locator('[data-preset="skeleton"]').click();
+          await appPage.locator('[data-anatomy-layer="muscles"]').uncheck();
+          await appPage.locator('[data-anatomy-layer="skeleton"]').check();
+          await anatomyFrame.waitForFunction(() => !document.querySelector('[data-layer="muscles"]')?.checked && document.querySelector('[data-layer="skeleton"]')?.checked);
           const bonePoint = await anatomyFrame.evaluate(() => window.__anatomyDebug.pickPoint('skeleton'));
           if (!bonePoint) throw new Error('Could not find a visible projected bone surface to tap.');
           await anatomyFrame.locator('#scene').tap({ position: { x: bonePoint.x, y: bonePoint.y } });
           await anatomyFrame.waitForFunction(() => window.__anatomyDebug?.lastPick?.selected?.kind === 'bone', null, { timeout: 10000 });
           const embeddedBonePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
           if (embeddedBonePick.selected.kind !== 'bone') throw new Error('Embedded Anatomy Centre did not select a bone from touch input: ' + JSON.stringify(embeddedBonePick));
-          await anatomyFrame.locator('[data-preset="muscles"]').click();
+          await appPage.locator('[data-anatomy-layer="skeleton"]').uncheck();
+          await appPage.locator('[data-anatomy-layer="muscles"]').check();
+          await anatomyFrame.waitForFunction(() => !document.querySelector('[data-layer="skeleton"]')?.checked && document.querySelector('[data-layer="muscles"]')?.checked);
           const embedLayout = await anatomyFrame.evaluate(() => ({
             mode: document.documentElement.classList.contains('embedded-viewer'),
             backVisible: !!document.querySelector('.brand .back') && getComputedStyle(document.querySelector('.brand')).display !== 'none',
@@ -281,16 +284,11 @@ jobs:
             scrollHeight: document.documentElement.scrollHeight,
             viewportHeight: document.documentElement.clientHeight,
             modelVisible: !!document.querySelector('#scene') && getComputedStyle(document.querySelector('#scene')).display !== 'none',
-            layersVisible: !!document.querySelector('.layers') && getComputedStyle(document.querySelector('.layers')).display !== 'none',
-            toolsVisible: !!document.querySelector('.tools') && getComputedStyle(document.querySelector('.tools')).display !== 'none'
+            layersHidden: !!document.querySelector('.layers') && getComputedStyle(document.querySelector('.layers')).display === 'none',
+            toolsHidden: !!document.querySelector('.tools') && getComputedStyle(document.querySelector('.tools')).display === 'none'
           }));
-          if (!embedLayout.mode || embedLayout.backVisible || embedLayout.footerVisible || !embedLayout.modelVisible || !embedLayout.layersVisible || !embedLayout.toolsVisible) throw new Error('Embedded anatomy contains app navigation or is missing its model controls: ' + JSON.stringify(embedLayout));
-          if (embedLayout.scrollHeight > embedLayout.viewportHeight + 2) throw new Error('The compact embedded viewer should fit the model and controls without internal scrolling: ' + JSON.stringify(embedLayout));
-          await anatomyFrame.locator('.layers').scrollIntoViewIfNeeded();
-          if (!(await anatomyFrame.locator('.layers').isVisible()) || (await anatomyFrame.locator('.layer-list label').count()) !== 6) throw new Error('All six layer controls must remain reachable inside the shorter embedded window.');
-          await anatomyFrame.locator('.tools').scrollIntoViewIfNeeded();
-          if (!(await anatomyFrame.locator('.tools').isVisible()) || !(await anatomyFrame.locator('#resetView').isVisible())) throw new Error('The model tools must remain reachable inside the shorter embedded window.');
-          await anatomyFrame.evaluate(() => window.scrollTo(0, 0));
+          if (!embedLayout.mode || embedLayout.backVisible || embedLayout.footerVisible || !embedLayout.modelVisible || !embedLayout.layersHidden || !embedLayout.toolsHidden) throw new Error('Embedded anatomy should show only the 3D model; controls belong to the two parent-page widgets: ' + JSON.stringify(embedLayout));
+          if (embedLayout.scrollHeight > embedLayout.viewportHeight + 2) throw new Error('The canvas-only embedded viewer should not have an internal scroll area: ' + JSON.stringify(embedLayout));
           await appPage.waitForFunction(() => (document.querySelector('#muscle-model-status')?.textContent || '').includes('ready'), null, { timeout: 15000 });
           await anatomyFrame.evaluate(() => window.parent.postMessage({
             type: 'optimum-anatomy-selection',
