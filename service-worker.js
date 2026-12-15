@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v230";
+const CACHE_NAME = "optimum-form-shell-v231";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -17,6 +17,7 @@ const APP_SHELL = [
   "./src/modules/rehabilitation-centre.js",
   "./src/modules/anatomy-model.js",
   "./src/modules/muscle-training-finder.js",
+  "./src/modules/anatomy-recommendations.js",
   "./src/modules/shared-anatomy-viewer.js",
   "./styles/rehabilitation.css?v=2",
   "./styles/anatomy-atlas.css?v=4",
