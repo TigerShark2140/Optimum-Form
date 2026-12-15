@@ -132,6 +132,7 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   assert.match(viewer, /meshCount:visible.length/);
   assert.match(viewer, /function reportPick\(detail\)/);
   assert.match(viewer, /optimum-anatomy-selection/);
+  assert.match(viewer, /target===\x27skeleton\x27&&kind!==\x27bone\x27/);
 });
 
 test("parent Anatomy widgets send layer and camera commands to the canvas-only viewer", async () => {
