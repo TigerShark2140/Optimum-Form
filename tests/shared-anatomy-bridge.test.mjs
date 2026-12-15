@@ -22,7 +22,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v243/);
+  assert.match(worker, /optimum-form-shell-v244/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -95,7 +95,7 @@ test("individual anatomy picking targets the explicitly selected layer", async (
 test("embedded anatomy viewer uses the taller canvas-only model screen", async () => {
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
-  assert.match(shared, /embeddedHeight[\s\S]*390 : 348/);
+  assert.match(shared, /embeddedHeight[\s\S]*468 : 418/);
   assert.match(styles, /html\.embedded-viewer #scene[\s\S]*flex:1 1 auto/);
 });
 
@@ -161,14 +161,14 @@ test("default underwear uses a concealed skin surface, a groin continuity bridge
   assert.match(viewer, /mode==='underwear'[\s\S]*FMA54319/);
   assert.match(viewer, /vBriefWorld/);
   assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.035, 0\.24, 0\.72\)/);
-  assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.205,briefHem,briefTop\)/);
+  assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.225,briefHem,briefTop\)/);
   assert.doesNotMatch(viewer, /const makeGarment=/);
   assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
   assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
   assert.match(viewer, /buildGroinSkinBridge\(underwearLayer,briefsUniforms\)/);
   assert.match(viewer, /underwearSkinBridge: Boolean\(groinSkinBridge\)/);
   assert.match(viewer, /FMA322817/);
-  assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.34/);
+  assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.55/);
   assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
   assert.match(centre, /blue boxer-briefs/);
   assert.match(centre, /otherLayer\.checked = false/);
