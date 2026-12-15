@@ -19,7 +19,7 @@ test("six-layer anatomy preview exposes the requested order, view controls and e
   assert.ok(js.includes("texelFetch(partState"));
   assert.ok(js.includes("vBriefWorld"));
   assert.ok(js.includes("briefsUniforms.set(center.x,bodyWidth*.205,briefHem,briefTop)"));
-  assert.ok(js.includes("Paint the boxer-brief area directly on the skin surface"));
+  assert.ok(js.includes("Paint the boxer-brief area directly onto the skin surface"));
   assert.ok(!js.includes("const makeGarment="));
   assert.ok(!js.includes("new THREE.ShapeGeometry(makeLegShape"));
   assert.ok(!js.includes("const makeWaistband="));
