@@ -187,7 +187,18 @@ function applyDraft(draft) {
         v.x *= 1 + delta(flat.breastSpacing) * 0.09 * breastZone;
         v.z *= 1 + delta(flat.breastShape) * 0.07 * breastZone * smooth(0.68,0.78,t);
       }
-      v.y *= height;
+      const pelvisPivot = yMin + h * 0.48;
+      const shoulderPivot = yMin + h * 0.82;
+      const elbowPivot = yMin + h * 0.60;
+      const kneePivot = yMin + h * 0.30;
+      const ratio = delta(flat.torsoLeg);
+      let y = v.y;
+      y = pelvisPivot + (y - pelvisPivot) * (y >= pelvisPivot ? 1 + ratio * 0.06 : 1 - ratio * 0.06);
+      y += (y - shoulderPivot) * delta(flat.upperArmLength) * 0.12 * upperArmLengthZone;
+      y += (y - elbowPivot) * delta(flat.forearmLength) * 0.12 * forearmZone;
+      y += (y - pelvisPivot) * delta(flat.thighLength) * 0.12 * thighLengthZone;
+      y += (y - kneePivot) * delta(flat.lowerLegLength) * 0.12 * lowerLegLengthZone;
+      v.y = y * height;
       v.applyMatrix4(inverseWorldMatrix);
       attr.setXYZ(i / 3, v.x, v.y, v.z);
     }
