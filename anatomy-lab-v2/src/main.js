@@ -84,7 +84,7 @@ function applyRecoveryHighlights(enabled,regions=[]){
 function partVisible(id,mode){
  if(!id||id.endsWith('~neutral'))return false;
  const part=catalogMap.get(baseId(id));if(!part)return false;
- if(mode==='underwear')return (part.kind==='skin'||part.kind==='hair')&&id!=='FMA54319';
+ if(mode==='underwear')return (part.kind==='skin'||part.kind==='hair')&&id!=='FMA54319'&&id!=='FMA322817';
  if(mode==='skin')return part.kind==='skin'||(part.kind==='hair'&&id!=='FMA54319');
  if(mode==='fat')return part.kind==='skin';
  if(mode==='muscle')return part.kind==='muscle';
@@ -119,9 +119,9 @@ function makePartMaterial(texture,options={}){
    .replace('#include <project_vertex>','#include <project_vertex>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\nif (partTexel.a < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>','#include <common>\nuniform sampler2D partState;\nflat in int vPart;'+(options.briefs?'\nin vec3 vBriefWorld;\nuniform vec4 briefs;':''))
-   .replace('#include <color_fragment>','#include <color_fragment>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\ndiffuseColor.rgb = partTexel.rgb;'+(options.briefs?'\nfloat briefX = abs(vBriefWorld.x - briefs.x);\nfloat briefBottom = mix(briefs.z, briefs.z - (briefs.w - briefs.z) * 0.34, smoothstep(0.0, briefs.y, briefX));\nfloat briefMask = step(briefX, briefs.y) * step(briefBottom, vBriefWorld.y) * step(vBriefWorld.y, briefs.w);\nif (briefMask > 0.5) diffuseColor.rgb = vec3(0.008, 0.008, 0.008);':''));
+   .replace('#include <color_fragment>','#include <color_fragment>\nvec4 partTexel = texelFetch(partState, ivec2(vPart % 256, vPart / 256), 0);\ndiffuseColor.rgb = partTexel.rgb;'+(options.briefs?'\nfloat briefX = abs(vBriefWorld.x - briefs.x);\nfloat briefBottom = mix(briefs.z, briefs.z - (briefs.w - briefs.z) * 0.34, smoothstep(0.0, briefs.y, briefX));\nfloat briefMask = step(briefX, briefs.y) * step(briefBottom, vBriefWorld.y) * step(vBriefWorld.y, briefs.w);\nif (briefMask > 0.5) diffuseColor.rgb = vec3(0.035, 0.24, 0.72);':''));
  };
- material.customProgramCacheKey=()=> options.briefs?'optimum-form-skin-painted-briefs-v1':'optimum-form-part-state-v1';
+ material.customProgramCacheKey=()=> options.briefs?'optimum-form-skin-painted-blue-briefs-v2':'optimum-form-part-state-v1';
  material.userData.partStateTexture=texture;
  return material;
 }
@@ -145,6 +145,34 @@ function buildLayer(sourceScene,expected,displayLayer,mode,target,options={}){
  for(const mesh of data.meshes){mesh.material=material;mesh.userData.layer=displayLayer;mesh.userData.mode=mode;mesh.userData.partIds=data.parts}
  target.add(root);
  return{root,meshes:data.meshes,parts:data.parts,boxes:data.boxes,state,material,transparentMaterial};
+}
+function buildGroinSkinBridge(underwearLayer,briefsUniforms){
+ const partIndex=underwearLayer.parts.findIndex(id=>baseId(id)==='FMA322817');
+ if(partIndex<0)throw new Error('Groin skin reference bounds are missing.');
+ const box=underwearLayer.boxes[partIndex];
+ if(!Array.isArray(box)||box.length!==6)throw new Error('Groin skin reference bounds are invalid.');
+ const min=new THREE.Vector3(box[0],box[1],box[2]),max=new THREE.Vector3(box[3],box[4],box[5]);
+ const size=max.clone().sub(min),center=min.clone().add(max).multiplyScalar(.5);
+ if(size.x<=0||size.y<=0||size.z<=0)throw new Error('Groin skin reference bounds are empty.');
+ // A smooth, skin-toned bridge occupies the opening left by the hidden external
+ // genital skin. It is derived from that region's bounds, expanded toward the
+ // medial thighs, and remains part of the underwear presentation only.
+ const geometry=new THREE.SphereGeometry(1,48,32);
+ const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:colors.skin,roughness:.78,metalness:0,side:THREE.DoubleSide}));
+ mesh.name='Groin skin continuity bridge';
+ mesh.position.copy(center);
+ mesh.scale.set(size.x*.78,size.y*.78,Math.max(size.z*.48,.012));
+ mesh.userData.layer='underwear';mesh.userData.mode='underwear';mesh.userData.skinBridge=true;
+ mesh.material.onBeforeCompile=shader=>{
+  shader.uniforms.briefs={value:briefsUniforms};
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nout vec3 vBriefWorld;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\\nvBriefWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nin vec3 vBriefWorld;\\nuniform vec4 briefs;')
+   .replace('#include <color_fragment>','#include <color_fragment>\\nfloat briefX=abs(vBriefWorld.x-briefs.x);\\nfloat briefBottom=mix(briefs.z,briefs.z-(briefs.w-briefs.z)*.34,smoothstep(0.0,briefs.y,briefX));\\nfloat briefMask=step(briefX,briefs.y)*step(briefBottom,vBriefWorld.y)*step(vBriefWorld.y,briefs.w);\\nif(briefMask>.5)diffuseColor.rgb=vec3(0.035,0.24,0.72);');
+ };
+ mesh.material.customProgramCacheKey=()=>'optimum-form-groin-skin-bridge-blue-briefs-v1';
+ layers.underwear.add(mesh);
+ return mesh;
 }
 function buildFat(sourceScene){
  const root=sourceScene.clone(true),data=readLayer(root,'skin'),state=makePartState(data.parts,'fat'),material=makePartMaterial(state.texture),transparentMaterial=makePartMaterial(state.texture,{transparent:true,opacity:1,depthWrite:false});
@@ -621,7 +649,7 @@ async function load(){
   const [catalog,connectiveManifest,connectiveChunk,zCatalog]=await Promise.all([catalogResponse.json(),connectiveManifestResponse.json(),connectiveChunkResponse.arrayBuffer(),zCatalogResponse.json()]);catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
   status('Building the six layer views…');
   const briefsUniforms=new THREE.Vector4();
-  underwearLayer=buildLayer(skinGltf.scene,'skin','underwear','underwear',layers.underwear,{briefs:briefsUniforms});
+  underwearLayer=buildLayer(skinGltf.scene,'skin','underwear','underwear',layers.underwear,{briefs:briefsUniforms});\n  const groinSkinBridge=buildGroinSkinBridge(underwearLayer,briefsUniforms);
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
@@ -640,7 +668,7 @@ async function load(){
   setExplode(0);updateVisibility();loaded=true;resize();setView('three');status('Ready · 6 layers');
   if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-ready',layers:Object.keys(layers)},window.location.origin);
   window.__anatomyDebug={
-   underwear:groupStats(layers.underwear),underwearSkinParts:underwearLayer.state.visibleParts.size,underwearUsesSkinSurface:true,underwearSeparateCoverMeshes:0,underwearExternalGenitalHidden:!underwearLayer.state.sensitive.externalGenitalSkin,underwearPubicHairHidden:!underwearLayer.state.sensitive.pubicHair,skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
+   underwear:groupStats(layers.underwear),underwearSkinParts:underwearLayer.state.visibleParts.size,underwearUsesSkinSurface:true,underwearSeparateCoverMeshes:0,underwearSkinBridge: Boolean(groinSkinBridge),underwearExternalGenitalHidden:!underwearLayer.state.sensitive.externalGenitalSkin,underwearPubicHairHidden:!underwearLayer.state.sensitive.pubicHair,skin:groupStats(layers.skin),fat:groupStats(layers.fat),muscles:groupStats(layers.muscles),tendons:groupStats(layers.tendons),skeleton:groupStats(layers.skeleton),
    underwearMeshes:groupStats(layers.underwear).meshes,skinParts:skinLayer.parts.length,muscleParts:muscleLayer.parts.length,skeletonParts:skeleton.parts.length,
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
    tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),zAnatomyConnectivePartCount:zAnatomyConnective.partCount,zAnatomyPelvicNames:zAnatomyConnective.pelvicNames,zAnatomyAlignment:zAnatomyConnective.alignment,zAnatomyAlignmentScale:zAnatomyConnective.alignmentScale,zAnatomyAlignmentRotationDegrees:zAnatomyConnective.alignmentRotationDegrees,zAnatomyAlignmentResidualMm:zAnatomyConnective.alignmentResidualMm,zAnatomyAlignmentLandmarks:zAnatomyConnective.alignmentLandmarks,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
