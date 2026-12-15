@@ -79,7 +79,10 @@ $("exportSettings").onclick=()=>{let blob=new Blob([JSON.stringify({app:"Optimum
 setModel("original");renderVersions();updateUndo();
 </script><script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("../service-worker.js", { scope: "../" }).catch(error => console.warn("Offline cache registration unavailable:", error)));
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./studio-sw.js", { scope: "./" })
+      .catch(error => console.error("Studio offline cache registration failed:", error));
+  });
 }
 </script>
 </body></html>
