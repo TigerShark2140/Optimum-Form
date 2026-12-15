@@ -53,7 +53,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
     frame.loading = "lazy";
     frame.allow = "fullscreen";
     frame.src = VIEWER_URL.href;
-    const embeddedHeight = window.matchMedia("(max-width: 760px)").matches ? 694 : 619; // A further 50% reduction from the previous embedded frame height.
+    const embeddedHeight = window.matchMedia("(max-width: 760px)").matches ? 833 : 743; // Increased another 20% from the previous embedded frame height.
     // Set the iframe AND its real layout host explicitly. The host used to inherit
     // the legacy 560px recovery-map height in some installed-app CSS states.
     host.style.setProperty("display", "block", "important");
