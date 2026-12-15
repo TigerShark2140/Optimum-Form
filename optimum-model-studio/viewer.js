@@ -113,7 +113,7 @@ function createMaleUnderwear(skinBounds) {
       const geometry = new THREE.ShapeGeometry(makeLegShape(legSide), 32), position = geometry.getAttribute("position");
       for (let i = 0; i < position.count; i++) {
         const x = position.getX(i), y = position.getY(i), xRatio = Math.min(0.98, Math.abs(x) / (bodyWidth * 0.5));
-        const yRatio = Math.min(0.92, Math.abs((y - (topY + hemY) * 0.5) / (bodyHeight * 0.105));
+        const yRatio = Math.min(0.92, Math.abs((y - (topY + hemY) * 0.5) / (bodyHeight * 0.105)));
         const surface = Math.sqrt(Math.max(0.025, 1 - xRatio * xRatio * 0.72 - yRatio * yRatio * 0.28));
         position.setZ(i, center.z + side * (size.z * 0.505 * surface + 0.006));
       }
