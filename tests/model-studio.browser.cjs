@@ -19,6 +19,10 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "Original model must load successfully");
     assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
+    await page.locator('[data-presentation="clothing"]').click();
+    assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, true, "Original clothing tab should show the fitted boxers mesh");
+    await page.locator('[data-presentation="skin"]').click();
+    assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, false, "Original Naked Skin tab should hide the boxers mesh");
     await page.evaluate(async () => {
       if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable");
       await Promise.race([
@@ -77,6 +81,12 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator('[data-model="her"]').click();
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "HER model must load successfully");
+    await page.locator('[data-presentation="clothing"]').click();
+    const herClothing = await page.evaluate(() => window.OptimumStudioViewer.getClothingState());
+    assert.ok(herClothing.femaleUniforms.length > 0 && herClothing.femaleUniforms.every(value => value === 1), "HER clothing tab should enable the bra and panties preview");
+    await page.locator('[data-presentation="skin"]').click();
+    const herSkin = await page.evaluate(() => window.OptimumStudioViewer.getClothingState());
+    assert.ok(herSkin.femaleUniforms.every(value => value === 0), "HER Naked Skin tab should hide the clothing overlay");
     await page.locator('[data-group="detail"]').click();
     assert.ok(await page.locator("#breastVolume").count(), "HER should expose breast proportion controls");
     const femaleStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
