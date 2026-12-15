@@ -22,7 +22,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v232/);
+  assert.match(worker, /optimum-form-shell-v233/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -109,7 +109,7 @@ test("embedded anatomy viewer hides app navigation and prevents nested scrolling
   assert.ok(shared.includes("anatomy-lab-v2/index.html?embed=1"));
   assert.match(styles, /html\.embedded-viewer \.brand,[\s\S]*html\.embedded-viewer \.footer/);
   assert.match(styles, /html\.embedded-viewer,html\.embedded-viewer body,html\.embedded-viewer #app\{[\s\S]*overflow:hidden!important/);
-  assert.match(shared, /embeddedHeight[\s\S]*1110 : 990/);
+  assert.match(shared, /embeddedHeight[\\s\\S]*555 : 495/);
 });
 
 test("anatomy picking handles iOS pointer capture and reports selected structures", async () => {
