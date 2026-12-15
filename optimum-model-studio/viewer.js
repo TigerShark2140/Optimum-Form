@@ -247,12 +247,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
   genital.visible=!clothingVisible && Number(appearance.genitalPreset??2)!==2; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
   const pubicMaterial=hair.clone();
-  if(appearance.pubicHair!==false){
-    for(let i=0;i<17;i++){
-      const x=(i-8)/8*w*.045, y=.472+((i%3)-1)*.002;
-      const curve=new THREE.CatmullRomCurve3([at(x,y,0.510),at(x*0.88,y+.007,0.514),at(x*0.72,y+.012,0.512)]);
-      pubic.add(new THREE.Mesh(new THREE.TubeGeometry(curve,5,Math.max(.0007,w*.0014),4,false),pubicMaterial));
-    }
+  // Always build the independent pubic-hair attachment; the preference controls
+  // visibility only, so toggling it on does not require rebuilding the model.
+  for(let i=0;i<17;i++){
+    const x=(i-8)/8*w*.045, y=.472+((i%3)-1)*.002;
+    const curve=new THREE.CatmullRomCurve3([at(x,y,0.510),at(x*0.88,y+.007,0.514),at(x*0.72,y+.012,0.512)]);
+    pubic.add(new THREE.Mesh(new THREE.TubeGeometry(curve,5,Math.max(.0007,w*.0014),4,false),pubicMaterial));
   }
   pubic.visible=!clothingVisible && appearance.pubicHair!==false; group.add(pubic);
   group.userData.genital=genital; group.userData.pubic=pubic; group.userData.attachments={hair:hairRoot,eyes:eyesRoot,facialHair:facialHairRoot,genital,pubic};
