@@ -29,13 +29,14 @@ function init() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   host.replaceChildren(renderer.domElement);
   renderer.domElement.setAttribute("aria-label", "Interactive 3D body model. Drag to rotate, pinch to zoom, and use camera buttons for preset views.");
   renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
   scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x253247, 2));
-  const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); key.castShadow = true; key.shadow.mapSize.set(1024,1024); scene.add(key);
   const fill = new THREE.DirectionalLight(0xffa9d5, 0.8); fill.position.set(-4, 2, -3); scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(0, 2, -4); scene.add(rim);
   controls = new OrbitControls(camera, renderer.domElement);
@@ -98,8 +99,8 @@ function applyMaleSkinPresentation(root) {
   });
 }
 function extractMaleSourceGenital(root) {
-  const catalog=[];
-  root.traverse(object=>{const parts=object.userData?.humanBody?.parts;if(Array.isArray(parts))catalog.push(...parts);});
+  let catalog=[];
+  root.traverse(object=>{const parts=object.userData?.humanBody?.parts;if(!catalog.length&&Array.isArray(parts))catalog=parts;});
   const targets=catalog.map((part,index)=>({part,index})).filter(({part})=>/penis|scrotum|testis|external genital|genitalia/i.test(String(part.name||"")));
   maleSourceGenitalParts=targets.map(x=>x.part.name);
   const ids=new Set(targets.map(x=>x.index)); if(!ids.size)return null;
@@ -243,10 +244,13 @@ function applyMaleAppearance(flat={}) {
   const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
+    if(maleSourceGenitalRoot?.parent===maleAppearanceRoot)modelRoot.add(maleSourceGenitalRoot);
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
     maleAppearanceRoot.traverse(object=>{object.geometry?.dispose();if(object.material){(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>material.dispose());}});
   }
-  maleAppearanceRoot=createMaleAppearance(bounds,appearance); modelRoot.add(maleAppearanceRoot); maleAppearanceSignature=signature;
+  maleAppearanceRoot=createMaleAppearance(bounds,appearance); modelRoot.add(maleAppearanceRoot);
+  if(maleSourceGenitalRoot)maleAppearanceRoot.add(maleSourceGenitalRoot);
+  maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
   if(genital)genital.visible=!clothingVisible&&appearance.genitalPreset!==2;
   if(maleSourceGenitalRoot)maleSourceGenitalRoot.visible=!clothingVisible&&appearance.genitalPreset===2;
