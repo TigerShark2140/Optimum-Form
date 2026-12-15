@@ -96,7 +96,7 @@ test("embedded anatomy viewer uses the taller canvas-only model screen", async (
   const shared = await read("../src/modules/shared-anatomy-viewer.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
   assert.match(shared, /embeddedHeight[\s\S]*1083 : 966/);
-  assert.match(styles, /html\\.embedded-viewer #scene[\\s\\S]*flex:1 1 auto/);
+  assert.match(styles, /html\.embedded-viewer #scene[\s\S]*flex:1 1 auto/);
 });
 
 
