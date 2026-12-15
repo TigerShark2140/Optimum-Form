@@ -8,6 +8,7 @@ import { GLTFExporter } from "../assets/vendor/three/examples/jsm/exporters/GLTF
 const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds;
+let maleSourceGenitalDebug = null;
 let currentModel = "original", loadToken = 0, wireframe = false;
 let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleSourceGenitalRoot = null, maleSourceGenitalFaces = 0, maleSourceGenitalParts = [], maleAppearanceSignature = "";
 
@@ -124,7 +125,10 @@ function extractMaleSourceGenital(root) {
     geometry.setIndex(keep);geometry.clearGroups();if(keep.length)geometry.addGroup(0,keep.length,0);
     geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();faces+=take.length/3;
   });
-  maleSourceGenitalFaces=faces;return faces?extracted:null;
+  maleSourceGenitalFaces=faces;
+  maleSourceGenitalDebug={catalogCount:catalog.length,catalogNames:catalog.map(part=>part?.name||null),meshSummary:[]};
+  root.traverse(object=>{if(object.isMesh)maleSourceGenitalDebug.meshSummary.push({name:object.name,attributes:Object.keys(object.geometry?.attributes||{}),userDataKeys:Object.keys(object.userData||{}),vertexCount:object.geometry?.attributes?.position?.count||0});});
+  return faces?extracted:null;
 }
 const maleSkinTones = ["#f6dfc9", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#4d3027"];
 const maleEyeColors = { blue:"#397eb7", green:"#4c8b5b", brown:"#65402c", hazel:"#9a7540", grey:"#82939d", amber:"#bd8735" };
@@ -712,7 +716,7 @@ function getRenderDiagnostics(){
   return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,renderedPixelCount,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
 }
 function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
-function getMaleAppearanceDiagnostics(){const genital=maleAppearanceRoot?.userData.genital,box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),sourceBox=maleSourceGenitalRoot?new THREE.Box3().setFromObject(maleSourceGenitalRoot):new THREE.Box3();return {ready:currentModel==="original"&&!!maleAppearanceRoot,parts:maleAppearanceRoot?.children.map(object=>object.name)||[],genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),sourceGenitalVisible:!!maleSourceGenitalRoot?.visible,sourceGenitalSeparated:maleSourceGenitalFaces>0,sourceGenitalFaces:maleSourceGenitalFaces,sourceGenitalParts:maleSourceGenitalParts,sourceGenitalSize:sourceBox.isEmpty()?[]:sourceBox.getSize(new THREE.Vector3()).toArray(),pubicHairVisible:!!maleAppearanceRoot?.userData.pubic?.visible,skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null};}
+function getMaleAppearanceDiagnostics(){const genital=maleAppearanceRoot?.userData.genital,box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),sourceBox=maleSourceGenitalRoot?new THREE.Box3().setFromObject(maleSourceGenitalRoot):new THREE.Box3();return {ready:currentModel==="original"&&!!maleAppearanceRoot,parts:maleAppearanceRoot?.children.map(object=>object.name)||[],genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),sourceGenitalVisible:!!maleSourceGenitalRoot?.visible,sourceGenitalSeparated:maleSourceGenitalFaces>0,sourceGenitalFaces:maleSourceGenitalFaces,sourceGenitalParts:maleSourceGenitalParts,sourceGenitalDebug:maleSourceGenitalDebug,sourceGenitalSize:sourceBox.isEmpty()?[]:sourceBox.getSize(new THREE.Vector3()).toArray(),pubicHairVisible:!!maleAppearanceRoot?.userData.pubic?.visible,skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null};}
 window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,setClothingVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
