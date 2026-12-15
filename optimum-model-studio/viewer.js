@@ -224,7 +224,12 @@ function updateBriefUniforms() {
   const centerX = (box.min.x + box.max.x) / 2, width = size.x * 0.39, bottom = box.min.y + size.y * 0.365, top = box.min.y + size.y * 0.565;
   briefUniforms.forEach(uniform => uniform.value.set(centerX, width, bottom, top));
 }
-function setClothingVisible(enabled) {\n  clothingVisible = !!enabled;\n  if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;\n  clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });\n}\nfunction setLayerVisibility() {
+function setClothingVisible(enabled) {
+  clothingVisible = !!enabled;
+  if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;
+  clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });
+}
+function setLayerVisibility() {
   if (!modelRoot) return;
   if (currentModel === "original") Object.entries(layerRoots).forEach(([name, group]) => { group.visible = name === "skin" || (name === "underwear" && clothingVisible); });
   else ["skin", "muscles", "skeleton", "organs", "vessels", "nerves"].forEach(name => { const group = modelRoot.getObjectByName(name); if (group) group.visible = name === "skin"; });
