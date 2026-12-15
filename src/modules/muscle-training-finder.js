@@ -37,7 +37,7 @@ export async function renderMuscleTrainingFinder(root, options = {}) {
     const matches=exercises.filter(exercise=>getExerciseMuscleRegions(exercise).includes(selectedRegion));
     const visible=category==="All"?matches:matches.filter(item=>item.category===category);
     count.textContent=visible.length+" exercises";
-    list.innerHTML=visible.length?visible.map(exercise=>
+    list.innerHTML='<p class="muted small-copy">These are the closest matches in your exercise library for the selected muscle group. They may also train supporting muscles.</p>'+(visible.length?visible.map(exercise=>
       '<article class="muscle-training-exercise-card"><div class="muscle-training-exercise-heading"><h5>'+escapeHtml(exercise.name)+'</h5><span>'+escapeHtml(exercise.category||"Training")+'</span></div>' +
       '<p class="muted small-copy">Targets: '+escapeHtml(exercise.muscles||region.label)+'</p><details><summary>Technique, safety &amp; alternatives</summary>' +
       '<p><strong>Technique:</strong> '+escapeHtml(exercise.technique||"Follow a controlled technique.")+'</p>' +
