@@ -42,6 +42,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#malePubicHair").uncheck();
     let appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "male appearance geometry should be generated");
+    for (const part of ["hair", "eyes", "facialHair", "genital", "pubic"]) assert.equal(appearance.attachmentGroups[part], true, part + " must be an independent attachment group");
+    assert.ok(appearance.parts.includes("eye-white") && appearance.parts.includes("eye-iris") && appearance.parts.includes("eye-pupil"), "eyes must be present as separate fitted meshes");
     assert.notDeepEqual(appearance.genitalSize, defaultAppearance.genitalSize, "genital size/shape presets should change the actual external-anatomy geometry");
     assert.equal(appearance.sourceGenitalVisible, false, "the preserved original anatomy must be hidden when an alternative is selected");
     assert.equal(appearance.skinTone, "4d3027", "skin tone preset should recolour the male skin material");
