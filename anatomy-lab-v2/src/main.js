@@ -165,10 +165,10 @@ function buildGroinSkinBridge(underwearLayer,briefsUniforms){
  mesh.userData.layer='underwear';mesh.userData.mode='underwear';mesh.userData.skinBridge=true;
  mesh.material.onBeforeCompile=shader=>{
   shader.uniforms.briefs={value:briefsUniforms};
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nout vec3 vBriefWorld;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\\nvBriefWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nin vec3 vBriefWorld;\\nuniform vec4 briefs;')
-   .replace('#include <color_fragment>','#include <color_fragment>\\nfloat briefX=abs(vBriefWorld.x-briefs.x);\\nfloat briefBottom=mix(briefs.z,briefs.z-(briefs.w-briefs.z)*.34,smoothstep(0.0,briefs.y,briefX));\\nfloat briefMask=step(briefX,briefs.y)*step(briefBottom,vBriefWorld.y)*step(vBriefWorld.y,briefs.w);\\nif(briefMask>.5)diffuseColor.rgb=vec3(0.035,0.24,0.72);');
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nout vec3 vBriefWorld;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBriefWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nin vec3 vBriefWorld;\nuniform vec4 briefs;')
+   .replace('#include <color_fragment>','#include <color_fragment>\nfloat briefX=abs(vBriefWorld.x-briefs.x);\nfloat briefBottom=mix(briefs.z,briefs.z-(briefs.w-briefs.z)*.34,smoothstep(0.0,briefs.y,briefX));\nfloat briefMask=step(briefX,briefs.y)*step(briefBottom,vBriefWorld.y)*step(vBriefWorld.y,briefs.w);\nif(briefMask>.5)diffuseColor.rgb=vec3(0.035,0.24,0.72);');
  };
  mesh.material.customProgramCacheKey=()=>'optimum-form-groin-skin-bridge-blue-briefs-v1';
  layers.underwear.add(mesh);
@@ -649,7 +649,8 @@ async function load(){
   const [catalog,connectiveManifest,connectiveChunk,zCatalog]=await Promise.all([catalogResponse.json(),connectiveManifestResponse.json(),connectiveChunkResponse.arrayBuffer(),zCatalogResponse.json()]);catalogMap=new Map(catalog.parts.map(part=>[part.id,part]));
   status('Building the six layer views…');
   const briefsUniforms=new THREE.Vector4();
-  underwearLayer=buildLayer(skinGltf.scene,'skin','underwear','underwear',layers.underwear,{briefs:briefsUniforms});\n  const groinSkinBridge=buildGroinSkinBridge(underwearLayer,briefsUniforms);
+  underwearLayer=buildLayer(skinGltf.scene,'skin','underwear','underwear',layers.underwear,{briefs:briefsUniforms});
+  const groinSkinBridge=buildGroinSkinBridge(underwearLayer,briefsUniforms);
   skinLayer=buildLayer(skinGltf.scene,'skin','skin','skin',layers.skin);
   fatLayer=buildFat(skinGltf.scene);
   muscleLayer=buildLayer(muscleGltf.scene,'muscles','muscles','muscle',layers.muscles);
