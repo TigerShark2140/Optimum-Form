@@ -608,6 +608,31 @@ async function load(){
    externalGenitalSkinVisible:skinLayer.state.sensitive.externalGenitalSkin,pubicHairVisible:skinLayer.state.sensitive.pubicHair,
    tendonPartCount:tendonLayer.state.visibleParts.size,tendonSourceCount:tendonLayer.sourceCount,tendonSchematicCount:tendonLayer.schematicCount,tendonAlignment:tendonLayer.alignment,tendonAlignmentLandmarks:tendonLayer.alignmentLandmarks,tendonNames:tendonLayer.parts.map(id=>catalogMap.get(id)?.name||id),zAnatomyConnectivePartCount:zAnatomyConnective.partCount,zAnatomyPelvicNames:zAnatomyConnective.pelvicNames,zAnatomyAlignment:zAnatomyConnective.alignment,zAnatomyAlignmentScale:zAnatomyConnective.alignmentScale,zAnatomyAlignmentRotationDegrees:zAnatomyConnective.alignmentRotationDegrees,zAnatomyAlignmentResidualMm:zAnatomyConnective.alignmentResidualMm,zAnatomyAlignmentLandmarks:zAnatomyConnective.alignmentLandmarks,muscleVisiblePartCount:muscleLayer.state.visibleParts.size,skeletonVisiblePartCount:skeleton.state.visibleParts.size
   };
+  // Return a real, visible point on the requested anatomy layer for reliable
+  // end-to-end touch tests (and diagnostics), rather than guessing screen pixels.
+  window.__anatomyDebug.pickPoint=(target)=>{
+   const rect=canvas.getBoundingClientRect();
+   camera.updateMatrixWorld();scene.updateMatrixWorld(true);
+   const candidates=[];
+   layers[target]?.traverse(object=>{
+    if(!object.isMesh||!object.visible||!object.geometry)return;
+    if(!object.geometry.boundingSphere)object.geometry.computeBoundingSphere();
+    const world=object.geometry.boundingSphere.center.clone().applyMatrix4(object.matrixWorld);
+    const projected=world.clone().project(camera);
+    if(projected.z< -1||projected.z>1||Math.abs(projected.x)>.92||Math.abs(projected.y)>.92)return;
+    const point=new THREE.Vector2(projected.x,projected.y);
+    raycaster.setFromCamera(point,camera);
+    const hit=raycaster.intersectObject(object,false)[0];
+    if(!hit?.face)return;
+    const attr=object.geometry.getAttribute('_part');
+    const index=attr?Math.round(attr.getX(hit.face.a)):0;
+    const id=object.userData.partId||object.userData.partIds?.[index];
+    if(!id||!partIsVisible(id,object.userData.mode))return;
+    candidates.push({x:(projected.x+1)*rect.width/2,y:(1-projected.y)*rect.height/2,id,kind:catalogMap.get(baseId(id))?.kind||object.userData.mode||'structure',distance:Math.hypot(projected.x,projected.y)});
+   });
+   candidates.sort((a,b)=>a.distance-b.distance);
+   return candidates[0]||null;
+  };
  }catch(error){console.error('Six-layer anatomy failed to load:',error);const detail=error?.message||'unknown error';status('Model failed to load · '+detail,true);if(window.parent!==window)window.parent.postMessage({type:'optimum-anatomy-error',error:detail},window.location.origin)}
 }
 function animate(){requestAnimationFrame(animate);controls.update();if(controls.autoRotate)needsRender=true;if(needsRender){renderer.render(scene,camera);needsRender=false}}

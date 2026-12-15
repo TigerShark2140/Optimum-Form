@@ -233,13 +233,17 @@ jobs:
           // Exercise real touch selection through the actual embedded app iframe.
           // The standalone-viewer tap above does not cover iframe event routing.
           await anatomyFrame.locator('[data-preset="muscles"]').click();
-          await anatomyFrame.locator('#scene').tap({ position: { x: 187, y: 205 } });
+          const musclePoint = await anatomyFrame.evaluate(() => window.__anatomyDebug.pickPoint('muscles'));
+          if (!musclePoint) throw new Error('Could not find a visible projected muscle surface to tap.');
+          await anatomyFrame.locator('#scene').tap({ position: { x: musclePoint.x, y: musclePoint.y } });
           await anatomyFrame.waitForFunction(() => window.__anatomyDebug?.lastPick?.selected?.kind === 'muscle', null, { timeout: 10000 });
           await appPage.locator('#anatomy-centre-selection').getByText(/.+/).waitFor({ state: 'visible', timeout: 10000 });
           const embeddedMusclePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
           if (embeddedMusclePick.selected.kind !== 'muscle') throw new Error('Embedded Anatomy Centre did not select a muscle from touch input: ' + JSON.stringify(embeddedMusclePick));
           await anatomyFrame.locator('[data-preset="skeleton"]').click();
-          await anatomyFrame.locator('#scene').tap({ position: { x: 187, y: 205 } });
+          const bonePoint = await anatomyFrame.evaluate(() => window.__anatomyDebug.pickPoint('skeleton'));
+          if (!bonePoint) throw new Error('Could not find a visible projected bone surface to tap.');
+          await anatomyFrame.locator('#scene').tap({ position: { x: bonePoint.x, y: bonePoint.y } });
           await anatomyFrame.waitForFunction(() => window.__anatomyDebug?.lastPick?.selected?.kind === 'bone', null, { timeout: 10000 });
           const embeddedBonePick = await anatomyFrame.evaluate(() => window.__anatomyDebug.lastPick);
           if (embeddedBonePick.selected.kind !== 'bone') throw new Error('Embedded Anatomy Centre did not select a bone from touch input: ' + JSON.stringify(embeddedBonePick));
