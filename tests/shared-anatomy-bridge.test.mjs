@@ -135,13 +135,18 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   assert.match(viewer, /target===\x27skeleton\x27&&kind!==\x27bone\x27/);
 });
 
-test("parent Anatomy widgets send layer and camera commands to the canvas-only viewer", async () => {
+test("the original anatomy layer and view controls are used directly on the app page", async () => {
   const centre = await read("../src/modules/anatomy-centre.js");
-  const viewer = await read("../anatomy-lab-v2/src/main.js");
+  const shared = await read("../src/modules/shared-anatomy-viewer.js");
   const styles = await read("../anatomy-lab-v2/src/styles.css");
-  for (const command of ["optimum-anatomy-layer-toggle","optimum-anatomy-show-all-layers","optimum-anatomy-set-view","optimum-anatomy-auto-rotate","optimum-anatomy-explode"]) {
-    assert.ok(centre.includes(command), "Missing parent widget command: " + command);
-    assert.ok(viewer.includes(command), "Viewer does not handle command: " + command);
+  for (const control of ['data-layer="underwear"', 'data-layer="muscles"', 'data-layer="skeleton"', 'data-preset="muscles"', 'data-view="front"', 'id="allLayers"', 'id="autoRotate"', 'id="resetView"', 'id="explode"']) {
+    assert.ok(centre.includes(control), "Missing original anatomy control: " + control);
+  }
+  for (const method of ["setLayer(layer, enabled)", "setPreset(preset)", "showAllLayers()", "setView(view)", "setAutoRotate(enabled)", "setExplode(value)", "resetView()"]) {
+    assert.ok(shared.includes(method), "Shared viewer does not invoke original control: " + method);
   }
   assert.match(styles, /html\.embedded-viewer \.layers,html\.embedded-viewer \.tools \{ display:none!important/);
+  assert.match(centre, /viewerApi\?\.setLayer/);
+  assert.match(centre, /viewerApi\?\.setPreset/);
+  assert.match(centre, /viewerApi\?\.setView/);
 });
