@@ -58,9 +58,18 @@ test("Anatomy Centre keeps the model visible above its tab panels on small scree
 });
 
 
-test("shared anatomy viewer frame is increased another 20% from the previous setting", async () => {
+test("shared anatomy viewer frame is increased 30% and controls are on-page widgets", async () => {
   const viewer = await read("../src/modules/shared-anatomy-viewer.js");
-  assert.match(viewer, /matches \? 833 : 743/);
+  assert.match(viewer, /matches \? 1083 : 966/);
   assert.match(viewer, /frame\.style\.cssText = `display:block;width:100%;height:\$\{embeddedHeight\}px/);
   assert.match(viewer, /host\.style\.setProperty\("height", embeddedHeight \+ "px", "important"\)/);
+  const centre = await read("../src/modules/anatomy-centre.js");
+  assert.match(centre, /class="anatomy-control-widgets"/);
+  assert.match(centre, /anatomy-layer-widget/);
+  assert.match(centre, /anatomy-view-widget/);
+  assert.match(centre, /data-anatomy-layer="muscles"/);
+  assert.match(centre, /data-anatomy-view="front"/);
+  assert.match(centre, /optimum-anatomy-layer-toggle/);
+  assert.match(centre, /optimum-anatomy-set-view/);
+  assert.match(centre, /optimum-anatomy-explode/);
 });
