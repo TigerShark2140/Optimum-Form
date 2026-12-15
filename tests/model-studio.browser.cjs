@@ -64,11 +64,12 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.notEqual(femaleEdited.checksum, femaleStart.checksum, "HER breast control must deform actual skin mesh vertices");
 
     await page.locator('[data-panel="export"]').click();
+    const downloadsBeforeHer = downloads.length;
     await page.locator("#approveExport").check();
-    const [download] = await Promise.all([
-      page.waitForEvent("download", null, { timeout: 120000 }),
-      page.locator("#exportMesh").click()
-    ]);
+    await page.locator("#exportMesh").click();
+    await page.waitForFunction(() => document.querySelector("#exportStatus")?.textContent.includes("Validated and exported"), null, { timeout: 120000 });
+    assert.equal(downloads.length - downloadsBeforeHer, 1, "HER export should produce one combined female GLB");
+    const download = downloads[downloads.length - 1];
     const filePath = await download.path();
     const bytes = fs.readFileSync(filePath);
     assert.equal(bytes.toString("ascii", 0, 4), "glTF", "approved export must be a binary GLB");
