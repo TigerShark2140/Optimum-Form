@@ -35,6 +35,7 @@ Each control must affect real mesh geometry or a supported morph target, not mer
 - Keep the imported source untouched as the reset baseline; apply edits to in-memory copies only.
 - The models have no supported morph targets or skin rig. Studio uses consistent vertex-space deformation across the aligned layers and recalculates normals.
 - Original exports a ZIP containing separate skin, muscle and skeleton GLBs plus a manifest. HER exports one complete female anatomy GLB. Both exports are reloaded and validated before download.
+- HER preview applies the current surface-smoothing pass after proportion edits. Its export omits that preview pass and writes the edited raw geometry so the existing HER viewer applies smoothing exactly once on load.
 - Original's fat layer is regenerated from updated skin; its separate tendon/connective-tissue layer is re-registered to the exported skeleton by the existing viewer and must be visually checked during integration.
 - Determine whether each model has a compatible rig, blend shapes/morph targets, UVs, material slots and anatomical part identifiers before choosing the editing method.
 - If topology changes, record a mapping plan for muscle, tendon, bone and region identifiers. Do not claim anatomy selection compatibility until tested.
