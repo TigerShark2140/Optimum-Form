@@ -42,7 +42,7 @@ jobs:
           bash -n scripts/build-model-studio-assets.sh
           bash scripts/build-model-studio-assets.sh dist
           test -s dist/assets/vendor/three/examples/jsm/exporters/GLTFExporter.js
-          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/anatomy-male.glb dist/assets/anatomy/anatomy-female.glb
+          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb
           node --check tests/model-studio.browser.cjs
           npm install --prefix /tmp/oms-browser --no-audit --no-fund playwright@1.56.0
           /tmp/oms-browser/node_modules/.bin/playwright install --with-deps chromium
