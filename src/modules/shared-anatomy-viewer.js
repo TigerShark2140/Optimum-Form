@@ -86,8 +86,58 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
   root.addEventListener("optimum-anatomy-view-reset", reset);
   if (options.autoLoad) mount();
 
+  const withViewerDocument = callback => {
+    try {
+      const doc = frame?.contentDocument;
+      if (!doc || !doc.getElementById("scene")) return false;
+      return callback(doc);
+    } catch { return false; }
+  };
+  const clickOriginal = selector => withViewerDocument(doc => {
+    const control = doc.querySelector(selector);
+    if (!control) return false;
+    control.click();
+    return true;
+  });
+  const setOriginalRange = (id, value) => withViewerDocument(doc => {
+    const control = doc.getElementById(id);
+    if (!control) return false;
+    control.value = String(Math.max(0, Math.min(100, Number(value) || 0)));
+    control.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
+    return true;
+  });
+
   return {
-    reset() { if (frame?.contentWindow) frame.contentWindow.postMessage({ type: "optimum-anatomy-reset-view" }, window.location.origin); },
+    reset() { clickOriginal("#resetView"); },
+    setLayer(layer, enabled) {
+      if (!["underwear", "skin", "fat", "muscles", "tendons", "skeleton"].includes(layer)) return false;
+      return withViewerDocument(doc => {
+        const control = doc.querySelector('[data-layer="' + layer + '"]');
+        if (!control) return false;
+        control.checked = Boolean(enabled);
+        control.dispatchEvent(new doc.defaultView.Event("change", { bubbles: true }));
+        return true;
+      });
+    },
+    setPreset(preset) {
+      if (!["underwear", "skin", "fat", "muscles", "tendons", "skeleton"].includes(preset)) return false;
+      return clickOriginal('[data-preset="' + preset + '"]');
+    },
+    showAllLayers() { return clickOriginal("#allLayers"); },
+    setView(view) {
+      if (!["three", "front", "back", "side"].includes(view)) return false;
+      return clickOriginal('[data-view="' + view + '"]');
+    },
+    setAutoRotate(enabled) {
+      return withViewerDocument(doc => {
+        const control = doc.getElementById("autoRotate");
+        if (!control) return false;
+        if (control.classList.contains("active") !== Boolean(enabled)) control.click();
+        return true;
+      });
+    },
+    setExplode(value) { return setOriginalRange("explode", value); },
+    resetView() { return clickOriginal("#resetView"); },
     send(message) { if (frame?.contentWindow) frame.contentWindow.postMessage(message, window.location.origin); },
     dispose() {
       disposed = true;
