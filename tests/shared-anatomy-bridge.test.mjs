@@ -22,7 +22,7 @@ test("layered anatomy announces readiness and is included in the refreshed offli
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const worker = await read("../service-worker.js");
   assert.match(viewer, /type:'optimum-anatomy-ready'/);
-  assert.match(worker, /optimum-form-shell-v240/);
+  assert.match(worker, /optimum-form-shell-v241/);
   assert.match(worker, /\.\/anatomy-lab-v2\/src\/main\.js/);
 });
 
@@ -116,13 +116,13 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   assert.match(viewer, /window\.addEventListener\('pointerup',[\s\S]*?\},true\)/);
   assert.match(viewer, /window\.addEventListener\('pointercancel'/);
-  assert.match(viewer, /window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/);
-  assert.match(viewer, /window\.addEventListener\('touchstart',[\s\S]*?\},true\)/);
+  assert.match(viewer, /window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/);\n  assert.doesNotMatch(viewer.match(/window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/)?.[0]||'', /selectAnatomyAt/);
+  assert.match(viewer, /window\.addEventListener\('touchstart',[\s\S]*?\},true\)/);\n  assert.doesNotMatch(viewer.match(/window\.addEventListener\('touchstart',[\s\S]*?\},true\)/)?.[0]||'', /selectAnatomyAt/);
   assert.match(viewer, /window\.addEventListener\('touchend'/);
   assert.match(viewer, /window\.addEventListener\('touchcancel'/);
   assert.match(viewer, /selectAnatomyAt\(touch\.clientX,touch\.clientY\)/);
   assert.match(viewer, /selectAnatomyAt\(event\.clientX,event\.clientY\)/);
-  assert.ok(viewer.includes("if(!target){visibility.muscles=true;selectionTarget='muscles';target='muscles';updateVisibility()}"));
+  assert.doesNotMatch(viewer, /if\(!target\)\{visibility\.muscles=true/);
   assert.match(viewer, /reportPick\(\{target,hitCount:hits\.length,selected:\{id:partId,name/);
   assert.match(viewer, /highlightSelectedPart\(mesh,partId\)/);
   assert.match(viewer, /type:'optimum-anatomy-pick-debug'/);
@@ -155,9 +155,9 @@ test("the original anatomy layer and view controls are used directly on the app 
 test("default underwear uses a concealed copy of the skin surface with black boxer-briefs", async () => {
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   const centre = await read("../src/modules/anatomy-centre.js");
-  assert.match(viewer, /underwearLayer=buildLayer\(skinGltf\.scene,'skin','underwear','underwear',layers\.underwear\)/);
+  assert.match(viewer, /underwearLayer=buildLayer\(skinGltf\.scene,'skin','underwear','underwear',layers\.underwear,\{briefs:briefsUniforms\}\)/);
   assert.match(viewer, /mode==='underwear'[\s\S]*FMA322817[\s\S]*FMA54319/);
-  assert.match(viewer, /color:0x050505/);
+  assert.match(viewer, /vBriefWorld/);\n  assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.008, 0\.008, 0\.008\)/);\n  assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.205,briefHem,briefTop\)/);\n  assert.doesNotMatch(viewer, /const makeGarment=/);\n  assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
   assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
   assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
   assert.match(centre, /black boxer-briefs/);
