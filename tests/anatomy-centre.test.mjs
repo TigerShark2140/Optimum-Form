@@ -58,18 +58,21 @@ test("Anatomy Centre keeps the model visible above its tab panels on small scree
 });
 
 
-test("shared anatomy viewer frame is increased 30% and controls are on-page widgets", async () => {
+test("shared anatomy viewer uses the 30% taller model display and original page-level controls", async () => {
   const viewer = await read("../src/modules/shared-anatomy-viewer.js");
   assert.match(viewer, /matches \? 1083 : 966/);
   assert.match(viewer, /frame\.style\.cssText = `display:block;width:100%;height:\$\{embeddedHeight\}px/);
-  assert.match(viewer, /host\.style\.setProperty\("height", embeddedHeight \+ "px", "important"\)/);
+  assert.match(viewer, /setLayer\(layer, enabled\)/);
+  assert.match(viewer, /setPreset\(preset\)/);
+  assert.match(viewer, /clickOriginal\("#allLayers"\)/);
+  assert.match(viewer, /setAutoRotate\(enabled\)/);
+  assert.match(viewer, /setOriginalRange\("explode", value\)/);
   const centre = await read("../src/modules/anatomy-centre.js");
-  assert.match(centre, /class="anatomy-control-widgets"/);
-  assert.match(centre, /anatomy-layer-widget/);
-  assert.match(centre, /anatomy-view-widget/);
-  assert.match(centre, /data-anatomy-layer="muscles"/);
-  assert.match(centre, /data-anatomy-view="front"/);
-  assert.match(centre, /optimum-anatomy-layer-toggle/);
-  assert.match(centre, /optimum-anatomy-set-view/);
-  assert.match(centre, /optimum-anatomy-explode/);
+  for (const control of ['class="layers panel anatomy-page-layers"', 'class="tools panel anatomy-page-tools"', 'data-layer="muscles"', 'data-preset="muscles"', 'data-view="front"', 'id="allLayers"', 'id="autoRotate"', 'id="resetView"', 'id="explode"']) {
+    assert.ok(centre.includes(control), "Missing original page-level control: " + control);
+  }
+  assert.doesNotMatch(centre, /anatomy-control-widgets|anatomy-layer-widget|anatomy-view-widget/);
+  assert.match(centre, /viewerApi\?\.setLayer/);
+  assert.match(centre, /viewerApi\?\.setView/);
+  assert.match(centre, /viewerApi\?\.setExplode/);
 });
