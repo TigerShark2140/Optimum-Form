@@ -161,14 +161,14 @@ test("default underwear uses a concealed skin surface, a groin continuity bridge
   assert.match(viewer, /mode==='underwear'[\s\S]*FMA54319/);
   assert.match(viewer, /vBriefWorld/);
   assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.035, 0\.24, 0\.72\)/);
-  assert.match(viewer, /briefsUniforms\\.set\\(center\\.x,bodyWidth\\*\\.48,briefHem,briefTop\\)/);
+  assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.48,briefHem,briefTop\)/);
   assert.doesNotMatch(viewer, /const makeGarment=/);
   assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
   assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
   assert.match(viewer, /buildGroinSkinBridge\(underwearLayer,briefsUniforms\)/);
   assert.match(viewer, /underwearSkinBridge: Boolean\(groinSkinBridge\)/);
   assert.match(viewer, /FMA322817/);
-  assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.85/);
+  assert.match(viewer, /float briefBottom = mix\(briefs\.z, briefs\.z - \(briefs\.w - briefs\.z\) \* 0\.95/);
   assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
   assert.match(centre, /blue boxer-briefs/);
   assert.match(centre, /otherLayer\.checked = false/);
