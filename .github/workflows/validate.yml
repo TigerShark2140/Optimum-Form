@@ -112,7 +112,7 @@ jobs:
           console.log('ANATOMY_DEBUG ' + JSON.stringify(debug));
           for (const layer of ['underwear', 'skin', 'fat', 'muscles', 'tendons', 'skeleton']) if (!debug[layer]?.meshes) throw new Error('No visible mesh geometry was built for ' + layer);
           if (!debug.externalGenitalSkinVisible || debug.pubicHairVisible) throw new Error('External male genital skin must be visible while pubic hair stays out of the way.');
-          if (!debug.underwear || debug.underwear.meshes < 4 || !debug.underwear.min.every(Number.isFinite) || !debug.underwear.max.every(Number.isFinite)) throw new Error('Underwear geometry must have finite, visible bounds in the default layer state.');
+          if (!debug.underwear || debug.underwear.meshes < 1 || !debug.underwear.min.every(Number.isFinite) || !debug.underwear.max.every(Number.isFinite) || !debug.underwearUsesSkinSurface || debug.underwearSeparateCoverMeshes !== 0) throw new Error('Underwear must use the painted skin surface with no separate cover geometry and finite visible bounds.');
           if (!debug.skinParts || !debug.skin.meshes) throw new Error('Outer skin layer is missing.');
           if (debug.tendonPartCount < 175) throw new Error('Expected the expanded connective-tissue inventory, found ' + debug.tendonPartCount + ' structures.');
           if (debug.zAnatomyConnectivePartCount < 130) throw new Error('The supplemental Z-Anatomy source did not contribute enough connective structures: ' + debug.zAnatomyConnectivePartCount + '.');
