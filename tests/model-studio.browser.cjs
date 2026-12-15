@@ -5,7 +5,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
 (async () => {
   const browser = await chromium.launch({
     headless: true,
-    args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"]
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
   const pageErrors = [], consoleErrors = [], failedRequests = [];
@@ -14,7 +14,9 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
   page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + request.failure()?.errorText));
   try {
     await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
+    await page.waitForFunction(() => !!window.OptimumStudioViewer, null, { timeout: 20000 });
+    await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
+    assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "Original model must load successfully");
     assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
     const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     assert.ok(originalStart.meshCount >= 3, "Original should load skin, muscle and skeleton layer meshes");
@@ -39,7 +41,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok((await page.locator("#savedList").innerText()).includes("Browser QA Original"));
 
     await page.locator('[data-model="her"]').click();
-    await page.waitForFunction(() => window.OptimumStudioViewer?.isReady() && document.querySelector(".status")?.textContent === "MODEL CONNECTED", null, { timeout: 120000 });
+    await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
+    assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "HER model must load successfully");
     await page.locator('[data-group="detail"]').click();
     assert.ok(await page.locator("#breastVolume").count(), "HER should expose breast proportion controls");
     const femaleStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
