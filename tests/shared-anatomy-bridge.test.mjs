@@ -116,8 +116,10 @@ test("anatomy picking handles iOS pointer capture and reports selected structure
   const viewer = await read("../anatomy-lab-v2/src/main.js");
   assert.match(viewer, /window\.addEventListener\('pointerup',[\s\S]*?\},true\)/);
   assert.match(viewer, /window\.addEventListener\('pointercancel'/);
-  assert.match(viewer, /window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/);\n  assert.doesNotMatch(viewer.match(/window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/)?.[0]||'', /selectAnatomyAt/);
-  assert.match(viewer, /window\.addEventListener\('touchstart',[\s\S]*?\},true\)/);\n  assert.doesNotMatch(viewer.match(/window\.addEventListener\('touchstart',[\s\S]*?\},true\)/)?.[0]||'', /selectAnatomyAt/);
+  assert.match(viewer, /window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/);
+  assert.doesNotMatch(viewer.match(/window\.addEventListener\('pointerdown',[\s\S]*?\},true\)/)?.[0]||'', /selectAnatomyAt/);
+  assert.match(viewer, /window\.addEventListener\('touchstart',[\s\S]*?\},true\)/);
+  assert.doesNotMatch(viewer.match(/window\.addEventListener\('touchstart',[\s\S]*?\},true\)/)?.[0]||'', /selectAnatomyAt/);
   assert.match(viewer, /window\.addEventListener\('touchend'/);
   assert.match(viewer, /window\.addEventListener\('touchcancel'/);
   assert.match(viewer, /selectAnatomyAt\(touch\.clientX,touch\.clientY\)/);
@@ -157,7 +159,11 @@ test("default underwear uses a concealed copy of the skin surface with black box
   const centre = await read("../src/modules/anatomy-centre.js");
   assert.match(viewer, /underwearLayer=buildLayer\(skinGltf\.scene,'skin','underwear','underwear',layers\.underwear,\{briefs:briefsUniforms\}\)/);
   assert.match(viewer, /mode==='underwear'[\s\S]*FMA322817[\s\S]*FMA54319/);
-  assert.match(viewer, /vBriefWorld/);\n  assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.008, 0\.008, 0\.008\)/);\n  assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.205,briefHem,briefTop\)/);\n  assert.doesNotMatch(viewer, /const makeGarment=/);\n  assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
+  assert.match(viewer, /vBriefWorld/);
+  assert.match(viewer, /diffuseColor\.rgb = vec3\(0\.008, 0\.008, 0\.008\)/);
+  assert.match(viewer, /briefsUniforms\.set\(center\.x,bodyWidth\*\.205,briefHem,briefTop\)/);
+  assert.doesNotMatch(viewer, /const makeGarment=/);
+  assert.doesNotMatch(viewer, /new THREE\.ShapeGeometry\(makeLegShape/);
   assert.match(viewer, /underwearExternalGenitalHidden:!underwearLayer\.state\.sensitive\.externalGenitalSkin/);
   assert.match(viewer, /if\(layer==='skin'&&message\.enabled\)visibility\.underwear=false/);
   assert.match(centre, /black boxer-briefs/);
