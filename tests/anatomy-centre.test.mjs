@@ -56,3 +56,11 @@ test("Anatomy Centre keeps the model visible above its tab panels on small scree
   assert.match(css, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(css, /\.rehab-training-finder-section \{ display:none/);
 });
+
+
+test("shared anatomy viewer frame is 40% shorter to reduce scrolling", async () => {
+  const viewer = await read("../src/modules/shared-anatomy-viewer.js");
+  assert.match(viewer, /matches \? 1110 : 990/);
+  assert.match(viewer, /frame\.style\.cssText = `display:block;width:100%;height:\$\{embeddedHeight\}px/);
+  assert.match(viewer, /host\.style\.setProperty\("height", embeddedHeight \+ "px", "important"\)/);
+});
