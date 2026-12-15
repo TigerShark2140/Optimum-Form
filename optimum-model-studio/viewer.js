@@ -26,7 +26,7 @@ function init() {
   if (!host || renderer) return;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1420);
   camera = new THREE.PerspectiveCamera(34, 1, 0.01, 100);
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -293,6 +293,8 @@ async function loadModel(model) {
     if (!visibleMeshes.length) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " model loaded, but has no visible skin meshes to render.");
     if (!frustum.intersectsSphere(bounds.getBoundingSphere(new THREE.Sphere()))) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " model is outside the camera view.");
     if (!renderer.info.render.calls) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " model produced no render draw calls.");
+    const renderProof = getRenderDiagnostics();
+    if (renderProof.renderedPixelCount < 1000) throw new Error("The " + (model === "her" ? "HER female" : "Original") + " model did not produce enough visible pixels in the viewport.");
     setStatus("MODEL CONNECTED", true);
     host.querySelector(".viewport-message")?.remove();
   } catch (error) {
@@ -517,9 +519,16 @@ function getRenderDiagnostics(){
   skinRoot.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position){visibleMeshCount++;visibleVertexCount+=object.geometry.attributes.position.count;}});
   const box=new THREE.Box3().setFromObject(skinRoot), sphere=box.getBoundingSphere(new THREE.Sphere());
   const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
+  const gl = renderer.getContext(), pixels = new Uint8Array(renderer.domElement.width * renderer.domElement.height * 4);
+  gl.readPixels(0, 0, renderer.domElement.width, renderer.domElement.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  let renderedPixelCount = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const difference = Math.abs(pixels[i] - 11) + Math.abs(pixels[i + 1] - 20) + Math.abs(pixels[i + 2] - 32);
+    if (difference > 28) renderedPixelCount++;
+  }
+  return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,renderedPixelCount,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
 }
 function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
-window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,setClothingVisible,getClothingState,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+window.OptimumStudioViewer={loadModel,applyDraft,setView,setWireframe,setClothingVisible,getClothingState,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
