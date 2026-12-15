@@ -87,6 +87,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(herRender.visibleVertexCount > 10000, "HER female skin must contain substantial visible geometry");
     assert.ok(herRender.inView, "HER female model bounds must intersect the active camera frustum");
     assert.ok(herRender.drawCalls > 0, "HER female model must produce actual WebGL draw calls");
+    assert.ok(herRender.renderedPixelCount > 1000, "HER female model must visibly occupy the rendered viewport, not merely have loaded geometry");
     assert.ok(herRender.canvasWidth > 0 && herRender.canvasHeight > 0, "HER WebGL canvas must have a real drawing buffer");
     await page.locator('[data-presentation="clothing"]').click();
     const herClothing = await page.evaluate(() => window.OptimumStudioViewer.getClothingState());
