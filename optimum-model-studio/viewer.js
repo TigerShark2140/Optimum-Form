@@ -99,9 +99,19 @@ function applyMaleSkinPresentation(root) {
     }
   });
 }
-function extractMaleSourceGenital(root) {
+function extractMaleSourceGenital(root, sourceMetadata={}) {
+  // GLTFLoader stores GLB asset-level extras on parser.json.asset, not on scene nodes.
+  // Search both the parsed source metadata and scene userData for the part catalogue.
   let catalog=[];
-  root.traverse(object=>{const parts=object.userData?.humanBody?.parts;if(!catalog.length&&Array.isArray(parts))catalog=parts;});
+  const findCatalog=(value,depth=0)=>{
+    if(!value||typeof value!=="object"||depth>6||catalog.length)return;
+    if(Array.isArray(value)&&value.length&&value.some(item=>item&&typeof item==="object"&&("name" in item))){
+      catalog=value;return;
+    }
+    for(const child of Object.values(value))findCatalog(child,depth+1);
+  };
+  findCatalog(sourceMetadata);
+  root.traverse(object=>{if(!catalog.length)findCatalog(object.userData?.humanBody||object.userData);});
   const targets=catalog.map((part,index)=>({part,index})).filter(({part})=>/penis|scrotum|testis|external genital|genitalia/i.test(String(part.name||"")));
   maleSourceGenitalParts=targets.map(x=>x.part.name);
   const ids=new Set(targets.map(x=>x.index)); if(!ids.size)return null;
@@ -126,8 +136,8 @@ function extractMaleSourceGenital(root) {
     geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();faces+=take.length/3;
   });
   maleSourceGenitalFaces=faces;
-  maleSourceGenitalDebug={catalogCount:catalog.length,catalogNames:catalog.map(part=>part?.name||null),meshSummary:[]};
-  root.traverse(object=>{if(object.isMesh)maleSourceGenitalDebug.meshSummary.push({name:object.name,attributes:Object.keys(object.geometry?.attributes||{}),userDataKeys:Object.keys(object.userData||{}),vertexCount:object.geometry?.attributes?.position?.count||0});});
+  maleSourceGenitalDebug={catalogCount:catalog.length,catalogNames:catalog.map(part=>part?.name||null),metadataKeys:Object.keys(sourceMetadata||{}),partIdValues:[] ,meshSummary:[]};
+  root.traverse(object=>{if(object.isMesh){const attr=object.geometry?.getAttribute("_PART")||object.geometry?.getAttribute("_part");const ids=new Set();if(attr)for(let i=0;i<attr.count;i++)ids.add(Math.round(attr.getX(i)));maleSourceGenitalDebug.meshSummary.push({name:object.name,attributes:Object.keys(object.geometry?.attributes||{}),userDataKeys:Object.keys(object.userData||{}),vertexCount:object.geometry?.attributes?.position?.count||0,partIds:[...ids].sort((a,b)=>a-b)});}});
   return faces?extracted:null;
 }
 const maleSkinTones = ["#f6dfc9", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#4d3027"];
@@ -405,7 +415,7 @@ async function loadModel(model) {
       });
       skinRoot = layerRoots.skin; scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
       prepareGeometryPositions(modelRoot); applyMaleSkinPresentation(skinRoot);
-      maleSourceGenitalRoot=extractMaleSourceGenital(skinRoot);
+      maleSourceGenitalRoot=extractMaleSourceGenital(skinRoot,layers[0]?.parser?.json?.asset?.extras?.humanBody||layers[0]?.parser?.json?.asset?.extras||{});
       if(maleSourceGenitalRoot)modelRoot.add(maleSourceGenitalRoot);
       const skinBounds = new THREE.Box3().setFromObject(skinRoot);
       const underwear = createMaleUnderwear(skinBounds); modelRoot.add(underwear); layerRoots.underwear = underwear;
