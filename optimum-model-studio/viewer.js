@@ -115,7 +115,7 @@ function extractMaleSourceGenital(root, sourceMetadata={}) {
   maleSourceGenitalParts=[...genitalPartIds].filter(id=>sourceParts.includes(id));
   const extracted=new THREE.Group();extracted.name="male-original-average";
   root.updateMatrixWorld(true);modelRoot.updateMatrixWorld(true);
-  const inverseModel=modelRoot.matrixWorld.clone().invert();let faces=0,removedHairFaces=0,baseGenitalFaces=0;
+  const inverseModel=modelRoot.matrixWorld.clone().invert();let faces=0,removedHairFaces=0,baseGenitalFaces=0,basePubicHairFaces=0;
   root.traverse(mesh=>{
     if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
     const geometry=mesh.geometry,part=geometry.getAttribute("_PART")||geometry.getAttribute("_part");if(!part)return;
@@ -145,10 +145,11 @@ function extractMaleSourceGenital(root, sourceMetadata={}) {
     for(let i=0;i+2<remaining.length;i+=3){
       const ids=remaining.slice(i,i+3).map(index=>Math.round(part.getX(index)));
       if(ids.filter(id=>genitalPartIndexes.has(id)).length>=2)baseGenitalFaces++;
+      if(ids.filter(id=>hairPartIndexes.has(id)).length>=2)basePubicHairFaces++;
     }
   });
   maleSourceGenitalFaces=faces;
-  maleSourceGenitalDebug={metadataLayer:metadata.layer,sourcePartCount:sourceParts.length,genitalPartIds:[...genitalPartIds],genitalPartIndexes:[...genitalPartIndexes],pubicHairPartIds:[...pubicHairPartIds],pubicHairPartIndexes:[...hairPartIndexes],extractedGenitalFaces:faces,removedPubicHairFaces:removedHairFaces,remainingGenitalFacesInBase:baseGenitalFaces,cleanBase:faces>0&&baseGenitalFaces===0&&removedHairFaces>0};
+  maleSourceGenitalDebug={metadataLayer:metadata.layer,sourcePartCount:sourceParts.length,genitalPartIds:[...genitalPartIds],genitalPartIndexes:[...genitalPartIndexes],pubicHairPartIds:[...pubicHairPartIds],pubicHairPartIndexes:[...hairPartIndexes],extractedGenitalFaces:faces,removedPubicHairFaces:removedHairFaces,remainingGenitalFacesInBase:baseGenitalFaces,remainingPubicHairFacesInBase:basePubicHairFaces,cleanBase:faces>0&&baseGenitalFaces===0&&basePubicHairFaces===0&&removedHairFaces>0};
   if(!faces||baseGenitalFaces)throw new Error("Could not create a verified anatomy-free male base from the source part map.");
   return extracted;
 }
