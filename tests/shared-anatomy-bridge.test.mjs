@@ -141,5 +141,5 @@ test("parent Anatomy widgets send layer and camera commands to the canvas-only v
     assert.ok(centre.includes(command), "Missing parent widget command: " + command);
     assert.ok(viewer.includes(command), "Viewer does not handle command: " + command);
   }
-  assert.match(styles, /html\.embedded-viewer \.layers,html\.embedded-viewer \.tools \\{ display:none!important/);
+  assert.match(styles, /html\.embedded-viewer \.layers,html\.embedded-viewer \.tools \{ display:none!important/);
 });
