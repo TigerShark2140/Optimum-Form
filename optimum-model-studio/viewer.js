@@ -115,6 +115,15 @@ function maleEllipsoid(parent, name, position, scale, material, segments=20) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, segments, Math.max(12, Math.floor(segments*0.7))), material);
   mesh.name = name; mesh.position.copy(position); mesh.scale.set(scale.x, scale.y, scale.z); parent.add(mesh); return mesh;
 }
+function maleFrontSurfaceAt(x,y,fallbackZ=0) {
+  if(!maleBaseRoot||!bounds)return fallbackZ;
+  modelRoot.updateMatrixWorld(true);
+  const size=bounds.getSize(new THREE.Vector3());
+  const origin=new THREE.Vector3(x,y,bounds.max.z+Math.max(.25,size.z));
+  const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1),0,size.z+Math.max(.5,size.z*2));
+  const hits=ray.intersectObject(maleBaseRoot,true);
+  return hits.length?hits[0].point.z:fallbackZ;
+}
 function createMaleAppearance(skinBounds, appearance={}) {
   const group = new THREE.Group(); group.name = "male-appearance";
   const hairRoot=new THREE.Group();hairRoot.name="male-hair-attachment";group.add(hairRoot);
@@ -123,6 +132,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const size = skinBounds.getSize(new THREE.Vector3()), center = skinBounds.getCenter(new THREE.Vector3());
   const h = size.y, w = size.x, d = size.z;
   const at = (x,y,z) => new THREE.Vector3(center.x+x, skinBounds.min.y+y*h, center.z+z*d);
+  // Optional attachments are seated against the actual generated skin surface,
+  // not a guessed torso-depth fraction. A small inset avoids visible floating
+  // seams while keeping the complete neutral base untouched underneath.
+  const skinSeat = (x,y,inset=.0015) => {
+    const point=at(x,y,0);
+    point.z=maleFrontSurfaceAt(point.x,point.y,point.z)+inset;
+    return point;
+  };
   const hair = new THREE.MeshStandardMaterial({color:0x382820,roughness:0.88});
   const hairLight = new THREE.MeshStandardMaterial({color:0x50372b,roughness:0.9});
   const beard = new THREE.MeshStandardMaterial({color:0x382820,roughness:0.95});
@@ -199,11 +216,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // The default neutral body remains intact; optional anatomy is only built
   // when a concrete preset is selected, so removal cannot leave a hole.
   if(preset>=0){
-    maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.009,0.382,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-    maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.009,0.382,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-    maleEllipsoid(genital,"external-anatomy-root",at(0,0.402,0.205),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
-    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.407,0.225),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
-    const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.407,0.255),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,.0015),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
+    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.003),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
+    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.009),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
     if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
   }
   genital.visible=preset>=0&&!clothingVisible; group.add(genital);
@@ -213,7 +230,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // visibility only, so toggling it on does not require rebuilding the model.
   for(let i=0;i<17;i++){
     const x=(i-8)/8*w*.045, y=.382+((i%3)-1)*.002;
-    const curve=new THREE.CatmullRomCurve3([at(x,y,0.205),at(x*0.88,y+.007,0.21),at(x*0.72,y+.012,0.205)]);
+    const curve=new THREE.CatmullRomCurve3([skinSeat(x,y,.001),skinSeat(x*0.88,y+.007,.002),skinSeat(x*0.72,y+.012,.0015)]);
     pubic.add(new THREE.Mesh(new THREE.TubeGeometry(curve,5,Math.max(.0007,w*.0014),4,false),pubicMaterial));
   }
   pubic.visible=!clothingVisible && appearance.pubicHair!==false; group.add(pubic);
