@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean' || github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh'))
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean' || github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh' || github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh'))
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
