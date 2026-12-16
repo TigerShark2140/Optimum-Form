@@ -208,7 +208,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style !== "bald") {
     // Lift the cap above the generated scalp envelope. The previous cap sat
     // almost entirely inside the skin surface, so several styles looked bald.
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.045,headZ-0.006),new THREE.Vector3(headW*1.12,h*0.020,headD*1.02),hair,24);
+    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.090,headZ-0.006),new THREE.Vector3(headW*1.10,h*0.026,headD*1.00),hair,24);
     if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.050,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.008,headD*0.76),hairLight,20);
@@ -241,7 +241,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.865;
+    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.925;
     // Place the eye line just below the brow ridge and follow the exact
     // front-facing skin sample so the brows cannot read as a visor.
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
