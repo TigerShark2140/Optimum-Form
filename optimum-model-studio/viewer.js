@@ -738,6 +738,7 @@ function getRenderDiagnostics(){
   return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,renderedPixelCount,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
 }
 function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
+function setMaleGenitalVisible(enabled){if(maleAppearanceRoot?.userData.genital)maleAppearanceRoot.userData.genital.visible=!!enabled;}
 function getMaleAppearanceDiagnostics(){
   const genital=maleAppearanceRoot?.userData.genital,pubic=maleAppearanceRoot?.userData.pubic,eyes=maleAppearanceRoot?.userData.attachments?.eyes,hair=maleAppearanceRoot?.userData.attachments?.hair;
   const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),bodyBox=maleBaseRoot?new THREE.Box3().setFromObject(maleBaseRoot):new THREE.Box3();
@@ -765,6 +766,6 @@ function getMaleAppearanceDiagnostics(){
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
   };
 }
-window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setWireframe,setClothingVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setWireframe,setClothingVisible,setMaleGenitalVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
