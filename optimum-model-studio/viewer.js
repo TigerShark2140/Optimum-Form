@@ -238,10 +238,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // eyes forward into a dark visor-like strip.
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
-    const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0008);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.16,h*0.006,d*0.018),white,20);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.004),new THREE.Vector3(headW*0.082,h*0.004,d*0.010),iris,16);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.006),new THREE.Vector3(headW*0.038,h*0.003,d*0.006),pupil,14);
+    // Keep the eye assembly clearly in front of the skin. The previous
+    // shallow placement buried most of the sclera and left only a dark slit.
+    const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.010);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.16,h*0.009,d*0.018),white,20);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.024),new THREE.Vector3(headW*0.078,h*0.0065,d*0.009),iris,16);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.030),new THREE.Vector3(headW*0.034,h*0.0045,d*0.0055),pupil,14);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
