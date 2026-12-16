@@ -111,6 +111,12 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     const editedAgain = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     assert.equal(editedAgain.checksum, originalEdited.checksum, "edited comparison must restore current draft vertices");
 
+    await page.locator('[data-panel="edit"]').click();
+    await page.locator("#resetGroup").click();
+    assert.equal(await page.locator("#bodyWidth").inputValue(), "50", "Reset group should restore the active group controls to defaults");
+    const resetGroupStats = await page.evaluate(() => window.OptimumStudioViewer.getStats());
+    assert.equal(resetGroupStats.checksum, originalStart.checksum, "Reset group should restore the original mesh geometry");
+
     await page.locator('[data-panel="versions"]').click();
     await page.locator("#versionName").fill("Browser QA Original");
     await page.locator("#saveVersion").click();
