@@ -83,7 +83,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "hairstyle should be a separate overlay attached over the new base");
     for (const part of ["hair", "eyes", "facialHair", "genital", "pubic"]) assert.equal(appearance.attachmentGroups[part], true, part + " must be an independent attachment group");
     assert.ok(appearance.parts.includes("eye-white") && appearance.parts.includes("eye-iris") && appearance.parts.includes("eye-pupil"), "eyes must be present as separate fitted meshes");
-    for (const preset of ["1","2","3","4","5","6","7"]) {
+    for (const preset of ["0","1","2","3","4","5","6"]) {
       await page.locator("#maleGenital").selectOption(preset);
       const selected = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
       assert.equal(selected.genitalVisible, true, "genital preset " + preset + " must produce a visible independent attachment");
