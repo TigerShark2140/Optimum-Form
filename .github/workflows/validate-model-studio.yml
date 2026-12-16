@@ -1,7 +1,7 @@
 name: Validate Optimum Model Studio
 on:
   push:
-    branches: [main, feature/optimum-model-studio-clean, rebuild/male-realistic-source-mesh]
+    branches: [main, feature/optimum-model-studio-clean, rebuild/male-realistic-source-mesh, diagnostic/male-source-without-pelvis-warp]
   pull_request:
     branches: [main]
   workflow_dispatch:
