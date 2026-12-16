@@ -281,7 +281,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
       new THREE.SphereGeometry(1,36,24,0,Math.PI*2,0,Math.PI*0.70),hair
     );
     cap.name="male-hair-cap";
-    cap.position.set(skullCenter.x,headTop-capHeight*0.30,skullCenter.z);
+    cap.position.set(skullCenter.x,headTop-capHeight*0.95,skullCenter.z);
     cap.scale.set(headW*0.88,capHeight,headD*0.90);
     hairRoot.add(cap);
   }
@@ -308,7 +308,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const angle=i*2.399, ring=[0.28,0.55,0.80,0.96][i%4];
       const x=Math.cos(angle)*headW*0.92*ring;
       const z=Math.sin(angle)*headD*0.82*ring;
-      const curlCapHeight=h*0.012, curlCapCenter=headY-curlCapHeight*0.30/h;
+      const curlCapHeight=h*0.012, curlCapCenter=headY-curlCapHeight*0.95/h;
       const surfaceY=curlCapCenter+curlCapHeight*Math.sqrt(Math.max(0.08,1-ring*ring))/h+0.006;
       maleEllipsoid(hairRoot,"curl-"+i,at(x,surfaceY,headZ+z),
         new THREE.Vector3(headW*0.12,h*0.007,headD*0.12),i%3?hair:hairLight,14);
