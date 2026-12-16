@@ -1,4 +1,4 @@
-import * as THREE from "../assets/vendor/three/build/three.module.js";
+import * as THREE from "three";
 
 // A clean, procedural male base. The implicit body is one watertight surface;
 // all optional appearance features are attached later by the viewer.
