@@ -291,14 +291,17 @@ function applyMaleAppearance(flat={}) {
     const genitalGroup=maleAppearanceRoot.userData.attachments.genital;
     const rootMesh=genitalGroup.getObjectByName("external-anatomy-root");
     if(rootMesh){
+      // Place the actual attachment anchor at a measured point just outside
+      // the evaluated skin surface. Convert the desired world point directly
+      // into the genital group's local space; this avoids accumulating parent
+      // transform error when the attachment is reparented to the pelvis bone.
+      genitalGroup.updateWorldMatrix(true,false);
+      modelRoot.updateMatrixWorld(true);
       const rootWorld=rootMesh.getWorldPosition(new THREE.Vector3());
       const surfaceZ=maleFrontSurfaceAt(rootWorld.x,rootWorld.y,Number.NaN);
       if(Number.isFinite(surfaceZ)){
-        const worldDelta=.0015-(rootWorld.z-surfaceZ);
-        const inverseParent=genitalGroup.parent.matrixWorld.clone().invert();
-        const localOrigin=new THREE.Vector3(0,0,0).applyMatrix4(inverseParent);
-        const localTarget=new THREE.Vector3(0,0,worldDelta).applyMatrix4(inverseParent);
-        genitalGroup.position.add(localTarget.sub(localOrigin));
+        const seatedWorld=new THREE.Vector3(rootWorld.x,rootWorld.y,surfaceZ+.0015);
+        rootMesh.position.copy(genitalGroup.worldToLocal(seatedWorld));
         modelRoot.updateMatrixWorld(true);
       }
     }
