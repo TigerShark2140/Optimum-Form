@@ -142,8 +142,8 @@ export function createProceduralMaleBase(material) {
     const forearm=addBone(label+"-forearm",upperArm,[side*.055,-.205,0]);
     addBone(label+"-hand",forearm,[side*.012,-.18,0]);
     const thigh=addBone(label+"-thigh",pelvis,[side*.09,-.15,0]);
-    const shin=addBone(label+"-shin",thigh,[0,-.28,0]);
-    addBone(label+"-foot",shin,[0,-.27,.045]);
+    const shin=addBone(label+"-shin",thigh,[0,-.365,0]);
+    addBone(label+"-foot",shin,[0,-.32,.045]);
   }
   root.updateMatrixWorld(true);
   const segmentData=segments.map(({bone,parent})=>{
