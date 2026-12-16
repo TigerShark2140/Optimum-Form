@@ -27,9 +27,29 @@ export function createProceduralMaleBase(material) {
     [.078,1.325,.071,.076,.073,.031,.075],
     // Clavicle/trapezius transitions and subtle latissimus contour.
     [-.105,1.385,.020,.085,.035,.047],[.105,1.385,.020,.085,.035,.047],
-    // Keep the torso surface continuous and restrained. Muscle definition
-    // will be layered separately rather than sculpted as isolated skin bulges.
-    // This preserves a clean back and avoids patch-like posterior transitions.
+    // Integrated athletic muscle planes. These are deliberately broad and
+    // softly blended into the watertight skin field: definition comes from
+    // the silhouette and light, never from floating muscle props or seams.
+    // Rectus abdominis: paired upper, middle and lower segments.
+    [-.047,1.174,.091,.043,.030,.019,.014],[.047,1.174,.091,.043,.030,.019,.014],
+    [-.047,1.112,.090,.042,.029,.018,.013],[.047,1.112,.090,.042,.029,.018,.013],
+    [-.043,1.052,.087,.039,.026,.017,.013],[.043,1.052,.087,.039,.026,.017,.013],
+    // Obliques and serratus transitions taper the waist into the rib cage.
+    [-.128,1.105,.020,.031,.078,.026,.020],[.128,1.105,.020,.031,.078,.026,.020],
+    [-.155,1.245,.014,.026,.060,.025,.020],[.155,1.245,.014,.026,.060,.025,.020],
+    // Posterior trapezius and latissimus contours give the back real depth.
+    [0,1.365,-.070,.080,.050,.025,.026],
+    [-.105,1.275,-.082,.071,.145,.039,.028],[.105,1.275,-.082,.071,.145,.039,.028],
+    [-.105,1.105,-.075,.060,.105,.033,.026],[.105,1.105,-.075,.060,.105,.033,.026],
+    // Deltoid caps and biceps/triceps are blended into the upper-arm masses.
+    [-.242,1.345,.050,.075,.080,.047,.026],[.242,1.345,.050,.075,.080,.047,.026],
+    [-.244,1.245,.043,.046,.105,.036,.022],[.244,1.245,.043,.046,.105,.036,.022],
+    [-.245,1.245,-.041,.047,.112,.036,.024],[.245,1.245,-.041,.047,.112,.036,.024],
+    // Quadriceps and hamstrings add a strength-oriented leg profile.
+    [-.091,.690,.054,.061,.190,.052,.026],[.091,.690,.054,.061,.190,.052,.026],
+    [-.091,.665,-.055,.057,.175,.044,.026],[.091,.665,-.055,.057,.175,.044,.026],
+    // Calf heads sit high and taper into the lower leg.
+    [-.092,.235,.038,.052,.112,.049,.024],[.092,.235,.038,.052,.112,.049,.024],
     [0,.925,0,.163,.135,.101],
     [-.092,.875,-.048,.064,.067,.050],[.092,.875,-.048,.064,.067,.050],
     // Shoulders, biceps, triceps, forearms and hands
