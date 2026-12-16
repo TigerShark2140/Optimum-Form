@@ -18,10 +18,10 @@ export function createProceduralMaleBase(material) {
     [0,1.505,0,.060,.078,.058],
     [0,1.405,-.012,.132,.078,.080],
     // Chest, pectorals, waist, abdomen and obliques
-    [0,1.285,0,.188,.205,.132],
+    [0,1.285,0,.198,.205,.148],
     // A tapered abdominal volume bridges the rib cage into the waist,
     // avoiding the round, ball-like thorax silhouette in profile.
-    [0,1.075,0,.148,.172,.108],
+    [0,1.075,0,.158,.172,.114],
     // Pectorals sit proud of the thorax so their lower edge reads in profile.
     [-.078,1.325,.071,.076,.073,.031,.075],
     [.078,1.325,.071,.076,.073,.031,.075],
