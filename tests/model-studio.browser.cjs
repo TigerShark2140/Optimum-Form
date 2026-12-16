@@ -171,12 +171,13 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(maleDownload.suggestedFilename(), "optimum-model-studio-original-approved.zip");
     const maleZipPath = await maleDownload.path(), maleZip = fs.readFileSync(maleZipPath);
     assert.equal(maleZip.toString("ascii", 0, 4), "PK\x03\x04", "Original export should be a ZIP archive");
-    for (const name of ["body-skin-approved.glb", "male-appearance-approved.glb", "manifest.json"]) {
+    for (const name of ["body-skin-approved.glb", "manifest.json"]) {
       assert.ok(maleZip.includes(Buffer.from(name)), "Original ZIP should contain " + name);
     }
+    assert.ok(!maleZip.includes(Buffer.from("male-appearance-approved.glb")), "the default no-attachment model should not export an empty appearance GLB");
 
     assert.deepEqual(pageErrors, [], "browser should not report uncaught JavaScript errors");
-    assert.doesNotMatch(consoleErrors.join("\n"), /Shader Error|GLSL|fragment shader|vertex shader/i, "female presentation shaders must compile without WebGL errors");
+    assert.doesNotMatch(consoleErrors.join("\n"), /Shader Error|GLSL|fragment shader|vertex shader/i, "model presentation shaders must compile without WebGL errors");
     process.stdout.write("Studio browser smoke test passed: the Original male model loaded, geometry edits and A/B comparison worked, local versions saved, and approved male GLB exports validated.\n");
   } catch (error) {
     const statusText = await page.locator(".status").textContent().catch(() => "missing status");
