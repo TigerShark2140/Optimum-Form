@@ -156,8 +156,8 @@ function createMaleAppearance(skinBounds, appearance={}) {
     for(const side of [-1,1]) maleEllipsoid(hairRoot,"long-side-lock",at(side*headW*0.91,headY-0.035,headZ-headD*0.06),new THREE.Vector3(headW*0.22,h*0.055,headD*0.27),hair,18);
     maleEllipsoid(hairRoot,"long-back-hair",at(0,headY-0.043,headZ-headD*0.78),new THREE.Vector3(headW*0.85,h*0.060,headD*0.25),hairLight,18);
   }
-  // Eye overlays are intentionally small and only affect the face presentation.
-  for(const side of [-1,1]){
+  // Eyes are optional independent head attachments; the clean base defaults to no eyes.
+  if (appearance.eyesVisible === true) for(const side of [-1,1]){
     const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.934;
     let surfaceZ=skinBounds.min.z+d*0.12;
     for(const mesh of maleSkinMeshes){const pos=mesh.geometry?.attributes?.position;if(!pos)continue;mesh.updateWorldMatrix(true,false);const p=new THREE.Vector3();for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(p.x-eyeX)<w*0.018&&Math.abs(p.y-eyeY)<h*0.018)surfaceZ=Math.max(surfaceZ,p.z);}}
@@ -224,7 +224,7 @@ function applyMaleAppearance(flat={}) {
   if(currentModel!=="original"||!skinRoot||!bounds)return;
   const appearance={
     hairStyle:flat.hairStyle||"bald", facialHair:flat.facialHair||"clean",
-    eyeColor:flat.eyeColor||"blue", skinTone:Number(flat.skinTone??0),
+    eyeColor:flat.eyeColor||"blue", eyesVisible:flat.eyesVisible===true, skinTone:Number(flat.skinTone??0),
     pubicHair:flat.pubicHair===true, genitalPreset:flat.genitalPreset??"none"
   };
   const tone=maleSkinTones[Math.max(0,Math.min(5,appearance.skinTone))];
