@@ -388,14 +388,18 @@ async function loadModel(model) {
       const loader = new GLTFLoader().setMeshoptDecoder(ThreeMeshoptDecoder);
       const gltf = await loader.loadAsync("../assets/anatomy/anatomy-male.glb");
       if (token !== loadToken) return;
+      skinRoot = gltf.scene.getObjectByName("skin");
+      if (!skinRoot) throw new Error("Original male source is missing its skin layer.");
+      // Studio edits the realistic skin surface only. The source package also
+      // contains internal anatomy systems; they are intentionally not imported
+      // into this body-proportion editor.
+      for (const child of [...gltf.scene.children]) if (child !== skinRoot) gltf.scene.remove(child);
       modelRoot.add(gltf.scene);
       scene.add(modelRoot);
       modelRoot.updateMatrixWorld(true);
-      skinRoot = modelRoot.getObjectByName("skin");
-      if (!skinRoot) throw new Error("Original male source is missing its skin layer.");
       for (let node = skinRoot; node; node = node.parent) node.visible = true;
       skinRoot.traverse(object => { object.visible = true; });
-      prepareGeometryPositions(modelRoot);
+      prepareGeometryPositions(skinRoot);
       skinRoot.userData.humanBody = {layer:"skin",formatVersion:1,parts:["male-skin"]};
       skinRoot.traverse(object => {
         if (!object.isMesh || !object.geometry?.attributes?.position) return;
