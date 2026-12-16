@@ -89,6 +89,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       const selected = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
       assert.equal(selected.genitalVisible, true, "genital preset " + preset + " must produce a visible independent attachment");
       assert.equal(selected.genitalWithinPelvis, true, "genital preset " + preset + " must remain anchored within the pelvic region");
+      assert.ok(selected.genitalPelvicHeightRatio > 0.35 && selected.genitalPelvicHeightRatio < 0.46, "genital preset " + preset + " must sit at the actual groin/pelvic attachment height");
       assert.ok(selected.genitalSize.length === 3 && selected.genitalSize.every(value => Number.isFinite(value) && value > 0), "genital preset " + preset + " must have valid non-degenerate geometry");
       assert.equal(selected.attachmentGroups.genital, true, "genital preset " + preset + " must remain attached to the pelvis mount");
       assert.equal(selected.genitalContainsEyeMeshes, false, "genital preset " + preset + " must not include eye geometry");
