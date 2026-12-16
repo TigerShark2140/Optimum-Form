@@ -221,9 +221,18 @@ function createMaleAppearance(skinBounds, appearance={}) {
     maleEllipsoid(hairRoot,"swept-back-lock",at(0,headY+0.004,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
   }
   if (style === "curly") {
-    for(let i=0;i<19;i++){
-      const angle=i*2.399, radius=(i%4)/4;
-      maleEllipsoid(hairRoot,"curl-"+i,at(Math.cos(angle)*headW*0.86*radius,headY+0.050+Math.sin(angle)*h*0.004,headZ+Math.sin(angle)*headD*0.72*radius),new THREE.Vector3(headW*0.22,h*0.010,headD*0.22),i%3?hair:hairLight,12);
+    // Distribute curls over the crown and upper sides in staggered scalp
+    // rows. A single narrow latitude reads as a dark horizontal forehead band.
+    const curlRings=[{radius:0.28,y:headY+0.071},{radius:0.56,y:headY+0.054},{radius:0.82,y:headY+0.030}];
+    let curlIndex=0;
+    for(const ring of curlRings){
+      for(let n=0;n<9;n++){
+        const angle=(n+(ring.radius===0.56?0.5:0))*Math.PI*2/9;
+        const x=Math.cos(angle)*headW*0.88*ring.radius;
+        const z=headZ+Math.sin(angle)*headD*0.82*ring.radius;
+        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,ring.y,z),new THREE.Vector3(headW*0.19,h*0.009,headD*0.19),curlIndex%3?hair:hairLight,12);
+        curlIndex++;
+      }
     }
   }
   if (style === "long") {
