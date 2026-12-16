@@ -387,14 +387,17 @@ function createMaleAppearance(skinBounds, appearance={}) {
     new THREE.Vector3(lobeRadiusX,lobeRadiusY*1.02,lobeRadiusZ*1.04),anatomyMaterial,36);
   // The root overlaps the shared mounting bed slightly, so changing presets
   // never leaves a gap between the fixed base and the selectable anatomy.
-  const attachZ=mountZ+(lobeRadiusZ*0.82)/d;
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,attachZ+depthUnit*.006),
-    new THREE.Vector3(w*.019*variant.width,h*.010*variant.shape,h*.014),anatomyMaterial,28);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.488,attachZ+depthUnit*.020),
-    new THREE.Vector3(w*.019*variant.width,h*.014*variant.shape,h*.020*variant.length),anatomyMaterial,32);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,attachZ+depthUnit*.036),
-    new THREE.Vector3(w*.018*variant.width,h*.009*variant.shape,h*.012*variant.length),anatomyMaterial,30);
-  if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
+  const attachZ=mountZ+(lobeRadiusZ*0.72)/d;
+  // The shaft's long axis follows the body's vertical axis (Y); Z is only
+  // its shallow front projection. The previous depth-first ellipsoid looked
+  // like a thin line in the front view and did not join the shared base cleanly.
+  maleEllipsoid(genital,"external-anatomy-root",at(0,0.491,attachZ+depthUnit*.003),
+    new THREE.Vector3(w*.018*variant.width,h*.010*variant.shape,h*.0065*variant.depth),anatomyMaterial,32);
+  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.477,attachZ+depthUnit*.007),
+    new THREE.Vector3(w*.0175*variant.width,h*.020*variant.length,h*.0075*variant.depth),anatomyMaterial,36);
+  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.461,attachZ+depthUnit*.009),
+    new THREE.Vector3(w*.0165*variant.width,h*.0095*variant.shape,h*.008*variant.depth),anatomyMaterial,32);
+  if(variant.erect){shaft.rotation.x=-0.12;glans.rotation.x=-0.12;}
   genital.visible=!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
   const pubicMaterial=hair.clone();
