@@ -356,22 +356,41 @@ function createMaleAppearance(skinBounds, appearance={}) {
   ];
   const preset=Math.max(0,Math.min(6,Number(appearance.genitalPreset??2)));
   const variant=variants[preset], anatomyMaterial=skin.clone();
-  // Anchor the anatomy to the measured pelvic surface. Keep most volume behind
-  // the surface and project the form outward, avoiding a detached floating group.
+  // Treat the naturally flattened front of the pelvic source mesh as a shared
+  // mounting bed. Each lobe is seated into the measured skin surface so the
+  // rear volume remains integrated while the front silhouette stays rounded.
   const pelvisY=skinBounds.min.y+h*0.462;
-  const pelvisSurface=frontSurfaceAt(center.x,pelvisY);
-  const pelvisZ=(pelvisSurface-center.z)/d;
   const depthUnit=h/d;
-  // The outward axis is Z, but the old proportions used a tiny fraction of
-  // body depth for shaft length. On a human mesh depth is much smaller than
-  // height, so that made the attachment look flat. Scale projection from body
-  // height while keeping its root embedded at the measured pelvis surface.
-  const attachZ=pelvisZ+depthUnit*0.004;
-  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.008,0.462,attachZ),new THREE.Vector3(w*.016*variant.width,h*.010,d*.030),anatomyMaterial,28);
-  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.008,0.462,attachZ),new THREE.Vector3(w*.014*variant.width,h*.012,d*.045),anatomyMaterial,28);
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,attachZ+depthUnit*.010),new THREE.Vector3(w*.019*variant.width,h*.010*variant.shape,h*.014),anatomyMaterial,26);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.488,attachZ+depthUnit*.028),new THREE.Vector3(w*.019*variant.width,h*.014*variant.shape,h*.022*variant.length),anatomyMaterial,28);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,attachZ+depthUnit*.047),new THREE.Vector3(w*.018*variant.width,h*.009*variant.shape,h*.013*variant.length),anatomyMaterial,26);
+  const mountX=0;
+  const mountSurface=frontSurfaceAt(center.x+mountX,pelvisY);
+  const mountZ=(mountSurface-center.z)/d;
+  const lobeRadiusZ=h*0.0105;
+  const lobeRadiusY=h*0.0135;
+  const lobeRadiusX=w*0.0135*variant.width;
+  const lobeOffset=w*0.0085*variant.width;
+  const lobeAt=(x)=>{
+    const surface=frontSurfaceAt(center.x+x,pelvisY);
+    // The centre sits just behind the surface tangent; only the front dome
+    // projects, preventing a visible floating outline at the attachment seam.
+    return at(x,0.462,(surface-center.z+lobeRadiusZ*0.28)/d);
+  };
+  // A low, broad transition pad unifies the two testicular lobes and provides
+  // one consistent mounting point for every selectable external-anatomy preset.
+  maleEllipsoid(genital,"external-anatomy-mount",at(0,0.462,mountZ+(lobeRadiusZ*0.24)/d),
+    new THREE.Vector3(w*.027,h*.014,lobeRadiusZ*.78),anatomyMaterial,32);
+  maleEllipsoid(genital,"external-anatomy-scrotum-left",lobeAt(-lobeOffset),
+    new THREE.Vector3(lobeRadiusX,lobeRadiusY,lobeRadiusZ),anatomyMaterial,32);
+  maleEllipsoid(genital,"external-anatomy-scrotum-right",lobeAt(lobeOffset),
+    new THREE.Vector3(lobeRadiusX,lobeRadiusY*1.02,lobeRadiusZ*1.04),anatomyMaterial,32);
+  // The root overlaps the shared mounting bed slightly, so changing presets
+  // never leaves a gap between the fixed base and the selectable anatomy.
+  const attachZ=mountZ+(lobeRadiusZ*0.82)/d;
+  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,attachZ+depthUnit*.006),
+    new THREE.Vector3(w*.019*variant.width,h*.010*variant.shape,h*.014),anatomyMaterial,28);
+  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.488,attachZ+depthUnit*.020),
+    new THREE.Vector3(w*.019*variant.width,h*.014*variant.shape,h*.020*variant.length),anatomyMaterial,32);
+  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,attachZ+depthUnit*.036),
+    new THREE.Vector3(w*.018*variant.width,h*.009*variant.shape,h*.012*variant.length),anatomyMaterial,30);
   if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
   genital.visible=!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
