@@ -18,25 +18,15 @@ export function createProceduralMaleBase(material) {
     [0,1.505,0,.060,.078,.058],
     [0,1.405,-.012,.132,.078,.080],
     // Chest, pectorals, waist, abdomen and obliques
-    [0,1.275,0,.205,.205,.155],
+    [0,1.275,0,.205,.205,.175],
     // Pectorals sit proud of the thorax so their lower edge reads in profile.
     [-.078,1.315,.082,.080,.075,.042,.085],
     [.078,1.315,.082,.080,.075,.042,.085],
     // Clavicle/trapezius transitions and subtle latissimus contour.
     [-.105,1.385,.020,.085,.035,.047],[.105,1.385,.020,.085,.035,.047],
-    [-.145,1.245,-.050,.064,.145,.050],[.145,1.245,-.050,.064,.145,.050],
-    // Restrained abdominal definition: shallow transitions, not raised blocks.
-    [-.047,1.190,.105,.016,.030,.009,.085],[.047,1.190,.105,.016,.030,.009,.085],
-    [-.047,1.115,.103,.015,.027,.008,.085],[.047,1.115,.103,.015,.027,.008,.085],
-    [-.043,1.045,.100,.014,.022,.008,.085],[.043,1.045,.100,.014,.022,.008,.085],
-    [-.074,1.145,.096,.024,.070,.014,.085],[.074,1.145,.096,.024,.070,.014,.085],
-    [-.060,1.055,.092,.020,.044,.012,.085],[.060,1.055,.092,.020,.044,.012,.085],
-    // Posterior trapezius, latissimus and erector-spinae planes for a defined back.
-    // Keep posterior muscle planes shallow and close to the expanded thorax.
-    // Tight blends avoid the broad oval transition seen in earlier renders.
-    [-.052,1.390,-.137,.038,.055,.016,.045],[.052,1.390,-.137,.038,.055,.016,.045],
-    [-.112,1.245,-.140,.028,.090,.016,.045],[.112,1.245,-.140,.028,.090,.016,.045],
-    [-.035,1.115,-.096,.008,.060,.009,.045],[.035,1.115,-.096,.008,.060,.009,.045],
+    // Keep the torso surface continuous and restrained. Muscle definition
+    // will be layered separately rather than sculpted as isolated skin bulges.
+    // This preserves a clean back and avoids patch-like posterior transitions.
     [0,.925,0,.163,.135,.101],
     [-.092,.875,-.048,.064,.067,.050],[.092,.875,-.048,.064,.067,.050],
     // Shoulders, biceps, triceps, forearms and hands
