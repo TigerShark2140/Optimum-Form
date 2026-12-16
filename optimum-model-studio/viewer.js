@@ -657,7 +657,7 @@ async function exportModel(){
   if(currentModel==="original")modelRoot.traverse(object=>{
     if(!object.isMesh)return;
     const part=object.geometry.getAttribute("_part");
-    if(part){object.geometry.deleteAttribute("_part");object.geometry.setAttribute("part",part);renamedPartAttributes.push({geometry:object.geometry,part});}
+    if(part){object.geometry.deleteAttribute("_part");object.geometry.setAttribute("_PART",part);renamedPartAttributes.push({geometry:object.geometry,part});}
   });
   modelRoot.position.set(0,0,0);modelRoot.updateMatrixWorld(true);
   try{
@@ -685,7 +685,7 @@ async function exportModel(){
     }
   }finally{
     modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);
-    renamedPartAttributes.forEach(item=>{item.geometry.deleteAttribute("part");item.geometry.setAttribute("_part",item.part);});
+    renamedPartAttributes.forEach(item=>{item.geometry.deleteAttribute("_PART");item.geometry.setAttribute("_part",item.part);});
     removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});
     applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:true});
   }
