@@ -1,0 +1,114 @@
+import * as THREE from "../assets/vendor/three/build/three.module.js";
+
+// A clean, procedural male base. The implicit body is one watertight surface;
+// all optional appearance features are attached later by the viewer.
+export function createProceduralMaleBase(material) {
+  const root = new THREE.Group();
+  root.name = "male-procedural-base";
+  root.userData.baseModel = "procedural-male-v1";
+  root.userData.attachmentsEmbedded = false;
+
+  const ellipsoids = [
+    // Head, neck and shoulder girdle
+    [0,1.665,0,.096,.126,.091],
+    [0,1.495,0,.057,.092,.057],
+    [0,1.385,0,.205,.105,.092],
+    // Chest, pectorals, waist and abdomen
+    [0,1.275,0,.177,.205,.105],
+    [-.078,1.315,.057,.087,.082,.047],
+    [.078,1.315,.057,.087,.082,.047],
+    [0,1.095,0,.137,.155,.086],
+    [0,.925,0,.163,.135,.101],
+    // Arms, forearms and hands
+    [-.235,1.265,0,.066,.166,.067],[.235,1.265,0,.066,.166,.067],
+    [-.282,1.055,.006,.054,.151,.055],[.282,1.055,.006,.054,.151,.055],
+    [-.292,.875,.018,.052,.083,.036],[.292,.875,.018,.052,.083,.036],
+    // Thighs, knees, calves and feet
+    [-.091,.665,0,.091,.292,.093],[.091,.665,0,.091,.292,.093],
+    [-.091,.385,.002,.067,.088,.071],[.091,.385,.002,.067,.088,.071],
+    [-.092,.205,-.004,.066,.205,.071],[.092,.205,-.004,.066,.205,.071],
+    [-.092,.065,.045,.071,.064,.135],[.092,.065,.045,.071,.064,.135]
+  ].map(([x,y,z,rx,ry,rz])=>({x,y,z,rx,ry,rz,min:Math.min(rx,ry,rz)}));
+
+  const smoothMin=(a,b,k)=>{
+    const h=Math.max(k-Math.abs(a-b),0)/k;
+    return Math.min(a,b)-h*h*k*.25;
+  };
+  const field=(x,y,z)=>{
+    let d=Infinity;
+    for(const e of ellipsoids){
+      const px=x-e.x,py=y-e.y,pz=z-e.z;
+      const k0=Math.hypot(px/e.rx,py/e.ry,pz/e.rz);
+      const k1=Math.hypot(px/(e.rx*e.rx),py/(e.ry*e.ry),pz/(e.rz*e.rz));
+      const sd=k1>1e-8?k0*(k0-1)/k1: -e.min;
+      d=smoothMin(d,sd,.038);
+    }
+    return d;
+  };
+
+  const nx=36,ny=150,nz=36;
+  const minX=-.43,maxX=.43,minY=-.015,maxY=1.82,minZ=-.24,maxZ=.24;
+  const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
+  const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
+  const index=(x,y,z)=>(y*strideZ+z)*strideX+x;
+  for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++)
+    values[index(x,y,z)]=field(minX+x*sx,minY+y*sy,minZ+z*sz);
+
+  const positions=[],indices=[],vertexMap=new Map();
+  const point=(x,y,z)=>new THREE.Vector3(minX+x*sx,minY+y*sy,minZ+z*sz);
+  const addVertex=p=>{
+    const key=Math.round(p.x*100000)+","+Math.round(p.y*100000)+","+Math.round(p.z*100000);
+    let id=vertexMap.get(key);
+    if(id===undefined){id=positions.length/3;positions.push(p.x,p.y,p.z);vertexMap.set(key,id);}
+    return id;
+  };
+  const addTriangle=(a,b,c,outward)=>{
+    const normal=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
+    if(normal.dot(outward)<0){const swap=b;b=c;c=swap;}
+    indices.push(addVertex(a),addVertex(b),addVertex(c));
+  };
+  const tetrahedra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
+  const corners=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]];
+  for(let y=0;y<ny;y++)for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){
+    const ids=corners.map(([dx,dy,dz])=>index(x+dx,y+dy,z+dz));
+    const ps=corners.map(([dx,dy,dz])=>point(x+dx,y+dy,z+dz));
+    const vs=ids.map(id=>values[id]);
+    if(vs.every(v=>v>=0)||vs.every(v=>v<0))continue;
+    for(const tet of tetrahedra){
+      const inside=tet.filter(i=>vs[i]<0),outside=tet.filter(i=>vs[i]>=0);
+      if(!inside.length||!outside.length)continue;
+      const avg=list=>list.reduce((p,i)=>p.add(ps[i]),new THREE.Vector3()).multiplyScalar(1/list.length);
+      const outward=avg(outside).sub(avg(inside));
+      const edge=(a,b)=>{
+        const va=vs[a],vb=vs[b],t=THREE.MathUtils.clamp(va/(va-vb),0,1);
+        return ps[a].clone().lerp(ps[b],t);
+      };
+      if(inside.length===1){
+        const a=inside[0],p=outside.map(b=>edge(a,b));
+        addTriangle(p[0],p[1],p[2],outward);
+      }else if(inside.length===3){
+        const a=outside[0],p=inside.map(b=>edge(a,b));
+        addTriangle(p[0],p[1],p[2],outward);
+      }else{
+        const [a,b]=inside,[c,d]=outside;
+        const p00=edge(a,c),p01=edge(a,d),p11=edge(b,d),p10=edge(b,c);
+        addTriangle(p00,p01,p11,outward);addTriangle(p00,p11,p10,outward);
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.name="male-clean-continuous-skin";
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.userData.baseMesh=true;
+  root.add(mesh);
+  root.userData.vertexCount=positions.length/3;
+  root.userData.triangleCount=indices.length/3;
+  root.userData.embeddedAnatomyCount=0;
+  return root;
+}
