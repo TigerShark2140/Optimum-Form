@@ -285,11 +285,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const preset=Math.max(0,Math.min(6,Number(appearance.genitalPreset??2)));
   const variant=variants[preset], anatomyMaterial=skin.clone();
   // Separate rounded scrotal lobes and a forward-projecting, tapered shaft.
-  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.009,0.475,0.42),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.009,0.475,0.42),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.495,0.44),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.500,0.46),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.500,0.49),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
+  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.008,0.462,0.42),new THREE.Vector3(w*.012*variant.width,h*.014,d*.013),anatomyMaterial,22);
+  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.008,0.462,0.42),new THREE.Vector3(w*.012*variant.width,h*.014,d*.013),anatomyMaterial,22);
+  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,0.44),new THREE.Vector3(w*.018*variant.width,h*.012*variant.shape,d*.012),anatomyMaterial,22);
+  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.490,0.46),new THREE.Vector3(w*.012*variant.width,h*.020*variant.shape,d*.032*variant.length),anatomyMaterial,24);
+  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,0.49),new THREE.Vector3(w*.014*variant.width,h*.011*variant.shape,d*.010*variant.length),anatomyMaterial,22);
   if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
   genital.visible=!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
