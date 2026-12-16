@@ -232,7 +232,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.872;
+    const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.918;
     // Sample the front-facing skin at the exact eye location. A max over
     // nearby vertices can accidentally select the brow/temple and push the
     // eyes forward into a dark visor-like strip.
