@@ -51,11 +51,17 @@ export function createProceduralMaleBase(material) {
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
   const index=(x,y,z)=>(y*strideZ+z)*strideX+x;
-  for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){
-    // A tiny global isovalue offset avoids exact grid-vertex intersections
-    // without introducing local perturbations or gaps in the surface.
-    values[index(x,y,z)]=field(minX+x*sx,minY+y*sy,minZ+z*sz)-0.000123;
+  for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++)
+    values[index(x,y,z)]=field(minX+x*sx,minY+y*sy,minZ+z*sz);
+  // Choose an isovalue in the widest available gap around zero so the surface
+  // does not pass exactly through a sampled grid vertex.
+  const sortedValues=Array.from(values).sort((a,b)=>a-b);
+  let isoOffset=0,bestGap=-1;
+  for(let i=1;i<sortedValues.length;i++){
+    const lo=sortedValues[i-1],hi=sortedValues[i],mid=(lo+hi)*.5,gap=hi-lo;
+    if(Math.abs(mid)<.002&&gap>bestGap){bestGap=gap;isoOffset=mid;}
   }
+  for(let i=0;i<values.length;i++)values[i]-=isoOffset;
 
   const positions=[],indices=[],edgeVertexMap=new Map(),gridVertexMap=new Map(),faceSet=new Set();
   const point=(x,y,z)=>new THREE.Vector3(minX+x*sx,minY+y*sy,minZ+z*sz);
@@ -131,6 +137,7 @@ export function createProceduralMaleBase(material) {
   mesh.userData.baseMesh=true;
   root.add(mesh);
   root.userData.vertexCount=positions.length/3;
+  root.userData.isovalueOffset=isoOffset;
   root.userData.triangleCount=indices.length/3;
   const edgeUse=new Map();
   for(let i=0;i<indices.length;i+=3){
