@@ -125,7 +125,7 @@ function removeEmbeddedMaleGenitalia(root) {
         groinMinZ = Math.min(groinMinZ,z); groinMaxZ = Math.max(groinMaxZ,z);
         if (z > center.z) frontCenterlineCount++;
       }
-      if (ny >= 0.42 && ny <= 0.50 && nx <= 0.24 && z > center.z) {
+      if (ny >= 0.44 && ny <= 0.50 && nx <= 0.24 && z > center.z) {
         candidates.push({i,x,y,z,ny,row:Math.round((y-box.min.y)/rowHeight)});
       } else if (ny >= 0.42 && ny <= 0.52 && nx >= 0.16 && nx <= 0.40 && z > center.z) {
         const row = Math.round((y-box.min.y)/rowHeight);
