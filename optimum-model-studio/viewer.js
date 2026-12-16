@@ -579,7 +579,7 @@ function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
   const missingNames = [...expectedNames].filter(name=>!actualNames.has(name));
   const missingGroups = requiredGroups.filter(name=>!root.getObjectByName(name));
   const layerMeta = humanLayer ? metadata.find(item=>item.layer===humanLayer && item.formatVersion===1) : null;
-  let meshCount=0, invalidMeshes=0;
+  let meshCount=0, invalidMeshes=0, partMeshes=0;
   root.traverse(object=>{
     if(!object.isMesh)return;
     meshCount++;
@@ -591,9 +591,10 @@ function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
       }
     }
     if(humanLayer){
-      const parts=object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART");
-      if(!parts){invalidMeshes++;meshDiagnostics.push(object.name+": missing _part attribute; found "+Object.keys(object.geometry.attributes).join(","));return;}
-      if(parts.count!==positions.count){invalidMeshes++;meshDiagnostics.push(object.name+": _part count "+parts.count+" differs from POSITION count "+positions.count);return;}
+      const parts=object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART")||object.geometry.getAttribute("part")||object.geometry.getAttribute("PART");
+      if(!parts)return; // Independent appearance overlays are validated for finite geometry above; only tagged body meshes carry part indices.
+      partMeshes++;
+      if(parts.count!==positions.count){invalidMeshes++;meshDiagnostics.push(object.name+": part count "+parts.count+" differs from POSITION count "+positions.count);return;}
       if(!layerMeta?.parts?.length){invalidMeshes++;meshDiagnostics.push(object.name+": metadata part table missing or empty");return;}
       let bad=0,min=Infinity,max=-Infinity;
       for(let i=0;i<parts.count;i++){
@@ -603,8 +604,9 @@ function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
       if(bad){invalidMeshes++;meshDiagnostics.push(object.name+": "+bad+" invalid part indices; observed range "+min+".."+max);}
     }
   });
-  if(missingNames.length||missingGroups.length||meshCount<1||invalidMeshes||(humanLayer&&!layerMeta)){
+  if(missingNames.length||missingGroups.length||meshCount<1||invalidMeshes||(humanLayer&&(!layerMeta||partMeshes<1))){
     if(humanLayer&&!layerMeta)meshDiagnostics.push("missing humanBody metadata for layer "+humanLayer+"; found layers "+metadata.map(item=>item.layer).join(","));
+    if(humanLayer&&partMeshes<1)meshDiagnostics.push("no body meshes with exported part indices were found");
     throw new Error("Export validation failed ("+(humanLayer||"HER")+"): missing names "+missingNames.length+", groups "+missingGroups.join(",")+", meshes "+meshCount+", invalid "+invalidMeshes+". "+meshDiagnostics.join(" | "));
   }
   return meshCount;
