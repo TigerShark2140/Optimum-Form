@@ -711,6 +711,27 @@ function setView(view) {
   const positions = { front:[0,0,d], side:[d,0,0], back:[0,0,-d], three:[d*0.72,d*0.12,d*0.72] };
   const p = positions[view] || positions.front; camera.position.set(p[0],p[1],p[2]); controls.target.set(0,0,0); controls.update();
 }
+function setCameraFocus(focus="body") {
+  if (!modelRoot || !camera || !controls) return false;
+  const box = new THREE.Box3().setFromObject(maleBaseRoot || modelRoot);
+  if (box.isEmpty()) return false;
+  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  const targets = {
+    head: { y: box.max.y - size.y*0.055, distance: size.y*0.235 },
+    pelvis: { y: box.min.y + size.y*0.465, distance: size.y*0.285 },
+    body: { y: center.y, distance: Math.max(size.y,size.x,size.z)*2.2 }
+  };
+  const selected = targets[focus] || targets.body;
+  controls.target.set(center.x, selected.y, center.z);
+  camera.position.set(center.x, selected.y, center.z + selected.distance);
+  controls.minDistance = Math.min(controls.minDistance, selected.distance*0.55);
+  camera.near = Math.min(camera.near, selected.distance*0.02);
+  camera.updateProjectionMatrix();
+  controls.update();
+  scene.updateMatrixWorld(true);
+  renderer?.render(scene,camera);
+  return { focus, target:[center.x,selected.y,center.z], distance:selected.distance, bounds:[box.min.toArray(),box.max.toArray()] };
+}
 function setWireframe(enabled) {
   wireframe = !!enabled;
   const apply = root => root?.traverse(object => { if (object.isMesh) (Array.isArray(object.material)?object.material:[object.material]).forEach(material=>{material.wireframe=wireframe;material.needsUpdate=true;}); });
@@ -892,6 +913,6 @@ function getMaleAppearanceDiagnostics(){
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
   };
 }
-window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setWireframe,setClothingVisible,setMaleGenitalVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setCameraFocus,setWireframe,setClothingVisible,setMaleGenitalVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
