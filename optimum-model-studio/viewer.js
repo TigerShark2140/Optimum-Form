@@ -225,7 +225,7 @@ function applyMaleAppearance(flat={}) {
   const appearance={
     hairStyle:flat.hairStyle||"bald", facialHair:flat.facialHair||"clean",
     eyeColor:flat.eyeColor||"blue", skinTone:Number(flat.skinTone??0),
-    pubicHair:flat.pubicHair!==false, genitalPreset:Number(flat.genitalPreset??2)
+    pubicHair:flat.pubicHair!==false, genitalPreset:flat.genitalPreset??"none"
   };
   const tone=maleSkinTones[Math.max(0,Math.min(5,appearance.skinTone))];
   maleSkinMeshes.forEach(mesh=>{
@@ -241,7 +241,7 @@ function applyMaleAppearance(flat={}) {
   maleAppearanceRoot=createMaleAppearance(bounds,appearance); maleAppearanceRoot.position.copy(modelRoot.position).negate(); modelRoot.add(maleAppearanceRoot);
   maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
-  if(genital)genital.visible=!clothingVisible;
+  if(genital)genital.visible=!clothingVisible && appearance.genitalPreset!=="none";
   if(pubic)pubic.visible=!clothingVisible&&appearance.pubicHair;
 }
 function createMaleUnderwear(skinBounds) {
@@ -359,7 +359,7 @@ function updateBriefUniforms() {
 function setClothingVisible(enabled) {
   clothingVisible = !!enabled;
   if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;
-  if (currentModel === "original") { if (maleAppearanceRoot?.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible; if (maleAppearanceRoot?.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible && Object.assign({}, ...Object.values(latestDraft || {})).pubicHair !== false; }
+  if (currentModel === "original") { if (maleAppearanceRoot?.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible && Object.assign({}, ...Object.values(latestDraft || {})).genitalPreset !== "none"; if (maleAppearanceRoot?.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible && Object.assign({}, ...Object.values(latestDraft || {})).pubicHair !== false; }
   clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });
 }
 function setLayerVisibility() {
