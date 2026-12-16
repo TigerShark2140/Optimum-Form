@@ -83,6 +83,17 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "hairstyle should be a separate overlay attached over the new base");
     for (const part of ["hair", "eyes", "facialHair", "genital", "pubic"]) assert.equal(appearance.attachmentGroups[part], true, part + " must be an independent attachment group");
     assert.ok(appearance.parts.includes("eye-white") && appearance.parts.includes("eye-iris") && appearance.parts.includes("eye-pupil"), "eyes must be present as separate fitted meshes");
+    for (const preset of ["1","2","3","4","5","6","7"]) {
+      await page.locator("#maleGenital").selectOption(preset);
+      const selected = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      assert.equal(selected.genitalVisible, true, "genital preset " + preset + " must produce a visible independent attachment");
+      assert.equal(selected.genitalWithinPelvis, true, "genital preset " + preset + " must remain anchored within the pelvic region");
+      assert.ok(selected.genitalSize.length === 3 && selected.genitalSize.every(value => Number.isFinite(value) && value > 0), "genital preset " + preset + " must have valid non-degenerate geometry");
+      assert.equal(selected.attachmentGroups.genital, true, "genital preset " + preset + " must remain attached to the pelvis mount");
+      assert.equal(selected.genitalContainsEyeMeshes, false, "genital preset " + preset + " must not include eye geometry");
+    }
+    await page.locator("#maleGenital").selectOption("6");
+    appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     await page.locator("#maleEyesVisible").uncheck();
     const eyesDetached = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.equal(eyesDetached.eyesVisible, false, "disabling Eyes attached must remove the eye overlays");
