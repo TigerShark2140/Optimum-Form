@@ -41,6 +41,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head");
     assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
     await page.evaluate(() => window.OptimumStudioViewer.setMaleGenitalVisible(false));
+    const hiddenMaleAnatomy = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.equal(hiddenMaleAnatomy.genitalVisible, false, "independent genital attachment must hide without changing the base");
     fs.writeFileSync("/tmp/optimum-model-studio-male-base.png", await page.screenshot({ type: "png", fullPage: false }));
     await page.evaluate(() => window.OptimumStudioViewer.setMaleGenitalVisible(true));
     fs.writeFileSync("/tmp/optimum-model-studio-male.png", await page.screenshot({ type: "png", fullPage: false }));
