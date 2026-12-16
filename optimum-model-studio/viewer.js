@@ -400,12 +400,18 @@ async function loadModel(model) {
       for (let node = skinRoot; node; node = node.parent) node.visible = true;
       skinRoot.traverse(object => { object.visible = true; });
       prepareGeometryPositions(skinRoot);
+      skinRoot.userData.baseModel = "open-anatomy-male-v0.1.0";
       skinRoot.userData.humanBody = {layer:"skin",formatVersion:1,parts:["male-skin"]};
+      let maleVertexCount = 0, maleTriangleCount = 0;
       skinRoot.traverse(object => {
         if (!object.isMesh || !object.geometry?.attributes?.position) return;
         const count = object.geometry.attributes.position.count;
+        maleVertexCount += count;
+        maleTriangleCount += (object.geometry.index?.count || count) / 3;
         object.geometry.setAttribute("_part", new THREE.Float32BufferAttribute(new Float32Array(count),1));
       });
+      skinRoot.userData.vertexCount = maleVertexCount;
+      skinRoot.userData.triangleCount = maleTriangleCount;
       maleBaseRoot = skinRoot;
       layerRoots.skin = skinRoot;
       applyMaleSkinPresentation(skinRoot);
@@ -701,7 +707,7 @@ async function exportModel(){
     applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:true});
   }
   if(currentModel==="original"){
-    const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin"],baseModel:"procedural-male-v1",appearanceFile:maleAppearanceRoot?"male-appearance-approved.glb":null,files:results.map(result=>result.name),note:"The clean male skin base and all optional appearance features are exported as separate GLB files."};
+    const manifest={app:"Optimum Model Studio",model:"Original male",layers:["skin"],baseModel:"open-anatomy-male-v0.1.0",appearanceFile:maleAppearanceRoot?"male-appearance-approved.glb":null,files:results.map(result=>result.name),note:"The clean male skin base and all optional appearance features are exported as separate GLB files."};
     const files=results.map(result=>({name:result.name,data:result.buffer}));
     files.push({name:"manifest.json",data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});
     downloadBlob(makeZip(files),"optimum-model-studio-original-approved.zip");
