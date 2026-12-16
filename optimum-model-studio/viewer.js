@@ -138,9 +138,9 @@ function removeEmbeddedMaleGenitalia(root) {
       const references = [];
       for (let row = candidate.row - 3; row <= candidate.row + 3; row++) {
         for (const side of [-1,1]) {
-          const targetX = center.x + side * width * 0.36;
+          const targetX = center.x + side * width * 0.40;
           const points = (sideRows.get(row)||[]).filter(point =>
-            Math.abs(point.x-targetX) <= width*0.11
+            Math.abs(point.x-targetX) <= width*0.10
           ).sort((a,b)=>b.z-a.z).slice(0,3);
           if (points.length) references.push(...points.map(point=>point.z));
         }
@@ -149,12 +149,12 @@ function removeEmbeddedMaleGenitalia(root) {
       referenceCount++;
       references.sort((a,b)=>b-a);
       const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
-      const surfaceLimit = Math.min(referenceZ + depth*0.015, center.z + depth*0.24);
+      const surfaceLimit = center.z + depth*0.20;
       const nx = Math.abs((candidate.x-center.x)/width);
       const ny = (candidate.y-box.min.y)/height;
       const smooth = value => { const t=THREE.MathUtils.clamp(value,0,1); return t*t*(3-2*t); };
-      const xWeight = 1-smooth((nx-0.10)/0.14);
-      const yWeight = smooth((ny-0.39)/0.05) * (1-smooth((ny-0.53)/0.05));
+      const xWeight = 1-smooth((nx-0.08)/0.22);
+      const yWeight = smooth((ny-0.37)/0.07) * (1-smooth((ny-0.54)/0.07));
       const weight = THREE.MathUtils.clamp(xWeight*yWeight,0,1);
       if (candidate.z > surfaceLimit && weight > 0.01) {
         position.setZ(candidate.i, candidate.z + (surfaceLimit-candidate.z)*weight);
