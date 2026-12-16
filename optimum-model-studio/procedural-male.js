@@ -51,10 +51,16 @@ export function createProceduralMaleBase(material) {
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
   const index=(x,y,z)=>(y*strideZ+z)*strideX+x;
-  for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++)
-    values[index(x,y,z)]=field(minX+x*sx,minY+y*sy,minZ+z*sz);
+  for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){
+    let value=field(minX+x*sx,minY+y*sy,minZ+z*sz);
+    // Deterministically perturb exact/near-zero samples. Without this symbolic
+    // tie-break, several tetrahedra can collapse onto one grid vertex and
+    // create non-manifold edges at perfectly symmetric body coordinates.
+    if(Math.abs(value)<1e-7)value=((x*73856093^y*19349663^z*83492791)&1)?1e-5:-1e-5;
+    values[index(x,y,z)]=value;
+  }
 
-  const positions=[],indices=[],vertexMap=new Map();
+  const positions=[],indices=[],vertexMap=new Map(),faceSet=new Set();
   const point=(x,y,z)=>new THREE.Vector3(minX+x*sx,minY+y*sy,minZ+z*sz);
   const addVertex=p=>{
     const key=Math.round(p.x*100000)+","+Math.round(p.y*100000)+","+Math.round(p.z*100000);
@@ -64,8 +70,14 @@ export function createProceduralMaleBase(material) {
   };
   const addTriangle=(a,b,c,outward)=>{
     const normal=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
+    if(normal.lengthSq()<1e-16)return;
     if(normal.dot(outward)<0){const swap=b;b=c;c=swap;}
-    indices.push(addVertex(a),addVertex(b),addVertex(c));
+    const ia=addVertex(a),ib=addVertex(b),ic=addVertex(c);
+    if(ia===ib||ib===ic||ic===ia)return;
+    const faceKey=[ia,ib,ic].sort((x,y)=>x-y).join(",");
+    if(faceSet.has(faceKey))return;
+    faceSet.add(faceKey);
+    indices.push(ia,ib,ic);
   };
   const tetrahedra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
   const corners=[[0,0,0],[1,0,0],[1,0,1],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[0,1,1]];
