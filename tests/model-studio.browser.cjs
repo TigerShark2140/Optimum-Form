@@ -7,7 +7,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     headless: true,
     args: ["--no-sandbox", "--disable-dev-shm-usage", "--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   });
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, acceptDownloads: true });
   const pageErrors = [], consoleErrors = [], failedRequests = [], downloads = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
@@ -18,6 +18,19 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.waitForFunction(() => !!window.OptimumStudioViewer, null, { timeout: 20000 });
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "Original model must load successfully");
+    const phoneLayout = await page.evaluate(() => {
+      const rect = selector => {
+        const element = document.querySelector(selector);
+        const box = element.getBoundingClientRect();
+        return {top:box.top,bottom:box.bottom,height:box.height,width:box.width,scrollWidth:element.scrollWidth,clientWidth:element.clientWidth};
+      };
+      return {width:innerWidth,height:innerHeight,stage:rect(".stage"),views:rect(".viewtools"),poses:rect(".pose-tools"),workspace:rect(".workspace")};
+    });
+    assert.equal(phoneLayout.width, 375, "Model Studio must be checked at the iPhone 12 mini CSS width");
+    assert.ok(phoneLayout.stage.height >= 320, "the model stage must remain tall enough on the phone");
+    assert.ok(phoneLayout.stage.bottom <= phoneLayout.views.top + 1, "camera controls must sit below the model stage without overlap");
+    assert.ok(phoneLayout.views.bottom <= phoneLayout.poses.top + 1, "pose controls must sit below camera controls without overlap");
+    assert.ok(phoneLayout.poses.bottom <= phoneLayout.workspace.top + 1, "all pose controls must remain above the editing workspace");
     assert.ok(await page.locator("#threeViewport canvas").count(), "3D canvas should be mounted");
     await page.locator('[data-presentation="clothing"]').click();
     assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, true, "Original clothing tab should show the fitted boxers mesh");
