@@ -1,8 +1,9 @@
-const CACHE_NAME = "optimum-model-studio-v6";
+const CACHE_NAME = "optimum-model-studio-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./viewer.js",
+  "./procedural-male.js",
   "./manifest.webmanifest",
   "./studio-icon.svg",
   "../assets/vendor/three/three.module.js",
@@ -13,9 +14,6 @@ const APP_SHELL = [
   "../assets/vendor/three/examples/jsm/exporters/GLTFExporter.js",
   "../assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
   "../assets/vendor/meshoptimizer/meshopt_decoder.mjs",
-  "../assets/anatomy/body-skin.glb",
-  "../assets/anatomy/body-muscles.glb",
-  "../assets/anatomy/body-skeleton.glb",
   "../assets/anatomy/anatomy-female.glb"
 ];
 

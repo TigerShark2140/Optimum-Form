@@ -24,17 +24,18 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator('[data-presentation="skin"]').click();
     assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getClothingState())).maleMeshVisible, false, "Original Naked Skin tab should hide the boxers mesh");
     assert.equal(await page.locator("#maleAppearance").isVisible(), true, "Male appearance panel should be visible for Original");
-    for (const id of ["#maleHair", "#maleBeard", "#maleEyes", "#maleSkinTone"]) {
-      assert.equal(await page.locator(id + " option").count(), 6, id + " should offer six presets");
-    }
+    assert.equal(await page.locator("#maleHair option").count(), 7, "hairstyle selector should include Bald plus six styles");
+    for (const id of ["#maleBeard", "#maleEyes", "#maleSkinTone"]) assert.equal(await page.locator(id + " option").count(), 6, id + " should offer six presets");
     assert.equal(await page.locator("#maleGenital option").count(), 7, "genital selector should include the preserved original plus six replacement options");
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    process.stdout.write("MALE_SOURCE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance.sourceGenitalDebug) + "\\n");
-    assert.ok(defaultAppearance.sourceGenitalSeparated && defaultAppearance.sourceGenitalFaces > 0, "source external anatomy must be separated from the base skin mesh");
-    assert.equal(defaultAppearance.sourceGenitalDebug.cleanBase, true, "new male base must contain no embedded external anatomy or pubic-hair triangles");
-    assert.equal(defaultAppearance.sourceGenitalDebug.remainingGenitalFacesInBase, 0, "all external-genital triangles must be removed from the base mesh");
-    assert.ok(defaultAppearance.sourceGenitalDebug.removedPubicHairFaces > 0, "embedded pubic-hair triangles must be removed from the base mesh");
-    assert.equal(defaultAppearance.sourceGenitalDebug.remainingPubicHairFacesInBase, 0, "no pubic-hair triangles may remain in the clean base mesh");
+    assert.equal(defaultAppearance.baseModel, "procedural-male-v1", "male model must be generated from scratch, not loaded from the legacy GLB");
+    assert.equal(defaultAppearance.baseEmbeddedAnatomyCount, 0, "new base must contain no embedded genital or pubic-hair geometry");
+    assert.equal(defaultAppearance.legacySourceLoaded, false, "legacy male anatomy source must not be loaded");
+    assert.ok(defaultAppearance.baseVertexCount > 1000 && defaultAppearance.baseTriangleCount > 1000, "new male base must be a substantial generated surface");
+    assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
+    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
+    assert.equal(defaultAppearance.baseBoundaryEdgeCount, 0, "new male base surface must be closed with no holes or open mesh edges");
+    assert.equal(defaultAppearance.parts.includes("male-hair-cap"), false, "the default base must be bald");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
     await page.locator("#maleEyes").selectOption("amber");
@@ -42,11 +43,10 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#maleGenital").selectOption("6");
     await page.locator("#malePubicHair").uncheck();
     let appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "male appearance geometry should be generated");
+    assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "hairstyle should be a separate overlay attached over the new base");
     for (const part of ["hair", "eyes", "facialHair", "genital", "pubic"]) assert.equal(appearance.attachmentGroups[part], true, part + " must be an independent attachment group");
     assert.ok(appearance.parts.includes("eye-white") && appearance.parts.includes("eye-iris") && appearance.parts.includes("eye-pupil"), "eyes must be present as separate fitted meshes");
     assert.notDeepEqual(appearance.genitalSize, defaultAppearance.genitalSize, "genital size/shape presets should change the actual external-anatomy geometry");
-    assert.equal(appearance.sourceGenitalVisible, false, "the preserved original anatomy must be hidden when an alternative is selected");
     assert.equal(appearance.skinTone, "4d3027", "skin tone preset should recolour the male skin material");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
@@ -58,7 +58,6 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator('[data-presentation="skin"]').click();
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.equal(appearance.genitalVisible, true, "the selected generated replacement should appear in Naked Skin mode");
-    assert.equal(appearance.sourceGenitalVisible, false, "the preserved source anatomy must stay hidden when a replacement is selected");
     assert.equal(appearance.pubicHairVisible, true, "pubic hair should appear when enabled in Naked Skin mode");
     await page.locator("#malePubicHair").uncheck();
     await page.locator('[data-presentation="clothing"]').click();
@@ -72,8 +71,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#maleSkinTone").selectOption("0");
     await page.locator("#maleGenital").selectOption("2");
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    assert.equal(appearance.genitalVisible, false, "generated replacement must be hidden for the preserved Original Average option");
-    assert.equal(appearance.sourceGenitalVisible, true, "the exact source anatomy must appear as Original Average");
+    assert.equal(appearance.genitalVisible, true, "Original Average must also be an independent overlay attachment");
     await page.evaluate(async () => {
       if (!("serviceWorker" in navigator)) throw new Error("Service workers are unavailable");
       await Promise.race([
@@ -95,8 +93,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.context().setOffline(false);
 
     const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
-    assert.ok(originalStart.meshCount >= 3, "Original should load skin, muscle and skeleton layer meshes");
-    assert.ok(originalStart.vertexCount > 500000, "Original should load all three detailed body layers");
+    assert.ok(originalStart.meshCount > 0, "new male model should load generated mesh geometry");
+    assert.ok(originalStart.vertexCount > 1000, "new male base should contain substantial geometry");
 
     await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     const originalEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
@@ -132,7 +130,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(maleDownload.suggestedFilename(), "optimum-model-studio-original-approved.zip");
     const maleZipPath = await maleDownload.path(), maleZip = fs.readFileSync(maleZipPath);
     assert.equal(maleZip.toString("ascii", 0, 4), "PK\x03\x04", "Original export should be a ZIP archive");
-    for (const name of ["body-skin-approved.glb", "body-muscles-approved.glb", "body-skeleton-approved.glb", "male-appearance-approved.glb", "manifest.json"]) {
+    for (const name of ["body-skin-approved.glb", "male-appearance-approved.glb", "manifest.json"]) {
       assert.ok(maleZip.includes(Buffer.from(name)), "Original ZIP should contain " + name);
     }
 
