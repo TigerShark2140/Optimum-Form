@@ -104,8 +104,9 @@ function removeEmbeddedMaleGenitalia(root) {
     if (object.isMesh && object.geometry?.attributes?.position) meshes.push(object);
   });
   let flattened = 0, candidateCount = 0, sidePointCount = 0, referenceCount = 0, centerlineCount = 0, frontCenterlineCount = 0, flattenedMinNormalizedY = Infinity, flattenedMaxNormalizedY = -Infinity;
-  let groinMinZ = Infinity, groinMaxZ = -Infinity;
+  let groinMinZ = Infinity, groinMaxZ = -Infinity, targetMinZ = Infinity, targetMaxZ = -Infinity;
   for (const mesh of meshes) {
+    let meshFlattened = 0;
     const position = mesh.geometry.attributes.position;
     mesh.geometry.computeBoundingBox();
     const box = mesh.geometry.boundingBox;
@@ -149,7 +150,9 @@ function removeEmbeddedMaleGenitalia(root) {
       referenceCount++;
       references.sort((a,b)=>b-a);
       const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
-      const surfaceLimit = center.z + depth*0.20;
+      // Follow the neighbouring pelvic surface at this height instead of pushing
+      // the centreline onto one constant Z plane (which can read as a dark strip).
+      const surfaceLimit = referenceZ - depth*0.012;
       const nx = Math.abs((candidate.x-center.x)/width);
       const ny = (candidate.y-box.min.y)/height;
       const smooth = value => { const t=THREE.MathUtils.clamp(value,0,1); return t*t*(3-2*t); };
@@ -159,11 +162,14 @@ function removeEmbeddedMaleGenitalia(root) {
       if (candidate.z > surfaceLimit && weight > 0.01) {
         position.setZ(candidate.i, candidate.z + (surfaceLimit-candidate.z)*weight);
         flattened++;
+        meshFlattened++;
+        targetMinZ = Math.min(targetMinZ,surfaceLimit);
+        targetMaxZ = Math.max(targetMaxZ,surfaceLimit);
         flattenedMinNormalizedY = Math.min(flattenedMinNormalizedY, candidate.ny);
         flattenedMaxNormalizedY = Math.max(flattenedMaxNormalizedY, candidate.ny);
       }
     }
-    if (flattened) {
+    if (meshFlattened) {
       position.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
       mesh.geometry.computeBoundingBox();
@@ -171,7 +177,7 @@ function removeEmbeddedMaleGenitalia(root) {
     }
   }
   root.userData.embeddedGenitalVerticesFlattened = flattened;
-  root.userData.genitalFlattenDiagnostics = {candidateCount,sidePointCount,referenceCount,centerlineCount,frontCenterlineCount,flattenedMinNormalizedY:Number.isFinite(flattenedMinNormalizedY)?flattenedMinNormalizedY:null,flattenedMaxNormalizedY:Number.isFinite(flattenedMaxNormalizedY)?flattenedMaxNormalizedY:null,groinMinZ:Number.isFinite(groinMinZ)?groinMinZ:null,groinMaxZ:Number.isFinite(groinMaxZ)?groinMaxZ:null};
+  root.userData.genitalFlattenDiagnostics = {candidateCount,sidePointCount,referenceCount,centerlineCount,frontCenterlineCount,flattenedMinNormalizedY:Number.isFinite(flattenedMinNormalizedY)?flattenedMinNormalizedY:null,flattenedMaxNormalizedY:Number.isFinite(flattenedMaxNormalizedY)?flattenedMaxNormalizedY:null,groinMinZ:Number.isFinite(groinMinZ)?groinMinZ:null,groinMaxZ:Number.isFinite(groinMaxZ)?groinMaxZ:null,targetMinZ:Number.isFinite(targetMinZ)?targetMinZ:null,targetMaxZ:Number.isFinite(targetMaxZ)?targetMaxZ:null};
   return flattened;
 }
 function applyMaleSkinPresentation(root) {
