@@ -250,11 +250,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style !== "bald") {
     // A rounded scalp shell is embedded into the crown, not a thin horizontal
     // disk. Its lower half intersects the head while the upper half forms a dome.
-    const capHeight = style === "buzz" ? h*0.008 : h*0.014;
-    const capCenterY = headY - (style === "buzz" ? h*0.005 : h*0.010);
+    const capHeight = style === "buzz" ? h*0.008 : h*0.026;
+    const capCenterY = headY - (style === "buzz" ? h*0.005 : h*0.014);
     const cap = maleEllipsoid(hairRoot,"male-hair-cap",
       at(0,capCenterY,headZ-0.004),
-      new THREE.Vector3(headW*1.04,capHeight,headD*0.98),hair,36);
+      new THREE.Vector3(headW*0.88,capHeight,headD*0.82),hair,36);
     if (style === "buzz") cap.scale.set(headW*1.02,h*0.007,headD*0.96);
   }
   if (style === "crew") {
@@ -293,11 +293,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   for(const side of [-1,1]){
     const eyeX=center.x+side*headW*0.34, eyeY=skinBounds.min.y+h*(headY-0.045);
     const surfaceZ=frontSurfaceAt(eyeX,eyeY);
-    const whiteDepth=d*0.012;
-    const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+whiteDepth*0.58);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.13,h*0.006,d*0.012),white,28);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+whiteDepth*1.12),new THREE.Vector3(headW*0.068,h*0.0045,d*0.0055),iris,22);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+whiteDepth*1.32),new THREE.Vector3(headW*0.032,h*0.0032,d*0.0028),pupil,18);
+    const eyeDepth=d*0.018;
+    const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*0.42);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.105,h*0.008,d*0.018),white,28);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*0.92),new THREE.Vector3(headW*0.052,h*0.0058,d*0.0065),iris,22);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.18),new THREE.Vector3(headW*0.025,h*0.004,d*0.0035),pupil,18);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
