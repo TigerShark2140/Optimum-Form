@@ -51,3 +51,8 @@ GitHub Actions audits the model files, checks JavaScript and shell syntax, and r
 - HER female model: Open Anatomy 3D, version 0.1.0; CC BY 4.0. Required credit: “Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d, CC BY 4.0.”
 - Both model sets are for education and visualization, not diagnosis.
 - Three.js: MIT License.
+
+
+## Isolated phone preview
+
+The candidate build is published separately at `/optimum-model-studio-preview/` while the production app and production Studio are built from `main`. This preview is for iPhone Safari / Home Screen testing only. Do not import its exports into Original or HER until the physical-device checks above are complete.
