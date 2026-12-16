@@ -9,7 +9,7 @@ import { GLTFExporter } from "../assets/vendor/three/examples/jsm/exporters/GLTF
 const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds;
-let maleBaseRoot = null, maleSurfaceProxy = null;
+let maleBaseRoot = null, maleSurfaceProxy = null, maleSurfaceSampleCache = new Map();
 let currentModel = "original", loadToken = 0, wireframe = false;
 let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleAppearanceSignature = "", maleAppearanceState = {genitalPreset:"none",pubicHair:false};
 
@@ -121,6 +121,7 @@ function invalidateMaleSurfaceProxy(){
     maleSurfaceProxy.material?.dispose();
     maleSurfaceProxy=null;
   }
+  maleSurfaceSampleCache.clear();
 }
 function getEvaluatedMaleSurfaceProxy(){
   const skinnedMesh=maleBaseRoot?.getObjectByName("male-clean-continuous-skin");
@@ -147,6 +148,11 @@ function getEvaluatedMaleSurfaceProxy(){
 }
 function maleFrontSurfaceAt(x,y,fallbackZ=0) {
   if(!maleBaseRoot||!bounds)return fallbackZ;
+  const key=x.toFixed(5)+","+y.toFixed(5);
+  if(maleSurfaceSampleCache.has(key)){
+    const cached=maleSurfaceSampleCache.get(key);
+    return cached===null?fallbackZ:cached;
+  }
   const proxy=getEvaluatedMaleSurfaceProxy();
   if(!proxy)return fallbackZ;
   modelRoot.updateMatrixWorld(true);
@@ -156,7 +162,9 @@ function maleFrontSurfaceAt(x,y,fallbackZ=0) {
   const origin=new THREE.Vector3(x,y,bounds.max.z+Math.max(.25,size.z));
   const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1),0,size.z+Math.max(.5,size.z*2));
   const hits=ray.intersectObject(proxy,false);
-  return hits.length?hits[0].point.z:fallbackZ;
+  const surfaceZ=hits.length?hits[0].point.z:null;
+  maleSurfaceSampleCache.set(key,surfaceZ);
+  return surfaceZ===null?fallbackZ:surfaceZ;
 }
 function createMaleAppearance(skinBounds, appearance={}) {
   const group = new THREE.Group(); group.name = "male-appearance";
@@ -530,6 +538,7 @@ function isVisibleInScene(object) {
   let current = object; while (current) { if (!current.visible) return false; current = current.parent; } return true;
 }
 function applyDraft(draft, options = {}) {
+  invalidateMaleSurfaceProxy();
   latestDraft = draft || {};
   if (!modelRoot || !meshBases.length) return;
   const flat = Object.assign({}, ...Object.values(latestDraft)), height = 1 + delta(flat.height) * 0.12;
