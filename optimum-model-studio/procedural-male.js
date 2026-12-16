@@ -38,6 +38,16 @@ export function createProceduralMaleBase(material) {
     [-.092,.205,-.004,.066,.205,.071],[.092,.205,-.004,.066,.205,.071],
     [-.092,.065,.045,.071,.064,.135],[.092,.065,.045,.071,.064,.135]
   ];
+  // Subtle facial planes: bridge and tip of nose, cheekbones and brow ridges.
+  // They blend into the head's continuous implicit surface, not separate props.
+  ellipsoids.push(
+    [0,1.657,.091,.017,.046,.025],
+    [0,1.625,.112,.022,.018,.026],
+    [-.052,1.642,.061,.040,.030,.032],
+    [.052,1.642,.061,.040,.030,.032],
+    [-.043,1.695,.064,.043,.014,.025],
+    [.043,1.695,.064,.043,.014,.025]
+  );
   // Hand shaping: four distinct tapered fingers and an opposed thumb per side.
   // These remain part of the continuous skin field rather than floating props.
   for (const side of [-1,1]) {
