@@ -223,7 +223,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style === "curly") {
     for(let i=0;i<19;i++){
       const angle=i*2.399, radius=(i%4)/4;
-      maleEllipsoid(hairRoot,"curl-"+i,at(Math.cos(angle)*headW*0.86*radius,headY+0.025+Math.sin(angle)*h*0.004,headZ+Math.sin(angle)*headD*0.72*radius),new THREE.Vector3(headW*0.22,h*0.010,headD*0.22),i%3?hair:hairLight,12);
+      maleEllipsoid(hairRoot,"curl-"+i,at(Math.cos(angle)*headW*0.86*radius,headY+0.050+Math.sin(angle)*h*0.004,headZ+Math.sin(angle)*headD*0.72*radius),new THREE.Vector3(headW*0.22,h*0.010,headD*0.22),i%3?hair:hairLight,12);
     }
   }
   if (style === "long") {
