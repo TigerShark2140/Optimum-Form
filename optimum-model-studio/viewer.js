@@ -162,9 +162,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
     let surfaceZ=skinBounds.min.z+d*0.12;
     for(const mesh of maleSkinMeshes){const pos=mesh.geometry?.attributes?.position;if(!pos)continue;mesh.updateWorldMatrix(true,false);const p=new THREE.Vector3();for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(p.x-eyeX)<w*0.018&&Math.abs(p.y-eyeY)<h*0.018)surfaceZ=Math.max(surfaceZ,p.z);}}
     const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0015);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.20,h*0.006,d*0.025),white,20);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.004),new THREE.Vector3(headW*0.105,h*0.0045,d*0.014),iris,16);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.006),new THREE.Vector3(headW*0.047,h*0.0028,d*0.008),pupil,14);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.27,h*0.010,d*0.030),white,20);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.004),new THREE.Vector3(headW*0.135,h*0.007,d*0.017),iris,16);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.006),new THREE.Vector3(headW*0.058,h*0.0045,d*0.010),pupil,14);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
