@@ -23,6 +23,8 @@ fetch "$THREE_BASE/examples/jsm/utils/BufferGeometryUtils.js" "$VENDOR/examples/
 fetch "$THREE_BASE/examples/jsm/exporters/GLTFExporter.js" "$VENDOR/examples/jsm/exporters/GLTFExporter.js"
 fetch "https://cdn.jsdelivr.net/npm/open-anatomy-3d@${MODEL_PACKAGE_VERSION}/models/anatomy-female.glb" "$ANATOMY/anatomy-female.glb"
 test "$(head -c 4 "$ANATOMY/anatomy-female.glb")" = "glTF"
+fetch "https://cdn.jsdelivr.net/npm/open-anatomy-3d@${MODEL_PACKAGE_VERSION}/models/anatomy-male.glb" "$ANATOMY/anatomy-male.glb"
+test "$(head -c 4 "$ANATOMY/anatomy-male.glb")" = "glTF"
 fetch "https://cdn.jsdelivr.net/npm/meshoptimizer@1.2.0/meshopt_decoder.mjs" "$DESTINATION/assets/vendor/meshoptimizer/meshopt_decoder.mjs"
 test -s "$DESTINATION/assets/vendor/meshoptimizer/meshopt_decoder.mjs"
 for layer in skin muscles skeleton; do
