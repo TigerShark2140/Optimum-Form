@@ -236,10 +236,25 @@ function applyMaleAppearance(flat={}) {
   const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
+    for(const attachment of Object.values(maleAppearanceRoot.userData.attachments||{})){
+      attachment.parent?.remove(attachment);
+      disposeObjectResources(attachment);
+    }
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
-    maleAppearanceRoot.traverse(object=>{object.geometry?.dispose();if(object.material){(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>material.dispose());}});
+    disposeObjectResources(maleAppearanceRoot);
   }
   maleAppearanceRoot=createMaleAppearance(bounds,appearance); maleAppearanceRoot.position.copy(modelRoot.position).negate(); modelRoot.add(maleAppearanceRoot);
+  modelRoot.updateMatrixWorld(true);
+  const rigBones=maleBaseRoot?.userData.skeleton?.bones||[];
+  const headBone=rigBones.find(bone=>bone.name==="head");
+  const pelvisBone=rigBones.find(bone=>bone.name==="pelvis");
+  if(headBone&&pelvisBone){
+    headBone.attach(maleAppearanceRoot.userData.attachments.hair);
+    headBone.attach(maleAppearanceRoot.userData.attachments.eyes);
+    headBone.attach(maleAppearanceRoot.userData.attachments.facialHair);
+    pelvisBone.attach(maleAppearanceRoot.userData.attachments.genital);
+    pelvisBone.attach(maleAppearanceRoot.userData.attachments.pubic);
+  }
   maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
   if(genital)genital.visible=!clothingVisible && appearance.genitalPreset!=="none";
@@ -734,7 +749,7 @@ function getMaleAppearanceDiagnostics(){
   const bodySize=bodyBox.getSize(new THREE.Vector3()),genitalCenter=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),eyeCenter=eyeBox.isEmpty()?new THREE.Vector3():eyeBox.getCenter(new THREE.Vector3());
   let baseHairMeshCount=0;maleBaseRoot?.traverse(object=>{if(object.isMesh&&/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
   const genitalPartNames=[];genital?.traverse(object=>{if(object.isMesh)genitalPartNames.push(object.name);});
-  const names=[];maleAppearanceRoot?.traverse(object=>{if(object.name)names.push(object.name);});
+  const names=[];for(const attachment of Object.values(maleAppearanceRoot?.userData.attachments||{}))attachment.traverse(object=>{if(object.name)names.push(object.name);});
   return {
     ready:currentModel==="original"&&!!maleAppearanceRoot,baseModel:maleBaseRoot?.userData.baseModel||null,
     baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedAnatomyCount??null,baseHairMeshCount,rigged:maleBaseRoot?.userData.rigged===true,boneCount:maleBaseRoot?.userData.boneNames?.length||0,currentPose:maleBaseRoot?.userData.currentPose||"neutral",
@@ -742,14 +757,14 @@ function getMaleAppearanceDiagnostics(){
     baseBoundaryEdgeCount:maleBaseRoot?.userData.boundaryEdgeCount??null,baseNonManifoldEdgeCount:maleBaseRoot?.userData.nonManifoldEdgeCount??null,
     baseMeshCount:maleSkinMeshes.length,baseBounds:bodyBox.isEmpty()?[]:[bodyBox.min.y,bodyBox.max.y],
     parts:names,genitalPartNames,genitalContainsEyeMeshes:genitalPartNames.some(name=>/eye/i.test(name)),
-    attachmentGroups:Object.fromEntries(["hair","eyes","facialHair","genital","pubic"].map(key=>[key,!!maleAppearanceRoot?.userData.attachments?.[key]&&maleAppearanceRoot.userData.attachments[key].parent===maleAppearanceRoot])),
+    attachmentGroups:Object.fromEntries(["hair","eyes","facialHair","genital","pubic"].map(key=>{const attachment=maleAppearanceRoot?.userData.attachments?.[key],expectedBone=["hair","eyes","facialHair"].includes(key)?"head":"pelvis";return [key,!!attachment&&attachment.parent?.name===expectedBone];})),
     attachmentsAlignedToBody:!!maleAppearanceRoot&&maleAppearanceRoot.parent===modelRoot&&maleAppearanceRoot.position.clone().add(modelRoot.position).length()<1e-6,
     genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),
     genitalCenterY:genitalCenter.y,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.62,
     eyesCenterY:eyeCenter.y,eyesAtHead:!eyeBox.isEmpty()&&eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
     hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],
     legacySourceLoaded:false,pubicHairVisible:!!pubic?.visible,
-    pubicHairIndependent:!!pubic&&pubic.parent===maleAppearanceRoot&&genital?.children.every(child=>!/(pubic|hair)/i.test(child.name)),
+    pubicHairIndependent:!!pubic&&pubic.parent?.name==="pelvis"&&genital?.parent?.name==="pelvis"&&genital.children.every(child=>!/(pubic|hair)/i.test(child.name)),
     pubicHairMeshCount:pubic?.children.filter(child=>child.isMesh).length||0,
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
   };
