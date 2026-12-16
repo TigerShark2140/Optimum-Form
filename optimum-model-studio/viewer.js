@@ -761,6 +761,12 @@ function getMaleAppearanceDiagnostics(){
   const bodySize=bodyBox.getSize(new THREE.Vector3()),genitalCenter=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),eyeCenter=eyeBox.isEmpty()?new THREE.Vector3():eyeBox.getCenter(new THREE.Vector3());
   let baseHairMeshCount=0;maleBaseRoot?.children.filter(object=>object.isMesh&&object.userData.baseMesh).forEach(object=>{if(/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
   const genitalPartNames=[];genital?.traverse(object=>{if(object.isMesh)genitalPartNames.push(object.name);});
+  const genitalRootMesh=genital?.getObjectByName("external-anatomy-root");
+  let genitalRootSurfaceInset=null;
+  if(genitalRootMesh){
+    const rootWorld=new THREE.Vector3();genitalRootMesh.getWorldPosition(rootWorld);
+    genitalRootSurfaceInset=rootWorld.z-maleFrontSurfaceAt(rootWorld.x,rootWorld.y,rootWorld.z);
+  }
   const names=[];for(const attachment of Object.values(maleAppearanceRoot?.userData.attachments||{}))attachment.traverse(object=>{if(object.name)names.push(object.name);});
   const poseRotationMagnitude=maleBaseRoot?.userData.skeleton?.bones.reduce((sum,bone)=>sum+Math.abs(bone.rotation.x)+Math.abs(bone.rotation.y)+Math.abs(bone.rotation.z),0)||0;
   return {
@@ -775,7 +781,7 @@ function getMaleAppearanceDiagnostics(){
     attachmentGroups:Object.fromEntries(["hair","eyes","facialHair","genital","pubic"].map(key=>{const attachment=maleAppearanceRoot?.userData.attachments?.[key],expectedBone=["hair","eyes","facialHair"].includes(key)?"head":"pelvis";return [key,!!attachment&&attachment.parent?.name===expectedBone];})),
     attachmentsAlignedToBody:!!maleAppearanceRoot&&maleAppearanceRoot.parent===modelRoot&&maleAppearanceRoot.position.clone().add(modelRoot.position).length()<1e-6,
     genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),
-    genitalCenterY:genitalCenter.y,genitalCenterZ:genitalCenter.z,genitalPelvicHeightRatio:box.isEmpty()||!bodySize.y?null:(genitalCenter.y-bodyBox.min.y)/bodySize.y,genitalFrontDepthRatio:box.isEmpty()||!bodySize.z?null:(genitalCenter.z-bodyBox.min.z)/bodySize.z,genitalWidthRatio:box.isEmpty()||!bodySize.x?null:box.getSize(new THREE.Vector3()).x/bodySize.x,genitalDepthRatio:box.isEmpty()||!bodySize.z?null:box.getSize(new THREE.Vector3()).z/bodySize.z,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.46,
+    genitalCenterY:genitalCenter.y,genitalCenterZ:genitalCenter.z,genitalRootSurfaceInset,genitalPelvicHeightRatio:box.isEmpty()||!bodySize.y?null:(genitalCenter.y-bodyBox.min.y)/bodySize.y,genitalFrontDepthRatio:box.isEmpty()||!bodySize.z?null:(genitalCenter.z-bodyBox.min.z)/bodySize.z,genitalWidthRatio:box.isEmpty()||!bodySize.x?null:box.getSize(new THREE.Vector3()).x/bodySize.x,genitalDepthRatio:box.isEmpty()||!bodySize.z?null:box.getSize(new THREE.Vector3()).z/bodySize.z,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.46,
     eyesCenterY:eyeCenter.y,eyesVisible:!eyeBox.isEmpty(),eyesAtHead:eyeBox.isEmpty()||eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
     hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],
     legacySourceLoaded:false,pubicHairVisible:!!pubic?.visible,
