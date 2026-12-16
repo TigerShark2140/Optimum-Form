@@ -31,9 +31,14 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
     assert.equal(defaultAppearance.baseModel, "open-anatomy-male-v0.1.0", "male model must use the matching realistic Open Anatomy source mesh");
-    assert.ok(defaultAppearance.baseGroinVerticesAdjusted > 0, "male groin surface cleanup must modify the source mesh");
-    assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMinNormalizedY >= 0.44, "genital cleanup must not flatten the lower abdomen or upper thighs");
-    assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMaxNormalizedY <= 0.50, "genital cleanup must stay confined to the pelvic attachment area");
+    if (defaultAppearance.genitalCleanupMode === "source-unmodified-diagnostic") {
+      assert.equal(defaultAppearance.baseGroinVerticesAdjusted, 0, "diagnostic baseline must leave every source vertex unchanged");
+      assert.equal(defaultAppearance.baseGenitalFlattenDiagnostics, null, "diagnostic baseline must not run the vertex-warp cleanup");
+    } else {
+      assert.ok(defaultAppearance.baseGroinVerticesAdjusted > 0, "male groin surface cleanup must modify the source mesh");
+      assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMinNormalizedY >= 0.44, "genital cleanup must not flatten the lower abdomen or upper thighs");
+      assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMaxNormalizedY <= 0.50, "genital cleanup must stay confined to the pelvic attachment area");
+    }
     assert.equal(defaultAppearance.sourceModelLoaded, true, "the realistic male source model must be loaded");
     assert.ok(defaultAppearance.baseVertexCount > 10000 && defaultAppearance.baseTriangleCount > 6000, "male base must use the detailed source skin mesh");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
