@@ -138,9 +138,9 @@ function removeEmbeddedMaleGenitalia(root) {
       const references = [];
       for (let row = candidate.row - 3; row <= candidate.row + 3; row++) {
         for (const side of [-1,1]) {
-          const targetX = center.x + side * width * 0.24;
+          const targetX = center.x + side * width * 0.36;
           const points = (sideRows.get(row)||[]).filter(point =>
-            Math.abs(point.x-targetX) <= width*0.10
+            Math.abs(point.x-targetX) <= width*0.11
           ).sort((a,b)=>b.z-a.z).slice(0,3);
           if (points.length) references.push(...points.map(point=>point.z));
         }
@@ -149,7 +149,7 @@ function removeEmbeddedMaleGenitalia(root) {
       referenceCount++;
       references.sort((a,b)=>b-a);
       const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
-      const surfaceLimit = Math.min(referenceZ + depth*0.008, center.z + depth*0.22);
+      const surfaceLimit = Math.min(referenceZ + depth*0.01, center.z + depth*0.24);
       if (candidate.z > surfaceLimit) {
         position.setZ(candidate.i, surfaceLimit);
         flattened++;
