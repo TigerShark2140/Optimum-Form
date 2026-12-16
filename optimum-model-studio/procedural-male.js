@@ -204,6 +204,10 @@ export function createProceduralMaleBase(material) {
     const b=bone.getWorldPosition(new THREE.Vector3());
     return {boneIndex:bones.indexOf(bone),a,b,delta:b.clone().sub(a)};
   });
+  // The pelvis is the rig root, so it has no parent-child segment of its own.
+  // Give it a point influence so hip and lower-torso vertices can bind to it.
+  const pelvisAnchor=pelvis.getWorldPosition(new THREE.Vector3());
+  segmentData.push({boneIndex:bones.indexOf(pelvis),a:pelvisAnchor,b:pelvisAnchor.clone(),delta:new THREE.Vector3()});
   const skinIndices=new Uint16Array(positions.length/3*4);
   const skinWeights=new Float32Array(positions.length/3*4);
   const vertex=new THREE.Vector3();
