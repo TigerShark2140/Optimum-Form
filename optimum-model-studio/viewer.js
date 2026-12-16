@@ -179,12 +179,6 @@ function applyMaleSkinPresentation(root) {
   if (!maleMicrotexture) maleMicrotexture = createSkinMicrotexture();
   root.traverse(object => {
     if (!object.isMesh) return;
-    // Recompute smooth vertex normals only on indexed source meshes. This keeps
-    // the original vertices and triangle topology intact (unlike the discarded
-    // vertex-welding experiment) while removing stale faceted shading normals.
-    if (object.geometry?.index && object.geometry.attributes?.position) {
-      object.geometry.computeVertexNormals();
-    }
     const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
     const materials = sourceMaterials.map(source => {
       const material = source?.clone?.() || new THREE.MeshStandardMaterial();
@@ -314,9 +308,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const angle=i*2.399, ring=[0.28,0.55,0.80,0.96][i%4];
       const x=Math.cos(angle)*headW*0.92*ring;
       const z=Math.sin(angle)*headD*0.82*ring;
-      const surfaceY=headY-h*0.010+Math.sqrt(Math.max(0.08,1-ring*ring))*h*0.014;
+      const curlCapHeight=h*0.022, curlCapCenter=headY-curlCapHeight*0.30/h;
+      const surfaceY=curlCapCenter+curlCapHeight*Math.sqrt(Math.max(0.08,1-ring*ring))/h+0.003;
       maleEllipsoid(hairRoot,"curl-"+i,at(x,surfaceY,headZ+z),
-        new THREE.Vector3(headW*0.15,h*0.0065,headD*0.15),i%3?hair:hairLight,14);
+        new THREE.Vector3(headW*0.12,h*0.0045,headD*0.12),i%3?hair:hairLight,14);
     }
   }
   if (style === "long") {
@@ -331,9 +326,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const surfaceZ=frontSurfaceAt(eyeX,eyeY);
     const eyeDepth=d*0.012;
     const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*0.58);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.12,h*0.005,d*0.007),white,28);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.45),new THREE.Vector3(headW*0.058,h*0.0038,d*0.0030),iris,22);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.72),new THREE.Vector3(headW*0.030,h*0.0028,d*0.0018),pupil,18);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.10,h*0.0045,h*0.006),white,28);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.45),new THREE.Vector3(headW*0.050,h*0.0034,h*0.0030),iris,22);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.72),new THREE.Vector3(headW*0.026,h*0.0026,h*0.0020),pupil,18);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
