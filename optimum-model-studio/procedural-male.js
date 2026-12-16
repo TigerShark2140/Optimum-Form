@@ -37,7 +37,25 @@ export function createProceduralMaleBase(material) {
     [-.091,.385,.002,.067,.088,.071],[.091,.385,.002,.067,.088,.071],
     [-.092,.205,-.004,.066,.205,.071],[.092,.205,-.004,.066,.205,.071],
     [-.092,.065,.045,.071,.064,.135],[.092,.065,.045,.071,.064,.135]
-  ].map(([x,y,z,rx,ry,rz])=>({x,y,z,rx,ry,rz,min:Math.min(rx,ry,rz)}));
+  ];
+  // Hand shaping: four distinct tapered fingers and an opposed thumb per side.
+  // These remain part of the continuous skin field rather than floating props.
+  for (const side of [-1,1]) {
+    const palmX=side*.295;
+    const fingerSpecs=[
+      [-.034,.073,.014],[-.012,.082,.014],[.012,.079,.013],[.033,.068,.012]
+    ];
+    fingerSpecs.forEach(([offset,length,radius])=>{
+      ellipsoids.push([palmX+side*offset,.812-length*.30,.018,radius,length*.62,radius*.92]);
+    });
+    ellipsoids.push([palmX+side*.052,.866,.027,.019,.052,.019]);
+    // Five toe forms subtly articulate the forefoot while staying joined to it.
+    [-.050,-.025,0,.025,.050].forEach((offset,index)=>{
+      const toeRadius=[.014,.016,.018,.015,.013][index];
+      ellipsoids.push([side*.092+offset,.040,.145,toeRadius,.026,.050-index*.004]);
+    });
+  }
+  const shapedEllipsoids=ellipsoids.map(([x,y,z,rx,ry,rz])=>({x,y,z,rx,ry,rz,min:Math.min(rx,ry,rz)}));
 
   const smoothMin=(a,b,k)=>{
     const h=Math.max(k-Math.abs(a-b),0)/k;
@@ -45,7 +63,7 @@ export function createProceduralMaleBase(material) {
   };
   const field=(x,y,z)=>{
     let d=Infinity;
-    for(const e of ellipsoids){
+    for(const e of shapedEllipsoids){
       const px=x-e.x,py=y-e.y,pz=z-e.z;
       const k0=Math.hypot(px/e.rx,py/e.ry,pz/e.rz);
       const k1=Math.hypot(px/(e.rx*e.rx),py/(e.ry*e.ry),pz/(e.rz*e.rz));
@@ -55,7 +73,7 @@ export function createProceduralMaleBase(material) {
     return d;
   };
 
-  const nx=52,ny=184,nz=52;
+  const nx=64,ny=192,nz=64;
   const minX=-.43,maxX=.43,minY=-.12,maxY=1.95,minZ=-.24,maxZ=.24;
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
