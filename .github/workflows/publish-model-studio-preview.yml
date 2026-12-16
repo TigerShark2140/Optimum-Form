@@ -1,0 +1,73 @@
+name: Publish isolated Model Studio preview
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-model-studio-preview.yml]
+  workflow_run:
+    workflows: ["Validate Optimum Model Studio"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out unchanged production source
+        uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Check out candidate Studio source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || 'rebuild/male-realistic-source-mesh' }}
+          path: preview-source
+      - name: Build unchanged production site
+        run: |
+          mkdir -p dist
+          cp index.html manifest.json service-worker.js dist/
+          cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
+          bash scripts/download-anatomy-assets.sh dist
+          node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
+          cp -R optimum-model-studio dist/optimum-model-studio
+          bash scripts/build-model-studio-assets.sh dist
+          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb
+      - name: Add candidate Studio at isolated preview path
+        run: |
+          cp -R preview-source/optimum-model-studio dist/optimum-model-studio-preview
+          bash preview-source/scripts/build-model-studio-assets.sh dist
+          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb dist/assets/anatomy/anatomy-male.glb
+          sed -i 's/optimum-model-studio-v9/optimum-model-studio-preview-v1/g; s/key.startsWith("optimum-model-studio-")/key.startsWith("optimum-model-studio-preview-")/g' dist/optimum-model-studio-preview/studio-sw.js
+          test -s dist/optimum-model-studio-preview/index.html
+          test -s dist/optimum-model-studio-preview/viewer.js
+          test -s dist/assets/anatomy/anatomy-male.glb
+          test -s dist/assets/vendor/three/examples/jsm/exporters/GLTFExporter.js
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload complete site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
