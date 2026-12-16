@@ -119,14 +119,14 @@ function removeEmbeddedMaleGenitalia(root) {
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
       const nx = Math.abs((x - center.x) / width), ny = (y - box.min.y) / height;
-      if (ny >= 0.35 && ny <= 0.62 && nx <= 0.18) {
+      if (ny >= 0.32 && ny <= 0.65 && nx <= 0.22) {
         centerlineCount++;
         groinMinZ = Math.min(groinMinZ,z); groinMaxZ = Math.max(groinMaxZ,z);
         if (z > center.z) frontCenterlineCount++;
       }
-      if (ny >= 0.39 && ny <= 0.58 && nx <= 0.18 && z > center.z) {
+      if (ny >= 0.36 && ny <= 0.62 && nx <= 0.22 && z > center.z) {
         candidates.push({i,x,y,z,row:Math.round((y-box.min.y)/rowHeight)});
-      } else if (ny >= 0.38 && ny <= 0.60 && nx >= 0.12 && nx <= 0.34 && z > center.z) {
+      } else if (ny >= 0.34 && ny <= 0.64 && nx >= 0.16 && nx <= 0.40 && z > center.z) {
         const row = Math.round((y-box.min.y)/rowHeight);
         if (!sideRows.has(row)) sideRows.set(row, []);
         sideRows.get(row).push({x,z});
@@ -138,9 +138,9 @@ function removeEmbeddedMaleGenitalia(root) {
       const references = [];
       for (let row = candidate.row - 3; row <= candidate.row + 3; row++) {
         for (const side of [-1,1]) {
-          const targetX = center.x + side * width * 0.20;
+          const targetX = center.x + side * width * 0.24;
           const points = (sideRows.get(row)||[]).filter(point =>
-            Math.abs(point.x-targetX) <= width*0.09
+            Math.abs(point.x-targetX) <= width*0.10
           ).sort((a,b)=>b.z-a.z).slice(0,3);
           if (points.length) references.push(...points.map(point=>point.z));
         }
@@ -149,7 +149,7 @@ function removeEmbeddedMaleGenitalia(root) {
       referenceCount++;
       references.sort((a,b)=>b-a);
       const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
-      const surfaceLimit = referenceZ + depth*0.008;
+      const surfaceLimit = Math.min(referenceZ + depth*0.008, center.z + depth*0.22);
       if (candidate.z > surfaceLimit) {
         position.setZ(candidate.i, surfaceLimit);
         flattened++;
