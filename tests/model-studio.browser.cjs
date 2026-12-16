@@ -88,7 +88,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(fullyReset.state.overall.bodyWidth, 50, "Reset all must restore global body proportions");
     assert.equal(fullyReset.state.appearance.hairStyle, "bald", "Reset all must remove selected hairstyle attachments");
     assert.equal(fullyReset.state.appearance.genitalPreset, "none", "Reset all must restore No Genitalia as the default selection");
-    assert.equal(fullyReset.state.appearance.pubicHair, true, "Reset all must restore the default pubic-hair preference");
+    assert.equal(fullyReset.state.appearance.pubicHair, false, "Reset all must restore the clean no-pubic-hair default");
     assert.equal(fullyReset.stats.checksum, maleBaselineStats.checksum, "Reset all must restore the entire base mesh geometry");
     assert.equal(fullyReset.appearance.parts.includes("male-hair-cap"), false, "Reset all must leave the male head bald");
     assert.equal(fullyReset.appearance.genitalVisible, false, "Reset all must restore the neutral no-genitalia appearance");
