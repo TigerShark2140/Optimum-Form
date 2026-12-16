@@ -38,6 +38,10 @@ test("every asset listed in the offline app shell exists in the repository",asyn
   assert.equal(typeof asset,"string");
   assert.ok(asset.startsWith("./"),"Offline asset must stay inside the app scope: "+asset);
   const relative=asset.slice(2).split("?")[0]||"index.html";
+  if(relative==="assets/anatomy/anatomy-male.glb" || relative==="assets/anatomy/anatomy-female.glb"){
+   assert.ok(download.includes(path.posix.basename(relative)),"Deployment download script must provide "+asset);
+   continue;
+  }
   if(relative.startsWith("assets/vendor/three/")){
    assert.ok(download.includes(path.posix.basename(relative)),"Deployment download script must provide "+asset);
    continue;
