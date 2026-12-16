@@ -126,7 +126,10 @@ export function createProceduralMaleBase(material) {
       const key=a<b?a+","+b:b+","+a;edgeUse.set(key,(edgeUse.get(key)||0)+1);
     }
   }
-  root.userData.boundaryEdgeCount=[...edgeUse.values()].filter(count=>count!==2).length;
+  const openEdges=[...edgeUse.entries()].filter(([,count])=>count===1).map(([key])=>key.split(",").map(Number));
+  root.userData.boundaryEdgeCount=openEdges.length;
+  root.userData.boundaryEdgeSamples=openEdges.slice(0,80).map(([a,b])=>[[positions[a*3],positions[a*3+1],positions[a*3+2]],[positions[b*3],positions[b*3+1],positions[b*3+2]]]);
+  root.userData.nonManifoldEdgeCount=[...edgeUse.values()].filter(count=>count>2).length;
   root.userData.edgeUseHistogram=Object.fromEntries([...edgeUse.values()].reduce((counts,count)=>counts.set(count,(counts.get(count)||0)+1),new Map()));
   root.userData.embeddedAnatomyCount=0;
   return root;
