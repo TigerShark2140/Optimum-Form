@@ -63,13 +63,13 @@ export function createProceduralMaleBase(material) {
   }
   for(let i=0;i<values.length;i++)values[i]-=isoOffset;
 
-  const positions=[],indices=[],edgeVertexMap=new Map(),gridVertexMap=new Map(),faceSet=new Set();
+  const positions=[],indices=[],edgeVertexMap=new Map(),faceSet=new Set();
   const point=(x,y,z)=>new THREE.Vector3(minX+x*sx,minY+y*sy,minZ+z*sz);
   const addTriangle=(ia,ib,ic,outward)=>{
     const read=id=>new THREE.Vector3(positions[id*3],positions[id*3+1],positions[id*3+2]);
     const a=read(ia),b=read(ib),c=read(ic);
     const normal=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
-    if(normal.lengthSq()<1e-16||ia===ib||ib===ic||ic===ia)return;
+    if(normal.lengthSq()<1e-30||ia===ib||ib===ic||ic===ia)return;
     if(normal.dot(outward)<0){const swap=ib;ib=ic;ic=swap;}
     const faceKey=[ia,ib,ic].sort((x,y)=>x-y).join(",");
     if(faceSet.has(faceKey))return;
@@ -89,20 +89,11 @@ export function createProceduralMaleBase(material) {
       const avg=list=>list.reduce((p,i)=>p.add(ps[i]),new THREE.Vector3()).multiplyScalar(1/list.length);
       const outward=avg(outside).sub(avg(inside));
       const edge=(a,b)=>{
-        const va=vs[a],vb=vs[b];
-        const snapGridVertex=local=>{
-          const key=ids[local];let vertexId=gridVertexMap.get(key);
-          if(vertexId===undefined){const p=ps[local];vertexId=positions.length/3;positions.push(p.x,p.y,p.z);gridVertexMap.set(key,vertexId);}
-          return vertexId;
-        };
-        // Snap only intersections within 3 mm of a sampled vertex; this avoids
-        // tiny sliver seams where the implicit surface nearly touches a node.
-        if(Math.abs(va)<.003)return snapGridVertex(a);
-        if(Math.abs(vb)<.003)return snapGridVertex(b);
         const ga=ids[a],gb=ids[b],key=ga<gb?ga+","+gb:gb+","+ga;
         let vertexId=edgeVertexMap.get(key);
         if(vertexId===undefined){
-          const t=THREE.MathUtils.clamp(va/(va-vb),0,1),p=ps[a].clone().lerp(ps[b],t);
+          const va=vs[a],vb=vs[b],t=THREE.MathUtils.clamp(va/(va-vb),0,1);
+          const p=ps[a].clone().lerp(ps[b],t);
           vertexId=positions.length/3;positions.push(p.x,p.y,p.z);edgeVertexMap.set(key,vertexId);
         }
         return vertexId;
