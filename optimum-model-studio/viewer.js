@@ -274,7 +274,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Six distinct, lightweight hairstyle silhouettes anchored to measured skull bounds.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
-    const capHeight = style === "buzz" ? h*0.009 : h*0.022;
+    const capHeight = style === "buzz" ? h*0.005 : h*0.012;
     // Use an open lower hemisphere rather than a complete flattened sphere:
     // the previous full ellipsoid read as a hard helmet/brim over the forehead.
     const cap = new THREE.Mesh(
@@ -308,7 +308,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const angle=i*2.399, ring=[0.28,0.55,0.80,0.96][i%4];
       const x=Math.cos(angle)*headW*0.92*ring;
       const z=Math.sin(angle)*headD*0.82*ring;
-      const curlCapHeight=h*0.022, curlCapCenter=headY-curlCapHeight*0.30/h;
+      const curlCapHeight=h*0.012, curlCapCenter=headY-curlCapHeight*0.30/h;
       const surfaceY=curlCapCenter+curlCapHeight*Math.sqrt(Math.max(0.08,1-ring*ring))/h+0.006;
       maleEllipsoid(hairRoot,"curl-"+i,at(x,surfaceY,headZ+z),
         new THREE.Vector3(headW*0.12,h*0.007,headD*0.12),i%3?hair:hairLight,14);
