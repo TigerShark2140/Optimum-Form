@@ -94,6 +94,16 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
     assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
+    for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
+      await page.locator('[data-view="' + view + '"]').click();
+      await page.waitForTimeout(200);
+      const shot = await page.locator("#threeViewport").screenshot();
+      process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
+    }
+    await page.locator("#malePubicHair").check();
+    await page.waitForTimeout(200);
+    const pubicShot = await page.locator("#threeViewport").screenshot();
+    process.stdout.write("MALE_PUBIC_ATTACHMENT_BASE64=" + pubicShot.toString("base64") + "\\n");
     await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     await page.locator("#resetAll").click();
     const fullyReset = await page.evaluate(() => ({
