@@ -52,12 +52,9 @@ export function createProceduralMaleBase(material) {
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
   const index=(x,y,z)=>(y*strideZ+z)*strideX+x;
   for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){
-    let value=field(minX+x*sx,minY+y*sy,minZ+z*sz);
-    // Deterministically perturb exact/near-zero samples. Without this symbolic
-    // tie-break, several tetrahedra can collapse onto one grid vertex and
-    // create non-manifold edges at perfectly symmetric body coordinates.
-    if(Math.abs(value)<1e-7)value=((x*73856093^y*19349663^z*83492791)&1)?1e-5:-1e-5;
-    values[index(x,y,z)]=value;
+    // A tiny global isovalue offset avoids exact grid-vertex intersections
+    // without introducing local perturbations or gaps in the surface.
+    values[index(x,y,z)]=field(minX+x*sx,minY+y*sy,minZ+z*sz)-0.000123;
   }
 
   const positions=[],indices=[],vertexMap=new Map(),faceSet=new Set();
