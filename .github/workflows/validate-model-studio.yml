@@ -1,7 +1,7 @@
 name: Validate Optimum Model Studio
 on:
   push:
-    branches: [main, feature/optimum-model-studio-clean]
+    branches: [main, feature/optimum-model-studio-clean, rebuild/male-realistic-source-mesh]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           cp -R optimum-model-studio dist/optimum-model-studio
           bash scripts/build-model-studio-assets.sh dist
-          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb
+          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb dist/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-model-studio/index.html
           test -s dist/optimum-model-studio/viewer.js
           test -s dist/assets/vendor/three/examples/jsm/exporters/GLTFExporter.js
@@ -62,5 +62,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: optimum-model-studio-browser-test
-          path: /tmp/oms-http.log
+          path: |
+            /tmp/oms-http.log
+            /tmp/optimum-model-studio-*.png
           if-no-files-found: ignore
