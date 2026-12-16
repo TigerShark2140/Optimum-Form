@@ -826,7 +826,7 @@ function getMaleAppearanceDiagnostics(){
   const names=[];maleAppearanceRoot?.traverse(object=>{if(object.name)names.push(object.name);});
   return {
     ready:currentModel==="original"&&!!maleAppearanceRoot,baseModel:maleBaseRoot?.userData.baseModel||null,
-    baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedGenitalVerticesFlattened??null,baseGenitalFlattenDiagnostics:maleBaseRoot?.userData.genitalFlattenDiagnostics||null,baseHairMeshCount,
+    baseGroinVerticesAdjusted:maleBaseRoot?.userData.embeddedGenitalVerticesFlattened??null,baseGenitalFlattenDiagnostics:maleBaseRoot?.userData.genitalFlattenDiagnostics||null,baseHairMeshCount,
     baseVertexCount:maleBaseRoot?.userData.vertexCount??null,baseTriangleCount:maleBaseRoot?.userData.triangleCount??null,
     baseBoundaryEdgeCount:maleBaseRoot?.userData.boundaryEdgeCount??null,baseNonManifoldEdgeCount:maleBaseRoot?.userData.nonManifoldEdgeCount??null,
     baseMeshCount:maleSkinMeshes.length,baseBounds:bodyBox.isEmpty()?[]:[bodyBox.min.y,bodyBox.max.y],
