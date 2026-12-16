@@ -285,11 +285,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const preset=Math.max(0,Math.min(6,Number(appearance.genitalPreset??2)));
   const variant=variants[preset], anatomyMaterial=skin.clone();
   // Separate rounded scrotal lobes and a forward-projecting, tapered shaft.
-  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.495,0.205),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.500,0.225),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.500,0.255),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
+  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.009,0.475,0.42),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.009,0.475,0.42),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+  maleEllipsoid(genital,"external-anatomy-root",at(0,0.495,0.44),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
+  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.500,0.46),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
+  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.500,0.49),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
   if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
   genital.visible=!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
@@ -298,7 +298,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // visibility only, so toggling it on does not require rebuilding the model.
   for(let i=0;i<17;i++){
     const x=(i-8)/8*w*.045, y=.472+((i%3)-1)*.002;
-    const curve=new THREE.CatmullRomCurve3([at(x,y,0.205),at(x*0.88,y+.007,0.21),at(x*0.72,y+.012,0.205)]);
+    const curve=new THREE.CatmullRomCurve3([at(x,y,0.42),at(x*0.88,y+.007,0.435),at(x*0.72,y+.012,0.42)]);
     pubic.add(new THREE.Mesh(new THREE.TubeGeometry(curve,5,Math.max(.0007,w*.0014),4,false),pubicMaterial));
   }
   pubic.visible=!clothingVisible && appearance.pubicHair!==false; group.add(pubic);
