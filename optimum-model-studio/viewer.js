@@ -202,7 +202,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const iris = new THREE.MeshStandardMaterial({color:maleEyeColors[appearance.eyeColor]||maleEyeColors.blue,roughness:0.32});
   const pupil = new THREE.MeshStandardMaterial({color:0x101820,roughness:0.25});
   const skin = new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.78,side:THREE.DoubleSide});
-  const headY = 0.945, headZ = 0.02, headW = w*0.14, headD = d*0.34;
+  const headY = 0.875, headZ = 0.02, headW = w*0.14, headD = d*0.34;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
@@ -230,7 +230,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.934;
+    const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.872;
     let surfaceZ=skinBounds.min.z+d*0.12;
     for(const mesh of maleSkinMeshes){const pos=mesh.geometry?.attributes?.position;if(!pos)continue;mesh.updateWorldMatrix(true,false);const p=new THREE.Vector3();for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(p.x-eyeX)<w*0.018&&Math.abs(p.y-eyeY)<h*0.018)surfaceZ=Math.max(surfaceZ,p.z);}}
     const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0015);
@@ -243,17 +243,17 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (facial === "stubble") {
     for(let i=0;i<42;i++){
       const x=((i*17)%41-20)/20, y=((i*13)%17-8)/8;
-      maleEllipsoid(facialHairRoot,"stubble-"+i,at(x*headW*0.72,0.910+y*0.010,0.17),new THREE.Vector3(w*0.0017,h*0.0018,d*0.0012),beard,8);
+      maleEllipsoid(facialHairRoot,"stubble-"+i,at(x*headW*0.72,0.835+y*0.010,0.17),new THREE.Vector3(w*0.0017,h*0.0018,d*0.0012),beard,8);
     }
   }
   if (["moustache","goatee","short-beard","full-beard"].includes(facial)) {
-    maleEllipsoid(facialHairRoot,"moustache-left",at(-headW*0.20,0.914,0.17),new THREE.Vector3(headW*0.27,h*0.006,d*0.010),beard,16);
-    maleEllipsoid(facialHairRoot,"moustache-right",at(headW*0.20,0.914,0.17),new THREE.Vector3(headW*0.27,h*0.006,d*0.010),beard,16);
+    maleEllipsoid(facialHairRoot,"moustache-left",at(-headW*0.20,0.842,0.17),new THREE.Vector3(headW*0.27,h*0.006,d*0.010),beard,16);
+    maleEllipsoid(facialHairRoot,"moustache-right",at(headW*0.20,0.842,0.17),new THREE.Vector3(headW*0.27,h*0.006,d*0.010),beard,16);
   }
   if (["goatee","short-beard","full-beard"].includes(facial))
-    maleEllipsoid(facialHairRoot,"goatee",at(0,0.900,0.17),new THREE.Vector3(headW*0.32,h*0.018,d*0.012),beard,18);
+    maleEllipsoid(facialHairRoot,"goatee",at(0,0.824,0.17),new THREE.Vector3(headW*0.32,h*0.018,d*0.012),beard,18);
   if (["short-beard","full-beard"].includes(facial))
-    maleEllipsoid(facialHairRoot,"beard-jaw",at(0,0.902,0.14),new THREE.Vector3(headW*0.86,h*(facial==="full-beard"?0.030:0.020),headD*0.55),beard,20);
+    maleEllipsoid(facialHairRoot,"beard-jaw",at(0,0.830,0.14),new THREE.Vector3(headW*0.86,h*(facial==="full-beard"?0.030:0.020),headD*0.55),beard,20);
   // Six selectable external-anatomy proportion presets. Hidden beneath boxers.
   const genital = new THREE.Group(); genital.name = "male-genital-anatomy";
   const variants = [
