@@ -106,7 +106,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.ok(selected.genitalFrontDepthRatio > 0.5 && selected.genitalFrontDepthRatio < 0.85, "genital preset " + preset + " must be mounted on the front pelvic surface");
       assert.ok(selected.genitalWidthRatio > 0.005 && selected.genitalWidthRatio < 0.12, "genital preset " + preset + " must remain a localized attachment rather than spanning the pelvis");
       assert.ok(selected.genitalDepthRatio > 0.005 && selected.genitalDepthRatio < 0.14, "genital preset " + preset + " must remain a localized attachment in depth");
-      assert.ok(selected.genitalRootSurfaceInset > 0.0005 && selected.genitalRootSurfaceInset < 0.003, "genital preset " + preset + " must seat directly against the actual generated skin surface");
+      assert.ok(selected.genitalRootSurfaceInset > 0.0005 && selected.genitalRootSurfaceInset < 0.003, "genital preset " + preset + " surface inset was " + selected.genitalRootSurfaceInset + "; expected 0.0005–0.003");
       assert.ok(selected.genitalSize.length === 3 && selected.genitalSize.every(value => Number.isFinite(value) && value > 0), "genital preset " + preset + " must have valid non-degenerate geometry");
       assert.equal(selected.attachmentGroups.genital, true, "genital preset " + preset + " must remain attached to the pelvis mount");
       assert.equal(selected.genitalContainsEyeMeshes, false, "genital preset " + preset + " must not include eye geometry");
