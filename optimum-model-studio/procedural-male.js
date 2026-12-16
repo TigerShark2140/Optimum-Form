@@ -114,7 +114,7 @@ export function createProceduralMaleBase(material) {
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute("_PART",new THREE.Float32BufferAttribute(new Float32Array(positions.length/3),1));
+  geometry.setAttribute("part",new THREE.Float32BufferAttribute(new Float32Array(positions.length/3),1));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
