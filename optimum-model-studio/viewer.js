@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { createProceduralMaleBase } from "./procedural-male.js";
 import { GLTFLoader } from "../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 import { MeshoptDecoder as ThreeMeshoptDecoder } from "../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -103,10 +102,24 @@ function applyMaleSkinPresentation(root) {
   maleSkinMeshes = [];
   if (!maleMicrotexture) maleMicrotexture = createSkinMicrotexture();
   root.traverse(object => {
-    if (object.isMesh) {
-      object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.84,metalness:0,side:THREE.DoubleSide,bumpMap:maleMicrotexture,bumpScale:0.0018});
-      object.castShadow = true; object.receiveShadow = true; maleSkinMeshes.push(object);
-    }
+    if (!object.isMesh) return;
+    const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
+    const materials = sourceMaterials.map(source => {
+      const material = source?.clone?.() || new THREE.MeshStandardMaterial();
+      material.color.set(maleSkinTones[0]);
+      material.roughness = 0.78;
+      material.metalness = 0;
+      material.side = THREE.DoubleSide;
+      material.bumpMap = maleMicrotexture;
+      material.bumpScale = 0.0045;
+      material.needsUpdate = true;
+      return material;
+    });
+    object.material = Array.isArray(object.material) ? materials : materials[0];
+    object.castShadow = true;
+    object.receiveShadow = true;
+    object.frustumCulled = false;
+    maleSkinMeshes.push(object);
   });
 }
 const maleSkinTones = ["#f6dfc9", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#4d3027"];
@@ -370,16 +383,32 @@ async function loadModel(model) {
     init();
     modelRoot = new THREE.Group(); modelRoot.name = "StudioModel";
     if (model === "original") {
-      // Legacy male GLBs are no longer loaded. This clean implicit surface is
-      // generated from scratch; all optional features are separate overlays.
-      skinRoot = new THREE.Group(); skinRoot.name = "skin";
-      const baseMaterial = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.84,metalness:0,side:THREE.DoubleSide});
-      maleBaseRoot = createProceduralMaleBase(baseMaterial);
-      skinRoot.add(maleBaseRoot); modelRoot.add(skinRoot); layerRoots.skin = skinRoot;
-      scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
+      // Use the anatomically detailed male skin mesh from the same Open Anatomy
+      // release as HER. This replaces the visibly primitive ellipsoid body.
+      const loader = new GLTFLoader().setMeshoptDecoder(ThreeMeshoptDecoder);
+      const gltf = await loader.loadAsync("../assets/anatomy/anatomy-male.glb");
+      if (token !== loadToken) return;
+      modelRoot.add(gltf.scene);
+      scene.add(modelRoot);
+      modelRoot.updateMatrixWorld(true);
+      skinRoot = modelRoot.getObjectByName("skin");
+      if (!skinRoot) throw new Error("Original male source is missing its skin layer.");
+      for (let node = skinRoot; node; node = node.parent) node.visible = true;
+      skinRoot.traverse(object => { object.visible = true; });
+      prepareGeometryPositions(modelRoot);
+      skinRoot.userData.humanBody = {layer:"skin",formatVersion:1,parts:["male-skin"]};
+      skinRoot.traverse(object => {
+        if (!object.isMesh || !object.geometry?.attributes?.position) return;
+        const count = object.geometry.attributes.position.count;
+        object.geometry.setAttribute("_part", new THREE.Float32BufferAttribute(new Float32Array(count),1));
+      });
+      maleBaseRoot = skinRoot;
+      layerRoots.skin = skinRoot;
       applyMaleSkinPresentation(skinRoot);
       const skinBounds = new THREE.Box3().setFromObject(skinRoot);
-      const underwear = createMaleUnderwear(skinBounds); modelRoot.add(underwear); layerRoots.underwear = underwear;
+      const underwear = createMaleUnderwear(skinBounds);
+      modelRoot.add(underwear);
+      layerRoots.underwear = underwear;
     } else {
       const loader = new GLTFLoader().setMeshoptDecoder(ThreeMeshoptDecoder);
       const gltf = await loader.loadAsync("../assets/anatomy/anatomy-female.glb");
@@ -720,7 +749,7 @@ function getMaleAppearanceDiagnostics(){
     genitalCenterY:genitalCenter.y,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.62,
     eyesCenterY:eyeCenter.y,eyesAtHead:!eyeBox.isEmpty()&&eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
     hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],
-    legacySourceLoaded:false,pubicHairVisible:!!pubic?.visible,
+    legacySourceLoaded:false,sourceModelLoaded:true,pubicHairVisible:!!pubic?.visible,
     pubicHairIndependent:!!pubic&&pubic.parent===maleAppearanceRoot&&genital?.children.every(child=>!/(pubic|hair)/i.test(child.name)),
     pubicHairMeshCount:pubic?.children.filter(child=>child.isMesh).length||0,
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
