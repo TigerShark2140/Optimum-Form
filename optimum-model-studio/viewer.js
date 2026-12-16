@@ -508,7 +508,8 @@ async function loadModel(model) {
     bounds = new THREE.Box3().setFromObject(skinRoot);
     controls.target.set(0, 0, 0);
     const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-    const distance = Math.max(0.5, sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 1.25);
+    // Frame the full figure more prominently on the narrow phone viewport while retaining a small safety margin.
+    const distance = Math.max(0.5, sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 1.05);
     camera.position.set(0, 0, distance); camera.near = Math.max(0.001, distance / 100); camera.far = distance * 20; camera.updateProjectionMatrix();
     controls.minDistance = Math.max(0.15, sphere.radius * 0.2); controls.maxDistance = Math.max(8, sphere.radius * 12); controls.update();
     captureBaseGeometry(); setLayerVisibility(); setClothingVisible(clothingVisible); setWireframe(wireframe);
