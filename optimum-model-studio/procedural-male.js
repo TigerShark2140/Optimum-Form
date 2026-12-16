@@ -119,11 +119,67 @@ export function createProceduralMaleBase(material) {
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
-  const mesh=new THREE.Mesh(geometry,material);
+  // Build a hierarchical, poseable human skeleton and bind the continuous
+  // skin surface to it. Every vertex receives smooth weights from its four
+  // nearest bone segments, so limbs and torso deform with the rig.
+  const bones=[], boneByName=new Map(), segments=[];
+  const addBone=(name,parent,position)=>{
+    const bone=new THREE.Bone();bone.name=name;bone.position.set(...position);
+    if(parent)parent.add(bone);else root.add(bone);
+    bones.push(bone);boneByName.set(name,bone);
+    if(parent)segments.push({bone,parent});
+    return bone;
+  };
+  const pelvis=addBone("pelvis",null,[0,.90,0]);
+  const spineLower=addBone("spine-lower",pelvis,[0,.14,0]);
+  const spineUpper=addBone("spine-upper",spineLower,[0,.20,0]);
+  const neck=addBone("neck",spineUpper,[0,.18,0]);
+  addBone("head",neck,[0,.12,0]);
+  for(const side of [-1,1]){
+    const label=side<0?"left":"right";
+    const shoulder=addBone(label+"-shoulder",spineUpper,[side*.18,.035,0]);
+    const upperArm=addBone(label+"-upper-arm",shoulder,[side*.105,-.015,0]);
+    const forearm=addBone(label+"-forearm",upperArm,[side*.055,-.205,0]);
+    addBone(label+"-hand",forearm,[side*.012,-.18,0]);
+    const thigh=addBone(label+"-thigh",pelvis,[side*.09,-.15,0]);
+    const shin=addBone(label+"-shin",thigh,[0,-.28,0]);
+    addBone(label+"-foot",shin,[0,-.27,.045]);
+  }
+  root.updateMatrixWorld(true);
+  const segmentData=segments.map(({bone,parent})=>{
+    const a=parent.getWorldPosition(new THREE.Vector3());
+    const b=bone.getWorldPosition(new THREE.Vector3());
+    return {boneIndex:bones.indexOf(bone),a,b,delta:b.clone().sub(a)};
+  });
+  const skinIndices=new Uint16Array(positions.length/3*4);
+  const skinWeights=new Float32Array(positions.length/3*4);
+  const vertex=new THREE.Vector3();
+  for(let i=0;i<positions.length/3;i++){
+    vertex.set(positions[i*3],positions[i*3+1],positions[i*3+2]);
+    const nearest=segmentData.map(segment=>{
+      const t=THREE.MathUtils.clamp(vertex.clone().sub(segment.a).dot(segment.delta)/(segment.delta.lengthSq()||1),0,1);
+      const closest=segment.a.clone().addScaledVector(segment.delta,t);
+      return {index:segment.boneIndex,distance:vertex.distanceToSquared(closest)};
+    }).sort((a,b)=>a.distance-b.distance).slice(0,4);
+    const raw=nearest.map(item=>1/(item.distance+.00035));
+    const total=raw.reduce((sum,value)=>sum+value,0)||1;
+    for(let j=0;j<4;j++){
+      skinIndices[i*4+j]=nearest[j]?.index??0;
+      skinWeights[i*4+j]=nearest[j]?raw[j]/total:(j===0?1:0);
+    }
+  }
+  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+  geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+  const skeleton=new THREE.Skeleton(bones);
+  skeleton.calculateInverses();
+  const mesh=new THREE.SkinnedMesh(geometry,material);
   mesh.name="male-clean-continuous-skin";
   mesh.castShadow=true;mesh.receiveShadow=true;
   mesh.userData.baseMesh=true;
-  root.add(mesh);
+  root.add(mesh);mesh.bind(skeleton);
+  root.userData.skeleton=skeleton;
+  root.userData.boneNames=bones.map(bone=>bone.name);
+  root.userData.rigged=true;
   root.userData.vertexCount=positions.length/3;
   root.userData.isovalueOffset=isoOffset;
   root.userData.triangleCount=indices.length/3;
