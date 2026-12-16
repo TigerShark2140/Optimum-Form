@@ -304,7 +304,7 @@ function applyMaleAppearance(flat={}) {
         const error=.0015-(rootWorld.z-surfaceZ);
         if(Math.abs(error)<.00005)break;
         const targetWorld=rootWorld.clone().add(new THREE.Vector3(0,0,error));
-        rootMesh.position.copy(genitalGroup.worldToLocal(targetWorld));
+        rootMesh.position.copy(rootMesh.parent.worldToLocal(targetWorld));
       }
       modelRoot.updateMatrixWorld(true);
     }
