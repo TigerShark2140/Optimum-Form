@@ -64,6 +64,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
     await page.locator("#maleEyes").selectOption("amber");
+    await page.locator("#maleEyesVisible").check();
     await page.locator("#maleSkinTone").selectOption("5");
     await page.locator("#maleGenital").selectOption("6");
     await page.locator("#malePubicHair").uncheck();
