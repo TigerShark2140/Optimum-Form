@@ -149,14 +149,9 @@ function removeEmbeddedMaleGenitalia(root) {
       referenceCount++;
       references.sort((a,b)=>b-a);
       const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
-      const surfaceLimit = Math.min(referenceZ + depth*0.025, center.z + depth*0.29);
-      const smooth = value => { const t=THREE.MathUtils.clamp(value,0,1); return t*t*(3-2*t); };
-      const xWeight = 1 - smooth((Math.abs((candidate.x-center.x)/width)-0.08)/0.16);
-      const ny = (candidate.y-box.min.y)/height;
-      const yWeight = smooth((ny-0.38)/0.08) * (1-smooth((ny-0.55)/0.07));
-      const weight = THREE.MathUtils.clamp(xWeight*yWeight,0,1);
-      if (candidate.z > surfaceLimit && weight > 0.02) {
-        position.setZ(candidate.i, candidate.z + (surfaceLimit-candidate.z)*weight);
+      const surfaceLimit = Math.min(referenceZ + depth*0.008, center.z + depth*0.22);
+      if (candidate.z > surfaceLimit) {
+        position.setZ(candidate.i, surfaceLimit);
         flattened++;
       }
     }
