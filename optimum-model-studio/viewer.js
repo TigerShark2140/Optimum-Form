@@ -206,13 +206,15 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.012,headZ-0.012),new THREE.Vector3(headW*1.16,h*0.027,headD*1.08),hair,24);
-    if (style === "buzz") cap.scale.set(headW*1.06,h*0.017,headD*1.02);
+    // Lift the cap above the generated scalp envelope. The previous cap sat
+    // almost entirely inside the skin surface, so several styles looked bald.
+    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.045,headZ-0.006),new THREE.Vector3(headW*1.12,h*0.020,headD*1.02),hair,24);
+    if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
   }
-  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.022,headZ-0.008),new THREE.Vector3(headW*0.88,h*0.012,headD*0.82),hairLight,20);
+  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.050,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.008,headD*0.76),hairLight,20);
   if (style === "side-part") {
-    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,headY-0.002,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.012,headD*0.34),hairLight,20);
-    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,headY+0.012,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.012,headD*0.72),hair,20);
+    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,headY+0.020,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.010,headD*0.34),hairLight,20);
+    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,headY+0.042,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.010,headD*0.72),hair,20);
   }
   if (style === "swept-back") {
     maleEllipsoid(hairRoot,"swept-back-top",at(0,headY+0.025,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
@@ -253,7 +255,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (["goatee","short-beard","full-beard"].includes(facial))
     maleEllipsoid(facialHairRoot,"goatee",at(0,0.824,0.17),new THREE.Vector3(headW*0.32,h*0.018,d*0.012),beard,18);
   if (["short-beard","full-beard"].includes(facial))
-    maleEllipsoid(facialHairRoot,"beard-jaw",at(0,0.830,0.14),new THREE.Vector3(headW*0.86,h*(facial==="full-beard"?0.030:0.020),headD*0.55),beard,20);
+    maleEllipsoid(facialHairRoot,"beard-jaw",at(0,0.824,0.155),new THREE.Vector3(headW*0.70,h*(facial==="full-beard"?0.018:0.013),headD*0.34),beard,20);
   // Six selectable external-anatomy proportion presets. Hidden beneath boxers.
   const genital = new THREE.Group(); genital.name = "male-genital-anatomy";
   const variants = [
