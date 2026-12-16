@@ -9,7 +9,7 @@ import { GLTFExporter } from "../assets/vendor/three/examples/jsm/exporters/GLTF
 const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds;
-let maleBaseRoot = null;
+let maleBaseRoot = null, maleSurfaceProxy = null;
 let currentModel = "original", loadToken = 0, wireframe = false;
 let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleAppearanceSignature = "", maleAppearanceState = {genitalPreset:"none",pubicHair:false};
 
@@ -115,13 +115,46 @@ function maleEllipsoid(parent, name, position, scale, material, segments=20) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, segments, Math.max(12, Math.floor(segments*0.7))), material);
   mesh.name = name; mesh.position.copy(position); mesh.scale.set(scale.x, scale.y, scale.z); parent.add(mesh); return mesh;
 }
+function invalidateMaleSurfaceProxy(){
+  if(maleSurfaceProxy){
+    maleSurfaceProxy.geometry?.dispose();
+    maleSurfaceProxy.material?.dispose();
+    maleSurfaceProxy=null;
+  }
+}
+function getEvaluatedMaleSurfaceProxy(){
+  if(!maleBaseRoot?.geometry?.attributes?.position||typeof maleBaseRoot.applyBoneTransform!=="function")return null;
+  if(maleSurfaceProxy)return maleSurfaceProxy;
+  modelRoot.updateMatrixWorld(true);
+  maleBaseRoot.skeleton?.update();
+  const source=maleBaseRoot.geometry, geometry=source.clone();
+  const sourcePosition=source.attributes.position, position=geometry.attributes.position;
+  const vertex=new THREE.Vector3();
+  for(let i=0;i<sourcePosition.count;i++){
+    vertex.fromBufferAttribute(sourcePosition,i);
+    maleBaseRoot.applyBoneTransform(i,vertex);
+    position.setXYZ(i,vertex.x,vertex.y,vertex.z);
+  }
+  position.needsUpdate=true;
+  geometry.computeBoundingSphere();
+  maleSurfaceProxy=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  maleSurfaceProxy.name="male-evaluated-surface-proxy";
+  maleSurfaceProxy.matrixAutoUpdate=false;
+  maleSurfaceProxy.matrix.copy(maleBaseRoot.matrixWorld);
+  maleSurfaceProxy.updateMatrixWorld(true);
+  return maleSurfaceProxy;
+}
 function maleFrontSurfaceAt(x,y,fallbackZ=0) {
   if(!maleBaseRoot||!bounds)return fallbackZ;
+  const proxy=getEvaluatedMaleSurfaceProxy();
+  if(!proxy)return fallbackZ;
   modelRoot.updateMatrixWorld(true);
+  proxy.matrix.copy(maleBaseRoot.matrixWorld);
+  proxy.updateMatrixWorld(true);
   const size=bounds.getSize(new THREE.Vector3());
   const origin=new THREE.Vector3(x,y,bounds.max.z+Math.max(.25,size.z));
   const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1),0,size.z+Math.max(.5,size.z*2));
-  const hits=ray.intersectObject(maleBaseRoot,true);
+  const hits=ray.intersectObject(proxy,false);
   return hits.length?hits[0].point.z:fallbackZ;
 }
 function createMaleAppearance(skinBounds, appearance={}) {
@@ -439,7 +472,7 @@ function setLayerVisibility() {
 }
 async function loadModel(model) {
   if(model!=="original")throw new Error("This editor currently contains the Original male model only.");
-  const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; clothingUniforms = []; disposeModel();
+  const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; clothingUniforms = []; invalidateMaleSurfaceProxy(); disposeModel();
   setStatus("LOADING MODEL"); message("Building the new male model…");
   try {
     init();
@@ -787,6 +820,7 @@ function setPose(pose="neutral"){
   }else if(pose!=="neutral")return false;
   skeleton.bones.forEach(bone=>bone.updateMatrixWorld(true));
   skeleton.update();
+  invalidateMaleSurfaceProxy();
   if(renderer&&scene&&camera)renderer.render(scene,camera);
   maleBaseRoot.userData.currentPose=pose;
   return true;
