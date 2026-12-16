@@ -27,12 +27,18 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(await page.locator("#maleHair option").count(), 7, "hairstyle selector should include Bald plus six styles");
     for (const id of ["#maleBeard", "#maleEyes", "#maleSkinTone"]) assert.equal(await page.locator(id + " option").count(), 6, id + " should offer six presets");
     assert.equal(await page.locator("#maleGenital option").count(), 7, "genital selector should include the preserved original plus six replacement options");
+    const maleBaselineStats = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.equal(defaultAppearance.baseModel, "procedural-male-v1", "male model must be generated from scratch, not loaded from the legacy GLB");
     assert.equal(defaultAppearance.baseEmbeddedAnatomyCount, 0, "new base must contain no embedded genital or pubic-hair geometry");
     assert.equal(defaultAppearance.legacySourceLoaded, false, "legacy male anatomy source must not be loaded");
     assert.ok(defaultAppearance.baseVertexCount > 1000 && defaultAppearance.baseTriangleCount > 1000, "new male base must be a substantial generated surface");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
+    assert.equal(defaultAppearance.baseHairMeshCount, 0, "the clean male base must contain no hair, eyes, or anatomy attachment meshes");
+    assert.equal(defaultAppearance.attachmentsAlignedToBody, true, "male overlays must use the same world coordinate frame as the already-centred base");
+    assert.equal(defaultAppearance.genitalWithinPelvis, true, "default anatomy attachment must sit on the pelvis, not below the feet");
+    assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head");
+    assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
     process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
     assert.equal(defaultAppearance.baseBoundaryEdgeCount, 0, "new male base surface must be closed with no holes or open mesh edges");
     assert.equal(defaultAppearance.parts.includes("male-hair-cap"), false, "the default base must be bald");
@@ -48,9 +54,35 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(appearance.parts.includes("eye-white") && appearance.parts.includes("eye-iris") && appearance.parts.includes("eye-pupil"), "eyes must be present as separate fitted meshes");
     assert.notDeepEqual(appearance.genitalSize, defaultAppearance.genitalSize, "genital size/shape presets should change the actual external-anatomy geometry");
     assert.equal(appearance.skinTone, "4d3027", "skin tone preset should recolour the male skin material");
+    assert.equal(appearance.attachmentsAlignedToBody, true, "all selectable features must remain aligned with the body coordinate system");
+    assert.equal(appearance.genitalWithinPelvis, true, "selected anatomy must remain attached at the pelvis");
+    assert.equal(appearance.eyesAtHead, true, "eye overlays must remain attached to the head, never the groin");
+    assert.equal(appearance.genitalContainsEyeMeshes, false, "no eye geometry may appear in the genital attachment group");
+    assert.equal(appearance.baseHairMeshCount, 0, "hair geometry must stay out of the clean base mesh");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
     assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
+    await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.locator("#resetAll").click();
+    const fullyReset = await page.evaluate(() => ({
+      state: window.OptimumStudioState(),
+      stats: window.OptimumStudioViewer.getStats(),
+      appearance: window.OptimumStudioViewer.getMaleAppearanceDiagnostics(),
+      clothing: window.OptimumStudioViewer.getClothingState()
+    }));
+    assert.equal(fullyReset.state.overall.bodyWidth, 50, "Reset all must restore global body proportions");
+    assert.equal(fullyReset.state.appearance.hairStyle, "bald", "Reset all must remove selected hairstyle attachments");
+    assert.equal(fullyReset.state.appearance.genitalPreset, 2, "Reset all must restore default anatomy selection");
+    assert.equal(fullyReset.state.appearance.pubicHair, true, "Reset all must restore the default pubic-hair preference");
+    assert.equal(fullyReset.stats.checksum, maleBaselineStats.checksum, "Reset all must restore the entire base mesh geometry");
+    assert.equal(fullyReset.appearance.parts.includes("male-hair-cap"), false, "Reset all must leave the male head bald");
+    assert.equal(fullyReset.appearance.genitalWithinPelvis, true, "Reset all must preserve correct anatomy placement");
+    assert.equal(fullyReset.appearance.eyesAtHead, true, "Reset all must preserve correct eye placement");
+    assert.equal(fullyReset.clothing.visible, false, "Reset all must return the model to Naked Skin mode");
+    assert.equal(await page.locator('[data-presentation="skin"]').getAttribute("class"), "active", "Reset all must reset the presentation tab");
+    assert.equal(await page.locator('[data-view="front"]').getAttribute("class"), "btn active", "Reset all must reset the camera view control");
+    assert.equal(await page.locator("#wire").getAttribute("class"), "btn", "Reset all must disable wireframe mode");
+    assert.equal(await page.locator("#maleHair").inputValue(), "bald", "Reset all must update the appearance controls too");
     await page.locator("#malePubicHair").check();
     await page.locator('[data-presentation="clothing"]').click();
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
