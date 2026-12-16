@@ -659,11 +659,15 @@ async function exportModel(){
         results.push({buffer,name:"body-"+name+"-approved.glb",meshCount:count});
       }
       if(maleAppearanceRoot){
-        const expected=new Set();
-        maleAppearanceRoot.traverse(object=>{if(object.name)expected.add(object.name);});
-        const buffer=await exportBinary(maleAppearanceRoot),gltf=await parseExport(buffer,HumanMeshoptDecoder);
-        const count=inspectExport(gltf,expected,[]);
-        results.push({buffer,name:"male-appearance-approved.glb",meshCount:count});
+        const expected=new Set(); let appearanceMeshCount=0;
+        maleAppearanceRoot.traverse(object=>{if(object.name)expected.add(object.name);if(object.isMesh)appearanceMeshCount++;});
+        // The default model intentionally has no optional appearance attachments.
+        // Do not export an empty GLB; the neutral base remains complete underneath.
+        if(appearanceMeshCount>0){
+          const buffer=await exportBinary(maleAppearanceRoot),gltf=await parseExport(buffer,HumanMeshoptDecoder);
+          const count=inspectExport(gltf,expected,[],"Original male appearance");
+          results.push({buffer,name:"male-appearance-approved.glb",meshCount:count});
+        }
       }
     }else{
       const expected=new Set();
