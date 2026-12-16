@@ -248,13 +248,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
-    // A low-profile scalp cap follows the head silhouette; styles add volume
-    // directly against this cap rather than floating above the skull.
-    const capHeight = style === "buzz" ? h*0.0045 : h*0.009;
+    // A rounded scalp shell is embedded into the crown, not a thin horizontal
+    // disk. Its lower half intersects the head while the upper half forms a dome.
+    const capHeight = style === "buzz" ? h*0.008 : h*0.014;
+    const capCenterY = headY - (style === "buzz" ? h*0.005 : h*0.010);
     const cap = maleEllipsoid(hairRoot,"male-hair-cap",
-      at(0,headY-capHeight*0.12/h,headZ-0.006),
-      new THREE.Vector3(headW*1.13,capHeight,headD*1.06),hair,32);
-    if (style === "buzz") cap.scale.set(headW*1.08,h*0.004,headD*1.04);
+      at(0,capCenterY,headZ-0.004),
+      new THREE.Vector3(headW*1.04,capHeight,headD*0.98),hair,36);
+    if (style === "buzz") cap.scale.set(headW*1.02,h*0.007,headD*0.96);
   }
   if (style === "crew") {
     maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.003,headZ-0.006),
@@ -279,7 +280,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const angle=i*2.399, ring=[0.28,0.55,0.80,0.96][i%4];
       const x=Math.cos(angle)*headW*0.92*ring;
       const z=Math.sin(angle)*headD*0.82*ring;
-      const surfaceY=headY-0.002+Math.sqrt(Math.max(0.08,1-ring*ring))*h*0.006;
+      const surfaceY=headY-h*0.010+Math.sqrt(Math.max(0.08,1-ring*ring))*h*0.014;
       maleEllipsoid(hairRoot,"curl-"+i,at(x,surfaceY,headZ+z),
         new THREE.Vector3(headW*0.15,h*0.0065,headD*0.15),i%3?hair:hairLight,14);
     }
