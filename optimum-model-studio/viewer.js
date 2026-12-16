@@ -756,7 +756,7 @@ function getMaleAppearanceDiagnostics(){
     attachmentsAlignedToBody:!!maleAppearanceRoot&&maleAppearanceRoot.parent===modelRoot&&maleAppearanceRoot.position.clone().add(modelRoot.position).length()<1e-6,
     genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),
     genitalCenterY:genitalCenter.y,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.62,
-    eyesCenterY:eyeCenter.y,eyesAtHead:!eyeBox.isEmpty()&&eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
+    eyesCenterY:eyeCenter.y,eyesVisible:!eyeBox.isEmpty(),eyesAtHead:eyeBox.isEmpty()||eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
     hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],
     legacySourceLoaded:false,pubicHairVisible:!!pubic?.visible,
     pubicHairIndependent:!!pubic&&pubic.parent?.name==="pelvis"&&genital?.parent?.name==="pelvis"&&genital.children.every(child=>!/(pubic|hair)/i.test(child.name)),
