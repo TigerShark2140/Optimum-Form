@@ -233,9 +233,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
     const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.872;
-    let surfaceZ=skinBounds.min.z+d*0.12;
-    for(const mesh of maleSkinMeshes){const pos=mesh.geometry?.attributes?.position;if(!pos)continue;mesh.updateWorldMatrix(true,false);const p=new THREE.Vector3();for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(p.x-eyeX)<w*0.018&&Math.abs(p.y-eyeY)<h*0.018)surfaceZ=Math.max(surfaceZ,p.z);}}
-    const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0015);
+    // Sample the front-facing skin at the exact eye location. A max over
+    // nearby vertices can accidentally select the brow/temple and push the
+    // eyes forward into a dark visor-like strip.
+    const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
+    const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
+    const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0008);
     maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.16,h*0.006,d*0.018),white,20);
     maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.004),new THREE.Vector3(headW*0.082,h*0.004,d*0.010),iris,16);
     maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.006),new THREE.Vector3(headW*0.038,h*0.003,d*0.006),pupil,14);
