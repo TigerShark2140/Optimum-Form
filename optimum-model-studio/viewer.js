@@ -11,7 +11,7 @@ const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds;
 let maleBaseRoot = null;
 let currentModel = "original", loadToken = 0, wireframe = false;
-let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleAppearanceSignature = "";
+let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleAppearanceSignature = "", maleAppearanceState = {genitalPreset:"none",pubicHair:true};
 
 function message(text) {
   if (!host) return;
@@ -70,7 +70,7 @@ function disposeModel() {
   }
   if (femaleMicrotexture) { femaleMicrotexture.dispose(); femaleMicrotexture = null; }
   if (maleMicrotexture) { maleMicrotexture.dispose(); maleMicrotexture = null; }
-  modelRoot = null; skinRoot = null; layerRoots = {}; meshBases = []; briefUniforms = []; maleSkinMeshes = []; maleAppearanceRoot = null; maleAppearanceSignature = ""; maleBaseRoot = null;
+  modelRoot = null; skinRoot = null; layerRoots = {}; meshBases = []; briefUniforms = []; maleSkinMeshes = []; maleAppearanceRoot = null; maleAppearanceSignature = ""; maleAppearanceState = {genitalPreset:"none",pubicHair:true}; maleBaseRoot = null;
 }
 function floatAttribute(source) {
   const data = new Float32Array(source.count * 3);
@@ -232,7 +232,7 @@ function applyMaleAppearance(flat={}) {
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     materials.forEach(material=>material.color?.set(tone));
   });
-  const signature=JSON.stringify(appearance);
+  maleAppearanceState={genitalPreset:appearance.genitalPreset,pubicHair:appearance.pubicHair};\n  const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
@@ -359,7 +359,7 @@ function updateBriefUniforms() {
 function setClothingVisible(enabled) {
   clothingVisible = !!enabled;
   if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;
-  if (currentModel === "original") { if (maleAppearanceRoot?.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible && Object.assign({}, ...Object.values(latestDraft || {})).genitalPreset !== "none"; if (maleAppearanceRoot?.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible && Object.assign({}, ...Object.values(latestDraft || {})).pubicHair !== false; }
+  if (currentModel === "original") { if (maleAppearanceRoot?.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible && maleAppearanceState.genitalPreset !== "none"; if (maleAppearanceRoot?.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible && maleAppearanceState.pubicHair !== false; }
   clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });
 }
 function setLayerVisibility() {
