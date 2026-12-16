@@ -90,7 +90,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.genitalVisible, false, "genital anatomy should remain covered by boxers");
     await page.locator('[data-presentation="skin"]').click();
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    assert.equal(appearance.genitalVisible, true, "the selected generated replacement should appear in Naked Skin mode");
+    assert.equal(appearance.genitalVisible, false, "No Genitalia must remain selected after reset when switching presentation modes");
     assert.equal(appearance.pubicHairVisible, true, "pubic hair should appear when enabled in Naked Skin mode");
     await page.locator("#malePubicHair").uncheck();
     await page.locator('[data-presentation="clothing"]').click();
