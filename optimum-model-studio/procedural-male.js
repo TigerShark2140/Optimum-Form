@@ -227,6 +227,11 @@ export function createProceduralMaleBase(material) {
   }
   geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+  const pelvisBoneIndex=bones.indexOf(pelvis);
+  let pelvisInfluencedVertexCount=0;
+  for(let i=0;i<positions.length/3;i++){
+    for(let j=0;j<4;j++)if(skinIndices[i*4+j]===pelvisBoneIndex&&skinWeights[i*4+j]>0){pelvisInfluencedVertexCount++;break;}
+  }
   const skeleton=new THREE.Skeleton(bones);
   skeleton.calculateInverses();
   const mesh=new THREE.SkinnedMesh(geometry,material);
@@ -237,6 +242,7 @@ export function createProceduralMaleBase(material) {
   root.userData.skeleton=skeleton;
   root.userData.boneNames=bones.map(bone=>bone.name);
   root.userData.rigged=true;
+  root.userData.pelvisInfluencedVertexCount=pelvisInfluencedVertexCount;
   root.userData.vertexCount=positions.length/3;
   root.userData.isovalueOffset=isoOffset;
   root.userData.triangleCount=indices.length/3;
