@@ -745,8 +745,10 @@ function getMaleAppearanceDiagnostics(){
   let baseHairMeshCount=0;maleBaseRoot?.children.filter(object=>object.isMesh&&object.userData.baseMesh).forEach(object=>{if(/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
   const genitalPartNames=[];genital?.traverse(object=>{if(object.isMesh)genitalPartNames.push(object.name);});
   const names=[];for(const attachment of Object.values(maleAppearanceRoot?.userData.attachments||{}))attachment.traverse(object=>{if(object.name)names.push(object.name);});
+  const poseRotationMagnitude=maleBaseRoot?.userData.skeleton?.bones.reduce((sum,bone)=>sum+Math.abs(bone.rotation.x)+Math.abs(bone.rotation.y)+Math.abs(bone.rotation.z),0)||0;
   return {
     ready:currentModel==="original"&&!!maleAppearanceRoot,baseModel:maleBaseRoot?.userData.baseModel||null,
+    poseRotationMagnitude,
     baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedAnatomyCount??null,baseHairMeshCount,rigged:maleBaseRoot?.userData.rigged===true,boneCount:maleBaseRoot?.userData.boneNames?.length||0,currentPose:maleBaseRoot?.userData.currentPose||"neutral",
     baseVertexCount:maleBaseRoot?.userData.vertexCount??null,baseTriangleCount:maleBaseRoot?.userData.triangleCount??null,
     pelvisInfluencedVertexCount:maleBaseRoot?.userData.pelvisInfluencedVertexCount??null,
