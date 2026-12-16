@@ -63,4 +63,5 @@ jobs:
         with:
           name: optimum-model-studio-browser-test
           path: /tmp/oms-http.log
+            /tmp/optimum-model-studio-*.png
           if-no-files-found: ignore
