@@ -60,7 +60,7 @@ jobs:
   deploy:
     needs: build
     environment:
-      name: github-pages
+      name: model-studio-preview
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
