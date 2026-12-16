@@ -23,6 +23,11 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Check out candidate Model Studio source
+        uses: actions/checkout@v7
+        with:
+          ref: rebuild/male-realistic-source-mesh
+          path: preview-source
       - name: Prepare static app files
         run: |
           mkdir -p dist
@@ -33,6 +38,13 @@ jobs:
           cp -R optimum-model-studio dist/optimum-model-studio
           bash scripts/build-model-studio-assets.sh dist
           node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb
+          cp -R preview-source/optimum-model-studio dist/optimum-model-studio-preview
+          bash preview-source/scripts/build-model-studio-assets.sh dist
+          node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb dist/assets/anatomy/anatomy-male.glb
+          sed -i 's/optimum-model-studio-v9/optimum-model-studio-preview-v1/g; s/key.startsWith("optimum-model-studio-")/key.startsWith("optimum-model-studio-preview-")/g' dist/optimum-model-studio-preview/studio-sw.js
+          test -s dist/optimum-model-studio-preview/index.html
+          test -s dist/optimum-model-studio-preview/viewer.js
+          test -s dist/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-model-studio/index.html
           test -s dist/assets/vendor/three/examples/jsm/exporters/GLTFExporter.js
           test -s dist/assets/anatomy-atlas/z-anatomy/bones_of_lower_limb.glb
