@@ -332,10 +332,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const eyeX=skullCenter.x+side*headW*0.27;
     const eyeY=headTop-h*0.073;
     const surfaceZ=frontSurfaceAt(eyeX,eyeY);
-    const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0008);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.085,h*0.0038,h*0.0032),white,28);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0028),new THREE.Vector3(headW*0.043,h*0.0030,h*0.0019),iris,22);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0038),new THREE.Vector3(headW*0.023,h*0.0023,h*0.0012),pupil,18);
+    const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0020);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.105,h*0.0052,h*0.0042),white,28);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0048),new THREE.Vector3(headW*0.050,h*0.0038,h*0.0024),iris,22);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0060),new THREE.Vector3(headW*0.026,h*0.0028,h*0.0016),pupil,18);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
@@ -374,10 +374,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const mountX=0;
   const mountSurface=frontSurfaceAt(center.x+mountX,pelvisY);
   const mountZ=(mountSurface-center.z)/d;
-  const lobeRadiusZ=h*0.0100;
-  const lobeRadiusY=h*0.0125;
-  const lobeRadiusX=w*0.0125*variant.width;
-  const lobeOffset=w*0.0070*variant.width;
+  const lobeRadiusZ=h*0.0120;
+  const lobeRadiusY=h*0.0150;
+  const lobeRadiusX=w*0.0160*variant.width;
+  const lobeOffset=w*0.0085*variant.width;
   const lobeAt=(x)=>{
     const surface=frontSurfaceAt(center.x+x,pelvisY);
     // Keep each lobe partly buried in the shared envelope. This avoids a
@@ -388,9 +388,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // smaller lobes blend into it, while the same fixed bed is reused by every
   // selectable shaft preset.
   maleEllipsoid(genital,"external-anatomy-mount",at(0,0.462,mountZ+(h*0.0080*0.18)/d),
-    new THREE.Vector3(w*.029,h*.0155,h*.0080),anatomyMaterial,40);
+    new THREE.Vector3(w*.038,h*.0185,h*.0110),anatomyMaterial,40);
   maleEllipsoid(genital,"external-anatomy-scrotum-envelope",at(0,0.462,mountZ+(h*0.0080*0.34)/d),
-    new THREE.Vector3(w*.030,h*.016,h*.0105),anatomyMaterial,40);
+    new THREE.Vector3(w*.040,h*.0195,h*.0130),anatomyMaterial,40);
   maleEllipsoid(genital,"external-anatomy-scrotum-left",lobeAt(-lobeOffset),
     new THREE.Vector3(lobeRadiusX,lobeRadiusY,lobeRadiusZ),anatomyMaterial,36);
   maleEllipsoid(genital,"external-anatomy-scrotum-right",lobeAt(lobeOffset),
