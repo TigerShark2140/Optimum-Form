@@ -35,12 +35,17 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(defaultAppearance.pelvisInfluencedVertexCount > 0, "the pelvis root bone must influence vertices around the hips and lower torso");
     assert.equal(Object.values(defaultAppearance.attachmentGroups).every(Boolean), true, "hair and eyes must mount to the head while anatomy and pubic hair mount to the pelvis");
     assert.equal(defaultAppearance.poseRotationMagnitude, 0, "the model must initially load in a true neutral rig pose");
+    const crypto = require("node:crypto");
+    const poseFrameHashes = [crypto.createHash("sha256").update(await page.locator("#threeViewport").screenshot()).digest("hex")];
     for (const pose of ["a-pose", "arms-raised", "seated", "kneeling"]) {
       assert.equal(await page.evaluate(p => window.OptimumStudioViewer.setPose(p), pose), true, pose + " must be available on the generated rig");
       const posed = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
       assert.equal(posed.currentPose, pose, pose + " must be reflected by the rig state");
       assert.ok(posed.poseRotationMagnitude > 0, pose + " must apply actual bone rotations, not only change a label");
+      const frame = await page.locator("#threeViewport").screenshot();
+      poseFrameHashes.push(crypto.createHash("sha256").update(frame).digest("hex"));
     }
+    assert.ok(new Set(poseFrameHashes).size >= 4, "the neutral and posed camera renders must visibly differ, proving the rig deforms the rendered model");
     assert.equal(await page.evaluate(() => window.OptimumStudioViewer.setPose("neutral")), true, "Reset Pose must restore neutral stance");
     const neutralAgain = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.equal(neutralAgain.currentPose, "neutral", "Reset Pose must confirm the neutral rig state");
