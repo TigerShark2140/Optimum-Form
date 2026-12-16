@@ -39,8 +39,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.genitalWithinPelvis, true, "default anatomy attachment must sit on the pelvis, not below the feet");
     assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head");
     assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
-    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");\n    const maleShot = await page.screenshot({ type: "jpeg", quality: 55, fullPage: false });\n    process.stdout.write("MALE_SCREENSHOT_BASE64=" + maleShot.toString("base64") + "\\n");
-    
+    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
     assert.equal(defaultAppearance.parts.includes("male-hair-cap"), false, "the default base must be bald");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
