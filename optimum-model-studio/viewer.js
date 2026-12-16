@@ -125,7 +125,7 @@ function removeEmbeddedMaleGenitalia(root) {
         groinMinZ = Math.min(groinMinZ,z); groinMaxZ = Math.max(groinMaxZ,z);
         if (z > center.z) frontCenterlineCount++;
       }
-      if (ny >= 0.42 && ny <= 0.54 && nx <= 0.24 && z > center.z) {
+      if (ny >= 0.42 && ny <= 0.50 && nx <= 0.24 && z > center.z) {
         candidates.push({i,x,y,z,ny,row:Math.round((y-box.min.y)/rowHeight)});
       } else if (ny >= 0.42 && ny <= 0.52 && nx >= 0.16 && nx <= 0.40 && z > center.z) {
         const row = Math.round((y-box.min.y)/rowHeight);
@@ -157,7 +157,7 @@ function removeEmbeddedMaleGenitalia(root) {
       const ny = (candidate.y-box.min.y)/height;
       const smooth = value => { const t=THREE.MathUtils.clamp(value,0,1); return t*t*(3-2*t); };
       const xWeight = 1-smooth((nx-0.08)/0.22);
-      const yWeight = smooth((ny-0.35)/0.09) * (1-smooth((ny-0.60)/0.09));
+      const yWeight = smooth((ny-0.39)/0.07) * (1-smooth((ny-0.48)/0.02));
       const weight = THREE.MathUtils.clamp(xWeight*yWeight,0,1);
       if (candidate.z > surfaceLimit && weight > 0.01) {
         position.setZ(candidate.i, candidate.z + (surfaceLimit-candidate.z)*weight);
