@@ -123,6 +123,9 @@ export function createProceduralMaleBase(material) {
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute("_part",new THREE.Float32BufferAttribute(new Float32Array(positions.length/3),1));
+  // TEXCOORD_1 survives standard glTF export/import; it carries the stable part ID.
+  const partUv=new Float32Array(positions.length/3*2);
+  geometry.setAttribute("uv2",new THREE.Float32BufferAttribute(partUv,2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
