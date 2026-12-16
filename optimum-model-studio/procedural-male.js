@@ -116,6 +116,7 @@ export function createProceduralMaleBase(material) {
     }
   }
   root.userData.boundaryEdgeCount=[...edgeUse.values()].filter(count=>count!==2).length;
+  root.userData.edgeUseHistogram=Object.fromEntries([...edgeUse.values()].reduce((counts,count)=>counts.set(count,(counts.get(count)||0)+1),new Map()));
   root.userData.embeddedAnatomyCount=0;
   return root;
 }
