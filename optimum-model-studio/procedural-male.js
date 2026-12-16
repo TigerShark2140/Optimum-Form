@@ -57,20 +57,14 @@ export function createProceduralMaleBase(material) {
     values[index(x,y,z)]=field(minX+x*sx,minY+y*sy,minZ+z*sz)-0.000123;
   }
 
-  const positions=[],indices=[],vertexMap=new Map(),faceSet=new Set();
+  const positions=[],indices=[],edgeVertexMap=new Map(),faceSet=new Set();
   const point=(x,y,z)=>new THREE.Vector3(minX+x*sx,minY+y*sy,minZ+z*sz);
-  const addVertex=p=>{
-    const key=Math.round(p.x*100000)+","+Math.round(p.y*100000)+","+Math.round(p.z*100000);
-    let id=vertexMap.get(key);
-    if(id===undefined){id=positions.length/3;positions.push(p.x,p.y,p.z);vertexMap.set(key,id);}
-    return id;
-  };
-  const addTriangle=(a,b,c,outward)=>{
+  const addTriangle=(ia,ib,ic,outward)=>{
+    const read=id=>new THREE.Vector3(positions[id*3],positions[id*3+1],positions[id*3+2]);
+    const a=read(ia),b=read(ib),c=read(ic);
     const normal=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a));
-    if(normal.lengthSq()<1e-16)return;
-    if(normal.dot(outward)<0){const swap=b;b=c;c=swap;}
-    const ia=addVertex(a),ib=addVertex(b),ic=addVertex(c);
-    if(ia===ib||ib===ic||ic===ia)return;
+    if(normal.lengthSq()<1e-16||ia===ib||ib===ic||ic===ia)return;
+    if(normal.dot(outward)<0){const swap=ib;ib=ic;ic=swap;}
     const faceKey=[ia,ib,ic].sort((x,y)=>x-y).join(",");
     if(faceSet.has(faceKey))return;
     faceSet.add(faceKey);
@@ -89,8 +83,16 @@ export function createProceduralMaleBase(material) {
       const avg=list=>list.reduce((p,i)=>p.add(ps[i]),new THREE.Vector3()).multiplyScalar(1/list.length);
       const outward=avg(outside).sub(avg(inside));
       const edge=(a,b)=>{
-        const va=vs[a],vb=vs[b],t=THREE.MathUtils.clamp(va/(va-vb),0,1);
-        return ps[a].clone().lerp(ps[b],t);
+        const ga=ids[a],gb=ids[b],key=ga<gb?ga+","+gb:gb+","+ga;
+        let vertexId=edgeVertexMap.get(key);
+        if(vertexId===undefined){
+          const va=vs[a],vb=vs[b],t=THREE.MathUtils.clamp(va/(va-vb),0,1);
+          const p=ps[a].clone().lerp(ps[b],t);
+          vertexId=positions.length/3;
+          positions.push(p.x,p.y,p.z);
+          edgeVertexMap.set(key,vertexId);
+        }
+        return vertexId;
       };
       if(inside.length===1){
         const a=inside[0],p=outside.map(b=>edge(a,b));
