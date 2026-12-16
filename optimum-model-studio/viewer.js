@@ -384,8 +384,9 @@ function setLayerVisibility() {
   else ["skin", "muscles", "skeleton", "organs", "vessels", "nerves"].forEach(name => { const group = modelRoot.getObjectByName(name); if (group) group.visible = name === "skin"; });
 }
 async function loadModel(model) {
+  if(model!=="original")throw new Error("This editor currently contains the Original male model only.");
   const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; clothingUniforms = []; disposeModel();
-  setStatus("LOADING MODEL"); message(model === "her" ? "Loading the HER female model…" : "Building the new male model…");
+  setStatus("LOADING MODEL"); message("Building the new male model…");
   try {
     init();
     modelRoot = new THREE.Group(); modelRoot.name = "StudioModel";
@@ -400,18 +401,6 @@ async function loadModel(model) {
       applyMaleSkinPresentation(skinRoot);
       const skinBounds = new THREE.Box3().setFromObject(skinRoot);
       const underwear = createMaleUnderwear(skinBounds); modelRoot.add(underwear); layerRoots.underwear = underwear;
-    } else {
-      const loader = new GLTFLoader().setMeshoptDecoder(ThreeMeshoptDecoder);
-      const gltf = await loader.loadAsync("../assets/anatomy/anatomy-female.glb");
-      if (token !== loadToken) return;
-      modelRoot.add(gltf.scene); scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
-      skinRoot = modelRoot.getObjectByName("skin");
-      if (!skinRoot) throw new Error("HER female source is missing its skin layer.");
-      // Some source GLBs mark nested nodes hidden. Explicitly reveal the complete
-      // skin branch and its ancestors before considering the model loaded.
-      for (let node = skinRoot; node; node = node.parent) node.visible = true;
-      skinRoot.traverse(object => { object.visible = true; });
-      prepareGeometryPositions(modelRoot); applyFemaleSkinPresentation(skinRoot);
     }
     if (token !== loadToken) return;
     modelRoot.updateMatrixWorld(true);
