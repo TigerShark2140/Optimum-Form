@@ -291,19 +291,22 @@ function applyMaleAppearance(flat={}) {
     const genitalGroup=maleAppearanceRoot.userData.attachments.genital;
     const rootMesh=genitalGroup.getObjectByName("external-anatomy-root");
     if(rootMesh){
-      // Place the actual attachment anchor at a measured point just outside
-      // the evaluated skin surface. Convert the desired world point directly
-      // into the genital group's local space; this avoids accumulating parent
-      // transform error when the attachment is reparented to the pelvis bone.
-      genitalGroup.updateWorldMatrix(true,false);
-      modelRoot.updateMatrixWorld(true);
-      const rootWorld=rootMesh.getWorldPosition(new THREE.Vector3());
-      const surfaceZ=maleFrontSurfaceAt(rootWorld.x,rootWorld.y,Number.NaN);
-      if(Number.isFinite(surfaceZ)){
-        const seatedWorld=new THREE.Vector3(rootWorld.x,rootWorld.y,surfaceZ+.0015);
-        rootMesh.position.copy(genitalGroup.worldToLocal(seatedWorld));
+      // Calibrate the anchor against the evaluated skinned surface after the
+      // pelvis attachment is mounted. Re-measure after every transform update
+      // so any parent-space or rig-space conversion error is corrected rather
+      // than assumed away.
+      for(let pass=0;pass<4;pass++){
         modelRoot.updateMatrixWorld(true);
+        genitalGroup.updateWorldMatrix(true,false);
+        const rootWorld=rootMesh.getWorldPosition(new THREE.Vector3());
+        const surfaceZ=maleFrontSurfaceAt(rootWorld.x,rootWorld.y,Number.NaN);
+        if(!Number.isFinite(surfaceZ))break;
+        const error=.0015-(rootWorld.z-surfaceZ);
+        if(Math.abs(error)<.00005)break;
+        const targetWorld=rootWorld.clone().add(new THREE.Vector3(0,0,error));
+        rootMesh.position.copy(genitalGroup.worldToLocal(targetWorld));
       }
+      modelRoot.updateMatrixWorld(true);
     }
   }
   maleAppearanceSignature=signature;
