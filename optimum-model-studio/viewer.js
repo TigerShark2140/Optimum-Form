@@ -123,16 +123,17 @@ function invalidateMaleSurfaceProxy(){
   }
 }
 function getEvaluatedMaleSurfaceProxy(){
-  if(!maleBaseRoot?.geometry?.attributes?.position||typeof maleBaseRoot.applyBoneTransform!=="function")return null;
+  const skinnedMesh=maleBaseRoot?.getObjectByName("male-clean-continuous-skin");
+  if(!skinnedMesh?.geometry?.attributes?.position||typeof skinnedMesh.applyBoneTransform!=="function")return null;
   if(maleSurfaceProxy)return maleSurfaceProxy;
   modelRoot.updateMatrixWorld(true);
-  maleBaseRoot.skeleton?.update();
-  const source=maleBaseRoot.geometry, geometry=source.clone();
+  skinnedMesh.skeleton?.update();
+  const source=skinnedMesh.geometry, geometry=source.clone();
   const sourcePosition=source.attributes.position, position=geometry.attributes.position;
   const vertex=new THREE.Vector3();
   for(let i=0;i<sourcePosition.count;i++){
     vertex.fromBufferAttribute(sourcePosition,i);
-    maleBaseRoot.applyBoneTransform(i,vertex);
+    skinnedMesh.applyBoneTransform(i,vertex);
     position.setXYZ(i,vertex.x,vertex.y,vertex.z);
   }
   position.needsUpdate=true;
@@ -140,7 +141,7 @@ function getEvaluatedMaleSurfaceProxy(){
   maleSurfaceProxy=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
   maleSurfaceProxy.name="male-evaluated-surface-proxy";
   maleSurfaceProxy.matrixAutoUpdate=false;
-  maleSurfaceProxy.matrix.copy(maleBaseRoot.matrixWorld);
+  maleSurfaceProxy.matrix.copy(skinnedMesh.matrixWorld);
   maleSurfaceProxy.updateMatrixWorld(true);
   return maleSurfaceProxy;
 }
@@ -149,7 +150,7 @@ function maleFrontSurfaceAt(x,y,fallbackZ=0) {
   const proxy=getEvaluatedMaleSurfaceProxy();
   if(!proxy)return fallbackZ;
   modelRoot.updateMatrixWorld(true);
-  proxy.matrix.copy(maleBaseRoot.matrixWorld);
+  proxy.matrix.copy(maleBaseRoot.getObjectByName("male-clean-continuous-skin").matrixWorld);
   proxy.updateMatrixWorld(true);
   const size=bounds.getSize(new THREE.Vector3());
   const origin=new THREE.Vector3(x,y,bounds.max.z+Math.max(.25,size.z));
