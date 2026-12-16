@@ -179,6 +179,12 @@ function applyMaleSkinPresentation(root) {
   if (!maleMicrotexture) maleMicrotexture = createSkinMicrotexture();
   root.traverse(object => {
     if (!object.isMesh) return;
+    // Recompute smooth vertex normals only on indexed source meshes. This keeps
+    // the original vertices and triangle topology intact (unlike the discarded
+    // vertex-welding experiment) while removing stale faceted shading normals.
+    if (object.geometry?.index && object.geometry.attributes?.position) {
+      object.geometry.computeVertexNormals();
+    }
     const sourceMaterials = Array.isArray(object.material) ? object.material : [object.material];
     const materials = sourceMaterials.map(source => {
       const material = source?.clone?.() || new THREE.MeshStandardMaterial();
