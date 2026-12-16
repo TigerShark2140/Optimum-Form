@@ -249,7 +249,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
     const capHeight = style === "buzz" ? h*0.008 : h*0.014;
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+capHeight*0.72/h,headZ-0.012),new THREE.Vector3(headW*1.10,capHeight,headD*1.02),hair,32);
+    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY-capHeight*0.18/h,headZ-0.012),new THREE.Vector3(headW*1.10,capHeight,headD*1.02),hair,32);
     if (style === "buzz") cap.scale.set(headW*1.06,h*0.006,headD*1.00);
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.022,headZ-0.008),new THREE.Vector3(headW*0.88,h*0.012,headD*0.82),hairLight,20);
@@ -329,7 +329,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // visibility only, so toggling it on does not require rebuilding the model.
   for(let i=0;i<17;i++){
     const x=(i-8)/8*w*.045, y=.472+((i%3)-1)*.002;
-    const curve=new THREE.CatmullRomCurve3([at(x,y,0.42),at(x*0.88,y+.007,0.435),at(x*0.72,y+.012,0.42)]);
+    const curve=new THREE.CatmullRomCurve3([at(x,y,attachZ+d*.002/d),at(x*0.88,y+.007,attachZ+d*.006/d),at(x*0.72,y+.012,attachZ+d*.002/d)]);
     pubic.add(new THREE.Mesh(new THREE.TubeGeometry(curve,5,Math.max(.0007,w*.0014),4,false),pubicMaterial));
   }
   pubic.visible=!clothingVisible && appearance.pubicHair!==false; group.add(pubic);
