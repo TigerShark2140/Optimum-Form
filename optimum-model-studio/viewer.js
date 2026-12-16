@@ -137,7 +137,20 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // seams while keeping the complete neutral base untouched underneath.
   const skinSeat = (x,y,inset=.0015) => {
     const point=at(x,y,0);
-    point.z=maleFrontSurfaceAt(point.x,point.y,point.z)+inset;
+    // At the inner-thigh transition the centreline can fall between sampled
+    // surface triangles. Find the nearest valid front-surface point vertically
+    // rather than silently treating a ray miss as a zero-depth attachment.
+    const offsets=[0,.004,-.004,.008,-.008,.012,-.012,.018,-.018,.024,-.024,.032,-.032,.042,-.042,.052,-.052];
+    let best=null;
+    for(const offset of offsets){
+      const candidateY=point.y+offset;
+      const surfaceZ=maleFrontSurfaceAt(point.x,candidateY,Number.NaN);
+      if(!Number.isFinite(surfaceZ))continue;
+      if(!best||Math.abs(offset)<best.distance)best={y:candidateY,z:surfaceZ,distance:Math.abs(offset)};
+      if(offset===0)break;
+    }
+    if(best){point.y=best.y;point.z=best.z+inset;}
+    else point.z+=inset;
     return point;
   };
   const hair = new THREE.MeshStandardMaterial({color:0x382820,roughness:0.88});
