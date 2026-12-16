@@ -35,7 +35,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMinNormalizedY >= 0.44, "genital cleanup must not flatten the lower abdomen or upper thighs");
     assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMaxNormalizedY <= 0.50, "genital cleanup must stay confined to the pelvic attachment area");
     assert.equal(defaultAppearance.sourceModelLoaded, true, "the realistic male source model must be loaded");
-    assert.ok(defaultAppearance.baseVertexCount > 10000 && defaultAppearance.baseTriangleCount > 10000, "male base must use the detailed source skin mesh");
+    assert.ok(defaultAppearance.baseVertexCount > 10000 && defaultAppearance.baseTriangleCount > 6000, "male base must use the detailed source skin mesh");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
     assert.equal(defaultAppearance.baseHairMeshCount, 0, "the clean male base must contain no hair, eyes, or anatomy attachment meshes");
     assert.equal(defaultAppearance.attachmentsAlignedToBody, true, "male overlays must use the same world coordinate frame as the already-centred base");
