@@ -747,7 +747,7 @@ function getMaleAppearanceDiagnostics(){
   const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),bodyBox=maleBaseRoot?new THREE.Box3().setFromObject(maleBaseRoot):new THREE.Box3();
   const eyeBox=eyes?new THREE.Box3().setFromObject(eyes):new THREE.Box3(),hairBox=hair?new THREE.Box3().setFromObject(hair):new THREE.Box3();
   const bodySize=bodyBox.getSize(new THREE.Vector3()),genitalCenter=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),eyeCenter=eyeBox.isEmpty()?new THREE.Vector3():eyeBox.getCenter(new THREE.Vector3());
-  let baseHairMeshCount=0;maleBaseRoot?.traverse(object=>{if(object.isMesh&&/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
+  let baseHairMeshCount=0;maleBaseRoot?.children.filter(object=>object.isMesh&&object.userData.baseMesh).forEach(object=>{if(/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
   const genitalPartNames=[];genital?.traverse(object=>{if(object.isMesh)genitalPartNames.push(object.name);});
   const names=[];for(const attachment of Object.values(maleAppearanceRoot?.userData.attachments||{}))attachment.traverse(object=>{if(object.name)names.push(object.name);});
   return {
