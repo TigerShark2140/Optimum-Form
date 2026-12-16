@@ -47,7 +47,7 @@ export function createProceduralMaleBase(material) {
   };
 
   const nx=36,ny=150,nz=36;
-  const minX=-.43,maxX=.43,minY=-.015,maxY=1.82,minZ=-.24,maxZ=.24;
+  const minX=-.43,maxX=.43,minY=-.12,maxY=1.95,minZ=-.24,maxZ=.24;
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
   const index=(x,y,z)=>(y*strideZ+z)*strideX+x;
