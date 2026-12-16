@@ -47,6 +47,13 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head");
     assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
     process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
+    for (const [label, view] of [["FRONT","front"],["SIDE","side"],["BACK","back"],["THREE_QUARTER","three"]]) {
+      await page.locator('[data-view="' + view + '"]').click();
+      await page.waitForTimeout(250);
+      const shot = await page.locator("#threeViewport").screenshot();
+      process.stdout.write("MALE_VIEW_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
+    }
+    await page.locator('[data-view="front"]').click();
     assert.equal(defaultAppearance.baseBoundaryEdgeCount, 0, "new male base surface must be closed with no holes or open mesh edges");
     assert.equal(defaultAppearance.parts.includes("male-hair-cap"), false, "the default base must be bald");
     await page.locator("#maleHair").selectOption("curly");
