@@ -32,6 +32,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
     assert.equal(defaultAppearance.baseModel, "open-anatomy-male-v0.1.0", "male model must use the matching realistic Open Anatomy source mesh");
     assert.ok(defaultAppearance.baseEmbeddedAnatomyCount > 0, "embedded source genital vertices must be flattened out of the clean male base");
+    assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMinNormalizedY >= 0.44, "genital cleanup must not flatten the lower abdomen or upper thighs");
+    assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMaxNormalizedY <= 0.50, "genital cleanup must stay confined to the pelvic attachment area");
     assert.equal(defaultAppearance.sourceModelLoaded, true, "the realistic male source model must be loaded");
     assert.ok(defaultAppearance.baseVertexCount > 10000 && defaultAppearance.baseTriangleCount > 10000, "male base must use the detailed source skin mesh");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
