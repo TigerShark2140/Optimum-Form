@@ -7,6 +7,7 @@ export function createProceduralMaleBase(material) {
   root.name = "male-procedural-base";
   root.userData.baseModel = "procedural-male-v1";
   root.userData.attachmentsEmbedded = false;
+  root.userData.humanBody = {layer:"skin",formatVersion:1,parts:["procedural-male-skin"]};
 
   const ellipsoids = [
     // Head, neck and shoulder girdle
@@ -113,6 +114,7 @@ export function createProceduralMaleBase(material) {
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("_PART",new THREE.Float32BufferAttribute(new Float32Array(positions.length/3),1));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
