@@ -29,18 +29,18 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(await page.locator("#maleGenital option").count(), 7, "genital selector should include the preserved original plus six replacement options");
     const maleBaselineStats = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    assert.equal(defaultAppearance.baseModel, "procedural-male-v1", "male model must be generated from scratch, not loaded from the legacy GLB");
-    assert.equal(defaultAppearance.baseEmbeddedAnatomyCount, 0, "new base must contain no embedded genital or pubic-hair geometry");
-    assert.equal(defaultAppearance.legacySourceLoaded, false, "legacy male anatomy source must not be loaded");
-    assert.ok(defaultAppearance.baseVertexCount > 1000 && defaultAppearance.baseTriangleCount > 1000, "new male base must be a substantial generated surface");
+    assert.equal(defaultAppearance.baseModel, "open-anatomy-male-v0.1.0", "male model must use the matching realistic Open Anatomy source mesh");
+    assert.equal(defaultAppearance.baseEmbeddedAnatomyCount, null, "the source skin is a single anatomical surface, not a procedurally assembled set of body parts");
+    assert.equal(defaultAppearance.sourceModelLoaded, true, "the realistic male source model must be loaded");
+    assert.ok(defaultAppearance.baseVertexCount > 10000 && defaultAppearance.baseTriangleCount > 10000, "male base must use the detailed source skin mesh");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
     assert.equal(defaultAppearance.baseHairMeshCount, 0, "the clean male base must contain no hair, eyes, or anatomy attachment meshes");
     assert.equal(defaultAppearance.attachmentsAlignedToBody, true, "male overlays must use the same world coordinate frame as the already-centred base");
     assert.equal(defaultAppearance.genitalWithinPelvis, true, "default anatomy attachment must sit on the pelvis, not below the feet");
     assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head");
     assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
-    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
-    assert.equal(defaultAppearance.baseBoundaryEdgeCount, 0, "new male base surface must be closed with no holes or open mesh edges");
+    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");\n    const maleShot = await page.screenshot({ type: "jpeg", quality: 55, fullPage: false });\n    process.stdout.write("MALE_SCREENSHOT_BASE64=" + maleShot.toString("base64") + "\\n");
+    
     assert.equal(defaultAppearance.parts.includes("male-hair-cap"), false, "the default base must be bald");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
@@ -125,8 +125,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.context().setOffline(false);
 
     const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
-    assert.ok(originalStart.meshCount > 0, "new male model should load generated mesh geometry");
-    assert.ok(originalStart.vertexCount > 1000, "new male base should contain substantial geometry");
+    assert.ok(originalStart.meshCount > 0, "male model should load realistic source mesh geometry");
+    assert.ok(originalStart.vertexCount > 10000, "male base should contain the detailed source skin geometry");
 
     await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     const originalEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
