@@ -193,16 +193,20 @@ function createMaleAppearance(skinBounds, appearance={}) {
     {width:1,length:1.24,depth:1.20,shape:1.05,erect:true},
     {width:1.14,length:1.36,depth:1.28,shape:1.10,erect:true}
   ];
-  const preset=Math.max(0,Math.min(6,Number(appearance.genitalPreset??2)));
-  const variant=variants[preset], anatomyMaterial=skin.clone();
-  // Separate rounded scrotal lobes and a forward-projecting, tapered shaft.
-  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.495,0.205),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.500,0.225),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.500,0.255),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
-  if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
-  genital.visible=!clothingVisible; group.add(genital);
+  const presetValue=appearance.genitalPreset??"none";
+  const preset=presetValue==="none"?-1:Math.max(0,Math.min(6,Number(presetValue)));
+  const variant=variants[Math.max(0,preset)], anatomyMaterial=skin.clone();
+  // The default neutral body remains intact; optional anatomy is only built
+  // when a concrete preset is selected, so removal cannot leave a hole.
+  if(preset>=0){
+    maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-root",at(0,0.495,0.205),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
+    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.500,0.225),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
+    const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.500,0.255),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
+    if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
+  }
+  genital.visible=preset>=0&&!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
   const pubicMaterial=hair.clone();
   // Always build the independent pubic-hair attachment; the preference controls
