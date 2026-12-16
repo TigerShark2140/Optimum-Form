@@ -48,7 +48,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.genitalVisible, false, "the default appearance must load with No Genitalia selected");
     assert.equal(defaultAppearance.pubicHairVisible, false, "the clean male default must not include pubic hair");
     assert.equal(defaultAppearance.genitalWithinPelvis, false, "the neutral default must not create an anatomy attachment");
-    assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head");
+    assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head when enabled");
+    assert.equal(defaultAppearance.eyesVisible, false, "the clean default must load without eyes attached");
     assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
     process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
     for (const [label, view] of [["FRONT","front"],["SIDE","side"],["BACK","back"],["THREE_QUARTER","three"]]) {
