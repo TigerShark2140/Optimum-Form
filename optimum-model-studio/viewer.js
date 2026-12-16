@@ -273,7 +273,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const headZ=(skullCenter.z-center.z)/d;
   // Six distinct, lightweight hairstyle silhouettes anchored to measured skull bounds.
   const style = appearance.hairStyle || "bald";
-  if (style !== "bald") {
+  if (style !== "bald" && style !== "curly") {
     const capHeight = style === "buzz" ? h*0.005 : h*0.012;
     // A compact full scalp ellipsoid is sunk into the skull so its lower edge
     // disappears into the skin instead of leaving a visible horizontal rim.
