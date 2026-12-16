@@ -18,10 +18,13 @@ export function createProceduralMaleBase(material) {
     [0,1.505,0,.060,.078,.058],
     [0,1.405,-.012,.132,.078,.080],
     // Chest, pectorals, waist, abdomen and obliques
-    [0,1.275,0,.205,.205,.175],
+    [0,1.285,0,.188,.205,.132],
+    // A tapered abdominal volume bridges the rib cage into the waist,
+    // avoiding the round, ball-like thorax silhouette in profile.
+    [0,1.075,0,.148,.172,.108],
     // Pectorals sit proud of the thorax so their lower edge reads in profile.
-    [-.078,1.315,.082,.080,.075,.042,.085],
-    [.078,1.315,.082,.080,.075,.042,.085],
+    [-.078,1.325,.071,.076,.073,.031,.075],
+    [.078,1.325,.071,.076,.073,.031,.075],
     // Clavicle/trapezius transitions and subtle latissimus contour.
     [-.105,1.385,.020,.085,.035,.047],[.105,1.385,.020,.085,.035,.047],
     // Keep the torso surface continuous and restrained. Muscle definition
