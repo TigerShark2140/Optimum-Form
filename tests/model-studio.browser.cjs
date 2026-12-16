@@ -33,6 +33,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.legacySourceLoaded, false, "legacy male anatomy source must not be loaded");
     assert.ok(defaultAppearance.baseVertexCount > 1000 && defaultAppearance.baseTriangleCount > 1000, "new male base must be a substantial generated surface");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
+    assert.equal(defaultAppearance.baseBoundaryEdgeCount, 0, "new male base surface must be closed with no holes or open mesh edges");
     assert.equal(defaultAppearance.parts.includes("male-hair-cap"), false, "the default base must be bald");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
