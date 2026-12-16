@@ -284,6 +284,24 @@ function applyMaleAppearance(flat={}) {
     headBone.attach(maleAppearanceRoot.userData.attachments.facialHair);
     pelvisBone.attach(maleAppearanceRoot.userData.attachments.genital);
     pelvisBone.attach(maleAppearanceRoot.userData.attachments.pubic);
+    // Reconcile the genital mount after parenting it to the animated pelvis.
+    // Object3D.attach preserves the group transform, but the skinned body's
+    // evaluated surface can differ slightly from the pre-parenting raycast.
+    modelRoot.updateMatrixWorld(true);
+    const genitalGroup=maleAppearanceRoot.userData.attachments.genital;
+    const rootMesh=genitalGroup.getObjectByName("external-anatomy-root");
+    if(rootMesh){
+      const rootWorld=rootMesh.getWorldPosition(new THREE.Vector3());
+      const surfaceZ=maleFrontSurfaceAt(rootWorld.x,rootWorld.y,Number.NaN);
+      if(Number.isFinite(surfaceZ)){
+        const worldDelta=.0015-(rootWorld.z-surfaceZ);
+        const inverseParent=genitalGroup.parent.matrixWorld.clone().invert();
+        const localOrigin=new THREE.Vector3(0,0,0).applyMatrix4(inverseParent);
+        const localTarget=new THREE.Vector3(0,0,worldDelta).applyMatrix4(inverseParent);
+        genitalGroup.position.add(localTarget.sub(localOrigin));
+        modelRoot.updateMatrixWorld(true);
+      }
+    }
   }
   maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
