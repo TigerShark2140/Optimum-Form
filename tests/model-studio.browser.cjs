@@ -30,7 +30,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     const maleBaselineStats = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.equal(defaultAppearance.baseModel, "open-anatomy-male-v0.1.0", "male model must use the matching realistic Open Anatomy source mesh");
-    assert.equal(defaultAppearance.baseEmbeddedAnatomyCount, null, "the source skin is a single anatomical surface, not a procedurally assembled set of body parts");
+    assert.ok(defaultAppearance.baseEmbeddedAnatomyCount > 0, "embedded source genital vertices must be flattened out of the clean male base");
     assert.equal(defaultAppearance.sourceModelLoaded, true, "the realistic male source model must be loaded");
     assert.ok(defaultAppearance.baseVertexCount > 10000 && defaultAppearance.baseTriangleCount > 10000, "male base must use the detailed source skin mesh");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
