@@ -704,6 +704,29 @@ function getRenderDiagnostics(){
   return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,renderedPixelCount,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
 }
 function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
+function setPose(pose="neutral"){
+  const skeleton=maleBaseRoot?.userData.skeleton;
+  if(!skeleton)return false;
+  const byName=new Map(skeleton.bones.map(bone=>[bone.name,bone]));
+  skeleton.bones.forEach(bone=>bone.rotation.set(0,0,0));
+  const rotate=(name,x=0,y=0,z=0)=>{const bone=byName.get(name);if(bone)bone.rotation.set(x,y,z);};
+  if(pose==="a-pose"){
+    rotate("left-shoulder",0,0,-0.92);rotate("right-shoulder",0,0,0.92);
+  }else if(pose==="arms-raised"){
+    rotate("left-shoulder",0,0,-2.25);rotate("right-shoulder",0,0,2.25);
+  }else if(pose==="seated"){
+    rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
+    rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
+  }else if(pose==="kneeling"){
+    rotate("left-thigh",-0.72,0,0);rotate("right-thigh",-0.72,0,0);
+    rotate("left-shin",1.35,0,0);rotate("right-shin",1.35,0,0);
+  }else if(pose!=="neutral")return false;
+  skeleton.bones.forEach(bone=>bone.updateMatrixWorld(true));
+  skeleton.update();
+  if(renderer&&scene&&camera)renderer.render(scene,camera);
+  maleBaseRoot.userData.currentPose=pose;
+  return true;
+}
 function getMaleAppearanceDiagnostics(){
   const genital=maleAppearanceRoot?.userData.genital,pubic=maleAppearanceRoot?.userData.pubic,eyes=maleAppearanceRoot?.userData.attachments?.eyes,hair=maleAppearanceRoot?.userData.attachments?.hair;
   const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),bodyBox=maleBaseRoot?new THREE.Box3().setFromObject(maleBaseRoot):new THREE.Box3();
@@ -714,7 +737,7 @@ function getMaleAppearanceDiagnostics(){
   const names=[];maleAppearanceRoot?.traverse(object=>{if(object.name)names.push(object.name);});
   return {
     ready:currentModel==="original"&&!!maleAppearanceRoot,baseModel:maleBaseRoot?.userData.baseModel||null,
-    baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedAnatomyCount??null,baseHairMeshCount,
+    baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedAnatomyCount??null,baseHairMeshCount,rigged:maleBaseRoot?.userData.rigged===true,boneCount:maleBaseRoot?.userData.boneNames?.length||0,currentPose:maleBaseRoot?.userData.currentPose||"neutral",
     baseVertexCount:maleBaseRoot?.userData.vertexCount??null,baseTriangleCount:maleBaseRoot?.userData.triangleCount??null,
     baseBoundaryEdgeCount:maleBaseRoot?.userData.boundaryEdgeCount??null,baseNonManifoldEdgeCount:maleBaseRoot?.userData.nonManifoldEdgeCount??null,
     baseMeshCount:maleSkinMeshes.length,baseBounds:bodyBox.isEmpty()?[]:[bodyBox.min.y,bodyBox.max.y],
@@ -731,6 +754,6 @@ function getMaleAppearanceDiagnostics(){
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
   };
 }
-window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setWireframe,setClothingVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setWireframe,setClothingVisible,setPose,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
