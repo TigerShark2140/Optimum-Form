@@ -276,9 +276,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style !== "bald") {
     // Keep the scalp underlay almost entirely inside the skull. It is a
     // separate named attachment for selection/diagnostics, not a visible cap.
+    const scalpUnderlay=hair.clone();
+    scalpUnderlay.transparent=true; scalpUnderlay.opacity=0; scalpUnderlay.depthWrite=false;
     maleEllipsoid(hairRoot,"male-hair-cap",
       new THREE.Vector3(skullCenter.x,headTop-h*0.0025,skullCenter.z),
-      new THREE.Vector3(headW*0.82,h*0.0035,headD*0.82),hair,36);
+      new THREE.Vector3(headW*0.82,h*0.0035,headD*0.82),scalpUnderlay,36);
   }
   if (style === "crew") {
     maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.003,headZ-0.006),
@@ -318,7 +320,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // proud of the ray-cast skin surface so the whites do not float in front.
   for(const side of [-1,1]){
     const eyeX=skullCenter.x+side*headW*0.27;
-    const eyeY=skinBounds.min.y+h*(headY-0.052);
+    const eyeY=headTop-h*0.073;
     const surfaceZ=frontSurfaceAt(eyeX,eyeY);
     const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0008);
     maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.085,h*0.0038,h*0.0032),white,28);
@@ -365,11 +367,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // height, so that made the attachment look flat. Scale projection from body
   // height while keeping its root embedded at the measured pelvis surface.
   const attachZ=pelvisZ+depthUnit*0.004;
-  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.008,0.462,attachZ),new THREE.Vector3(w*.014*variant.width,h*.012,d*.045),anatomyMaterial,28);
+  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.008,0.462,attachZ),new THREE.Vector3(w*.016*variant.width,h*.010,d*.030),anatomyMaterial,28);
   maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.008,0.462,attachZ),new THREE.Vector3(w*.014*variant.width,h*.012,d*.045),anatomyMaterial,28);
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,attachZ+depthUnit*.010),new THREE.Vector3(w*.018*variant.width,h*.012*variant.shape,h*.012),anatomyMaterial,26);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.488,attachZ+depthUnit*.028),new THREE.Vector3(w*.016*variant.width,h*.018*variant.shape,h*.020*variant.length),anatomyMaterial,28);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,attachZ+depthUnit*.047),new THREE.Vector3(w*.017*variant.width,h*.010*variant.shape,h*.012*variant.length),anatomyMaterial,26);
+  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,attachZ+depthUnit*.010),new THREE.Vector3(w*.019*variant.width,h*.010*variant.shape,h*.014),anatomyMaterial,26);
+  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.488,attachZ+depthUnit*.028),new THREE.Vector3(w*.019*variant.width,h*.014*variant.shape,h*.022*variant.length),anatomyMaterial,28);
+  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,attachZ+depthUnit*.047),new THREE.Vector3(w*.018*variant.width,h*.009*variant.shape,h*.013*variant.length),anatomyMaterial,26);
   if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
   genital.visible=!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
