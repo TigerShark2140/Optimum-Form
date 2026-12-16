@@ -148,11 +148,15 @@ function removeEmbeddedMaleGenitalia(root) {
       }
       if (references.length < 2) continue;
       referenceCount++;
-      references.sort((a,b)=>b-a);
-      const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
-      // Follow the neighbouring pelvic surface at this height instead of pushing
-      // the centreline onto one constant Z plane (which can read as a dark strip).
-      const surfaceLimit = referenceZ - depth*0.012;
+      // Use the lower quartile of the left/right flank samples as the
+      // local pelvic envelope. The previous uppermost samples followed the
+      // outward bulge itself, leaving most of the integrated source anatomy
+      // untouched. A small depth inset keeps the corrected centreline behind
+      // the surrounding flank surface without creating a hard planar cut.
+      references.sort((a,b)=>a-b);
+      const lowerQuartile = references[Math.floor((references.length-1)*0.25)];
+      const referenceZ = lowerQuartile;
+      const surfaceLimit = referenceZ - depth*0.022;
       const nx = Math.abs((candidate.x-center.x)/width);
       const ny = (candidate.y-box.min.y)/height;
       const smooth = value => { const t=THREE.MathUtils.clamp(value,0,1); return t*t*(3-2*t); };
