@@ -27,7 +27,9 @@ test("every local JavaScript dependency reachable from app startup is pre-cached
 
 test("every asset listed in the offline app shell exists in the repository",async()=>{
  const worker=await readFile(path.join(root,"service-worker.js"),"utf8");
- const download=await readFile(path.join(root,"scripts/download-anatomy-assets.sh"),"utf8");
+ const anatomyDownload=await readFile(path.join(root,"scripts/download-anatomy-assets.sh"),"utf8");
+ const studioBuild=await readFile(path.join(root,"scripts/build-model-studio-assets.sh"),"utf8");
+ const download=anatomyDownload+"\\n"+studioBuild;
  const match=worker.match(/const APP_SHELL = \[([\s\S]*?)\];/);
  assert.ok(match,"Service worker must declare its offline app shell");
  const assets=JSON.parse("["+match[1]+"]");
