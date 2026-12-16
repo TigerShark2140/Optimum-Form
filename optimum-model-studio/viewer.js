@@ -98,6 +98,64 @@ function captureBaseGeometry() {
     meshBases.push({ mesh: object, array: base, normalArray, attr });
   });
 }
+function removeEmbeddedMaleGenitalia(root) {
+  const meshes = [];
+  root.traverse(object => {
+    if (object.isMesh && object.geometry?.attributes?.position) meshes.push(object);
+  });
+  let flattened = 0;
+  for (const mesh of meshes) {
+    const position = mesh.geometry.attributes.position;
+    mesh.geometry.computeBoundingBox();
+    const box = mesh.geometry.boundingBox;
+    if (!box) continue;
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const width = Math.max(0.001, size.x), height = Math.max(0.001, size.y);
+    const depth = Math.max(0.001, size.z);
+    const rowHeight = height * 0.012;
+    const sideRows = new Map(), candidates = [];
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+      const nx = Math.abs((x - center.x) / width), ny = (y - box.min.y) / height;
+      if (ny >= 0.425 && ny <= 0.545 && nx <= 0.12 && z > center.z) {
+        candidates.push({i,x,y,z,row:Math.round((y-box.min.y)/rowHeight)});
+      } else if (ny >= 0.405 && ny <= 0.565 && nx >= 0.10 && nx <= 0.29 && z > center.z) {
+        const row = Math.round((y-box.min.y)/rowHeight);
+        if (!sideRows.has(row)) sideRows.set(row, []);
+        sideRows.get(row).push({x,z});
+      }
+    }
+    for (const candidate of candidates) {
+      const references = [];
+      for (let row = candidate.row - 3; row <= candidate.row + 3; row++) {
+        for (const side of [-1,1]) {
+          const targetX = center.x + side * width * 0.17;
+          const points = (sideRows.get(row)||[]).filter(point =>
+            Math.abs(point.x-targetX) <= width*0.075
+          ).sort((a,b)=>b.z-a.z).slice(0,3);
+          if (points.length) references.push(...points.map(point=>point.z));
+        }
+      }
+      if (references.length < 2) continue;
+      references.sort((a,b)=>b-a);
+      const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
+      const surfaceLimit = referenceZ + depth*0.025;
+      if (candidate.z > surfaceLimit) {
+        position.setZ(candidate.i, surfaceLimit);
+        flattened++;
+      }
+    }
+    if (flattened) {
+      position.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+      mesh.geometry.computeBoundingBox();
+      mesh.geometry.computeBoundingSphere();
+    }
+  }
+  root.userData.embeddedGenitalVerticesFlattened = flattened;
+  return flattened;
+}
 function applyMaleSkinPresentation(root) {
   maleSkinMeshes = [];
   if (!maleMicrotexture) maleMicrotexture = createSkinMicrotexture();
@@ -122,7 +180,7 @@ function applyMaleSkinPresentation(root) {
     maleSkinMeshes.push(object);
   });
 }
-const maleSkinTones = ["#f6dfc9", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#4d3027"];
+const maleSkinTones = ["#d8a88d", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#4d3027"];
 const maleEyeColors = { blue:"#397eb7", green:"#4c8b5b", brown:"#65402c", hazel:"#9a7540", grey:"#82939d", amber:"#bd8735" };
 function maleEllipsoid(parent, name, position, scale, material, segments=20) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, segments, Math.max(12, Math.floor(segments*0.7))), material);
@@ -175,9 +233,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
     let surfaceZ=skinBounds.min.z+d*0.12;
     for(const mesh of maleSkinMeshes){const pos=mesh.geometry?.attributes?.position;if(!pos)continue;mesh.updateWorldMatrix(true,false);const p=new THREE.Vector3();for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(p.x-eyeX)<w*0.018&&Math.abs(p.y-eyeY)<h*0.018)surfaceZ=Math.max(surfaceZ,p.z);}}
     const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0015);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.20,h*0.006,d*0.025),white,20);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.004),new THREE.Vector3(headW*0.105,h*0.0045,d*0.014),iris,16);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.006),new THREE.Vector3(headW*0.047,h*0.0028,d*0.008),pupil,14);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.14,h*0.004,d*0.010),white,20);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0010),new THREE.Vector3(headW*0.075,h*0.0028,d*0.006),iris,16);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0017),new THREE.Vector3(headW*0.035,h*0.0018,d*0.0035),pupil,14);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
@@ -400,6 +458,7 @@ async function loadModel(model) {
       for (let node = skinRoot; node; node = node.parent) node.visible = true;
       skinRoot.traverse(object => { object.visible = true; });
       prepareGeometryPositions(skinRoot);
+      removeEmbeddedMaleGenitalia(skinRoot);
       skinRoot.userData.baseModel = "open-anatomy-male-v0.1.0";
       skinRoot.userData.humanBody = {layer:"skin",formatVersion:1,parts:["male-skin"]};
       let maleVertexCount = 0, maleTriangleCount = 0;
