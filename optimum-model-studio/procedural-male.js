@@ -18,13 +18,13 @@ export function createProceduralMaleBase(material) {
     [0,1.505,0,.060,.078,.058],
     [0,1.405,-.012,.132,.078,.080],
     // Chest, pectorals, waist, abdomen and obliques
-    [0,1.285,0,.198,.205,.163],
+    [0,1.285,0,.198,.205,.178],
     // A tapered abdominal volume bridges the rib cage into the waist,
     // avoiding the round, ball-like thorax silhouette in profile.
-    [0,1.075,0,.158,.172,.128],
+    [0,1.075,0,.158,.172,.140],
     // Pectorals sit proud of the thorax so their lower edge reads in profile.
-    [-.078,1.325,.143,.076,.073,.034,.075],
-    [.078,1.325,.143,.076,.073,.034,.075],
+    [-.078,1.325,.151,.076,.073,.040,.075],
+    [.078,1.325,.151,.076,.073,.040,.075],
     // Clavicle/trapezius transitions and subtle latissimus contour.
     [-.105,1.385,.020,.085,.035,.047],[.105,1.385,.020,.085,.035,.047],
     // Integrated athletic muscle planes. These are deliberately broad and
@@ -38,9 +38,9 @@ export function createProceduralMaleBase(material) {
     [-.128,1.105,.080,.031,.078,.020,.055],[.128,1.105,.080,.031,.078,.020,.055],
     [-.155,1.245,.078,.026,.060,.019,.055],[.155,1.245,.078,.026,.060,.019,.055],
     // Posterior trapezius and latissimus contours give the back real depth.
-    [0,1.365,-.122,.080,.050,.020,.060],
-    [-.105,1.275,-.112,.071,.145,.030,.060],[.105,1.275,-.112,.071,.145,.030,.060],
-    [-.105,1.105,-.108,.060,.105,.026,.060],[.105,1.105,-.108,.060,.105,.026,.060],
+    [0,1.365,-.132,.080,.050,.026,.060],
+    [-.105,1.275,-.116,.071,.145,.036,.060],[.105,1.275,-.116,.071,.145,.036,.060],
+    [-.105,1.105,-.112,.060,.105,.031,.060],[.105,1.105,-.112,.060,.105,.031,.060],
     // Deltoid caps and biceps/triceps are blended into the upper-arm masses.
     [-.242,1.345,.050,.075,.080,.047,.026],[.242,1.345,.050,.075,.080,.047,.026],
     [-.244,1.245,.043,.046,.105,.036,.022],[.244,1.245,.043,.046,.105,.036,.022],
