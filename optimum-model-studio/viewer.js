@@ -244,18 +244,42 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const iris = new THREE.MeshStandardMaterial({color:maleEyeColors[appearance.eyeColor]||maleEyeColors.blue,roughness:0.32});
   const pupil = new THREE.MeshStandardMaterial({color:0x101820,roughness:0.25});
   const skin = new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.78,side:THREE.DoubleSide});
-  const headY = (headTop-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.14, headD = d*0.34;
-  // Six distinct, lightweight hairstyle silhouettes anchored to the head.
+  const headY = (headTop-skinBounds.min.y)/h;
+  // Measure the actual skull from the loaded source mesh. Whole-body width and
+  // depth are poor proxies here (they include shoulders/arms), which made the
+  // old ellipsoid cap far too broad and placed the eyes outside their sockets.
+  const headPoints=[];
+  for (const mesh of maleSkinMeshes) {
+    const pos=mesh.geometry?.attributes?.position;
+    if(!pos)continue;
+    mesh.updateWorldMatrix(true,false);
+    const p=new THREE.Vector3();
+    for(let i=0;i<pos.count;i++){
+      p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+      if(p.y>headTop-h*0.105 && p.y<headTop+h*0.003 &&
+         Math.abs(p.x-center.x)<w*0.12) headPoints.push(p.clone());
+    }
+  }
+  const headBox=new THREE.Box3();
+  if(headPoints.length) headBox.setFromPoints(headPoints);
+  else headBox.set(
+    new THREE.Vector3(center.x-w*0.055,headTop-h*0.10,center.z-d*0.035),
+    new THREE.Vector3(center.x+w*0.055,headTop,center.z+d*0.035)
+  );
+  const skullSize=headBox.getSize(new THREE.Vector3());
+  const skullCenter=headBox.getCenter(new THREE.Vector3());
+  const headW=Math.max(skullSize.x*0.5,w*0.025);
+  const headD=Math.max(skullSize.z*0.5,d*0.025);
+  const headZ=(skullCenter.z-center.z)/d;
+  // Six distinct, lightweight hairstyle silhouettes anchored to measured skull bounds.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
-    // A rounded scalp shell is embedded into the crown, not a thin horizontal
-    // disk. Its lower half intersects the head while the upper half forms a dome.
-    const capHeight = style === "buzz" ? h*0.008 : h*0.026;
-    const capCenterY = headY - (style === "buzz" ? h*0.005 : h*0.014);
+    const capHeight = style === "buzz" ? h*0.006 : h*0.014;
+    const capCenterY = (headTop-skinBounds.min.y)/h - capHeight/h*0.62;
     const cap = maleEllipsoid(hairRoot,"male-hair-cap",
-      at(0,capCenterY,headZ-0.004),
-      new THREE.Vector3(headW*0.88,capHeight,headD*0.82),hair,36);
-    if (style === "buzz") cap.scale.set(headW*1.02,h*0.007,headD*0.96);
+      new THREE.Vector3(skullCenter.x,skinBounds.min.y+capCenterY*h,skullCenter.z),
+      new THREE.Vector3(headW*1.025,capHeight,headD*1.025),hair,36);
+    if (style === "buzz") cap.scale.set(headW*1.04,h*0.006,headD*1.04);
   }
   if (style === "crew") {
     maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.003,headZ-0.006),
@@ -289,15 +313,17 @@ function createMaleAppearance(skinBounds, appearance={}) {
     for(const side of [-1,1]) maleEllipsoid(hairRoot,"long-side-lock",at(side*headW*0.91,headY-0.035,headZ-headD*0.06),new THREE.Vector3(headW*0.22,h*0.055,headD*0.27),hair,18);
     maleEllipsoid(hairRoot,"long-back-hair",at(0,headY-0.043,headZ-headD*0.78),new THREE.Vector3(headW*0.85,h*0.060,headD*0.25),hairLight,18);
   }
-  // Eye centres are placed from ray hits on each eye-socket surface.
+  // Place the eyes inside the measured facial width and seat them just
+  // proud of the ray-cast skin surface so the whites do not float in front.
   for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.34, eyeY=skinBounds.min.y+h*(headY-0.045);
+    const eyeX=skullCenter.x+side*headW*0.34;
+    const eyeY=skinBounds.min.y+h*(headY-0.045);
     const surfaceZ=frontSurfaceAt(eyeX,eyeY);
-    const eyeDepth=d*0.018;
-    const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*0.42);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.105,h*0.008,d*0.018),white,28);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*0.92),new THREE.Vector3(headW*0.052,h*0.0058,d*0.0065),iris,22);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.18),new THREE.Vector3(headW*0.025,h*0.004,d*0.0035),pupil,18);
+    const eyeDepth=d*0.010;
+    const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*0.58);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.18,h*0.006,d*0.009),white,28);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.15),new THREE.Vector3(headW*0.085,h*0.0045,d*0.0038),iris,22);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+eyeDepth*1.38),new THREE.Vector3(headW*0.040,h*0.0032,d*0.0022),pupil,18);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
