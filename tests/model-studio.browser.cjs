@@ -32,6 +32,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.baseModel, "procedural-male-v1", "male model must be generated from scratch, not loaded from the legacy GLB");
     assert.equal(defaultAppearance.rigged, true, "the generated male base must be bound to a real skeleton");
     assert.ok(defaultAppearance.boneCount >= 19, "the male rig must include central, arm, hand, leg and foot bones");
+    assert.ok(defaultAppearance.pelvisInfluencedVertexCount > 0, "the pelvis root bone must influence vertices around the hips and lower torso");
     assert.equal(Object.values(defaultAppearance.attachmentGroups).every(Boolean), true, "hair and eyes must mount to the head while anatomy and pubic hair mount to the pelvis");
     for (const pose of ["a-pose", "arms-raised", "seated", "kneeling"]) {
       assert.equal(await page.evaluate(p => window.OptimumStudioViewer.setPose(p), pose), true, pose + " must be available on the generated rig");
