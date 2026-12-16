@@ -223,7 +223,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
     // rows. A single narrow latitude reads as a dark horizontal forehead band.
-    const curlRings=[{radius:0.28,y:headY+0.071},{radius:0.56,y:headY+0.054},{radius:0.82,y:headY+0.030}];
+    const curlRings=[{radius:0.28,y:headY+0.090},{radius:0.56,y:headY+0.075},{radius:0.82,y:headY+0.055}];
     let curlIndex=0;
     for(const ring of curlRings){
       for(let n=0;n<9;n++){
