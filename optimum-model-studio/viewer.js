@@ -103,7 +103,8 @@ function removeEmbeddedMaleGenitalia(root) {
   root.traverse(object => {
     if (object.isMesh && object.geometry?.attributes?.position) meshes.push(object);
   });
-  let flattened = 0;
+  let flattened = 0, candidateCount = 0, sidePointCount = 0, referenceCount = 0, centerlineCount = 0, frontCenterlineCount = 0;
+  let groinMinZ = Infinity, groinMaxZ = -Infinity;
   for (const mesh of meshes) {
     const position = mesh.geometry.attributes.position;
     mesh.geometry.computeBoundingBox();
@@ -118,6 +119,11 @@ function removeEmbeddedMaleGenitalia(root) {
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
       const nx = Math.abs((x - center.x) / width), ny = (y - box.min.y) / height;
+      if (ny >= 0.35 && ny <= 0.62 && nx <= 0.12) {
+        centerlineCount++;
+        groinMinZ = Math.min(groinMinZ,z); groinMaxZ = Math.max(groinMaxZ,z);
+        if (z > center.z) frontCenterlineCount++;
+      }
       if (ny >= 0.425 && ny <= 0.545 && nx <= 0.12 && z > center.z) {
         candidates.push({i,x,y,z,row:Math.round((y-box.min.y)/rowHeight)});
       } else if (ny >= 0.405 && ny <= 0.565 && nx >= 0.10 && nx <= 0.29 && z > center.z) {
@@ -126,6 +132,8 @@ function removeEmbeddedMaleGenitalia(root) {
         sideRows.get(row).push({x,z});
       }
     }
+    candidateCount += candidates.length;
+    for (const points of sideRows.values()) sidePointCount += points.length;
     for (const candidate of candidates) {
       const references = [];
       for (let row = candidate.row - 3; row <= candidate.row + 3; row++) {
@@ -138,6 +146,7 @@ function removeEmbeddedMaleGenitalia(root) {
         }
       }
       if (references.length < 2) continue;
+      referenceCount++;
       references.sort((a,b)=>b-a);
       const referenceZ = references.slice(0,Math.min(8,references.length)).reduce((sum,z)=>sum+z,0)/Math.min(8,references.length);
       const surfaceLimit = referenceZ + depth*0.025;
@@ -154,6 +163,7 @@ function removeEmbeddedMaleGenitalia(root) {
     }
   }
   root.userData.embeddedGenitalVerticesFlattened = flattened;
+  root.userData.genitalFlattenDiagnostics = {candidateCount,sidePointCount,referenceCount,centerlineCount,frontCenterlineCount,groinMinZ:Number.isFinite(groinMinZ)?groinMinZ:null,groinMaxZ:Number.isFinite(groinMaxZ)?groinMaxZ:null};
   return flattened;
 }
 function applyMaleSkinPresentation(root) {
