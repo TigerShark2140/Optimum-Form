@@ -60,7 +60,7 @@ function disposeObjectResources(root) {
   });
 }
 function disposeModel() {
-  if (maleAppearanceRoot) {
+  if (maleAppearanceRoot && maleAppearanceRoot.parent !== modelRoot) {
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
     disposeObjectResources(maleAppearanceRoot);
   }
@@ -234,7 +234,7 @@ function applyMaleAppearance(flat={}) {
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
     maleAppearanceRoot.traverse(object=>{object.geometry?.dispose();if(object.material){(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>material.dispose());}});
   }
-  maleAppearanceRoot=createMaleAppearance(bounds,appearance); scene.add(maleAppearanceRoot);
+  maleAppearanceRoot=createMaleAppearance(bounds,appearance); maleAppearanceRoot.position.copy(modelRoot.position).negate(); modelRoot.add(maleAppearanceRoot);
   maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
   if(genital)genital.visible=!clothingVisible;
@@ -715,7 +715,7 @@ function getMaleAppearanceDiagnostics(){
     baseMeshCount:maleSkinMeshes.length,baseBounds:bodyBox.isEmpty()?[]:[bodyBox.min.y,bodyBox.max.y],
     parts:names,genitalPartNames,genitalContainsEyeMeshes:genitalPartNames.some(name=>/eye/i.test(name)),
     attachmentGroups:Object.fromEntries(["hair","eyes","facialHair","genital","pubic"].map(key=>[key,!!maleAppearanceRoot?.userData.attachments?.[key]&&maleAppearanceRoot.userData.attachments[key].parent===maleAppearanceRoot])),
-    attachmentsInWorldSpace:maleAppearanceRoot?.parent===scene,
+    attachmentsAlignedToBody:!!maleAppearanceRoot&&maleAppearanceRoot.parent===modelRoot&&maleAppearanceRoot.position.clone().add(modelRoot.position).length()<1e-6,
     genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),
     genitalCenterY:genitalCenter.y,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.62,
     eyesCenterY:eyeCenter.y,eyesAtHead:!eyeBox.isEmpty()&&eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
