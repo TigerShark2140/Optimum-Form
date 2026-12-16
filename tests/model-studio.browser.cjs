@@ -34,12 +34,17 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(defaultAppearance.boneCount >= 19, "the male rig must include central, arm, hand, leg and foot bones");
     assert.ok(defaultAppearance.pelvisInfluencedVertexCount > 0, "the pelvis root bone must influence vertices around the hips and lower torso");
     assert.equal(Object.values(defaultAppearance.attachmentGroups).every(Boolean), true, "hair and eyes must mount to the head while anatomy and pubic hair mount to the pelvis");
+    assert.equal(defaultAppearance.poseRotationMagnitude, 0, "the model must initially load in a true neutral rig pose");
     for (const pose of ["a-pose", "arms-raised", "seated", "kneeling"]) {
       assert.equal(await page.evaluate(p => window.OptimumStudioViewer.setPose(p), pose), true, pose + " must be available on the generated rig");
-      assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics())).currentPose, pose, pose + " must be reflected by the rig state");
+      const posed = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      assert.equal(posed.currentPose, pose, pose + " must be reflected by the rig state");
+      assert.ok(posed.poseRotationMagnitude > 0, pose + " must apply actual bone rotations, not only change a label");
     }
     assert.equal(await page.evaluate(() => window.OptimumStudioViewer.setPose("neutral")), true, "Reset Pose must restore neutral stance");
-    assert.equal((await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics())).currentPose, "neutral", "Reset Pose must confirm the neutral rig state");
+    const neutralAgain = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.equal(neutralAgain.currentPose, "neutral", "Reset Pose must confirm the neutral rig state");
+    assert.equal(neutralAgain.poseRotationMagnitude, 0, "Reset Pose must return every bone rotation to neutral");
     assert.equal(defaultAppearance.baseEmbeddedAnatomyCount, 0, "new base must contain no embedded genital or pubic-hair geometry");
     assert.equal(defaultAppearance.legacySourceLoaded, false, "legacy male anatomy source must not be loaded");
     assert.ok(defaultAppearance.baseVertexCount > 1000 && defaultAppearance.baseTriangleCount > 1000, "new male base must be a substantial generated surface");
