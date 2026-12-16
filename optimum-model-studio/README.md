@@ -4,7 +4,7 @@ Standalone, phone-first editor for the actual Original male and HER female body 
 
 ## Current implementation
 
-- Original loads the same three pinned Human Autonomy body layers used by the Original anatomy centre: skin, muscles and skeleton.
+- Original loads the male skin model from Open Anatomy 3D v0.1.0, matching the source family used by HER. The Studio edits its detailed skin surface; internal anatomy systems are excluded from this body editor.
 - HER loads the same pinned Open Anatomy female GLB used by the HER anatomy viewer. Studio applies the current HER skin-smoothing and breast-shape pass after each edit for preview; the HER export writes edited raw geometry so the existing HER viewer applies that surface pass once when it loads the model.
 - The Original model receives the app's blue athletic-brief geometry. Its isolated Male Appearance panel provides six procedural hairstyles, six facial-hair presets, six eye colours, six skin-tone presets, a pubic-hair toggle, and six external-anatomy size/shape presets. External anatomy and pubic hair are visible only in Naked Skin mode. Original export includes a separately validated appearance-overlay GLB in the ZIP; app-side integration remains a separate change. HER uses the existing blue briefs skin shader by default, so external anatomy is covered in the editor.
 - Uses a locally bundled Three.js runtime, GLTFLoader, OrbitControls, GLTFExporter and the matching Meshopt decoders. The build downloads pinned runtime/model files into the Pages artifact; the app does not depend on a runtime CDN.
@@ -19,7 +19,7 @@ Standalone, phone-first editor for the actual Original male and HER female body 
 
 | App model | Source | Geometry |
 |---|---|---|
-| Original skin | Human Autonomy, pinned commit 27581152ce55ea8eec81400953961650d62e21b3 | 1 mesh, 54,438 vertices |
+| Original male skin | Open Anatomy 3D v0.1.0 | 1 detailed skin mesh, 20,846 vertices |
 | Original muscles | Same Human Autonomy commit | 1 mesh, 307,419 vertices, 5 primitives |
 | Original skeleton | Same Human Autonomy commit | 1 mesh, 190,910 vertices, 3 primitives |
 | HER female | open-anatomy-3d version 0.1.0 | 139 nodes, 133 meshes |
@@ -48,7 +48,7 @@ GitHub Actions audits the model files, checks JavaScript and shell syntax, and r
 
 ## Attribution
 
-- Original body layers: BodyParts3D 4.0, adapted and curated by Nirmitee-tech Human Autonomy, pinned to the source commit above. Required credit: “BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.” CC BY 4.0.
+- Original male skin: Open Anatomy 3D v0.1.0, adapted from BodyParts3D (© DBCLS, CC BY 4.0) and MakeHuman (CC0). Required credit: “Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); male body: MakeHuman (CC0). Modified by open-anatomy-3d”, CC BY 4.0.
 - HER female model: Open Anatomy 3D, version 0.1.0; CC BY 4.0. Required credit: “Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d, CC BY 4.0.”
 - Both model sets are for education and visualization, not diagnosis.
 - Three.js: MIT License.
