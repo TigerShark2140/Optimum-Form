@@ -59,6 +59,23 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#maleSkinTone").selectOption("5");
     await page.locator("#maleGenital").selectOption("6");
     await page.locator("#malePubicHair").uncheck();
+    // Exercise every selectable external-anatomy preset and record each
+    // component's world-space bounds. This catches missing/NaN dimensions
+    // and confirms every variant remains mounted at the same pelvic anchor.
+    const anatomyPresetDiagnostics = [];
+    for (let preset = 0; preset < 7; preset++) {
+      await page.locator("#maleGenital").selectOption(String(preset));
+      const diagnostic = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      assert.equal(diagnostic.genitalWithinPelvis, true, "preset " + preset + " must remain within the pelvis");
+      assert.ok(diagnostic.genitalObjects.length >= 7, "preset " + preset + " must include the complete anatomy assembly");
+      for (const part of diagnostic.genitalObjects) {
+        assert.ok(part.bounds.length === 2 && part.bounds.flat().every(Number.isFinite), "preset " + preset + " part " + part.name + " must have finite world bounds");
+        assert.ok(part.size.every(value => Number.isFinite(value) && value > 0), "preset " + preset + " part " + part.name + " must have non-zero dimensions");
+      }
+      anatomyPresetDiagnostics.push({preset,centerY:diagnostic.genitalCenterY,size:diagnostic.genitalSize,parts:diagnostic.genitalObjects.map(part=>({name:part.name,center:part.center,size:part.size,materialColors:part.materialColors}))});
+    }
+    process.stdout.write("MALE_ANATOMY_PRESET_DIAGNOSTICS=" + JSON.stringify(anatomyPresetDiagnostics) + "\\n");
+    await page.locator("#maleGenital").selectOption("6");
     let appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "hairstyle should be a separate overlay attached over the new base");
     for (const part of ["hair", "eyes", "facialHair", "genital", "pubic"]) assert.equal(appearance.attachmentGroups[part], true, part + " must be an independent attachment group");
