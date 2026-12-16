@@ -109,6 +109,13 @@ export function createProceduralMaleBase(material) {
   root.add(mesh);
   root.userData.vertexCount=positions.length/3;
   root.userData.triangleCount=indices.length/3;
+  const edgeUse=new Map();
+  for(let i=0;i<indices.length;i+=3){
+    for(const [a,b] of [[indices[i],indices[i+1]],[indices[i+1],indices[i+2]],[indices[i+2],indices[i]]]){
+      const key=a<b?a+","+b:b+","+a;edgeUse.set(key,(edgeUse.get(key)||0)+1);
+    }
+  }
+  root.userData.boundaryEdgeCount=[...edgeUse.values()].filter(count=>count!==2).length;
   root.userData.embeddedAnatomyCount=0;
   return root;
 }
