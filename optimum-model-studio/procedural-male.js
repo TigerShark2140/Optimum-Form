@@ -65,19 +65,21 @@ export function createProceduralMaleBase(material) {
   for (const side of [-1,1]) {
     const palmX=side*.295;
     const fingerSpecs=[
-      [-.034,.073,.014],[-.012,.082,.014],[.012,.079,.013],[.033,.068,.012]
+      [-.047,.096,.0105],[-.016,.108,.0115],[.016,.104,.011],[.047,.091,.010]
     ];
     fingerSpecs.forEach(([offset,length,radius])=>{
-      ellipsoids.push([palmX+side*offset,.812-length*.30,.018,radius,length*.62,radius*.92]);
+      ellipsoids.push([palmX+side*offset,.812-length*.30,.018,radius,length*.62,radius*.92,.010]);
     });
-    ellipsoids.push([palmX+side*.052,.866,.027,.019,.052,.019]);
+    // The thumb is offset and angled outward from the palm, with a tighter
+    // local blend so its silhouette remains distinct from the fingers.
+    ellipsoids.push([palmX+side*.058,.858,.030,.014,.052,.016,.012]);
     // Five toe forms subtly articulate the forefoot while staying joined to it.
     [-.050,-.025,0,.025,.050].forEach((offset,index)=>{
       const toeRadius=[.014,.016,.018,.015,.013][index];
-      ellipsoids.push([side*.092+offset,.040,.145,toeRadius,.026,.050-index*.004]);
+      ellipsoids.push([side*.092+offset,.040,.145,toeRadius,.026,.050-index*.004,.012]);
     });
   }
-  const shapedEllipsoids=ellipsoids.map(([x,y,z,rx,ry,rz])=>({x,y,z,rx,ry,rz,min:Math.min(rx,ry,rz)}));
+  const shapedEllipsoids=ellipsoids.map(([x,y,z,rx,ry,rz,blend])=>({x,y,z,rx,ry,rz,blend:blend??.050,min:Math.min(rx,ry,rz)}));
 
   const smoothMin=(a,b,k)=>{
     const h=Math.max(k-Math.abs(a-b),0)/k;
@@ -90,7 +92,7 @@ export function createProceduralMaleBase(material) {
       const k0=Math.hypot(px/e.rx,py/e.ry,pz/e.rz);
       const k1=Math.hypot(px/(e.rx*e.rx),py/(e.ry*e.ry),pz/(e.rz*e.rz));
       const sd=k1>1e-8?k0*(k0-1)/k1: -e.min;
-      d=smoothMin(d,sd,.050);
+      d=smoothMin(d,sd,e.blend);
     }
     return d;
   };
