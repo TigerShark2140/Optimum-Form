@@ -232,7 +232,8 @@ function applyMaleAppearance(flat={}) {
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     materials.forEach(material=>material.color?.set(tone));
   });
-  maleAppearanceState={genitalPreset:appearance.genitalPreset,pubicHair:appearance.pubicHair};\n  const signature=JSON.stringify(appearance);
+  maleAppearanceState={genitalPreset:appearance.genitalPreset,pubicHair:appearance.pubicHair};
+  const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
