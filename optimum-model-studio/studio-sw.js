@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-model-studio-v8";
+const CACHE_NAME = "optimum-model-studio-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -14,7 +14,8 @@ const APP_SHELL = [
   "../assets/vendor/three/examples/jsm/exporters/GLTFExporter.js",
   "../assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
   "../assets/vendor/meshoptimizer/meshopt_decoder.mjs",
-  "../assets/anatomy/anatomy-female.glb"
+  "../assets/anatomy/anatomy-female.glb",
+  "../assets/anatomy/anatomy-male.glb"
 ];
 
 self.addEventListener("install", event => {

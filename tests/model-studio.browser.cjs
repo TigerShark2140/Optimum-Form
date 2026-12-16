@@ -29,18 +29,34 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(await page.locator("#maleGenital option").count(), 7, "genital selector should include the preserved original plus six replacement options");
     const maleBaselineStats = await page.evaluate(() => window.OptimumStudioViewer.getStats());
     const defaultAppearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-    assert.equal(defaultAppearance.baseModel, "procedural-male-v1", "male model must be generated from scratch, not loaded from the legacy GLB");
-    assert.equal(defaultAppearance.baseEmbeddedAnatomyCount, 0, "new base must contain no embedded genital or pubic-hair geometry");
-    assert.equal(defaultAppearance.legacySourceLoaded, false, "legacy male anatomy source must not be loaded");
-    assert.ok(defaultAppearance.baseVertexCount > 1000 && defaultAppearance.baseTriangleCount > 1000, "new male base must be a substantial generated surface");
+    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
+    assert.equal(defaultAppearance.baseModel, "open-anatomy-male-v0.1.0", "male model must use the matching realistic Open Anatomy source mesh");
+    if (defaultAppearance.genitalCleanupMode === "source-unmodified-diagnostic") {
+      assert.equal(defaultAppearance.baseGroinVerticesAdjusted, 0, "diagnostic baseline must leave every source vertex unchanged");
+      assert.equal(defaultAppearance.baseGenitalFlattenDiagnostics, null, "diagnostic baseline must not run the vertex-warp cleanup");
+    } else {
+      assert.ok(defaultAppearance.baseGroinVerticesAdjusted > 0, "male groin surface cleanup must modify the source mesh");
+      assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMinNormalizedY >= 0.44, "genital cleanup must not flatten the lower abdomen or upper thighs");
+      assert.ok(defaultAppearance.baseGenitalFlattenDiagnostics.flattenedMaxNormalizedY <= 0.50, "genital cleanup must stay confined to the pelvic attachment area");
+    }
+    assert.equal(defaultAppearance.sourceModelLoaded, true, "the realistic male source model must be loaded");
+    assert.ok(defaultAppearance.baseVertexCount > 10000 && defaultAppearance.baseTriangleCount > 6000, "male base must use the detailed source skin mesh");
     assert.equal(defaultAppearance.baseMeshCount, 1, "new male skin must be a single continuous base mesh");
     assert.equal(defaultAppearance.baseHairMeshCount, 0, "the clean male base must contain no hair, eyes, or anatomy attachment meshes");
     assert.equal(defaultAppearance.attachmentsAlignedToBody, true, "male overlays must use the same world coordinate frame as the already-centred base");
     assert.equal(defaultAppearance.genitalWithinPelvis, true, "default anatomy attachment must sit on the pelvis, not below the feet");
     assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head");
     assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
-    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
-    assert.equal(defaultAppearance.baseBoundaryEdgeCount, 0, "new male base surface must be closed with no holes or open mesh edges");
+    await page.evaluate(() => window.OptimumStudioViewer.setMaleGenitalVisible(false));
+    const hiddenMaleAnatomy = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+    assert.equal(hiddenMaleAnatomy.genitalVisible, false, "independent genital attachment must hide without changing the base");
+    await page.evaluate(() => window.OptimumStudioViewer.setCameraFocus("pelvis"));
+    await page.waitForTimeout(350);
+    await page.locator("#threeViewport").screenshot({ path: "/tmp/optimum-model-studio-male-pelvis-base-detail.png" });
+    await page.evaluate(() => window.OptimumStudioViewer.setCameraFocus("body"));
+    fs.writeFileSync("/tmp/optimum-model-studio-male-base.png", await page.screenshot({ type: "png", fullPage: false }));
+    await page.evaluate(() => window.OptimumStudioViewer.setMaleGenitalVisible(true));
+    fs.writeFileSync("/tmp/optimum-model-studio-male.png", await page.screenshot({ type: "png", fullPage: false }));
     assert.equal(defaultAppearance.parts.includes("male-hair-cap"), false, "the default base must be bald");
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#maleBeard").selectOption("full-beard");
@@ -48,6 +64,23 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#maleSkinTone").selectOption("5");
     await page.locator("#maleGenital").selectOption("6");
     await page.locator("#malePubicHair").uncheck();
+    // Exercise every selectable external-anatomy preset and record each
+    // component's world-space bounds. This catches missing/NaN dimensions
+    // and confirms every variant remains mounted at the same pelvic anchor.
+    const anatomyPresetDiagnostics = [];
+    for (let preset = 0; preset < 7; preset++) {
+      await page.locator("#maleGenital").selectOption(String(preset));
+      const diagnostic = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      assert.equal(diagnostic.genitalWithinPelvis, true, "preset " + preset + " must remain within the pelvis");
+      assert.ok(diagnostic.genitalObjects.length >= 7, "preset " + preset + " must include the complete anatomy assembly");
+      for (const part of diagnostic.genitalObjects) {
+        assert.ok(part.bounds.length === 2 && part.bounds.flat().every(Number.isFinite), "preset " + preset + " part " + part.name + " must have finite world bounds");
+        assert.ok(part.size.every(value => Number.isFinite(value) && value > 0), "preset " + preset + " part " + part.name + " must have non-zero dimensions");
+      }
+      anatomyPresetDiagnostics.push({preset,centerY:diagnostic.genitalCenterY,size:diagnostic.genitalSize,parts:diagnostic.genitalObjects.map(part=>({name:part.name,center:part.center,size:part.size,materialColors:part.materialColors}))});
+    }
+    process.stdout.write("MALE_ANATOMY_PRESET_DIAGNOSTICS=" + JSON.stringify(anatomyPresetDiagnostics) + "\\n");
+    await page.locator("#maleGenital").selectOption("6");
     let appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "hairstyle should be a separate overlay attached over the new base");
     for (const part of ["hair", "eyes", "facialHair", "genital", "pubic"]) assert.equal(appearance.attachmentGroups[part], true, part + " must be an independent attachment group");
@@ -59,6 +92,19 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.eyesAtHead, true, "eye overlays must remain attached to the head, never the groin");
     assert.equal(appearance.genitalContainsEyeMeshes, false, "no eye geometry may appear in the genital attachment group");
     assert.equal(appearance.baseHairMeshCount, 0, "hair geometry must stay out of the clean base mesh");
+    fs.writeFileSync("/tmp/optimum-model-studio-male-attachments.png", await page.screenshot({ type: "png", fullPage: false }));
+    await page.locator('[data-view="front"]').click();
+    const headFocus = await page.evaluate(() => window.OptimumStudioViewer.setCameraFocus("head"));
+    assert.ok(headFocus && headFocus.distance > 0, "head close-up camera should focus on the actual head bounds");
+    await page.waitForTimeout(350);
+    await page.locator("#threeViewport").screenshot({ path: "/tmp/optimum-model-studio-male-head-detail.png" });
+    const pelvisFocus = await page.evaluate(() => window.OptimumStudioViewer.setCameraFocus("pelvis"));
+    assert.ok(pelvisFocus && pelvisFocus.distance > 0, "pelvis close-up camera should focus on the actual pelvic bounds");
+    await page.waitForTimeout(350);
+    await page.locator("#threeViewport").screenshot({ path: "/tmp/optimum-model-studio-male-pelvis-detail.png" });
+    await page.evaluate(() => window.OptimumStudioViewer.setCameraFocus("body"));
+    await page.waitForTimeout(250);
+    await page.locator("#threeViewport").screenshot({ path: "/tmp/optimum-model-studio-male-attachments-viewport.png" });
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
     assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
@@ -125,8 +171,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.context().setOffline(false);
 
     const originalStart = await page.evaluate(() => window.OptimumStudioViewer.getStats());
-    assert.ok(originalStart.meshCount > 0, "new male model should load generated mesh geometry");
-    assert.ok(originalStart.vertexCount > 1000, "new male base should contain substantial geometry");
+    assert.ok(originalStart.meshCount > 0, "male model should load realistic source mesh geometry");
+    assert.ok(originalStart.vertexCount > 10000, "male base should contain the detailed source skin geometry");
 
     await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     const originalEdited = await page.evaluate(() => window.OptimumStudioViewer.getStats());
@@ -170,7 +216,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "HER model must load successfully");
     const herShot = await page.screenshot({ type: "jpeg", quality: 55, fullPage: false });
-    process.stdout.write("HER_SCREENSHOT_BASE64=" + herShot.toString("base64") + "\\n");
+    fs.writeFileSync("/tmp/optimum-model-studio-female.png", herShot);
     const herRender = await page.evaluate(() => window.OptimumStudioViewer.getRenderDiagnostics());
     assert.ok(herRender.ready, "HER viewer must be initialized");
     assert.ok(herRender.visibleMeshCount > 0, "HER female skin must contain visible renderable meshes");
