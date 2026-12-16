@@ -364,24 +364,27 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const mountX=0;
   const mountSurface=frontSurfaceAt(center.x+mountX,pelvisY);
   const mountZ=(mountSurface-center.z)/d;
-  const lobeRadiusZ=h*0.0105;
-  const lobeRadiusY=h*0.0135;
-  const lobeRadiusX=w*0.0135*variant.width;
-  const lobeOffset=w*0.0085*variant.width;
+  const lobeRadiusZ=h*0.0100;
+  const lobeRadiusY=h*0.0125;
+  const lobeRadiusX=w*0.0125*variant.width;
+  const lobeOffset=w*0.0070*variant.width;
   const lobeAt=(x)=>{
     const surface=frontSurfaceAt(center.x+x,pelvisY);
-    // The centre sits just behind the surface tangent; only the front dome
-    // projects, preventing a visible floating outline at the attachment seam.
-    return at(x,0.462,(surface-center.z+lobeRadiusZ*0.28)/d);
+    // Keep each lobe partly buried in the shared envelope. This avoids a
+    // pair of visibly separate balls sitting on top of the pelvic surface.
+    return at(x,0.462,(surface-center.z+lobeRadiusZ*0.18)/d);
   };
-  // A low, broad transition pad unifies the two testicular lobes and provides
-  // one consistent mounting point for every selectable external-anatomy preset.
-  maleEllipsoid(genital,"external-anatomy-mount",at(0,0.462,mountZ+(lobeRadiusZ*0.24)/d),
-    new THREE.Vector3(w*.027,h*.014,lobeRadiusZ*.78),anatomyMaterial,32);
+  // The continuous outer envelope establishes one clean silhouette. The two
+  // smaller lobes blend into it, while the same fixed bed is reused by every
+  // selectable shaft preset.
+  maleEllipsoid(genital,"external-anatomy-mount",at(0,0.462,mountZ+(h*0.0080*0.18)/d),
+    new THREE.Vector3(w*.029,h*.0155,h*.0080),anatomyMaterial,40);
+  maleEllipsoid(genital,"external-anatomy-scrotum-envelope",at(0,0.462,mountZ+(h*0.0080*0.34)/d),
+    new THREE.Vector3(w*.030,h*.016,h*.0105),anatomyMaterial,40);
   maleEllipsoid(genital,"external-anatomy-scrotum-left",lobeAt(-lobeOffset),
-    new THREE.Vector3(lobeRadiusX,lobeRadiusY,lobeRadiusZ),anatomyMaterial,32);
+    new THREE.Vector3(lobeRadiusX,lobeRadiusY,lobeRadiusZ),anatomyMaterial,36);
   maleEllipsoid(genital,"external-anatomy-scrotum-right",lobeAt(lobeOffset),
-    new THREE.Vector3(lobeRadiusX,lobeRadiusY*1.02,lobeRadiusZ*1.04),anatomyMaterial,32);
+    new THREE.Vector3(lobeRadiusX,lobeRadiusY*1.02,lobeRadiusZ*1.04),anatomyMaterial,36);
   // The root overlaps the shared mounting bed slightly, so changing presets
   // never leaves a gap between the fixed base and the selectable anatomy.
   const attachZ=mountZ+(lobeRadiusZ*0.82)/d;
