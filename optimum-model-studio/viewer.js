@@ -186,8 +186,11 @@ function applyMaleSkinPresentation(root) {
       material.roughness = 0.78;
       material.metalness = 0;
       material.side = THREE.DoubleSide;
-      material.bumpMap = maleMicrotexture;
-      material.bumpScale = 0.0045;
+      // Keep the source skin optically smooth; the procedural bump texture
+      // introduced visible repeating ridges across the rendered surface.
+      material.bumpMap = null;
+      material.normalMap = null;
+      material.flatShading = false;
       material.needsUpdate = true;
       return material;
     });
@@ -212,6 +215,28 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const size = skinBounds.getSize(new THREE.Vector3()), center = skinBounds.getCenter(new THREE.Vector3());
   const h = size.y, w = size.x, d = size.z;
   const at = (x,y,z) => new THREE.Vector3(center.x+x, skinBounds.min.y+y*h, center.z+z*d);
+  // Fit attachments against the actual front-facing skin triangles instead of
+  // estimating depth from a fixed fraction of the body's bounding box.
+  const frontSurfaceAt = (x,y) => {
+    for (const mesh of maleSkinMeshes) mesh.updateWorldMatrix(true,false);
+    const raycaster = new THREE.Raycaster(
+      new THREE.Vector3(x,y,skinBounds.max.z + Math.max(d,0.1)),
+      new THREE.Vector3(0,0,-1),0,Math.max(d*3,0.5)
+    );
+    const hit = raycaster.intersectObjects(maleSkinMeshes,true)[0];
+    return hit ? hit.point.z : center.z + d*0.18;
+  };
+  let headTop = skinBounds.min.y + h*0.945;
+  for (const mesh of maleSkinMeshes) {
+    const pos=mesh.geometry?.attributes?.position;
+    if(!pos)continue;
+    mesh.updateWorldMatrix(true,false);
+    const p=new THREE.Vector3();
+    for(let i=0;i<pos.count;i++){
+      p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+      if(Math.abs(p.x-center.x)<w*0.16 && p.y>skinBounds.min.y+h*0.86) headTop=Math.max(headTop,p.y);
+    }
+  }
   const hair = new THREE.MeshStandardMaterial({color:0x382820,roughness:0.88});
   const hairLight = new THREE.MeshStandardMaterial({color:0x50372b,roughness:0.9});
   const beard = new THREE.MeshStandardMaterial({color:0x382820,roughness:0.95});
@@ -219,12 +244,13 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const iris = new THREE.MeshStandardMaterial({color:maleEyeColors[appearance.eyeColor]||maleEyeColors.blue,roughness:0.32});
   const pupil = new THREE.MeshStandardMaterial({color:0x101820,roughness:0.25});
   const skin = new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.78,side:THREE.DoubleSide});
-  const headY = 0.945, headZ = 0.02, headW = w*0.14, headD = d*0.34;
+  const headY = (headTop-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.14, headD = d*0.34;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.012,headZ-0.012),new THREE.Vector3(headW*1.16,h*0.027,headD*1.08),hair,24);
-    if (style === "buzz") cap.scale.set(headW*1.06,h*0.017,headD*1.02);
+    const capHeight = style === "buzz" ? h*0.008 : h*0.014;
+    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+capHeight*0.72/h,headZ-0.012),new THREE.Vector3(headW*1.10,capHeight,headD*1.02),hair,32);
+    if (style === "buzz") cap.scale.set(headW*1.06,h*0.006,headD*1.00);
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.022,headZ-0.008),new THREE.Vector3(headW*0.88,h*0.012,headD*0.82),hairLight,20);
   if (style === "side-part") {
@@ -245,15 +271,15 @@ function createMaleAppearance(skinBounds, appearance={}) {
     for(const side of [-1,1]) maleEllipsoid(hairRoot,"long-side-lock",at(side*headW*0.91,headY-0.035,headZ-headD*0.06),new THREE.Vector3(headW*0.22,h*0.055,headD*0.27),hair,18);
     maleEllipsoid(hairRoot,"long-back-hair",at(0,headY-0.043,headZ-headD*0.78),new THREE.Vector3(headW*0.85,h*0.060,headD*0.25),hairLight,18);
   }
-  // Eye overlays are intentionally small and only affect the face presentation.
+  // Eye centres are placed from ray hits on each eye-socket surface.
   for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.934;
-    let surfaceZ=skinBounds.min.z+d*0.12;
-    for(const mesh of maleSkinMeshes){const pos=mesh.geometry?.attributes?.position;if(!pos)continue;mesh.updateWorldMatrix(true,false);const p=new THREE.Vector3();for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(p.x-eyeX)<w*0.018&&Math.abs(p.y-eyeY)<h*0.018)surfaceZ=Math.max(surfaceZ,p.z);}}
-    const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0015);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.14,h*0.004,d*0.010),white,20);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0010),new THREE.Vector3(headW*0.075,h*0.0028,d*0.006),iris,16);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0017),new THREE.Vector3(headW*0.035,h*0.0018,d*0.0035),pupil,14);
+    const eyeX=center.x+side*headW*0.34, eyeY=skinBounds.min.y+h*(headY-0.045);
+    const surfaceZ=frontSurfaceAt(eyeX,eyeY);
+    const whiteDepth=d*0.012;
+    const eye=new THREE.Vector3(eyeX,eyeY,surfaceZ+whiteDepth*0.58);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.13,h*0.006,d*0.012),white,28);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+whiteDepth*1.12),new THREE.Vector3(headW*0.068,h*0.0045,d*0.0055),iris,22);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+whiteDepth*1.32),new THREE.Vector3(headW*0.032,h*0.0032,d*0.0028),pupil,18);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
@@ -284,12 +310,17 @@ function createMaleAppearance(skinBounds, appearance={}) {
   ];
   const preset=Math.max(0,Math.min(6,Number(appearance.genitalPreset??2)));
   const variant=variants[preset], anatomyMaterial=skin.clone();
-  // Separate rounded scrotal lobes and a forward-projecting, tapered shaft.
-  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.008,0.462,0.42),new THREE.Vector3(w*.012*variant.width,h*.014,d*.013),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.008,0.462,0.42),new THREE.Vector3(w*.012*variant.width,h*.014,d*.013),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,0.44),new THREE.Vector3(w*.018*variant.width,h*.012*variant.shape,d*.012),anatomyMaterial,22);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.490,0.46),new THREE.Vector3(w*.012*variant.width,h*.020*variant.shape,d*.032*variant.length),anatomyMaterial,24);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,0.49),new THREE.Vector3(w*.014*variant.width,h*.011*variant.shape,d*.010*variant.length),anatomyMaterial,22);
+  // Anchor the anatomy to the measured pelvic surface. Keep most volume behind
+  // the surface and project the form outward, avoiding a detached floating group.
+  const pelvisY=skinBounds.min.y+h*0.462;
+  const pelvisSurface=frontSurfaceAt(center.x,pelvisY);
+  const pelvisZ=(pelvisSurface-center.z)/d;
+  const attachZ=pelvisZ+d*0.004/d;
+  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.008,0.462,attachZ),new THREE.Vector3(w*.014*variant.width,h*.016,d*.014),anatomyMaterial,28);
+  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.008,0.462,attachZ),new THREE.Vector3(w*.014*variant.width,h*.016,d*.014),anatomyMaterial,28);
+  maleEllipsoid(genital,"external-anatomy-root",at(0,0.492,attachZ+d*.008/d),new THREE.Vector3(w*.018*variant.width,h*.013*variant.shape,d*.012),anatomyMaterial,26);
+  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.488,attachZ+d*.018/d),new THREE.Vector3(w*.014*variant.width,h*.022*variant.shape,d*.030*variant.length),anatomyMaterial,28);
+  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.475,attachZ+d*.040/d),new THREE.Vector3(w*.015*variant.width,h*.012*variant.shape,d*.012*variant.length),anatomyMaterial,26);
   if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
   genital.visible=!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
