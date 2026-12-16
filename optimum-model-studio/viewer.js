@@ -593,7 +593,12 @@ async function loadModel(model) {
       for (let node = skinRoot; node; node = node.parent) node.visible = true;
       skinRoot.traverse(object => { object.visible = true; });
       prepareGeometryPositions(skinRoot);
-      removeEmbeddedMaleGenitalia(skinRoot);
+      // Diagnostic baseline: preserve the source topology unchanged. The previous
+      // vertex-warp cleanup created visible pinching/striations in the groin.
+      // This branch deliberately tests whether those artifacts originate in
+      // the cleanup pass or are already present in the supplied source mesh.
+      skinRoot.userData.embeddedGenitalVerticesFlattened = 0;
+      skinRoot.userData.genitalCleanupMode = "source-unmodified-diagnostic";
       skinRoot.userData.baseModel = "open-anatomy-male-v0.1.0";
       skinRoot.userData.humanBody = {layer:"skin",formatVersion:1,parts:["male-skin"]};
       let maleVertexCount = 0, maleTriangleCount = 0;
