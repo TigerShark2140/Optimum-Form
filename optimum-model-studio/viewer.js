@@ -591,14 +591,14 @@ function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
       }
     }
     if(humanLayer){
-      const parts=object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART")||object.geometry.getAttribute("part")||object.geometry.getAttribute("PART");
+      const parts=object.geometry.getAttribute("uv1")||object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART")||object.geometry.getAttribute("part")||object.geometry.getAttribute("PART");
       if(!parts)return; // Independent appearance overlays are validated for finite geometry above; only tagged body meshes carry part indices.
       partMeshes++;
       if(parts.count!==positions.count){invalidMeshes++;meshDiagnostics.push(object.name+": part count "+parts.count+" differs from POSITION count "+positions.count);return;}
       if(!layerMeta?.parts?.length){invalidMeshes++;meshDiagnostics.push(object.name+": metadata part table missing or empty");return;}
       let bad=0,min=Infinity,max=-Infinity;
       for(let i=0;i<parts.count;i++){
-        const value=parts.getX(i),part=Math.round(value);min=Math.min(min,part);max=Math.max(max,part);
+        const value=parts.itemSize>1?parts.getY(i):parts.getX(i),part=Math.round(value);min=Math.min(min,part);max=Math.max(max,part);
         if(!Number.isFinite(value)||part<0||part>=layerMeta.parts.length){bad++;if(bad===1)meshDiagnostics.push(object.name+": invalid part index "+value+" at vertex "+i+" (part table length "+layerMeta.parts.length+")");}
       }
       if(bad){invalidMeshes++;meshDiagnostics.push(object.name+": "+bad+" invalid part indices; observed range "+min+".."+max);}
