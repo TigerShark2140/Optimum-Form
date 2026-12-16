@@ -248,23 +248,40 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
-    const capHeight = style === "buzz" ? h*0.008 : h*0.014;
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY-capHeight*0.18/h,headZ-0.012),new THREE.Vector3(headW*1.10,capHeight,headD*1.02),hair,32);
-    if (style === "buzz") cap.scale.set(headW*1.06,h*0.006,headD*1.00);
+    // A low-profile scalp cap follows the head silhouette; styles add volume
+    // directly against this cap rather than floating above the skull.
+    const capHeight = style === "buzz" ? h*0.0045 : h*0.009;
+    const cap = maleEllipsoid(hairRoot,"male-hair-cap",
+      at(0,headY-capHeight*0.12/h,headZ-0.006),
+      new THREE.Vector3(headW*1.13,capHeight,headD*1.06),hair,32);
+    if (style === "buzz") cap.scale.set(headW*1.08,h*0.004,headD*1.04);
   }
-  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.022,headZ-0.008),new THREE.Vector3(headW*0.88,h*0.012,headD*0.82),hairLight,20);
+  if (style === "crew") {
+    maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.003,headZ-0.006),
+      new THREE.Vector3(headW*0.92,h*0.008,headD*0.88),hairLight,24);
+  }
   if (style === "side-part") {
-    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,headY-0.002,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.012,headD*0.34),hairLight,20);
-    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,headY+0.012,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.012,headD*0.72),hair,20);
+    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.24,headY-0.003,headZ+headD*0.72),
+      new THREE.Vector3(headW*0.68,h*0.009,headD*0.34),hairLight,22);
+    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.20,headY+0.004,headZ+headD*0.10),
+      new THREE.Vector3(headW*0.66,h*0.009,headD*0.72),hair,22);
   }
   if (style === "swept-back") {
-    maleEllipsoid(hairRoot,"swept-back-top",at(0,headY+0.025,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
-    maleEllipsoid(hairRoot,"swept-back-lock",at(0,headY+0.004,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
+    maleEllipsoid(hairRoot,"swept-back-top",at(0,headY+0.005,headZ-headD*0.28),
+      new THREE.Vector3(headW*0.98,h*0.010,headD*1.04),hairLight,24);
+    maleEllipsoid(hairRoot,"swept-back-lock",at(0,headY-0.002,headZ-headD*0.78),
+      new THREE.Vector3(headW*0.50,h*0.009,headD*0.48),hair,20);
   }
   if (style === "curly") {
-    for(let i=0;i<19;i++){
-      const angle=i*2.399, radius=(i%4)/4;
-      maleEllipsoid(hairRoot,"curl-"+i,at(Math.cos(angle)*headW*0.86*radius,headY+0.025+Math.sin(angle)*h*0.004,headZ+Math.sin(angle)*headD*0.72*radius),new THREE.Vector3(headW*0.22,h*0.010,headD*0.22),i%3?hair:hairLight,12);
+    // Curls sit on the scalp cap in concentric rows, with no raised crown
+    // floating above the skull.
+    for(let i=0;i<28;i++){
+      const angle=i*2.399, ring=[0.28,0.55,0.80,0.96][i%4];
+      const x=Math.cos(angle)*headW*0.92*ring;
+      const z=Math.sin(angle)*headD*0.82*ring;
+      const surfaceY=headY-0.002+Math.sqrt(Math.max(0.08,1-ring*ring))*h*0.006;
+      maleEllipsoid(hairRoot,"curl-"+i,at(x,surfaceY,headZ+z),
+        new THREE.Vector3(headW*0.15,h*0.0065,headD*0.15),i%3?hair:hairLight,14);
     }
   }
   if (style === "long") {
