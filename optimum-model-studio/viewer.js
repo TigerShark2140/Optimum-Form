@@ -208,7 +208,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style !== "bald") {
     // Lift the cap above the generated scalp envelope. The previous cap sat
     // almost entirely inside the skin surface, so several styles looked bald.
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.090,headZ-0.006),new THREE.Vector3(headW*1.10,h*0.026,headD*1.00),hair,24);
+    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.140,headZ-0.006),new THREE.Vector3(headW*1.10,h*0.026,headD*1.00),hair,24);
     if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.050,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.008,headD*0.76),hairLight,20);
