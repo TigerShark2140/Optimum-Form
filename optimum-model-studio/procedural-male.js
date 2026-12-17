@@ -319,7 +319,7 @@ export function createProceduralMaleBase(material) {
     // Limit the forced region to the unmistakable outer arm silhouette.
     // The inner half of the upper arm blends into the shoulder/chest and is
     // safer under the normal nearest-segment blend than a hard arm override.
-    const armSideSurface=Math.abs(vertex.x)>.245;
+    const armSideSurface=Math.abs(vertex.x)>.155;
     const torsoCandidates=candidates.filter(item=>{
       const name=bones[item.index].name;
       return !/^(left|right)-(shoulder|upper-arm|forearm|hand)$/.test(name);
@@ -330,7 +330,7 @@ export function createProceduralMaleBase(material) {
     // arms rotate overhead. Keep the boundary conservative and let the
     // shoulder cap provide the blend at the armpit.
     const armFitsSurface=armCandidates.length>0&&
-      armCandidates[0].distance<((torsoCandidates[0]?.distance??Infinity)*.68);
+      armCandidates[0].distance<((torsoCandidates[0]?.distance??Infinity)*.85);
     const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&armSideSurface&&armFitsSurface;
     const nearest=(inArmEnvelope
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
