@@ -112,7 +112,9 @@ export function createProceduralMaleBase(material) {
     return d;
   };
 
-  const nx=80,ny=240,nz=80;
+  // Increase surface sampling density to remove visible voxel-scale bands while
+  // keeping the generated mesh practical for mobile GPU rendering.
+  const nx=100,ny=360,nz=100;
   const minX=-.43,maxX=.43,minY=-.12,maxY=1.95,minZ=-.24,maxZ=.24;
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
