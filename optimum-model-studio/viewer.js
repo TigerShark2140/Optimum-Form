@@ -224,35 +224,19 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // that read as a floating helmet in the mobile render. Its centre is lowered
   // into the crown so the lower half nests against the cranium while a modest
   // amount of hair volume remains visible above it.
-  const capRadiusY=h*(style==="buzz"?0.018:0.034);
-  const capCenterY=(1.665+0.139-0.016-sourceCenterY-skinBounds.min.y)/h;
+  // Keep the common scalp layer inside the actual cranium silhouette.
+  // The previous cap was wider than the head and read as a separate helmet
+  // in the mobile render. A smaller, lower crown patch lets the hairstyle
+  // shapes sit on the skull without exposed temple rods.
+  const capRadiusY=h*(style==="buzz"?0.012:0.022);
+  const capCenterY=(1.665+0.139-0.010-sourceCenterY-skinBounds.min.y)/h;
   if (style !== "bald") {
-    // Seat the lower rim with adjustable temple bridges rather than shifting
-    // the whole cap. Their lengths follow the actual cap-to-mount distance.
-    maleEllipsoid(hairRoot,"male-hair-cap",at(0,capCenterY,headZ-0.006),new THREE.Vector3(headW*0.98,capRadiusY,headD*0.94),hair,24);
-    if (style !== "buzz") {
-      // Each extension is a tapered bridge from the cap's lower rim to a
-      // head-surface mounting point. Length follows the endpoint distance.
-      // Limit bridges to the visible temple/side mounting zones. Rear and
-      // forehead-spanning rods pierced the head surface in profile views.
-      const bridgeAngles=[-1.52,-1.18,1.18,1.52];
-      bridgeAngles.forEach((angle,index)=>{
-        const x=Math.sin(angle)*headW*0.92;
-        const zOffsetWorld=Math.cos(angle)*headD*0.98;
-        const z=headZ-0.006+zOffsetWorld/d;
-        const capPoint=at(x,capCenterY-capRadiusY*0.30,z);
-        const mountPoint=at(x*1.005,headY+0.075,z);
-        const delta=capPoint.clone().sub(mountPoint);
-        const bridge=new THREE.Mesh(
-          new THREE.CylinderGeometry(headW*0.018,headW*0.028,delta.length(),10,1),
-          hair
-        );
-        bridge.name="hairline-mount-extension-"+index;
-        bridge.position.copy(capPoint).add(mountPoint).multiplyScalar(0.5);
-        bridge.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-        hairRoot.add(bridge);
-      });
-    }
+    maleEllipsoid(
+      hairRoot,"male-hair-cap",
+      at(0,capCenterY,headZ-0.004),
+      new THREE.Vector3(headW*0.82,capRadiusY,headD*0.80),
+      hair,24
+    );
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY+0.004,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
   if (style === "side-part") {
