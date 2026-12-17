@@ -270,12 +270,19 @@ export function createProceduralMaleBase(material) {
       return name.startsWith(side<0?"left-":"right-") &&
         /-(shoulder|upper-arm|forearm|hand)$/.test(name);
     }).sort((a,b)=>a.distance-b.distance);
-    // Keep the outer arm on its own chain, but leave the medial shoulder
-    // and chest transition on the torso weights. The previous .155 boundary
-    // captured vertices from the chest ellipsoid and pulled torso triangles
-    // outward during shoulder rotation.
-    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&Math.abs(vertex.x)>.205;
-    const nearest=(inArmEnvelope&&armCandidates.length
+    // Select the arm chain by both anatomical envelope and relative
+    // proximity. A hard X cutoff left the medial arm skin on torso bones,
+    // creating long detached-looking strips when the arms were raised.
+    // Requiring the arm chain to be clearly closer than the torso protects
+    // the chest/pectoral surface from being pulled into the shoulder.
+    const torsoCandidates=candidates.filter(item=>{
+      const name=bones[item.index].name;
+      return !/^(left|right)-(shoulder|upper-arm|forearm|hand)$/.test(name);
+    }).sort((a,b)=>a.distance-b.distance);
+    const armIsCloser=armCandidates.length>0&&
+      armCandidates[0].distance<=(torsoCandidates[0]?.distance??Infinity)*.88;
+    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&Math.abs(vertex.x)>.145;
+    const nearest=(inArmEnvelope&&armIsCloser
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
     const total=raw.reduce((sum,value)=>sum+value,0)||1;
