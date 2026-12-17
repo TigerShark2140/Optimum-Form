@@ -42,6 +42,8 @@ jobs:
           bash preview-source/scripts/build-model-studio-assets.sh dist
           node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb dist/assets/anatomy/anatomy-male.glb
           sed -i 's/optimum-model-studio-v9/optimum-model-studio-preview-v1/g; s/key.startsWith("optimum-model-studio-")/key.startsWith("optimum-model-studio-preview-")/g' dist/optimum-model-studio-preview/studio-sw.js
+          # Keep preview browser storage isolated from the installed app and force a clean preview cache.
+          sed -i 's/optimum-model-studio-preview-v1/optimum-model-studio-preview-v2/g; s/"oms-/"oms-preview-/g; s/The production anatomy mesh is loaded locally./The rebuilt Atom 1 procedural base is loaded locally./g' dist/optimum-model-studio-preview/studio-sw.js dist/optimum-model-studio-preview/index.html
           test -s dist/optimum-model-studio-preview/index.html
           test -s dist/optimum-model-studio-preview/viewer.js
           test -s dist/assets/anatomy/anatomy-male.glb
