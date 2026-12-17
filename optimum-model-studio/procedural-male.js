@@ -228,9 +228,17 @@ export function createProceduralMaleBase(material) {
   const smoothNormals=new Float32Array(positions.length);
   for(let i=0;i<positions.length/3;i++){
     const gx=(positions[i*3]-minX)/sx,gy=(positions[i*3+1]-minY)/sy,gz=(positions[i*3+2]-minZ)/sz;
-    const nx=sampleGradient(gradientX,gx,gy,gz);
-    const ny=sampleGradient(gradientY,gx,gy,gz);
-    const nz=sampleGradient(gradientZ,gx,gy,gz);
+    let nx=sampleGradient(gradientX,gx,gy,gz);
+    let ny=sampleGradient(gradientY,gx,gy,gz);
+    let nz=sampleGradient(gradientZ,gx,gy,gz);
+    // Refine front-facing torso normals against the continuous implicit field.
+    // This removes faint lattice-gradient bands without slowing all vertices.
+    if(nz>0.22&&positions[i*3+1]>.88&&positions[i*3+1]<1.48){
+      const x=positions[i*3],y=positions[i*3+1],z=positions[i*3+2],e=.0015;
+      nx=(field(x+e,y,z)-field(x-e,y,z))/(2*e);
+      ny=(field(x,y+e,z)-field(x,y-e,z))/(2*e);
+      nz=(field(x,y,z+e)-field(x,y,z-e))/(2*e);
+    }
     const length=Math.hypot(nx,ny,nz)||1;
     smoothNormals[i*3]=nx/length;
     smoothNormals[i*3+1]=ny/length;
@@ -377,7 +385,8 @@ export function createProceduralMaleBase(material) {
   skeleton.calculateInverses();
   const mesh=new THREE.SkinnedMesh(geometry,material);
   mesh.name="male-clean-continuous-skin";
-  mesh.castShadow=true;mesh.receiveShadow=true;
+  // A low-resolution shadow map creates visible grid bands on this smooth surface.
+  mesh.castShadow=false;mesh.receiveShadow=false;
   mesh.userData.baseMesh=true;
   root.add(mesh);mesh.bind(skeleton);
   root.userData.skeleton=skeleton;
