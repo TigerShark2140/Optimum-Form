@@ -316,22 +316,12 @@ export function createProceduralMaleBase(material) {
     // torso's widest chest/waist envelope. A broad depth-based rule also
     // captured the side wall of the abdomen and pelvis, which swung outward
     // with the arms and created the large triangular "skirt" in A-pose.
-    // Limit the forced region to the unmistakable outer arm silhouette.
-    // The inner half of the upper arm blends into the shoulder/chest and is
-    // safer under the normal nearest-segment blend than a hard arm override.
-    const armSideSurface=Math.abs(vertex.x)>.155;
-    const torsoCandidates=candidates.filter(item=>{
-      const name=bones[item.index].name;
-      return !/^(left|right)-(shoulder|upper-arm|forearm|hand)$/.test(name);
-    }).sort((a,b)=>a.distance-b.distance);
-    // Do not force side-of-body vertices onto the arm merely because they sit
-    // beyond the chest envelope. The arm chain must be the clearly better
-    // geometric match; otherwise those vertices become long ribbons when the
-    // arms rotate overhead. Keep the boundary conservative and let the
-    // shoulder cap provide the blend at the armpit.
-    const armFitsSurface=armCandidates.length>0&&
-      armCandidates[0].distance<((torsoCandidates[0]?.distance??Infinity)*.85);
-    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&armSideSurface&&armFitsSurface;
+    // Keep the torso's widest shoulder-girdle and chest surface on the spine.
+    // The arm mesh itself extends clearly beyond this lateral boundary; using
+    // that anatomical envelope avoids leaving thin rest-pose strips attached
+    // to the torso when the arm chain rotates overhead.
+    const armSideSurface=Math.abs(vertex.x)>.22;
+    const inArmEnvelope=vertex.y>.86&&vertex.y<1.44&&armSideSurface;
     const nearest=(inArmEnvelope
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
