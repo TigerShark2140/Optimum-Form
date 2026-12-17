@@ -251,11 +251,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
         const phi=side/azimuthSegments*Math.PI*2;
         const front=Math.max(0,Math.sin(phi));
         // Keep the frontal hairline above the brows, but preserve the deeper
-        // temporal and occipital wrap. A gentle front-weight curve keeps the forehead edge high while
-        // allowing the side and rear shell to wrap farther down the skull.
-        // Use a smooth, broad transition at the temples rather than a narrow
-        // frontal-only cap that leaves a visible bare panel in side views.
-        const frontWeight=Math.pow(front,2);
+        // temporal and occipital wrap. A tighter frontal weighting keeps the forehead edge above the brows
+        // while allowing the temples and occiput to descend farther.
+        // Keep the transition smooth so both temple panels remain covered in profile.
+        const frontWeight=Math.pow(front,8);
         const thetaMax=3.02-1.77*frontWeight;
         const theta=t*thetaMax;
         vertices.push(
