@@ -742,7 +742,7 @@ function setPelvisInspectionView(view) {
   // The attachment review must frame the actual pelvis, not reuse the
   // head-closeup camera used for hairstyle inspection.
   const target = new THREE.Vector3(0, bounds.min.y + size.y * 0.475, 0);
-  const distance = Math.max(0.34, size.y * 0.245);
+  const distance = Math.max(0.72, size.y * 0.48);
   const directions = { front:[0,0,1], side:[1,0,0] };
   const direction = directions[view] || directions.front;
   controls.target.copy(target);
