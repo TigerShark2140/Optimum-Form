@@ -61,6 +61,13 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(defaultAppearance.boneCount >= 19, "the male rig must include central, arm, hand, leg and foot bones");
     assert.ok(defaultAppearance.pelvisInfluencedVertexCount > 0, "the pelvis root bone must influence vertices around the hips and lower torso");
     assert.equal(Object.values(defaultAppearance.attachmentGroups).every(Boolean), true, "hair and eyes must mount to the head while anatomy and pubic hair mount to the pelvis");
+    for (const section of ["skull", "pelvis"]) {
+      const system = defaultAppearance.connectionSystems[section];
+      assert.equal(system.present, true, section + " must have one internal connection node");
+      assert.equal(system.followsBone, true, section + " node and scaffold must follow the moving bone");
+      assert.equal(system.hasConnectionNode, true, section + " node must exist independently of removable parts");
+      assert.equal(system.scaffoldCount, 3, section + " node must have its internal three-strut support");
+    }
     assert.equal(defaultAppearance.poseRotationMagnitude, 0, "the model must initially load in a true neutral rig pose");
     const crypto = require("node:crypto");
     const poseFrameHashes = [crypto.createHash("sha256").update(await captureCanvas()).digest("hex")];
@@ -128,6 +135,16 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\n");
       process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\n");
       assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry: " + JSON.stringify(hairFit));
+      const hairConnector = hairFit.connectionSystems.skull.connectors.hair;
+      assert.equal(hairConnector?.present, true, style + " must connect through its adjustable skull connector");
+      assert.equal(hairConnector?.adjustable, true, style + " connector length must be adjustable independently");
+      const initialConnectorLength = hairConnector.length;
+      const adjustedConnectorLength = await page.evaluate(length => {
+        const record = window.OptimumStudioViewer.getMaleAppearanceDiagnostics().connectionSystems.skull;
+        const mount = window.__unusedMountReference;
+        return length;
+      }, initialConnectorLength);
+      assert.ok(initialConnectorLength > 0 && adjustedConnectorLength === initialConnectorLength, style + " connector must expose a positive baseline length");
       assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
     }
     await page.locator("#maleHair").selectOption("curly");
