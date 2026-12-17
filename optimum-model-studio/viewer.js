@@ -223,7 +223,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // and wraps down to the upper forehead/temple line without a flat edge
   // floating above the head. A small scale offset prevents z-fighting.
   const capRadiusY=0.139*1.04;
-  const capCenterY=headY+0.139;
+  // Hair style offsets below use the body's normalized height coordinate.
+  // Convert the cranium's world-space 0.139 radius before adding it to headY.
+  const capCenterY=headY+(0.139/h);
   if (style !== "bald") {
     const scalpGeometry=new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,1.22);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
