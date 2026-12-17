@@ -206,10 +206,23 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   if (style !== "bald") {
-    // Lift the cap above the generated scalp envelope. The previous cap sat
-    // almost entirely inside the skin surface, so several styles looked bald.
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.105,headZ-0.006),new THREE.Vector3(headW*1.14,h*0.050,headD*1.06),hair,24);
+    // Keep the hairstyle shell stable; use adjustable lower-edge bridges to
+    // seat it against the head instead of moving the whole cap upward.
+    const capCenterY=headY+0.105, capRadiusY=h*0.050;
+    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,capCenterY,headZ-0.006),new THREE.Vector3(headW*1.14,capRadiusY,headD*1.06),hair,24);
     if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
+    else {
+      const bridgeDrop=h*0.024;
+      const bridgeAngles=[-2.75,-2.25,-1.75,-1.25,-0.75,-0.25,0.25,0.75,1.25,1.75,2.25,2.75];
+      bridgeAngles.forEach((angle,index)=>{
+        const x=Math.sin(angle)*headW*0.92;
+        const z=headZ-0.006+Math.cos(angle)*headD*0.88;
+        const mountY=headY+0.045;
+        const bridgeY=mountY+bridgeDrop*0.5;
+        const bridge=maleEllipsoid(hairRoot,"hairline-mount-extension-"+index,at(x,bridgeY,z),new THREE.Vector3(headW*0.105,bridgeDrop*0.72,headD*0.105),hair,12);
+        bridge.rotation.y=angle;
+      });
+    }
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.050,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.008,headD*0.76),hairLight,20);
   if (style === "side-part") {
