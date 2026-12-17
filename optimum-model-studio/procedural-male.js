@@ -280,8 +280,15 @@ export function createProceduralMaleBase(material) {
       return !/^(left|right)-(shoulder|upper-arm|forearm|hand)$/.test(name);
     }).sort((a,b)=>a.distance-b.distance);
     const armIsCloser=armCandidates.length>0&&
-      armCandidates[0].distance<=(torsoCandidates[0]?.distance??Infinity)*.88;
-    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&Math.abs(vertex.x)>.145;
+      armCandidates[0].distance<=(torsoCandidates[0]?.distance??Infinity)*.98;
+    // The arm's medial/back contour sits close to the rib cage in X, so
+    // proximity alone can leave a narrow strip bound to the torso. Use depth
+    // to distinguish that contour from the forward-facing pectoral surface:
+    // the chest remains torso-weighted while side/back arm vertices follow
+    // the shoulder-to-hand chain through the full range of motion.
+    const armSideSurface=Math.abs(vertex.x)>.205||
+      (Math.abs(vertex.x)>.15&&vertex.z<.11);
+    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&armSideSurface;
     const nearest=(inArmEnvelope&&armIsCloser
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
