@@ -256,7 +256,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
         // Keep the frontal hairline high, but soften the falloff across the temples.
         // A fourth-power front weight preserves the forehead edge while allowing
         // the side/rear shell to descend farther and close the exposed scalp patch.
-        const frontWeight=front*front*front*front;
+        const frontWeight=Math.pow(front,12);
         const thetaMax=3.02-1.77*frontWeight;
         const theta=t*thetaMax;
         vertices.push(
