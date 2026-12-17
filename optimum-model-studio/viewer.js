@@ -227,7 +227,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Convert the cranium's world-space 0.139 radius before adding it to headY.
   const capCenterY=headY+(0.139/h);
   if (style !== "bald") {
-    const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,1.85);
+    const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,2.02);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY,headZ));
@@ -327,13 +327,13 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Keep the nose close to the facial plane: a short bridge and compact tip
   // should read in profile without becoming a projecting vertical feature.
-  const bridgeSeat=skinSeat(0,headY-0.058/h,0.0006);
-  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(bridgeSeat.x,bridgeSeat.y,bridgeSeat.z+d*0.003),new THREE.Vector3(headW*0.064,h*0.010,d*0.006),faceSkin,28);
-  const tipSeat=skinSeat(0,headY-0.079/h,0.0008);
-  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(tipSeat.x,tipSeat.y,tipSeat.z+d*0.004),new THREE.Vector3(headW*0.078,h*0.009,d*0.008),faceSkin,28);
+  const bridgeSeat=skinSeat(0,headY-0.060/h,0.00035);
+  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(bridgeSeat.x,bridgeSeat.y,bridgeSeat.z+d*0.0012),new THREE.Vector3(headW*0.075,h*0.018,d*0.008),faceSkin,28);
+  const tipSeat=skinSeat(0,headY-0.080/h,0.00045);
+  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(tipSeat.x,tipSeat.y,tipSeat.z+d*0.0018),new THREE.Vector3(headW*0.092,h*0.010,d*0.010),faceSkin,28);
   for(const side of [-1,1]){
-    const wingSeat=skinSeat(side*headW*0.058,headY-0.081/h,0.0008);
-    maleEllipsoid(group,"male-nose-wing-"+side,new THREE.Vector3(wingSeat.x,wingSeat.y,wingSeat.z+d*0.002),new THREE.Vector3(headW*0.032,h*0.0045,d*0.0045),faceSkin,20);
+    const wingSeat=skinSeat(side*headW*0.060,headY-0.082/h,0.0004);
+    maleEllipsoid(group,"male-nose-wing-"+side,new THREE.Vector3(wingSeat.x,wingSeat.y,wingSeat.z+d*0.001),new THREE.Vector3(headW*0.038,h*0.0055,d*0.0055),faceSkin,20);
   }
   // One continuous upper and lower lip pair avoids the detached, bead-like
   // appearance of two separate lobes on each side of the philtrum.
