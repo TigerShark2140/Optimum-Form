@@ -184,7 +184,22 @@ export function createProceduralMaleBase(material) {
   const partUv=new Float32Array(positions.length/3*2);
   geometry.setAttribute("uv1",new THREE.Float32BufferAttribute(partUv,2));
   geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+  // Marching tetrahedra can leave subtle grid-direction shading bands when
+  // face normals are averaged. Sample the continuous implicit field at each
+  // surface vertex instead, giving the skin a stable analytic-style normal.
+  const smoothNormals=new Float32Array(positions.length);
+  const normalStep=Math.min(sx,sy,sz)*0.75;
+  for(let i=0;i<positions.length/3;i++){
+    const x=positions[i*3],y=positions[i*3+1],z=positions[i*3+2];
+    const nx=field(x+normalStep,y,z)-field(x-normalStep,y,z);
+    const ny=field(x,y+normalStep,z)-field(x,y-normalStep,z);
+    const nz=field(x,y,z+normalStep)-field(x,y,z-normalStep);
+    const length=Math.hypot(nx,ny,nz)||1;
+    smoothNormals[i*3]=nx/length;
+    smoothNormals[i*3+1]=ny/length;
+    smoothNormals[i*3+2]=nz/length;
+  }
+  geometry.setAttribute("normal",new THREE.Float32BufferAttribute(smoothNormals,3));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   // Build a hierarchical, poseable human skeleton and bind the continuous
