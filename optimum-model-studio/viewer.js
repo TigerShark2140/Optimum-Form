@@ -239,14 +239,41 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Hair style offsets below use the body's normalized height coordinate.
   const capCenterY=headY+capCenterOffset+(0.139*1.08/h);
   if (style !== "bald") {
-    const scalpGeometry=new THREE.SphereGeometry(1,64,40,0,Math.PI*2,0,1.62);
+    // Build an asymmetric scalp shell: the frontal hairline stays above the
+    // brows, while the sides and rear wrap substantially farther down the
+    // cranium. A uniform hemisphere left the occiput visibly bald in profile.
+    const scalpGeometry=new THREE.BufferGeometry();
+    const azimuthSegments=96, polarSegments=40;
+    const vertices=[],indices=[];
+    for(let ring=0;ring<=polarSegments;ring++){
+      const t=ring/polarSegments;
+      for(let side=0;side<=azimuthSegments;side++){
+        const phi=side/azimuthSegments*Math.PI*2;
+        const front=Math.max(0,Math.sin(phi));
+        const thetaMax=2.34-0.76*front*front;
+        const theta=t*thetaMax;
+        vertices.push(
+          Math.sin(theta)*Math.cos(phi),
+          Math.cos(theta),
+          Math.sin(theta)*Math.sin(phi)
+        );
+      }
+    }
+    for(let ring=0;ring<polarSegments;ring++){
+      for(let side=0;side<azimuthSegments;side++){
+        const a=ring*(azimuthSegments+1)+side;
+        const b=a+azimuthSegments+1;
+        indices.push(a,b,a+1,b,b+1,a+1);
+      }
+    }
+    scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    scalpGeometry.setIndex(indices);
+    scalpGeometry.computeVertexNormals();
     const scalp=new THREE.Mesh(scalpGeometry,hair);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY+capCenterOffset,headZ));
     scalp.scale.set(headW*1.045,capRadiusY,headD*1.045);
-    // The scalp cap sits immediately above the face; its thin shell was
-    // projecting hard shadow-map patches across the cheeks and mouth.
-    // Keep it softly lit without casting or receiving those artifacts.
+    // Keep the fitted shell softly lit without facial shadow artifacts.
     scalp.castShadow=false;
     scalp.receiveShadow=false;
     hairRoot.add(scalp);
