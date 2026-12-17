@@ -131,6 +131,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     // Capture every non-bald silhouette at the same close-up scale. This
     // prevents a single successful curly screenshot from masking defects in
     // the other selectable hairstyles.
+    let sharedHairConnectorLength = null;
     for (const style of ["buzz","crew","side-part","swept-back","curly","long"]) {
       await page.locator("#maleHair").selectOption(style);
       await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
@@ -143,7 +144,10 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry: " + JSON.stringify(hairFit));
       const hairConnector = hairFit.connectionSystems.skull.connectors.hair;
       assert.equal(hairConnector?.present, true, style + " must connect through its adjustable skull connector");
-      assert.equal(hairConnector?.adjustable, true, style + " connector length must be adjustable independently");
+      assert.equal(hairConnector?.adjustable, true, style + " connector length must be adjustable");
+      assert.equal(hairConnector?.categoryKey, "hair", style + " must use the shared hair calibration category");
+      if (sharedHairConnectorLength === null) sharedHairConnectorLength = hairConnector.length;
+      assert.ok(Math.abs(hairConnector.length - sharedHairConnectorLength) < 1e-6, style + " must reuse the same calibrated connector length as every other hairstyle");
       const initialConnectorLength = hairConnector.length;
       const adjustedConnectorLength = await page.evaluate(length =>
         window.OptimumStudioViewer.setAttachmentConnectorLength("skull", "hair", length + .002),
@@ -158,6 +162,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
     }
     await page.locator("#maleHair").selectOption("curly");
+    let sharedExternalAnatomyConnectorLength = null;
     for (const preset of ["0","1","2","3","4","5","6"]) {
       await page.locator("#maleGenital").selectOption(preset);
       const selected = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
@@ -174,6 +179,9 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       const pelvisConnector = selected.connectionSystems.pelvis.connectors["external-anatomy"];
       assert.equal(pelvisConnector?.present, true, "genital preset " + preset + " must use the shared adjustable pelvis node");
       assert.equal(pelvisConnector?.adjustable, true, "genital preset " + preset + " pelvis connector must be length-adjustable");
+      assert.equal(pelvisConnector?.categoryKey, "externalAnatomy", "genital preset " + preset + " must use the shared external-anatomy calibration category");
+      if (sharedExternalAnatomyConnectorLength === null) sharedExternalAnatomyConnectorLength = pelvisConnector.length;
+      assert.ok(Math.abs(pelvisConnector.length - sharedExternalAnatomyConnectorLength) < 1e-6, "genital preset " + preset + " must reuse the same calibrated connector length as every other preset");
       assert.equal(selected.genitalContainsEyeMeshes, false, "genital preset " + preset + " must not include eye geometry");
       await page.evaluate(() => window.OptimumStudioViewer.setPelvisInspectionView("front"));
       await page.waitForTimeout(160);
