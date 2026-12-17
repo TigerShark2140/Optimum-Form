@@ -217,14 +217,14 @@ export function createProceduralMaleBase(material) {
   addBone("head",neck,[0,.12,0]);
   for(const side of [-1,1]){
     const label=side<0?"left":"right";
-    const shoulder=addBone(label+"-shoulder",spineUpper,[side*.18,.035,0]);
-    // Place each joint on the visible arm mass: elbow at the lower end
-    // of the upper-arm volume, wrist at the lower end of the forearm volume.
-    // Matching the actual mesh centerline prevents long, detached skin streaks
-    // when the shoulder rotates the complete straight arm chain.
-    const upperArm=addBone(label+"-upper-arm",shoulder,[side*.060,-.115,0]);
+    const shoulder=addBone(label+"-shoulder",spineUpper,[side*.18,.105,0]);
+    // Match the rig chain to the procedural arm's shoulder, elbow, wrist,
+    // and palm landmarks. The former chain sat progressively too high at the
+    // wrist and hand, so overhead rotations stretched lower-arm skin into
+    // narrow dangling streaks instead of rotating a continuous limb.
+    const upperArm=addBone(label+"-upper-arm",shoulder,[side*.060,-.145,0]);
     const forearm=addBone(label+"-forearm",upperArm,[side*.035,-.145,0]);
-    addBone(label+"-hand",forearm,[side*.010,-.050,0]);
+    addBone(label+"-hand",forearm,[side*.010,-.180,0]);
     const thigh=addBone(label+"-thigh",pelvis,[side*.09,-.15,0]);
     const shin=addBone(label+"-shin",thigh,[0,-.365,0]);
     addBone(label+"-foot",shin,[0,-.32,.045]);
