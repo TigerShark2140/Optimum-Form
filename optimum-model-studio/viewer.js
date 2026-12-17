@@ -362,8 +362,33 @@ function createMaleAppearance(skinBounds, appearance={}) {
     }
   }
   if (style === "long") {
-    for(const side of [-1,1]) maleEllipsoid(hairRoot,"long-side-lock",at(side*headW*0.91,headY-0.035,headZ-headD*0.06),new THREE.Vector3(headW*0.22,h*0.055,headD*0.27),hair,18);
-    maleEllipsoid(hairRoot,"long-back-hair",at(0,headY-0.043,headZ-headD*0.78),new THREE.Vector3(headW*0.85,h*0.060,headD*0.25),hairLight,18);
+    // Long hair follows the skull behind the ears and tapers down the nape.
+    // Curved locks replace the old broad ellipsoid panels, which read as
+    // detached slabs hanging beside the cheeks in frontal/profile views.
+    for(const side of [-1,1]){
+      const curve=new THREE.CatmullRomCurve3([
+        at(side*headW*.78,headY+.045/h,headZ-headD*.02),
+        at(side*headW*.98,headY+.012/h,headZ-headD*.22),
+        at(side*headW*1.02,headY-.026/h,headZ-headD*.34),
+        at(side*headW*.82,headY-.066/h,headZ-headD*.30),
+        at(side*headW*.62,headY-.088/h,headZ-headD*.18)
+      ]);
+      const lock=new THREE.Mesh(new THREE.TubeGeometry(curve,36,.0065,8,false),hair);
+      lock.name="long-side-lock-"+side;
+      hairRoot.add(lock);
+    }
+    for(let i=-2;i<=2;i++){
+      const x=i*headW*.27;
+      const curve=new THREE.CatmullRomCurve3([
+        at(x*.45,headY+.018/h,headZ-headD*.70),
+        at(x*.72,headY-.020/h,headZ-headD*.88),
+        at(x*.82,headY-.060/h,headZ-headD*.82),
+        at(x*.62,headY-.090/h,headZ-headD*.62)
+      ]);
+      const lock=new THREE.Mesh(new THREE.TubeGeometry(curve,28,.0055,7,false),i%2?hairLight:hair);
+      lock.name="long-nape-lock-"+i;
+      hairRoot.add(lock);
+    }
   }
   // Build readable, anatomically proportioned facial features as fitted overlays.
   // Their depth is deliberately shallow enough to avoid a protruding cartoon look,
