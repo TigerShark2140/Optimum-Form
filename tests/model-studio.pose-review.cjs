@@ -58,19 +58,23 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     // Review each hairstyle visually at phone scale. Automated geometry counts
     // cannot catch a floating fringe, scalp gap, or poor side silhouette.
     await page.evaluate(() => window.OptimumStudioViewer.setPose("neutral"));
-    await page.locator('[data-view="front"]').click();
+    // The phone-scale full-body captures are useful for proportions, but too
+    // small to judge the face or hairline. Capture dedicated front and side
+    // head inspections for every hairstyle at a consistent close-up scale.
     for (const style of ["buzz","crew","side-part","swept-back","curly","long"]) {
       await page.locator("#maleHair").selectOption(style);
+      await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
       await page.waitForTimeout(180);
-      await capture("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_FRONT");
+      await capture("MALE_HEAD_" + style.toUpperCase().replace(/-/g,"_") + "_FRONT");
       if (["side-part","swept-back","curly","long"].includes(style)) {
-        await page.locator('[data-view="side"]').click();
+        await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("side"));
         await page.waitForTimeout(180);
-        await capture("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_SIDE");
-        await page.locator('[data-view="front"]').click();
-        await page.waitForTimeout(180);
+        await capture("MALE_HEAD_" + style.toUpperCase().replace(/-/g,"_") + "_SIDE");
       }
     }
+    await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
+    await page.waitForTimeout(180);
+    await capture("MALE_HEAD_NEUTRAL_CLOSEUP");
     await page.locator("#maleHair").selectOption("bald");
     await page.waitForTimeout(180);
     log("Pose and hairstyle review captures complete");
