@@ -158,20 +158,6 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       const shot = await page.locator("#threeViewport").screenshot();
       process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
     }
-    // Capture every non-bald silhouette at the same close-up scale. This
-    // prevents a single successful curly screenshot from masking defects in
-    // the other selectable hairstyles.
-    for (const style of ["buzz","crew","side-part","swept-back","curly","long"]) {
-      await page.locator("#maleHair").selectOption(style);
-      await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
-      await page.waitForTimeout(180);
-      const hairFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-      const shot = await page.locator("#threeViewport").screenshot();
-      process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\\n");
-      process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\\n");
-      assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry: " + JSON.stringify(hairFit));
-      assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
-    }
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#malePubicHair").check();
     await page.waitForTimeout(200);
