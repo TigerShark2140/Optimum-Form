@@ -316,14 +316,11 @@ export function createProceduralMaleBase(material) {
     // torso's widest chest/waist envelope. A broad depth-based rule also
     // captured the side wall of the abdomen and pelvis, which swung outward
     // with the arms and created the large triangular "skirt" in A-pose.
-    // Separate the upper arm from the torso at the armpit transition.
-    // The proximal arm occupies the outer lower shoulder/upper-arm band;
-    // the chest and shoulder cap remain on the torso chain above it.
-    // A second, wider lateral threshold captures the distal arm and hand.
+    // Keep the torso-side armpit and chest vertices on the spine. Only
+    // vertices beyond the outer torso envelope follow the arm chain; this
+    // prevents the shoulder rotation from pulling thin torso ribbons upward.
     const lateral=Math.abs(vertex.x);
-    const proximalArmSurface=lateral>.17&&vertex.y>.88&&vertex.y<1.25;
-    const distalArmSurface=lateral>.22&&vertex.y>=1.25&&vertex.y<1.44;
-    const inArmEnvelope=proximalArmSurface||distalArmSurface;
+    const inArmEnvelope=lateral>.22&&vertex.y>.78&&vertex.y<1.44;
     const nearest=(inArmEnvelope
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
