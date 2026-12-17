@@ -233,7 +233,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Convert the cranium's world-space 0.139 radius before adding it to headY.
   const capCenterY=headY+(0.139/h);
   if (style !== "bald") {
-    const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,2.02);
+    const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,1.30);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY,headZ));
