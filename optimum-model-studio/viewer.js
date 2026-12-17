@@ -220,13 +220,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Buzz is a close-cut layer; the other styles use a slightly fuller crown.
   // The crown sits near the top of the cranium; keep its lower edge above
   // the forehead instead of wrapping a dark band across the upper face.
-  const capRadiusY=h*(style==="buzz"?0.012:0.018);
-  // The procedural cranium is centered at Y=1.665 m with a 0.139 m
-  // vertical radius; the generated body's crown is therefore at ~1.804 m.
-  // Normalize against the measured full-body bounds so the scalp shell sits
-  // at the actual crown rather than around the eye line (the old 0.929 value
-  // placed the cap roughly 130 mm too low and produced a forehead band).
-  const capCenterY=(1.665+0.139-sourceCenterY-skinBounds.min.y)/h;
+  // Use a rounded scalp-following volume instead of the thin flattened disc
+  // that read as a floating helmet in the mobile render. Its centre is lowered
+  // into the crown so the lower half nests against the cranium while a modest
+  // amount of hair volume remains visible above it.
+  const capRadiusY=h*(style==="buzz"?0.018:0.034);
+  const capCenterY=(1.665+0.139-0.016-sourceCenterY-skinBounds.min.y)/h;
   if (style !== "bald") {
     // Seat the lower rim with adjustable temple bridges rather than shifting
     // the whole cap. Their lengths follow the actual cap-to-mount distance.
@@ -242,10 +241,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
         const zOffsetWorld=Math.cos(angle)*headD*0.98;
         const z=headZ-0.006+zOffsetWorld/d;
         const capPoint=at(x,capCenterY-capRadiusY*0.30,z);
-        const mountPoint=at(x*1.015,headY+0.020,z);
+        const mountPoint=at(x*1.005,headY+0.075,z);
         const delta=capPoint.clone().sub(mountPoint);
         const bridge=new THREE.Mesh(
-          new THREE.CylinderGeometry(headW*0.028,headW*0.045,delta.length(),10,1),
+          new THREE.CylinderGeometry(headW*0.018,headW*0.028,delta.length(),10,1),
           hair
         );
         bridge.name="hairline-mount-extension-"+index;
