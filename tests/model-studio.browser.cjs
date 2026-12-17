@@ -161,6 +161,28 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.ok(Math.abs(restoredConnectorLength - initialConnectorLength) < 1e-6, style + " connector must return to its calibrated length");
       assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
     }
+    // All facial-hair variants share one skull connector calibration.
+    let sharedFacialHairConnectorLength = null;
+    for (const style of ["stubble","moustache","goatee","short-beard","full-beard"]) {
+      await page.locator("#maleBeard").selectOption(style);
+      const beardFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      const connector = beardFit.connectionSystems.skull.connectors["facial-hair"];
+      assert.equal(connector?.present, true, style + " must have a facial-hair connector");
+      assert.equal(connector?.categoryKey, "facialHair", style + " must use the shared facial-hair category");
+      if (sharedFacialHairConnectorLength === null) sharedFacialHairConnectorLength = connector.length;
+      assert.ok(Math.abs(connector.length - sharedFacialHairConnectorLength) < 1e-6, style + " must reuse the shared facial-hair connector length");
+    }
+    // Eye-colour variants retain one shared eye attachment length.
+    let sharedEyeConnectorLength = null;
+    for (const colour of ["blue","green","brown","hazel","grey","amber"]) {
+      await page.locator("#maleEyes").selectOption(colour);
+      const eyeFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      const connector = eyeFit.connectionSystems.skull.connectors.eyes;
+      assert.equal(connector?.present, true, colour + " eyes must have a connector");
+      assert.equal(connector?.categoryKey, "eyes", colour + " eyes must use the shared eye category");
+      if (sharedEyeConnectorLength === null) sharedEyeConnectorLength = connector.length;
+      assert.ok(Math.abs(connector.length - sharedEyeConnectorLength) < 1e-6, colour + " eyes must reuse the shared eye connector length");
+    }
     await page.locator("#maleHair").selectOption("curly");
     let sharedExternalAnatomyConnectorLength = null;
     for (const preset of ["0","1","2","3","4","5","6"]) {
