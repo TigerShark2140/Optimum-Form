@@ -447,6 +447,7 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], sc
     if(length<1e-5)return null;
     const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,1,8),material);
     mesh.name=name; mesh.position.copy(a).add(b).multiplyScalar(.5);
+    mesh.userData.anchorStart=a.toArray(); mesh.userData.anchorEnd=b.toArray();
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
     mesh.scale.y=length; mesh.castShadow=false; mesh.receiveShadow=false;
     parent.add(mesh); return mesh;
@@ -1116,7 +1117,7 @@ function getMaleAppearanceDiagnostics(){
       hasConnectionNode:!!mount?.userData.connectionNode,
       nodeLocalPosition:mount?.userData.connectionNode?.position.toArray()||[],
       scaffoldCount:mount?.children.filter(child=>child.name.includes("internal-scaffold")).length||0,
-      scaffoldAnchors:mount?.children.filter(child=>child.name.includes("internal-scaffold")).map(child=>child.position.toArray())||[],
+      scaffoldAnchors:mount?.children.filter(child=>child.name.includes("internal-scaffold")).map(child=>child.userData.anchorStart)||[],
       connectors:Object.fromEntries(Object.entries(connectors).map(([name,record])=>[name,{
         present:!!record.connector,
         adjustable:typeof record.setLength==="function",
