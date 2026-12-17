@@ -9,14 +9,21 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
   });
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, acceptDownloads: true });
   const pageErrors = [], consoleErrors = [], failedRequests = [], downloads = [];
-  page.on("pageerror", error => pageErrors.push(error.message));
-  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  const log = message => process.stdout.write("[MODEL-TEST] " + message + "\\n");
+  log("Chromium launched; creating iPhone-sized page");
+  page.on("pageerror", error => { pageErrors.push(error.message); log("PAGE ERROR: " + error.message); });
+  page.on("console", message => { if (message.type() === "error") { consoleErrors.push(message.text()); log("CONSOLE ERROR: " + message.text()); } });
   page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + request.failure()?.errorText));
   page.on("download", download => downloads.push(download));
   try {
-    await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded" });
+    log("Navigating to Model Studio");
+    await page.goto("http://127.0.0.1:4173/optimum-model-studio/", { waitUntil: "domcontentloaded", timeout: 30000 });
+    log("Document DOM loaded");
     await page.waitForFunction(() => !!window.OptimumStudioViewer, null, { timeout: 20000 });
+    log("Viewer API available");
+    log("Waiting for model status; current status: " + await page.locator(".status").textContent().catch(() => "missing"));
     await page.waitForFunction(() => ["MODEL CONNECTED", "MODEL LOAD FAILED"].includes(document.querySelector(".status")?.textContent), null, { timeout: 120000 });
+    log("Model status resolved: " + await page.locator(".status").textContent());
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "Original model must load successfully");
     const phoneLayout = await page.evaluate(() => {
       const rect = selector => {
