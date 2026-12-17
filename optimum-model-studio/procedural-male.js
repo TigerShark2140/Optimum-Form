@@ -243,7 +243,7 @@ export function createProceduralMaleBase(material) {
   const vertex=new THREE.Vector3();
   for(let i=0;i<positions.length/3;i++){
     vertex.set(positions[i*3],positions[i*3+1],positions[i*3+2]);
-    const nearest=segmentData.map(segment=>{
+    const candidates=segmentData.map(segment=>{
       const t=THREE.MathUtils.clamp(vertex.clone().sub(segment.a).dot(segment.delta)/(segment.delta.lengthSq()||1),0,1);
       const closest=segment.a.clone().addScaledVector(segment.delta,t);
       let distance=vertex.distanceToSquared(closest);
@@ -252,16 +252,25 @@ export function createProceduralMaleBase(material) {
       if(armMatch){
         const side=armMatch[1]==="left"?-1:1;
         const region=armMatch[2];
-        // Keep each arm's influence on its own side of the body. Without
-        // this lateral falloff, inverse-distance weights pull chest and neck
-        // vertices toward the shoulder when the arms rotate overhead.
         if(vertex.x*side<0)distance+=0.75;
         const minimumX=region==="shoulder"?0.105:region==="upper-arm"?0.19:region==="forearm"?0.255:0.29;
         const lateralDeficit=Math.max(0,minimumX-Math.abs(vertex.x));
         distance+=lateralDeficit*lateralDeficit*18;
       }
       return {index:segment.boneIndex,distance};
-    }).sort((a,b)=>a.distance-b.distance).slice(0,4);
+    });
+    // Limb vertices must be weighted to the matching arm chain rather than
+    // blended with nearby spine/pelvis segments. The unrestricted nearest-four
+    // blend made the elbow and wrist drift toward the torso during shoulder
+    // rotation, producing the visible folded-arm artifacts in pose presets.
+    const side=vertex.x<0?-1:1;
+    const armCandidates=candidates.filter(item=>{
+      const name=bones[item.index].name;
+      return name.startsWith(side<0?"left-":"right-") &&
+        /-(shoulder|upper-arm|forearm|hand)$/.test(name);
+    }).sort((a,b)=>a.distance-b.distance);
+    const nearest=(vertex.y<1.40&&Math.abs(vertex.x)>.16&&armCandidates[0]?.distance<.018
+      ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
     const total=raw.reduce((sum,value)=>sum+value,0)||1;
     for(let j=0;j<4;j++){
