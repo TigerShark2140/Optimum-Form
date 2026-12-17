@@ -253,7 +253,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
         // Keep the frontal hairline above the brows, but preserve the deeper
         // temporal and occipital wrap. Increasing only the front reduction
         // lifts the forehead edge without sacrificing rear coverage.
-        const thetaMax=2.90-1.65*front*front;
+        const thetaMax=3.02-1.77*front*front;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
@@ -280,7 +280,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const scalp=new THREE.Mesh(scalpGeometry,scalpMaterial);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY+capCenterOffset,headZ));
-    scalp.scale.set(headW*1.045,capRadiusY,headD*1.045);
+    scalp.scale.set(headW*1.075,capRadiusY,headD*1.075);
     // Keep the fitted shell softly lit without facial shadow artifacts.
     scalp.castShadow=false;
     scalp.receiveShadow=false;
@@ -317,7 +317,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // The previous fixed-height paths sat inside the cap at the forehead and
     // rear, so the scalp occluded most of the strands in side-profile views.
     const sweptPoint=(x,zWorld,lift=.0035)=>{
-      const nx=x/(headW*1.045), nz=zWorld/(headD*1.045);
+      const nx=x/(headW*1.075), nz=zWorld/(headD*1.075);
       const surfaceY=capRadiusY*Math.sqrt(Math.max(.02,1-nx*nx-nz*nz));
       return at(x,headY+(surfaceY+lift)/h,headZ+zWorld/d);
     };
