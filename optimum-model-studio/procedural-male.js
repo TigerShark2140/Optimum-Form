@@ -194,13 +194,39 @@ export function createProceduralMaleBase(material) {
   // Marching tetrahedra can leave subtle grid-direction shading bands when
   // face normals are averaged. Sample the continuous implicit field at each
   // surface vertex instead, giving the skin a stable analytic-style normal.
+  // Derive the implicit-field gradient once on the sampled lattice, then
+  // trilinearly interpolate it at surface vertices. Re-evaluating the full
+  // ellipsoid union six times per vertex was the dominant mobile startup cost.
+  const gradientX=new Float32Array(values.length);
+  const gradientY=new Float32Array(values.length);
+  const gradientZ=new Float32Array(values.length);
+  for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++){
+    const x0=Math.max(0,x-1),x1=Math.min(nx,x+1);
+    const y0=Math.max(0,y-1),y1=Math.min(ny,y+1);
+    const z0=Math.max(0,z-1),z1=Math.min(nz,z+1);
+    const at=index(x,y,z);
+    gradientX[at]=(values[index(x1,y,z)]-values[index(x0,y,z)])/((x1-x0)*sx||sx);
+    gradientY[at]=(values[index(x,y1,z)]-values[index(x,y0,z)])/((y1-y0)*sy||sy);
+    gradientZ[at]=(values[index(x,y,z1)]-values[index(x,y,z0)])/((z1-z0)*sz||sz);
+  }
+  const sampleGradient=(array,gx,gy,gz)=>{
+    const x0=Math.max(0,Math.min(nx,Math.floor(gx))),y0=Math.max(0,Math.min(ny,Math.floor(gy))),z0=Math.max(0,Math.min(nz,Math.floor(gz)));
+    const x1=Math.min(nx,x0+1),y1=Math.min(ny,y0+1),z1=Math.min(nz,z0+1);
+    const tx=Math.max(0,Math.min(1,gx-x0)),ty=Math.max(0,Math.min(1,gy-y0)),tz=Math.max(0,Math.min(1,gz-z0));
+    const c000=array[index(x0,y0,z0)],c100=array[index(x1,y0,z0)];
+    const c010=array[index(x0,y1,z0)],c110=array[index(x1,y1,z0)];
+    const c001=array[index(x0,y0,z1)],c101=array[index(x1,y0,z1)];
+    const c011=array[index(x0,y1,z1)],c111=array[index(x1,y1,z1)];
+    const c00=c000+(c100-c000)*tx,c10=c010+(c110-c010)*tx;
+    const c01=c001+(c101-c001)*tx,c11=c011+(c111-c011)*tx;
+    return (c00+(c10-c00)*ty)+((c01+(c11-c01)*ty)-(c00+(c10-c00)*ty))*tz;
+  };
   const smoothNormals=new Float32Array(positions.length);
-  const normalStep=Math.min(sx,sy,sz)*0.75;
   for(let i=0;i<positions.length/3;i++){
-    const x=positions[i*3],y=positions[i*3+1],z=positions[i*3+2];
-    const nx=field(x+normalStep,y,z)-field(x-normalStep,y,z);
-    const ny=field(x,y+normalStep,z)-field(x,y-normalStep,z);
-    const nz=field(x,y,z+normalStep)-field(x,y,z-normalStep);
+    const gx=(positions[i*3]-minX)/sx,gy=(positions[i*3+1]-minY)/sy,gz=(positions[i*3+2]-minZ)/sz;
+    const nx=sampleGradient(gradientX,gx,gy,gz);
+    const ny=sampleGradient(gradientY,gx,gy,gz);
+    const nz=sampleGradient(gradientZ,gx,gy,gz);
     const length=Math.hypot(nx,ny,nz)||1;
     smoothNormals[i*3]=nx/length;
     smoothNormals[i*3+1]=ny/length;
