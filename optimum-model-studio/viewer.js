@@ -535,7 +535,7 @@ function applyMaleAppearance(flat={}) {
     // One structural node is fixed inside each moving body section. All
     // interchangeable parts on that section receive their own length-adjustable
     // connector from the shared node; the node/scaffold never leave the bone.
-    const skullMount=createInternalConnectionSystem(headBone,"skull",[0,.022,0]);
+    const skullMount=createInternalConnectionSystem(headBone,"skull",[0,.125,0]);
     const pelvisMount=createInternalConnectionSystem(pelvisBone,"pelvis",[0,.006,0]);
     skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.hair,"hair");
     skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.eyes,"eyes");
