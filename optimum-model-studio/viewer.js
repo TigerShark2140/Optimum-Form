@@ -214,15 +214,17 @@ function createMaleAppearance(skinBounds, appearance={}) {
     else {
       // Each extension is a tapered bridge from the cap's lower rim to a
       // head-surface mounting point. Length follows the endpoint distance.
-      const bridgeAngles=[-2.75,-2.25,-1.75,-1.25,-0.75,-0.25,0.25,0.75,1.25,1.75,2.25,2.75];
+      // Limit bridges to the visible temple/side mounting zones. Rear and
+      // forehead-spanning rods pierced the head surface in profile views.
+      const bridgeAngles=[-1.52,-1.18,1.18,1.52];
       bridgeAngles.forEach((angle,index)=>{
         const x=Math.sin(angle)*headW*0.92;
-        const z=headZ-0.006+Math.cos(angle)*headD*0.88;
+        const z=headZ-0.006+Math.cos(angle)*headD*0.98;
         const capPoint=at(x,capCenterY-capRadiusY*0.72,z);
-        const mountPoint=at(x*0.96,headY-0.020,z*0.96);
+        const mountPoint=at(x*1.015,headY+0.012,z*1.015);
         const delta=capPoint.clone().sub(mountPoint);
         const bridge=new THREE.Mesh(
-          new THREE.CylinderGeometry(headW*0.055,headW*0.085,delta.length(),10,1),
+          new THREE.CylinderGeometry(headW*0.028,headW*0.045,delta.length(),10,1),
           hair
         );
         bridge.name="hairline-mount-extension-"+index;
