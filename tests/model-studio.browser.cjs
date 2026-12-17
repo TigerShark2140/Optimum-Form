@@ -9,7 +9,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
   });
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, acceptDownloads: true });
   const pageErrors = [], consoleErrors = [], failedRequests = [], downloads = [];
-  const log = message => process.stdout.write("[MODEL-TEST] " + message + "\\n");
+  const log = message => process.stdout.write("[MODEL-TEST] " + message + "\n");
   log("Chromium launched; creating iPhone-sized page");
   page.on("pageerror", error => { pageErrors.push(error.message); log("PAGE ERROR: " + error.message); });
   page.on("console", message => { if (message.type() === "error") { consoleErrors.push(message.text()); log("CONSOLE ERROR: " + message.text()); } });
