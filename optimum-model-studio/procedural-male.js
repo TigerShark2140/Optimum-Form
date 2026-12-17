@@ -321,12 +321,20 @@ export function createProceduralMaleBase(material) {
     // vertices bound to the spine; during shoulder rotation those vertices
     // stretched into long ribbons. Test the upper arm, biceps/triceps,
     // forearm and palm ellipsoid volumes independently on the matching side.
+    const palmX=side*.295;
+    const fingerSpecs=[
+      [-.047,.096,.0105],[-.016,.108,.0115],[.016,.104,.011],[.047,.091,.010]
+    ];
     const armVolumes=[
       [side*.238,1.265,0,.078,.166,.076],
       [side*.253,1.205,.038,.044,.112,.043],
       [side*.253,1.205,-.036,.047,.125,.046],
       [side*.285,1.055,.006,.066,.151,.064],
-      [side*.295,.875,.018,.061,.087,.043]
+      [side*.295,.875,.018,.061,.087,.043],
+      ...fingerSpecs.map(([offset,length,radius])=>[
+        palmX+side*offset,.812-length*.30,.018,radius,length*.62,radius*.92
+      ]),
+      [palmX+side*.058,.858,.030,.014,.052,.016]
     ];
     const armSurfaceDistance=armVolumes.reduce((minimum,[x,y,z,rx,ry,rz])=>{
       const dx=(vertex.x-x)/rx,dy=(vertex.y-y)/ry,dz=(vertex.z-z)/rz;
