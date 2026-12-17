@@ -231,15 +231,18 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // This replaces the detached crown disc: the shell starts at the crown
   // and wraps down to the upper forehead/temple line without a flat edge
   // floating above the head. A small scale offset prevents z-fighting.
-  const capRadiusY=0.139*1.045;
+  // The first mobile close-ups showed a visible strip of bare cranium above
+  // the cap. Raise the shell slightly and increase its vertical fit so the
+  // crown reaches the actual skull apex instead of sitting low on the forehead.
+  const capRadiusY=0.139*1.08;
+  const capCenterOffset=0.015/h;
   // Hair style offsets below use the body's normalized height coordinate.
-  // Convert the cranium's world-space 0.139 radius before adding it to headY.
-  const capCenterY=headY+(0.139/h);
+  const capCenterY=headY+capCenterOffset+(0.139*1.08/h);
   if (style !== "bald") {
-    const scalpGeometry=new THREE.SphereGeometry(1,64,40,0,Math.PI*2,0,1.38);
+    const scalpGeometry=new THREE.SphereGeometry(1,64,40,0,Math.PI*2,0,1.62);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
     scalp.name="male-hair-cap";
-    scalp.position.copy(at(0,headY,headZ));
+    scalp.position.copy(at(0,headY+capCenterOffset,headZ));
     scalp.scale.set(headW*1.045,capRadiusY,headD*1.045);
     // The scalp cap sits immediately above the face; its thin shell was
     // projecting hard shadow-map patches across the cheeks and mouth.
