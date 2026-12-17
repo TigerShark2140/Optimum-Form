@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean' || github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh'))
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean' || github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch'))
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -26,7 +26,7 @@ jobs:
       - name: Check out candidate Model Studio source
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh' && github.event.workflow_run.head_sha || 'rebuild/male-realistic-source-mesh' }}
+          ref: ${{ github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch' && github.event.workflow_run.head_sha || 'rebuild/male-rigged-base-from-scratch' }}
           path: preview-source
       - name: Prepare static app files
         run: |
@@ -58,7 +58,7 @@ jobs:
         with:
           path: ./dist
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean' || github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh'))
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean' || github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch'))
     needs: build
     environment:
       name: github-pages
