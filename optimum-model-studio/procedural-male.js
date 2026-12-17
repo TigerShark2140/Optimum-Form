@@ -333,8 +333,13 @@ export function createProceduralMaleBase(material) {
       return Math.min(minimum,Math.hypot(dx,dy,dz));
     },Infinity);
     const inArmEnvelope=armSurfaceDistance<1.32;
+    // Four-way blending across the entire arm chain made even hand and
+    // forearm vertices inherit influence from the shoulder and upper arm.
+    // In overhead poses those distant influences pull long ribbons of skin
+    // back toward the torso. Use only the two nearest adjacent arm segments;
+    // retain four-bone smooth blending for the torso and legs.
     const nearest=(inArmEnvelope
-      ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
+      ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,inArmEnvelope?2:4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
     const total=raw.reduce((sum,value)=>sum+value,0)||1;
     for(let j=0;j<4;j++){
