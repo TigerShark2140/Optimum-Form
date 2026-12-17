@@ -253,7 +253,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
         // Keep the frontal hairline above the brows, but preserve the deeper
         // temporal and occipital wrap. Increasing only the front reduction
         // lifts the forehead edge without sacrificing rear coverage.
-        const thetaMax=3.02-1.77*front*front;
+        // Keep the frontal hairline high, but soften the falloff across the temples.
+        // A fourth-power front weight preserves the forehead edge while allowing
+        // the side/rear shell to descend farther and close the exposed scalp patch.
+        const frontWeight=front*front*front*front;
+        const thetaMax=3.02-1.77*frontWeight;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
