@@ -248,8 +248,8 @@ function createMaleAppearance(skinBounds, appearance={}) {
     maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,capCenterY-0.009,headZ+headD*0.12),new THREE.Vector3(headW*0.60,h*0.006,headD*0.68),hair,20);
   }
   if (style === "swept-back") {
-    maleEllipsoid(hairRoot,"swept-back-top",at(0,capCenterY-0.008,headZ-headD*0.30),new THREE.Vector3(headW*0.86,h*0.007,headD*0.96),hairLight,22);
-    maleEllipsoid(hairRoot,"swept-back-lock",at(0,capCenterY-0.027,headZ-headD*0.82),new THREE.Vector3(headW*0.46,h*0.006,headD*0.50),hair,18);
+    // Use the fitted scalp shell alone. The previous thin crown ellipsoids
+    // read as a floating plate rather than swept-back hair at phone scale.
   }
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
@@ -929,10 +929,12 @@ function setPose(pose="neutral"){
     // The rest arm axis already points slightly downward; a modest lift
     // creates a readable A-pose without folding the upper arms across the chest.
     rotate("left-shoulder",0,0,-0.78);rotate("right-shoulder",0,0,0.78);
+    rotate("left-forearm",0,0,-1.45);rotate("right-forearm",0,0,1.45);
   }else if(pose==="arms-raised"){
     // Raise the complete arm chain from the shoulder. The elbow remains
     // neutral so the forearm follows its parent instead of being double-rotated.
     rotate("left-shoulder",0,0,-1.35);rotate("right-shoulder",0,0,1.35);
+    rotate("left-forearm",0,0,-1.45);rotate("right-forearm",0,0,1.45);
   }else if(pose==="seated"){
     rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
     rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
