@@ -375,10 +375,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
     // Seat the eyeball into the cranium: most of its depth is embedded, with
     // only the visible anterior cap outside the sampled skin plane.
-    const eyeSeatZ=surfaceZ+d*0.0012;
-    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeSeatZ),new THREE.Vector3(headW*0.073,h*0.0062,d*0.0042),white,32);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeSeatZ+d*0.0027),new THREE.Vector3(headW*0.034,h*0.0046,d*0.0020),iris,28);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeSeatZ+d*0.0037),new THREE.Vector3(headW*0.016,h*0.0034,d*0.0012),pupil,24);
+    const eyeSeatZ=surfaceZ-d*0.0038;
+    // Embed the eyeball into the cranium; only the anterior cap remains visible.
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeSeatZ),new THREE.Vector3(headW*0.078,h*0.0082,d*0.0052),white,40);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0010),new THREE.Vector3(headW*0.036,h*0.0050,d*0.0018),iris,32);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0018),new THREE.Vector3(headW*0.017,h*0.0038,d*0.0010),pupil,28);
     const browY=eyeY+h*0.016;
     const browZ=maleFrontSurfaceAt(eyeX,browY,eyeZ)+d*0.004;
     const browCurve=new THREE.CatmullRomCurve3([
@@ -439,13 +440,13 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Each part is projected onto the measured front skin surface by skinSeat().
   const genital = new THREE.Group(); genital.name = "male-genital-anatomy";
   const variants = [
-    {width:.78,length:.78,depth:.82,shape:.90,erect:false,angle:-.10},
-    {width:.92,length:.90,depth:.92,shape:.96,erect:false,angle:-.06},
-    {width:1.08,length:1.04,depth:1.02,shape:1.04,erect:false,angle:0},
-    {width:1.24,length:1.16,depth:1.12,shape:1.12,erect:false,angle:.05},
-    {width:.94,length:1.22,depth:1.04,shape:1.02,erect:true,angle:-.18},
-    {width:1.12,length:1.38,depth:1.16,shape:1.10,erect:true,angle:-.24},
-    {width:1.30,length:1.55,depth:1.28,shape:1.18,erect:true,angle:-.30}
+    {width:.82,length:.88,depth:.90,shape:.88,erect:false,angle:-.08},
+    {width:1.00,length:1.02,depth:.96,shape:.96,erect:false,angle:-.04},
+    {width:1.18,length:1.18,depth:1.02,shape:1.04,erect:false,angle:0},
+    {width:1.42,length:1.34,depth:1.08,shape:1.16,erect:false,angle:.04},
+    {width:1.00,length:1.38,depth:1.02,shape:1.00,erect:true,angle:-.16},
+    {width:1.24,length:1.62,depth:1.10,shape:1.12,erect:true,angle:-.22},
+    {width:1.48,length:1.86,depth:1.18,shape:1.24,erect:true,angle:-.28}
   ];
   const presetValue=appearance.genitalPreset??"none";
   const preset=presetValue==="none"?-1:Math.max(0,Math.min(6,Number(presetValue)));
@@ -456,13 +457,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // Broaden the pelvic attachment and give the shaft a longer, fuller
     // profile. The posterior half of each scrotal lobe is deliberately buried
     // into the base surface so no rear crescent can show through the body.
-    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.010,0.382,.0002),new THREE.Vector3(w*.019*variant.width,h*.022,d*.008),anatomyMaterial,32);
-    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.010,0.382,.0002),new THREE.Vector3(w*.019*variant.width,h*.022,d*.008),anatomyMaterial,32);
-    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,.0005),new THREE.Vector3(w*.025*variant.width,h*.018*variant.shape,d*.010),anatomyMaterial,32);
-    // Length runs vertically in the front view (Y); depth is kept shallow
-    // so the part does not project away from the body like a floating prop.
-    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.001),new THREE.Vector3(w*.018*variant.width,h*.037*variant.length,d*.010*variant.depth),anatomyMaterial,32);
-    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.003),new THREE.Vector3(w*.020*variant.width,h*.012*variant.length,d*.012*variant.depth),anatomyMaterial,32);
+    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.011,0.382,d*.0012),new THREE.Vector3(w*.022*variant.width,h*.024,d*.0055),anatomyMaterial,40);
+    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.011,0.382,d*.0012),new THREE.Vector3(w*.022*variant.width,h*.024,d*.0055),anatomyMaterial,40);
+    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,d*.0015),new THREE.Vector3(w*.032*variant.width,h*.020*variant.shape,d*.007),anatomyMaterial,40);
+    // A fuller, longer front profile is seated into the measured skin surface.
+    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,d*.0015),new THREE.Vector3(w*.026*variant.width,h*.046*variant.length,d*.007*variant.depth),anatomyMaterial,40);
+    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,d*.0018),new THREE.Vector3(w*.027*variant.width,h*.015*variant.length,d*.0075*variant.depth),anatomyMaterial,40);
     shaft.rotation.x=variant.angle;glans.rotation.x=variant.angle;
   }
   genital.visible=preset>=0&&!clothingVisible; group.add(genital);
@@ -1265,6 +1265,14 @@ function getMaleAppearanceDiagnostics(){
 function setAttachmentConnectorLength(section,part,length){
   const record=maleAppearanceRoot?.userData.mountSystems?.[section]?.userData.connectors?.[part];
   return record?record.setLength(length):false;
+}
+const connectionButton=document.querySelector("#connections");
+if(connectionButton){
+  connectionButton.addEventListener("click",()=>{
+    const visible=setConnectionInspection(!connectionInspectionVisible);
+    connectionButton.classList.toggle("active",visible);
+    connectionButton.setAttribute("aria-pressed",String(visible));
+  });
 }
 window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setInspectionView,setPelvisInspectionView,setWireframe,setConnectionInspection,setClothingVisible,setPose,setAttachmentConnectorLength,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
