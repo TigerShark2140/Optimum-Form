@@ -1158,6 +1158,10 @@ function getMaleAppearanceDiagnostics(){
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
   };
 }
-window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setInspectionView,setPelvisInspectionView,setWireframe,setClothingVisible,setPose,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+function setAttachmentConnectorLength(section,part,length){
+  const record=maleAppearanceRoot?.userData.mountSystems?.[section]?.userData.connectors?.[part];
+  return record?record.setLength(length):false;
+}
+window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setInspectionView,setPelvisInspectionView,setWireframe,setClothingVisible,setPose,setAttachmentConnectorLength,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
