@@ -303,7 +303,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Eyes are independent, shallow overlays seated close to the face.
   // The earlier spherical eyeballs projected too far from the head in profile.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.35, eyeY=at(0,headY-0.018/h,0).y;
+    const eyeX=center.x+side*headW*0.35, eyeY=at(0,headY+0.015/h,0).y;
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
     const eyeZ=surfaceZ+d*0.0045;
