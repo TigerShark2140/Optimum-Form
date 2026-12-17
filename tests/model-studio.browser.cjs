@@ -158,7 +158,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.locator("#maleEyesVisible").check();
     const eyesReattached = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.equal(eyesReattached.eyesVisible, true, "re-enabling Eyes attached must restore the eye overlays");
-    assert.ok(eyesReattached.eyesHeightRatio > 0.95 && eyesReattached.eyesHeightRatio < 0.99, "enabled eyes must sit on the natural upper-face eye line, not near the crown; normalized height was " + eyesReattached.eyesHeightRatio);
+    assert.ok(eyesReattached.eyesHeightRatio > 0.92 && eyesReattached.eyesHeightRatio < 0.96, "enabled eyes must sit on the natural upper-face eye line, not near the crown; normalized height was " + eyesReattached.eyesHeightRatio);
     assert.notDeepEqual(appearance.genitalSize, defaultAppearance.genitalSize, "genital size/shape presets should change the actual external-anatomy geometry");
     assert.equal(appearance.skinTone, "f6dfc9", "Porcelain skin tone preset should recolour the male skin material");
     assert.equal(appearance.attachmentsAlignedToBody, true, "all selectable features must remain aligned with the body coordinate system");
