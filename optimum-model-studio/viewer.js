@@ -212,12 +212,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,capCenterY,headZ-0.006),new THREE.Vector3(headW*1.14,capRadiusY,headD*1.06),hair,24);
     if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
     else {
-      const bridgeDrop=h*0.024;
+      const bridgeDrop=h*0.070;
       const bridgeAngles=[-2.75,-2.25,-1.75,-1.25,-0.75,-0.25,0.25,0.75,1.25,1.75,2.25,2.75];
       bridgeAngles.forEach((angle,index)=>{
         const x=Math.sin(angle)*headW*0.92;
         const z=headZ-0.006+Math.cos(angle)*headD*0.88;
-        const mountY=headY+0.045;
+        const mountY=headY;
         const bridgeY=mountY+bridgeDrop*0.5;
         const bridge=maleEllipsoid(hairRoot,"hairline-mount-extension-"+index,at(x,bridgeY,z),new THREE.Vector3(headW*0.105,bridgeDrop*0.72,headD*0.105),hair,12);
         bridge.rotation.y=angle;
