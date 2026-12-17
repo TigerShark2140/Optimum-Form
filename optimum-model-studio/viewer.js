@@ -113,7 +113,11 @@ const maleSkinTones = ["#f6dfc9", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#
 const maleEyeColors = { blue:"#397eb7", green:"#4c8b5b", brown:"#65402c", hazel:"#9a7540", grey:"#82939d", amber:"#bd8735" };
 function maleEllipsoid(parent, name, position, scale, material, segments=20) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, segments, Math.max(12, Math.floor(segments*0.7))), material);
-  mesh.name = name; mesh.position.copy(position); mesh.scale.set(scale.x, scale.y, scale.z); parent.add(mesh); return mesh;
+  mesh.name = name; mesh.position.copy(position); mesh.scale.set(scale.x, scale.y, scale.z);
+  // Fitted facial details and small attachment pieces must not cast hard,
+  // oversized shadow-map triangles across the smooth skin at phone scale.
+  mesh.castShadow = false; mesh.receiveShadow = false;
+  parent.add(mesh); return mesh;
 }
 function invalidateMaleSurfaceProxy(){
   if(maleSurfaceProxy){
