@@ -113,7 +113,7 @@ export function createProceduralMaleBase(material) {
       const ox=Math.max(0,Math.abs(px)-e.rx);
       const oy=Math.max(0,Math.abs(py)-e.ry);
       const oz=Math.max(0,Math.abs(pz)-e.rz);
-      if(Number.isFinite(d)&&Math.hypot(ox,oy,oz)>d+e.blend)continue;
+      if((ox>0||oy>0||oz>0)&&Number.isFinite(d)&&Math.hypot(ox,oy,oz)>d+e.blend)continue;
       const k0=Math.hypot(px/e.rx,py/e.ry,pz/e.rz);
       const k1=Math.hypot(px/(e.rx*e.rx),py/(e.ry*e.ry),pz/(e.rz*e.rz));
       const sd=k1>1e-8?k0*(k0-1)/k1: -e.min;
