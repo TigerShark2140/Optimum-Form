@@ -56,11 +56,19 @@ jobs:
             sleep 1
           done
           if [ "$READY" != "1" ]; then cat /tmp/oms-http.log; exit 1; fi
-          node tests/model-studio.browser.cjs
+          node tests/model-studio.browser.cjs > /tmp/oms-browser.log 2>&1
+          TEST_STATUS=$?
+          mkdir -p /tmp/oms-visual-review
+          node -e 'const fs=require("node:fs");const log=fs.readFileSync("/tmp/oms-browser.log","utf8");for(const line of log.split(/\r?\n/)){const m=line.match(/^(MALE_[A-Z0-9_]+_BASE64)=([A-Za-z0-9+/=]+)$/);if(m)fs.writeFileSync(`/tmp/oms-visual-review/${m[1]}.png`,Buffer.from(m[2],"base64"));}'
+          cat /tmp/oms-browser.log
+          exit "$TEST_STATUS"
       - name: Upload browser test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: optimum-model-studio-browser-test
-          path: /tmp/oms-http.log
+          path: |
+            /tmp/oms-http.log
+            /tmp/oms-browser.log
+            /tmp/oms-visual-review/*.png
           if-no-files-found: ignore
