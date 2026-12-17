@@ -28,7 +28,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
         if (!canvas.width || !canvas.height) throw new Error("WebGL canvas has no drawing buffer");
         return canvas.toDataURL("image/png");
       });
-      const encoded = image.replace(/^data:image\\/png;base64,/, "");
+      const encoded = image.slice(image.indexOf(",") + 1);
       fs.writeFileSync(path.join(output, name + ".png"), Buffer.from(encoded, "base64"));
       log("Saved " + name + ".png");
     };
