@@ -218,9 +218,12 @@ export function createProceduralMaleBase(material) {
   for(const side of [-1,1]){
     const label=side<0?"left":"right";
     const shoulder=addBone(label+"-shoulder",spineUpper,[side*.18,.035,0]);
-    const upperArm=addBone(label+"-upper-arm",shoulder,[side*.105,-.015,0]);
-    const forearm=addBone(label+"-forearm",upperArm,[side*.055,-.205,0]);
-    addBone(label+"-hand",forearm,[side*.012,-.18,0]);
+    // Keep the shoulder-to-elbow and elbow-to-wrist axes collinear in the
+    // neutral pose. The previous short lateral upper-arm offset followed by
+    // a long vertical forearm created an artificial elbow kink in every pose.
+    const upperArm=addBone(label+"-upper-arm",shoulder,[side*.060,-.055,0]);
+    const forearm=addBone(label+"-forearm",upperArm,[side*.040,-.175,0]);
+    addBone(label+"-hand",forearm,[side*.008,-.155,0]);
     const thigh=addBone(label+"-thigh",pelvis,[side*.09,-.15,0]);
     const shin=addBone(label+"-shin",thigh,[0,-.365,0]);
     addBone(label+"-foot",shin,[0,-.32,.045]);
