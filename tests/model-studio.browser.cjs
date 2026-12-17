@@ -76,12 +76,12 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(defaultAppearance.eyesAtHead, true, "eye attachments must remain at the head when enabled");
     assert.equal(defaultAppearance.eyesVisible, false, "the clean default must load without eyes attached");
     assert.equal(defaultAppearance.genitalContainsEyeMeshes, false, "genital attachment must never contain eye meshes");
-    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\\n");
+    process.stdout.write("MALE_BASE_DIAGNOSTICS=" + JSON.stringify(defaultAppearance) + "\n");
     for (const [label, view] of [["FRONT","front"],["SIDE","side"],["BACK","back"],["THREE_QUARTER","three"]]) {
       await page.locator('[data-view="' + view + '"]').click();
       await page.waitForTimeout(250);
       const shot = await page.locator("#threeViewport").screenshot();
-      process.stdout.write("MALE_VIEW_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
+      process.stdout.write("MALE_VIEW_" + label + "_BASE64=" + shot.toString("base64") + "\n");
     }
     await page.locator('[data-view="front"]').click();
     assert.equal(defaultAppearance.baseBoundaryEdgeCount, 0, "new male base surface must be closed with no holes or open mesh edges");
@@ -110,8 +110,8 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       const hairFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
       assert.ok(hairFit.hairBounds.length === 2 && hairFit.hairBounds[1] < hairFit.baseBounds[1] + 0.08, style + " hair must remain close to the scalp rather than floating above the head: " + JSON.stringify(hairFit.hairBounds));
       const shot = await page.locator("#threeViewport").screenshot();
-      process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\\n");
-      process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\\n");
+      process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\n");
+      process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\n");
       assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry: " + JSON.stringify(hairFit));
       assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
     }
@@ -119,7 +119,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     for (const preset of ["0","1","2","3","4","5","6"]) {
       await page.locator("#maleGenital").selectOption(preset);
       const selected = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-      process.stdout.write("MALE_GENITAL_DIAGNOSTICS_" + preset + "=" + JSON.stringify(selected) + "\\n");
+      process.stdout.write("MALE_GENITAL_DIAGNOSTICS_" + preset + "=" + JSON.stringify(selected) + "\n");
       assert.equal(selected.genitalVisible, true, "genital preset " + preset + " must produce a visible independent attachment");
       assert.equal(selected.genitalWithinPelvis, true, "genital preset " + preset + " must remain anchored within the pelvic region");
       assert.ok(selected.genitalPelvicHeightRatio > 0.35 && selected.genitalPelvicHeightRatio < 0.46, "genital preset " + preset + " must sit at the actual groin/pelvic attachment height");
@@ -133,7 +133,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       await page.evaluate(() => window.OptimumStudioViewer.setPelvisInspectionView("front"));
       await page.waitForTimeout(160);
       const attachmentShot = await page.locator("#threeViewport").screenshot();
-      process.stdout.write("MALE_ATTACHMENT_PRESET_" + preset + "_BASE64=" + attachmentShot.toString("base64") + "\\n");
+      process.stdout.write("MALE_ATTACHMENT_PRESET_" + preset + "_BASE64=" + attachmentShot.toString("base64") + "\n");
     }
     await page.locator("#maleGenital").selectOption("6");
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
@@ -160,7 +160,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       await page.evaluate(view => window.OptimumStudioViewer.setPelvisInspectionView(view), view);
       await page.waitForTimeout(250);
       const shot = await page.locator("#threeViewport").screenshot();
-      process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
+      process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\n");
     }
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#malePubicHair").check();
@@ -168,7 +168,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.evaluate(() => window.OptimumStudioViewer.setPelvisInspectionView("front"));
     await page.waitForTimeout(200);
     const pubicShot = await page.locator("#threeViewport").screenshot();
-    process.stdout.write("MALE_PUBIC_ATTACHMENT_BASE64=" + pubicShot.toString("base64") + "\\n");
+    process.stdout.write("MALE_PUBIC_ATTACHMENT_BASE64=" + pubicShot.toString("base64") + "\n");
     await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     await page.locator("#resetAll").click();
     const fullyReset = await page.evaluate(() => ({
