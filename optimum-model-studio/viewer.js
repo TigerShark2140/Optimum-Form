@@ -424,6 +424,69 @@ function createMaleAppearance(skinBounds, appearance={}) {
   group.userData.genital=genital; group.userData.pubic=pubic; group.userData.attachments={hair:hairRoot,eyes:eyesRoot,facialHair:facialHairRoot,genital,pubic};
   return group;
 }
+function createInternalAttachmentMount(bone, attachment, mountName, nodeOffset=[0,0,0]) {
+  if(!bone||!attachment)return null;
+  const mount=new THREE.Group();
+  mount.name=mountName+"-internal-mount";
+  mount.position.set(nodeOffset[0],nodeOffset[1],nodeOffset[2]);
+  bone.add(mount);
+
+  const scaffoldMaterial=new THREE.MeshStandardMaterial({color:0x8b9aa5,metalness:.72,roughness:.38});
+  const nodeMaterial=new THREE.MeshStandardMaterial({color:0xb8c7d1,metalness:.78,roughness:.28});
+  const connectorMaterial=new THREE.MeshStandardMaterial({color:0x9eabb4,metalness:.68,roughness:.4});
+  const node=new THREE.Mesh(new THREE.SphereGeometry(.006,16,12),nodeMaterial);
+  node.name=mountName+"-connection-node";
+  mount.add(node);
+
+  // Internal struts tie the node to the moving bone. The node and scaffold
+  // are children of that bone, so they follow its rotation and translation.
+  const strutGeometry=new THREE.CylinderGeometry(.0015,.0015,1,8);
+  const addStrut=(parent,a,b,geometry,material,name)=>{
+    const delta=b.clone().sub(a), length=delta.length();
+    if(length<1e-5)return null;
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.name=name; mesh.position.copy(a).add(b).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    mesh.scale.y=length; mesh.castShadow=false; mesh.receiveShadow=false;
+    parent.add(mesh); return mesh;
+  };
+  const origin=new THREE.Vector3(0,0,0);
+  const nodePoint=new THREE.Vector3(...nodeOffset);
+  if(nodePoint.length()>.001){
+    addStrut(mount,origin,nodePoint,strutGeometry,scaffoldMaterial,mountName+"-internal-scaffold");
+  }
+
+  bone.updateWorldMatrix(true,false);
+  attachment.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3().setFromObject(attachment);
+  const targetWorld=bounds.getCenter(new THREE.Vector3());
+  const targetLocal=bone.worldToLocal(targetWorld.clone());
+  const direction=targetLocal.clone().sub(nodePoint);
+  const initialLength=direction.length();
+  if(initialLength>.001){
+    const unit=direction.clone().normalize();
+    const connector=addStrut(mount,nodePoint,targetLocal,new THREE.CylinderGeometry(.0022,.0022,1,10),connectorMaterial,mountName+"-adjustable-connector");
+    if(connector){
+      const baseAttachmentPosition=attachment.position.clone();
+      mount.userData.connectionNode=node;
+      mount.userData.scaffold=mount.children.find(child=>child.name===mountName+"-internal-scaffold")||null;
+      mount.userData.connector=connector;
+      mount.userData.connectorLength=initialLength;
+      mount.userData.setConnectorLength=(nextLength)=>{
+        const length=Math.max(.001,Number(nextLength)||initialLength);
+        const change=length-mount.userData.connectorLength;
+        attachment.position.addScaledVector(unit,change);
+        connector.scale.y=length;
+        connector.position.copy(nodePoint).addScaledVector(unit,length*.5);
+        mount.userData.connectorLength=length;
+        return length;
+      };
+      mount.userData.attachment=attachment;
+    }
+  }
+  mount.userData.isInternalConnectionMount=true;
+  return mount;
+}
 function applyMaleAppearance(flat={}) {
   if(currentModel!=="original"||!skinRoot||!bounds)return;
   const appearance={
