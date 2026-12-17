@@ -272,16 +272,24 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // Directional ridges run from the forehead over the crown and taper
     // toward the rear. They are individually mounted hair geometry, not a
     // flat plate, and remain attached to the skull with the scalp shell.
+    // Place each swept ridge just outside the measured scalp ellipsoid.
+    // The previous fixed-height paths sat inside the cap at the forehead and
+    // rear, so the scalp occluded most of the strands in side-profile views.
+    const sweptPoint=(x,zWorld,lift=.0035)=>{
+      const nx=x/(headW*1.045), nz=zWorld/(headD*1.045);
+      const surfaceY=capRadiusY*Math.sqrt(Math.max(.02,1-nx*nx-nz*nz));
+      return at(x,headY+(surfaceY+lift)/h,headZ+zWorld/d);
+    };
     for(let i=-2;i<=2;i++){
       const x=i*headW*.27;
       const curve=new THREE.CatmullRomCurve3([
-        at(x*.72,headY+.045/h,headZ+headD*.78),
-        at(x*.90,headY+.105/h,headZ+headD*.42),
-        at(x,headY+.132/h,headZ-headD*.02),
-        at(x*.82,headY+.104/h,headZ-headD*.48),
-        at(x*.58,headY+.070/h,headZ-headD*.78)
+        sweptPoint(x*.72,headD*.78),
+        sweptPoint(x*.90,headD*.42),
+        sweptPoint(x,-headD*.02,.0045),
+        sweptPoint(x*.82,-headD*.48),
+        sweptPoint(x*.58,-headD*.78)
       ]);
-      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,28,.0028,7,false),i%2?hairLight:hair));
+      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.0048,8,false),i%2?hairLight:hair));
     }
   }
   if (style === "curly") {
