@@ -936,8 +936,10 @@ function setPose(pose="neutral"){
     rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
     rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
   }else if(pose==="kneeling"){
-    rotate("left-thigh",-0.72,0,0);rotate("right-thigh",-0.72,0,0);
-    rotate("left-shin",1.35,0,0);rotate("right-shin",1.35,0,0);
+    // Kneeling keeps the thighs close to vertical and folds the shins back
+    // behind the knees. The previous paired angles made a crouch instead.
+    rotate("left-thigh",-0.05,0,0);rotate("right-thigh",-0.05,0,0);
+    rotate("left-shin",1.50,0,0);rotate("right-shin",1.50,0,0);
   }else if(pose!=="neutral")return false;
   skeleton.bones.forEach(bone=>bone.updateMatrixWorld(true));
   skeleton.update();
