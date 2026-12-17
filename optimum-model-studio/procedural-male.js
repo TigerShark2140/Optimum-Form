@@ -124,12 +124,11 @@ export function createProceduralMaleBase(material) {
     return d;
   };
 
-  // Keep procedural surface generation responsive on phone-class CPUs.
-  // The earlier 96x280x96 lattice made the first render block the browser long
-  // enough to look like a failed model load on slower devices. This balanced
-  // 72x220x72 grid retains the full silhouette while reducing sampled cells by
-  // more than half; interpolated field normals keep the surface smooth.
-  const nx=72,ny=220,nz=72;
+  // Keep procedural surface generation responsive on phone-class CPUs while
+  // increasing front-surface sampling to reduce visible marching-tetrahedra bands.
+  // This intermediate lattice is denser than the previous 72x220x72 build but
+  // remains below the earlier 96x280x96 startup cost.
+  const nx=80,ny=240,nz=80;
   const minX=-.43,maxX=.43,minY=-.12,maxY=1.95,minZ=-.24,maxZ=.24;
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
