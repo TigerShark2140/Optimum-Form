@@ -270,11 +270,11 @@ export function createProceduralMaleBase(material) {
       return name.startsWith(side<0?"left-":"right-") &&
         /-(shoulder|upper-arm|forearm|hand)$/.test(name);
     }).sort((a,b)=>a.distance-b.distance);
-    // The arm mesh extends from the deltoid into the palm. Keep its
-    // entire lateral silhouette on its own side's chain; a distance cutoff
-    // lets shoulder-edge vertices fall back to spine weights and creates
-    // long torn-looking ribbons when the arm is rotated overhead.
-    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&Math.abs(vertex.x)>.155;
+    // Keep the outer arm on its own chain, but leave the medial shoulder
+    // and chest transition on the torso weights. The previous .155 boundary
+    // captured vertices from the chest ellipsoid and pulled torso triangles
+    // outward during shoulder rotation.
+    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&Math.abs(vertex.x)>.205;
     const nearest=(inArmEnvelope&&armCandidates.length
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
