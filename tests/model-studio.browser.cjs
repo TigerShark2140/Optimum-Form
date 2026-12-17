@@ -229,6 +229,15 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
     assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
+    const pubicConnector = appearance.connectionSystems.pelvis.connectors["pubic-hair"];
+    assert.equal(pubicConnector?.present, true, "pubic hair must use its own pelvis connector");
+    assert.equal(pubicConnector?.adjustable, true, "pubic-hair connector length must be adjustable");
+    assert.equal(pubicConnector?.categoryKey, "pubicHair", "pubic hair must use its shared calibration category");
+    const originalPubicConnectorLength = pubicConnector.length;
+    const extendedPubicConnectorLength = await page.evaluate(length => window.OptimumStudioViewer.setAttachmentConnectorLength("pelvis", "pubic-hair", length + .002), originalPubicConnectorLength);
+    assert.ok(Math.abs(extendedPubicConnectorLength - originalPubicConnectorLength - .002) < 1e-6, "pubic-hair connector must extend independently");
+    const restoredPubicConnectorLength = await page.evaluate(length => window.OptimumStudioViewer.setAttachmentConnectorLength("pelvis", "pubic-hair", length), originalPubicConnectorLength);
+    assert.ok(Math.abs(restoredPubicConnectorLength - originalPubicConnectorLength) < 1e-6, "pubic-hair connector must return to its calibrated length");
     // Use a dedicated pelvis camera; the head inspection camera would make
     // these screenshots appear to validate attachments while showing only hair.
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
