@@ -312,8 +312,11 @@ export function createProceduralMaleBase(material) {
     // to distinguish that contour from the forward-facing pectoral surface:
     // the chest remains torso-weighted while side/back arm vertices follow
     // the shoulder-to-hand chain through the full range of motion.
-    const armSideSurface=Math.abs(vertex.x)>.205||
-      (Math.abs(vertex.x)>.15&&vertex.z<.11);
+    // Restrict the forced arm chain to the lateral silhouette beyond the
+    // torso's widest chest/waist envelope. A broad depth-based rule also
+    // captured the side wall of the abdomen and pelvis, which swung outward
+    // with the arms and created the large triangular "skirt" in A-pose.
+    const armSideSurface=Math.abs(vertex.x)>.205;
     const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&armSideSurface;
     // Once a vertex is inside the side/back arm envelope, keep its full
     // influence set on that arm's chain. The former relative-proximity gate
