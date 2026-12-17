@@ -202,7 +202,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const iris = new THREE.MeshStandardMaterial({color:maleEyeColors[appearance.eyeColor]||maleEyeColors.blue,roughness:0.32});
   const pupil = new THREE.MeshStandardMaterial({color:0x101820,roughness:0.25});
   const skin = new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.78,side:THREE.DoubleSide});
-  const headY = 0.875, headZ = 0.02, headW = w*0.14, headD = d*0.34;
+  const headY = 0.875, headZ = 0.02, headW = w*0.13, headD = d*0.21;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   // Keep the scalp shell close to the skull. The previous tall ellipsoid
