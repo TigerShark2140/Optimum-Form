@@ -69,16 +69,16 @@ export function createProceduralMaleBase(material) {
   // They blend into the head's continuous implicit surface, not separate props.
   ellipsoids.push(
     [0,1.657,.091,.017,.046,.025],
-    [0,1.625,.112,.022,.018,.026],
-    [-.052,1.642,.061,.040,.030,.032],
-    [.052,1.642,.061,.040,.030,.032],
-    [-.043,1.695,.064,.043,.014,.025],
-    [.043,1.695,.064,.043,.014,.025],
+    [0,1.625,.118,.022,.018,.032],
+    [-.052,1.642,.088,.040,.030,.041],
+    [.052,1.642,.088,.040,.030,.041],
+    [-.043,1.695,.087,.043,.014,.034],
+    [.043,1.695,.087,.043,.014,.034],
     // Integrated lip and philtrum planes give the lower face a readable
     // adult profile without introducing floating facial props or openings.
-    [0,1.615,.105,.029,.009,.014,.010],
-    [0,1.598,.103,.026,.008,.012,.010],
-    [0,1.632,.101,.006,.015,.009,.010]
+    [0,1.615,.116,.029,.009,.020,.010],
+    [0,1.598,.114,.026,.008,.018,.010],
+    [0,1.632,.112,.006,.015,.012,.010]
   );
   // Hand shaping: four distinct tapered fingers and an opposed thumb per side.
   // These remain part of the continuous skin field rather than floating props.
@@ -130,7 +130,7 @@ export function createProceduralMaleBase(material) {
   // Keep the implicit field grid at the validated mobile-friendly resolution.
   // Smooth field-derived vertex normals address shading bands without tripling
   // the grid's sampling and polygonization cost on an iPhone-sized browser.
-  const nx=80,ny=240,nz=80;
+  const nx=96,ny=280,nz=96;
   const minX=-.43,maxX=.43,minY=-.12,maxY=1.95,minZ=-.24,maxZ=.24;
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
