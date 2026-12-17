@@ -304,8 +304,8 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
     // Keep the eyes on the upper-face line, aligned to the cranium centre.
     // The eye line is near source Y=1.65 on a 1.70 m full-body height,
-    // approximately 0.97 normalized; lower ratios place the eyes too low.
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.97;
+    // approximately 0.94 normalized; this keeps the eyes on the upper face without crowding the hairline.
+    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.94;
     // Place the eye line just below the brow ridge and follow the exact
     // front-facing skin sample so the brows cannot read as a visor.
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
@@ -750,7 +750,7 @@ function setInspectionView(view) {
   const target = new THREE.Vector3(0, bounds.max.y - size.y * 0.13, 0);
   // Frame the head itself on a narrow mobile viewport. A full-body-scale
   // distance left the face too small to judge eye placement and hairline.
-  const distance = Math.max(0.52, size.y * 0.30);
+  const distance = Math.max(0.82, size.y * 0.48);
   const directions = { front:[0,0,1], side:[1,0,0] };
   const direction = directions[view] || directions.front;
   controls.target.copy(target);
