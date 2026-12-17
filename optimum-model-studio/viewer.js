@@ -362,14 +362,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const lipSkin=new THREE.MeshStandardMaterial({color:0x9b6258,roughness:0.9});
   const browHair=new THREE.MeshStandardMaterial({color:0x382820,roughness:0.92});
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.34, eyeY=at(0,headY+0.015/h,0).y;
+    const eyeX=center.x+side*headW*0.34, eyeY=at(0,headY-0.010/h,0).y;
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
     const eyeZ=surfaceZ+d*0.008;
-    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.006),new THREE.Vector3(headW*0.105,h*0.007,d*0.008),white,28);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.012),new THREE.Vector3(headW*0.047,h*0.0058,d*0.0045),iris,24);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.015),new THREE.Vector3(headW*0.023,h*0.0044,d*0.0025),pupil,20);
-    const browY=eyeY+h*0.020;
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.006),new THREE.Vector3(headW*0.080,h*0.0055,d*0.006),white,28);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.012),new THREE.Vector3(headW*0.037,h*0.0045,d*0.0035),iris,24);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.015),new THREE.Vector3(headW*0.018,h*0.0035,d*0.0020),pupil,20);
+    const browY=eyeY+h*0.016;
     const browZ=maleFrontSurfaceAt(eyeX,browY,eyeZ)+d*0.004;
     const browCurve=new THREE.CatmullRomCurve3([
       new THREE.Vector3(eyeX-side*headW*0.15,browY-h*0.003,browZ),
