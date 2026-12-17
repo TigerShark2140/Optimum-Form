@@ -215,14 +215,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // The procedural cranium is 0.224 wide by 0.198 deep in source space.
   // Derive attachment radii from those actual proportions, not the much
   // larger whole-body bounds (which previously doubled the hair width).
-  const headY = (1.665-sourceCenterY-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.062, headD = d*0.105;
+  const headY = (1.665-sourceCenterY-skinBounds.min.y)/h, headZ = 0.02, headW = 0.112, headD = 0.099;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   // A scalp shell follows the same ellipsoid as the generated cranium.
   // This replaces the detached crown disc: the shell starts at the crown
   // and wraps down to the upper forehead/temple line without a flat edge
   // floating above the head. A small scale offset prevents z-fighting.
-  const capRadiusY=h*0.139*1.04;
+  const capRadiusY=0.139*1.04;
   const capCenterY=headY+0.139;
   if (style !== "bald") {
     const scalpGeometry=new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,1.22);
