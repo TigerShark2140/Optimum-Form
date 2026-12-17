@@ -234,8 +234,8 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // The first mobile close-ups showed a visible strip of bare cranium above
   // the cap. Raise the shell slightly and increase its vertical fit so the
   // crown reaches the actual skull apex instead of sitting low on the forehead.
-  const capRadiusY=0.139*1.08;
-  const capCenterOffset=0.015/h;
+  const capRadiusY=0.139*1.015;
+  const capCenterOffset=0.004/h;
   // Hair style offsets below use the body's normalized height coordinate.
   const capCenterY=headY+capCenterOffset+(0.139*1.08/h);
   if (style !== "bald") {
@@ -373,10 +373,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const eyeX=center.x+side*headW*0.34, eyeY=at(0,headY+0.005/h,0).y;
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
-    const eyeZ=surfaceZ+d*0.008;
-    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.006),new THREE.Vector3(headW*0.080,h*0.0055,d*0.006),white,28);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.012),new THREE.Vector3(headW*0.037,h*0.0045,d*0.0035),iris,24);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.015),new THREE.Vector3(headW*0.018,h*0.0035,d*0.0020),pupil,20);
+    // Seat the eyeball into the cranium: most of its depth is embedded, with
+    // only the visible anterior cap outside the sampled skin plane.
+    const eyeSeatZ=surfaceZ+d*0.0012;
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeSeatZ),new THREE.Vector3(headW*0.073,h*0.0062,d*0.0042),white,32);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeSeatZ+d*0.0027),new THREE.Vector3(headW*0.034,h*0.0046,d*0.0020),iris,28);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeSeatZ+d*0.0037),new THREE.Vector3(headW*0.016,h*0.0034,d*0.0012),pupil,24);
     const browY=eyeY+h*0.016;
     const browZ=maleFrontSurfaceAt(eyeX,browY,eyeZ)+d*0.004;
     const browCurve=new THREE.CatmullRomCurve3([
@@ -437,13 +439,13 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Each part is projected onto the measured front skin surface by skinSeat().
   const genital = new THREE.Group(); genital.name = "male-genital-anatomy";
   const variants = [
-    {width:.78,length:.78,depth:.82,shape:.92,erect:false},
-    {width:.92,length:.92,depth:.94,shape:1,erect:false},
-    {width:1,length:1,depth:1,shape:1,erect:false},
-    {width:1.16,length:1.08,depth:1.12,shape:1.08,erect:false},
-    {width:.88,length:1.12,depth:1.14,shape:1,erect:true},
-    {width:1,length:1.24,depth:1.20,shape:1.05,erect:true},
-    {width:1.14,length:1.36,depth:1.28,shape:1.10,erect:true}
+    {width:.78,length:.78,depth:.82,shape:.90,erect:false,angle:-.10},
+    {width:.92,length:.90,depth:.92,shape:.96,erect:false,angle:-.06},
+    {width:1.08,length:1.04,depth:1.02,shape:1.04,erect:false,angle:0},
+    {width:1.24,length:1.16,depth:1.12,shape:1.12,erect:false,angle:.05},
+    {width:.94,length:1.22,depth:1.04,shape:1.02,erect:true,angle:-.18},
+    {width:1.12,length:1.38,depth:1.16,shape:1.10,erect:true,angle:-.24},
+    {width:1.30,length:1.55,depth:1.28,shape:1.18,erect:true,angle:-.30}
   ];
   const presetValue=appearance.genitalPreset??"none";
   const preset=presetValue==="none"?-1:Math.max(0,Math.min(6,Number(presetValue)));
@@ -451,12 +453,15 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // The default neutral body remains intact; optional anatomy is only built
   // when a concrete preset is selected, so removal cannot leave a hole.
   if(preset>=0){
-    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,.0015),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
-    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.003),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
-    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.009),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
-    if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
+    // Broaden the pelvic attachment and give the shaft a longer, fuller
+    // profile. The posterior half of each scrotal lobe is deliberately buried
+    // into the base surface so no rear crescent can show through the body.
+    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.010,0.382,.0002),new THREE.Vector3(w*.019*variant.width,h*.022,d*.008),anatomyMaterial,32);
+    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.010,0.382,.0002),new THREE.Vector3(w*.019*variant.width,h*.022,d*.008),anatomyMaterial,32);
+    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,.0005),new THREE.Vector3(w*.025*variant.width,h*.018*variant.shape,d*.010),anatomyMaterial,32);
+    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.001),new THREE.Vector3(w*.018*variant.width,h*.017*variant.shape,d*.046*variant.length),anatomyMaterial,32);
+    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.004),new THREE.Vector3(w*.020*variant.width,h*.016*variant.shape,d*.014*variant.length),anatomyMaterial,32);
+    shaft.rotation.x=variant.angle;glans.rotation.x=variant.angle;
   }
   genital.visible=preset>=0&&!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
