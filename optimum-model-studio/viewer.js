@@ -257,7 +257,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
         // the curls inside the cap, leaving a smooth helmet-like shell visible.
         const nx=x/(headW*1.14), nz=zOffset/(headD*1.06);
         const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
-        const y=capCenterY+surfaceLift+h*0.004;
+        // at() accepts normalized height, while capRadiusY is in world units.
+        // Convert before adding the clearance so the curls sit just proud of
+        // the cap instead of being buried in it.
+        const y=capCenterY+surfaceLift/h+0.004;
         maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.19,h*0.010,headD*0.19),curlIndex%3?hair:hairLight,12);
         curlIndex++;
       }
