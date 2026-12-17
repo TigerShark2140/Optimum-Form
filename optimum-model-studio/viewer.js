@@ -223,7 +223,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // and wraps down to the upper forehead/temple line without a flat edge
   // floating above the head. A small scale offset prevents z-fighting.
   const capRadiusY=h*0.139*1.04;
-  const capCenterY=headY;
+  const capCenterY=headY+0.139;
   if (style !== "bald") {
     const scalpGeometry=new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,1.22);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
@@ -260,7 +260,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
         const nx=x/(headW*1.14), nz=zOffsetWorld/(headD*1.06);
         const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
         // at() accepts normalized height; capRadiusY is a world-space radius.
-        const y=capCenterY+surfaceLift/h+0.004;
+        const y=headY+surfaceLift/h+0.004;
         maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.19,h*0.010,headD*0.19),curlIndex%3?hair:hairLight,12);
         curlIndex++;
       }
