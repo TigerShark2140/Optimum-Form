@@ -74,9 +74,7 @@ export function createProceduralMaleBase(material) {
     [.052,1.642,.088,.040,.030,.041],
     [-.043,1.695,.087,.043,.014,.034],
     [.043,1.695,.087,.043,.014,.034],
-    // Integrated lip planes retain a restrained adult mouth contour.
-    [0,1.615,.116,.029,.009,.020,.010],
-    [0,1.598,.114,.026,.008,.018,.010]
+    // Mouth shape is supplied by the fitted facial-feature pass in viewer.js.
   );
   // Hand shaping: four distinct tapered fingers and an opposed thumb per side.
   // These remain part of the continuous skin field rather than floating props.
