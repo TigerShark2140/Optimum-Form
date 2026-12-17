@@ -1104,6 +1104,21 @@ function setPose(pose="neutral"){
 }
 function getMaleAppearanceDiagnostics(){
   const genital=maleAppearanceRoot?.userData.genital,pubic=maleAppearanceRoot?.userData.pubic,eyes=maleAppearanceRoot?.userData.attachments?.eyes,hair=maleAppearanceRoot?.userData.attachments?.hair;
+  const mountSystems=maleAppearanceRoot?.userData.mountSystems||{};
+  const connectionSystemDiagnostics=Object.fromEntries(["skull","pelvis"].map(key=>{
+    const mount=mountSystems[key],connectors=mount?.userData.connectors||{};
+    return [key,{
+      present:!!mount,
+      followsBone:!!mount&&mount.parent?.name===(key==="skull"?"head":"pelvis"),
+      hasConnectionNode:!!mount?.userData.connectionNode,
+      scaffoldCount:mount?.children.filter(child=>child.name.includes("internal-scaffold")).length||0,
+      connectors:Object.fromEntries(Object.entries(connectors).map(([name,record])=>[name,{
+        present:!!record.connector,
+        adjustable:typeof record.setLength==="function",
+        length:record.currentLength
+      }]))
+    }];
+  }));
   const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3();
   // Rig helper bones must not inflate anatomical skin bounds.
   const bodyBox=new THREE.Box3();
@@ -1122,6 +1137,7 @@ function getMaleAppearanceDiagnostics(){
   const poseRotationMagnitude=maleBaseRoot?.userData.skeleton?.bones.reduce((sum,bone)=>sum+Math.abs(bone.rotation.x)+Math.abs(bone.rotation.y)+Math.abs(bone.rotation.z),0)||0;
   return {
     ready:currentModel==="original"&&!!maleAppearanceRoot,baseModel:maleBaseRoot?.userData.baseModel||null,
+    connectionSystems:connectionSystemDiagnostics,
     poseRotationMagnitude,
     baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedAnatomyCount??null,baseHairMeshCount,rigged:maleBaseRoot?.userData.rigged===true,boneCount:maleBaseRoot?.userData.boneNames?.length||0,currentPose:maleBaseRoot?.userData.currentPose||"neutral",
     baseVertexCount:maleBaseRoot?.userData.vertexCount??null,baseTriangleCount:maleBaseRoot?.userData.triangleCount??null,
