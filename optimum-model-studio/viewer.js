@@ -105,7 +105,7 @@ function applyMaleSkinPresentation(root) {
   root.traverse(object => {
     if (object.isMesh) {
       object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.82,metalness:0,side:THREE.DoubleSide});
-      object.castShadow = true; object.receiveShadow = true; maleSkinMeshes.push(object);
+      object.castShadow = false; object.receiveShadow = false; maleSkinMeshes.push(object);
     }
   });
 }
@@ -227,7 +227,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Convert the cranium's world-space 0.139 radius before adding it to headY.
   const capCenterY=headY+(0.139/h);
   if (style !== "bald") {
-    const scalpGeometry=new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,1.22);
+    const scalpGeometry=new THREE.SphereGeometry(1,40,28,0,Math.PI*2,0,2.08);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY,headZ));
@@ -933,6 +933,10 @@ function setPose(pose="neutral"){
     // Keep the rotation below 90 degrees so each arm continues outward
     // as it rises instead of swinging back across the head.
     rotate("left-shoulder",0,0,-1.38);rotate("right-shoulder",0,0,1.38);
+    // The forearm has its own downward rest direction. Counter-rotate at the
+    // elbow so the lower arms continue upward with the upper arms instead of
+    // folding outward/downward when the shoulder is raised.
+    rotate("left-forearm",0,0,-1.12);rotate("right-forearm",0,0,1.12);
   }else if(pose==="seated"){
     rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
     rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
