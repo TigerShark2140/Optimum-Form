@@ -38,6 +38,9 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.equal(await page.evaluate(p => window.OptimumStudioViewer.setPose(p), pose), true, pose + " pose must apply");
       await capture("MALE_POSE_" + pose.toUpperCase().replace(/-/g, "_"));
     }
+    // Capture both reference views from the neutral pose so the side
+    // profile is not accidentally recorded from the final kneeling pose.
+    await page.evaluate(() => window.OptimumStudioViewer.setPose("neutral"));
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
       await page.locator('[data-view="' + view + '"]').click();
       await page.waitForTimeout(200);
