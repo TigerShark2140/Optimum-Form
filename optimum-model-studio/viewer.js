@@ -227,7 +227,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Convert the cranium's world-space 0.139 radius before adding it to headY.
   const capCenterY=headY+(0.139/h);
   if (style !== "bald") {
-    const scalpGeometry=new THREE.SphereGeometry(1,40,28,0,Math.PI*2,0,2.08);
+    const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,2.62);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY,headZ));
@@ -928,15 +928,11 @@ function setPose(pose="neutral"){
   if(pose==="a-pose"){
     // The rest arm axis already points slightly downward; a modest lift
     // creates a readable A-pose without folding the upper arms across the chest.
-    rotate("left-shoulder",0,0,-0.34);rotate("right-shoulder",0,0,0.34);
+    rotate("left-shoulder",0,0,-0.78);rotate("right-shoulder",0,0,0.78);
   }else if(pose==="arms-raised"){
-    // Keep the rotation below 90 degrees so each arm continues outward
-    // as it rises instead of swinging back across the head.
-    rotate("left-shoulder",0,0,-1.38);rotate("right-shoulder",0,0,1.38);
-    // The forearm has its own downward rest direction. Counter-rotate at the
-    // elbow so the lower arms continue upward with the upper arms instead of
-    // folding outward/downward when the shoulder is raised.
-    rotate("left-forearm",0,0,-1.12);rotate("right-forearm",0,0,1.12);
+    // Raise the complete arm chain from the shoulder. The elbow remains
+    // neutral so the forearm follows its parent instead of being double-rotated.
+    rotate("left-shoulder",0,0,-1.35);rotate("right-shoulder",0,0,1.35);
   }else if(pose==="seated"){
     rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
     rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
