@@ -212,31 +212,27 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // centred rig frame; using the centred bounds' midpoint (zero) here would
   // incorrectly place every hair attachment roughly one head-height too high.
   const sourceCenterY=h*0.5;
-  const headY = (1.665-sourceCenterY-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.13, headD = d*0.21;
+  // The procedural cranium is 0.224 wide by 0.198 deep in source space.
+  // Derive attachment radii from those actual proportions, not the much
+  // larger whole-body bounds (which previously doubled the hair width).
+  const headY = (1.665-sourceCenterY-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.062, headD = d*0.105;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
-  // Keep the scalp shell close to the skull. The previous tall ellipsoid
-  // read as a helmet and obscured the individual hairstyle silhouettes.
-  // Buzz is a close-cut layer; the other styles use a slightly fuller crown.
-  // The crown sits near the top of the cranium; keep its lower edge above
-  // the forehead instead of wrapping a dark band across the upper face.
-  // Use a rounded scalp-following volume instead of the thin flattened disc
-  // that read as a floating helmet in the mobile render. Its centre is lowered
-  // into the crown so the lower half nests against the cranium while a modest
-  // amount of hair volume remains visible above it.
-  // Keep the common scalp layer inside the actual cranium silhouette.
-  // The previous cap was wider than the head and read as a separate helmet
-  // in the mobile render. A smaller, lower crown patch lets the hairstyle
-  // shapes sit on the skull without exposed temple rods.
-  const capRadiusY=h*(style==="buzz"?0.012:0.022);
-  const capCenterY=(1.665+0.139-0.010-sourceCenterY-skinBounds.min.y)/h;
+  // A scalp shell follows the same ellipsoid as the generated cranium.
+  // This replaces the detached crown disc: the shell starts at the crown
+  // and wraps down to the upper forehead/temple line without a flat edge
+  // floating above the head. A small scale offset prevents z-fighting.
+  const capRadiusY=h*0.139*1.018;
+  const capCenterY=headY;
   if (style !== "bald") {
-    maleEllipsoid(
-      hairRoot,"male-hair-cap",
-      at(0,capCenterY,headZ-0.004),
-      new THREE.Vector3(headW*0.82,capRadiusY,headD*0.80),
-      hair,24
-    );
+    const scalpGeometry=new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,1.22);
+    const scalp=new THREE.Mesh(scalpGeometry,hair);
+    scalp.name="male-hair-cap";
+    scalp.position.copy(at(0,headY,headZ));
+    scalp.scale.set(headW*1.018,capRadiusY,headD*1.018);
+    scalp.castShadow=true;
+    scalp.receiveShadow=true;
+    hairRoot.add(scalp);
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY+0.004,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
   if (style === "side-part") {
