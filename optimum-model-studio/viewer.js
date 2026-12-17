@@ -250,8 +250,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
       for(let side=0;side<=azimuthSegments;side++){
         const phi=side/azimuthSegments*Math.PI*2;
         const front=Math.max(0,Math.sin(phi));
-        // Extend the shell farther down the temporal and occipital regions while retaining a higher frontal hairline.
-        const thetaMax=2.90-1.28*front*front;
+        // Keep the frontal hairline on the upper forehead while carrying the
+        // shell around the temples and occiput. The earlier lower edge crossed
+        // the brow line and read as a broad forehead band in the phone close-up.
+        const thetaMax=2.48-1.25*front*front;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
@@ -271,7 +273,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
     scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
     scalpGeometry.setIndex(indices);
     scalpGeometry.computeVertexNormals();
-    const scalp=new THREE.Mesh(scalpGeometry,hair);
+    const scalpMaterial=hair.clone();
+    // The fitted shell is an open surface; double-sided rendering prevents
+    // the rear/temporal panels disappearing where parametric winding flips.
+    scalpMaterial.side=THREE.DoubleSide;
+    const scalp=new THREE.Mesh(scalpGeometry,scalpMaterial);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY+capCenterOffset,headZ));
     scalp.scale.set(headW*1.045,capRadiusY,headD*1.045);
