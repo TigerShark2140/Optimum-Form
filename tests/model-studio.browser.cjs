@@ -10,6 +10,13 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
   const page = await browser.newPage({ viewport: { width: 375, height: 812 }, acceptDownloads: true });
   const pageErrors = [], consoleErrors = [], failedRequests = [], downloads = [];
   const log = message => process.stdout.write("[MODEL-TEST] " + message + "\n");
+  const captureCanvas = async () => {
+    const dataUrl = await page.locator("#threeViewport canvas").evaluate(canvas => {
+      if (!canvas.width || !canvas.height) throw new Error("WebGL canvas has no drawing buffer");
+      return canvas.toDataURL("image/png");
+    });
+    return Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+  };
   log("Chromium launched; creating iPhone-sized page");
   page.on("pageerror", error => { pageErrors.push(error.message); log("PAGE ERROR: " + error.message); });
   page.on("console", message => { if (message.type() === "error") { consoleErrors.push(message.text()); log("CONSOLE ERROR: " + message.text()); } });
@@ -56,13 +63,13 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(Object.values(defaultAppearance.attachmentGroups).every(Boolean), true, "hair and eyes must mount to the head while anatomy and pubic hair mount to the pelvis");
     assert.equal(defaultAppearance.poseRotationMagnitude, 0, "the model must initially load in a true neutral rig pose");
     const crypto = require("node:crypto");
-    const poseFrameHashes = [crypto.createHash("sha256").update(await page.locator("#threeViewport canvas").screenshot()).digest("hex")];
+    const poseFrameHashes = [crypto.createHash("sha256").update(await captureCanvas()).digest("hex")];
     for (const pose of ["a-pose", "arms-raised", "seated", "kneeling"]) {
       assert.equal(await page.evaluate(p => window.OptimumStudioViewer.setPose(p), pose), true, pose + " must be available on the generated rig");
       const posed = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
       assert.equal(posed.currentPose, pose, pose + " must be reflected by the rig state");
       assert.ok(posed.poseRotationMagnitude > 0, pose + " must apply actual bone rotations, not only change a label");
-      const frame = await page.locator("#threeViewport canvas").screenshot();
+      const frame = await captureCanvas();
       process.stdout.write("MALE_POSE_" + pose.toUpperCase().replace(/-/g,"_") + "_BASE64=" + frame.toString("base64") + "\n");
       poseFrameHashes.push(crypto.createHash("sha256").update(frame).digest("hex"));
     }
@@ -88,7 +95,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     for (const [label, view] of [["FRONT","front"],["SIDE","side"],["BACK","back"],["THREE_QUARTER","three"]]) {
       await page.locator('[data-view="' + view + '"]').click();
       await page.waitForTimeout(250);
-      const shot = await page.locator("#threeViewport canvas").screenshot();
+      const shot = await captureCanvas();
       process.stdout.write("MALE_VIEW_" + label + "_BASE64=" + shot.toString("base64") + "\n");
     }
     await page.locator('[data-view="front"]').click();
@@ -117,7 +124,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       await page.waitForTimeout(180);
       const hairFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
       assert.ok(hairFit.hairBounds.length === 2 && hairFit.hairBounds[1] < hairFit.baseBounds[1] + 0.08, style + " hair must remain close to the scalp rather than floating above the head: " + JSON.stringify(hairFit.hairBounds));
-      const shot = await page.locator("#threeViewport canvas").screenshot();
+      const shot = await captureCanvas();
       process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\n");
       process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\n");
       assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry: " + JSON.stringify(hairFit));
@@ -140,7 +147,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.equal(selected.genitalContainsEyeMeshes, false, "genital preset " + preset + " must not include eye geometry");
       await page.evaluate(() => window.OptimumStudioViewer.setPelvisInspectionView("front"));
       await page.waitForTimeout(160);
-      const attachmentShot = await page.locator("#threeViewport canvas").screenshot();
+      const attachmentShot = await captureCanvas();
       process.stdout.write("MALE_ATTACHMENT_PRESET_" + preset + "_BASE64=" + attachmentShot.toString("base64") + "\n");
     }
     await page.locator("#maleGenital").selectOption("6");
@@ -167,7 +174,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
       await page.evaluate(view => window.OptimumStudioViewer.setPelvisInspectionView(view), view);
       await page.waitForTimeout(250);
-      const shot = await page.locator("#threeViewport canvas").screenshot();
+      const shot = await captureCanvas();
       process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\n");
     }
     await page.locator("#maleHair").selectOption("curly");
@@ -175,7 +182,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     await page.waitForTimeout(200);
     await page.evaluate(() => window.OptimumStudioViewer.setPelvisInspectionView("front"));
     await page.waitForTimeout(200);
-    const pubicShot = await page.locator("#threeViewport canvas").screenshot();
+    const pubicShot = await captureCanvas();
     process.stdout.write("MALE_PUBIC_ATTACHMENT_BASE64=" + pubicShot.toString("base64") + "\n");
     await page.locator("#bodyWidth").evaluate(el => { el.value = "82"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     await page.locator("#resetAll").click();
