@@ -140,6 +140,11 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
       await page.locator('[data-view="' + view + '"]').click();
       await page.waitForTimeout(200);
+      // View presets reframe the full body, so zoom only after selecting
+      // each view to make the head/temple mounting points inspectable.
+      await page.locator("#threeViewport").hover();
+      await page.mouse.wheel(0, -900);
+      await page.waitForTimeout(450);
       const shot = await page.locator("#threeViewport").screenshot();
       process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
     }
