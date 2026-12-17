@@ -289,7 +289,11 @@ export function createProceduralMaleBase(material) {
     const armSideSurface=Math.abs(vertex.x)>.205||
       (Math.abs(vertex.x)>.15&&vertex.z<.11);
     const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&armSideSurface;
-    const nearest=(inArmEnvelope&&armIsCloser
+    // Once a vertex is inside the side/back arm envelope, keep its full
+    // influence set on that arm's chain. The former relative-proximity gate
+    // allowed a few medial vertices to fall back to spine weights, which
+    // visibly sheared the arm surface during overhead rotation.
+    const nearest=(inArmEnvelope
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
     const total=raw.reduce((sum,value)=>sum+value,0)||1;
