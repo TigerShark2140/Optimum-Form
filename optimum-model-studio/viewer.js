@@ -470,6 +470,7 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0]) {
     bone.updateWorldMatrix(true,false);
     attachment.updateWorldMatrix(true,true);
     const bounds=new THREE.Box3().setFromObject(attachment);
+    if(bounds.isEmpty())return null;
     const targetLocal=bone.worldToLocal(bounds.getCenter(new THREE.Vector3()));
     const startLocal=new THREE.Vector3(...nodeOffset);
     const delta=targetLocal.clone().sub(startLocal);
