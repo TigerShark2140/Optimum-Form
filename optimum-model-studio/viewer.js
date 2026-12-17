@@ -205,10 +205,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const headY = 0.875, headZ = 0.02, headW = w*0.14, headD = d*0.34;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
+  // Shared head-cap dimensions are defined at appearance scope because the
+  // curly overlay also uses the cap surface to calculate its fitted height.
+  const capCenterY=headY+0.105, capRadiusY=h*0.050;
   if (style !== "bald") {
     // Keep the hairstyle shell stable; use adjustable lower-edge bridges to
     // seat it against the head instead of moving the whole cap upward.
-    const capCenterY=headY+0.105, capRadiusY=h*0.050;
     const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,capCenterY,headZ-0.006),new THREE.Vector3(headW*1.14,capRadiusY,headD*1.06),hair,24);
     if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
     else {
