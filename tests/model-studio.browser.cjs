@@ -108,6 +108,7 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
       await page.waitForTimeout(180);
       const hairFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      assert.ok(hairFit.hairBounds.length === 2 && hairFit.hairBounds[1] < hairFit.baseBounds[1] + 0.08, style + " hair must remain close to the scalp rather than floating above the head: " + JSON.stringify(hairFit.hairBounds));
       const shot = await page.locator("#threeViewport").screenshot();
       process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\\n");
       process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\\n");
