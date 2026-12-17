@@ -1112,6 +1112,7 @@ function getMaleAppearanceDiagnostics(){
       present:!!mount,
       followsBone:!!mount&&mount.parent?.name===(key==="skull"?"head":"pelvis"),
       hasConnectionNode:!!mount?.userData.connectionNode,
+      nodeLocalPosition:mount?.userData.connectionNode?.position.toArray()||[],
       scaffoldCount:mount?.children.filter(child=>child.name.includes("internal-scaffold")).length||0,
       connectors:Object.fromEntries(Object.entries(connectors).map(([name,record])=>[name,{
         present:!!record.connector,
