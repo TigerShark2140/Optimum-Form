@@ -26,6 +26,7 @@ jobs:
           node --input-type=module --check < optimum-model-studio/viewer.js
           node --check scripts/inspect-studio-glb.mjs
           node --check tests/model-studio.browser.cjs
+          node --check tests/model-studio.pose-review.cjs
           bash -n scripts/build-model-studio-assets.sh
       - name: Build the complete Pages artifact with Studio
         run: |
@@ -44,6 +45,26 @@ jobs:
         run: |
           npm install --prefix /tmp/oms-browser playwright@1.56.0
           /tmp/oms-browser/node_modules/.bin/playwright install chromium
+      - name: Capture fast mobile pose-review screenshots
+        timeout-minutes: 5
+        run: |
+          python3 -m http.server 4173 --directory dist >/tmp/oms-pose-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/optimum-model-studio/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/oms-pose-http.log; exit 1; fi
+          node tests/model-studio.pose-review.cjs
+      - name: Upload mobile pose-review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: male-model-pose-review
+          path: /tmp/oms-visual-review/*.png
+          if-no-files-found: error
       - name: Run the real-model mobile browser test
         timeout-minutes: 15
         run: |
