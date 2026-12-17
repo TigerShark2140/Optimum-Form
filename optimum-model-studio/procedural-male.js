@@ -218,12 +218,13 @@ export function createProceduralMaleBase(material) {
   for(const side of [-1,1]){
     const label=side<0?"left":"right";
     const shoulder=addBone(label+"-shoulder",spineUpper,[side*.18,.035,0]);
-    // Use equal-length, parallel upper-arm and forearm segments. The
-    // previous upper-arm segment was much shorter and more diagonal than
-    // the forearm, so shoulder rotation folded the elbow into a sharp kink.
-    const upperArm=addBone(label+"-upper-arm",shoulder,[side*.045,-.175,0]);
-    const forearm=addBone(label+"-forearm",upperArm,[side*.045,-.175,0]);
-    addBone(label+"-hand",forearm,[side*.008,-.105,0]);
+    // Place each joint on the visible arm mass: elbow at the lower end
+    // of the upper-arm volume, wrist at the lower end of the forearm volume.
+    // Matching the actual mesh centerline prevents long, detached skin streaks
+    // when the shoulder rotates the complete straight arm chain.
+    const upperArm=addBone(label+"-upper-arm",shoulder,[side*.060,-.115,0]);
+    const forearm=addBone(label+"-forearm",upperArm,[side*.035,-.145,0]);
+    addBone(label+"-hand",forearm,[side*.010,-.050,0]);
     const thigh=addBone(label+"-thigh",pelvis,[side*.09,-.15,0]);
     const shin=addBone(label+"-shin",thigh,[0,-.365,0]);
     addBone(label+"-foot",shin,[0,-.32,.045]);
