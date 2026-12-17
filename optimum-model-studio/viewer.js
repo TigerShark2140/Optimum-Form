@@ -336,19 +336,19 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Keep the nose close to the facial plane: a short bridge and compact tip
   // should read in profile without becoming a projecting vertical feature.
-  const bridgeSeat=skinSeat(0,headY-0.060/h,0.00035);
+  const bridgeSeat=skinSeat(0,headY-0.060/h,0.0028);
   maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(bridgeSeat.x,bridgeSeat.y,bridgeSeat.z+d*0.0012),new THREE.Vector3(headW*0.075,h*0.018,d*0.008),faceSkin,28);
-  const tipSeat=skinSeat(0,headY-0.080/h,0.00045);
+  const tipSeat=skinSeat(0,headY-0.080/h,0.0032);
   maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(tipSeat.x,tipSeat.y,tipSeat.z+d*0.0018),new THREE.Vector3(headW*0.092,h*0.010,d*0.010),faceSkin,28);
   for(const side of [-1,1]){
-    const wingSeat=skinSeat(side*headW*0.060,headY-0.082/h,0.0004);
+    const wingSeat=skinSeat(side*headW*0.060,headY-0.082/h,0.0028);
     maleEllipsoid(group,"male-nose-wing-"+side,new THREE.Vector3(wingSeat.x,wingSeat.y,wingSeat.z+d*0.001),new THREE.Vector3(headW*0.038,h*0.0055,d*0.0055),faceSkin,20);
   }
   // One continuous upper and lower lip pair avoids the detached, bead-like
   // appearance of two separate lobes on each side of the philtrum.
-  const upperLipSeat=skinSeat(0,headY-0.112/h,0.0008);
+  const upperLipSeat=skinSeat(0,headY-0.112/h,0.0024);
   maleEllipsoid(group,"male-upper-lip",new THREE.Vector3(upperLipSeat.x,upperLipSeat.y,upperLipSeat.z+d*0.0015),new THREE.Vector3(headW*0.145,h*0.0038,d*0.0035),lipSkin,24);
-  const lowerLipSeat=skinSeat(0,headY-0.120/h,0.0008);
+  const lowerLipSeat=skinSeat(0,headY-0.120/h,0.0024);
   maleEllipsoid(group,"male-lower-lip",new THREE.Vector3(lowerLipSeat.x,lowerLipSeat.y,lowerLipSeat.z+d*0.0015),new THREE.Vector3(headW*0.132,h*0.0038,d*0.0035),lipSkin,24);
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
