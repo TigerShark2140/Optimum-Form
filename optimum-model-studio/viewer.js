@@ -9,9 +9,12 @@ import { GLTFExporter } from "../assets/vendor/three/examples/jsm/exporters/GLTF
 const host = document.getElementById("threeViewport");
 const status = document.querySelector(".viewhead .status");
 let renderer, scene, camera, controls, modelRoot, bounds;
-let maleBaseRoot = null;
+let maleBaseRoot = null, maleSurfaceProxy = null, maleSurfaceSampleCache = new Map();
 let currentModel = "original", loadToken = 0, wireframe = false;
-let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleAppearanceSignature = "";
+let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleAppearanceSignature = "", maleAppearanceState = {genitalPreset:"none",pubicHair:false};
+// Calibrations persist across interchangeable attachment rebuilds. Each category has one shared standard length.
+const maleAttachmentCategoryLengths = Object.create(null);
+const maleAttachmentConnectorRecords = new Set();
 
 function message(text) {
   if (!host) return;
@@ -40,6 +43,8 @@ function init() {
   scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x253247, 2));
   const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); key.castShadow = true; key.shadow.mapSize.set(1024,1024); scene.add(key);
   const fill = new THREE.DirectionalLight(0xffa9d5, 0.8); fill.position.set(-4, 2, -3); scene.add(fill);
+  // Soft camera-facing fill lifts facial and torso detail without adding another shadow map.
+  const frontFill = new THREE.DirectionalLight(0xffffff, 0.65); frontFill.position.set(0, 1, 6); scene.add(frontFill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(0, 2, -4); scene.add(rim);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.075; controls.enablePan = true;
@@ -70,7 +75,7 @@ function disposeModel() {
   }
   if (femaleMicrotexture) { femaleMicrotexture.dispose(); femaleMicrotexture = null; }
   if (maleMicrotexture) { maleMicrotexture.dispose(); maleMicrotexture = null; }
-  modelRoot = null; skinRoot = null; layerRoots = {}; meshBases = []; briefUniforms = []; maleSkinMeshes = []; maleAppearanceRoot = null; maleAppearanceSignature = ""; maleBaseRoot = null;
+  modelRoot = null; skinRoot = null; layerRoots = {}; meshBases = []; briefUniforms = []; maleSkinMeshes = []; maleAppearanceRoot = null; maleAppearanceSignature = ""; maleAppearanceState = {genitalPreset:"none",pubicHair:false}; maleBaseRoot = null;
 }
 function floatAttribute(source) {
   const data = new Float32Array(source.count * 3);
@@ -104,8 +109,8 @@ function applyMaleSkinPresentation(root) {
   if (!maleMicrotexture) maleMicrotexture = createSkinMicrotexture();
   root.traverse(object => {
     if (object.isMesh) {
-      object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.84,metalness:0,side:THREE.DoubleSide,bumpMap:maleMicrotexture,bumpScale:0.0018});
-      object.castShadow = true; object.receiveShadow = true; maleSkinMeshes.push(object);
+      object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.82,metalness:0,side:THREE.DoubleSide});
+      object.castShadow = false; object.receiveShadow = false; maleSkinMeshes.push(object);
     }
   });
 }
@@ -113,7 +118,62 @@ const maleSkinTones = ["#f6dfc9", "#e9c5a6", "#d7a17e", "#b97855", "#87533b", "#
 const maleEyeColors = { blue:"#397eb7", green:"#4c8b5b", brown:"#65402c", hazel:"#9a7540", grey:"#82939d", amber:"#bd8735" };
 function maleEllipsoid(parent, name, position, scale, material, segments=20) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, segments, Math.max(12, Math.floor(segments*0.7))), material);
-  mesh.name = name; mesh.position.copy(position); mesh.scale.set(scale.x, scale.y, scale.z); parent.add(mesh); return mesh;
+  mesh.name = name; mesh.position.copy(position); mesh.scale.set(scale.x, scale.y, scale.z);
+  // Fitted facial details and small attachment pieces must not cast hard,
+  // oversized shadow-map triangles across the smooth skin at phone scale.
+  mesh.castShadow = false; mesh.receiveShadow = false;
+  parent.add(mesh); return mesh;
+}
+function invalidateMaleSurfaceProxy(){
+  if(maleSurfaceProxy){
+    maleSurfaceProxy.geometry?.dispose();
+    maleSurfaceProxy.material?.dispose();
+    maleSurfaceProxy=null;
+  }
+  maleSurfaceSampleCache.clear();
+}
+function getEvaluatedMaleSurfaceProxy(){
+  const skinnedMesh=maleBaseRoot?.getObjectByName("male-clean-continuous-skin");
+  if(!skinnedMesh?.geometry?.attributes?.position||typeof skinnedMesh.applyBoneTransform!=="function")return null;
+  if(maleSurfaceProxy)return maleSurfaceProxy;
+  modelRoot.updateMatrixWorld(true);
+  skinnedMesh.skeleton?.update();
+  const source=skinnedMesh.geometry, geometry=source.clone();
+  const sourcePosition=source.attributes.position, position=geometry.attributes.position;
+  const vertex=new THREE.Vector3();
+  for(let i=0;i<sourcePosition.count;i++){
+    vertex.fromBufferAttribute(sourcePosition,i);
+    skinnedMesh.applyBoneTransform(i,vertex);
+    position.setXYZ(i,vertex.x,vertex.y,vertex.z);
+  }
+  position.needsUpdate=true;
+  geometry.computeBoundingSphere();
+  maleSurfaceProxy=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  maleSurfaceProxy.name="male-evaluated-surface-proxy";
+  maleSurfaceProxy.matrixAutoUpdate=false;
+  maleSurfaceProxy.matrix.copy(skinnedMesh.matrixWorld);
+  maleSurfaceProxy.updateMatrixWorld(true);
+  return maleSurfaceProxy;
+}
+function maleFrontSurfaceAt(x,y,fallbackZ=0) {
+  if(!maleBaseRoot||!bounds)return fallbackZ;
+  const key=x.toFixed(5)+","+y.toFixed(5);
+  if(maleSurfaceSampleCache.has(key)){
+    const cached=maleSurfaceSampleCache.get(key);
+    return cached===null?fallbackZ:cached;
+  }
+  const proxy=getEvaluatedMaleSurfaceProxy();
+  if(!proxy)return fallbackZ;
+  modelRoot.updateMatrixWorld(true);
+  proxy.matrix.copy(maleBaseRoot.getObjectByName("male-clean-continuous-skin").matrixWorld);
+  proxy.updateMatrixWorld(true);
+  const size=bounds.getSize(new THREE.Vector3());
+  const origin=new THREE.Vector3(x,y,bounds.max.z+Math.max(.25,size.z));
+  const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1),0,size.z+Math.max(.5,size.z*2));
+  const hits=ray.intersectObject(proxy,false);
+  const surfaceZ=hits.length?hits[0].point.z:null;
+  maleSurfaceSampleCache.set(key,surfaceZ);
+  return surfaceZ===null?fallbackZ:surfaceZ;
 }
 function createMaleAppearance(skinBounds, appearance={}) {
   const group = new THREE.Group(); group.name = "male-appearance";
@@ -123,6 +183,27 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const size = skinBounds.getSize(new THREE.Vector3()), center = skinBounds.getCenter(new THREE.Vector3());
   const h = size.y, w = size.x, d = size.z;
   const at = (x,y,z) => new THREE.Vector3(center.x+x, skinBounds.min.y+y*h, center.z+z*d);
+  // Optional attachments are seated against the actual generated skin surface,
+  // not a guessed torso-depth fraction. A small inset avoids visible floating
+  // seams while keeping the complete neutral base untouched underneath.
+  const skinSeat = (x,y,inset=.0015) => {
+    const point=at(x,y,0);
+    // At the inner-thigh transition the centreline can fall between sampled
+    // surface triangles. Find the nearest valid front-surface point vertically
+    // rather than silently treating a ray miss as a zero-depth attachment.
+    const offsets=[0,.004,-.004,.008,-.008,.012,-.012,.018,-.018,.024,-.024,.032,-.032,.042,-.042,.052,-.052];
+    let best=null;
+    for(const offset of offsets){
+      const candidateY=point.y+offset;
+      const surfaceZ=maleFrontSurfaceAt(point.x,candidateY,Number.NaN);
+      if(!Number.isFinite(surfaceZ))continue;
+      if(!best||Math.abs(offset)<best.distance)best={y:candidateY,z:surfaceZ,distance:Math.abs(offset)};
+      if(offset===0)break;
+    }
+    if(best){point.y=best.y;point.z=best.z+inset;}
+    else point.z+=inset;
+    return point;
+  };
   const hair = new THREE.MeshStandardMaterial({color:0x382820,roughness:0.88});
   const hairLight = new THREE.MeshStandardMaterial({color:0x50372b,roughness:0.9});
   const beard = new THREE.MeshStandardMaterial({color:0x382820,roughness:0.95});
@@ -130,59 +211,230 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const iris = new THREE.MeshStandardMaterial({color:maleEyeColors[appearance.eyeColor]||maleEyeColors.blue,roughness:0.32});
   const pupil = new THREE.MeshStandardMaterial({color:0x101820,roughness:0.25});
   const skin = new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.78,side:THREE.DoubleSide});
-  const headY = 0.945, headZ = 0.02, headW = w*0.14, headD = d*0.34;
+  // Keep temple mounting points in the same measured model coordinate
+  // system as the cranium. The former fixed 0.875 height was a body-relative
+  // guess and made extension lengths inconsistent with the head geometry.
+  // skinBounds are measured after the full figure has been centred in modelRoot.
+  // Convert anatomical landmarks into that centred frame before normalizing.
+  // The source figure is authored from floor Y=0, then centred by subtracting
+  // half its measured height. Convert those source-space landmarks into the
+  // centred rig frame; using the centred bounds' midpoint (zero) here would
+  // incorrectly place every hair attachment roughly one head-height too high.
+  const sourceCenterY=h*0.5;
+  // The procedural cranium is 0.224 wide by 0.198 deep in source space.
+  // Derive attachment radii from those actual proportions, not the much
+  // larger whole-body bounds (which previously doubled the hair width).
+  const headY = (1.665-sourceCenterY-skinBounds.min.y)/h, headZ = 0.02, headW = 0.112, headD = 0.099;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
+  // A scalp shell follows the same ellipsoid as the generated cranium.
+  // This replaces the detached crown disc: the shell starts at the crown
+  // and wraps down to the upper forehead/temple line without a flat edge
+  // floating above the head. A small scale offset prevents z-fighting.
+  // The first mobile close-ups showed a visible strip of bare cranium above
+  // the cap. Raise the shell slightly and increase its vertical fit so the
+  // crown reaches the actual skull apex instead of sitting low on the forehead.
+  const capRadiusY=0.139*1.08;
+  const capCenterOffset=0.015/h;
+  // Hair style offsets below use the body's normalized height coordinate.
+  const capCenterY=headY+capCenterOffset+(0.139*1.08/h);
   if (style !== "bald") {
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,headY+0.012,headZ-0.012),new THREE.Vector3(headW*1.16,h*0.027,headD*1.08),hair,24);
-    if (style === "buzz") cap.scale.set(headW*1.06,h*0.017,headD*1.02);
+    // Build an asymmetric scalp shell: the frontal hairline stays above the
+    // brows, while the sides and rear wrap substantially farther down the
+    // cranium. A uniform hemisphere left the occiput visibly bald in profile.
+    const scalpGeometry=new THREE.BufferGeometry();
+    const azimuthSegments=96, polarSegments=40;
+    const vertices=[],indices=[];
+    for(let ring=0;ring<=polarSegments;ring++){
+      const t=ring/polarSegments;
+      for(let side=0;side<=azimuthSegments;side++){
+        const phi=side/azimuthSegments*Math.PI*2;
+        const front=Math.max(0,-Math.sin(phi));
+        // Keep the frontal hairline above the brows, but preserve the deeper
+        // temporal and occipital wrap. A tighter frontal weighting keeps the forehead edge above the brows
+        // while allowing the temples and occiput to descend farther.
+        // Keep the transition smooth so both temple panels remain covered in profile.
+        const frontWeight=Math.pow(front,8);
+        const thetaMax=2.70-1.30*frontWeight;
+        const theta=t*thetaMax;
+        vertices.push(
+          Math.sin(theta)*Math.cos(phi),
+          Math.cos(theta),
+          Math.sin(theta)*Math.sin(phi)
+        );
+      }
+    }
+    for(let ring=0;ring<polarSegments;ring++){
+      for(let side=0;side<azimuthSegments;side++){
+        const a=ring*(azimuthSegments+1)+side;
+        const b=a+azimuthSegments+1;
+        // Reverse the parametric winding so the outward-facing scalp surface is visible from outside.
+        indices.push(a,a+1,b,b,a+1,b+1);
+      }
+    }
+    scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    scalpGeometry.setIndex(indices);
+    scalpGeometry.computeVertexNormals();
+    const scalpMaterial=hair.clone();
+    // The fitted shell is an open surface; double-sided rendering prevents
+    // the rear/temporal panels disappearing where parametric winding flips.
+    scalpMaterial.side=THREE.DoubleSide;
+    const scalp=new THREE.Mesh(scalpGeometry,scalpMaterial);
+    scalp.name="male-hair-cap";
+    scalp.position.copy(at(0,headY+capCenterOffset,headZ));
+    scalp.scale.set(headW*1.075,capRadiusY,headD*1.075);
+    // Keep the fitted shell softly lit without facial shadow artifacts.
+    scalp.castShadow=false;
+    scalp.receiveShadow=false;
+    hairRoot.add(scalp);
   }
-  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.022,headZ-0.008),new THREE.Vector3(headW*0.88,h*0.012,headD*0.82),hairLight,20);
+  if (style === "buzz") {
+    // The close scalp shell is the buzz cut. Avoid separate bead-like
+    // ellipsoids: they read as raised bumps at phone scale instead of hair.
+    // The fitted shell remains independent from the skin and follows the
+    // cranium closely enough to preserve the short-cut silhouette.
+  }
+  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY-0.009,headZ-0.004),new THREE.Vector3(headW*0.78,h*0.006,headD*0.68),hairLight,20);
   if (style === "side-part") {
-    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,headY-0.002,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.012,headD*0.34),hairLight,20);
-    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,headY+0.012,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.012,headD*0.72),hair,20);
+    // A side-part needs a visible directional fringe, not a pair of flat
+    // ellipsoids sitting above the scalp. Fine swept locks follow the crown
+    // and turn down toward one temple to establish a natural part line.
+    for(let i=0;i<4;i++){
+      const t=i/3;
+      const curve=new THREE.CatmullRomCurve3([
+        at(headW*(.62-t*.12),headY+.086/h,headZ+headD*.56),
+        at(headW*(.42-t*.18),headY+.125/h,headZ+headD*.32),
+        at(headW*(.08-t*.22),headY+.133/h,headZ-headD*.02),
+        at(-headW*(.35+t*.18),headY+.090/h,headZ+headD*.48)
+      ]);
+      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.0032,7,false),i===0?hairLight:hair));
+    }
+    // The part itself is a narrow exposed scalp channel between the locks.
   }
   if (style === "swept-back") {
-    maleEllipsoid(hairRoot,"swept-back-top",at(0,headY+0.025,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
-    maleEllipsoid(hairRoot,"swept-back-lock",at(0,headY+0.004,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
+    // Directional ridges run from the forehead over the crown and taper
+    // toward the rear. They are individually mounted hair geometry, not a
+    // flat plate, and remain attached to the skull with the scalp shell.
+    // Place each swept ridge just outside the measured scalp ellipsoid.
+    // The previous fixed-height paths sat inside the cap at the forehead and
+    // rear, so the scalp occluded most of the strands in side-profile views.
+    const sweptPoint=(x,zWorld,lift=.0035)=>{
+      const nx=x/(headW*1.075), nz=zWorld/(headD*1.075);
+      const surfaceY=capRadiusY*Math.sqrt(Math.max(.02,1-nx*nx-nz*nz));
+      return at(x,headY+(surfaceY+lift)/h,headZ+zWorld/d);
+    };
+    // Five narrow ridges sit close to the continuous scalp shell. Wider,
+    // isolated tubes read as raised pipes at phone scale; these finer strands
+    // should read as directional texture rather than separate spikes.
+    for(let i=-2;i<=2;i++){
+      const x=i*headW*.27;
+      const curve=new THREE.CatmullRomCurve3([
+        sweptPoint(x*.72,headD*.62,.0032),
+        sweptPoint(x*.90,headD*.34,.0036),
+        sweptPoint(x,-headD*.02,.0038),
+        sweptPoint(x*.82,-headD*.46,.0035),
+        sweptPoint(x*.58,-headD*.78,.0030)
+      ]);
+      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,48,.0042,8,false),i%2?hairLight:hair));
+    }
   }
   if (style === "curly") {
-    for(let i=0;i<19;i++){
-      const angle=i*2.399, radius=(i%4)/4;
-      maleEllipsoid(hairRoot,"curl-"+i,at(Math.cos(angle)*headW*0.86*radius,headY+0.025+Math.sin(angle)*h*0.004,headZ+Math.sin(angle)*headD*0.72*radius),new THREE.Vector3(headW*0.22,h*0.010,headD*0.22),i%3?hair:hairLight,12);
+    // Distribute curls over the crown and upper sides in staggered scalp
+    // rows. A single narrow latitude reads as a dark horizontal forehead band.
+    const curlRings=[{radius:0.18},{radius:0.40},{radius:0.62},{radius:0.82}];
+    let curlIndex=0;
+    for(const ring of curlRings){
+      for(let n=0;n<12;n++){
+        const angle=(n+(ring.radius===0.40||ring.radius===0.82?0.5:0))*Math.PI*2/12;
+        const x=Math.cos(angle)*headW*0.88*ring.radius;
+        const zOffsetWorld=Math.sin(angle)*headD*0.82*ring.radius;
+        const zOffset=zOffsetWorld/d;
+        const nx=x/(headW*1.14), nz=zOffsetWorld/(headD*1.06);
+        const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
+        const y=headY+surfaceLift/h+0.002;
+        // Small, tightly packed curls create a textured silhouette instead
+        // of the oversized round beads in the previous phone screenshots.
+        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.085,h*0.0035,headD*0.085),curlIndex%4?hair:hairLight,12);
+        curlIndex++;
+      }
     }
   }
   if (style === "long") {
     for(const side of [-1,1]) maleEllipsoid(hairRoot,"long-side-lock",at(side*headW*0.91,headY-0.035,headZ-headD*0.06),new THREE.Vector3(headW*0.22,h*0.055,headD*0.27),hair,18);
     maleEllipsoid(hairRoot,"long-back-hair",at(0,headY-0.043,headZ-headD*0.78),new THREE.Vector3(headW*0.85,h*0.060,headD*0.25),hairLight,18);
   }
-  // Eye overlays are intentionally small and only affect the face presentation.
-  for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.38, eyeY=skinBounds.min.y+h*0.934;
-    let surfaceZ=skinBounds.min.z+d*0.12;
-    for(const mesh of maleSkinMeshes){const pos=mesh.geometry?.attributes?.position;if(!pos)continue;mesh.updateWorldMatrix(true,false);const p=new THREE.Vector3();for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);if(Math.abs(p.x-eyeX)<w*0.018&&Math.abs(p.y-eyeY)<h*0.018)surfaceZ=Math.max(surfaceZ,p.z);}}
-    const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.0015);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.20,h*0.006,d*0.025),white,20);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.004),new THREE.Vector3(headW*0.105,h*0.0045,d*0.014),iris,16);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+h*0.006),new THREE.Vector3(headW*0.047,h*0.0028,d*0.008),pupil,14);
+  // Build readable, anatomically proportioned facial features as fitted overlays.
+  // Their depth is deliberately shallow enough to avoid a protruding cartoon look,
+  // while remaining visible at the 375px phone inspection width.
+  const faceSkin=new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.84});
+  const lipSkin=new THREE.MeshStandardMaterial({color:0x9b6258,roughness:0.9});
+  const browHair=new THREE.MeshStandardMaterial({color:0x382820,roughness:0.92});
+  if (appearance.eyesVisible === true) for(const side of [-1,1]){
+    const eyeX=center.x+side*headW*0.34, eyeY=at(0,headY+0.005/h,0).y;
+    const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
+    const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
+    const eyeZ=surfaceZ+d*0.008;
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.006),new THREE.Vector3(headW*0.080,h*0.0055,d*0.006),white,28);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.012),new THREE.Vector3(headW*0.037,h*0.0045,d*0.0035),iris,24);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.015),new THREE.Vector3(headW*0.018,h*0.0035,d*0.0020),pupil,20);
+    const browY=eyeY+h*0.016;
+    const browZ=maleFrontSurfaceAt(eyeX,browY,eyeZ)+d*0.004;
+    const browCurve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(eyeX-side*headW*0.15,browY-h*0.003,browZ),
+      new THREE.Vector3(eyeX,browY+h*0.0015,browZ+d*0.001),
+      new THREE.Vector3(eyeX+side*headW*0.15,browY-h*0.003,browZ)
+    ]);
+    // Fine, low-profile brows avoid the heavy cartoon-arch look at phone scale.
+    const brow=new THREE.Mesh(new THREE.TubeGeometry(browCurve,16,h*0.00135,7,false),browHair);
+    brow.name="male-eyebrow-"+side;eyesRoot.add(brow);
   }
+  // Keep the nose close to the facial plane: a short bridge and compact tip
+  // should read in profile without becoming a projecting vertical feature.
+  const bridgeSeat=skinSeat(0,headY-0.060/h,0.0028);
+  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(bridgeSeat.x,bridgeSeat.y,bridgeSeat.z+d*0.0012),new THREE.Vector3(headW*0.075,h*0.018,d*0.008),faceSkin,28);
+  const tipSeat=skinSeat(0,headY-0.080/h,0.0032);
+  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(tipSeat.x,tipSeat.y,tipSeat.z+d*0.0018),new THREE.Vector3(headW*0.092,h*0.010,d*0.010),faceSkin,28);
+  for(const side of [-1,1]){
+    const wingSeat=skinSeat(side*headW*0.060,headY-0.082/h,0.0028);
+    maleEllipsoid(group,"male-nose-wing-"+side,new THREE.Vector3(wingSeat.x,wingSeat.y,wingSeat.z+d*0.001),new THREE.Vector3(headW*0.038,h*0.0055,d*0.0055),faceSkin,20);
+  }
+  // One continuous upper and lower lip pair avoids the detached, bead-like
+  // appearance of two separate lobes on each side of the philtrum.
+  const upperLipSeat=skinSeat(0,headY-0.112/h,0.0024);
+  maleEllipsoid(group,"male-upper-lip",new THREE.Vector3(upperLipSeat.x,upperLipSeat.y,upperLipSeat.z+d*0.0015),new THREE.Vector3(headW*0.145,h*0.0038,d*0.0035),lipSkin,24);
+  const lowerLipSeat=skinSeat(0,headY-0.120/h,0.0024);
+  maleEllipsoid(group,"male-lower-lip",new THREE.Vector3(lowerLipSeat.x,lowerLipSeat.y,lowerLipSeat.z+d*0.0015),new THREE.Vector3(headW*0.132,h*0.0038,d*0.0035),lipSkin,24);
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
   if (facial === "stubble") {
+    // Seat each tiny follicle on the evaluated face rather than on a fixed
+    // guessed Z plane; this keeps stubble flush on the nose, cheeks and chin.
     for(let i=0;i<42;i++){
       const x=((i*17)%41-20)/20, y=((i*13)%17-8)/8;
-      maleEllipsoid(facialHairRoot,"stubble-"+i,at(x*headW*0.72,0.910+y*0.010,0.17),new THREE.Vector3(w*0.0017,h*0.0018,d*0.0012),beard,8);
+      const px=x*headW*0.66, py=headY-0.070/h+y*0.009;
+      maleEllipsoid(facialHairRoot,"stubble-"+i,skinSeat(px,py,.0008),new THREE.Vector3(w*0.0015,h*0.00135,d*0.0010),beard,8);
     }
   }
   if (["moustache","goatee","short-beard","full-beard"].includes(facial)) {
-    maleEllipsoid(facialHairRoot,"moustache-left",at(-headW*0.20,0.914,0.17),new THREE.Vector3(headW*0.27,h*0.006,d*0.010),beard,16);
-    maleEllipsoid(facialHairRoot,"moustache-right",at(headW*0.20,0.914,0.17),new THREE.Vector3(headW*0.27,h*0.006,d*0.010),beard,16);
+    // Two small tapered lobes follow the upper lip and meet at the philtrum.
+    maleEllipsoid(facialHairRoot,"moustache-left",skinSeat(-headW*0.17,headY-0.085/h,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
+    maleEllipsoid(facialHairRoot,"moustache-right",skinSeat(headW*0.17,headY-0.085/h,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
   }
-  if (["goatee","short-beard","full-beard"].includes(facial))
-    maleEllipsoid(facialHairRoot,"goatee",at(0,0.900,0.17),new THREE.Vector3(headW*0.32,h*0.018,d*0.012),beard,18);
-  if (["short-beard","full-beard"].includes(facial))
-    maleEllipsoid(facialHairRoot,"beard-jaw",at(0,0.902,0.14),new THREE.Vector3(headW*0.86,h*(facial==="full-beard"?0.030:0.020),headD*0.55),beard,20);
+  if (["goatee","short-beard","full-beard"].includes(facial)) {
+    // A compact chin patch, seated to the front curve of the jaw.
+    maleEllipsoid(facialHairRoot,"goatee",skinSeat(0,headY-0.100/h,.001),new THREE.Vector3(headW*0.19,h*0.008,d*0.0045),beard,18);
+  }
+  if (["short-beard","full-beard"].includes(facial)) {
+    // Cheek/jaw panels are independent shallow pieces, not a single slab
+    // spanning the mouth and chin.
+    for(const side of [-1,1]){
+      const cheek=maleEllipsoid(facialHairRoot,"beard-jaw-"+side,skinSeat(side*headW*0.39,headY-0.070/h,.001),new THREE.Vector3(headW*(facial==="full-beard"?0.17:0.12),h*(facial==="full-beard"?0.018:0.012),d*0.0045),beard,18);
+      cheek.rotation.z=side*-0.12;
+    }
+  }
   // Six selectable external-anatomy proportion presets. Hidden beneath boxers.
+  // Keep optional anatomy at the groin landmark, below the pelvic bone centre.
+  // Each part is projected onto the measured front skin surface by skinSeat().
   const genital = new THREE.Group(); genital.name = "male-genital-anatomy";
   const variants = [
     {width:.78,length:.78,depth:.82,shape:.92,erect:false},
@@ -193,51 +445,205 @@ function createMaleAppearance(skinBounds, appearance={}) {
     {width:1,length:1.24,depth:1.20,shape:1.05,erect:true},
     {width:1.14,length:1.36,depth:1.28,shape:1.10,erect:true}
   ];
-  const preset=Math.max(0,Math.min(6,Number(appearance.genitalPreset??2)));
-  const variant=variants[preset], anatomyMaterial=skin.clone();
-  // Separate rounded scrotal lobes and a forward-projecting, tapered shaft.
-  maleEllipsoid(genital,"external-anatomy-scrotum-left",at(-w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-scrotum-right",at(w*.009,0.475,0.20),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-  maleEllipsoid(genital,"external-anatomy-root",at(0,0.495,0.205),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
-  const shaft=maleEllipsoid(genital,"external-anatomy-shaft",at(0,0.500,0.225),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
-  const glans=maleEllipsoid(genital,"external-anatomy-glans",at(0,0.500,0.255),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
-  if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
-  genital.visible=!clothingVisible; group.add(genital);
+  const presetValue=appearance.genitalPreset??"none";
+  const preset=presetValue==="none"?-1:Math.max(0,Math.min(6,Number(presetValue)));
+  const variant=variants[Math.max(0,preset)], anatomyMaterial=skin.clone();
+  // The default neutral body remains intact; optional anatomy is only built
+  // when a concrete preset is selected, so removal cannot leave a hole.
+  if(preset>=0){
+    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,.0015),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
+    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.003),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
+    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.009),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
+    if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
+  }
+  genital.visible=preset>=0&&!clothingVisible; group.add(genital);
   const pubic = new THREE.Group(); pubic.name="male-pubic-hair";
   const pubicMaterial=hair.clone();
   // Always build the independent pubic-hair attachment; the preference controls
   // visibility only, so toggling it on does not require rebuilding the model.
   for(let i=0;i<17;i++){
-    const x=(i-8)/8*w*.045, y=.472+((i%3)-1)*.002;
-    const curve=new THREE.CatmullRomCurve3([at(x,y,0.205),at(x*0.88,y+.007,0.21),at(x*0.72,y+.012,0.205)]);
+    const x=(i-8)/8*w*.045, y=.382+((i%3)-1)*.002;
+    const curve=new THREE.CatmullRomCurve3([skinSeat(x,y,.001),skinSeat(x*0.88,y+.007,.002),skinSeat(x*0.72,y+.012,.0015)]);
     pubic.add(new THREE.Mesh(new THREE.TubeGeometry(curve,5,Math.max(.0007,w*.0014),4,false),pubicMaterial));
   }
   pubic.visible=!clothingVisible && appearance.pubicHair!==false; group.add(pubic);
   group.userData.genital=genital; group.userData.pubic=pubic; group.userData.attachments={hair:hairRoot,eyes:eyesRoot,facialHair:facialHairRoot,genital,pubic};
   return group;
 }
+function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], scaffoldOffsets=[]) {
+  if(!bone)return null;
+  const existing=bone.getObjectByName(systemName+"-internal-mount");
+  if(existing){existing.parent?.remove(existing);disposeObjectResources(existing);}
+  const mount=new THREE.Group();
+  mount.name=systemName+"-internal-mount";
+  // Mount coordinates stay bone-local; the node itself is positioned inside
+  // the skull/pelvis so scaffold and connector coordinates share one frame.
+  bone.add(mount);
+
+  const scaffoldMaterial=new THREE.MeshStandardMaterial({color:0x8b9aa5,metalness:.72,roughness:.38});
+  const nodeMaterial=new THREE.MeshStandardMaterial({color:0xb8c7d1,metalness:.78,roughness:.28});
+  const connectorMaterial=new THREE.MeshStandardMaterial({color:0x9eabb4,metalness:.68,roughness:.4});
+  const node=new THREE.Mesh(new THREE.SphereGeometry(.006,16,12),nodeMaterial);
+  node.name=systemName+"-connection-node";
+  node.position.set(nodeOffset[0],nodeOffset[1],nodeOffset[2]);
+  mount.add(node);
+
+  const addStrut=(parent,a,b,radius,material,name)=>{
+    const delta=b.clone().sub(a), length=delta.length();
+    if(length<1e-5)return null;
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,1,8),material);
+    mesh.name=name; mesh.position.copy(a).add(b).multiplyScalar(.5);
+    mesh.userData.anchorStart=a.toArray(); mesh.userData.anchorEnd=b.toArray();
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
+    mesh.scale.y=length; mesh.castShadow=false; mesh.receiveShadow=false;
+    parent.add(mesh); return mesh;
+  };
+  const origin=new THREE.Vector3(...nodeOffset);
+  // Three internal struts form a compact triangular truss around the node.
+  // They are bone-local, so the complete support follows the skull or pelvis.
+  const scaffoldAnchors=scaffoldOffsets.length===3
+    ? scaffoldOffsets.map(offset=>new THREE.Vector3(...offset))
+    : [
+        origin.clone().add(new THREE.Vector3(-.014,0,-.010)),
+        origin.clone().add(new THREE.Vector3(.014,0,-.010)),
+        origin.clone().add(new THREE.Vector3(0,-.014,.012))
+      ];
+  scaffoldAnchors.forEach((anchor,index)=>{
+    addStrut(mount,anchor,origin,.0015,scaffoldMaterial,systemName+"-internal-scaffold-"+index);
+  });
+
+  mount.userData.connectionNode=node;
+  mount.userData.connectors={};
+  mount.userData.addAttachment=(attachment, attachmentName, categoryKey=attachmentName)=>{
+    if(!attachment)return null;
+    bone.updateWorldMatrix(true,false);
+    attachment.updateWorldMatrix(true,true);
+    const bounds=new THREE.Box3().setFromObject(attachment);
+    if(bounds.isEmpty())return null;
+    const targetLocal=bone.worldToLocal(bounds.getCenter(new THREE.Vector3()));
+    const startLocal=new THREE.Vector3(...nodeOffset);
+    const delta=targetLocal.clone().sub(startLocal);
+    const initialLength=delta.length();
+    if(initialLength<.001)return null;
+    const unit=delta.clone().normalize();
+    const connector=addStrut(mount,startLocal,targetLocal,.0022,connectorMaterial,systemName+"-"+attachmentName+"-adjustable-connector");
+    if(!connector)return null;
+    const initialAttachmentPosition=attachment.position.clone();
+    const record={
+      attachment, connector, categoryKey, initialLength, currentLength:initialLength,
+      initialAttachmentPosition,
+      applyLength(nextLength){
+        const length=Math.max(.001,Number(nextLength)||this.initialLength);
+        // Calibrate from each attachment's own original seated position.
+        // This keeps interchangeable variants aligned while ensuring the
+        // connector endpoint continues to meet the removable attachment.
+        const adjustment=length-this.initialLength;
+        attachment.position.copy(this.initialAttachmentPosition).addScaledVector(unit,adjustment);
+        connector.scale.y=length;
+        connector.position.copy(startLocal).addScaledVector(unit,length*.5);
+        this.currentLength=length;
+        return length;
+      },
+      setLength(nextLength){
+        const length=Math.max(.001,Number(nextLength)||this.initialLength);
+        maleAttachmentCategoryLengths[categoryKey]=length;
+        for(const sibling of maleAttachmentConnectorRecords){
+          if(sibling.categoryKey===categoryKey)sibling.applyLength(length);
+        }
+        return this.currentLength;
+      }
+    };
+    mount.userData.connectors[attachmentName]=record;
+    maleAttachmentConnectorRecords.add(record);
+    const sharedLength=maleAttachmentCategoryLengths[categoryKey];
+    if(Number.isFinite(sharedLength)&&sharedLength>.001)record.applyLength(sharedLength);
+    else maleAttachmentCategoryLengths[categoryKey]=initialLength;
+    return record;
+  };
+  mount.userData.isInternalConnectionMount=true;
+  return mount;
+}
 function applyMaleAppearance(flat={}) {
   if(currentModel!=="original"||!skinRoot||!bounds)return;
   const appearance={
     hairStyle:flat.hairStyle||"bald", facialHair:flat.facialHair||"clean",
-    eyeColor:flat.eyeColor||"blue", skinTone:Number(flat.skinTone??0),
-    pubicHair:flat.pubicHair!==false, genitalPreset:Number(flat.genitalPreset??2)
+    eyeColor:flat.eyeColor||"blue", eyesVisible:flat.eyesVisible===true, skinTone:Number(flat.skinTone??0),
+    pubicHair:flat.pubicHair===true, genitalPreset:flat.genitalPreset??"none"
   };
   const tone=maleSkinTones[Math.max(0,Math.min(5,appearance.skinTone))];
   maleSkinMeshes.forEach(mesh=>{
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     materials.forEach(material=>material.color?.set(tone));
   });
+  maleAppearanceState={genitalPreset:appearance.genitalPreset,pubicHair:appearance.pubicHair};
   const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
+    maleAttachmentConnectorRecords.clear();
+    for(const attachment of Object.values(maleAppearanceRoot.userData.attachments||{})){
+      attachment.parent?.remove(attachment);
+      disposeObjectResources(attachment);
+    }
     maleAppearanceRoot.parent?.remove(maleAppearanceRoot);
-    maleAppearanceRoot.traverse(object=>{object.geometry?.dispose();if(object.material){(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>material.dispose());}});
+    disposeObjectResources(maleAppearanceRoot);
   }
   maleAppearanceRoot=createMaleAppearance(bounds,appearance); maleAppearanceRoot.position.copy(modelRoot.position).negate(); modelRoot.add(maleAppearanceRoot);
+  modelRoot.updateMatrixWorld(true);
+  const rigBones=maleBaseRoot?.userData.skeleton?.bones||[];
+  const headBone=rigBones.find(bone=>bone.name==="head");
+  const pelvisBone=rigBones.find(bone=>bone.name==="pelvis");
+  if(headBone&&pelvisBone){
+    headBone.attach(maleAppearanceRoot.userData.attachments.hair);
+    headBone.attach(maleAppearanceRoot.userData.attachments.eyes);
+    headBone.attach(maleAppearanceRoot.userData.attachments.facialHair);
+    pelvisBone.attach(maleAppearanceRoot.userData.attachments.genital);
+    pelvisBone.attach(maleAppearanceRoot.userData.attachments.pubic);
+
+    // One structural node is fixed inside each moving body section. All
+    // interchangeable parts on that section receive their own length-adjustable
+    // connector from the shared node; the node/scaffold never leave the bone.
+    const skullMount=createInternalConnectionSystem(headBone,"skull",[0,.125,0],[[-.082,.11,-.04],[.082,.11,-.04],[0,.085,.09]]);
+    const pelvisMount=createInternalConnectionSystem(pelvisBone,"pelvis",[0,.006,0],[[-.095,.015,-.035],[.095,.015,-.035],[0,-.055,.075]]);
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.hair,"hair","hair");
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.eyes,"eyes","eyes");
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.facialHair,"facial-hair","facialHair");
+    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.genital,"external-anatomy","externalAnatomy");
+    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.pubic,"pubic-hair","pubicHair");
+    maleAppearanceRoot.userData.mountSystems={skull:skullMount,pelvis:pelvisMount};
+    // Reconcile the genital mount after parenting it to the animated pelvis.
+    // Object3D.attach preserves the group transform, but the skinned body's
+    // evaluated surface can differ slightly from the pre-parenting raycast.
+    modelRoot.updateMatrixWorld(true);
+    const genitalGroup=maleAppearanceRoot.userData.attachments.genital;
+    const rootMesh=genitalGroup.getObjectByName("external-anatomy-root");
+    if(rootMesh){
+      // Calibrate the anchor against the evaluated skinned surface after the
+      // pelvis attachment is mounted. Re-measure after every transform update
+      // so any parent-space or rig-space conversion error is corrected rather
+      // than assumed away.
+      for(let pass=0;pass<4;pass++){
+        modelRoot.updateMatrixWorld(true);
+        genitalGroup.updateWorldMatrix(true,false);
+        const rootWorld=rootMesh.getWorldPosition(new THREE.Vector3());
+        const surfaceZ=maleFrontSurfaceAt(rootWorld.x,rootWorld.y,Number.NaN);
+        if(!Number.isFinite(surfaceZ))break;
+        const error=.0015-(rootWorld.z-surfaceZ);
+        if(Math.abs(error)<.00005)break;
+        // Move the complete attachment group, not only its root mesh.
+        // Correcting one child leaves the shaft/scrotum at their old offsets,
+        // which can recreate the detached/floating appearance.
+        const groupWorld=genitalGroup.getWorldPosition(new THREE.Vector3());
+        const targetGroupWorld=groupWorld.add(new THREE.Vector3(0,0,error));
+        genitalGroup.position.copy(genitalGroup.parent.worldToLocal(targetGroupWorld));
+      }
+      modelRoot.updateMatrixWorld(true);
+    }
+  }
   maleAppearanceSignature=signature;
   const genital=maleAppearanceRoot.userData.genital, pubic=maleAppearanceRoot.userData.pubic;
-  if(genital)genital.visible=!clothingVisible;
+  if(genital)genital.visible=!clothingVisible && appearance.genitalPreset!=="none";
   if(pubic)pubic.visible=!clothingVisible&&appearance.pubicHair;
 }
 function createMaleUnderwear(skinBounds) {
@@ -291,8 +697,10 @@ function createSkinMicrotexture() {
   const size = 256, pixels = new Uint8Array(size * size); let seed = 73421;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
-    const fine = ((seed >>> 24) / 255 - 0.5) * 13;
-    const wave = Math.sin(x * 0.19 + Math.sin(y * 0.07)) * 1.8 + Math.sin(y * 0.13 + Math.cos(x * 0.05)) * 1.5;
+    const fine = ((seed >>> 24) / 255 - 0.5) * 4;
+    // Avoid the exaggerated repeating sinusoidal bands that read as grooves
+    // on the face and torso at mobile zoom; retain only faint skin variation.
+    const wave = Math.sin(x * 0.19 + Math.sin(y * 0.07)) * 0.22 + Math.sin(y * 0.13 + Math.cos(x * 0.05)) * 0.18;
     pixels[y * size + x] = Math.max(0, Math.min(255, 128 + fine + wave));
   }
   const texture = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
@@ -355,7 +763,7 @@ function updateBriefUniforms() {
 function setClothingVisible(enabled) {
   clothingVisible = !!enabled;
   if (currentModel === "original" && layerRoots.underwear) layerRoots.underwear.visible = clothingVisible;
-  if (currentModel === "original") { if (maleAppearanceRoot?.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible; if (maleAppearanceRoot?.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible && Object.assign({}, ...Object.values(latestDraft || {})).pubicHair !== false; }
+  if (currentModel === "original") { if (maleAppearanceRoot?.userData.genital) maleAppearanceRoot.userData.genital.visible = !clothingVisible && maleAppearanceState.genitalPreset !== "none"; if (maleAppearanceRoot?.userData.pubic) maleAppearanceRoot.userData.pubic.visible = !clothingVisible && maleAppearanceState.pubicHair !== false; }
   clothingUniforms.forEach(uniform => { uniform.value = clothingVisible ? 1 : 0; });
 }
 function setLayerVisibility() {
@@ -364,8 +772,9 @@ function setLayerVisibility() {
   else ["skin", "muscles", "skeleton", "organs", "vessels", "nerves"].forEach(name => { const group = modelRoot.getObjectByName(name); if (group) group.visible = name === "skin"; });
 }
 async function loadModel(model) {
-  const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; clothingUniforms = []; disposeModel();
-  setStatus("LOADING MODEL"); message(model === "her" ? "Loading the HER female model…" : "Building the new male model…");
+  if(model!=="original")throw new Error("This editor currently contains the Original male model only.");
+  const token = ++loadToken; currentModel = model; latestDraft = null; briefUniforms = []; clothingUniforms = []; invalidateMaleSurfaceProxy(); disposeModel();
+  setStatus("LOADING MODEL"); message("Building the new male model…");
   try {
     init();
     modelRoot = new THREE.Group(); modelRoot.name = "StudioModel";
@@ -380,18 +789,6 @@ async function loadModel(model) {
       applyMaleSkinPresentation(skinRoot);
       const skinBounds = new THREE.Box3().setFromObject(skinRoot);
       const underwear = createMaleUnderwear(skinBounds); modelRoot.add(underwear); layerRoots.underwear = underwear;
-    } else {
-      const loader = new GLTFLoader().setMeshoptDecoder(ThreeMeshoptDecoder);
-      const gltf = await loader.loadAsync("../assets/anatomy/anatomy-female.glb");
-      if (token !== loadToken) return;
-      modelRoot.add(gltf.scene); scene.add(modelRoot); modelRoot.updateMatrixWorld(true);
-      skinRoot = modelRoot.getObjectByName("skin");
-      if (!skinRoot) throw new Error("HER female source is missing its skin layer.");
-      // Some source GLBs mark nested nodes hidden. Explicitly reveal the complete
-      // skin branch and its ancestors before considering the model loaded.
-      for (let node = skinRoot; node; node = node.parent) node.visible = true;
-      skinRoot.traverse(object => { object.visible = true; });
-      prepareGeometryPositions(modelRoot); applyFemaleSkinPresentation(skinRoot);
     }
     if (token !== loadToken) return;
     modelRoot.updateMatrixWorld(true);
@@ -403,7 +800,8 @@ async function loadModel(model) {
     bounds = new THREE.Box3().setFromObject(skinRoot);
     controls.target.set(0, 0, 0);
     const sphere = bounds.getBoundingSphere(new THREE.Sphere());
-    const distance = Math.max(0.5, sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 1.25);
+    // Frame the full figure more prominently on the narrow phone viewport while retaining a small safety margin.
+    const distance = Math.max(0.5, sphere.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 1.05);
     camera.position.set(0, 0, distance); camera.near = Math.max(0.001, distance / 100); camera.far = distance * 20; camera.updateProjectionMatrix();
     controls.minDistance = Math.max(0.15, sphere.radius * 0.2); controls.maxDistance = Math.max(8, sphere.radius * 12); controls.update();
     captureBaseGeometry(); setLayerVisibility(); setClothingVisible(clothingVisible); setWireframe(wireframe);
@@ -433,6 +831,7 @@ function isVisibleInScene(object) {
   let current = object; while (current) { if (!current.visible) return false; current = current.parent; } return true;
 }
 function applyDraft(draft, options = {}) {
+  invalidateMaleSurfaceProxy();
   latestDraft = draft || {};
   if (!modelRoot || !meshBases.length) return;
   const flat = Object.assign({}, ...Object.values(latestDraft)), height = 1 + delta(flat.height) * 0.12;
@@ -546,6 +945,47 @@ function setView(view) {
   const positions = { front:[0,0,d], side:[d,0,0], back:[0,0,-d], three:[d*0.72,d*0.12,d*0.72] };
   const p = positions[view] || positions.front; camera.position.set(p[0],p[1],p[2]); controls.target.set(0,0,0); controls.update();
 }
+function setInspectionView(view) {
+  if (!modelRoot || !bounds || !camera || !controls) return false;
+  const size = bounds.getSize(new THREE.Vector3());
+  const target = new THREE.Vector3(0, bounds.max.y - size.y * 0.13, 0);
+  // Frame the head itself on a narrow mobile viewport. A full-body-scale
+  // distance left the face too small to judge eye placement and hairline.
+  const distance = Math.max(0.82, size.y * 0.48);
+  const directions = { front:[0,0,1], side:[1,0,0] };
+  const direction = directions[view] || directions.front;
+  controls.target.copy(target);
+  controls.minDistance = 0.12;
+  camera.position.copy(target).add(new THREE.Vector3(direction[0],direction[1],direction[2]).multiplyScalar(distance));
+  camera.near = Math.max(0.001, distance / 100);
+  camera.far = Math.max(20, distance * 30);
+  camera.updateProjectionMatrix();
+  controls.update();
+  scene.updateMatrixWorld(true);
+  renderer.render(scene,camera);
+  return true;
+}
+function setPelvisInspectionView(view) {
+  if (!modelRoot || !bounds || !camera || !controls) return false;
+  const size = bounds.getSize(new THREE.Vector3());
+  // The attachment review must frame the actual pelvis, not reuse the
+  // head-closeup camera used for hairstyle inspection.
+  const target = new THREE.Vector3(0, bounds.min.y + size.y * 0.43, 0);
+  // Frame the complete pelvis and adjacent abdomen/thighs, not a cropped groin close-up.
+  const distance = Math.max(1.25, size.y * 0.78);
+  const directions = { front:[0,0,1], side:[1,0,0] };
+  const direction = directions[view] || directions.front;
+  controls.target.copy(target);
+  controls.minDistance = 0.12;
+  camera.position.copy(target).add(new THREE.Vector3(direction[0],direction[1],direction[2]).multiplyScalar(distance));
+  camera.near = Math.max(0.001, distance / 100);
+  camera.far = Math.max(20, distance * 30);
+  camera.updateProjectionMatrix();
+  controls.update();
+  scene.updateMatrixWorld(true);
+  renderer.render(scene,camera);
+  return true;
+}
 function setWireframe(enabled) {
   wireframe = !!enabled;
   const apply = root => root?.traverse(object => { if (object.isMesh) (Array.isArray(object.material)?object.material:[object.material]).forEach(material=>{material.wireframe=wireframe;material.needsUpdate=true;}); });
@@ -559,7 +999,7 @@ function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
   const missingNames = [...expectedNames].filter(name=>!actualNames.has(name));
   const missingGroups = requiredGroups.filter(name=>!root.getObjectByName(name));
   const layerMeta = humanLayer ? metadata.find(item=>item.layer===humanLayer && item.formatVersion===1) : null;
-  let meshCount=0, invalidMeshes=0;
+  let meshCount=0, invalidMeshes=0, partMeshes=0;
   root.traverse(object=>{
     if(!object.isMesh)return;
     meshCount++;
@@ -571,20 +1011,22 @@ function inspectExport(gltf, expectedNames, requiredGroups, humanLayer = null) {
       }
     }
     if(humanLayer){
-      const parts=object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART");
-      if(!parts){invalidMeshes++;meshDiagnostics.push(object.name+": missing _part attribute; found "+Object.keys(object.geometry.attributes).join(","));return;}
-      if(parts.count!==positions.count){invalidMeshes++;meshDiagnostics.push(object.name+": _part count "+parts.count+" differs from POSITION count "+positions.count);return;}
+      const parts=object.geometry.getAttribute("uv1")||object.geometry.getAttribute("_part")||object.geometry.getAttribute("_PART")||object.geometry.getAttribute("part")||object.geometry.getAttribute("PART");
+      if(!parts)return; // Independent appearance overlays are validated for finite geometry above; only tagged body meshes carry part indices.
+      partMeshes++;
+      if(parts.count!==positions.count){invalidMeshes++;meshDiagnostics.push(object.name+": part count "+parts.count+" differs from POSITION count "+positions.count);return;}
       if(!layerMeta?.parts?.length){invalidMeshes++;meshDiagnostics.push(object.name+": metadata part table missing or empty");return;}
       let bad=0,min=Infinity,max=-Infinity;
       for(let i=0;i<parts.count;i++){
-        const value=parts.getX(i),part=Math.round(value);min=Math.min(min,part);max=Math.max(max,part);
+        const value=parts.itemSize>1?parts.getY(i):parts.getX(i),part=Math.round(value);min=Math.min(min,part);max=Math.max(max,part);
         if(!Number.isFinite(value)||part<0||part>=layerMeta.parts.length){bad++;if(bad===1)meshDiagnostics.push(object.name+": invalid part index "+value+" at vertex "+i+" (part table length "+layerMeta.parts.length+")");}
       }
       if(bad){invalidMeshes++;meshDiagnostics.push(object.name+": "+bad+" invalid part indices; observed range "+min+".."+max);}
     }
   });
-  if(missingNames.length||missingGroups.length||meshCount<1||invalidMeshes||(humanLayer&&!layerMeta)){
+  if(missingNames.length||missingGroups.length||meshCount<1||invalidMeshes||(humanLayer&&(!layerMeta||partMeshes<1))){
     if(humanLayer&&!layerMeta)meshDiagnostics.push("missing humanBody metadata for layer "+humanLayer+"; found layers "+metadata.map(item=>item.layer).join(","));
+    if(humanLayer&&partMeshes<1)meshDiagnostics.push("no body meshes with exported part indices were found");
     throw new Error("Export validation failed ("+(humanLayer||"HER")+"): missing names "+missingNames.length+", groups "+missingGroups.join(",")+", meshes "+meshCount+", invalid "+invalidMeshes+". "+meshDiagnostics.join(" | "));
   }
   return meshCount;
@@ -635,7 +1077,7 @@ async function exportModel(){
   if(currentModel==="original")modelRoot.traverse(object=>{
     if(!object.isMesh)return;
     const part=object.geometry.getAttribute("_part");
-    if(part){object.geometry.deleteAttribute("_part");object.geometry.setAttribute("part",part);renamedPartAttributes.push({geometry:object.geometry,part});}
+    if(part){object.geometry.deleteAttribute("_part");object.geometry.setAttribute("_PART",part);renamedPartAttributes.push({geometry:object.geometry,part});}
   });
   modelRoot.position.set(0,0,0);modelRoot.updateMatrixWorld(true);
   try{
@@ -648,11 +1090,17 @@ async function exportModel(){
         results.push({buffer,name:"body-"+name+"-approved.glb",meshCount:count});
       }
       if(maleAppearanceRoot){
-        const expected=new Set();
-        maleAppearanceRoot.traverse(object=>{if(object.name)expected.add(object.name);});
-        const buffer=await exportBinary(maleAppearanceRoot),gltf=await parseExport(buffer,HumanMeshoptDecoder);
-        const count=inspectExport(gltf,expected,[]);
-        results.push({buffer,name:"male-appearance-approved.glb",meshCount:count});
+        const expected=new Set(); let appearanceMeshCount=0;
+        maleAppearanceRoot.traverse(object=>{if(object.name)expected.add(object.name);if(object.isMesh)appearanceMeshCount++;});
+        // The default model intentionally has no optional appearance attachments.
+        // Do not export an empty GLB; the neutral base remains complete underneath.
+        if(appearanceMeshCount>0){
+          const buffer=await exportBinary(maleAppearanceRoot),gltf=await parseExport(buffer,HumanMeshoptDecoder);
+          // Appearance overlays are independent accessories, not a human-body layer:
+          // validate their geometry, but do not require body part-index metadata.
+          const count=inspectExport(gltf,expected,[],null);
+          results.push({buffer,name:"male-appearance-approved.glb",meshCount:count});
+        }
       }
     }else{
       const expected=new Set();
@@ -663,7 +1111,7 @@ async function exportModel(){
     }
   }finally{
     modelRoot.position.copy(originalPosition);modelRoot.updateMatrixWorld(true);
-    renamedPartAttributes.forEach(item=>{item.geometry.deleteAttribute("part");item.geometry.setAttribute("_part",item.part);});
+    renamedPartAttributes.forEach(item=>{item.geometry.deleteAttribute("_PART");item.geometry.setAttribute("_part",item.part);});
     removedBumps.forEach(item=>{item.material.bumpMap=item.texture;item.material.needsUpdate=true;});
     applyDraft(latestDraft||window.OptimumStudioState?.()||{},{applySurface:true});
   }
@@ -699,33 +1147,102 @@ function getRenderDiagnostics(){
   return {ready:true,visibleMeshCount,visibleVertexCount,drawCalls:renderer.info.render.calls,renderedPixelCount,inView:!box.isEmpty()&&frustum.intersectsSphere(sphere),boundsSize:box.getSize(new THREE.Vector3()).toArray(),canvasWidth:renderer.domElement.width,canvasHeight:renderer.domElement.height};
 }
 function getClothingState(){return {visible:clothingVisible,maleMeshVisible:!!layerRoots.underwear?.visible,femaleUniforms:clothingUniforms.map(uniform=>uniform.value)};}
+function setPose(pose="neutral"){
+  const skeleton=maleBaseRoot?.userData.skeleton;
+  if(!skeleton)return false;
+  const byName=new Map(skeleton.bones.map(bone=>[bone.name,bone]));
+  skeleton.bones.forEach(bone=>bone.rotation.set(0,0,0));
+  const rotate=(name,x=0,y=0,z=0)=>{const bone=byName.get(name);if(bone)bone.rotation.set(x,y,z);};
+  if(pose==="a-pose"){
+    // Lift both straight, aligned arm chains diagonally from the shoulders.
+    rotate("left-shoulder",0,0,-0.68);rotate("right-shoulder",0,0,0.68);
+  }else if(pose==="arms-raised"){
+    // Continue the same shoulder arc overhead; +/-90 degrees only creates
+    // a horizontal T-pose, so the overhead target is close to 125 degrees.
+    rotate("left-shoulder",0,0,-2.18);rotate("right-shoulder",0,0,2.18);
+  }else if(pose==="seated"){
+    rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
+    rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
+  }else if(pose==="kneeling"){
+    // Kneeling keeps the thighs close to vertical and folds the shins back
+    // behind the knees. The previous paired angles made a crouch instead.
+    rotate("left-thigh",-0.05,0,0);rotate("right-thigh",-0.05,0,0);
+    rotate("left-shin",1.50,0,0);rotate("right-shin",1.50,0,0);
+  }else if(pose!=="neutral")return false;
+  skeleton.bones.forEach(bone=>bone.updateMatrixWorld(true));
+  skeleton.update();
+  invalidateMaleSurfaceProxy();
+  if(renderer&&scene&&camera)renderer.render(scene,camera);
+  maleBaseRoot.userData.currentPose=pose;
+  return true;
+}
 function getMaleAppearanceDiagnostics(){
   const genital=maleAppearanceRoot?.userData.genital,pubic=maleAppearanceRoot?.userData.pubic,eyes=maleAppearanceRoot?.userData.attachments?.eyes,hair=maleAppearanceRoot?.userData.attachments?.hair;
-  const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),bodyBox=maleBaseRoot?new THREE.Box3().setFromObject(maleBaseRoot):new THREE.Box3();
-  const eyeBox=eyes?new THREE.Box3().setFromObject(eyes):new THREE.Box3(),hairBox=hair?new THREE.Box3().setFromObject(hair):new THREE.Box3();
+  const mountSystems=maleAppearanceRoot?.userData.mountSystems||{};
+  const connectionSystemDiagnostics=Object.fromEntries(["skull","pelvis"].map(key=>{
+    const mount=mountSystems[key],connectors=mount?.userData.connectors||{};
+    return [key,{
+      present:!!mount,
+      followsBone:!!mount&&mount.parent?.name===(key==="skull"?"head":"pelvis"),
+      hasConnectionNode:!!mount?.userData.connectionNode,
+      nodeLocalPosition:mount?.userData.connectionNode?.position.toArray()||[],
+      scaffoldCount:mount?.children.filter(child=>child.name.includes("internal-scaffold")).length||0,
+      scaffoldAnchors:mount?.children.filter(child=>child.name.includes("internal-scaffold")).map(child=>child.userData.anchorStart)||[],
+      connectors:Object.fromEntries(Object.entries(connectors).map(([name,record])=>[name,{
+        present:!!record.connector,
+        adjustable:typeof record.setLength==="function",
+        length:record.currentLength,
+        categoryKey:record.categoryKey,
+        categoryStandardLength:maleAttachmentCategoryLengths[record.categoryKey]
+      }]))
+    }];
+  }));
+  const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3();
+  // Rig helper bones must not inflate anatomical skin bounds.
+  const bodyBox=new THREE.Box3();
+  maleSkinMeshes.forEach(mesh=>bodyBox.expandByObject(mesh));
+  // Measure only the visible eye surfaces. The eye attachment group also contains its connector arm to the skull node, which must not inflate the anatomical eye-line diagnostic.
+  const eyeBox=new THREE.Box3();
+  eyes?.traverse(object=>{if(object.isMesh&&/^(eye-white|eye-iris|eye-pupil)$/.test(object.name))eyeBox.expandByObject(object);});
+  const hairBox=hair?new THREE.Box3().setFromObject(hair):new THREE.Box3();
   const bodySize=bodyBox.getSize(new THREE.Vector3()),genitalCenter=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),eyeCenter=eyeBox.isEmpty()?new THREE.Vector3():eyeBox.getCenter(new THREE.Vector3());
-  let baseHairMeshCount=0;maleBaseRoot?.traverse(object=>{if(object.isMesh&&/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
+  let baseHairMeshCount=0;maleBaseRoot?.children.filter(object=>object.isMesh&&object.userData.baseMesh).forEach(object=>{if(/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
   const genitalPartNames=[];genital?.traverse(object=>{if(object.isMesh)genitalPartNames.push(object.name);});
-  const names=[];maleAppearanceRoot?.traverse(object=>{if(object.name)names.push(object.name);});
+  const genitalRootMesh=genital?.getObjectByName("external-anatomy-root");
+  let genitalRootSurfaceInset=null;
+  if(genitalRootMesh){
+    const rootWorld=new THREE.Vector3();genitalRootMesh.getWorldPosition(rootWorld);
+    genitalRootSurfaceInset=rootWorld.z-maleFrontSurfaceAt(rootWorld.x,rootWorld.y,rootWorld.z);
+  }
+  const names=[];for(const attachment of Object.values(maleAppearanceRoot?.userData.attachments||{}))attachment.traverse(object=>{if(object.name)names.push(object.name);});
+  const poseRotationMagnitude=maleBaseRoot?.userData.skeleton?.bones.reduce((sum,bone)=>sum+Math.abs(bone.rotation.x)+Math.abs(bone.rotation.y)+Math.abs(bone.rotation.z),0)||0;
   return {
     ready:currentModel==="original"&&!!maleAppearanceRoot,baseModel:maleBaseRoot?.userData.baseModel||null,
-    baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedAnatomyCount??null,baseHairMeshCount,
+    connectionSystems:connectionSystemDiagnostics,
+    poseRotationMagnitude,
+    baseEmbeddedAnatomyCount:maleBaseRoot?.userData.embeddedAnatomyCount??null,baseHairMeshCount,rigged:maleBaseRoot?.userData.rigged===true,boneCount:maleBaseRoot?.userData.boneNames?.length||0,currentPose:maleBaseRoot?.userData.currentPose||"neutral",
     baseVertexCount:maleBaseRoot?.userData.vertexCount??null,baseTriangleCount:maleBaseRoot?.userData.triangleCount??null,
+    pelvisInfluencedVertexCount:maleBaseRoot?.userData.pelvisInfluencedVertexCount??null,
     baseBoundaryEdgeCount:maleBaseRoot?.userData.boundaryEdgeCount??null,baseNonManifoldEdgeCount:maleBaseRoot?.userData.nonManifoldEdgeCount??null,
     baseMeshCount:maleSkinMeshes.length,baseBounds:bodyBox.isEmpty()?[]:[bodyBox.min.y,bodyBox.max.y],
     parts:names,genitalPartNames,genitalContainsEyeMeshes:genitalPartNames.some(name=>/eye/i.test(name)),
-    attachmentGroups:Object.fromEntries(["hair","eyes","facialHair","genital","pubic"].map(key=>[key,!!maleAppearanceRoot?.userData.attachments?.[key]&&maleAppearanceRoot.userData.attachments[key].parent===maleAppearanceRoot])),
+    attachmentGroups:Object.fromEntries(["hair","eyes","facialHair","genital","pubic"].map(key=>{const attachment=maleAppearanceRoot?.userData.attachments?.[key],expectedBone=["hair","eyes","facialHair"].includes(key)?"head":"pelvis";return [key,!!attachment&&attachment.parent?.name===expectedBone];})),
     attachmentsAlignedToBody:!!maleAppearanceRoot&&maleAppearanceRoot.parent===modelRoot&&maleAppearanceRoot.position.clone().add(modelRoot.position).length()<1e-6,
     genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),
-    genitalCenterY:genitalCenter.y,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.62,
-    eyesCenterY:eyeCenter.y,eyesAtHead:!eyeBox.isEmpty()&&eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
-    hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],
+    genitalCenterY:genitalCenter.y,genitalCenterZ:genitalCenter.z,genitalRootSurfaceInset,genitalPelvicHeightRatio:box.isEmpty()||!bodySize.y?null:(genitalCenter.y-bodyBox.min.y)/bodySize.y,genitalFrontDepthRatio:box.isEmpty()||!bodySize.z?null:(genitalCenter.z-bodyBox.min.z)/bodySize.z,genitalWidthRatio:box.isEmpty()||!bodySize.x?null:box.getSize(new THREE.Vector3()).x/bodySize.x,genitalDepthRatio:box.isEmpty()||!bodySize.z?null:box.getSize(new THREE.Vector3()).z/bodySize.z,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.46,
+    eyesCenterY:eyeCenter.y,eyesHeightRatio:eyeBox.isEmpty()||!bodySize.y?null:(eyeCenter.y-bodyBox.min.y)/bodySize.y,eyesVisible:!eyeBox.isEmpty(),eyesAtHead:eyeBox.isEmpty()||eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
+    hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],hairMeshCount:hair?.children.filter(child=>child.isMesh).length||0,// The whole-body maximum includes a small cranial/forehead transition above the actual scalp apex. Compare the hair to the cranial cap zone, not the body's highest vertex.
+    hairAboveScalp:!hairBox.isEmpty()&&hairBox.max.y>bodyBox.max.y-0.008,
     legacySourceLoaded:false,pubicHairVisible:!!pubic?.visible,
-    pubicHairIndependent:!!pubic&&pubic.parent===maleAppearanceRoot&&genital?.children.every(child=>!/(pubic|hair)/i.test(child.name)),
+    pubicHairIndependent:!!pubic&&pubic.parent?.name==="pelvis"&&genital?.parent?.name==="pelvis"&&genital.children.every(child=>!/(pubic|hair)/i.test(child.name)),
     pubicHairMeshCount:pubic?.children.filter(child=>child.isMesh).length||0,
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
   };
 }
-window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setWireframe,setClothingVisible,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+function setAttachmentConnectorLength(section,part,length){
+  const record=maleAppearanceRoot?.userData.mountSystems?.[section]?.userData.connectors?.[part];
+  return record?record.setLength(length):false;
+}
+window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setInspectionView,setPelvisInspectionView,setWireframe,setClothingVisible,setPose,setAttachmentConnectorLength,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);

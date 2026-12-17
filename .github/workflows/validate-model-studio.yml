@@ -26,6 +26,7 @@ jobs:
           node --input-type=module --check < optimum-model-studio/viewer.js
           node --check scripts/inspect-studio-glb.mjs
           node --check tests/model-studio.browser.cjs
+          node --check tests/model-studio.pose-review.cjs
           bash -n scripts/build-model-studio-assets.sh
       - name: Build the complete Pages artifact with Studio
         run: |
@@ -44,6 +45,26 @@ jobs:
         run: |
           npm install --prefix /tmp/oms-browser playwright@1.56.0
           /tmp/oms-browser/node_modules/.bin/playwright install chromium
+      - name: Capture fast mobile pose-review screenshots
+        timeout-minutes: 5
+        run: |
+          python3 -m http.server 4173 --directory dist >/tmp/oms-pose-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/optimum-model-studio/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/oms-pose-http.log; exit 1; fi
+          node tests/model-studio.pose-review.cjs
+      - name: Upload mobile pose-review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: male-model-pose-review
+          path: /tmp/oms-visual-review/*.png
+          if-no-files-found: error
       - name: Run the real-model mobile browser test
         timeout-minutes: 15
         run: |
@@ -56,11 +77,22 @@ jobs:
             sleep 1
           done
           if [ "$READY" != "1" ]; then cat /tmp/oms-http.log; exit 1; fi
-          node tests/model-studio.browser.cjs
+          set +e
+          timeout --signal=TERM --kill-after=20s 12m node tests/model-studio.browser.cjs > /tmp/oms-browser.log 2>&1
+          TEST_STATUS=$?
+          set -e
+          mkdir -p /tmp/oms-visual-review
+          node -e 'const fs=require("node:fs");const log=fs.readFileSync("/tmp/oms-browser.log","utf8");for(const line of log.split(/\r?\n/)){const m=line.match(/^(MALE_[A-Z0-9_]+_BASE64)=([A-Za-z0-9+/=]+)$/);if(m)fs.writeFileSync(`/tmp/oms-visual-review/${m[1]}.png`,Buffer.from(m[2],"base64"));}'
+          cat /tmp/oms-browser.log
+          if [ "$TEST_STATUS" -eq 124 ] || [ "$TEST_STATUS" -eq 137 ]; then echo "Browser validation exceeded its 12-minute limit"; fi
+          exit "$TEST_STATUS"
       - name: Upload browser test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: optimum-model-studio-browser-test
-          path: /tmp/oms-http.log
+          path: |
+            /tmp/oms-http.log
+            /tmp/oms-browser.log
+            /tmp/oms-visual-review/*.png
           if-no-files-found: ignore
