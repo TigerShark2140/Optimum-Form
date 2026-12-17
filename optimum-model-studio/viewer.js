@@ -991,6 +991,22 @@ function setPelvisInspectionView(view) {
   renderer.render(scene,camera);
   return true;
 }
+let connectionInspectionVisible=false;
+function setConnectionInspection(enabled){
+  connectionInspectionVisible=!!enabled;
+  const mounts=maleAppearanceRoot?.userData.mountSystems||{};
+  Object.values(mounts).forEach(mount=>{if(mount)mount.visible=connectionInspectionVisible;});
+  maleSkinMeshes.forEach(mesh=>{
+    const material=mesh.material;
+    if(!material)return;
+    material.transparent=connectionInspectionVisible;
+    material.opacity=connectionInspectionVisible?0.18:1;
+    material.depthWrite=!connectionInspectionVisible;
+    material.needsUpdate=true;
+  });
+  renderer?.render(scene,camera);
+  return connectionInspectionVisible;
+}
 function setWireframe(enabled) {
   wireframe = !!enabled;
   const apply = root => root?.traverse(object => { if (object.isMesh) (Array.isArray(object.material)?object.material:[object.material]).forEach(material=>{material.wireframe=wireframe;material.needsUpdate=true;}); });
@@ -1248,6 +1264,6 @@ function setAttachmentConnectorLength(section,part,length){
   const record=maleAppearanceRoot?.userData.mountSystems?.[section]?.userData.connectors?.[part];
   return record?record.setLength(length):false;
 }
-window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setInspectionView,setPelvisInspectionView,setWireframe,setClothingVisible,setPose,setAttachmentConnectorLength,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setInspectionView,setPelvisInspectionView,setWireframe,setConnectionInspection,setClothingVisible,setPose,setAttachmentConnectorLength,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
