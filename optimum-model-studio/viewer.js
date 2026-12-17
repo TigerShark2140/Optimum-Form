@@ -311,24 +311,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
     maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.0062),new THREE.Vector3(headW*0.061,h*0.0048,d*0.0034),iris,20);
     maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.0088),new THREE.Vector3(headW*0.028,h*0.0034,d*0.0022),pupil,16);
   }
-  // Facial landmarks are separate skin-toned fitted overlays. Keeping these
-  // outside the implicit body field prevents tiny blended ellipsoids from
-  // creating dimples and shadow pits in the cheeks and mouth.
+  // Keep facial definition integrated into the continuous head surface.
+  // Only a restrained nose bridge/tip overlay remains; raised cheek, brow and
+  // lip pieces read as detached pale beads at phone scale and are deliberately
+  // omitted. The base head supplies the surrounding facial planes.
   const faceSkin=new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.82});
-  const noseBase=skinSeat(0,0.928,0.001);
-  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(noseBase.x,noseBase.y,noseBase.z+d*0.006),new THREE.Vector3(headW*0.075,h*0.014,d*0.012),faceSkin,24);
-  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(noseBase.x,noseBase.y-h*0.009,noseBase.z+d*0.012),new THREE.Vector3(headW*0.095,h*0.009,d*0.012),faceSkin,24);
-  for(const side of [-1,1]){
-    const brow=skinSeat(side*headW*0.35,0.948,0.001);
-    const browMesh=maleEllipsoid(group,"male-brow-"+side,new THREE.Vector3(brow.x,brow.y+h*0.009,brow.z+d*0.002),new THREE.Vector3(headW*0.145,h*0.0042,d*0.0035),faceSkin,20);
-    browMesh.rotation.z=side*-0.045;
-    const cheek=skinSeat(side*headW*0.30,0.918,0.0008);
-    maleEllipsoid(group,"male-cheek-"+side,new THREE.Vector3(cheek.x,cheek.y,cheek.z+d*0.001),new THREE.Vector3(headW*0.16,h*0.013,d*0.004),faceSkin,20);
-  }
-  const upperLip=skinSeat(0,0.908,0.001);
-  maleEllipsoid(group,"male-upper-lip",new THREE.Vector3(upperLip.x,upperLip.y,upperLip.z+d*0.003),new THREE.Vector3(headW*0.14,h*0.003,d*0.0035),faceSkin,20);
-  const lowerLip=skinSeat(0,0.898,0.001);
-  maleEllipsoid(group,"male-lower-lip",new THREE.Vector3(lowerLip.x,lowerLip.y,lowerLip.z+d*0.003),new THREE.Vector3(headW*0.12,h*0.0032,d*0.0035),faceSkin,20);
+  const noseBase=skinSeat(0,0.928,0.0004);
+  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(noseBase.x,noseBase.y,noseBase.z+d*0.002),new THREE.Vector3(headW*0.050,h*0.010,d*0.006),faceSkin,24);
+  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(noseBase.x,noseBase.y-h*0.006,noseBase.z+d*0.004),new THREE.Vector3(headW*0.064,h*0.006,d*0.007),faceSkin,24);
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
   if (facial === "stubble") {
@@ -909,7 +899,9 @@ async function exportModel(){
         // Do not export an empty GLB; the neutral base remains complete underneath.
         if(appearanceMeshCount>0){
           const buffer=await exportBinary(maleAppearanceRoot),gltf=await parseExport(buffer,HumanMeshoptDecoder);
-          const count=inspectExport(gltf,expected,[],"Original male appearance");
+          // Appearance overlays are independent accessories, not a human-body layer:
+          // validate their geometry, but do not require body part-index metadata.
+          const count=inspectExport(gltf,expected,[],null);
           results.push({buffer,name:"male-appearance-approved.glb",meshCount:count});
         }
       }
