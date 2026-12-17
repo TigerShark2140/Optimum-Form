@@ -926,15 +926,13 @@ function setPose(pose="neutral"){
   skeleton.bones.forEach(bone=>bone.rotation.set(0,0,0));
   const rotate=(name,x=0,y=0,z=0)=>{const bone=byName.get(name);if(bone)bone.rotation.set(x,y,z);};
   if(pose==="a-pose"){
-    // The rest arm axis already points slightly downward; a modest lift
-    // creates a readable A-pose without folding the upper arms across the chest.
-    rotate("left-shoulder",0,0,-0.78);rotate("right-shoulder",0,0,0.78);
-    rotate("left-forearm",0,0,-1.45);rotate("right-forearm",0,0,1.45);
+    // Rotate only at the shoulder. The forearm is parented to the upper arm
+    // and must follow it; a second Z rotation creates a false elbow hinge
+    // and pulls the hand away from the natural arm line.
+    rotate("left-shoulder",0,0,-0.92);rotate("right-shoulder",0,0,0.92);
   }else if(pose==="arms-raised"){
-    // Raise the complete arm chain from the shoulder. The elbow remains
-    // neutral so the forearm follows its parent instead of being double-rotated.
-    rotate("left-shoulder",0,0,-1.35);rotate("right-shoulder",0,0,1.35);
-    rotate("left-forearm",0,0,-1.45);rotate("right-forearm",0,0,1.45);
+    // The complete arm chain follows the shoulder as one continuous limb.
+    rotate("left-shoulder",0,0,-1.52);rotate("right-shoulder",0,0,1.52);
   }else if(pose==="seated"){
     rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
     rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
