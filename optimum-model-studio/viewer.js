@@ -368,7 +368,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const lipSkin=new THREE.MeshStandardMaterial({color:0x9b6258,roughness:0.9});
   const browHair=new THREE.MeshStandardMaterial({color:0x382820,roughness:0.92});
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.34, eyeY=at(0,headY-0.010/h,0).y;
+    const eyeX=center.x+side*headW*0.34, eyeY=at(0,headY+0.005/h,0).y;
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
     const eyeZ=surfaceZ+d*0.008;
