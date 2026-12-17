@@ -132,6 +132,11 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
     assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
+    // Capture close-up head views so hairstyle mounting fit is inspectable,
+    // rather than relying only on the full-body thumbnails above.
+    await page.locator("#threeViewport").hover();
+    await page.mouse.wheel(0, -650);
+    await page.waitForTimeout(350);
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
       await page.locator('[data-view="' + view + '"]').click();
       await page.waitForTimeout(200);
