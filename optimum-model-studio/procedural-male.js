@@ -321,7 +321,6 @@ export function createProceduralMaleBase(material) {
     // vertices bound to the spine; during shoulder rotation those vertices
     // stretched into long ribbons. Test the upper arm, biceps/triceps,
     // forearm and palm ellipsoid volumes independently on the matching side.
-    const side=vertex.x<0?-1:1;
     const armVolumes=[
       [side*.238,1.265,0,.078,.166,.076],
       [side*.253,1.205,.038,.044,.112,.043],
