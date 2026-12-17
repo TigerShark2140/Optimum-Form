@@ -701,6 +701,24 @@ function setView(view) {
   const positions = { front:[0,0,d], side:[d,0,0], back:[0,0,-d], three:[d*0.72,d*0.12,d*0.72] };
   const p = positions[view] || positions.front; camera.position.set(p[0],p[1],p[2]); controls.target.set(0,0,0); controls.update();
 }
+function setInspectionView(view) {
+  if (!modelRoot || !bounds || !camera || !controls) return false;
+  const size = bounds.getSize(new THREE.Vector3());
+  const target = new THREE.Vector3(0, bounds.max.y - size.y * 0.075, 0);
+  const distance = Math.max(0.58, size.y * 0.34);
+  const directions = { front:[0,0,1], side:[1,0,0] };
+  const direction = directions[view] || directions.front;
+  controls.target.copy(target);
+  controls.minDistance = 0.12;
+  camera.position.copy(target).add(new THREE.Vector3(direction[0],direction[1],direction[2]).multiplyScalar(distance));
+  camera.near = Math.max(0.001, distance / 100);
+  camera.far = Math.max(20, distance * 30);
+  camera.updateProjectionMatrix();
+  controls.update();
+  scene.updateMatrixWorld(true);
+  renderer.render(scene,camera);
+  return true;
+}
 function setWireframe(enabled) {
   wireframe = !!enabled;
   const apply = root => root?.traverse(object => { if (object.isMesh) (Array.isArray(object.material)?object.material:[object.material]).forEach(material=>{material.wireframe=wireframe;material.needsUpdate=true;}); });
@@ -920,6 +938,6 @@ function getMaleAppearanceDiagnostics(){
     skinTone:maleSkinMeshes[0]?.material?.color?.getHexString?.()||null
   };
 }
-window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setWireframe,setClothingVisible,setPose,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
+window.OptimumStudioViewer={loadModel,applyDraft,resetModel,setView,setInspectionView,setWireframe,setClothingVisible,setPose,getClothingState,getMaleAppearanceDiagnostics,getRenderDiagnostics,showSource,showEdited,exportModel,getStats,isReady:()=>!!modelRoot};
 const active=document.querySelector("[data-model].active")?.dataset.model||"original";
 loadModel(active);
