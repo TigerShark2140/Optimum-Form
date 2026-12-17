@@ -140,6 +140,17 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       const shot = await page.locator("#threeViewport").screenshot();
       process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
     }
+    // Capture every non-bald silhouette at the same close-up scale. This
+    // prevents a single successful curly screenshot from masking defects in
+    // the other selectable hairstyles.
+    for (const style of ["buzz","crew","side-part","swept-back","curly","long"]) {
+      await page.locator("#maleHair").selectOption(style);
+      await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
+      await page.waitForTimeout(180);
+      const shot = await page.locator("#threeViewport").screenshot();
+      process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\\n");
+    }
+    await page.locator("#maleHair").selectOption("curly");
     await page.locator("#malePubicHair").check();
     await page.waitForTimeout(200);
     const pubicShot = await page.locator("#threeViewport").screenshot();
