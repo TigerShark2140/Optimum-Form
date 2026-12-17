@@ -242,14 +242,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // The fitted shell remains independent from the skin and follows the
     // cranium closely enough to preserve the short-cut silhouette.
   }
-  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY+0.004,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
+  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY-0.009,headZ-0.004),new THREE.Vector3(headW*0.78,h*0.006,headD*0.68),hairLight,20);
   if (style === "side-part") {
-    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,capCenterY-0.018,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.010,headD*0.34),hairLight,20);
-    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,capCenterY+0.003,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.010,headD*0.72),hair,20);
+    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,capCenterY-0.026,headZ+headD*0.72),new THREE.Vector3(headW*0.68,h*0.006,headD*0.30),hairLight,20);
+    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,capCenterY-0.009,headZ+headD*0.12),new THREE.Vector3(headW*0.60,h*0.006,headD*0.68),hair,20);
   }
   if (style === "swept-back") {
-    maleEllipsoid(hairRoot,"swept-back-top",at(0,capCenterY+0.006,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
-    maleEllipsoid(hairRoot,"swept-back-lock",at(0,capCenterY-0.018,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
+    maleEllipsoid(hairRoot,"swept-back-top",at(0,capCenterY-0.008,headZ-headD*0.30),new THREE.Vector3(headW*0.86,h*0.007,headD*0.96),hairLight,22);
+    maleEllipsoid(hairRoot,"swept-back-lock",at(0,capCenterY-0.027,headZ-headD*0.82),new THREE.Vector3(headW*0.46,h*0.006,headD*0.50),hair,18);
   }
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
@@ -267,7 +267,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
         const y=headY+surfaceLift/h+0.002;
         // Small, tightly packed curls create a textured silhouette instead
         // of the oversized round beads in the previous phone screenshots.
-        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.105,h*0.0055,headD*0.105),curlIndex%4?hair:hairLight,12);
+        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.085,h*0.0035,headD*0.085),curlIndex%4?hair:hairLight,12);
         curlIndex++;
       }
     }
