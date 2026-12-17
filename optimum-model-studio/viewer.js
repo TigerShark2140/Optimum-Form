@@ -1193,7 +1193,10 @@ function getMaleAppearanceDiagnostics(){
   // Rig helper bones must not inflate anatomical skin bounds.
   const bodyBox=new THREE.Box3();
   maleSkinMeshes.forEach(mesh=>bodyBox.expandByObject(mesh));
-  const eyeBox=eyes?new THREE.Box3().setFromObject(eyes):new THREE.Box3(),hairBox=hair?new THREE.Box3().setFromObject(hair):new THREE.Box3();
+  // Measure only the visible eye surfaces. The eye attachment group also contains its connector arm to the skull node, which must not inflate the anatomical eye-line diagnostic.
+  const eyeBox=new THREE.Box3();
+  eyes?.traverse(object=>{if(object.isMesh&&/^(eye-white|eye-iris|eye-pupil)$/.test(object.name))eyeBox.expandByObject(object);});
+  const hairBox=hair?new THREE.Box3().setFromObject(hair):new THREE.Box3();
   const bodySize=bodyBox.getSize(new THREE.Vector3()),genitalCenter=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),eyeCenter=eyeBox.isEmpty()?new THREE.Vector3():eyeBox.getCenter(new THREE.Vector3());
   let baseHairMeshCount=0;maleBaseRoot?.children.filter(object=>object.isMesh&&object.userData.baseMesh).forEach(object=>{if(/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
   const genitalPartNames=[];genital?.traverse(object=>{if(object.isMesh)genitalPartNames.push(object.name);});
