@@ -205,15 +205,16 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const headY = 0.875, headZ = 0.02, headW = w*0.14, headD = d*0.34;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
-  // Shared head-cap dimensions are defined at appearance scope because the
-  // curly overlay also uses the cap surface to calculate its fitted height.
-  const capCenterY=headY+0.105, capRadiusY=h*0.050;
+  // Keep the scalp shell close to the skull. The previous tall ellipsoid
+  // read as a helmet and obscured the individual hairstyle silhouettes.
+  // Buzz is a close-cut layer; the other styles use a slightly fuller crown.
+  const capRadiusY=h*(style==="buzz"?0.008:0.024);
+  const capCenterY=headY+(style==="buzz"?0.060:0.074);
   if (style !== "bald") {
-    // Keep the hairstyle shell stable; use adjustable lower-edge bridges to
-    // seat it against the head instead of moving the whole cap upward.
-    const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,capCenterY,headZ-0.006),new THREE.Vector3(headW*1.14,capRadiusY,headD*1.06),hair,24);
-    if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
-    else {
+    // Seat the lower rim with adjustable temple bridges rather than shifting
+    // the whole cap. Their lengths follow the actual cap-to-mount distance.
+    maleEllipsoid(hairRoot,"male-hair-cap",at(0,capCenterY,headZ-0.006),new THREE.Vector3(headW*1.08,capRadiusY,headD*1.04),hair,24);
+    if (style !== "buzz") {
       // Each extension is a tapered bridge from the cap's lower rim to a
       // head-surface mounting point. Length follows the endpoint distance.
       // Limit bridges to the visible temple/side mounting zones. Rear and
@@ -237,14 +238,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
       });
     }
   }
-  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.050,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.008,headD*0.76),hairLight,20);
+  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.102,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
   if (style === "side-part") {
     maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,headY+0.020,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.010,headD*0.34),hairLight,20);
-    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,headY+0.042,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.010,headD*0.72),hair,20);
+    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,headY+0.098,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.010,headD*0.72),hair,20);
   }
   if (style === "swept-back") {
-    maleEllipsoid(hairRoot,"swept-back-top",at(0,headY+0.025,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
-    maleEllipsoid(hairRoot,"swept-back-lock",at(0,headY+0.004,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
+    maleEllipsoid(hairRoot,"swept-back-top",at(0,headY+0.096,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
+    maleEllipsoid(hairRoot,"swept-back-lock",at(0,headY+0.078,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
   }
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
