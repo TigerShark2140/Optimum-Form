@@ -244,12 +244,36 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY-0.009,headZ-0.004),new THREE.Vector3(headW*0.78,h*0.006,headD*0.68),hairLight,20);
   if (style === "side-part") {
-    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,capCenterY-0.026,headZ+headD*0.72),new THREE.Vector3(headW*0.68,h*0.006,headD*0.30),hairLight,20);
-    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,capCenterY-0.009,headZ+headD*0.12),new THREE.Vector3(headW*0.60,h*0.006,headD*0.68),hair,20);
+    // A side-part needs a visible directional fringe, not a pair of flat
+    // ellipsoids sitting above the scalp. Fine swept locks follow the crown
+    // and turn down toward one temple to establish a natural part line.
+    for(let i=0;i<4;i++){
+      const t=i/3;
+      const curve=new THREE.CatmullRomCurve3([
+        at(headW*(.62-t*.12),headY+.086/h,headZ+headD*.56),
+        at(headW*(.42-t*.18),headY+.125/h,headZ+headD*.32),
+        at(headW*(.08-t*.22),headY+.133/h,headZ-headD*.02),
+        at(-headW*(.35+t*.18),headY+.090/h,headZ+headD*.48)
+      ]);
+      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.0032,7,false),i===0?hairLight:hair));
+    }
+    // The part itself is a narrow exposed scalp channel between the locks.
   }
   if (style === "swept-back") {
-    // Use the fitted scalp shell alone. The previous thin crown ellipsoids
-    // read as a floating plate rather than swept-back hair at phone scale.
+    // Directional ridges run from the forehead over the crown and taper
+    // toward the rear. They are individually mounted hair geometry, not a
+    // flat plate, and remain attached to the skull with the scalp shell.
+    for(let i=-2;i<=2;i++){
+      const x=i*headW*.27;
+      const curve=new THREE.CatmullRomCurve3([
+        at(x*.72,headY+.045/h,headZ+headD*.78),
+        at(x*.90,headY+.105/h,headZ+headD*.42),
+        at(x,headY+.132/h,headZ-headD*.02),
+        at(x*.82,headY+.104/h,headZ-headD*.48),
+        at(x*.58,headY+.070/h,headZ-headD*.78)
+      ]);
+      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,28,.0028,7,false),i%2?hairLight:hair));
+    }
   }
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
