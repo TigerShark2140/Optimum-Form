@@ -237,7 +237,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const capRadiusY=0.139*1.015;
   const capCenterOffset=0.004/h;
   // Hair style offsets below use the body's normalized height coordinate.
-  const capCenterY=headY+capCenterOffset+(0.139*1.08/h);
+  const capCenterY=headY+capCenterOffset+(capRadiusY/h);
   if (style !== "bald") {
     // Build an asymmetric scalp shell: the frontal hairline stays above the
     // brows, while the sides and rear wrap substantially farther down the
