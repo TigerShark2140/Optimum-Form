@@ -748,8 +748,9 @@ function setInspectionView(view) {
   if (!modelRoot || !bounds || !camera || !controls) return false;
   const size = bounds.getSize(new THREE.Vector3());
   const target = new THREE.Vector3(0, bounds.max.y - size.y * 0.13, 0);
-  // Keep the full head, face and hairstyle in frame on the narrow mobile viewport.
-  const distance = Math.max(1.05, size.y * 0.62);
+  // Frame the head itself on a narrow mobile viewport. A full-body-scale
+  // distance left the face too small to judge eye placement and hairline.
+  const distance = Math.max(0.52, size.y * 0.30);
   const directions = { front:[0,0,1], side:[1,0,0] };
   const direction = directions[view] || directions.front;
   controls.target.copy(target);
