@@ -459,8 +459,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
     maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.010,0.382,.0002),new THREE.Vector3(w*.019*variant.width,h*.022,d*.008),anatomyMaterial,32);
     maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.010,0.382,.0002),new THREE.Vector3(w*.019*variant.width,h*.022,d*.008),anatomyMaterial,32);
     maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,.0005),new THREE.Vector3(w*.025*variant.width,h*.018*variant.shape,d*.010),anatomyMaterial,32);
-    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.001),new THREE.Vector3(w*.018*variant.width,h*.017*variant.shape,d*.046*variant.length),anatomyMaterial,32);
-    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.004),new THREE.Vector3(w*.020*variant.width,h*.016*variant.shape,d*.014*variant.length),anatomyMaterial,32);
+    // Length runs vertically in the front view (Y); depth is kept shallow
+    // so the part does not project away from the body like a floating prop.
+    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.001),new THREE.Vector3(w*.018*variant.width,h*.037*variant.length,d*.010*variant.depth),anatomyMaterial,32);
+    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.003),new THREE.Vector3(w*.020*variant.width,h*.012*variant.length,d*.012*variant.depth),anatomyMaterial,32);
     shaft.rotation.x=variant.angle;glans.rotation.x=variant.angle;
   }
   genital.visible=preset>=0&&!clothingVisible; group.add(genital);
