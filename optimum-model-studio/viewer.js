@@ -424,10 +424,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
   group.userData.genital=genital; group.userData.pubic=pubic; group.userData.attachments={hair:hairRoot,eyes:eyesRoot,facialHair:facialHairRoot,genital,pubic};
   return group;
 }
-function createInternalAttachmentMount(bone, attachment, mountName, nodeOffset=[0,0,0]) {
-  if(!bone||!attachment)return null;
+function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0]) {
+  if(!bone)return null;
+  const existing=bone.getObjectByName(systemName+"-internal-mount");
+  if(existing){existing.parent?.remove(existing);disposeObjectResources(existing);}
   const mount=new THREE.Group();
-  mount.name=mountName+"-internal-mount";
+  mount.name=systemName+"-internal-mount";
   mount.position.set(nodeOffset[0],nodeOffset[1],nodeOffset[2]);
   bone.add(mount);
 
@@ -435,55 +437,54 @@ function createInternalAttachmentMount(bone, attachment, mountName, nodeOffset=[
   const nodeMaterial=new THREE.MeshStandardMaterial({color:0xb8c7d1,metalness:.78,roughness:.28});
   const connectorMaterial=new THREE.MeshStandardMaterial({color:0x9eabb4,metalness:.68,roughness:.4});
   const node=new THREE.Mesh(new THREE.SphereGeometry(.006,16,12),nodeMaterial);
-  node.name=mountName+"-connection-node";
+  node.name=systemName+"-connection-node";
   mount.add(node);
 
-  // Internal struts tie the node to the moving bone. The node and scaffold
-  // are children of that bone, so they follow its rotation and translation.
-  const strutGeometry=new THREE.CylinderGeometry(.0015,.0015,1,8);
-  const addStrut=(parent,a,b,geometry,material,name)=>{
+  const addStrut=(parent,a,b,radius,material,name)=>{
     const delta=b.clone().sub(a), length=delta.length();
     if(length<1e-5)return null;
-    const mesh=new THREE.Mesh(geometry,material);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,1,8),material);
     mesh.name=name; mesh.position.copy(a).add(b).multiplyScalar(.5);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
     mesh.scale.y=length; mesh.castShadow=false; mesh.receiveShadow=false;
     parent.add(mesh); return mesh;
   };
   const origin=new THREE.Vector3(0,0,0);
-  const nodePoint=new THREE.Vector3(...nodeOffset);
-  if(nodePoint.length()>.001){
-    addStrut(mount,origin,nodePoint,strutGeometry,scaffoldMaterial,mountName+"-internal-scaffold");
+  if(nodeOffset.some(value=>Math.abs(value)>.001)){
+    addStrut(mount,origin,new THREE.Vector3(...nodeOffset),.0015,scaffoldMaterial,systemName+"-internal-scaffold");
   }
 
-  bone.updateWorldMatrix(true,false);
-  attachment.updateWorldMatrix(true,true);
-  const bounds=new THREE.Box3().setFromObject(attachment);
-  const targetWorld=bounds.getCenter(new THREE.Vector3());
-  const targetLocal=bone.worldToLocal(targetWorld.clone());
-  const direction=targetLocal.clone().sub(nodePoint);
-  const initialLength=direction.length();
-  if(initialLength>.001){
-    const unit=direction.clone().normalize();
-    const connector=addStrut(mount,nodePoint,targetLocal,new THREE.CylinderGeometry(.0022,.0022,1,10),connectorMaterial,mountName+"-adjustable-connector");
-    if(connector){
-      const baseAttachmentPosition=attachment.position.clone();
-      mount.userData.connectionNode=node;
-      mount.userData.scaffold=mount.children.find(child=>child.name===mountName+"-internal-scaffold")||null;
-      mount.userData.connector=connector;
-      mount.userData.connectorLength=initialLength;
-      mount.userData.setConnectorLength=(nextLength)=>{
+  mount.userData.connectionNode=node;
+  mount.userData.connectors={};
+  mount.userData.addAttachment=(attachment, attachmentName)=>{
+    if(!attachment)return null;
+    bone.updateWorldMatrix(true,false);
+    attachment.updateWorldMatrix(true,true);
+    const bounds=new THREE.Box3().setFromObject(attachment);
+    const targetLocal=bone.worldToLocal(bounds.getCenter(new THREE.Vector3()));
+    const startLocal=new THREE.Vector3(...nodeOffset);
+    const delta=targetLocal.clone().sub(startLocal);
+    const initialLength=delta.length();
+    if(initialLength<.001)return null;
+    const unit=delta.clone().normalize();
+    const connector=addStrut(mount,startLocal,targetLocal,.0022,connectorMaterial,systemName+"-"+attachmentName+"-adjustable-connector");
+    if(!connector)return null;
+    const baseAttachmentPosition=attachment.position.clone();
+    const record={
+      attachment, connector, initialLength, currentLength:initialLength,
+      setLength(nextLength){
         const length=Math.max(.001,Number(nextLength)||initialLength);
-        const change=length-mount.userData.connectorLength;
+        const change=length-this.currentLength;
         attachment.position.addScaledVector(unit,change);
         connector.scale.y=length;
-        connector.position.copy(nodePoint).addScaledVector(unit,length*.5);
-        mount.userData.connectorLength=length;
+        connector.position.copy(startLocal).addScaledVector(unit,length*.5);
+        this.currentLength=length;
         return length;
-      };
-      mount.userData.attachment=attachment;
-    }
-  }
+      }
+    };
+    mount.userData.connectors[attachmentName]=record;
+    return record;
+  };
   mount.userData.isInternalConnectionMount=true;
   return mount;
 }
