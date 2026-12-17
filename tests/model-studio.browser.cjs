@@ -100,9 +100,25 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.ok(appearance.ready && appearance.parts.includes("male-hair-cap"), "hairstyle should be a separate overlay attached over the new base");
     for (const part of ["hair", "eyes", "facialHair", "genital", "pubic"]) assert.equal(appearance.attachmentGroups[part], true, part + " must be an independent attachment group");
     assert.ok(appearance.parts.includes("eye-white") && appearance.parts.includes("eye-iris") && appearance.parts.includes("eye-pupil"), "eyes must be present as separate fitted meshes");
+    // Capture every non-bald silhouette at the same close-up scale. This
+    // prevents a single successful curly screenshot from masking defects in
+    // the other selectable hairstyles.
+    for (const style of ["buzz","crew","side-part","swept-back","curly","long"]) {
+      await page.locator("#maleHair").selectOption(style);
+      await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
+      await page.waitForTimeout(180);
+      const hairFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      const shot = await page.locator("#threeViewport").screenshot();
+      process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\\n");
+      process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\\n");
+      assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry: " + JSON.stringify(hairFit));
+      assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
+    }
+    await page.locator("#maleHair").selectOption("curly");
     for (const preset of ["0","1","2","3","4","5","6"]) {
       await page.locator("#maleGenital").selectOption(preset);
       const selected = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
+      process.stdout.write("MALE_GENITAL_DIAGNOSTICS_" + preset + "=" + JSON.stringify(selected) + "\\n");
       assert.equal(selected.genitalVisible, true, "genital preset " + preset + " must produce a visible independent attachment");
       assert.equal(selected.genitalWithinPelvis, true, "genital preset " + preset + " must remain anchored within the pelvic region");
       assert.ok(selected.genitalPelvicHeightRatio > 0.35 && selected.genitalPelvicHeightRatio < 0.46, "genital preset " + preset + " must sit at the actual groin/pelvic attachment height");
