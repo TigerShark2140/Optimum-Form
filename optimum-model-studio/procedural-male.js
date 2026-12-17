@@ -112,24 +112,19 @@ export function createProceduralMaleBase(material) {
     return d;
   };
 
-  // Increase surface sampling density to remove visible voxel-scale bands while
-  // keeping the generated mesh practical for mobile GPU rendering.
-  const nx=100,ny=360,nz=100;
+  // Keep the implicit field grid at the validated mobile-friendly resolution.
+  // Smooth field-derived vertex normals address shading bands without tripling
+  // the grid's sampling and polygonization cost on an iPhone-sized browser.
+  const nx=80,ny=240,nz=80;
   const minX=-.43,maxX=.43,minY=-.12,maxY=1.95,minZ=-.24,maxZ=.24;
   const sx=(maxX-minX)/nx,sy=(maxY-minY)/ny,sz=(maxZ-minZ)/nz;
   const strideX=nx+1,strideZ=nz+1,values=new Float32Array((nx+1)*(ny+1)*(nz+1));
   const index=(x,y,z)=>(y*strideZ+z)*strideX+x;
   for(let y=0;y<=ny;y++)for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++)
     values[index(x,y,z)]=field(minX+x*sx,minY+y*sy,minZ+z*sz);
-  // Choose an isovalue in the widest available gap around zero so the surface
-  // does not pass exactly through a sampled grid vertex.
-  const sortedValues=Array.from(values).sort((a,b)=>a-b);
-  let isoOffset=0,bestGap=-1;
-  for(let i=1;i<sortedValues.length;i++){
-    const lo=sortedValues[i-1],hi=sortedValues[i],mid=(lo+hi)*.5,gap=hi-lo;
-    if(Math.abs(mid)<.002&&gap>bestGap){bestGap=gap;isoOffset=mid;}
-  }
-  for(let i=0;i<values.length;i++)values[i]-=isoOffset;
+  // Use the field's zero isosurface directly. Avoid sorting millions of
+  // samples: that allocation and O(n log n) pass stalls mobile browsers.
+  const isoOffset=0;
 
   const positions=[],indices=[],edgeVertexMap=new Map(),faceSet=new Set();
   const point=(x,y,z)=>new THREE.Vector3(minX+x*sx,minY+y*sy,minZ+z*sz);
