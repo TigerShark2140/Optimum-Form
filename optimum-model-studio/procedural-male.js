@@ -330,17 +330,24 @@ export function createProceduralMaleBase(material) {
       [side*.253,1.205,.038,.044,.112,.043],
       [side*.253,1.205,-.036,.047,.125,.046],
       [side*.285,1.055,.006,.066,.151,.064],
-      [side*.295,.875,.018,.061,.087,.043],
+      [side*.295,.875,.018,.061,.087,.043]
+    ];
+    const fingerVolumes=[
       ...fingerSpecs.map(([offset,length,radius])=>[
         palmX+side*offset,.812-length*.30,.018,radius,length*.62,radius*.92
       ]),
       [palmX+side*.058,.858,.030,.014,.052,.016]
     ];
-    const armSurfaceDistance=armVolumes.reduce((minimum,[x,y,z,rx,ry,rz])=>{
+    const volumeDistance=volumes=>volumes.reduce((minimum,[x,y,z,rx,ry,rz])=>{
       const dx=(vertex.x-x)/rx,dy=(vertex.y-y)/ry,dz=(vertex.z-z)/rz;
       return Math.min(minimum,Math.hypot(dx,dy,dz));
     },Infinity);
-    const inArmEnvelope=armSurfaceDistance<1.32;
+    const armSurfaceDistance=volumeDistance(armVolumes);
+    // The implicit skin blend rounds finger tips beyond their tiny source
+    // ellipsoids. Give only those small digit volumes a wider capture margin;
+    // do not widen the upper-arm envelope into the pectoral/torso surface.
+    const fingerSurfaceDistance=volumeDistance(fingerVolumes);
+    const inArmEnvelope=armSurfaceDistance<1.32||fingerSurfaceDistance<2.15;
     // Four-way blending across the entire arm chain made even hand and
     // forearm vertices inherit influence from the shoulder and upper arm.
     // In overhead poses those distant influences pull long ribbons of skin
