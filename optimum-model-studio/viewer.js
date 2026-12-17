@@ -41,7 +41,7 @@ function init() {
   const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); key.castShadow = true; key.shadow.mapSize.set(1024,1024); scene.add(key);
   const fill = new THREE.DirectionalLight(0xffa9d5, 0.8); fill.position.set(-4, 2, -3); scene.add(fill);
   // Soft camera-facing fill lifts facial and torso detail without adding another shadow map.
-  const frontFill = new THREE.DirectionalLight(0xffffff, 1.35); frontFill.position.set(0, 1, 6); scene.add(frontFill);
+  const frontFill = new THREE.DirectionalLight(0xffffff, 0.65); frontFill.position.set(0, 1, 6); scene.add(frontFill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(0, 2, -4); scene.add(rim);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.075; controls.enablePan = true;
@@ -238,8 +238,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY,headZ));
     scalp.scale.set(headW*1.018,capRadiusY,headD*1.018);
-    scalp.castShadow=true;
-    scalp.receiveShadow=true;
+    // The scalp cap sits immediately above the face; its thin shell was
+    // projecting hard shadow-map patches across the cheeks and mouth.
+    // Keep it softly lit without casting or receiving those artifacts.
+    scalp.castShadow=false;
+    scalp.receiveShadow=false;
     hairRoot.add(scalp);
   }
   if (style === "buzz") {
