@@ -303,9 +303,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
     // Keep the eyes on the upper-face line, aligned to the cranium centre.
-    // The procedural head centre is approximately 0.925 of the full-body
-    // normalized height; a lower ratio placed the eyes down on the jaw.
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.925;
+    // The eye line is near source Y=1.65 on a 1.70 m full-body height,
+    // approximately 0.97 normalized; lower ratios place the eyes too low.
+    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.97;
     // Place the eye line just below the brow ridge and follow the exact
     // front-facing skin sample so the brows cannot read as a visor.
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
