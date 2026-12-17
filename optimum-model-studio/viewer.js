@@ -435,6 +435,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
     }
   }
   // Six selectable external-anatomy proportion presets. Hidden beneath boxers.
+  // The pelvis centre is at source Y=.90 on a ~1.8 m body; normalized attachment
+  // heights therefore sit around .49-.52 of the measured body bounds, not .38.
+  // The earlier thigh-level anchors made the parts appear detached and too low.
   const genital = new THREE.Group(); genital.name = "male-genital-anatomy";
   const variants = [
     {width:.78,length:.78,depth:.82,shape:.92,erect:false},
@@ -451,11 +454,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // The default neutral body remains intact; optional anatomy is only built
   // when a concrete preset is selected, so removal cannot leave a hole.
   if(preset>=0){
-    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.009,0.382,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
-    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.402,.0015),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
-    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.407,.003),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
-    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.407,.009),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-scrotum-left",skinSeat(-w*.009,0.492,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-scrotum-right",skinSeat(w*.009,0.492,.001),new THREE.Vector3(w*.014*variant.width,h*.019,d*.014),anatomyMaterial,22);
+    maleEllipsoid(genital,"external-anatomy-root",skinSeat(0,0.514,.0015),new THREE.Vector3(w*.020*variant.width,h*.014*variant.shape,d*.012),anatomyMaterial,22);
+    const shaft=maleEllipsoid(genital,"external-anatomy-shaft",skinSeat(0,0.520,.003),new THREE.Vector3(w*.012*variant.width,h*.012*variant.shape,d*.037*variant.length),anatomyMaterial,24);
+    const glans=maleEllipsoid(genital,"external-anatomy-glans",skinSeat(0,0.520,.009),new THREE.Vector3(w*.014*variant.width,h*.012*variant.shape,d*.011*variant.length),anatomyMaterial,22);
     if(variant.erect){shaft.rotation.x=-0.24;glans.rotation.x=-0.24;}
   }
   genital.visible=preset>=0&&!clothingVisible; group.add(genital);
@@ -464,7 +467,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Always build the independent pubic-hair attachment; the preference controls
   // visibility only, so toggling it on does not require rebuilding the model.
   for(let i=0;i<17;i++){
-    const x=(i-8)/8*w*.045, y=.382+((i%3)-1)*.002;
+    const x=(i-8)/8*w*.045, y=.492+((i%3)-1)*.002;
     const curve=new THREE.CatmullRomCurve3([skinSeat(x,y,.001),skinSeat(x*0.88,y+.007,.002),skinSeat(x*0.72,y+.012,.0015)]);
     pubic.add(new THREE.Mesh(new THREE.TubeGeometry(curve,5,Math.max(.0007,w*.0014),4,false),pubicMaterial));
   }
@@ -1225,7 +1228,7 @@ function getMaleAppearanceDiagnostics(){
     attachmentGroups:Object.fromEntries(["hair","eyes","facialHair","genital","pubic"].map(key=>{const attachment=maleAppearanceRoot?.userData.attachments?.[key],expectedBone=["hair","eyes","facialHair"].includes(key)?"head":"pelvis";return [key,!!attachment&&attachment.parent?.name===expectedBone];})),
     attachmentsAlignedToBody:!!maleAppearanceRoot&&maleAppearanceRoot.parent===modelRoot&&maleAppearanceRoot.position.clone().add(modelRoot.position).length()<1e-6,
     genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),
-    genitalCenterY:genitalCenter.y,genitalCenterZ:genitalCenter.z,genitalRootSurfaceInset,genitalPelvicHeightRatio:box.isEmpty()||!bodySize.y?null:(genitalCenter.y-bodyBox.min.y)/bodySize.y,genitalFrontDepthRatio:box.isEmpty()||!bodySize.z?null:(genitalCenter.z-bodyBox.min.z)/bodySize.z,genitalWidthRatio:box.isEmpty()||!bodySize.x?null:box.getSize(new THREE.Vector3()).x/bodySize.x,genitalDepthRatio:box.isEmpty()||!bodySize.z?null:box.getSize(new THREE.Vector3()).z/bodySize.z,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.46,
+    genitalCenterY:genitalCenter.y,genitalCenterZ:genitalCenter.z,genitalRootSurfaceInset,genitalPelvicHeightRatio:box.isEmpty()||!bodySize.y?null:(genitalCenter.y-bodyBox.min.y)/bodySize.y,genitalFrontDepthRatio:box.isEmpty()||!bodySize.z?null:(genitalCenter.z-bodyBox.min.z)/bodySize.z,genitalWidthRatio:box.isEmpty()||!bodySize.x?null:box.getSize(new THREE.Vector3()).x/bodySize.x,genitalDepthRatio:box.isEmpty()||!bodySize.z?null:box.getSize(new THREE.Vector3()).z/bodySize.z,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.46&&genitalCenter.y<bodyBox.min.y+bodySize.y*.56,
     eyesCenterY:eyeCenter.y,eyesHeightRatio:eyeBox.isEmpty()||!bodySize.y?null:(eyeCenter.y-bodyBox.min.y)/bodySize.y,eyesVisible:!eyeBox.isEmpty(),eyesAtHead:eyeBox.isEmpty()||eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
     hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],hairMeshCount:hair?.children.filter(child=>child.isMesh).length||0,// The whole-body maximum includes a small cranial/forehead transition above the actual scalp apex. Compare the hair to the cranial cap zone, not the body's highest vertex.
     hairAboveScalp:!hairBox.isEmpty()&&hairBox.max.y>bodyBox.max.y-0.008,
