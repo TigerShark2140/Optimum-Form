@@ -633,8 +633,12 @@ function applyMaleAppearance(flat={}) {
         if(!Number.isFinite(surfaceZ))break;
         const error=.0015-(rootWorld.z-surfaceZ);
         if(Math.abs(error)<.00005)break;
-        const targetWorld=rootWorld.clone().add(new THREE.Vector3(0,0,error));
-        rootMesh.position.copy(rootMesh.parent.worldToLocal(targetWorld));
+        // Move the complete attachment group, not only its root mesh.
+        // Correcting one child leaves the shaft/scrotum at their old offsets,
+        // which can recreate the detached/floating appearance.
+        const groupWorld=genitalGroup.getWorldPosition(new THREE.Vector3());
+        const targetGroupWorld=groupWorld.add(new THREE.Vector3(0,0,error));
+        genitalGroup.position.copy(genitalGroup.parent.worldToLocal(targetGroupWorld));
       }
       modelRoot.updateMatrixWorld(true);
     }
