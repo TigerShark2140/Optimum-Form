@@ -424,7 +424,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   group.userData.genital=genital; group.userData.pubic=pubic; group.userData.attachments={hair:hairRoot,eyes:eyesRoot,facialHair:facialHairRoot,genital,pubic};
   return group;
 }
-function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0]) {
+function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], scaffoldOffsets=[]) {
   if(!bone)return null;
   const existing=bone.getObjectByName(systemName+"-internal-mount");
   if(existing){existing.parent?.remove(existing);disposeObjectResources(existing);}
@@ -454,11 +454,13 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0]) {
   const origin=new THREE.Vector3(...nodeOffset);
   // Three internal struts form a compact triangular truss around the node.
   // They are bone-local, so the complete support follows the skull or pelvis.
-  const scaffoldAnchors=[
-    origin.clone().add(new THREE.Vector3(-.014,0,-.010)),
-    origin.clone().add(new THREE.Vector3(.014,0,-.010)),
-    origin.clone().add(new THREE.Vector3(0,-.014,.012))
-  ];
+  const scaffoldAnchors=scaffoldOffsets.length===3
+    ? scaffoldOffsets.map(offset=>new THREE.Vector3(...offset))
+    : [
+        origin.clone().add(new THREE.Vector3(-.014,0,-.010)),
+        origin.clone().add(new THREE.Vector3(.014,0,-.010)),
+        origin.clone().add(new THREE.Vector3(0,-.014,.012))
+      ];
   scaffoldAnchors.forEach((anchor,index)=>{
     addStrut(mount,anchor,origin,.0015,scaffoldMaterial,systemName+"-internal-scaffold-"+index);
   });
@@ -535,8 +537,8 @@ function applyMaleAppearance(flat={}) {
     // One structural node is fixed inside each moving body section. All
     // interchangeable parts on that section receive their own length-adjustable
     // connector from the shared node; the node/scaffold never leave the bone.
-    const skullMount=createInternalConnectionSystem(headBone,"skull",[0,.125,0]);
-    const pelvisMount=createInternalConnectionSystem(pelvisBone,"pelvis",[0,.006,0]);
+    const skullMount=createInternalConnectionSystem(headBone,"skull",[0,.125,0],[[-.082,.11,-.04],[.082,.11,-.04],[0,.085,.09]]);
+    const pelvisMount=createInternalConnectionSystem(pelvisBone,"pelvis",[0,.006,0],[[-.095,.015,-.035],[.095,.015,-.035],[0,-.055,.075]]);
     skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.hair,"hair");
     skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.eyes,"eyes");
     skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.facialHair,"facial-hair");
@@ -1114,6 +1116,7 @@ function getMaleAppearanceDiagnostics(){
       hasConnectionNode:!!mount?.userData.connectionNode,
       nodeLocalPosition:mount?.userData.connectionNode?.position.toArray()||[],
       scaffoldCount:mount?.children.filter(child=>child.name.includes("internal-scaffold")).length||0,
+      scaffoldAnchors:mount?.children.filter(child=>child.name.includes("internal-scaffold")).map(child=>child.position.toArray())||[],
       connectors:Object.fromEntries(Object.entries(connectors).map(([name,record])=>[name,{
         present:!!record.connector,
         adjustable:typeof record.setLength==="function",
