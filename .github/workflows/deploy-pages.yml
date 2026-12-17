@@ -29,9 +29,8 @@ jobs:
           ref: ${{ github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch' && github.event.workflow_run.head_sha || 'rebuild/male-rigged-base-from-scratch' }}
           path: preview-source
       - name: Prepare static app files
-        env:
-          PREVIEW_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          PREVIEW_SHA="$(git -C preview-source rev-parse HEAD)"
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
