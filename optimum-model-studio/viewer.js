@@ -257,7 +257,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
         // while allowing the temples and occiput to descend farther.
         // Keep the transition smooth so both temple panels remain covered in profile.
         const frontWeight=Math.pow(front,8);
-        const thetaMax=2.70-1.30*frontWeight;
+        const thetaMax=2.25-1.35*frontWeight;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
@@ -284,7 +284,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const scalp=new THREE.Mesh(scalpGeometry,scalpMaterial);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY+capCenterOffset,headZ));
-    scalp.scale.set(headW*1.075,capRadiusY,headD*1.075);
+    scalp.scale.set(headW*1.035,capRadiusY*0.99,headD*1.035);
     // Keep the fitted shell softly lit without facial shadow artifacts.
     scalp.castShadow=false;
     scalp.receiveShadow=false;
@@ -378,9 +378,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // only the visible anterior cap outside the sampled skin plane.
     const eyeSeatZ=surfaceZ-d*0.0038;
     // Embed the eyeball into the cranium; only the anterior cap remains visible.
-    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeSeatZ),new THREE.Vector3(headW*0.078,h*0.0082,d*0.0052),white,40);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0010),new THREE.Vector3(headW*0.036,h*0.0050,d*0.0018),iris,32);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0018),new THREE.Vector3(headW*0.017,h*0.0038,d*0.0010),pupil,28);
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeSeatZ),new THREE.Vector3(headW*0.060,h*0.0068,d*0.0042),white,40);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0010),new THREE.Vector3(headW*0.029,h*0.0044,d*0.0015),iris,32);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0018),new THREE.Vector3(headW*0.014,h*0.0032,d*0.0009),pupil,28);
     const browY=eyeY+h*0.016;
     const browZ=maleFrontSurfaceAt(eyeX,browY,surfaceZ)+d*0.004;
     const browCurve=new THREE.CatmullRomCurve3([
