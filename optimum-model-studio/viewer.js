@@ -522,8 +522,9 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], sc
       attachment, connector, categoryKey, initialLength, currentLength:initialLength,
       applyLength(nextLength){
         const length=Math.max(.001,Number(nextLength)||this.initialLength);
-        const change=length-this.currentLength;
-        attachment.position.addScaledVector(unit,change);
+        // Extend or retract only the removable part's connector arm.
+        // Moving the whole attachment here displaced hairstyles differently
+        // when a shared category length was applied to a new variant.
         connector.scale.y=length;
         connector.position.copy(startLocal).addScaledVector(unit,length*.5);
         this.currentLength=length;
