@@ -233,7 +233,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Convert the cranium's world-space 0.139 radius before adding it to headY.
   const capCenterY=headY+(0.139/h);
   if (style !== "bald") {
-    const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,1.30);
+    const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,1.12);
     const scalp=new THREE.Mesh(scalpGeometry,hair);
     scalp.name="male-hair-cap";
     scalp.position.copy(at(0,headY,headZ));
@@ -280,16 +280,16 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const surfaceY=capRadiusY*Math.sqrt(Math.max(.02,1-nx*nx-nz*nz));
       return at(x,headY+(surfaceY+lift)/h,headZ+zWorld/d);
     };
-    for(let i=-2;i<=2;i++){
-      const x=i*headW*.27;
+    for(let i=-3;i<=3;i++){
+      const x=i*headW*.22;
       const curve=new THREE.CatmullRomCurve3([
-        sweptPoint(x*.72,headD*.78),
-        sweptPoint(x*.90,headD*.42),
-        sweptPoint(x,-headD*.02,.0045),
-        sweptPoint(x*.82,-headD*.48),
-        sweptPoint(x*.58,-headD*.78)
+        sweptPoint(x*.72,headD*.62,.0045),
+        sweptPoint(x*.90,headD*.34,.0048),
+        sweptPoint(x,-headD*.02,.0052),
+        sweptPoint(x*.82,-headD*.46,.0048),
+        sweptPoint(x*.58,-headD*.78,.0042)
       ]);
-      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,.0048,8,false),i%2?hairLight:hair));
+      hairRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve,36,.0055,8,false),i%2?hairLight:hair));
     }
   }
   if (style === "curly") {
