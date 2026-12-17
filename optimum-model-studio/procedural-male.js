@@ -94,16 +94,26 @@ export function createProceduralMaleBase(material) {
       ellipsoids.push([side*.092+offset,.040,.145,toeRadius,.026,.050-index*.004,.012]);
     });
   }
-  const shapedEllipsoids=ellipsoids.map(([x,y,z,rx,ry,rz,blend])=>({x,y,z,rx,ry,rz,blend:blend??.050,min:Math.min(rx,ry,rz)}));
+  const shapedEllipsoids=ellipsoids.map(([x,y,z,rx,ry,rz,blend])=>({
+    x,y,z,rx,ry,rz,blend:blend??.050,min:Math.min(rx,ry,rz)
+  }));
 
   const smoothMin=(a,b,k)=>{
     const h=Math.max(k-Math.abs(a-b),0)/k;
     return Math.min(a,b)-h*h*k*.25;
   };
+  // A conservative point-to-ellipsoid-AABB distance avoids evaluating the
+  // expensive ellipsoid SDF when it cannot affect the current smooth union.
+  // The bound is never greater than the true outside distance, so this only
+  // skips contributors that are provably beyond the smooth-min blend radius.
   const field=(x,y,z)=>{
     let d=Infinity;
     for(const e of shapedEllipsoids){
       const px=x-e.x,py=y-e.y,pz=z-e.z;
+      const ox=Math.max(0,Math.abs(px)-e.rx);
+      const oy=Math.max(0,Math.abs(py)-e.ry);
+      const oz=Math.max(0,Math.abs(pz)-e.rz);
+      if(Number.isFinite(d)&&Math.hypot(ox,oy,oz)>d+e.blend)continue;
       const k0=Math.hypot(px/e.rx,py/e.ry,pz/e.rz);
       const k1=Math.hypot(px/(e.rx*e.rx),py/(e.ry*e.ry),pz/(e.rz*e.rz));
       const sd=k1>1e-8?k0*(k0-1)/k1: -e.min;
