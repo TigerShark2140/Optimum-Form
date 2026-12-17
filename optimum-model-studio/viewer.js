@@ -211,10 +211,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // The crown sits near the top of the cranium; keep its lower edge above
   // the forehead instead of wrapping a dark band across the upper face.
   const capRadiusY=h*(style==="buzz"?0.004:0.009);
-  // Body coordinates put the cranium crown at normalized Y≈0.93. Keep
-  // the scalp shell on that surface; the earlier +0.105 offset floated it
-  // well above the skull and made every style read as a headband/helmet.
-  const capCenterY=0.929;
+  // The procedural cranium is centered at Y=1.665 m with a 0.139 m
+  // vertical radius; the generated body's crown is therefore at ~1.804 m.
+  // Normalize against the measured full-body bounds so the scalp shell sits
+  // at the actual crown rather than around the eye line (the old 0.929 value
+  // placed the cap roughly 130 mm too low and produced a forehead band).
+  const capCenterY=(1.665+0.139-skinBounds.min.y)/h;
   if (style !== "bald") {
     // Seat the lower rim with adjustable temple bridges rather than shifting
     // the whole cap. Their lengths follow the actual cap-to-mount distance.
