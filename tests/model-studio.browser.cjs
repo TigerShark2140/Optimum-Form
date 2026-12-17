@@ -67,7 +67,10 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.equal(system.followsBone, true, section + " node and scaffold must follow the moving bone");
       assert.equal(system.hasConnectionNode, true, section + " node must exist independently of removable parts");
       assert.equal(system.scaffoldCount, 3, section + " node must have its internal three-strut support");
+      assert.ok(system.nodeLocalPosition.length === 3 && system.nodeLocalPosition.every(Number.isFinite), section + " node must have a valid bone-local position");
     }
+    assert.ok(Math.abs(defaultAppearance.connectionSystems.skull.nodeLocalPosition[1] - .125) < 1e-6, "skull node must sit inside the cranium, not at the neck pivot");
+    assert.ok(Math.abs(defaultAppearance.connectionSystems.pelvis.nodeLocalPosition[1] - .006) < 1e-6, "pelvis node must sit inside the pelvic structure");
     assert.equal(defaultAppearance.poseRotationMagnitude, 0, "the model must initially load in a true neutral rig pose");
     const crypto = require("node:crypto");
     const poseFrameHashes = [crypto.createHash("sha256").update(await captureCanvas()).digest("hex")];
