@@ -202,7 +202,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const iris = new THREE.MeshStandardMaterial({color:maleEyeColors[appearance.eyeColor]||maleEyeColors.blue,roughness:0.32});
   const pupil = new THREE.MeshStandardMaterial({color:0x101820,roughness:0.25});
   const skin = new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.78,side:THREE.DoubleSide});
-  const headY = 0.875, headZ = 0.02, headW = w*0.13, headD = d*0.21;
+  // Keep temple mounting points in the same measured model coordinate
+  // system as the cranium. The former fixed 0.875 height was a body-relative
+  // guess and made extension lengths inconsistent with the head geometry.
+  const headY = (1.665-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.13, headD = d*0.21;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   // Keep the scalp shell close to the skull. The previous tall ellipsoid
