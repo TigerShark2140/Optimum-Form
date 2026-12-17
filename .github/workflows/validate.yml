@@ -30,6 +30,7 @@ jobs:
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
           bash scripts/download-anatomy-assets.sh dist
+          bash scripts/build-model-studio-assets.sh dist
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           test -s dist/anatomy-lab/index.html
           test -s dist/anatomy-lab-v2/index.html
