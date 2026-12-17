@@ -237,23 +237,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
     hairRoot.add(scalp);
   }
   if (style === "buzz") {
-    // A buzz cut needs a close, textured crown rather than the smooth shell
-    // alone. Short tapered-looking tufts sit just proud of the scalp and
-    // follow its ellipsoid, keeping the silhouette tight and unmistakably
-    // short-haired instead of reading as a hard helmet.
-    let tuftIndex=0;
-    for (const ring of [0.18,0.40,0.62,0.80]) {
-      const count=ring<0.3?7:ring<0.5?10:ring<0.7?13:15;
-      for(let n=0;n<count;n++) {
-        const angle=(n+(ring===0.40?0.5:ring===0.80?0.25:0))*Math.PI*2/count;
-        const x=Math.cos(angle)*headW*0.82*ring;
-        const zWorld=Math.sin(angle)*headD*0.78*ring;
-        const nx=x/(headW*1.14), nz=zWorld/(headD*1.06);
-        const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
-        const y=headY+surfaceLift/h+0.004;
-        maleEllipsoid(hairRoot,"buzz-stubble-"+tuftIndex++,at(x,y,headZ+zWorld/d),new THREE.Vector3(headW*0.050,h*0.0045,headD*0.050),tuftIndex%3?hair:hairLight,8);
-      }
-    }
+    // The close scalp shell is the buzz cut. Avoid separate bead-like
+    // ellipsoids: they read as raised bumps at phone scale instead of hair.
+    // The fitted shell remains independent from the skin and follows the
+    // cranium closely enough to preserve the short-cut silhouette.
   }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY+0.004,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
   if (style === "side-part") {
@@ -267,22 +254,20 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
     // rows. A single narrow latitude reads as a dark horizontal forehead band.
-    const curlRings=[{radius:0.28},{radius:0.56},{radius:0.82}];
+    const curlRings=[{radius:0.18},{radius:0.40},{radius:0.62},{radius:0.82}];
     let curlIndex=0;
     for(const ring of curlRings){
-      for(let n=0;n<9;n++){
-        const angle=(n+(ring.radius===0.56?0.5:0))*Math.PI*2/9;
+      for(let n=0;n<12;n++){
+        const angle=(n+(ring.radius===0.40||ring.radius===0.82?0.5:0))*Math.PI*2/12;
         const x=Math.cos(angle)*headW*0.88*ring.radius;
         const zOffsetWorld=Math.sin(angle)*headD*0.82*ring.radius;
         const zOffset=zOffsetWorld/d;
-        // at() uses world units for X but normalized body-depth coordinates
-        // for Z. Keep the ellipse calculation in world units, then convert
-        // only the final Z coordinate for the placement helper.
         const nx=x/(headW*1.14), nz=zOffsetWorld/(headD*1.06);
         const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
-        // at() accepts normalized height; capRadiusY is a world-space radius.
-        const y=headY+surfaceLift/h+0.004;
-        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.19,h*0.010,headD*0.19),curlIndex%3?hair:hairLight,12);
+        const y=headY+surfaceLift/h+0.002;
+        // Small, tightly packed curls create a textured silhouette instead
+        // of the oversized round beads in the previous phone screenshots.
+        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.105,h*0.0055,headD*0.105),curlIndex%4?hair:hairLight,12);
         curlIndex++;
       }
     }
