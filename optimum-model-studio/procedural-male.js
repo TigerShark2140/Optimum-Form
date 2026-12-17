@@ -69,11 +69,13 @@ export function createProceduralMaleBase(material) {
   // facial-feature pass in viewer.js; duplicating them here created a
   // protruding, over-bright double nose in the close-up review.
   ellipsoids.push(
-    [-.052,1.642,.088,.040,.030,.041],
-    [.052,1.642,.088,.040,.030,.041],
+    // Keep the brow ridges subtle and integrated. Separate cheekbone volumes
+    // were too far forward on the phone-scale head and created abrupt,
+    // triangular transitions across both cheeks; the cranium now supplies
+    // the continuous cheek surface without those extra protrusions.
     [-.043,1.695,.087,.043,.014,.034],
     [.043,1.695,.087,.043,.014,.034],
-    // Mouth shape is supplied by the fitted facial-feature pass in viewer.js.
+    // Nose and mouth are supplied by the fitted facial-feature pass in viewer.js.
   );
   // Hand shaping: four distinct tapered fingers and an opposed thumb per side.
   // These remain part of the continuous skin field rather than floating props.
