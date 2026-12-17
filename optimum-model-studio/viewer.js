@@ -926,13 +926,12 @@ function setPose(pose="neutral"){
   skeleton.bones.forEach(bone=>bone.rotation.set(0,0,0));
   const rotate=(name,x=0,y=0,z=0)=>{const bone=byName.get(name);if(bone)bone.rotation.set(x,y,z);};
   if(pose==="a-pose"){
-    // Rotate only at the shoulder. The forearm is parented to the upper arm
-    // and must follow it; a second Z rotation creates a false elbow hinge
-    // and pulls the hand away from the natural arm line.
-    rotate("left-shoulder",0,0,-0.92);rotate("right-shoulder",0,0,0.92);
+    // Lift both straight, aligned arm chains diagonally from the shoulders.
+    rotate("left-shoulder",0,0,-0.68);rotate("right-shoulder",0,0,0.68);
   }else if(pose==="arms-raised"){
-    // The complete arm chain follows the shoulder as one continuous limb.
-    rotate("left-shoulder",0,0,-1.52);rotate("right-shoulder",0,0,1.52);
+    // Continue the same shoulder arc overhead; +/-90 degrees only creates
+    // a horizontal T-pose, so the overhead target is close to 125 degrees.
+    rotate("left-shoulder",0,0,-2.18);rotate("right-shoulder",0,0,2.18);
   }else if(pose==="seated"){
     rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
     rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
