@@ -303,7 +303,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Eyes are independent, shallow overlays seated close to the face.
   // The earlier spherical eyeballs projected too far from the head in profile.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.935;
+    const eyeX=center.x+side*headW*0.35, eyeY=at(0,headY-0.018/h,0).y;
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
     const eyeZ=surfaceZ+d*0.0045;
@@ -316,7 +316,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // lip pieces read as detached pale beads at phone scale and are deliberately
   // omitted. The base head supplies the surrounding facial planes.
   const faceSkin=new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.82});
-  const noseBase=skinSeat(0,0.928,0.0004);
+  const noseBase=skinSeat(0,headY-0.040/h,0.0004);
   maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(noseBase.x,noseBase.y,noseBase.z+d*0.002),new THREE.Vector3(headW*0.050,h*0.010,d*0.006),faceSkin,24);
   maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(noseBase.x,noseBase.y-h*0.006,noseBase.z+d*0.004),new THREE.Vector3(headW*0.064,h*0.006,d*0.007),faceSkin,24);
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
@@ -326,24 +326,24 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // guessed Z plane; this keeps stubble flush on the nose, cheeks and chin.
     for(let i=0;i<42;i++){
       const x=((i*17)%41-20)/20, y=((i*13)%17-8)/8;
-      const px=x*headW*0.66, py=0.912+y*0.009;
+      const px=x*headW*0.66, py=headY-0.070/h+y*0.009;
       maleEllipsoid(facialHairRoot,"stubble-"+i,skinSeat(px,py,.0008),new THREE.Vector3(w*0.0015,h*0.00135,d*0.0010),beard,8);
     }
   }
   if (["moustache","goatee","short-beard","full-beard"].includes(facial)) {
     // Two small tapered lobes follow the upper lip and meet at the philtrum.
-    maleEllipsoid(facialHairRoot,"moustache-left",skinSeat(-headW*0.17,0.900,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
-    maleEllipsoid(facialHairRoot,"moustache-right",skinSeat(headW*0.17,0.900,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
+    maleEllipsoid(facialHairRoot,"moustache-left",skinSeat(-headW*0.17,headY-0.085/h,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
+    maleEllipsoid(facialHairRoot,"moustache-right",skinSeat(headW*0.17,headY-0.085/h,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
   }
   if (["goatee","short-beard","full-beard"].includes(facial)) {
     // A compact chin patch, seated to the front curve of the jaw.
-    maleEllipsoid(facialHairRoot,"goatee",skinSeat(0,0.890,.001),new THREE.Vector3(headW*0.19,h*0.008,d*0.0045),beard,18);
+    maleEllipsoid(facialHairRoot,"goatee",skinSeat(0,headY-0.100/h,.001),new THREE.Vector3(headW*0.19,h*0.008,d*0.0045),beard,18);
   }
   if (["short-beard","full-beard"].includes(facial)) {
     // Cheek/jaw panels are independent shallow pieces, not a single slab
     // spanning the mouth and chin.
     for(const side of [-1,1]){
-      const cheek=maleEllipsoid(facialHairRoot,"beard-jaw-"+side,skinSeat(side*headW*0.39,0.912,.001),new THREE.Vector3(headW*(facial==="full-beard"?0.17:0.12),h*(facial==="full-beard"?0.018:0.012),d*0.0045),beard,18);
+      const cheek=maleEllipsoid(facialHairRoot,"beard-jaw-"+side,skinSeat(side*headW*0.39,headY-0.070/h,.001),new THREE.Vector3(headW*(facial==="full-beard"?0.17:0.12),h*(facial==="full-beard"?0.018:0.012),d*0.0045),beard,18);
       cheek.rotation.z=side*-0.12;
     }
   }
