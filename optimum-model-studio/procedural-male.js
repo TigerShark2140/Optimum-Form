@@ -270,17 +270,7 @@ export function createProceduralMaleBase(material) {
       return name.startsWith(side<0?"left-":"right-") &&
         /-(shoulder|upper-arm|forearm|hand)$/.test(name);
     }).sort((a,b)=>a.distance-b.distance);
-    // Select the arm chain by both anatomical envelope and relative
-    // proximity. A hard X cutoff left the medial arm skin on torso bones,
-    // creating long detached-looking strips when the arms were raised.
-    // Requiring the arm chain to be clearly closer than the torso protects
-    // the chest/pectoral surface from being pulled into the shoulder.
-    const torsoCandidates=candidates.filter(item=>{
-      const name=bones[item.index].name;
-      return !/^(left|right)-(shoulder|upper-arm|forearm|hand)$/.test(name);
-    }).sort((a,b)=>a.distance-b.distance);
-    const armIsCloser=armCandidates.length>0&&
-      armCandidates[0].distance<=(torsoCandidates[0]?.distance??Infinity)*.98;
+    // Keep the chest and forward-facing pectoral surface on the torso chain.
     // The arm's medial/back contour sits close to the rib cage in X, so
     // proximity alone can leave a narrow strip bound to the torso. Use depth
     // to distinguish that contour from the forward-facing pectoral surface:
