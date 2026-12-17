@@ -73,7 +73,12 @@ export function createProceduralMaleBase(material) {
     [-.052,1.642,.061,.040,.030,.032],
     [.052,1.642,.061,.040,.030,.032],
     [-.043,1.695,.064,.043,.014,.025],
-    [.043,1.695,.064,.043,.014,.025]
+    [.043,1.695,.064,.043,.014,.025],
+    // Integrated lip and philtrum planes give the lower face a readable
+    // adult profile without introducing floating facial props or openings.
+    [0,1.615,.105,.029,.009,.014,.010],
+    [0,1.598,.103,.026,.008,.012,.010],
+    [0,1.632,.101,.006,.015,.009,.010]
   );
   // Hand shaping: four distinct tapered fingers and an opposed thumb per side.
   // These remain part of the continuous skin field rather than floating props.
