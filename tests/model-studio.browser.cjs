@@ -67,6 +67,9 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.equal(system.followsBone, true, section + " node and scaffold must follow the moving bone");
       assert.equal(system.hasConnectionNode, true, section + " node must exist independently of removable parts");
       assert.equal(system.scaffoldCount, 3, section + " node must have its internal three-strut support");
+      assert.equal(system.scaffoldAnchors.length, 3, section + " scaffold must terminate at three structural anchor points");
+      assert.ok(system.scaffoldAnchors.every(point => point.length === 3 && point.every(Number.isFinite)), section + " scaffold anchors must be valid bone-local coordinates");
+      assert.ok(system.scaffoldAnchors.every(point => Math.hypot(...point.map((value,index)=>value-system.nodeLocalPosition[index])) > .01), section + " scaffold struts must extend from the node toward the body structure");
       assert.ok(system.nodeLocalPosition.length === 3 && system.nodeLocalPosition.every(Number.isFinite), section + " node must have a valid bone-local position");
     }
     assert.ok(Math.abs(defaultAppearance.connectionSystems.skull.nodeLocalPosition[1] - .125) < 1e-6, "skull node must sit inside the cranium, not at the neck pivot");
