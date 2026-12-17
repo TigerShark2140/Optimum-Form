@@ -302,11 +302,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    // The procedural cranium centre is at source Y=1.665. In the centred
-    // whole-body bounds this is approximately 0.925 of the model height;
-    // 0.865 drops the eyes onto the lower jaw/neck and makes the face look
-    // unfinished. Keep the eye line aligned with the actual cranium centre.
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.925;
+    // Keep the eyes on the upper-face line, below the brow ridge. The
+    // full-body normalized height is about 0.86; using the cranium-centre
+    // ratio placed them too close to the crown on the rendered head.
+    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.86;
     // Place the eye line just below the brow ridge and follow the exact
     // front-facing skin sample so the brows cannot read as a visor.
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
