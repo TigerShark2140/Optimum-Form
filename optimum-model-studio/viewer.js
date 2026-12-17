@@ -210,8 +210,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Buzz is a close-cut layer; the other styles use a slightly fuller crown.
   // The crown sits near the top of the cranium; keep its lower edge above
   // the forehead instead of wrapping a dark band across the upper face.
-  const capRadiusY=h*(style==="buzz"?0.004:0.014);
-  const capCenterY=headY+0.105;
+  const capRadiusY=h*(style==="buzz"?0.0035:0.006);
+  // Body coordinates put the cranium crown at normalized Y≈0.93. Keep
+  // the scalp shell on that surface; the earlier +0.105 offset floated it
+  // well above the skull and made every style read as a headband/helmet.
+  const capCenterY=0.925;
   if (style !== "bald") {
     // Seat the lower rim with adjustable temple bridges rather than shifting
     // the whole cap. Their lengths follow the actual cap-to-mount distance.
@@ -227,7 +230,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
         const zOffsetWorld=Math.cos(angle)*headD*0.98;
         const z=headZ-0.006+zOffsetWorld/d;
         const capPoint=at(x,capCenterY-capRadiusY*0.30,z);
-        const mountPoint=at(x*1.015,headY+0.082,z);
+        const mountPoint=at(x*1.015,headY+0.020,z);
         const delta=capPoint.clone().sub(mountPoint);
         const bridge=new THREE.Mesh(
           new THREE.CylinderGeometry(headW*0.028,headW*0.045,delta.length(),10,1),
@@ -240,14 +243,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
       });
     }
   }
-  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,headY+0.102,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
+  if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY+0.004,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
   if (style === "side-part") {
-    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,headY+0.086,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.010,headD*0.34),hairLight,20);
-    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,headY+0.098,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.010,headD*0.72),hair,20);
+    maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,capCenterY-0.018,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.010,headD*0.34),hairLight,20);
+    maleEllipsoid(hairRoot,"side-part-sweep",at(headW*0.24,capCenterY+0.003,headZ+headD*0.12),new THREE.Vector3(headW*0.64,h*0.010,headD*0.72),hair,20);
   }
   if (style === "swept-back") {
-    maleEllipsoid(hairRoot,"swept-back-top",at(0,headY+0.096,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
-    maleEllipsoid(hairRoot,"swept-back-lock",at(0,headY+0.078,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
+    maleEllipsoid(hairRoot,"swept-back-top",at(0,capCenterY+0.006,headZ-headD*0.30),new THREE.Vector3(headW*0.92,h*0.014,headD*1.05),hairLight,22);
+    maleEllipsoid(hairRoot,"swept-back-lock",at(0,capCenterY-0.018,headZ-headD*0.86),new THREE.Vector3(headW*0.52,h*0.012,headD*0.55),hair,18);
   }
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
