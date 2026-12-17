@@ -212,15 +212,23 @@ function createMaleAppearance(skinBounds, appearance={}) {
     const cap = maleEllipsoid(hairRoot,"male-hair-cap",at(0,capCenterY,headZ-0.006),new THREE.Vector3(headW*1.14,capRadiusY,headD*1.06),hair,24);
     if (style === "buzz") cap.scale.set(headW*1.04,h*0.010,headD*0.98);
     else {
-      const bridgeDrop=h*0.070;
+      // Each extension is a tapered bridge from the cap's lower rim to a
+      // head-surface mounting point. Length follows the endpoint distance.
       const bridgeAngles=[-2.75,-2.25,-1.75,-1.25,-0.75,-0.25,0.25,0.75,1.25,1.75,2.25,2.75];
       bridgeAngles.forEach((angle,index)=>{
         const x=Math.sin(angle)*headW*0.92;
         const z=headZ-0.006+Math.cos(angle)*headD*0.88;
-        const mountY=headY;
-        const bridgeY=mountY+bridgeDrop*0.5;
-        const bridge=maleEllipsoid(hairRoot,"hairline-mount-extension-"+index,at(x,bridgeY,z),new THREE.Vector3(headW*0.105,bridgeDrop*0.72,headD*0.105),hair,12);
-        bridge.rotation.y=angle;
+        const capPoint=at(x,capCenterY-capRadiusY*0.72,z);
+        const mountPoint=at(x*0.96,headY-0.020,z*0.96);
+        const delta=capPoint.clone().sub(mountPoint);
+        const bridge=new THREE.Mesh(
+          new THREE.CylinderGeometry(headW*0.055,headW*0.085,delta.length(),10,1),
+          hair
+        );
+        bridge.name="hairline-mount-extension-"+index;
+        bridge.position.copy(capPoint).add(mountPoint).multiplyScalar(0.5);
+        bridge.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+        hairRoot.add(bridge);
       });
     }
   }
