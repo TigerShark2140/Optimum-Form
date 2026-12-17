@@ -281,15 +281,18 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.925;
+    // The cranium's eyes sit around world Y=1.67 (normalized ≈0.865),
+    // not near the crown. The previous 0.925 placement made the eyes read
+    // as oversized cartoon dots high on the forehead.
+    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.865;
     // Place the eye line just below the brow ridge and follow the exact
     // front-facing skin sample so the brows cannot read as a visor.
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
     const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.014);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.135,h*0.010,d*0.020),white,20);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.029),new THREE.Vector3(headW*0.066,h*0.007,d*0.010),iris,16);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.036),new THREE.Vector3(headW*0.030,h*0.005,d*0.006),pupil,14);
+    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.135,h*0.006,d*0.014),white,20);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.029),new THREE.Vector3(headW*0.066,h*0.004,d*0.007),iris,16);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.036),new THREE.Vector3(headW*0.030,h*0.003,d*0.0045),pupil,14);
   }
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
