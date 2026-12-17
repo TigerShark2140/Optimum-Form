@@ -926,9 +926,13 @@ function setPose(pose="neutral"){
   skeleton.bones.forEach(bone=>bone.rotation.set(0,0,0));
   const rotate=(name,x=0,y=0,z=0)=>{const bone=byName.get(name);if(bone)bone.rotation.set(x,y,z);};
   if(pose==="a-pose"){
-    rotate("left-shoulder",0,0,-0.92);rotate("right-shoulder",0,0,0.92);
+    // The rest arm axis already points slightly downward; a modest lift
+    // creates a readable A-pose without folding the upper arms across the chest.
+    rotate("left-shoulder",0,0,-0.34);rotate("right-shoulder",0,0,0.34);
   }else if(pose==="arms-raised"){
-    rotate("left-shoulder",0,0,-2.25);rotate("right-shoulder",0,0,2.25);
+    // Keep the rotation below 90 degrees so each arm continues outward
+    // as it rises instead of swinging back across the head.
+    rotate("left-shoulder",0,0,-1.38);rotate("right-shoulder",0,0,1.38);
   }else if(pose==="seated"){
     rotate("left-thigh",-1.05,0,0);rotate("right-thigh",-1.05,0,0);
     rotate("left-shin",1.15,0,0);rotate("right-shin",1.15,0,0);
