@@ -449,10 +449,17 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0]) {
     mesh.scale.y=length; mesh.castShadow=false; mesh.receiveShadow=false;
     parent.add(mesh); return mesh;
   };
-  const origin=new THREE.Vector3(0,0,0);
-  if(nodeOffset.some(value=>Math.abs(value)>.001)){
-    addStrut(mount,origin,new THREE.Vector3(...nodeOffset),.0015,scaffoldMaterial,systemName+"-internal-scaffold");
-  }
+  const origin=new THREE.Vector3(...nodeOffset);
+  // Three internal struts form a compact triangular truss around the node.
+  // They are bone-local, so the complete support follows the skull or pelvis.
+  const scaffoldAnchors=[
+    origin.clone().add(new THREE.Vector3(-.014,0,-.010)),
+    origin.clone().add(new THREE.Vector3(.014,0,-.010)),
+    origin.clone().add(new THREE.Vector3(0,-.014,.012))
+  ];
+  scaffoldAnchors.forEach((anchor,index)=>{
+    addStrut(mount,anchor,origin,.0015,scaffoldMaterial,systemName+"-internal-scaffold-"+index);
+  });
 
   mount.userData.connectionNode=node;
   mount.userData.connectors={};
@@ -522,6 +529,18 @@ function applyMaleAppearance(flat={}) {
     headBone.attach(maleAppearanceRoot.userData.attachments.facialHair);
     pelvisBone.attach(maleAppearanceRoot.userData.attachments.genital);
     pelvisBone.attach(maleAppearanceRoot.userData.attachments.pubic);
+
+    // One structural node is fixed inside each moving body section. All
+    // interchangeable parts on that section receive their own length-adjustable
+    // connector from the shared node; the node/scaffold never leave the bone.
+    const skullMount=createInternalConnectionSystem(headBone,"skull",[0,0,0]);
+    const pelvisMount=createInternalConnectionSystem(pelvisBone,"pelvis",[0,0,0]);
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.hair,"hair");
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.eyes,"eyes");
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.facialHair,"facial-hair");
+    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.genital,"external-anatomy");
+    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.pubic,"pubic-hair");
+    maleAppearanceRoot.userData.mountSystems={skull:skullMount,pelvis:pelvisMount};
     // Reconcile the genital mount after parenting it to the animated pelvis.
     // Object3D.attach preserves the group transform, but the skinned body's
     // evaluated surface can differ slightly from the pre-parenting raycast.
