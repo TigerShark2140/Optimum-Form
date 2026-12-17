@@ -222,7 +222,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // This replaces the detached crown disc: the shell starts at the crown
   // and wraps down to the upper forehead/temple line without a flat edge
   // floating above the head. A small scale offset prevents z-fighting.
-  const capRadiusY=h*0.139*1.018;
+  const capRadiusY=h*0.139*1.04;
   const capCenterY=headY;
   if (style !== "bald") {
     const scalpGeometry=new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,1.22);
