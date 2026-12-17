@@ -12,6 +12,9 @@ let renderer, scene, camera, controls, modelRoot, bounds;
 let maleBaseRoot = null, maleSurfaceProxy = null, maleSurfaceSampleCache = new Map();
 let currentModel = "original", loadToken = 0, wireframe = false;
 let skinRoot = null, layerRoots = {}, meshBases = [], latestDraft = null, briefUniforms = [], clothingUniforms = [], femaleMicrotexture = null, maleMicrotexture = null, clothingVisible = false, maleSkinMeshes = [], maleAppearanceRoot = null, maleAppearanceSignature = "", maleAppearanceState = {genitalPreset:"none",pubicHair:false};
+// Calibrations persist across interchangeable attachment rebuilds. Each category has one shared standard length.
+const maleAttachmentCategoryLengths = Object.create(null);
+const maleAttachmentConnectorRecords = new Set();
 
 function message(text) {
   if (!host) return;
@@ -468,7 +471,7 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], sc
 
   mount.userData.connectionNode=node;
   mount.userData.connectors={};
-  mount.userData.addAttachment=(attachment, attachmentName)=>{
+  mount.userData.addAttachment=(attachment, attachmentName, categoryKey=attachmentName)=>{
     if(!attachment)return null;
     bone.updateWorldMatrix(true,false);
     attachment.updateWorldMatrix(true,true);
@@ -483,18 +486,30 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], sc
     const connector=addStrut(mount,startLocal,targetLocal,.0022,connectorMaterial,systemName+"-"+attachmentName+"-adjustable-connector");
     if(!connector)return null;
     const record={
-      attachment, connector, initialLength, currentLength:initialLength,
-      setLength(nextLength){
-        const length=Math.max(.001,Number(nextLength)||initialLength);
+      attachment, connector, categoryKey, initialLength, currentLength:initialLength,
+      applyLength(nextLength){
+        const length=Math.max(.001,Number(nextLength)||this.initialLength);
         const change=length-this.currentLength;
         attachment.position.addScaledVector(unit,change);
         connector.scale.y=length;
         connector.position.copy(startLocal).addScaledVector(unit,length*.5);
         this.currentLength=length;
         return length;
+      },
+      setLength(nextLength){
+        const length=Math.max(.001,Number(nextLength)||this.initialLength);
+        maleAttachmentCategoryLengths[categoryKey]=length;
+        for(const sibling of maleAttachmentConnectorRecords){
+          if(sibling.categoryKey===categoryKey)sibling.applyLength(length);
+        }
+        return this.currentLength;
       }
     };
     mount.userData.connectors[attachmentName]=record;
+    maleAttachmentConnectorRecords.add(record);
+    const sharedLength=maleAttachmentCategoryLengths[categoryKey];
+    if(Number.isFinite(sharedLength)&&sharedLength>.001)record.applyLength(sharedLength);
+    else maleAttachmentCategoryLengths[categoryKey]=initialLength;
     return record;
   };
   mount.userData.isInternalConnectionMount=true;
@@ -516,6 +531,7 @@ function applyMaleAppearance(flat={}) {
   const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
+    maleAttachmentConnectorRecords.clear();
     for(const attachment of Object.values(maleAppearanceRoot.userData.attachments||{})){
       attachment.parent?.remove(attachment);
       disposeObjectResources(attachment);
@@ -540,11 +556,11 @@ function applyMaleAppearance(flat={}) {
     // connector from the shared node; the node/scaffold never leave the bone.
     const skullMount=createInternalConnectionSystem(headBone,"skull",[0,.125,0],[[-.082,.11,-.04],[.082,.11,-.04],[0,.085,.09]]);
     const pelvisMount=createInternalConnectionSystem(pelvisBone,"pelvis",[0,.006,0],[[-.095,.015,-.035],[.095,.015,-.035],[0,-.055,.075]]);
-    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.hair,"hair");
-    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.eyes,"eyes");
-    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.facialHair,"facial-hair");
-    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.genital,"external-anatomy");
-    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.pubic,"pubic-hair");
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.hair,"hair","hair");
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.eyes,"eyes","eyes");
+    skullMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.facialHair,"facial-hair","facialHair");
+    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.genital,"external-anatomy","externalAnatomy");
+    pelvisMount?.userData.addAttachment(maleAppearanceRoot.userData.attachments.pubic,"pubic-hair","pubicHair");
     maleAppearanceRoot.userData.mountSystems={skull:skullMount,pelvis:pelvisMount};
     // Reconcile the genital mount after parenting it to the animated pelvis.
     // Object3D.attach preserves the group transform, but the skinned body's
@@ -1121,7 +1137,9 @@ function getMaleAppearanceDiagnostics(){
       connectors:Object.fromEntries(Object.entries(connectors).map(([name,record])=>[name,{
         present:!!record.connector,
         adjustable:typeof record.setLength==="function",
-        length:record.currentLength
+        length:record.currentLength,
+        categoryKey:record.categoryKey,
+        categoryStandardLength:maleAttachmentCategoryLengths[record.categoryKey]
       }]))
     }];
   }));
