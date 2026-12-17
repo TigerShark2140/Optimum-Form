@@ -249,7 +249,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const t=ring/polarSegments;
       for(let side=0;side<=azimuthSegments;side++){
         const phi=side/azimuthSegments*Math.PI*2;
-        const front=Math.max(0,-Math.sin(phi));
+        // The model faces +Z (the front-surface ray travels from +Z toward -Z).
+        // Weight the shallow hairline on +Z; the opposite sign lowered it over the occiput.
+        const front=Math.max(0,Math.sin(phi));
         // Keep the frontal hairline above the brows, but preserve the deeper
         // temporal and occipital wrap. A tighter frontal weighting keeps the forehead edge above the brows
         // while allowing the temples and occiput to descend farther.
@@ -371,8 +373,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   const browHair=new THREE.MeshStandardMaterial({color:0x382820,roughness:0.92});
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
     const eyeX=center.x+side*headW*0.34, eyeY=at(0,headY+0.005/h,0).y;
-    const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
-    const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
+    const surfaceZ=maleFrontSurfaceAt(eyeX,eyeY,skinBounds.min.z+d*0.12);
     // Seat the eyeball into the cranium: most of its depth is embedded, with
     // only the visible anterior cap outside the sampled skin plane.
     const eyeSeatZ=surfaceZ-d*0.0038;
@@ -381,7 +382,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
     maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0010),new THREE.Vector3(headW*0.036,h*0.0050,d*0.0018),iris,32);
     maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0018),new THREE.Vector3(headW*0.017,h*0.0038,d*0.0010),pupil,28);
     const browY=eyeY+h*0.016;
-    const browZ=maleFrontSurfaceAt(eyeX,browY,eyeZ)+d*0.004;
+    const browZ=maleFrontSurfaceAt(eyeX,browY,surfaceZ)+d*0.004;
     const browCurve=new THREE.CatmullRomCurve3([
       new THREE.Vector3(eyeX-side*headW*0.15,browY-h*0.003,browZ),
       new THREE.Vector3(eyeX,browY+h*0.0015,browZ+d*0.001),
