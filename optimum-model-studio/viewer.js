@@ -263,7 +263,8 @@ function createMaleAppearance(skinBounds, appearance={}) {
       for(let side=0;side<azimuthSegments;side++){
         const a=ring*(azimuthSegments+1)+side;
         const b=a+azimuthSegments+1;
-        indices.push(a,b,a+1,b,b+1,a+1);
+        // Reverse the parametric winding so the outward-facing scalp surface is visible from outside.
+        indices.push(a,a+1,b,b,a+1,b+1);
       }
     }
     scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
