@@ -300,21 +300,35 @@ function createMaleAppearance(skinBounds, appearance={}) {
     for(const side of [-1,1]) maleEllipsoid(hairRoot,"long-side-lock",at(side*headW*0.91,headY-0.035,headZ-headD*0.06),new THREE.Vector3(headW*0.22,h*0.055,headD*0.27),hair,18);
     maleEllipsoid(hairRoot,"long-back-hair",at(0,headY-0.043,headZ-headD*0.78),new THREE.Vector3(headW*0.85,h*0.060,headD*0.25),hairLight,18);
   }
-  // Eyes are optional independent head attachments; the clean base defaults to no eyes.
+  // Eyes are independent, shallow overlays seated close to the face.
+  // The earlier spherical eyeballs projected too far from the head in profile.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    // Keep the eyes on the upper-face line, aligned to the cranium centre.
-    // The eye line is near source Y=1.65 on a 1.70 m full-body height,
-    // approximately 0.94 normalized; this keeps the eyes on the upper face without crowding the hairline.
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.94;
-    // Place the eye line just below the brow ridge and follow the exact
-    // front-facing skin sample so the brows cannot read as a visor.
+    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.935;
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
     const surfaceZ=Number.isFinite(sampledZ)?sampledZ:skinBounds.min.z+d*0.12;
-    const eye= new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.014);
-    maleEllipsoid(eyesRoot,"eye-white",eye,new THREE.Vector3(headW*0.135,h*0.006,d*0.014),white,20);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.029),new THREE.Vector3(headW*0.066,h*0.004,d*0.007),iris,16);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.036),new THREE.Vector3(headW*0.030,h*0.003,d*0.0045),pupil,14);
+    const eyeZ=surfaceZ+d*0.0045;
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeZ),new THREE.Vector3(headW*0.125,h*0.0058,d*0.0065),white,24);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.0062),new THREE.Vector3(headW*0.061,h*0.0048,d*0.0034),iris,20);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,eyeZ+d*0.0088),new THREE.Vector3(headW*0.028,h*0.0034,d*0.0022),pupil,16);
   }
+  // Facial landmarks are separate skin-toned fitted overlays. Keeping these
+  // outside the implicit body field prevents tiny blended ellipsoids from
+  // creating dimples and shadow pits in the cheeks and mouth.
+  const faceSkin=new THREE.MeshStandardMaterial({color:maleSkinTones[Math.max(0,Math.min(5,Number(appearance.skinTone)||0))],roughness:0.82});
+  const noseBase=skinSeat(0,0.928,0.001);
+  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(noseBase.x,noseBase.y,noseBase.z+d*0.006),new THREE.Vector3(headW*0.075,h*0.014,d*0.012),faceSkin,24);
+  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(noseBase.x,noseBase.y-h*0.009,noseBase.z+d*0.012),new THREE.Vector3(headW*0.095,h*0.009,d*0.012),faceSkin,24);
+  for(const side of [-1,1]){
+    const brow=skinSeat(side*headW*0.35,0.948,0.001);
+    const browMesh=maleEllipsoid(group,"male-brow-"+side,new THREE.Vector3(brow.x,brow.y+h*0.009,brow.z+d*0.002),new THREE.Vector3(headW*0.145,h*0.0042,d*0.0035),faceSkin,20);
+    browMesh.rotation.z=side*-0.045;
+    const cheek=skinSeat(side*headW*0.30,0.918,0.0008);
+    maleEllipsoid(group,"male-cheek-"+side,new THREE.Vector3(cheek.x,cheek.y,cheek.z+d*0.001),new THREE.Vector3(headW*0.16,h*0.013,d*0.004),faceSkin,20);
+  }
+  const upperLip=skinSeat(0,0.908,0.001);
+  maleEllipsoid(group,"male-upper-lip",new THREE.Vector3(upperLip.x,upperLip.y,upperLip.z+d*0.003),new THREE.Vector3(headW*0.14,h*0.003,d*0.0035),faceSkin,20);
+  const lowerLip=skinSeat(0,0.898,0.001);
+  maleEllipsoid(group,"male-lower-lip",new THREE.Vector3(lowerLip.x,lowerLip.y,lowerLip.z+d*0.003),new THREE.Vector3(headW*0.12,h*0.0032,d*0.0035),faceSkin,20);
   // Facial-hair presets: clean, stubble, moustache, goatee, short beard, full beard.
   const facial = appearance.facialHair || "clean";
   if (facial === "stubble") {
