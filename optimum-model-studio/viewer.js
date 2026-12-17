@@ -104,7 +104,7 @@ function applyMaleSkinPresentation(root) {
   if (!maleMicrotexture) maleMicrotexture = createSkinMicrotexture();
   root.traverse(object => {
     if (object.isMesh) {
-      object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.84,metalness:0,side:THREE.DoubleSide,bumpMap:maleMicrotexture,bumpScale:0.0018});
+      object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.84,metalness:0,side:THREE.DoubleSide,bumpMap:maleMicrotexture,bumpScale:0.00045});
       object.castShadow = true; object.receiveShadow = true; maleSkinMeshes.push(object);
     }
   });
@@ -472,8 +472,10 @@ function createSkinMicrotexture() {
   const size = 256, pixels = new Uint8Array(size * size); let seed = 73421;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
-    const fine = ((seed >>> 24) / 255 - 0.5) * 13;
-    const wave = Math.sin(x * 0.19 + Math.sin(y * 0.07)) * 1.8 + Math.sin(y * 0.13 + Math.cos(x * 0.05)) * 1.5;
+    const fine = ((seed >>> 24) / 255 - 0.5) * 4;
+    // Avoid the exaggerated repeating sinusoidal bands that read as grooves
+    // on the face and torso at mobile zoom; retain only faint skin variation.
+    const wave = Math.sin(x * 0.19 + Math.sin(y * 0.07)) * 0.22 + Math.sin(y * 0.13 + Math.cos(x * 0.05)) * 0.18;
     pixels[y * size + x] = Math.max(0, Math.min(255, 128 + fine + wave));
   }
   const texture = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
