@@ -250,7 +250,8 @@ function createMaleAppearance(skinBounds, appearance={}) {
       for(let side=0;side<=azimuthSegments;side++){
         const phi=side/azimuthSegments*Math.PI*2;
         const front=Math.max(0,Math.sin(phi));
-        const thetaMax=2.34-0.76*front*front;
+        // Extend the shell farther down the temporal and occipital regions while retaining a higher frontal hairline.
+        const thetaMax=2.62-1.00*front*front;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
