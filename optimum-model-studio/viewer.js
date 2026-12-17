@@ -246,14 +246,19 @@ function createMaleAppearance(skinBounds, appearance={}) {
   if (style === "curly") {
     // Distribute curls over the crown and upper sides in staggered scalp
     // rows. A single narrow latitude reads as a dark horizontal forehead band.
-    const curlRings=[{radius:0.28,y:headY+0.090},{radius:0.56,y:headY+0.075},{radius:0.82,y:headY+0.055}];
+    const curlRings=[{radius:0.28},{radius:0.56},{radius:0.82}];
     let curlIndex=0;
     for(const ring of curlRings){
       for(let n=0;n<9;n++){
         const angle=(n+(ring.radius===0.56?0.5:0))*Math.PI*2/9;
         const x=Math.cos(angle)*headW*0.88*ring.radius;
-        const z=headZ+Math.sin(angle)*headD*0.82*ring.radius;
-        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,ring.y,z),new THREE.Vector3(headW*0.19,h*0.009,headD*0.19),curlIndex%3?hair:hairLight,12);
+        const zOffset=Math.sin(angle)*headD*0.82*ring.radius;
+        // Seat each curl on the upper ellipsoid surface. Fixed Y values placed
+        // the curls inside the cap, leaving a smooth helmet-like shell visible.
+        const nx=x/(headW*1.14), nz=zOffset/(headD*1.06);
+        const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
+        const y=capCenterY+surfaceLift+h*0.004;
+        maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.19,h*0.010,headD*0.19),curlIndex%3?hair:hairLight,12);
         curlIndex++;
       }
     }
