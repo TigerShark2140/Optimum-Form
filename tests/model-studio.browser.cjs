@@ -132,19 +132,11 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
     assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
-    // Capture close-up head views so hairstyle mounting fit is inspectable,
-    // rather than relying only on the full-body thumbnails above.
-    await page.locator("#threeViewport").hover();
-    await page.mouse.wheel(0, -650);
-    await page.waitForTimeout(350);
+    // Use the viewer's deterministic head framing instead of simulated wheel
+    // input, which is unreliable when the mobile viewport is under automation.
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
-      await page.locator('[data-view="' + view + '"]').click();
-      await page.waitForTimeout(200);
-      // View presets reframe the full body, so zoom only after selecting
-      // each view to make the head/temple mounting points inspectable.
-      await page.locator("#threeViewport").hover();
-      await page.mouse.wheel(0, -900);
-      await page.waitForTimeout(450);
+      await page.evaluate(view => window.OptimumStudioViewer.setInspectionView(view), view);
+      await page.waitForTimeout(250);
       const shot = await page.locator("#threeViewport").screenshot();
       process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
     }
