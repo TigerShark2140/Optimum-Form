@@ -246,7 +246,21 @@ export function createProceduralMaleBase(material) {
     const nearest=segmentData.map(segment=>{
       const t=THREE.MathUtils.clamp(vertex.clone().sub(segment.a).dot(segment.delta)/(segment.delta.lengthSq()||1),0,1);
       const closest=segment.a.clone().addScaledVector(segment.delta,t);
-      return {index:segment.boneIndex,distance:vertex.distanceToSquared(closest)};
+      let distance=vertex.distanceToSquared(closest);
+      const boneName=bones[segment.boneIndex].name;
+      const armMatch=boneName.match(/^(left|right)-(shoulder|upper-arm|forearm|hand)$/);
+      if(armMatch){
+        const side=armMatch[1]==="left"?-1:1;
+        const region=armMatch[2];
+        // Keep each arm's influence on its own side of the body. Without
+        // this lateral falloff, inverse-distance weights pull chest and neck
+        // vertices toward the shoulder when the arms rotate overhead.
+        if(vertex.x*side<0)distance+=0.75;
+        const minimumX=region==="shoulder"?0.105:region==="upper-arm"?0.19:region==="forearm"?0.255:0.29;
+        const lateralDeficit=Math.max(0,minimumX-Math.abs(vertex.x));
+        distance+=lateralDeficit*lateralDeficit*18;
+      }
+      return {index:segment.boneIndex,distance};
     }).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
     const total=raw.reduce((sum,value)=>sum+value,0)||1;
