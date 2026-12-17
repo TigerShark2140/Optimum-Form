@@ -4,10 +4,12 @@ import { readFile } from "node:fs/promises";
 const workflow=await readFile(new URL("../.github/workflows/deploy-pages.yml",import.meta.url),"utf8");
 const validation=await readFile(new URL("../.github/workflows/validate.yml",import.meta.url),"utf8");
 test("release deployment is serialized after the built-in Pages deployment and packages runtime files",()=>{
- assert.ok(workflow.includes('workflows: ["Validate Optimum Form"]'));
+ assert.ok(workflow.includes('workflows: ["Validate Optimum Form", "Validate Optimum Model Studio"]'));
  assert.ok(workflow.includes("types: [completed]"));
  assert.match(workflow,/workflow_dispatch:/);
  assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'main'"));
+ assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean'"));
+ assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch'"));
  assert.match(workflow,/pages: write/);
  assert.match(workflow,/id-token: write/);
  assert.match(workflow,/actions\/configure-pages@v5/);
