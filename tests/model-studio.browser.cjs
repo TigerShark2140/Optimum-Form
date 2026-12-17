@@ -149,10 +149,11 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
       await page.waitForTimeout(180);
       const hairFit = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
-      assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry");
-      assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head");
       const shot = await page.locator("#threeViewport").screenshot();
       process.stdout.write("MALE_HAIR_" + style.toUpperCase().replace(/-/g,"_") + "_BASE64=" + shot.toString("base64") + "\\n");
+      process.stdout.write("MALE_HAIR_DIAGNOSTICS_" + style.toUpperCase().replace(/-/g,"_") + "=" + JSON.stringify(hairFit) + "\\n");
+      assert.ok(hairFit.hairMeshCount > 0, style + " must generate visible hair geometry: " + JSON.stringify(hairFit));
+      assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
     }
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#malePubicHair").check();
