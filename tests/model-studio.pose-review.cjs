@@ -37,6 +37,15 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     for (const pose of ["a-pose", "arms-raised", "seated", "kneeling"]) {
       assert.equal(await page.evaluate(p => window.OptimumStudioViewer.setPose(p), pose), true, pose + " pose must apply");
       await capture("MALE_POSE_" + pose.toUpperCase().replace(/-/g, "_"));
+      // Side profiles are essential for checking hip, knee and ankle bends:
+      // a front-only capture can hide sagittal-plane leg articulation.
+      if (pose === "seated" || pose === "kneeling") {
+        await page.locator('[data-view="side"]').click();
+        await page.waitForTimeout(200);
+        await capture("MALE_POSE_" + pose.toUpperCase() + "_SIDE");
+        await page.locator('[data-view="front"]').click();
+        await page.waitForTimeout(200);
+      }
     }
     // Capture both reference views from the neutral pose so the side
     // profile is not accidentally recorded from the final kneeling pose.
