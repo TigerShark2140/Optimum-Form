@@ -6,10 +6,12 @@ const read=path=>readFile(new URL(path,import.meta.url),"utf8");
 
 test("GitHub Pages deployment is restricted to main and publishes the complete static app",async()=>{
  const workflow=await read("../.github/workflows/deploy-pages.yml");
- assert.match(workflow,/workflow_run:\s*\n\s*workflows:\s*\["Validate Optimum Form"\]/);
+ assert.match(workflow,/workflow_run:\s*\n\s*workflows:\s*\["Validate Optimum Form", "Validate Optimum Model Studio"\]/);
  assert.match(workflow,/types:\s*\[completed\]/);
  assert.match(workflow,/workflow_dispatch:/);
  assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'main'"));
+ assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean'"));
+ assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch'"));
  assert.match(workflow,/uses:\s*actions\/configure-pages@/);
  assert.match(workflow,/enablement:\s*true/,"The deployment workflow should enable Pages when permitted");
  assert.match(workflow,/uses:\s*actions\/upload-pages-artifact@/);
