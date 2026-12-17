@@ -130,6 +130,10 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.ok(selected.genitalSize.length === 3 && selected.genitalSize.every(value => Number.isFinite(value) && value > 0), "genital preset " + preset + " must have valid non-degenerate geometry");
       assert.equal(selected.attachmentGroups.genital, true, "genital preset " + preset + " must remain attached to the pelvis mount");
       assert.equal(selected.genitalContainsEyeMeshes, false, "genital preset " + preset + " must not include eye geometry");
+      await page.evaluate(() => window.OptimumStudioViewer.setPelvisInspectionView("front"));
+      await page.waitForTimeout(160);
+      const attachmentShot = await page.locator("#threeViewport").screenshot();
+      process.stdout.write("MALE_ATTACHMENT_PRESET_" + preset + "_BASE64=" + attachmentShot.toString("base64") + "\\n");
     }
     await page.locator("#maleGenital").selectOption("6");
     appearance = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
@@ -150,16 +154,18 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(appearance.pubicHairVisible, false, "pubic-hair toggle should hide pubic hair");
     assert.equal(appearance.pubicHairIndependent, true, "pubic hair must be a sibling mesh group, never part of genitalia geometry");
     assert.equal(appearance.pubicHairMeshCount > 0, true, "pubic hair must be independently generated as its own mesh");
-    // Use the viewer's deterministic head framing instead of simulated wheel
-    // input, which is unreliable when the mobile viewport is under automation.
+    // Use a dedicated pelvis camera; the head inspection camera would make
+    // these screenshots appear to validate attachments while showing only hair.
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
-      await page.evaluate(view => window.OptimumStudioViewer.setInspectionView(view), view);
+      await page.evaluate(view => window.OptimumStudioViewer.setPelvisInspectionView(view), view);
       await page.waitForTimeout(250);
       const shot = await page.locator("#threeViewport").screenshot();
       process.stdout.write("MALE_ATTACHMENT_" + label + "_BASE64=" + shot.toString("base64") + "\\n");
     }
     await page.locator("#maleHair").selectOption("curly");
     await page.locator("#malePubicHair").check();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.OptimumStudioViewer.setPelvisInspectionView("front"));
     await page.waitForTimeout(200);
     const pubicShot = await page.locator("#threeViewport").screenshot();
     process.stdout.write("MALE_PUBIC_ATTACHMENT_BASE64=" + pubicShot.toString("base64") + "\\n");
