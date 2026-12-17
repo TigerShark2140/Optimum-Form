@@ -234,6 +234,25 @@ function createMaleAppearance(skinBounds, appearance={}) {
     scalp.receiveShadow=true;
     hairRoot.add(scalp);
   }
+  if (style === "buzz") {
+    // A buzz cut needs a close, textured crown rather than the smooth shell
+    // alone. Short tapered-looking tufts sit just proud of the scalp and
+    // follow its ellipsoid, keeping the silhouette tight and unmistakably
+    // short-haired instead of reading as a hard helmet.
+    let tuftIndex=0;
+    for (const ring of [0.18,0.40,0.62,0.80]) {
+      const count=ring<0.3?7:ring<0.5?10:ring<0.7?13:15;
+      for(let n=0;n<count;n++) {
+        const angle=(n+(ring===0.40?0.5:ring===0.80?0.25:0))*Math.PI*2/count;
+        const x=Math.cos(angle)*headW*0.82*ring;
+        const zWorld=Math.sin(angle)*headD*0.78*ring;
+        const nx=x/(headW*1.14), nz=zWorld/(headD*1.06);
+        const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
+        const y=headY+surfaceLift/h+0.004;
+        maleEllipsoid(hairRoot,"buzz-stubble-"+tuftIndex++,at(x,y,headZ+zWorld/d),new THREE.Vector3(headW*0.050,h*0.0045,headD*0.050),tuftIndex%3?hair:hairLight,8);
+      }
+    }
+  }
   if (style === "crew") maleEllipsoid(hairRoot,"crew-top",at(0,capCenterY+0.004,headZ-0.004),new THREE.Vector3(headW*0.84,h*0.010,headD*0.76),hairLight,20);
   if (style === "side-part") {
     maleEllipsoid(hairRoot,"side-part-fringe",at(-headW*0.28,capCenterY-0.018,headZ+headD*0.78),new THREE.Vector3(headW*0.72,h*0.010,headD*0.34),hairLight,20);
