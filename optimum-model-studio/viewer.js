@@ -104,7 +104,7 @@ function applyMaleSkinPresentation(root) {
   if (!maleMicrotexture) maleMicrotexture = createSkinMicrotexture();
   root.traverse(object => {
     if (object.isMesh) {
-      object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.84,metalness:0,side:THREE.DoubleSide,bumpMap:maleMicrotexture,bumpScale:0.00045});
+      object.material = new THREE.MeshStandardMaterial({color:"#e0b49a",roughness:0.82,metalness:0,side:THREE.DoubleSide});
       object.castShadow = true; object.receiveShadow = true; maleSkinMeshes.push(object);
     }
   });
@@ -723,8 +723,9 @@ function setView(view) {
 function setInspectionView(view) {
   if (!modelRoot || !bounds || !camera || !controls) return false;
   const size = bounds.getSize(new THREE.Vector3());
-  const target = new THREE.Vector3(0, bounds.max.y - size.y * 0.075, 0);
-  const distance = Math.max(0.58, size.y * 0.34);
+  const target = new THREE.Vector3(0, bounds.max.y - size.y * 0.13, 0);
+  // Keep the full head, face and hairstyle in frame on the narrow mobile viewport.
+  const distance = Math.max(1.05, size.y * 0.62);
   const directions = { front:[0,0,1], side:[1,0,0] };
   const direction = directions[view] || directions.front;
   controls.target.copy(target);
@@ -743,8 +744,9 @@ function setPelvisInspectionView(view) {
   const size = bounds.getSize(new THREE.Vector3());
   // The attachment review must frame the actual pelvis, not reuse the
   // head-closeup camera used for hairstyle inspection.
-  const target = new THREE.Vector3(0, bounds.min.y + size.y * 0.475, 0);
-  const distance = Math.max(0.72, size.y * 0.48);
+  const target = new THREE.Vector3(0, bounds.min.y + size.y * 0.43, 0);
+  // Frame the complete pelvis and adjacent abdomen/thighs, not a cropped groin close-up.
+  const distance = Math.max(1.25, size.y * 0.78);
   const directions = { front:[0,0,1], side:[1,0,0] };
   const direction = directions[view] || directions.front;
   controls.target.copy(target);
