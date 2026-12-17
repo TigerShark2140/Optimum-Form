@@ -317,11 +317,18 @@ export function createProceduralMaleBase(material) {
     // captured the side wall of the abdomen and pelvis, which swung outward
     // with the arms and created the large triangular "skirt" in A-pose.
     const armSideSurface=Math.abs(vertex.x)>.205;
-    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&armSideSurface;
-    // Once a vertex is inside the side/back arm envelope, keep its full
-    // influence set on that arm's chain. The former relative-proximity gate
-    // allowed a few medial vertices to fall back to spine weights, which
-    // visibly sheared the arm surface during overhead rotation.
+    const torsoCandidates=candidates.filter(item=>{
+      const name=bones[item.index].name;
+      return !/^(left|right)-(shoulder|upper-arm|forearm|hand)$/.test(name);
+    }).sort((a,b)=>a.distance-b.distance);
+    // Do not force side-of-body vertices onto the arm merely because they sit
+    // beyond the chest envelope. The arm chain must be the clearly better
+    // geometric match; otherwise those vertices become long ribbons when the
+    // arms rotate overhead. Keep the boundary conservative and let the
+    // shoulder cap provide the blend at the armpit.
+    const armFitsSurface=armCandidates.length>0&&
+      armCandidates[0].distance<((torsoCandidates[0]?.distance??Infinity)*.68);
+    const inArmEnvelope=vertex.y>.78&&vertex.y<1.43&&armSideSurface&&armFitsSurface;
     const nearest=(inArmEnvelope
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
