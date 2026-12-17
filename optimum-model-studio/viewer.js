@@ -219,9 +219,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const bridgeAngles=[-1.52,-1.18,1.18,1.52];
       bridgeAngles.forEach((angle,index)=>{
         const x=Math.sin(angle)*headW*0.92;
-        const z=headZ-0.006+Math.cos(angle)*headD*0.98;
+        const zOffsetWorld=Math.cos(angle)*headD*0.98;
+        const z=headZ-0.006+zOffsetWorld/d;
         const capPoint=at(x,capCenterY-capRadiusY*0.72,z);
-        const mountPoint=at(x*1.015,headY+0.012,z*1.015);
+        const mountPoint=at(x*1.015,headY+0.012,z);
         const delta=capPoint.clone().sub(mountPoint);
         const bridge=new THREE.Mesh(
           new THREE.CylinderGeometry(headW*0.028,headW*0.045,delta.length(),10,1),
@@ -252,14 +253,14 @@ function createMaleAppearance(skinBounds, appearance={}) {
       for(let n=0;n<9;n++){
         const angle=(n+(ring.radius===0.56?0.5:0))*Math.PI*2/9;
         const x=Math.cos(angle)*headW*0.88*ring.radius;
-        const zOffset=Math.sin(angle)*headD*0.82*ring.radius;
-        // Seat each curl on the upper ellipsoid surface. Fixed Y values placed
-        // the curls inside the cap, leaving a smooth helmet-like shell visible.
-        const nx=x/(headW*1.14), nz=zOffset/(headD*1.06);
+        const zOffsetWorld=Math.sin(angle)*headD*0.82*ring.radius;
+        const zOffset=zOffsetWorld/d;
+        // at() uses world units for X but normalized body-depth coordinates
+        // for Z. Keep the ellipse calculation in world units, then convert
+        // only the final Z coordinate for the placement helper.
+        const nx=x/(headW*1.14), nz=zOffsetWorld/(headD*1.06);
         const surfaceLift=capRadiusY*Math.sqrt(Math.max(0.08,1-nx*nx-nz*nz));
-        // at() accepts normalized height, while capRadiusY is in world units.
-        // Convert before adding the clearance so the curls sit just proud of
-        // the cap instead of being buried in it.
+        // at() accepts normalized height; capRadiusY is a world-space radius.
         const y=capCenterY+surfaceLift/h+0.004;
         maleEllipsoid(hairRoot,"curl-"+curlIndex,at(x,y,headZ-0.006+zOffset),new THREE.Vector3(headW*0.19,h*0.010,headD*0.19),curlIndex%3?hair:hairLight,12);
         curlIndex++;
