@@ -518,13 +518,17 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], sc
     const unit=delta.clone().normalize();
     const connector=addStrut(mount,startLocal,targetLocal,.0022,connectorMaterial,systemName+"-"+attachmentName+"-adjustable-connector");
     if(!connector)return null;
+    const initialAttachmentPosition=attachment.position.clone();
     const record={
       attachment, connector, categoryKey, initialLength, currentLength:initialLength,
+      initialAttachmentPosition,
       applyLength(nextLength){
         const length=Math.max(.001,Number(nextLength)||this.initialLength);
-        // Extend or retract only the removable part's connector arm.
-        // Moving the whole attachment here displaced hairstyles differently
-        // when a shared category length was applied to a new variant.
+        // Calibrate from each attachment's own original seated position.
+        // This keeps interchangeable variants aligned while ensuring the
+        // connector endpoint continues to meet the removable attachment.
+        const adjustment=length-this.initialLength;
+        attachment.position.copy(this.initialAttachmentPosition).addScaledVector(unit,adjustment);
         connector.scale.y=length;
         connector.position.copy(startLocal).addScaledVector(unit,length*.5);
         this.currentLength=length;
