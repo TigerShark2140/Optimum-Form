@@ -49,7 +49,10 @@ export function createProceduralMaleBase(material) {
     [-.091,.665,-.055,.057,.175,.044,.026],[.091,.665,-.055,.057,.175,.044,.026],
     // Calf heads sit high and taper into the lower leg.
     [-.092,.235,.038,.052,.112,.049,.024],[.092,.235,.038,.052,.112,.049,.024],
-    [0,.925,0,.163,.135,.101],
+    // Keep the default pelvis smoothly neutral: a slightly recessed, shallower
+    // front contour prevents the lower abdominal bridge from reading as an
+    // external-anatomy attachment. Optional anatomy remains a separate mount.
+    [0,.925,-.012,.163,.135,.080],
     [-.092,.875,-.048,.064,.067,.050],[.092,.875,-.048,.064,.067,.050],
     // Shoulders, biceps, triceps, forearms and hands
     [-.228,1.345,0,.094,.108,.094],[.228,1.345,0,.094,.108,.094],
