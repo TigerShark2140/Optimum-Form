@@ -255,7 +255,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
         // while allowing the temples and occiput to descend farther.
         // Keep the transition smooth so both temple panels remain covered in profile.
         const frontWeight=Math.pow(front,8);
-        const thetaMax=2.55-1.20*frontWeight;
+        const thetaMax=2.10-0.30*frontWeight;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
