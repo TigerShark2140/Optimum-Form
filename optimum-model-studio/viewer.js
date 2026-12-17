@@ -205,7 +205,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Keep temple mounting points in the same measured model coordinate
   // system as the cranium. The former fixed 0.875 height was a body-relative
   // guess and made extension lengths inconsistent with the head geometry.
-  const headY = (1.665-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.13, headD = d*0.21;
+  // skinBounds are measured after the full figure has been centred in modelRoot.
+  // Convert anatomical landmarks into that centred frame before normalizing.
+  const bodyCenterY=skinBounds.getCenter(new THREE.Vector3()).y;
+  const headY = (1.665-bodyCenterY-skinBounds.min.y)/h, headZ = 0.02, headW = w*0.13, headD = d*0.21;
   // Six distinct, lightweight hairstyle silhouettes anchored to the head.
   const style = appearance.hairStyle || "bald";
   // Keep the scalp shell close to the skull. The previous tall ellipsoid
@@ -219,7 +222,7 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Normalize against the measured full-body bounds so the scalp shell sits
   // at the actual crown rather than around the eye line (the old 0.929 value
   // placed the cap roughly 130 mm too low and produced a forehead band).
-  const capCenterY=(1.665+0.139-skinBounds.min.y)/h;
+  const capCenterY=(1.665+0.139-bodyCenterY-skinBounds.min.y)/h;
   if (style !== "bald") {
     // Seat the lower rim with adjustable temple bridges rather than shifting
     // the whole cap. Their lengths follow the actual cap-to-mount distance.
@@ -929,7 +932,10 @@ function setPose(pose="neutral"){
 }
 function getMaleAppearanceDiagnostics(){
   const genital=maleAppearanceRoot?.userData.genital,pubic=maleAppearanceRoot?.userData.pubic,eyes=maleAppearanceRoot?.userData.attachments?.eyes,hair=maleAppearanceRoot?.userData.attachments?.hair;
-  const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3(),bodyBox=maleBaseRoot?new THREE.Box3().setFromObject(maleBaseRoot):new THREE.Box3();
+  const box=genital?new THREE.Box3().setFromObject(genital):new THREE.Box3();
+  // Rig helper bones must not inflate anatomical skin bounds.
+  const bodyBox=new THREE.Box3();
+  maleSkinMeshes.forEach(mesh=>bodyBox.expandByObject(mesh));
   const eyeBox=eyes?new THREE.Box3().setFromObject(eyes):new THREE.Box3(),hairBox=hair?new THREE.Box3().setFromObject(hair):new THREE.Box3();
   const bodySize=bodyBox.getSize(new THREE.Vector3()),genitalCenter=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),eyeCenter=eyeBox.isEmpty()?new THREE.Vector3():eyeBox.getCenter(new THREE.Vector3());
   let baseHairMeshCount=0;maleBaseRoot?.children.filter(object=>object.isMesh&&object.userData.baseMesh).forEach(object=>{if(/(hair|genital|eye-white|eye-iris|eye-pupil)/i.test(object.name))baseHairMeshCount++;});
