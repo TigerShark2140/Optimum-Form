@@ -40,6 +40,8 @@ function init() {
   scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x253247, 2));
   const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(3, 4, 5); key.castShadow = true; key.shadow.mapSize.set(1024,1024); scene.add(key);
   const fill = new THREE.DirectionalLight(0xffa9d5, 0.8); fill.position.set(-4, 2, -3); scene.add(fill);
+  // Soft camera-facing fill lifts facial and torso detail without adding another shadow map.
+  const frontFill = new THREE.DirectionalLight(0xffffff, 1.35); frontFill.position.set(0, 1, 6); scene.add(frontFill);
   const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.set(0, 2, -4); scene.add(rim);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.075; controls.enablePan = true;
