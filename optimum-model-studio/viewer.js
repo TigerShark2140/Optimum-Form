@@ -250,10 +250,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
       for(let side=0;side<=azimuthSegments;side++){
         const phi=side/azimuthSegments*Math.PI*2;
         const front=Math.max(0,Math.sin(phi));
-        // Keep the frontal hairline on the upper forehead while carrying the
-        // shell around the temples and occiput. The earlier lower edge crossed
-        // the brow line and read as a broad forehead band in the phone close-up.
-        const thetaMax=2.48-1.25*front*front;
+        // Keep the frontal hairline above the brows, but preserve the deeper
+        // temporal and occipital wrap. Increasing only the front reduction
+        // lifts the forehead edge without sacrificing rear coverage.
+        const thetaMax=2.90-1.65*front*front;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
