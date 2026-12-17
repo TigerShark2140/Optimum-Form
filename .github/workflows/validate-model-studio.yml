@@ -56,11 +56,14 @@ jobs:
             sleep 1
           done
           if [ "$READY" != "1" ]; then cat /tmp/oms-http.log; exit 1; fi
-          node tests/model-studio.browser.cjs > /tmp/oms-browser.log 2>&1
+          set +e
+          timeout --signal=TERM --kill-after=20s 12m node tests/model-studio.browser.cjs > /tmp/oms-browser.log 2>&1
           TEST_STATUS=$?
+          set -e
           mkdir -p /tmp/oms-visual-review
           node -e 'const fs=require("node:fs");const log=fs.readFileSync("/tmp/oms-browser.log","utf8");for(const line of log.split(/\r?\n/)){const m=line.match(/^(MALE_[A-Z0-9_]+_BASE64)=([A-Za-z0-9+/=]+)$/);if(m)fs.writeFileSync(`/tmp/oms-visual-review/${m[1]}.png`,Buffer.from(m[2],"base64"));}'
           cat /tmp/oms-browser.log
+          if [ "$TEST_STATUS" -eq 124 ] || [ "$TEST_STATUS" -eq 137 ]; then echo "Browser validation exceeded its 12-minute limit"; fi
           exit "$TEST_STATUS"
       - name: Upload browser test logs
         if: always()
