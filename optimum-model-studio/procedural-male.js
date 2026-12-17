@@ -316,11 +316,24 @@ export function createProceduralMaleBase(material) {
     // torso's widest chest/waist envelope. A broad depth-based rule also
     // captured the side wall of the abdomen and pelvis, which swung outward
     // with the arms and created the large triangular "skirt" in A-pose.
-    // Keep the torso-side armpit and chest vertices on the spine. Only
-    // vertices beyond the outer torso envelope follow the arm chain; this
-    // prevents the shoulder rotation from pulling thin torso ribbons upward.
-    const lateral=Math.abs(vertex.x);
-    const inArmEnvelope=lateral>.22&&vertex.y>.78&&vertex.y<1.44;
+    // Classify the arm skin from the actual limb volumes, not a flat
+    // X/Y cutoff. The previous lateral envelope left medial arm-surface
+    // vertices bound to the spine; during shoulder rotation those vertices
+    // stretched into long ribbons. Test the upper arm, biceps/triceps,
+    // forearm and palm ellipsoid volumes independently on the matching side.
+    const side=vertex.x<0?-1:1;
+    const armVolumes=[
+      [side*.238,1.265,0,.078,.166,.076],
+      [side*.253,1.205,.038,.044,.112,.043],
+      [side*.253,1.205,-.036,.047,.125,.046],
+      [side*.285,1.055,.006,.066,.151,.064],
+      [side*.295,.875,.018,.061,.087,.043]
+    ];
+    const armSurfaceDistance=armVolumes.reduce((minimum,[x,y,z,rx,ry,rz])=>{
+      const dx=(vertex.x-x)/rx,dy=(vertex.y-y)/ry,dz=(vertex.z-z)/rz;
+      return Math.min(minimum,Math.hypot(dx,dy,dz));
+    },Infinity);
+    const inArmEnvelope=armSurfaceDistance<1.32;
     const nearest=(inArmEnvelope
       ?armCandidates:candidates).sort((a,b)=>a.distance-b.distance).slice(0,4);
     const raw=nearest.map(item=>1/(item.distance+.00035));
