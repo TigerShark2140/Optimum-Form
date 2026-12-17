@@ -22,7 +22,14 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(diag.rigged, true, "male base must be rigged");
     log("Model connected; capturing neutral and four pose states");
     const capture = async name => {
-      await page.locator("#threeViewport canvas").screenshot({ path: path.join(output, name + ".png") });
+      // Read the WebGL drawing buffer directly. Playwright's element screenshot
+      // can stall on SwiftShader canvases even after the model has rendered.
+      const image = await page.locator("#threeViewport canvas").evaluate(canvas => {
+        if (!canvas.width || !canvas.height) throw new Error("WebGL canvas has no drawing buffer");
+        return canvas.toDataURL("image/png");
+      });
+      const encoded = image.replace(/^data:image\\/png;base64,/, "");
+      fs.writeFileSync(path.join(output, name + ".png"), Buffer.from(encoded, "base64"));
       log("Saved " + name + ".png");
     };
     await page.evaluate(() => window.OptimumStudioViewer.setPose("neutral"));
