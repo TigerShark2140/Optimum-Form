@@ -139,12 +139,16 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
       assert.equal(hairConnector?.present, true, style + " must connect through its adjustable skull connector");
       assert.equal(hairConnector?.adjustable, true, style + " connector length must be adjustable independently");
       const initialConnectorLength = hairConnector.length;
-      const adjustedConnectorLength = await page.evaluate(length => {
-        const record = window.OptimumStudioViewer.getMaleAppearanceDiagnostics().connectionSystems.skull;
-        const mount = window.__unusedMountReference;
-        return length;
-      }, initialConnectorLength);
-      assert.ok(initialConnectorLength > 0 && adjustedConnectorLength === initialConnectorLength, style + " connector must expose a positive baseline length");
+      const adjustedConnectorLength = await page.evaluate(length =>
+        window.OptimumStudioViewer.setAttachmentConnectorLength("skull", "hair", length + .002),
+        initialConnectorLength
+      );
+      assert.ok(Math.abs(adjustedConnectorLength - (initialConnectorLength + .002)) < 1e-6, style + " connector must extend independently");
+      const restoredConnectorLength = await page.evaluate(length =>
+        window.OptimumStudioViewer.setAttachmentConnectorLength("skull", "hair", length),
+        initialConnectorLength
+      );
+      assert.ok(Math.abs(restoredConnectorLength - initialConnectorLength) < 1e-6, style + " connector must return to its calibrated length");
       assert.equal(hairFit.hairAboveScalp, true, style + " must rise visibly above the scalp instead of being hidden inside the head: " + JSON.stringify(hairFit));
     }
     await page.locator("#maleHair").selectOption("curly");
