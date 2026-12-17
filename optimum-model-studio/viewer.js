@@ -302,10 +302,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Eyes are optional independent head attachments; the clean base defaults to no eyes.
   if (appearance.eyesVisible === true) for(const side of [-1,1]){
-    // The cranium's eyes sit around world Y=1.67 (normalized ≈0.865),
-    // not near the crown. The previous 0.925 placement made the eyes read
-    // as oversized cartoon dots high on the forehead.
-    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.865;
+    // The procedural cranium centre is at source Y=1.665. In the centred
+    // whole-body bounds this is approximately 0.925 of the model height;
+    // 0.865 drops the eyes onto the lower jaw/neck and makes the face look
+    // unfinished. Keep the eye line aligned with the actual cranium centre.
+    const eyeX=center.x+side*headW*0.35, eyeY=skinBounds.min.y+h*0.925;
     // Place the eye line just below the brow ridge and follow the exact
     // front-facing skin sample so the brows cannot read as a visor.
     const sampledZ=maleFrontSurfaceAt(eyeX,eyeY,Number.NaN);
@@ -322,24 +323,24 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // guessed Z plane; this keeps stubble flush on the nose, cheeks and chin.
     for(let i=0;i<42;i++){
       const x=((i*17)%41-20)/20, y=((i*13)%17-8)/8;
-      const px=x*headW*0.66, py=0.838+y*0.009;
+      const px=x*headW*0.66, py=0.912+y*0.009;
       maleEllipsoid(facialHairRoot,"stubble-"+i,skinSeat(px,py,.0008),new THREE.Vector3(w*0.0015,h*0.00135,d*0.0010),beard,8);
     }
   }
   if (["moustache","goatee","short-beard","full-beard"].includes(facial)) {
     // Two small tapered lobes follow the upper lip and meet at the philtrum.
-    maleEllipsoid(facialHairRoot,"moustache-left",skinSeat(-headW*0.17,0.843,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
-    maleEllipsoid(facialHairRoot,"moustache-right",skinSeat(headW*0.17,0.843,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
+    maleEllipsoid(facialHairRoot,"moustache-left",skinSeat(-headW*0.17,0.900,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
+    maleEllipsoid(facialHairRoot,"moustache-right",skinSeat(headW*0.17,0.900,.001),new THREE.Vector3(headW*0.17,h*0.0032,d*0.0045),beard,16);
   }
   if (["goatee","short-beard","full-beard"].includes(facial)) {
     // A compact chin patch, seated to the front curve of the jaw.
-    maleEllipsoid(facialHairRoot,"goatee",skinSeat(0,0.817,.001),new THREE.Vector3(headW*0.19,h*0.008,d*0.0045),beard,18);
+    maleEllipsoid(facialHairRoot,"goatee",skinSeat(0,0.890,.001),new THREE.Vector3(headW*0.19,h*0.008,d*0.0045),beard,18);
   }
   if (["short-beard","full-beard"].includes(facial)) {
     // Cheek/jaw panels are independent shallow pieces, not a single slab
     // spanning the mouth and chin.
     for(const side of [-1,1]){
-      const cheek=maleEllipsoid(facialHairRoot,"beard-jaw-"+side,skinSeat(side*headW*0.39,0.832,.001),new THREE.Vector3(headW*(facial==="full-beard"?0.17:0.12),h*(facial==="full-beard"?0.018:0.012),d*0.0045),beard,18);
+      const cheek=maleEllipsoid(facialHairRoot,"beard-jaw-"+side,skinSeat(side*headW*0.39,0.912,.001),new THREE.Vector3(headW*(facial==="full-beard"?0.17:0.12),h*(facial==="full-beard"?0.018:0.012),d*0.0045),beard,18);
       cheek.rotation.z=side*-0.12;
     }
   }
