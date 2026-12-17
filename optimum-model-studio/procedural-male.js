@@ -316,7 +316,10 @@ export function createProceduralMaleBase(material) {
     // torso's widest chest/waist envelope. A broad depth-based rule also
     // captured the side wall of the abdomen and pelvis, which swung outward
     // with the arms and created the large triangular "skirt" in A-pose.
-    const armSideSurface=Math.abs(vertex.x)>.205;
+    // Limit the forced region to the unmistakable outer arm silhouette.
+    // The inner half of the upper arm blends into the shoulder/chest and is
+    // safer under the normal nearest-segment blend than a hard arm override.
+    const armSideSurface=Math.abs(vertex.x)>.245;
     const torsoCandidates=candidates.filter(item=>{
       const name=bones[item.index].name;
       return !/^(left|right)-(shoulder|upper-arm|forearm|hand)$/.test(name);
