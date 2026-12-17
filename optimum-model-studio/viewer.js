@@ -249,13 +249,13 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const t=ring/polarSegments;
       for(let side=0;side<=azimuthSegments;side++){
         const phi=side/azimuthSegments*Math.PI*2;
-        const front=Math.max(0,Math.sin(phi));
+        const front=Math.max(0,-Math.sin(phi));
         // Keep the frontal hairline above the brows, but preserve the deeper
         // temporal and occipital wrap. A tighter frontal weighting keeps the forehead edge above the brows
         // while allowing the temples and occiput to descend farther.
         // Keep the transition smooth so both temple panels remain covered in profile.
         const frontWeight=Math.pow(front,8);
-        const thetaMax=2.10-0.30*frontWeight;
+        const thetaMax=2.70-1.30*frontWeight;
         const theta=t*thetaMax;
         vertices.push(
           Math.sin(theta)*Math.cos(phi),
