@@ -210,11 +210,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
   // Buzz is a close-cut layer; the other styles use a slightly fuller crown.
   // The crown sits near the top of the cranium; keep its lower edge above
   // the forehead instead of wrapping a dark band across the upper face.
-  const capRadiusY=h*(style==="buzz"?0.0035:0.006);
+  const capRadiusY=h*(style==="buzz"?0.004:0.009);
   // Body coordinates put the cranium crown at normalized Y≈0.93. Keep
   // the scalp shell on that surface; the earlier +0.105 offset floated it
   // well above the skull and made every style read as a headband/helmet.
-  const capCenterY=0.925;
+  const capCenterY=0.929;
   if (style !== "bald") {
     // Seat the lower rim with adjustable temple bridges rather than shifting
     // the whole cap. Their lengths follow the actual cap-to-mount distance.
@@ -951,7 +951,7 @@ function getMaleAppearanceDiagnostics(){
     genitalVisible:!!genital?.visible,genitalSize:box.isEmpty()?[]:box.getSize(new THREE.Vector3()).toArray(),
     genitalCenterY:genitalCenter.y,genitalCenterZ:genitalCenter.z,genitalRootSurfaceInset,genitalPelvicHeightRatio:box.isEmpty()||!bodySize.y?null:(genitalCenter.y-bodyBox.min.y)/bodySize.y,genitalFrontDepthRatio:box.isEmpty()||!bodySize.z?null:(genitalCenter.z-bodyBox.min.z)/bodySize.z,genitalWidthRatio:box.isEmpty()||!bodySize.x?null:box.getSize(new THREE.Vector3()).x/bodySize.x,genitalDepthRatio:box.isEmpty()||!bodySize.z?null:box.getSize(new THREE.Vector3()).z/bodySize.z,genitalWithinPelvis:!box.isEmpty()&&genitalCenter.y>bodyBox.min.y+bodySize.y*.35&&genitalCenter.y<bodyBox.min.y+bodySize.y*.46,
     eyesCenterY:eyeCenter.y,eyesHeightRatio:eyeBox.isEmpty()||!bodySize.y?null:(eyeCenter.y-bodyBox.min.y)/bodySize.y,eyesVisible:!eyeBox.isEmpty(),eyesAtHead:eyeBox.isEmpty()||eyeCenter.y>bodyBox.max.y-bodySize.y*.16,
-    hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],
+    hairBounds:hairBox.isEmpty()?[]:[hairBox.min.y,hairBox.max.y],hairMeshCount:hair?.children.filter(child=>child.isMesh).length||0,hairAboveScalp:!hairBox.isEmpty()&&hairBox.max.y>bodyBox.max.y+0.002,
     legacySourceLoaded:false,pubicHairVisible:!!pubic?.visible,
     pubicHairIndependent:!!pubic&&pubic.parent?.name==="pelvis"&&genital?.parent?.name==="pelvis"&&genital.children.every(child=>!/(pubic|hair)/i.test(child.name)),
     pubicHairMeshCount:pubic?.children.filter(child=>child.isMesh).length||0,
