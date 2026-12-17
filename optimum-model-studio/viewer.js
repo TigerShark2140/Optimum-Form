@@ -430,7 +430,8 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0]) {
   if(existing){existing.parent?.remove(existing);disposeObjectResources(existing);}
   const mount=new THREE.Group();
   mount.name=systemName+"-internal-mount";
-  mount.position.set(nodeOffset[0],nodeOffset[1],nodeOffset[2]);
+  // Mount coordinates stay bone-local; the node itself is positioned inside
+  // the skull/pelvis so scaffold and connector coordinates share one frame.
   bone.add(mount);
 
   const scaffoldMaterial=new THREE.MeshStandardMaterial({color:0x8b9aa5,metalness:.72,roughness:.38});
@@ -438,6 +439,7 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0]) {
   const connectorMaterial=new THREE.MeshStandardMaterial({color:0x9eabb4,metalness:.68,roughness:.4});
   const node=new THREE.Mesh(new THREE.SphereGeometry(.006,16,12),nodeMaterial);
   node.name=systemName+"-connection-node";
+  node.position.set(nodeOffset[0],nodeOffset[1],nodeOffset[2]);
   mount.add(node);
 
   const addStrut=(parent,a,b,radius,material,name)=>{
