@@ -54,12 +54,12 @@ function getPartBounds(parts,pattern,side){
 function centerOf(box){return box?box.getCenter(new THREE.Vector3()):new THREE.Vector3(0,0,0)}
 function edgePoint(box,edge){if(!box)return new THREE.Vector3();const c=centerOf(box);c.y=edge==="top"?box.max.y:edge==="bottom"?box.min.y:c.y;return c}
 function createPivot(parent,worldPosition,name){const p=new THREE.Group();p.name=name;p.position.copy(worldPosition).sub(parent===root?new THREE.Vector3():parent.userData.worldPosition);p.userData.worldPosition=worldPosition.clone();parent.add(p);pivots.all.push(p);return p}
-function attachGeometry(parent,worldPivot,positions,normals,name){
+function attachGeometry(parent,worldPivot,positions,normals,name,isSkull=false){
  if(!positions.length)return null;
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions.map((v,i)=>v-worldPivot.getComponent(i%3)),3));
  if(normals.length===positions.length)geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));else geometry.computeVertexNormals();
  geometry.computeBoundingSphere();
- const skullPart=/skull|mandible|hyoid/i.test(name);if(skullPart)applySkullHoneycomb(geometry);const mesh=new THREE.Mesh(geometry,skullPart?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+ const skullPart=isSkull||/skull|mandible|hyoid/i.test(name);if(skullPart)applySkullHoneycomb(geometry);const mesh=new THREE.Mesh(geometry,skullPart?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
 function classify(part){
  const n=part.name.toLowerCase(),r=part.region||"";
@@ -153,7 +153,7 @@ function buildArticulatedRig(parts){
   if(groupName==="spine"){parent=spine;pivotWorld=spineWorld;}
   else if(groupName==="neck"){parent=neck;pivotWorld=neckWorld;}
   else if(groupName!=="base"&&side){const g=groups.get(side)[groupName];if(g){parent=g;pivotWorld=g.userData.worldPosition;}}
-  const mesh=attachGeometry(parent,pivotWorld,part.positions,part.normals,part.name);
+  const mesh=attachGeometry(parent,pivotWorld,part.positions,part.normals,part.name,part.region==="Skull");
   if(mesh)attached++;
  }
  if(attached<100)throw new Error("Only "+attached+" bone meshes could be attached to the rig.");
