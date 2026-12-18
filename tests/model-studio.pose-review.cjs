@@ -20,10 +20,14 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     assert.equal(await page.locator(".status").textContent(), "MODEL CONNECTED", "Original model must connect before pose review");
     const diag = await page.evaluate(() => window.OptimumStudioViewer.getMaleAppearanceDiagnostics());
     assert.equal(diag.rigged, true, "male base must be rigged");
-    log("Model connected; capturing neutral and four pose states");
+    // The revised editor intentionally exposes skin tone only. Ensure all
+    // retired appearance controls remain absent rather than testing them.
+    assert.equal(await page.locator("#maleSkinTone").count(), 1, "skin-tone selector must remain available");
+    for (const selector of ["#maleHair", "#maleFacialHair", "#maleEyeColor", "#maleEyeVisible", "#maleGenitalia", "#malePubicHair"]) {
+      assert.equal(await page.locator(selector).count(), 0, selector + " must be removed");
+    }
+    log("Model connected; appearance controls verified; capturing pose states");
     const capture = async name => {
-      // Read the WebGL drawing buffer directly. Playwright's element screenshot
-      // can stall on SwiftShader canvases even after the model has rendered.
       const image = await page.locator("#threeViewport canvas").evaluate(canvas => {
         if (!canvas.width || !canvas.height) throw new Error("WebGL canvas has no drawing buffer");
         return canvas.toDataURL("image/png");
@@ -37,8 +41,6 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
     for (const pose of ["a-pose", "arms-raised", "seated", "kneeling"]) {
       assert.equal(await page.evaluate(p => window.OptimumStudioViewer.setPose(p), pose), true, pose + " pose must apply");
       await capture("MALE_POSE_" + pose.toUpperCase().replace(/-/g, "_"));
-      // Side profiles are essential for checking hip, knee and ankle bends:
-      // a front-only capture can hide sagittal-plane leg articulation.
       if (pose === "seated" || pose === "kneeling") {
         await page.locator('[data-view="side"]').click();
         await page.waitForTimeout(200);
@@ -47,37 +49,13 @@ const { chromium } = require("/tmp/oms-browser/node_modules/playwright");
         await page.waitForTimeout(200);
       }
     }
-    // Capture both reference views from the neutral pose so the side
-    // profile is not accidentally recorded from the final kneeling pose.
     await page.evaluate(() => window.OptimumStudioViewer.setPose("neutral"));
     for (const [label, view] of [["FRONT","front"],["SIDE","side"]]) {
       await page.locator('[data-view="' + view + '"]').click();
       await page.waitForTimeout(200);
       await capture("MALE_VIEW_" + label);
     }
-    // Review each hairstyle visually at phone scale. Automated geometry counts
-    // cannot catch a floating fringe, scalp gap, or poor side silhouette.
-    await page.evaluate(() => window.OptimumStudioViewer.setPose("neutral"));
-    // The phone-scale full-body captures are useful for proportions, but too
-    // small to judge the face or hairline. Capture dedicated front and side
-    // head inspections for every hairstyle at a consistent close-up scale.
-    for (const style of ["buzz","crew","side-part","swept-back","curly","long"]) {
-      await page.locator("#maleHair").selectOption(style);
-      await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
-      await page.waitForTimeout(180);
-      await capture("MALE_HEAD_" + style.toUpperCase().replace(/-/g,"_") + "_FRONT");
-      if (["side-part","swept-back","curly","long"].includes(style)) {
-        await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("side"));
-        await page.waitForTimeout(180);
-        await capture("MALE_HEAD_" + style.toUpperCase().replace(/-/g,"_") + "_SIDE");
-      }
-    }
-    await page.evaluate(() => window.OptimumStudioViewer.setInspectionView("front"));
-    await page.waitForTimeout(180);
-    await capture("MALE_HEAD_NEUTRAL_CLOSEUP");
-    await page.locator("#maleHair").selectOption("bald");
-    await page.waitForTimeout(180);
-    log("Pose and hairstyle review captures complete");
+    log("Pose review captures complete");
   } finally {
     await browser.close();
   }
