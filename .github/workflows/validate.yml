@@ -30,7 +30,7 @@ jobs:
           done
       - name: Run smoke tests
         run: node --test tests/*.test.mjs
-      - name: Validate static release artifact
+      - name: Validate static release artifact (including isolated skeleton-only editor assets)
         run: |
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
