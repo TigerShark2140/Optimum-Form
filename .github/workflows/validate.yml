@@ -358,6 +358,50 @@ jobs:
           await appPage.close();
           await browser.close();
           NODE
+      - name: Browser smoke test the Original articulated skeleton editor
+        run: |
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MODEL LOAD FAILED'), null, { timeout: 90000 });
+          const debug = await page.evaluate(() => {
+            const d = window.__optimum3DEditor;
+            return d ? { source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, joints: d.joints } : null;
+          });
+          if (!debug || !debug.source.includes('body-skeleton.glb') || debug.boneCount < 100 || debug.anatomicalParts < 100) throw new Error('Original skeletal source did not build a complete articulated model: ' + JSON.stringify(debug));
+          for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (debug.joints[joint] !== 2) throw new Error('Expected two articulated ' + joint + ': ' + JSON.stringify(debug.joints));
+          for (const joint of ['spine','neck']) if (debug.joints[joint] !== 1) throw new Error('Missing articulated ' + joint + ' pivot.');
+          for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
+            await page.locator('#joint-select').selectOption(joint);
+            await page.locator('#axis-select').selectOption('x');
+            await page.locator('#angle-slider').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+            const angles = await page.evaluate(key => window.__optimum3DEditor.jointAngles()[key], joint);
+            if (!angles.length || angles.some(a => Math.abs(a.x - 25 * Math.PI / 180) > 0.002)) throw new Error('Joint did not articulate through the editor control: ' + joint + ' ' + JSON.stringify(angles));
+          }
+          await page.locator('[data-pose="tpose"]').click();
+          const tpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
+          if (tpose.length !== 2 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
+          await page.locator('#reset-pose').click();
+          const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
+          if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
+          await page.locator('#female-tab').click();
+          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#female-tab').getAttribute('aria-selected') === 'true')) throw new Error('Female workspace tab was not preserved.');
+          await page.locator('#parts-tab').click();
+          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
+          await page.locator('#male-tab').click();
+          if (!(await page.locator('#model-canvas').isVisible())) throw new Error('Male model workspace did not return.');
+          if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
+          await page.screenshot({ path: '/tmp/optimum-editor-articulated.png' });
+          console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
+          await browser.close();
+          NODE
       - name: Upload six-layer browser screenshot
         if: always()
         uses: actions/upload-artifact@v4
