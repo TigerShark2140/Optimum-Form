@@ -16,6 +16,8 @@ const rim=new THREE.DirectionalLight(0xffffff,1.35);rim.position.set(0,2.8,-3.5)
 const floor=new THREE.GridHelper(2.5,25,0x315273,0x1c2d43);floor.position.y=0;scene.add(floor);
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const root=new THREE.Group();scene.add(root);
+const maleRoot=new THREE.Group();maleRoot.name="Male articulated skeleton";root.add(maleRoot);
+const femaleRoot=new THREE.Group();femaleRoot.name="Female articulated skeleton";root.add(femaleRoot);femaleRoot.visible=false;
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 function createHoneycombMaterial(){
  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
@@ -42,8 +44,10 @@ function applySkullHoneycomb(geometry){
  }
  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
 }
-const joints={shoulders:[],elbows:[],wrists:[],hips:[],knees:[],ankles:[],spine:[],neck:[]};
-const pivots={all:[]};let bounds=null,ready=false;
+let joints={shoulders:[],elbows:[],wrists:[],hips:[],knees:[],ankles:[],spine:[],neck:[]};
+const maleJoints=joints;let pivots={all:[]};const malePivots=pivots;
+const femaleJoints={shoulders:[],elbows:[],wrists:[],hips:[],knees:[],ankles:[],spine:[],neck:[]};const femalePivots={all:[]};
+let bounds=null,ready=false,femaleReady=false;
 const $=id=>document.getElementById(id);
 function setStatus(message,error=false){state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
 function getPartBounds(parts,pattern,side){
@@ -53,7 +57,7 @@ function getPartBounds(parts,pattern,side){
 }
 function centerOf(box){return box?box.getCenter(new THREE.Vector3()):new THREE.Vector3(0,0,0)}
 function edgePoint(box,edge){if(!box)return new THREE.Vector3();const c=centerOf(box);c.y=edge==="top"?box.max.y:edge==="bottom"?box.min.y:c.y;return c}
-function createPivot(parent,worldPosition,name){const p=new THREE.Group();p.name=name;p.position.copy(worldPosition).sub(parent===root?new THREE.Vector3():parent.userData.worldPosition);p.userData.worldPosition=worldPosition.clone();parent.add(p);pivots.all.push(p);return p}
+function createPivot(parent,worldPosition,name,modelRoot=maleRoot,pivotList=malePivots){const p=new THREE.Group();p.name=name;p.position.copy(worldPosition).sub(parent===modelRoot?new THREE.Vector3():parent.userData.worldPosition);p.userData.worldPosition=worldPosition.clone();parent.add(p);pivotList.all.push(p);return p}
 function attachGeometry(parent,worldPivot,positions,normals,name,isSkull=false){
  if(!positions.length)return null;
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions.map((v,i)=>v-worldPivot.getComponent(i%3)),3));
@@ -124,8 +128,8 @@ function buildArticulatedRig(parts){
  const spineAnchor=byName.get("fifth lumbar vertebra")||byName.get("fourth lumbar vertebra")||byName.get("sacrum");
  const neckAnchor=byName.get("atlas")||byName.get("seventh cervical vertebra")||byName.get("axis");
  const spineWorld=centerOf(spineAnchor?.bounds),neckWorld=centerOf(neckAnchor?.bounds);
- const spine=createPivot(root,spineWorld,"Spine pivot");joints.spine.push(spine);
- const neck=createPivot(spine,neckWorld,"Neck pivot");joints.neck.push(neck);
+ const spine=createPivot(maleRoot,spineWorld,"Spine pivot",maleRoot,malePivots);joints.spine.push(spine);
+ const neck=createPivot(spine,neckWorld,"Neck pivot",maleRoot,malePivots);joints.neck.push(neck);
  const groups=new Map();
  for(const side of ["left","right"]){
   const h=humerus(side),r=radius(side),f=femur(side),t=tibia(side);
@@ -134,12 +138,12 @@ function buildArticulatedRig(parts){
   const wristWorld=edgePoint(r?.bounds,"bottom");
   const hipWorld=edgePoint(f?.bounds,"top"),kneeWorld=edgePoint(f?.bounds,"bottom");
   const ankleWorld=edgePoint(t?.bounds,"bottom");
-  const shoulder=createPivot(spine,shoulderWorld,side+" shoulder");
-  const elbow=createPivot(shoulder,elbowWorld,side+" elbow");
-  const wrist=createPivot(elbow,wristWorld,side+" wrist");
-  const hip=createPivot(root,hipWorld,side+" hip");
-  const knee=createPivot(hip,kneeWorld,side+" knee");
-  const ankle=createPivot(knee,ankleWorld,side+" ankle");
+  const shoulder=createPivot(spine,shoulderWorld,side+" shoulder",maleRoot,malePivots);
+  const elbow=createPivot(shoulder,elbowWorld,side+" elbow",maleRoot,malePivots);
+  const wrist=createPivot(elbow,wristWorld,side+" wrist",maleRoot,malePivots);
+  const hip=createPivot(maleRoot,hipWorld,side+" hip",maleRoot,malePivots);
+  const knee=createPivot(hip,kneeWorld,side+" knee",maleRoot,malePivots);
+  const ankle=createPivot(knee,ankleWorld,side+" ankle",maleRoot,malePivots);
   joints.shoulders.push(shoulder);joints.elbows.push(elbow);joints.wrists.push(wrist);
   joints.hips.push(hip);joints.knees.push(knee);joints.ankles.push(ankle);
   groups.set(side,{shoulder,elbow,wrist,hip,knee,ankle});
@@ -149,7 +153,7 @@ function buildArticulatedRig(parts){
  let attached=0;
  for(const part of parts){
   const groupName=classify(part),side=part.side==="left"||part.side==="right"?part.side:null;
-  let parent=root,pivotWorld=new THREE.Vector3();
+  let parent=maleRoot,pivotWorld=new THREE.Vector3();
   if(groupName==="spine"){parent=spine;pivotWorld=spineWorld;}
   else if(groupName==="neck"){parent=neck;pivotWorld=neckWorld;}
   else if(groupName!=="base"&&side){const g=groups.get(side)[groupName];if(g){parent=g;pivotWorld=g.userData.worldPosition;}}
@@ -169,12 +173,11 @@ async function loadModel(){
   setStatus("Preparing articulated bone structures");
   const parts=splitSourceSkeleton(gltf,catalog);
   const stats=buildArticulatedRig(parts);
-  bounds=new THREE.Box3().setFromObject(root);
-  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  controls.target.copy(center);const distance=Math.max(size.y*2.15,2.4);
-  camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
-  ready=true;setStatus("Original model · articulated");
-  window.__optimum3DEditor={source:"Optimum Form Original · body-skeleton.glb",boneCount:stats.attached,anatomicalParts:stats.partCount,joints:Object.fromEntries(Object.entries(joints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(joints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  bounds=new THREE.Box3().setFromObject(maleRoot);
+  frameModel(maleRoot);
+  ready=true;setStatus("Male skeleton ready");
+  window.__optimum3DEditor={source:"Optimum Form Original · body-skeleton.glb",boneCount:stats.attached,anatomicalParts:stats.partCount,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  await loadFemaleModel();
  }catch(error){console.error("Optimum 3D Editor model failed:",error);setStatus("Model load failed",true);const hint=document.querySelector("#view-hint");if(hint)hint.textContent=error.message||"Could not load the Original skeletal model.";}
 }
 
@@ -237,7 +240,7 @@ async function loadFemaleModel(){
    attached++;found.add(source.name);
   });
   if(attached<20)throw new Error("Female source provided only "+attached+" skeletal structures; expected at least 20.");
-  femaleRoot.visible=false;femaleReady=true;
+  femaleReady=true;if(document.querySelector("#female-tab")?.getAttribute("aria-selected")==="true")frameModel(femaleRoot);setStatus(document.querySelector("#female-tab")?.getAttribute("aria-selected")==="true"?"Female skeleton ready":"Male skeleton ready");
   window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:attached,anatomicalParts:found.size,missing:[...femaleBoneKeys].filter(k=>!found.has(k)),joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
   setStatus("Female skeleton ready");
  }catch(error){console.error("Female skeleton failed:",error);setStatus("Female model load failed",true);const hint=document.querySelector("#view-hint");if(hint)hint.textContent=error.message||"Could not load the female skeleton.";}
