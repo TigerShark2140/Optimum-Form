@@ -47,7 +47,7 @@ jobs:
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
           # Release check follows the independently versioned editor source.
-          grep -q 'src="./src/main.js?v=267"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=268"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/assets/anatomy/body-skin.glb
