@@ -1,7 +1,7 @@
-import * as THREE from "../assets/vendor/three/three.module.js";
-import { GLTFLoader } from "../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
-import { OrbitControls } from "../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
+import * as THREE from "../../assets/vendor/three/three.module.js";
+import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
+import { OrbitControls } from "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 
 const canvas=document.querySelector("#model-canvas"),state=document.querySelector("#app-state");
 const scene=new THREE.Scene();scene.background=new THREE.Color("#0b1422");
@@ -137,7 +137,7 @@ function buildArticulatedRig(parts){
 async function loadModel(){
  try{
   setStatus("Loading Original skeletal model");
-  const base=new URL("../assets/anatomy/",import.meta.url);
+  const base=new URL("../../assets/anatomy/",import.meta.url);
   const [gltf,catalogResponse]=await Promise.all([loader.loadAsync(new URL("body-skeleton.glb",base).href),fetch(new URL("catalog.json",base))]);
   if(!catalogResponse.ok)throw new Error("Original anatomy catalogue failed to load ("+catalogResponse.status+").");
   const catalogJson=await catalogResponse.json(),catalog=new Map(catalogJson.parts.map(p=>[p.id,p]));
