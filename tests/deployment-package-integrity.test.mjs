@@ -6,6 +6,9 @@ const read=path=>readFile(new URL(path,import.meta.url),"utf8");
 
 test("GitHub Pages deploys the independent editor from the default branch",async()=>{
  const workflow=await read("../.github/workflows/deploy-pages.yml");
+ const editorHtml=await read("../optimum-3d-editor/index.html");
+ assert.match(editorHtml,/<div class="view-label" id="view-label">/);
+ assert.match(editorHtml,/<div class="view-hint" id="view-hint">/);
  assert.match(workflow,/workflow_run:\s*\n\s*workflows:\s*\["Validate Optimum Form"\]/);
  assert.match(workflow,/types:\s*\[completed\]/);
  assert.match(workflow,/workflow_dispatch:/);
@@ -14,7 +17,7 @@ test("GitHub Pages deploys the independent editor from the default branch",async
  assert.match(workflow,/enablement:\s*true/);
  assert.match(workflow,/uses:\s*actions\/upload-pages-artifact@/);
  assert.match(workflow,/uses:\s*actions\/deploy-pages@/);
- assert.match(workflow,/ref: rebuild\/optimum-3d-editor-from-scratch/);
+ assert.match(workflow,/ref: fix\/optimum-3d-editor-shoulder-sockets/);
  assert.match(workflow,/cp -R editor-source\/optimum-3d-editor dist\/optimum-3d-editor/);
  assert.match(workflow,/rm -rf dist\/optimum-model-studio dist\/optimum-model-studio-preview/);
  assert.match(workflow,/test ! -e dist\/optimum-model-studio/);
