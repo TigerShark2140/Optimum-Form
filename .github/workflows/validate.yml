@@ -380,12 +380,12 @@ jobs:
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
           page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
           await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MALE SKELETON FAILED'), null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MALE SKELETON FAILED') || errors.length > 0, null, { timeout: 90000 });
           const debug = await page.evaluate(() => {
             const d = window.__optimum3DEditor;
             return d ? { source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, joints: d.joints } : null;
           });
-          if (!debug || !debug.ready || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DEditor })); throw new Error('New male skeleton did not load: ' + JSON.stringify(failure)); }
+          if (!debug || !debug.ready || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DEditor, errors })); throw new Error('New male skeleton did not load: ' + JSON.stringify(failure)); }
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (debug.joints[joint] !== 2) throw new Error('Expected two articulated ' + joint + ': ' + JSON.stringify(debug.joints));
           for (const joint of ['spine','neck']) if (debug.joints[joint] !== 1) throw new Error('Missing articulated ' + joint + ' pivot.');
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
@@ -402,12 +402,12 @@ jobs:
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
           await page.locator('#female-tab').click();
-          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED'), null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || errors.length > 0, null, { timeout: 90000 });
           const female = await page.evaluate(() => {
             const d = window.__optimum3DFemale;
             return d ? { source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, missing: d.missing, joints: d.joints } : null;
           });
-          if (!female || !female.ready || !female.source.includes('anatomy-female.glb') || female.boneCount < 20 || female.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DFemale })); throw new Error('New female skeleton did not load: ' + JSON.stringify(failure)); }
+          if (!female || !female.ready || !female.source.includes('anatomy-female.glb') || female.boneCount < 20 || female.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DFemale, errors })); throw new Error('New female skeleton did not load: ' + JSON.stringify(failure)); }
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#female-tab').getAttribute('aria-selected') === 'true') || (await page.locator('#other-placeholder').isVisible())) throw new Error('Female tab did not display its 3D skeleton workspace.');
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (female.joints[joint] !== 2) throw new Error('Expected two articulated female ' + joint + ': ' + JSON.stringify(female.joints));
           for (const joint of ['spine','neck']) if (female.joints[joint] !== 1) throw new Error('Missing female articulated ' + joint + ' pivot.');
