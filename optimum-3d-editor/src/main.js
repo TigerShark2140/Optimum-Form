@@ -240,7 +240,8 @@ document.querySelectorAll("button[data-pose]").forEach(button=>{button.addEventL
 $("#reset-pose").addEventListener("click",reset);
 function resize(){const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);renderer?.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const observer=new ResizeObserver(resize);observer.observe(canvas);window.addEventListener("resize",resize,{passive:true});
-function animate(){requestAnimationFrame(animate);controls.update();if(renderer){try{renderer.render(scene,camera);window.__optimumRendererDebug={available:true,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,canvasWidth:canvas.width,canvasHeight:canvas.height};}catch(error){graphicsError=error;renderer=null;console.error("3D render failed:",error);setStatus("3D graphics unavailable",true);$("#view-hint").textContent=error?.message||String(error);}}}
+window.__optimumRendererDebug={available:!!renderer,error:graphicsError?.message||null,calls:0,triangles:0,canvasWidth:canvas.width,canvasHeight:canvas.height};
+function animate(){requestAnimationFrame(animate);controls.update();if(renderer){try{renderer.render(scene,camera);}catch(error){graphicsError=error;renderer=null;console.error("3D render failed:",error);setStatus("3D graphics unavailable",true);$("#view-hint").textContent=error?.message||String(error);}}window.__optimumRendererDebug={available:!!renderer,error:graphicsError?.message||null,calls:renderer?.info?.render?.calls||0,triangles:renderer?.info?.render?.triangles||0,canvasWidth:canvas.width,canvasHeight:canvas.height};}
 resize();animate();loadBothModels();
 (()=>{
  const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
