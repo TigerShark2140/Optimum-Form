@@ -104,6 +104,7 @@ function buildArticulatedRig(parts){
  const groups=new Map();
  for(const side of ["left","right"]){
   const h=humerus(side),r=radius(side),f=femur(side),t=tibia(side);
+  if(!h||!r||!f||!t)throw new Error("The Original model is missing a required "+side+" limb landmark.");
   const shoulderWorld=edgePoint(h?.bounds,"top"),elbowWorld=edgePoint(h?.bounds,"bottom");
   const wristWorld=edgePoint(r?.bounds,"bottom");
   const hipWorld=edgePoint(f?.bounds,"top"),kneeWorld=edgePoint(f?.bounds,"bottom");
@@ -148,7 +149,7 @@ async function loadModel(){
   controls.target.copy(center);const distance=Math.max(size.y*2.15,2.4);
   camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
   ready=true;setStatus("Original model · articulated");
-  window.__optimum3DEditor={source:"Optimum Form Original · body-skeleton.glb",boneCount:stats.attached,anatomicalParts:stats.partCount,joints:Object.fromEntries(Object.entries(joints).map(([k,v])=>[k,v.length])),ready:true};
+  window.__optimum3DEditor={source:"Optimum Form Original · body-skeleton.glb",boneCount:stats.attached,anatomicalParts:stats.partCount,joints:Object.fromEntries(Object.entries(joints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(joints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){console.error("Optimum 3D Editor model failed:",error);setStatus("Model load failed",true);const hint=document.querySelector("#view-hint");if(hint)hint.textContent=error.message||"Could not load the Original skeletal model.";}
 }
 const jointSelect=$("joint-select"),axisSelect=$("axis-select"),slider=$("angle-slider"),angleValue=$("angle-value");
