@@ -47,7 +47,7 @@ jobs:
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
           # Release check follows the independently versioned editor source.
-          grep -q 'src="./src/main.js?v=269"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=270"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/assets/anatomy/body-skin.glb
@@ -125,6 +125,10 @@ jobs:
           await page.locator('[data-pose="xpose"]').click();
           const xpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
           if (xpose.length !== 2 || xpose[0] < 0 || xpose[1] > 0 || Math.abs(xpose[0] + xpose[1]) > 0.002 || Math.abs(Math.abs(xpose[0]) - 2.25) > 0.002) throw new Error('X-pose did not articulate both male shoulders symmetrically: ' + JSON.stringify(xpose));
+          const maleXposeHips = await page.evaluate(() => window.__optimum3DEditor.jointAngles().hips.map(a => a.z));
+          const maleXposeKnees = await page.evaluate(() => window.__optimum3DEditor.jointAngles().knees.map(a => a.z));
+          if (maleXposeHips.length !== 2 || maleXposeHips[0] >= 0 || maleXposeHips[1] <= 0 || Math.abs(maleXposeHips[0] + maleXposeHips[1]) > 0.002 || Math.abs(Math.abs(maleXposeHips[0]) - 0.55) > 0.002) throw new Error('X-pose did not spread both male legs outward symmetrically: ' + JSON.stringify(maleXposeHips));
+          if (maleXposeKnees.some(a => Math.abs(a) > 0.002)) throw new Error('Male X-pose should keep both knees straight: ' + JSON.stringify(maleXposeKnees));
           await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/optimum-editor-male-xpose.png' });
           await page.locator('[data-pose="tpose"]').click();
@@ -171,6 +175,10 @@ jobs:
           await page.locator('[data-pose="xpose"]').click();
           const femaleXpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
           if (femaleXpose.length !== 2 || femaleXpose[0] < 0 || femaleXpose[1] > 0 || Math.abs(femaleXpose[0] + femaleXpose[1]) > 0.002 || Math.abs(Math.abs(femaleXpose[0]) - 2.25) > 0.002) throw new Error('Female X-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleXpose));
+          const femaleXposeHips = await page.evaluate(() => window.__optimum3DFemale.jointAngles().hips.map(a => a.z));
+          const femaleXposeKnees = await page.evaluate(() => window.__optimum3DFemale.jointAngles().knees.map(a => a.z));
+          if (femaleXposeHips.length !== 2 || femaleXposeHips[0] >= 0 || femaleXposeHips[1] <= 0 || Math.abs(femaleXposeHips[0] + femaleXposeHips[1]) > 0.002 || Math.abs(Math.abs(femaleXposeHips[0]) - 0.55) > 0.002) throw new Error('Female X-pose did not spread both legs outward symmetrically: ' + JSON.stringify(femaleXposeHips));
+          if (femaleXposeKnees.some(a => Math.abs(a) > 0.002)) throw new Error('Female X-pose should keep both knees straight: ' + JSON.stringify(femaleXposeKnees));
           await page.waitForTimeout(300);
           await page.screenshot({ path: '/tmp/optimum-editor-female-xpose.png', fullPage: true });
           await page.locator('[data-pose="tpose"]').click();
