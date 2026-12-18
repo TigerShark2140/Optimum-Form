@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      # Keep the production validation and Pages release pinned to the independent editor source branch; this includes the skull surface treatment.
+      # Keep the production validation and Pages release pinned to the independent editor source branch; this includes the articulated female skeleton and skull surface treatment.
       - name: Check out independent Optimum 3D Editor source
         uses: actions/checkout@v7
         with:
@@ -402,11 +402,32 @@ jobs:
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
           await page.locator('#female-tab').click();
-          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#female-tab').getAttribute('aria-selected') === 'true')) throw new Error('Female workspace tab was not preserved.');
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE MODEL LOAD FAILED'), null, { timeout: 90000 });
+          const female = await page.evaluate(() => {
+            const d = window.__optimum3DFemale;
+            return d ? { source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, missing: d.missing, joints: d.joints } : null;
+          });
+          if (!female || !female.source.includes('anatomy-female.glb') || female.boneCount < 20 || female.anatomicalParts < 20) throw new Error('Female skeletal source did not build a complete model: ' + JSON.stringify(female));
+          if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#female-tab').getAttribute('aria-selected') === 'true') || (await page.locator('#other-placeholder').isVisible())) throw new Error('Female tab did not display its 3D skeleton workspace.');
+          for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (female.joints[joint] !== 2) throw new Error('Expected two articulated female ' + joint + ': ' + JSON.stringify(female.joints));
+          for (const joint of ['spine','neck']) if (female.joints[joint] !== 1) throw new Error('Missing female articulated ' + joint + ' pivot.');
+          for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
+            await page.locator('#joint-select').selectOption(joint);
+            await page.locator('#axis-select').selectOption('x');
+            await page.locator('#angle-slider').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+            const angles = await page.evaluate(key => window.__optimum3DFemale.jointAngles()[key], joint);
+            if (!angles.length || angles.some(a => Math.abs(a.x - 25 * Math.PI / 180) > 0.002)) throw new Error('Female joint did not articulate through the editor control: ' + joint + ' ' + JSON.stringify(angles));
+          }
+          await page.locator('[data-pose="tpose"]').click();
+          const femaleTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
+          if (femaleTpose.length !== 2 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
+          await page.locator('#reset-pose').click();
+          const femaleReset = await page.evaluate(() => Object.values(window.__optimum3DFemale.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
+          if (!femaleReset) throw new Error('Female reset pose did not return every joint to neutral.');
           await page.locator('#parts-tab').click();
           if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
           await page.locator('#male-tab').click();
-          if (!(await page.locator('#model-canvas').isVisible())) throw new Error('Male model workspace did not return.');
+          if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
           await page.screenshot({ path: '/tmp/optimum-editor-articulated.png' });
           console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
