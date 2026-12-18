@@ -38,6 +38,10 @@ jobs:
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           rm -rf dist/optimum-model-studio dist/optimum-model-studio-preview
           cp -R editor-source/optimum-3d-editor dist/optimum-3d-editor
+          npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
+          node editor-source/optimum-3d-editor/scripts/strip-skeleton-assets.mjs dist/assets/anatomy dist/optimum-3d-editor/assets/anatomy
+          test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/index.html
           test -s dist/manifest.json
           test -s dist/service-worker.js
