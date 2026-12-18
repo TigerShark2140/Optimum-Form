@@ -37,13 +37,17 @@ jobs:
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
           cp -R editor-source/optimum-3d-editor dist/optimum-3d-editor
           bash scripts/download-anatomy-assets.sh dist
+          npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions
+          node editor-source/optimum-3d-editor/scripts/strip-skeleton-assets.mjs dist/assets/anatomy dist/optimum-3d-editor/assets/anatomy
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           test -s dist/anatomy-lab/index.html
           test -s dist/anatomy-lab-v2/index.html
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=258"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=259"' dist/optimum-3d-editor/index.html
+          test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/assets/anatomy/body-skin.glb
           test -s dist/assets/anatomy/body-muscles.glb
           test -s dist/assets/anatomy/body-skeleton.glb
