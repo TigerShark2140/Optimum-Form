@@ -31,16 +31,17 @@ async function extract(kind) {
     for (const child of node.listChildren()) visit(child);
   };
   visit(skeleton);
-  let ancestor = skeleton.getParent();
+  let ancestor = skeleton.getParentNode();
   while (ancestor) {
     keep.add(ancestor);
-    ancestor = typeof ancestor.getParent === "function" ? ancestor.getParent() : null;
+    ancestor = typeof ancestor.getParentNode === "function" ? ancestor.getParentNode() : null;
   }
 
   for (const node of root.listNodes()) {
     if (keep.has(node)) continue;
-    const parent = node.getParent();
-    if (parent && typeof parent.removeChild === "function") parent.removeChild(node);
+    const parent = node.getParentNode();
+    if (parent) parent.removeChild(node);
+    else for (const scene of root.listScenes()) if (scene.listChildren().includes(node)) scene.removeChild(node);
   }
   prune(document);
 
