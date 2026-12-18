@@ -4,7 +4,7 @@ on:
   # github-pages environment. Build the independent editor from its isolated
   # source branch, but deploy through this default-branch workflow.
   workflow_run:
-    workflows: ["Validate Optimum Form", "Validate Optimum Model Studio"]
+    workflows: ["Validate Optimum Form"]
     types: [completed]
   workflow_dispatch:
 permissions:
