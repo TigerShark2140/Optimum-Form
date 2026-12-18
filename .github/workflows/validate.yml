@@ -12,6 +12,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+      # Keep the production validation and Pages release pinned to the independent editor source branch.
       - name: Check out independent Optimum 3D Editor source
         uses: actions/checkout@v7
         with:
