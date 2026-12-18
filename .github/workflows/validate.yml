@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      # Keep the production validation and Pages release pinned to the independent editor source branch; this includes the repaired female skeleton and refreshed iPhone cache.
+      # Keep production pinned to the independent editor branch; build stripped skeleton-only GLBs for Editor while retaining shared anatomy assets for Original/HER.
       - name: Check out independent Optimum 3D Editor source
         uses: actions/checkout@v7
         with:
