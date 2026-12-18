@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-model-studio-v8";
+const CACHE_NAME = "optimum-model-studio-preview-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -43,7 +43,8 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith((async () => {
-    const cached = await caches.match(event.request);
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(event.request);
     if (cached) return cached;
     const response = await fetch(event.request);
     if (response.ok) {
