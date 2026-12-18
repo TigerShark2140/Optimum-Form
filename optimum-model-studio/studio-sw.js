@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-model-studio-preview-v2";
+const CACHE_NAME = "optimum-model-studio-preview-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
