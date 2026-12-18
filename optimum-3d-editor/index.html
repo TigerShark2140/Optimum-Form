@@ -3,25 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#090d16">
+  <meta name="theme-color" content="#080d16">
+  <meta name="description" content="Optimum 3D Editor — a new independent model workspace.">
   <title>Optimum 3D Editor</title>
   <style>
-    :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;background:#090d16;color:#edf3ff}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#15243c 0%,#090d16 55%);display:grid;place-items:center;padding:24px}
-    main{width:min(760px,100%);text-align:center}h1{font-size:clamp(2rem,7vw,3.6rem);letter-spacing:.04em;margin:0 0 12px}p{color:#9fb1cc;line-height:1.6;margin:0}
-    .stage{margin:28px auto 0;aspect-ratio:4/5;max-height:58vh;border:1px solid #263650;border-radius:22px;background:linear-gradient(145deg,#111c2d,#080d16);display:grid;place-items:center;box-shadow:0 24px 80px #0008}
-    .stage span{font-size:.9rem;letter-spacing:.14em;color:#6f86a8;text-transform:uppercase}
-    footer{margin-top:18px;font-size:.72rem;color:#526783;letter-spacing:.12em}
+    :root{color-scheme:dark;--bg:#080d16;--panel:#101a2a;--panel2:#0c1421;--line:#25364e;--blue:#55a8ff;--muted:#8da2bf;--white:#edf4ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white)}body{min-height:100dvh;background:radial-gradient(ellipse at 50% -15%,#183052 0%,#080d16 58%)}
+    button{font:inherit;color:inherit}.app{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;max-width:1500px;margin:auto;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 4px 14px;border-bottom:1px solid #25364e}
+    .brand{display:flex;align-items:center;gap:11px;min-width:0}.mark{width:36px;height:36px;border:1px solid #3976b8;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:800;box-shadow:inset 0 0 18px #2b76c233}.brand h1{font-size:clamp(14px,3.4vw,18px);letter-spacing:.09em;margin:0;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.13em;margin-top:3px}
+    .state{font-size:10px;letter-spacing:.1em;color:#b9cbe2;border:1px solid #344963;border-radius:30px;padding:7px 10px;white-space:nowrap}.state i{display:inline-block;width:6px;height:6px;background:#e1b65e;border-radius:50%;margin-right:6px}
+    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;padding:14px 0;min-height:0}
+    .viewport{position:relative;min-height:490px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#17263a 0%,#0c1421 48%,#090f19 100%);display:flex;align-items:center;justify-content:center}
+    .grid{position:absolute;inset:0;opacity:.2;background-image:linear-gradient(#58708c22 1px,transparent 1px),linear-gradient(90deg,#58708c22 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent)}
+    .axis{position:absolute;left:50%;top:50%;width:min(68%,420px);height:1px;background:linear-gradient(90deg,transparent,#3b83c9aa,transparent)}.axis:after{content:"";position:absolute;left:50%;top:-130px;width:1px;height:260px;background:linear-gradient(transparent,#3b83c966,transparent)}
+    .empty{position:relative;text-align:center;padding:28px;max-width:440px}.cube{width:62px;height:62px;border:1px solid #3b6c9c;border-radius:18px;margin:0 auto 22px;display:grid;place-items:center;color:#73baff;background:#14263b99;box-shadow:0 0 42px #3186d522}.cube svg{width:30px;height:30px}.empty h2{font-size:clamp(18px,4vw,24px);margin:0 0 9px;letter-spacing:.02em}.empty p{font-size:13px;line-height:1.65;color:var(--muted);margin:0}.pill{display:inline-block;margin-top:18px;padding:7px 10px;border:1px solid #334c68;border-radius:30px;color:#a9c5e5;font-size:10px;letter-spacing:.12em}
+    .panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#111d2e,#0c1420);padding:16px;display:flex;flex-direction:column;gap:18px}.panel h3{font-size:11px;letter-spacing:.16em;color:#9fb5d2;margin:0 0 12px}.info{border-bottom:1px solid #25364e;padding-bottom:15px}.info:last-child{border:0;padding:0}.info strong{font-size:13px;display:block;margin-bottom:5px}.info p{font-size:11px;line-height:1.55;color:var(--muted);margin:0}.tag{display:inline-block;margin-top:9px;font-size:10px;color:#d5b978;border:1px solid #5d4c2d;border-radius:20px;padding:5px 8px}
+    footer{border-top:1px solid #25364e;padding:12px 4px 15px;display:flex;justify-content:space-between;gap:12px;color:#7086a3;font-size:10px;letter-spacing:.1em}
+    @media(max-width:720px){.app{padding-left:10px;padding-right:10px}header{padding-top:13px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(390px,1fr) auto;gap:10px}.viewport{min-height:390px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px}.panel>h3{grid-column:1/-1;margin-bottom:0}.info{border:0;padding:0}.info p{font-size:10px}footer{font-size:9px}}
+    @media(max-width:390px){.state{font-size:9px;padding:6px 8px}.brand{gap:8px}.mark{width:32px;height:32px}.panel{grid-template-columns:1fr}.info:nth-of-type(2){display:none}}
   </style>
 </head>
 <body>
-  <main>
-    <h1>OPTIMUM 3D EDITOR</h1>
-    <p>A completely new 3D editor, being built independently.</p>
-    <section class="stage" aria-label="New model workspace">
-      <span>New model workspace · Build 001</span>
-    </section>
-    <footer>OPTIMUM EVOLUTIONS · FRESH PROJECT</footer>
-  </main>
+  <div class="app">
+    <header>
+      <div class="brand"><div class="mark">O3</div><div><h1>OPTIMUM 3D EDITOR</h1><small>OPTIMUM EVOLUTIONS · INDEPENDENT BUILD</small></div></div>
+      <div class="state"><i></i>WORKSPACE READY</div>
+    </header>
+    <main class="workspace">
+      <section class="viewport" aria-label="3D model workspace">
+        <div class="grid" aria-hidden="true"></div><div class="axis" aria-hidden="true"></div>
+        <div class="empty">
+          <div class="cube" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10M7.5 4.5l9 5"/></svg></div>
+          <h2>New model workspace</h2>
+          <p>This editor is being built from a clean foundation. No model or assets from the retired Model Studio are loaded here.</p>
+          <span class="pill">FRESH PROJECT · BUILD 002</span>
+        </div>
+      </section>
+      <aside class="panel" aria-label="Workspace information">
+        <h3>PROJECT STATUS</h3>
+        <section class="info"><strong>Independent application</strong><p>Separate from Optimum Form Original and HER.</p><span class="tag">ISOLATED</span></section>
+        <section class="info"><strong>Model foundation</strong><p>New geometry and a new editor system will be created for this project.</p></section>
+        <section class="info"><strong>Next milestone</strong><p>Establish the new base model before adding editing controls.</p></section>
+      </aside>
+    </main>
+    <footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 002 · MOBILE READY</span></footer>
+  </div>
 </body>
 </html>
