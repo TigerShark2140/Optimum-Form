@@ -37,11 +37,10 @@ async function extract(kind) {
     ancestor = typeof ancestor.getParentNode === "function" ? ancestor.getParentNode() : null;
   }
 
-  for (const node of root.listNodes()) {
-    if (keep.has(node)) continue;
-    const parent = node.getParentNode();
-    if (parent) parent.removeChild(node);
-    else for (const scene of root.listScenes()) if (scene.listChildren().includes(node)) scene.removeChild(node);
+  // Dispose every node outside the retained hierarchy. Removing only scene/parent links
+  // leaves detached properties registered on the glTF root, so they would still be exported.
+  for (const node of [...root.listNodes()]) {
+    if (!keep.has(node)) node.dispose();
   }
   prune(document);
 
