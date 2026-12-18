@@ -6,6 +6,9 @@ const read=path=>readFile(new URL(path,import.meta.url),"utf8");
 
 test("GitHub Pages deploys the independent editor from the default branch",async()=>{
  const workflow=await read("../.github/workflows/deploy-pages.yml");
+ const editorHtml=await read("../optimum-3d-editor/index.html");
+ assert.match(editorHtml,/<div class="view-label" id="view-label">/);
+ assert.match(editorHtml,/<div class="view-hint" id="view-hint">/);
  assert.match(workflow,/workflow_run:\s*\n\s*workflows:\s*\["Validate Optimum Form"\]/);
  assert.match(workflow,/types:\s*\[completed\]/);
  assert.match(workflow,/workflow_dispatch:/);
