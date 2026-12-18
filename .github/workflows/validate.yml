@@ -102,11 +102,12 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
           const debug = await page.evaluate(() => {
             const d = window.__optimum3DEditor;
-            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, joints: d.joints } : null;
+            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, joints: d.joints } : null;
           });
           if (!debug || !debug.ready || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DEditor, browserErrors: window.__optimumEditorErrors })); throw new Error('New male skeleton did not load: ' + JSON.stringify({ ...failure, nodeErrors: errors })); }
           if (!debug.bounds || debug.bounds.min[1] < -0.08 || debug.bounds.max[1] < 1.4) throw new Error('Male skeleton geometry is vertically misassembled: ' + JSON.stringify(debug.bounds));
           if (!Array.isArray(debug.shoulderSockets) || debug.shoulderSockets.length !== 2 || Math.hypot(...debug.shoulderSockets[0].map((v,i)=>v-debug.shoulderSockets[1][i])) < 0.2) throw new Error('Male left/right shoulder pivots are not independently located at the humeral sockets: ' + JSON.stringify(debug.shoulderSockets));
+          if (debug.shoulderGirdleBones < 2 || debug.humeriOnSocketPivots !== 2) throw new Error('Male clavicles/scapulae must stay on the torso while both humeri attach to independent socket pivots: ' + JSON.stringify({ girdle: debug.shoulderGirdleBones, humeri: debug.humeriOnSocketPivots }));
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (debug.joints[joint] !== 2) throw new Error('Expected two articulated ' + joint + ': ' + JSON.stringify(debug.joints));
           for (const joint of ['spine','neck']) if (debug.joints[joint] !== 1) throw new Error('Missing articulated ' + joint + ' pivot.');
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
@@ -128,11 +129,12 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
           const female = await page.evaluate(() => {
             const d = window.__optimum3DFemale;
-            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, missing: d.missing, joints: d.joints } : null;
+            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, missing: d.missing, joints: d.joints } : null;
           });
           if (!female || !female.ready || !female.source.includes('anatomy-female.glb') || female.boneCount < 20 || female.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DFemale, browserErrors: window.__optimumEditorErrors })); throw new Error('New female skeleton did not load: ' + JSON.stringify({ ...failure, nodeErrors: errors })); }
           if (!female.bounds || female.bounds.min[1] < -0.08 || female.bounds.max[1] < 1.4) throw new Error('Female skeleton geometry is vertically misassembled: ' + JSON.stringify(female.bounds));
           if (!Array.isArray(female.shoulderSockets) || female.shoulderSockets.length !== 2 || Math.hypot(...female.shoulderSockets[0].map((v,i)=>v-female.shoulderSockets[1][i])) < 0.2) throw new Error('Female left/right shoulder pivots are not independently located at the humeral sockets: ' + JSON.stringify(female.shoulderSockets));
+          if (female.shoulderGirdleBones < 2 || female.humeriOnSocketPivots !== 2) throw new Error('Female clavicles/scapulae must stay on the torso while both humeri attach to independent socket pivots: ' + JSON.stringify({ girdle: female.shoulderGirdleBones, humeri: female.humeriOnSocketPivots }));
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#female-tab').getAttribute('aria-selected') === 'true') || (await page.locator('#other-placeholder').isVisible())) throw new Error('Female tab did not display its 3D skeleton workspace.');
           const femaleLabel = (await page.locator('#view-label').textContent())?.trim() || '';
           if (!femaleLabel.startsWith('FEMALE SKELETON')) throw new Error('Female tab displayed the wrong model label before posing: ' + femaleLabel);
