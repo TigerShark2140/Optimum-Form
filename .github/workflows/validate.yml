@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
-      # Keep the production validation and Pages release pinned to the independent editor source branch; this includes separate articulated male and female skeletons with the approved skull surface treatment.
+      # Keep the production validation and Pages release pinned to the independent editor source branch; this includes the repaired female anatomy asset loading and verified articulated skeleton tab.
       - name: Check out independent Optimum 3D Editor source
         uses: actions/checkout@v7
         with:
