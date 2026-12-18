@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080d16"><meta name="description" content="Optimum 3D Editor — independent articulated male skeleton workspace.">
+<meta name="theme-color" content="#080d16"><meta name="description" content="Optimum 3D Editor — independent articulated male and female skeleton workspaces.">
 <script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.js"}}</script>
 <title>Optimum 3D Editor</title>
 <style>
@@ -30,9 +30,9 @@ footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justi
 <button class="tab" id="parts-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="parts">3. PARTS &amp; APPAREL</button>
 </nav>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
-<section class="viewport" aria-label="Interactive 3D male skeleton">
+<section class="viewport" aria-label="Interactive 3D skeleton workspace">
 <div class="view-label">MALE SKELETON · ARTICULATED RIG</div><canvas id="model-canvas" aria-label="Rotatable 3D skeleton model"></canvas>
-<div class="view-hint" id="view-hint">Drag to orbit · Pinch or scroll to zoom</div><div class="placeholder" id="other-placeholder" hidden><div class="placeholder-mark">O3</div><h2 id="other-title">Female model workspace</h2><p id="other-description">The female model will be created independently here. No retired Model Studio geometry or assets are loaded.</p></div>
+<div class="view-hint" id="view-hint">Drag to orbit · Pinch or scroll to zoom</div><div class="placeholder" id="other-placeholder" hidden><div class="placeholder-mark">O3</div><h2 id="other-title">Female model workspace</h2><p id="other-description">The female skeleton workspace is being prepared.</p></div>
 </section>
 <aside class="panel" aria-label="Skeleton pose controls">
 <h3>RIG &amp; POSE CONTROLS</h3>
@@ -44,146 +44,11 @@ footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justi
 <input id="angle-slider" type="range" min="-100" max="100" value="0" step="1"><div class="range-row"><span>-100°</span><strong id="angle-value">0°</strong><span>+100°</span></div>
 </section>
 <section class="group"><strong>Quick poses</strong><p>Starting pose presets for checking the rig's movement range.</p><div class="button-row"><button class="action" data-pose="neutral">Neutral</button><button class="action" data-pose="tpose">T-pose</button><button class="action" data-pose="armsForward">Arms forward</button><button class="action" data-pose="squat">Squat</button></div><div class="button-row"><button class="action primary" id="reset-pose">Reset pose</button></div></section>
-<section class="group"><strong>Skeleton structure</strong><p class="note">Connected spine, rib cage, pelvis, shoulder girdle, arms, hands, legs, feet and articulated joints. The skull uses an open honeycomb lattice so the interior remains visible.</p></section>
+<section class="group"><strong>Skeleton structure</strong><p class="note">Male source: Open Anatomy 3D anatomy-male.glb. Female source: Open Anatomy 3D anatomy-female.glb. Both are adapted from BodyParts3D (© DBCLS), Human Reference Atlas (HuBMAP) and MakeHuman (CC0), CC BY 4.0; https://github.com/MervinR07/open-anatomy-3d. Both models use articulated shoulder, elbow, wrist, hip, knee, ankle, spine and neck pivots.</p></section>
 </aside>
 </main>
-<footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 004 · MALE SKELETON</span></footer>
+<footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 014 · SKELETON-ONLY MODEL ASSETS</span></footer>
 </div>
-<script type="module">
-import * as THREE from "../assets/vendor/three/three.module.js";
-import { OrbitControls } from "../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
+<script type="module" src="./src/main.js?v=259"></script>
 
-const canvas=document.getElementById("model-canvas");
-const state=document.getElementById("app-state");
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x0b1422);
-const camera=new THREE.PerspectiveCamera(34,1,.1,100);
-camera.position.set(3.0,1.55,4.2);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.25;
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,1.02,0);controls.enableDamping=true;controls.dampingFactor=.07;controls.minDistance=2.2;controls.maxDistance=7;controls.maxPolarAngle=Math.PI*.91;
-scene.add(new THREE.HemisphereLight(0xc7e2ff,0x29364a,2.0));
-const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(3,4,4);scene.add(key);
-const rim=new THREE.DirectionalLight(0x4d9fe8,2.2);rim.position.set(-3,2,-3);scene.add(rim);
-const floor=new THREE.GridHelper(4,24,0x315273,0x1c2d43);floor.position.y=-.015;scene.add(floor);
-const boneMat=new THREE.MeshStandardMaterial({color:0xd8dfdf,roughness:.62,metalness:.12});
-const jointMat=new THREE.MeshStandardMaterial({color:0x4c9ddd,roughness:.35,metalness:.25});
-const detailMat=new THREE.MeshStandardMaterial({color:0x8da8bc,roughness:.55,metalness:.18});
-const darkMat=new THREE.MeshStandardMaterial({color:0x0b1725,roughness:.85});
-const rig=new THREE.Group();scene.add(rig);
-const joints={shoulders:[],elbows:[],wrists:[],hips:[],knees:[],ankles:[],spine:[],neck:[]};
-function ball(parent,pos,r,mat=jointMat){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat);m.position.copy(pos);parent.add(m);return m}
-function bone(parent,vec,r1,r2=r1*.82,mat=boneMat){
- const length=vec.length();const geo=new THREE.CylinderGeometry(r2,r1,length,12,1);
- const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(vec).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vec.clone().normalize());parent.add(mesh);
- const cap=new THREE.Mesh(new THREE.SphereGeometry(r1*.92,12,10),mat);cap.position.copy(vec);parent.add(cap);
- return mesh;
-}
-function tube(parent,points,r=.008,mat=boneMat){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,28,r,7,false),mat);parent.add(mesh);return mesh}
-function pivot(parent,pos,r=.045){const p=new THREE.Group();p.position.copy(pos);parent.add(p);ball(p,new THREE.Vector3(),r,jointMat);return p}
-function addSkull(parent){
- const skull=new THREE.Group();skull.position.set(0,.12,0);parent.add(skull);
- const rx=.125,ry=.165,rz=.135;
- const point=(u,v)=>new THREE.Vector3(rx*Math.cos(v)*Math.sin(u),ry*Math.sin(v),rz*Math.cos(v)*Math.cos(u));
- const lines=[];
- const rows=9,cols=28;
- for(let row=0;row<rows;row++){
-  const v=-1.18+row*.295;
-  for(let col=0;col<cols;col++){
-   const u=(col+(row%2)*.5)*Math.PI*2/cols;
-   const du=Math.PI/cols*.92,dv=.105;
-   const pts=[];
-   for(let k=0;k<6;k++){const a=k*Math.PI/3;pts.push(point(u+Math.cos(a)*du,v+Math.sin(a)*dv));}
-   for(let k=0;k<6;k++){lines.push(pts[k].x,pts[k].y,pts[k].z,pts[(k+1)%6].x,pts[(k+1)%6].y,pts[(k+1)%6].z);}
-  }
- }
- const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(lines,3));
- skull.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xd8e7ec,transparent:true,opacity:.92})));
- // Facial openings and jaw remain open so the honeycomb shell is visibly hollow.
- for(const s of [-1,1]){
-  const socket=new THREE.Mesh(new THREE.TorusGeometry(.033,.006,8,24),detailMat);socket.position.set(s*.052,-.005,.105);skull.add(socket);
-  const cheek= new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),boneMat);cheek.position.set(s*.082,-.055,.07);skull.add(cheek);
- }
- tube(skull,[[-.09,-.085,.065],[-.07,-.13,.08],[0,-.15,.09],[.07,-.13,.08],[.09,-.085,.065]],.009,boneMat);
- tube(skull,[[-.055,-.12,.085],[0,-.135,.105],[.055,-.12,.085]],.004,detailMat);
- return skull;
-}
-// Pelvic base and spinal chain.
-const pelvis=pivot(rig,new THREE.Vector3(0,.91,0),.065);pelvis.name="Pelvis";
-const pelvicRing=new THREE.Mesh(new THREE.TorusGeometry(.145,.022,10,36),boneMat);pelvicRing.rotation.x=Math.PI/2;pelvicRing.scale.set(1,.78,1);pelvis.add(pelvicRing);
-for(const s of [-1,1]){
- tube(pelvis,[[s*.13,.035,0],[s*.16,-.015,.015],[s*.13,-.09,.045],[s*.08,-.12,.055]],.013,boneMat);
- ball(pelvis,new THREE.Vector3(s*.09,-.035,.015),.025,boneMat);
-}
-const lumbar=pivot(pelvis,new THREE.Vector3(0,.06,0),.035);joints.spine.push(lumbar);bone(pelvis,new THREE.Vector3(0,.10,0),.027,.025);
-const thorax=pivot(lumbar,new THREE.Vector3(0,.10,0),.035);joints.spine.push(thorax);bone(lumbar,new THREE.Vector3(0,.12,0),.03,.026);
-const upperTorso=pivot(thorax,new THREE.Vector3(0,.12,0),.035);joints.spine.push(upperTorso);bone(thorax,new THREE.Vector3(0,.12,0),.027,.022);
-// Rib cage: paired curved ribs, sternum, clavicles and shoulder blades.
-for(let rib=0;rib<6;rib++){
- const y=.015+rib*.031;const width=.105+Math.sin((rib+1)/7*Math.PI)*.055;
- for(const s of [-1,1]){
-  tube(upperTorso,[[0,y,.012],[s*width*.62,y-.018,.045],[s*width,y-.052,.018],[s*width*.78,y-.075,-.018]],.009,boneMat);
- }
-}
-bone(upperTorso,new THREE.Vector3(0,-.16,.045),.014,.012);
-for(const s of [-1,1]){
- tube(upperTorso,[[0,.085,.015],[s*.09,.105,.025],[s*.19,.085,.005]],.012,boneMat);
- tube(upperTorso,[[s*.11,.04,-.015],[s*.17,-.035,-.045],[s*.12,-.12,-.02]],.014,boneMat);
-}
-// Neck and open honeycomb skull.
-const neck=pivot(upperTorso,new THREE.Vector3(0,.13,0),.026);joints.neck.push(neck);bone(upperTorso,new THREE.Vector3(0,.13,0),.025,.022);
-addSkull(neck);
-// Arms and hands, mirrored from the shoulder girdle.
-for(const s of [-1,1]){
- const clavicleEnd=pivot(upperTorso,new THREE.Vector3(s*.19,.075,0),.035);
- bone(upperTorso,new THREE.Vector3(s*.19,.075,0),.019,.018);
- const shoulder=pivot(clavicleEnd,new THREE.Vector3(s*.025,-.005,0),.042);joints.shoulders.push(shoulder);
- const elbow=pivot(shoulder,new THREE.Vector3(s*.235,-.055,0),.033);bone(shoulder,new THREE.Vector3(s*.235,-.055,0),.034,.027);joints.elbows.push(elbow);
- const wrist=pivot(elbow,new THREE.Vector3(s*.205,-.205,.005),.023);bone(elbow,new THREE.Vector3(s*.205,-.205,.005),.027,.018);joints.wrists.push(wrist);
- bone(wrist,new THREE.Vector3(s*.035,-.095,.015),.019,.012);
- for(let f=0;f<4;f++){
-  const x=s*(.025+(f-1.5)*.014);
-  const start=new THREE.Vector3(s*.035,-.09,.015);
-  const end=new THREE.Vector3(x,-.16,.025+(1-Math.abs(f-1.5)/2)*.018);
-  const finger=new THREE.Group();finger.position.copy(start);wrist.add(finger);bone(finger,end.clone().sub(start),.006,.004,detailMat);
- }
- const thumb=new THREE.Group();thumb.position.set(s*.03,-.04,.015);wrist.add(thumb);bone(thumb,new THREE.Vector3(s*.035,-.035,.045),.008,.006,detailMat);
-}
-// Legs and feet.
-for(const s of [-1,1]){
- const hip=pivot(pelvis,new THREE.Vector3(s*.095,-.055,0),.048);joints.hips.push(hip);
- const knee=pivot(hip,new THREE.Vector3(0,-.40,0),.038);bone(hip,new THREE.Vector3(0,-.36,0),.045,.032);joints.knees.push(knee);
- const ankle=pivot(knee,new THREE.Vector3(0,-.40,0),.027);bone(knee,new THREE.Vector3(0,-.34,0),.032,.021);joints.ankles.push(ankle);
- bone(ankle,new THREE.Vector3(0,-.035,.105),.022,.013);
- const heel=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),boneMat);heel.scale.set(.72,.55,1.35);heel.position.set(0,-.035,.045);ankle.add(heel);
- for(let toe=0;toe<5;toe++){const x=(toe-2)*.014;bone(ankle,new THREE.Vector3(x,-.045,.16-Math.abs(toe-2)*.012),.006,.004,detailMat);}
-}
-// A subtle floor shadow and orientation marker.
-const shadow=new THREE.Mesh(new THREE.CircleGeometry(.48,48),new THREE.MeshBasicMaterial({color:0x17283a,transparent:true,opacity:.5}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.002;scene.add(shadow);
-const jointSelect=document.getElementById("joint-select"),axisSelect=document.getElementById("axis-select"),slider=document.getElementById("angle-slider"),angleValue=document.getElementById("angle-value");
-function applyJoint(){const list=joints[jointSelect.value]||[];const axis=axisSelect.value;const value=Number(slider.value)*Math.PI/180;list.forEach(p=>{p.rotation[axis]=value;});angleValue.textContent=slider.value+"°";}
-jointSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});axisSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});slider.addEventListener("input",applyJoint);
-function reset(){Object.values(joints).flat().forEach(p=>p.rotation.set(0,0,0));slider.value=0;applyJoint();}
-function pose(name){
- reset();
- const set=(key,axis,value)=>joints[key].forEach((p,i)=>{const side=i===0?-1:1;p.rotation[axis]=value*(key==="shoulders"&&axis==="z"?side:1);});
- if(name==="tpose"){set("shoulders","z",1.48);set("elbows","x",.04);}
- if(name==="armsForward"){set("shoulders","x",-.95);set("elbows","x",-.12);}
- if(name==="squat"){set("hips","x",-.55);set("knees","x",1.05);set("ankles","x",-.35);set("shoulders","x",-.25);}
- slider.value=0;angleValue.textContent="0°";
-}
-document.querySelectorAll("[data-pose]").forEach(b=>b.addEventListener("click",()=>pose(b.dataset.pose)));
-document.getElementById("reset-pose").addEventListener("click",reset);
-function resize(){const rect=canvas.getBoundingClientRect();const w=Math.max(1,rect.width),h=Math.max(1,rect.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
-const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
-window.addEventListener("error",e=>{if(String(e.message||"").includes("WebGL"))state.innerHTML="<i></i>3D GRAPHICS UNAVAILABLE";});
-</script>
-<script>
-(()=>{const tabs=[...document.querySelectorAll(".tab")];const panel=document.getElementById("editor-panel");const canvas=document.getElementById("model-canvas");const label=document.querySelector(".view-label");const hint=document.getElementById("view-hint");const rigPanel=document.querySelector(".panel[aria-label=\"Skeleton pose controls\"]");const otherPanel=document.getElementById("other-panel");const placeholder=document.getElementById("other-placeholder");const title=document.getElementById("other-title");const description=document.getElementById("other-description");const milestoneTitle=document.getElementById("other-milestone-title");const milestoneCopy=document.getElementById("other-milestone-copy");const copy={female:["Female model workspace","The female model will be created independently here. No retired Model Studio geometry or assets are loaded.","Female model","This is the dedicated workspace for building and editing the female model."],parts:["Parts & apparel workspace","A separate library for creating, organizing and fitting optional parts and clothing. Nothing is attached to either model yet.","Parts & apparel","This section will hold independently selectable components and apparel that can be fitted to the models."]};function select(tab){tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);const male=tab.dataset.section==="male";canvas.style.display=male?"block":"none";label.style.display=male?"":"none";hint.style.display=male?"":"none";placeholder.hidden=male;rigPanel.hidden=!male;otherPanel.hidden=male;if(!male){const c=copy[tab.dataset.section];title.textContent=c[0];description.textContent=c[1];milestoneTitle.textContent=c[2];milestoneCopy.textContent=c[3];document.getElementById("app-state").innerHTML="<i></i>WORKSPACE READY";}else{document.getElementById("app-state").innerHTML="<i></i>3D SKELETON READY";}}tabs.forEach((tab,i)=>{tab.addEventListener("click",()=>select(tab));tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;select(tabs[n]);tabs[n].focus();});});})();
-</script>
 </body></html>
