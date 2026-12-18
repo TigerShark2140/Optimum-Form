@@ -376,12 +376,12 @@ jobs:
           const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
           const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           const errors = [];
-          page.on('pageerror', error => errors.push(error.message));
+          page.on('pageerror', error => errors.push(error.stack || error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
           page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
           await page.addInitScript(() => {
             window.__optimumEditorErrors = [];
-            window.addEventListener('error', event => window.__optimumEditorErrors.push(event.message || ('Resource failed: ' + (event.target?.src || event.target?.href || 'unknown'))), true);
+            window.addEventListener('error', event => window.__optimumEditorErrors.push((event.error?.stack || event.message) || ('Resource failed: ' + (event.target?.src || event.target?.href || 'unknown'))), true);
             window.addEventListener('unhandledrejection', event => window.__optimumEditorErrors.push(String(event.reason?.message || event.reason)));
           });
           await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
