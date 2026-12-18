@@ -221,9 +221,21 @@ jobs:
           await page.locator('#reset-pose').click();
           const femaleReset = await page.evaluate(() => Object.values(window.__optimum3DFemale.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!femaleReset) throw new Error('Female reset pose did not return every joint to neutral.');
-          await page.locator('#parts-tab').click();
-          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
-          await page.locator('#male-tab').click();
+          const tabHitTest = await page.evaluate(() => {
+            const ids = ['male-tab','female-tab','parts-tab'];
+            return ids.map(id => {
+              const el = document.getElementById(id), r = el.getBoundingClientRect();
+              const x = r.left + r.width / 2, y = r.top + r.height / 2;
+              const hit = document.elementFromPoint(x, y);
+              return { id, rect: { x:r.x, y:r.y, width:r.width, height:r.height }, hit: hit?.id || hit?.className || hit?.tagName, scrollY: window.scrollY };
+            });
+          });
+          console.log('MOBILE_TAB_HIT_TEST', JSON.stringify(tabHitTest));
+          const partsBox = await page.locator('#parts-tab').boundingBox();
+          await page.touchscreen.tap(partsBox.x + partsBox.width / 2, partsBox.y + partsBox.height / 2);
+          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved. ' + JSON.stringify(tabHitTest));
+          const maleBox = await page.locator('#male-tab').boundingBox();
+          await page.touchscreen.tap(maleBox.x + maleBox.width / 2, maleBox.y + maleBox.height / 2);
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
           await page.screenshot({ path: '/tmp/optimum-editor-articulated.png' });
