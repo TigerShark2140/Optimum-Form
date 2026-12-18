@@ -116,7 +116,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  return{attached,parts:sourceMeshes.length,missingOptional:[...found].filter(name=>!required.includes(name))};
 }
 async function loadBothModels(){
- const base=new URL("../../assets/anatomy/",import.meta.url);
+ const base=new URL("./assets/anatomy/",import.meta.url);
  try{
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
