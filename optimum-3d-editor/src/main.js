@@ -88,21 +88,25 @@ function humeralSocketPoint(named,side){
  const items=named.get("humerus_"+side)||[];
  if(!items.length)throw new Error("Missing "+side+" humerus geometry for shoulder socket placement.");
  const bounds=items.reduce((box,item)=>box.union(item.bounds),new THREE.Box3());
- const proximalX=side==="l"?bounds.max.x:bounds.min.x;
- const span=Math.max(bounds.max.x-bounds.min.x,1e-5),slice=span*.12;
+ // The imported skeleton is Y-up: the humeral head is the superior (top) end
+ // of the upper-arm bone. Do not infer the socket from an X-side extreme;
+ // that selects a lateral edge/mid-shaft point and makes the arm swing from
+ // an anatomically incorrect pivot.
+ const proximalY=bounds.max.y;
+ const span=Math.max(bounds.max.y-bounds.min.y,1e-5),slice=span*.14;
  const sum=new THREE.Vector3();let count=0;
  for(const item of items){
   const position=item.geometry.getAttribute("position");
   for(let i=0;i<position.count;i++){
-   const x=position.getX(i);
-   if(Math.abs(x-proximalX)<=slice){
-    sum.x+=x;sum.y+=position.getY(i);sum.z+=position.getZ(i);count++;
+   const y=position.getY(i);
+   if(y>=proximalY-slice){
+    sum.x+=position.getX(i);sum.y+=y;sum.z+=position.getZ(i);count++;
    }
   }
  }
  if(!count)throw new Error("Could not resolve the proximal humeral head for the "+side+" shoulder socket.");
  const socket=sum.multiplyScalar(1/count);
- socket.x=proximalX;
+ socket.y=proximalY;
  return socket;
 }
 function makePivot(parent,worldPosition,name,modelRoot,pivotSet){
