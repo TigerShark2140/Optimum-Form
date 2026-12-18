@@ -43,7 +43,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=255"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=256"' dist/optimum-3d-editor/index.html
           test -s dist/assets/anatomy/body-skin.glb
           test -s dist/assets/anatomy/body-muscles.glb
           test -s dist/assets/anatomy/body-skeleton.glb
