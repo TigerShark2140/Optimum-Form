@@ -46,7 +46,7 @@ function applySkullHoneycomb(geometry){
 const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","neck"];
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
-let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male",activePose="neutral",pendingPose=null;
+let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male",pendingPose=null;const activePoses={male:"neutral",female:"neutral"};
 function setStatus(message,error=false){state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
 function frameModel(modelRoot){
  const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -189,8 +189,8 @@ async function loadBothModels(){
  try{
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
-  maleReady=true;if(activeSection==="male"){maleRoot.visible=true;frameModel(maleRoot);$("#view-label").textContent="MALE SKELETON · ARTICULATED RIG";setStatus("New male skeleton ready");}if(pendingPose?.section==="male"){const queued=pendingPose.name;pendingPose=null;pose(queued);}
-  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,shoulderGirdleBones:male.shoulderGirdleBones,humeriOnSocketPivots:male.humeriOnSocketPivots,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(maleRoot),currentPose:()=>activePose,ready:true};
+  maleReady=true;if(activeSection==="male"){maleRoot.visible=true;frameModel(maleRoot);$("#view-label").textContent="MALE SKELETON · ARTICULATED RIG";setStatus("New male skeleton ready");}if(pendingPose?.section==="male"){const queued=pendingPose.name;pendingPose=null;pose(queued,"male");}
+  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,shoulderGirdleBones:male.shoulderGirdleBones,humeriOnSocketPivots:male.humeriOnSocketPivots,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(maleRoot),currentPose:()=>activePoses.females.male,ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;return;}
  try{
   setStatus("Loading new female skeleton");
@@ -201,18 +201,30 @@ async function loadBothModels(){
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
 function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>p.rotation[axis]=value);angleValue.textContent=slider.value+"°";}
-function reset(){for(const p of pivots.all)p.rotation.set(0,0,0);slider.value=0;applyJoint();}
-function pose(name){
- const ready=activeSection==="male"?maleReady:activeSection==="female"?femaleReady:false;
- if(!ready){pendingPose={section:activeSection,name};setStatus("Pose queued · loading skeleton");return;}
- pendingPose=null;activePose=name;reset();const set=(key,axis,value,mirror=false)=>joints[key].forEach((p,i)=>p.rotation[axis]=value*(mirror?(i===0?-1:1):1));
+function resetSection(section=activeSection){
+ const targetPivots=section==="male"?malePivots:section==="female"?femalePivots:null;
+ if(!targetPivots)return;
+ for(const pivot of targetPivots.all)pivot.rotation.set(0,0,0);
+ if(section===activeSection){slider.value=0;angleValue.textContent="0°";}
+ const root=section==="male"?maleRoot:femaleRoot;root.updateMatrixWorld(true);
+}
+function reset(){resetSection(activeSection);if(activeSection==="male"||activeSection==="female")applyJoint();}
+function pose(name,section=activeSection){
+ if(section!=="male"&&section!=="female")return;
+ const ready=section==="male"?maleReady:femaleReady;
+ const targetJoints=section==="male"?maleJoints:femaleJoints;
+ const root=section==="male"?maleRoot:femaleRoot;
+ if(!ready){pendingPose={section,name};setStatus("Pose queued · loading skeleton");return;}
+ if(pendingPose?.section===section)pendingPose=null;
+ resetSection(section);
+ const set=(key,axis,value,mirror=false)=>(targetJoints[key]||[]).forEach((pivot,i)=>{pivot.rotation[axis]=value*(mirror?(i===0?-1:1):1);});
  if(name==="tpose")set("shoulders","z",-1.48,true);
  if(name==="xpose"){set("shoulders","z",-2.25,true);set("hips","z",.78,true);}
  if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
  if(name==="squat"){set("hips","x",-.48);set("knees","x",1.02);set("ankles","x",-.32);set("shoulders","x",-.2);}
- slider.value=0;angleValue.textContent="0°";
- document.querySelectorAll("button[data-pose]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.pose===name)));
- setStatus(name==="xpose"?"X-pose applied":name==="tpose"?"T-pose applied":name==="neutral"?"Neutral pose applied":name+" pose applied");
+ activePoses[section]=name;root.updateMatrixWorld(true);
+ if(section===activeSection){slider.value=0;angleValue.textContent="0°";document.querySelectorAll("button[data-pose]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.pose===name)));}
+ setStatus(name==="xpose"?"X-pose applied to "+section+" skeleton":name==="tpose"?"T-pose applied to "+section+" skeleton":name==="neutral"?"Neutral pose applied":name+" pose applied");
 }
 jointSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});axisSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});slider.addEventListener("input",applyJoint);
 document.addEventListener("click",event=>{const button=event.target.closest("button[data-pose]");if(!button)return;event.preventDefault();pose(button.dataset.pose);});
