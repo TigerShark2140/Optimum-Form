@@ -190,7 +190,7 @@ function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.v
 function reset(){for(const p of pivots.all)p.rotation.set(0,0,0);slider.value=0;applyJoint();}
 function pose(name){
  reset();const set=(key,axis,value,mirror=false)=>joints[key].forEach((p,i)=>p.rotation[axis]=value*(mirror?(i===0?-1:1):1));
- if(name==="tpose")set("shoulders","z",-1.48,true);
+ if(name==="tpose")set("shoulders","z",1.48,true);
  if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
  if(name==="squat"){set("hips","x",-.48);set("knees","x",1.02);set("ankles","x",-.32);set("shoulders","x",-.2);}
  slider.value=0;angleValue.textContent="0°";
