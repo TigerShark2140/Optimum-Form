@@ -26,7 +26,7 @@ jobs:
       - name: Check out candidate Model Studio source
         uses: actions/checkout@v7
         with:
-          ref: ${{ (github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh' || github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch') && github.event.workflow_run.head_sha || 'rebuild/male-realistic-source-mesh' }}
+          ref: ${{ (github.event.workflow_run.head_branch == 'rebuild/male-realistic-source-mesh' || github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch') && github.event.workflow_run.head_sha || 'rebuild/male-rigged-base-from-scratch' }}
           path: preview-source
       - name: Prepare static app files
         run: |
@@ -42,9 +42,9 @@ jobs:
           cp -R preview-source/optimum-model-studio dist/optimum-model-studio-preview
           bash preview-source/scripts/build-model-studio-assets.sh dist
           node scripts/inspect-studio-glb.mjs dist/assets/anatomy/body-skin.glb dist/assets/anatomy/body-muscles.glb dist/assets/anatomy/body-skeleton.glb dist/assets/anatomy/anatomy-female.glb dist/assets/anatomy/anatomy-male.glb
-          sed -i "s|optimum-model-studio-v9|optimum-model-studio-preview-${PREVIEW_SHA}|g; s|key.startsWith(\"optimum-model-studio-\")|key.startsWith(\"optimum-model-studio-preview-\")|g; s|\"oms-|\"oms-preview-|g" dist/optimum-model-studio-preview/studio-sw.js
-          # Give every rebuild its own cache name so iPhone Safari cannot reuse the prior model files.
-          sed -i "s|The production anatomy mesh is loaded locally.|ATOM 1 REBUILD PREVIEW · Procedural male base · ${PREVIEW_SHA}|g; s|id=\"modelTitle\">Original · Male|id=\"modelTitle\">Atom 1 · Rebuild Preview|g; s|<h1>OPTIMUM MODEL STUDIO</h1>|<h1>ATOM 1 REBUILD PREVIEW</h1>|g" dist/optimum-model-studio-preview/index.html
+          # Stamp the candidate SHA into both the service-worker cache and visible preview identity.
+          sed -i "s|const CACHE_NAME = \"optimum-model-studio-preview-[^\"]*\";|const CACHE_NAME = \"optimum-model-studio-preview-${PREVIEW_SHA}\";|; s|key.startsWith(\"optimum-model-studio-\")|key.startsWith(\"optimum-model-studio-preview-\")|g; s|\"oms-|\"oms-preview-|g" dist/optimum-model-studio-preview/studio-sw.js
+          sed -i "s|LIVE PREVIEW BUILD [^<]*|LIVE PREVIEW BUILD ${PREVIEW_SHA}|g; s|The production anatomy mesh is loaded locally.|ATOM 1 REBUILD PREVIEW · Procedural male base · ${PREVIEW_SHA}|g; s|id=\"modelTitle\">Original · Male|id=\"modelTitle\">Atom 1 · Rebuild Preview|g; s|<h1>OPTIMUM MODEL STUDIO</h1>|<h1>ATOM 1 REBUILD PREVIEW</h1>|g" dist/optimum-model-studio-preview/index.html
           test -s dist/optimum-model-studio-preview/index.html
           test -s dist/optimum-model-studio-preview/viewer.js
           test -s dist/assets/anatomy/anatomy-male.glb
