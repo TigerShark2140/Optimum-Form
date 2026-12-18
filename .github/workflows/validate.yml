@@ -449,3 +449,5 @@ jobs:
           name: six-layer-preview
           path: /tmp/six-layer-*.png
           if-no-files-found: ignore
+
+# Re-run the verified skeleton-only editor release after the exporter fix.
