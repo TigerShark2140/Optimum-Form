@@ -3,20 +3,21 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const workflow=await readFile(new URL("../.github/workflows/deploy-pages.yml",import.meta.url),"utf8");
 const validation=await readFile(new URL("../.github/workflows/validate.yml",import.meta.url),"utf8");
-test("release deployment is serialized after the built-in Pages deployment and packages runtime files",()=>{
- assert.ok(workflow.includes('workflows: ["Validate Optimum Form", "Validate Optimum Model Studio"]'));
+test("release deployment is serialized after the built-in Pages deployment and packages the independent editor",()=>{
+ assert.ok(workflow.includes('workflows: ["Validate Optimum Form"]'));
  assert.ok(workflow.includes("types: [completed]"));
  assert.match(workflow,/workflow_dispatch:/);
  assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'main'"));
- assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'feature/optimum-model-studio-clean'"));
- assert.ok(workflow.includes("github.event.workflow_run.head_branch == 'rebuild/male-rigged-base-from-scratch'"));
+ assert.doesNotMatch(workflow,/feature\/optimum-model-studio-clean|rebuild\/male-rigged-base-from-scratch/);
  assert.match(workflow,/pages: write/);
  assert.match(workflow,/id-token: write/);
  assert.match(workflow,/actions\/configure-pages@v5/);
  assert.match(workflow,/actions\/upload-pages-artifact@v3/);
  assert.match(workflow,/actions\/deploy-pages@v4/);
  assert.match(workflow,/path: \.\/dist/);
- assert.match(workflow,/cp -R assets src styles anatomy-lab anatomy-lab-v2 dist\//);
+ assert.match(workflow,/ref: rebuild\/optimum-3d-editor-from-scratch/);
+ assert.match(workflow,/cp -R editor-source\/optimum-3d-editor dist\/optimum-3d-editor/);
+ assert.match(workflow,/rm -rf dist\/optimum-model-studio dist\/optimum-model-studio-preview/);
  assert.match(validation,/Validate static release artifact/);
  assert.match(validation,/test -f dist\/assets\/apple-touch-icon\.png/);
 });
