@@ -360,6 +360,15 @@ jobs:
           NODE
       - name: Browser smoke test the Original articulated skeleton editor
         run: |
+          python3 -m http.server 8765 --directory dist >/tmp/optimum-editor-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-editor-http.log; exit 1; fi
           cd /tmp/optimum-form-playwright
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
