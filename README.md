@@ -83,3 +83,7 @@ The app is designed for local-first use. Do not add analytics, advertising, thir
 - The service worker pre-caches app modules for first-install offline use and updates its cache version when the shell changes.
 
 `main` is not changed without explicit release approval. Browser-based CI does not establish real-device compatibility; the release checklist and physical iPhone acceptance remain mandatory.
+
+## Optimum 3D Editor
+
+The independent Optimum 3D Editor now opens with three top-level workspaces: Male, Female, and Parts & Apparel. The editor is maintained separately from Optimum Form Original and HER.
