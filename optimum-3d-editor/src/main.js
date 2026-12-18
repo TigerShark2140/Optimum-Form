@@ -3,7 +3,7 @@ import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFL
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
 import { OrbitControls } from "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 
-const $=id=>document.getElementById(id);
+const $=selector=>document.querySelector(selector);
 const canvas=$("#model-canvas"),state=$("#app-state");
 const scene=new THREE.Scene();scene.background=new THREE.Color("#0b1422");
 const camera=new THREE.PerspectiveCamera(35,1,.01,30);
