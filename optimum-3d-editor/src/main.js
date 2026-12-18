@@ -177,6 +177,72 @@ async function loadModel(){
   window.__optimum3DEditor={source:"Optimum Form Original · body-skeleton.glb",boneCount:stats.attached,anatomicalParts:stats.partCount,joints:Object.fromEntries(Object.entries(joints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(joints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){console.error("Optimum 3D Editor model failed:",error);setStatus("Model load failed",true);const hint=document.querySelector("#view-hint");if(hint)hint.textContent=error.message||"Could not load the Original skeletal model.";}
 }
+
+function frameModel(modelRoot){
+ const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ controls.target.copy(center);const distance=Math.max(size.y*2.15,2.4);
+ camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
+}
+const femaleBoneKeys=new Set(["spine_cervical","clavicle_l","clavicle_r","foot_l","foot_r","forearm_l","forearm_r","hand_l","hand_r","mandible","patella_l","patella_r","spine_lumbar","pelvis","ribs_l","ribs_r","lower_leg_l","lower_leg_r","scapula_l","scapula_r","skull","sternum","teeth","femur_l","femur_r","spine_thoracic","humerus_l","humerus_r"]);
+const femaleAnchors={
+ left:{shoulder:new THREE.Vector3(.1563,1.2876,-.0346),elbow:new THREE.Vector3(.1899,1.0517,-.0307),wrist:new THREE.Vector3(.2195,.8405,-.0155),hip:new THREE.Vector3(.096,.8304,-.038),knee:new THREE.Vector3(.1178,.4544,-.0071),ankle:new THREE.Vector3(.129,.0691,-.0252)},
+ right:{shoulder:new THREE.Vector3(-.1563,1.2878,-.0346),elbow:new THREE.Vector3(-.1899,1.0519,-.0307),wrist:new THREE.Vector3(-.2194,.8404,-.0155),hip:new THREE.Vector3(-.096,.8305,-.038),knee:new THREE.Vector3(-.1178,.4544,-.007),ankle:new THREE.Vector3(-.129,.0691,-.0252)}
+};
+function femaleGroupFor(key){
+ if(["skull","mandible","teeth"].includes(key))return"neck";
+ if(key.startsWith("spine_")||key.startsWith("ribs_")||key==="sternum")return"spine";
+ if(key==="pelvis")return"base";
+ if(key.startsWith("clavicle_")||key.startsWith("scapula_")||key.startsWith("humerus_"))return"shoulder";
+ if(key.startsWith("forearm_"))return"elbow";
+ if(key.startsWith("hand_"))return"wrist";
+ if(key.startsWith("femur_"))return"hip";
+ if(key.startsWith("lower_leg_")||key.startsWith("patella_"))return"knee";
+ if(key.startsWith("foot_"))return"ankle";
+ return"base";
+}
+async function loadFemaleModel(){
+ try{
+  setStatus("Loading female anatomical skeleton");
+  const url=new URL("../../assets/anatomy/anatomy-female.glb",import.meta.url);
+  const gltf=await loader.loadAsync(url.href);gltf.scene.updateMatrixWorld(true);
+  const spineWorld=new THREE.Vector3(0,.94,-.03),neckWorld=new THREE.Vector3(0,1.31,-.03);
+  const spine=createPivot(femaleRoot,spineWorld,"Female spine pivot",femaleRoot,femalePivots);femaleJoints.spine.push(spine);
+  const neck=createPivot(spine,neckWorld,"Female neck pivot",femaleRoot,femalePivots);femaleJoints.neck.push(neck);
+  const groups=new Map();
+  for(const side of ["left","right"]){
+   const a=femaleAnchors[side];
+   const shoulder=createPivot(spine,a.shoulder,side+" female shoulder",femaleRoot,femalePivots);
+   const elbow=createPivot(shoulder,a.elbow,side+" female elbow",femaleRoot,femalePivots);
+   const wrist=createPivot(elbow,a.wrist,side+" female wrist",femaleRoot,femalePivots);
+   const hip=createPivot(femaleRoot,a.hip,side+" female hip",femaleRoot,femalePivots);
+   const knee=createPivot(hip,a.knee,side+" female knee",femaleRoot,femalePivots);
+   const ankle=createPivot(knee,a.ankle,side+" female ankle",femaleRoot,femalePivots);
+   femaleJoints.shoulders.push(shoulder);femaleJoints.elbows.push(elbow);femaleJoints.wrists.push(wrist);
+   femaleJoints.hips.push(hip);femaleJoints.knees.push(knee);femaleJoints.ankles.push(ankle);
+   groups.set(side,{shoulder,elbow,wrist,hip,knee,ankle});
+  }
+  let attached=0;const found=new Set();
+  gltf.scene.traverse(source=>{
+   if(!source.isMesh||!femaleBoneKeys.has(source.name))return;
+   const groupName=femaleGroupFor(source.name),side=source.name.endsWith("_l")?"left":source.name.endsWith("_r")?"right":null;
+   let parent=femaleRoot,pivotWorld=new THREE.Vector3();
+   if(groupName==="spine"){parent=spine;pivotWorld=spineWorld;}
+   else if(groupName==="neck"){parent=neck;pivotWorld=neckWorld;}
+   else if(groupName!=="base"&&side){const group=groups.get(side);parent=group[groupName];pivotWorld=parent.userData.worldPosition;}
+   const geometry=source.geometry.clone();geometry.applyMatrix4(source.matrixWorld);
+   geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeVertexNormals();
+   const isSkull=source.name==="skull"||source.name==="mandible"||source.name==="teeth";
+   if(isSkull)applySkullHoneycomb(geometry);
+   const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=source.name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+   attached++;found.add(source.name);
+  });
+  if(attached<20)throw new Error("Female source provided only "+attached+" skeletal structures; expected at least 20.");
+  femaleRoot.visible=false;femaleReady=true;
+  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:attached,anatomicalParts:found.size,missing:[...femaleBoneKeys].filter(k=>!found.has(k)),joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  setStatus("Female skeleton ready");
+ }catch(error){console.error("Female skeleton failed:",error);setStatus("Female model load failed",true);const hint=document.querySelector("#view-hint");if(hint)hint.textContent=error.message||"Could not load the female skeleton.";}
+}
+
 const jointSelect=$("joint-select"),axisSelect=$("axis-select"),slider=$("angle-slider"),angleValue=$("angle-value");
 function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>{p.rotation[axis]=value;});angleValue.textContent=slider.value+"°";}
 function reset(){for(const p of pivots.all)p.rotation.set(0,0,0);slider.value=0;applyJoint();}
