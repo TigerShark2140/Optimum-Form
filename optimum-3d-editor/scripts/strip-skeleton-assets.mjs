@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
 import { prune } from "@gltf-transform/functions";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { MeshoptDecoder } from "meshoptimizer";
 
 const sourceDir = process.argv[2];
 const outputDir = process.argv[3];
@@ -14,7 +16,8 @@ async function extract(kind) {
   const output = path.join(outputDir, filename);
   if (!fs.existsSync(input) || fs.statSync(input).size < 1000) throw new Error("Missing source anatomy model: " + input);
 
-  const io = new NodeIO();
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
   const document = await io.read(input);
   const root = document.getRoot();
   const skeleton = root.listNodes().find(node => node.getName() === "skeleton");
