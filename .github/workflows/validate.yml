@@ -47,7 +47,7 @@ jobs:
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
           # Release check follows the independently versioned editor source.
-          grep -q 'src="./src/main.js?v=272"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=273"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/assets/anatomy/body-skin.glb
@@ -123,7 +123,8 @@ jobs:
           const tpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
           if (tpose.length !== 2 || tpose[0] < 0 || tpose[1] > 0 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
           const maleNeutralLegCenters = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
-          await page.locator('[data-pose="xpose"]').click();
+          const maleXButton = await page.locator('[data-pose="xpose"]').boundingBox();
+          await page.touchscreen.tap(maleXButton.x + maleXButton.width / 2, maleXButton.y + maleXButton.height / 2);
           const maleAppliedPose = await page.evaluate(() => window.__optimum3DEditor.currentPose());
           if (maleAppliedPose !== "xpose") throw new Error("Male X-pose button did not activate the X-pose handler: " + maleAppliedPose);
           const maleXposeLegCenters = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
@@ -140,6 +141,9 @@ jobs:
             if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Male X-pose did not visibly move ' + name + ' outward in world space: ' + JSON.stringify({ before, after, allBefore: maleNeutralLegCenters, allAfter: maleXposeLegCenters }));
           }
           await page.waitForTimeout(300);
+          const maleStableState = await page.evaluate(() => ({ pose: window.__optimum3DEditor.currentPose(), shoulders: window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z), hips: window.__optimum3DEditor.jointAngles().hips.map(a => a.z), legs: window.__optimum3DEditor.legWorldCenters() }));
+          if (maleStableState.pose !== 'xpose' || maleStableState.shoulders.some((v,i) => Math.abs(v - xpose[i]) > 0.002) || maleStableState.hips.some((v,i) => Math.abs(v - maleXposeHips[i]) > 0.002)) throw new Error('Male X-pose did not remain applied after touch input: ' + JSON.stringify(maleStableState));
+          for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) { const before = maleNeutralLegCenters.find(p => p.name === name)?.center; const after = maleStableState.legs.find(p => p.name === name)?.center; if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Male X-pose leg movement did not persist after touch: ' + name + ' ' + JSON.stringify({ before, after })); }
           await page.screenshot({ path: '/tmp/optimum-editor-male-xpose.png' });
           await page.locator('[data-pose="tpose"]').click();
           const restoredTpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
@@ -183,7 +187,8 @@ jobs:
           const femaleTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
           if (femaleTpose.length !== 2 || femaleTpose[0] < 0 || femaleTpose[1] > 0 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
           const femaleNeutralLegCenters = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
-          await page.locator('[data-pose="xpose"]').click();
+          const femaleXButton = await page.locator('[data-pose="xpose"]').boundingBox();
+          await page.touchscreen.tap(femaleXButton.x + femaleXButton.width / 2, femaleXButton.y + femaleXButton.height / 2);
           const femaleAppliedPose = await page.evaluate(() => window.__optimum3DFemale.currentPose());
           if (femaleAppliedPose !== "xpose") throw new Error("Female X-pose button did not activate the X-pose handler: " + femaleAppliedPose);
           const femaleXposeLegCenters = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
@@ -200,6 +205,9 @@ jobs:
             if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Female X-pose did not visibly move ' + name + ' outward in world space: ' + JSON.stringify({ before, after, allBefore: femaleNeutralLegCenters, allAfter: femaleXposeLegCenters }));
           }
           await page.waitForTimeout(300);
+          const femaleStableState = await page.evaluate(() => ({ pose: window.__optimum3DFemale.currentPose(), shoulders: window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z), hips: window.__optimum3DFemale.jointAngles().hips.map(a => a.z), legs: window.__optimum3DFemale.legWorldCenters() }));
+          if (femaleStableState.pose !== 'xpose' || femaleStableState.shoulders.some((v,i) => Math.abs(v - femaleXpose[i]) > 0.002) || femaleStableState.hips.some((v,i) => Math.abs(v - femaleXposeHips[i]) > 0.002)) throw new Error('Female X-pose did not remain applied after touch input: ' + JSON.stringify(femaleStableState));
+          for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) { const before = femaleNeutralLegCenters.find(p => p.name === name)?.center; const after = femaleStableState.legs.find(p => p.name === name)?.center; if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Female X-pose leg movement did not persist after touch: ' + name + ' ' + JSON.stringify({ before, after })); }
           await page.screenshot({ path: '/tmp/optimum-editor-female-xpose.png', fullPage: true });
           await page.locator('[data-pose="tpose"]').click();
           const femaleRestoredTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
