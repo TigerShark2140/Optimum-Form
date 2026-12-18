@@ -47,7 +47,7 @@ jobs:
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
           # Release check follows the independently versioned editor source.
-          grep -q 'src="./src/main.js?v=271"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=272"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/assets/anatomy/body-skin.glb
@@ -124,6 +124,8 @@ jobs:
           if (tpose.length !== 2 || tpose[0] < 0 || tpose[1] > 0 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
           const maleNeutralLegCenters = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
           await page.locator('[data-pose="xpose"]').click();
+          const maleAppliedPose = await page.evaluate(() => window.__optimum3DEditor.currentPose());
+          if (maleAppliedPose !== "xpose") throw new Error("Male X-pose button did not activate the X-pose handler: " + maleAppliedPose);
           const maleXposeLegCenters = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
           const xpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
           if (xpose.length !== 2 || xpose[0] < 0 || xpose[1] > 0 || Math.abs(xpose[0] + xpose[1]) > 0.002 || Math.abs(Math.abs(xpose[0]) - 2.25) > 0.002) throw new Error('X-pose did not articulate both male shoulders symmetrically: ' + JSON.stringify(xpose));
@@ -182,6 +184,8 @@ jobs:
           if (femaleTpose.length !== 2 || femaleTpose[0] < 0 || femaleTpose[1] > 0 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
           const femaleNeutralLegCenters = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
           await page.locator('[data-pose="xpose"]').click();
+          const femaleAppliedPose = await page.evaluate(() => window.__optimum3DFemale.currentPose());
+          if (femaleAppliedPose !== "xpose") throw new Error("Female X-pose button did not activate the X-pose handler: " + femaleAppliedPose);
           const femaleXposeLegCenters = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
           const femaleXpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
           if (femaleXpose.length !== 2 || femaleXpose[0] < 0 || femaleXpose[1] > 0 || Math.abs(femaleXpose[0] + femaleXpose[1]) > 0.002 || Math.abs(Math.abs(femaleXpose[0]) - 2.25) > 0.002) throw new Error('Female X-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleXpose));
