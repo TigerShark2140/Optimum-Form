@@ -17,7 +17,7 @@ test("GitHub Pages deploys the independent editor from the default branch",async
  assert.match(workflow,/enablement:\s*true/);
  assert.match(workflow,/uses:\s*actions\/upload-pages-artifact@/);
  assert.match(workflow,/uses:\s*actions\/deploy-pages@/);
- assert.match(workflow,/ref: fix\/optimum-3d-editor-shoulder-sockets/);
+ assert.match(workflow,/ref: \\$\\{\\{ github\\.event\\.workflow_run\\.head_branch \\|\\| github\\.ref_name \\}\\}/);
  assert.match(workflow,/cp -R editor-source\/optimum-3d-editor dist\/optimum-3d-editor/);
  assert.match(workflow,/rm -rf dist\/optimum-model-studio dist\/optimum-model-studio-preview/);
  assert.match(workflow,/test ! -e dist\/optimum-model-studio/);
