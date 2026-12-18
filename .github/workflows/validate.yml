@@ -422,6 +422,9 @@ jobs:
           if (!female || !female.ready || !female.source.includes('anatomy-female.glb') || female.boneCount < 20 || female.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DFemale, browserErrors: window.__optimumEditorErrors })); throw new Error('New female skeleton did not load: ' + JSON.stringify({ ...failure, nodeErrors: errors })); }
           if (!female.bounds || female.bounds.min[1] < -0.08 || female.bounds.max[1] < 1.4) throw new Error('Female skeleton geometry is vertically misassembled: ' + JSON.stringify(female.bounds));
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#female-tab').getAttribute('aria-selected') === 'true') || (await page.locator('#other-placeholder').isVisible())) throw new Error('Female tab did not display its 3D skeleton workspace.');
+          const femaleLabel = (await page.locator('#view-label').textContent())?.trim() || '';
+          if (!femaleLabel.startsWith('FEMALE SKELETON')) throw new Error('Female tab displayed the wrong model label: ' + femaleLabel);
+          if (female.source !== 'Open Anatomy 3D · anatomy-female.glb') throw new Error('Female tab is not using its independent female skeleton asset: ' + female.source);
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (female.joints[joint] !== 2) throw new Error('Expected two articulated female ' + joint + ': ' + JSON.stringify(female.joints));
           for (const joint of ['spine','neck']) if (female.joints[joint] !== 1) throw new Error('Missing female articulated ' + joint + ' pivot.');
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
