@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v251";
+const CACHE_NAME = "optimum-form-shell-v252";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -109,6 +109,13 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+
+  // The standalone 3D Editor must always receive its current deployed page and modules.
+  // Do not let an older cached editor replace a newly deployed skeleton build.
+  if (requestUrl.pathname.includes("/optimum-3d-editor/")) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   const networkFetch = fetch(event.request).then((response) => {
     if (response && response.ok) {
