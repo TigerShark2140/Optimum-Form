@@ -2,20 +2,25 @@
 
 A separate, mobile-first 3D editor with independent Male, Female, and Parts & Apparel workspaces.
 
-## Male skeleton milestone
+## Male and female skeleton workspaces
 
-The Male workspace now loads the **same BodyParts3D 4.0 skeletal layer used by Optimum Form Original**, from the pinned Human Autonomy asset source. It does not reuse Original's viewer UI or application loader. The editor extracts the named bone parts from the source layer and places them in a hierarchical Three.js rig.
+Both body tabs load the dedicated `skeleton` system group from the Open Anatomy 3D glTF models:
 
-Articulation controls cover paired shoulders, elbows, wrists, hips, knees and ankles, plus spine and neck pivots. Neutral reset and starter poses are included. The hierarchy is intended as the foundation for future animation; it is not a medical-grade biomechanical simulation.
+- Male: `anatomy-male.glb`
+- Female: `anatomy-female.glb`
+
+The editor does not load the retired Optimum Form Original skeleton or its model viewer. It isolates the skeleton group from each full anatomy asset, then builds its own Three.js articulated hierarchy. The source anatomy assets are bundled locally for the deployed editor.
+
+Articulation controls cover paired shoulders, elbows, wrists, hips, knees and ankles, plus spine and neck pivots. Neutral reset and starter poses are included. The rig is a functional starting point for future posing and animation, not a medical-grade biomechanical simulation.
 
 ## Source and attribution
 
-“BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.” The male skeletal GLB and part metadata are adapted from Nirmitee-tech Human Autonomy, pinned to commit `27581152ce55ea8eec81400953961650d62e21b3`. See [Human Autonomy source](https://github.com/Nirmitee-tech/human-autonomy/tree/27581152ce55ea8eec81400953961650d62e21b3/packages/human-body) and [BodyParts3D licence](https://creativecommons.org/licenses/by/4.0/).
+The Open Anatomy 3D models are licensed CC BY 4.0 and adapted from BodyParts3D (© The Database Center for Life Science), the Human Reference Atlas (HuBMAP) and MakeHuman (CC0). See the [Open Anatomy 3D project](https://github.com/MervinR07/open-anatomy-3d) and its [model attribution](https://github.com/MervinR07/open-anatomy-3d/blob/main/packages/open-anatomy-3d/ATTRIBUTION.md).
 
 ## Rebuild rules
 
 - Keep this editor independent from Optimum Form Original and HER; never modify either app as part of editor work.
-- Reuse the approved anatomical source data where requested, but keep the editor's loader, rig, UI and controls independently implemented.
-- Preserve the Female and Parts & Apparel workspaces while the Male model is developed.
+- Keep the Male and Female workspaces separate while sharing the editor's rig controls.
+- Preserve the Parts & Apparel workspace for future interchangeable components.
 - Build and validate each milestone before publishing it to the live app.
 - The former Model Studio is retired; this editor is a clean project, not a continuation of its application code.
