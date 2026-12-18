@@ -189,6 +189,8 @@ jobs:
           const femaleNeutralLegSpread = Math.abs(femaleNeutralLegs[0].center[0] - femaleNeutralLegs[1].center[0]);
           const femaleXposeLegSpread = Math.abs(femaleXpose.legs[0].center[0] - femaleXpose.legs[1].center[0]);
           if (femaleXposeLegSpread <= femaleNeutralLegSpread + .02) throw new Error('Female X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread: femaleNeutralLegSpread, xposeLegSpread: femaleXposeLegSpread, legs: femaleXpose.legs }));
+          const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
+          console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
           await page.locator('#parts-tab').click();
           if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
           await page.locator('#male-tab').click();
