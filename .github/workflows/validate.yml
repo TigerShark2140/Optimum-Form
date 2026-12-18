@@ -408,6 +408,8 @@ jobs:
           await page.locator('[data-pose="tpose"]').click();
           const tpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
           if (tpose.length !== 2 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
+          await page.waitForTimeout(500);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-tpose.png' });
           await page.locator('#reset-pose').click();
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
@@ -432,6 +434,8 @@ jobs:
           await page.locator('[data-pose="tpose"]').click();
           const femaleTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
           if (femaleTpose.length !== 2 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
+          await page.waitForTimeout(500);
+          await page.screenshot({ path: '/tmp/optimum-editor-female-tpose.png' });
           await page.locator('#reset-pose').click();
           const femaleReset = await page.evaluate(() => Object.values(window.__optimum3DFemale.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!femaleReset) throw new Error('Female reset pose did not return every joint to neutral.');
@@ -444,12 +448,14 @@ jobs:
           console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
           await browser.close();
           NODE
-      - name: Upload six-layer browser screenshot
+      - name: Upload six-layer and articulated editor screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: six-layer-preview
-          path: /tmp/six-layer-*.png
+          path: |
+            /tmp/six-layer-*.png
+            /tmp/optimum-editor-*-tpose.png
           if-no-files-found: ignore
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
