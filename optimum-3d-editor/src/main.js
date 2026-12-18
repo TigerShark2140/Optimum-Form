@@ -59,6 +59,28 @@ function partGroup(name){
  return"base";
 }
 function centerOf(box){return box.getCenter(new THREE.Vector3());}
+function floatAttribute(attribute){
+ const values=new Float32Array(attribute.count*attribute.itemSize);
+ for(let i=0;i<attribute.count;i++){
+  for(let component=0;component<attribute.itemSize;component++){
+   values[i*attribute.itemSize+component]=component===0?attribute.getX(i):component===1?attribute.getY(i):component===2?attribute.getZ(i):attribute.getW(i);
+  }
+ }
+ return new THREE.Float32BufferAttribute(values,attribute.itemSize);
+}
+function makeGeometryWorldSpace(source){
+ const geometry=source.geometry.clone();
+ // Anatomy GLBs use normalized Int16 vertex attributes. Three.js writes transformed
+ // values back into the original integer arrays, clipping world coordinates to [-1, 1].
+ // Promote transformable attributes before applying the node's world matrix.
+ for(const name of ["position","normal","tangent"]){
+  const attribute=geometry.getAttribute(name);
+  if(attribute && !(attribute.array instanceof Float32Array))geometry.setAttribute(name,floatAttribute(attribute));
+ }
+ geometry.applyMatrix4(source.matrixWorld);
+ geometry.computeBoundingBox();
+ return geometry;
+}
 function verticalPoint(box,top){const p=centerOf(box);p.y=top?box.max.y:box.min.y;return p;}
 function makePivot(parent,worldPosition,name,modelRoot,pivotSet){
  const p=new THREE.Group();p.name=name;p.position.copy(worldPosition);p.position.sub(parent===modelRoot?new THREE.Vector3():parent.userData.worldPosition);p.userData.worldPosition=worldPosition.clone();parent.add(p);pivotSet.all.push(p);return p;
@@ -75,7 +97,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const named=new Map(),sourceMeshes=[];
  skeletonGroup.traverse(source=>{
   if(!source.isMesh||!source.geometry?.attributes?.position)return;
-  const geometry=source.geometry.clone();geometry.applyMatrix4(source.matrixWorld);geometry.computeBoundingBox();
+  const geometry=makeGeometryWorldSpace(source);
   const bounds=geometry.boundingBox.clone();const item={source,geometry,bounds};sourceMeshes.push(item);
   if(!named.has(source.name))named.set(source.name,[]);named.get(source.name).push(item);
  });
@@ -108,12 +130,17 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(group==="spine"){parent=spine;pivotWorld=spineWorld;}
   else if(group==="neck"){parent=neck;pivotWorld=neckWorld;}
   else if(group!=="base"&&side){parent=groups.get(side)[group];pivotWorld=parent.userData.worldPosition;}
-  const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
+  const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);if(isSkull)applySkullHoneycomb(geometry);
   const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);attached++;
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
- return{attached,parts:sourceMeshes.length,missingOptional:[...found].filter(name=>!required.includes(name))};
+ root.updateMatrixWorld(true);
+ const assembledBounds=new THREE.Box3().setFromObject(root);
+ if(!Number.isFinite(assembledBounds.min.y)||assembledBounds.min.y<-.08||assembledBounds.max.y<1.4){
+  throw new Error(kind+" skeleton assembly failed its vertical alignment check: "+assembledBounds.min.y.toFixed(3)+" to "+assembledBounds.max.y.toFixed(3)+" m.");
+ }
+ return{attached,parts:sourceMeshes.length,bounds:{min:assembledBounds.min.toArray(),max:assembledBounds.max.toArray()},missingOptional:[...found].filter(name=>!required.includes(name))};
 }
 async function loadBothModels(){
  const base=new URL("../assets/anatomy/",import.meta.url);
@@ -121,13 +148,13 @@ async function loadBothModels(){
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleReady=true;frameModel(maleRoot);setStatus("New male skeleton ready");
-  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;return;}
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
   femaleReady=true;setStatus("Both new skeletons ready");
-  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New female skeleton failed:",error);window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",ready:false,error:message};setStatus("Female skeleton failed",true);$("#view-hint").textContent=message;}
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
