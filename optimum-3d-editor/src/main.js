@@ -146,13 +146,14 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   jointSet.shoulders.push(shoulder);jointSet.elbows.push(elbow);jointSet.wrists.push(wrist);jointSet.hips.push(hip);jointSet.knees.push(knee);jointSet.ankles.push(ankle);
   groups.set(side,{shoulders:shoulder,elbows:elbow,wrists:wrist,hips:hip,knees:knee,ankles:ankle});
  }
- let attached=0;
+ let attached=0,shoulderGirdleBones=0,humeriOnSocketPivots=0;
  for(const item of sourceMeshes){
   const name=item.source.name,group=partGroup(name),side=name.endsWith("_l")?"l":name.endsWith("_r")?"r":null;
   let parent=root,pivotWorld=new THREE.Vector3();
   if(group==="spine"){parent=spine;pivotWorld=spineWorld;}
   else if(group==="neck"){parent=neck;pivotWorld=neckWorld;}
   else if(group!=="base"&&side){parent=groups.get(side)[group];pivotWorld=parent.userData.worldPosition;}
+  if(group==="spine"&&/^(clavicle_|scapula_)/.test(name))shoulderGirdleBones++;if(group==="shoulders"&&/^humerus_/.test(name))humeriOnSocketPivots++;
   const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);if(isSkull)applySkullHoneycomb(geometry);
   const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);attached++;
@@ -163,7 +164,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  if(!Number.isFinite(assembledBounds.min.y)||assembledBounds.min.y<-.08||assembledBounds.max.y<1.4){
   throw new Error(kind+" skeleton assembly failed its vertical alignment check: "+assembledBounds.min.y.toFixed(3)+" to "+assembledBounds.max.y.toFixed(3)+" m.");
  }
- const shoulderSockets=jointSet.shoulders.map(p=>p.userData.worldPosition.toArray());if(shoulderSockets.length!==2||new THREE.Vector3(...shoulderSockets[0]).distanceTo(new THREE.Vector3(...shoulderSockets[1]))<.2)throw new Error(kind+" shoulder sockets are not independently positioned.");return{attached,parts:sourceMeshes.length,bounds:{min:assembledBounds.min.toArray(),max:assembledBounds.max.toArray()},shoulderSockets,missingOptional:[...found].filter(name=>!required.includes(name))};
+ const shoulderSockets=jointSet.shoulders.map(p=>p.userData.worldPosition.toArray());if(shoulderSockets.length!==2||new THREE.Vector3(...shoulderSockets[0]).distanceTo(new THREE.Vector3(...shoulderSockets[1]))<.2)throw new Error(kind+" shoulder sockets are not independently positioned.");return{attached,parts:sourceMeshes.length,bounds:{min:assembledBounds.min.toArray(),max:assembledBounds.max.toArray()},shoulderSockets,shoulderGirdleBones,humeriOnSocketPivots,missingOptional:[...found].filter(name=>!required.includes(name))};
 }
 async function loadBothModels(){
  const base=new URL("../assets/anatomy/",import.meta.url);
@@ -171,13 +172,13 @@ async function loadBothModels(){
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleReady=true;if(activeSection==="male"){maleRoot.visible=true;frameModel(maleRoot);$("#view-label").textContent="MALE SKELETON · ARTICULATED RIG";setStatus("New male skeleton ready");}
-  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,shoulderGirdleBones:male.shoulderGirdleBones,humeriOnSocketPivots:male.humeriOnSocketPivots,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;return;}
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
   femaleReady=true;if(activeSection==="female"){femaleRoot.visible=true;frameModel(femaleRoot);$("#view-label").textContent="FEMALE SKELETON · ARTICULATED RIG";setStatus("New female skeleton ready");}else if(activeSection==="male"){setStatus("Both new skeletons ready");}
-  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,shoulderSockets:female.shoulderSockets,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,shoulderSockets:female.shoulderSockets,shoulderGirdleBones:female.shoulderGirdleBones,humeriOnSocketPivots:female.humeriOnSocketPivots,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New female skeleton failed:",error);window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",ready:false,error:message};setStatus("Female skeleton failed",true);$("#view-hint").textContent=message;}
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
