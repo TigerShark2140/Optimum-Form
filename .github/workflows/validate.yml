@@ -407,7 +407,7 @@ jobs:
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
           await page.locator('#female-tab').click();
-          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || errors.length > 0, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
           const female = await page.evaluate(() => {
             const d = window.__optimum3DFemale;
             return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, missing: d.missing, joints: d.joints } : null;
