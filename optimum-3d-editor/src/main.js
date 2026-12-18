@@ -108,7 +108,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(group==="spine"){parent=spine;pivotWorld=spineWorld;}
   else if(group==="neck"){parent=neck;pivotWorld=neckWorld;}
   else if(group!=="base"&&side){parent=groups.get(side)[group];pivotWorld=parent.userData.worldPosition;}
-  const geometry=item.geometry.clone();geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeVertexNormals();
+  const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);if(isSkull)applySkullHoneycomb(geometry);
   const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);attached++;
  }
