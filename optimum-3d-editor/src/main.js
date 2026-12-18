@@ -176,14 +176,14 @@ const observer=new ResizeObserver(resize);observer.observe(canvas);window.addEve
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
 resize();animate();loadBothModels();
 (()=>{
- const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=document.querySelector(".view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
+ const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
  const copy={parts:["Parts & apparel workspace","A separate library for creating, organizing and fitting optional parts and clothing. Nothing is attached to either model yet."]};
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section,male=section==="male",female=section==="female";
   canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
   placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
-  if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · NEW ANATOMY RIG":"FEMALE SKELETON · NEW ANATOMY RIG";
+  if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · ARTICULATED RIG":"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
   }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];setStatus("Workspace ready");}
