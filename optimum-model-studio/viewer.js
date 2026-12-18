@@ -407,9 +407,9 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // Seat the eyes just proud of the sampled facial plane. The former
     // negative-Z inset buried almost the entire eyeball behind the skin mesh,
     // leaving only two pale slivers at phone scale.
-    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0032),new THREE.Vector3(headW*0.090,h*0.012,d*0.010),white,40);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0100),new THREE.Vector3(headW*0.040,h*0.0075,d*0.0032),iris,32);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0120),new THREE.Vector3(headW*0.019,h*0.0055,d*0.0020),pupil,28);
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0028),new THREE.Vector3(headW*0.112,h*0.014,d*0.0085),white,40);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0085),new THREE.Vector3(headW*0.047,h*0.0085,d*0.0030),iris,32);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0105),new THREE.Vector3(headW*0.023,h*0.0060,d*0.0019),pupil,28);
     const browY=eyeY+h*0.016;
     const browZ=maleFrontSurfaceAt(eyeX,browY,surfaceZ)+d*0.004;
     const browCurve=new THREE.CatmullRomCurve3([
