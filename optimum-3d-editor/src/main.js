@@ -1,0 +1,164 @@
+import * as THREE from "../../assets/vendor/three/three.module.js";
+import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
+import { OrbitControls } from "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
+
+const $=selector=>document.querySelector(selector);
+const canvas=$("#model-canvas"),state=$("#app-state");
+const scene=new THREE.Scene();scene.background=new THREE.Color("#0b1422");
+const camera=new THREE.PerspectiveCamera(35,1,.01,30);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"low-power"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.94;
+scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
+const key=new THREE.DirectionalLight(0xffe4d2,2.7);key.position.set(2.8,3.5,3.8);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9bb9e5,1.15);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffffff,1.35);rim.position.set(0,2.8,-3.5);scene.add(rim);
+scene.add(new THREE.GridHelper(2.5,25,0x315273,0x1c2d43));
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const maleRoot=new THREE.Group();maleRoot.name="New male articulated skeleton";scene.add(maleRoot);
+const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skeleton";femaleRoot.visible=false;scene.add(femaleRoot);
+const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
+const skullMaterial=makeHoneycombMaterial();
+function makeHoneycombMaterial(){
+ const c=document.createElement("canvas");c.width=256;c.height=256;const ctx=c.getContext("2d");
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,256,256);ctx.fillStyle="#000";
+ for(let row=-2;row<12;row++)for(let col=-2;col<12;col++){
+  const x=col*30+(row%2)*15,y=row*26,r=15;ctx.beginPath();
+  for(let i=0;i<6;i++){const a=Math.PI/3*i,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+  ctx.closePath();ctx.fill();
+ }
+ const texture=new THREE.CanvasTexture(c);texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2,2);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ return new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,metalness:0,side:THREE.DoubleSide,alphaMap:texture,alphaTest:.48});
+}
+function applySkullHoneycomb(geometry){
+ const p=geometry.getAttribute("position"),box=new THREE.Box3().setFromBufferAttribute(p),center=box.getCenter(new THREE.Vector3()),uv=[];
+ for(let i=0;i<p.count;i++){const x=p.getX(i)-center.x,y=p.getY(i)-center.y,z=p.getZ(i)-center.z,len=Math.hypot(x,y,z)||1;uv.push(Math.atan2(z,x)/(Math.PI*2)+.5,Math.asin(THREE.MathUtils.clamp(y/len,-1,1))/Math.PI+.5);}
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+}
+const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","neck"];
+const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
+const malePivots={all:[]},femalePivots={all:[]};
+let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false;
+function setStatus(message,error=false){state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
+function frameModel(modelRoot){
+ const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ controls.target.copy(center);const distance=Math.max(size.y*2.15,2.4);
+ camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
+}
+function partGroup(name){
+ const n=name.toLowerCase();
+ if(/skull|mandible|teeth|spine_cervical/.test(n))return"neck";
+ if(/spine_|ribs_|sternum/.test(n))return"spine";
+ if(/clavicle_|scapula_|humerus_/.test(n))return"shoulders";
+ if(/forearm_/.test(n))return"elbows";
+ if(/hand_/.test(n))return"wrists";
+ if(/femur_/.test(n))return"hips";
+ if(/lower_leg_|patella_/.test(n))return"knees";
+ if(/foot_/.test(n))return"ankles";
+ return"base";
+}
+function centerOf(box){return box.getCenter(new THREE.Vector3());}
+function verticalPoint(box,top){const p=centerOf(box);p.y=top?box.max.y:box.min.y;return p;}
+function makePivot(parent,worldPosition,name,modelRoot,pivotSet){
+ const p=new THREE.Group();p.name=name;p.position.copy(worldPosition);p.position.sub(parent===modelRoot?new THREE.Vector3():parent.userData.worldPosition);p.userData.worldPosition=worldPosition.clone();parent.add(p);pivotSet.all.push(p);return p;
+}
+function boundsFor(named,pattern){
+ const boxes=[...named.entries()].filter(([name])=>pattern.test(name)).map(([,items])=>items.reduce((b,item)=>b.union(item.bounds),new THREE.Box3()));
+ if(!boxes.length)return null;return boxes.reduce((b,item)=>b.union(item),new THREE.Box3());
+}
+async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
+ const gltf=await loader.loadAsync(url);gltf.scene.updateMatrixWorld(true);
+ const skeletonGroup=gltf.scene.getObjectByName("skeleton");
+ if(!skeletonGroup)throw new Error(kind+" GLB does not contain the expected skeleton system group.");
+ skeletonGroup.updateMatrixWorld(true);
+ const named=new Map(),sourceMeshes=[];
+ skeletonGroup.traverse(source=>{
+  if(!source.isMesh||!source.geometry?.attributes?.position)return;
+  const geometry=source.geometry.clone();geometry.applyMatrix4(source.matrixWorld);geometry.computeBoundingBox();
+  const bounds=geometry.boundingBox.clone();const item={source,geometry,bounds};sourceMeshes.push(item);
+  if(!named.has(source.name))named.set(source.name,[]);named.get(source.name).push(item);
+ });
+ const required=["skull","spine_cervical","spine_lumbar","pelvis","humerus_l","humerus_r","forearm_l","forearm_r","femur_l","femur_r","lower_leg_l","lower_leg_r"];
+ const found=new Set(named.keys());const missing=required.filter(name=>!found.has(name));
+ if(sourceMeshes.length<20||missing.length)throw new Error(kind+" skeleton asset is incomplete. Missing: "+missing.join(", "));
+ const boxFor=(name)=>boundsFor(named,new RegExp("^"+name+"$"));
+ const spineBox=boxFor("spine_lumbar"),neckBox=boxFor("spine_cervical");
+ const spineWorld=centerOf(spineBox),neckWorld=centerOf(neckBox);
+ const spine=makePivot(root,spineWorld,kind+" spine",root,pivotSet);jointSet.spine.push(spine);
+ const neck=makePivot(spine,neckWorld,kind+" neck",root,pivotSet);jointSet.neck.push(neck);
+ const groups=new Map();
+ for(const side of ["l","r"]){
+  const humerus=boxFor("humerus_"+side),forearm=boxFor("forearm_"+side),femur=boxFor("femur_"+side),lowerLeg=boxFor("lower_leg_"+side);
+  const shoulderWorld=verticalPoint(humerus,true),elbowWorld=verticalPoint(humerus,false),wristWorld=verticalPoint(forearm,false);
+  const hipWorld=verticalPoint(femur,true),kneeWorld=verticalPoint(femur,false),ankleWorld=verticalPoint(lowerLeg,false);
+  const shoulder=makePivot(spine,shoulderWorld,kind+" "+side+" shoulder",root,pivotSet);
+  const elbow=makePivot(shoulder,elbowWorld,kind+" "+side+" elbow",root,pivotSet);
+  const wrist=makePivot(elbow,wristWorld,kind+" "+side+" wrist",root,pivotSet);
+  const hip=makePivot(root,hipWorld,kind+" "+side+" hip",root,pivotSet);
+  const knee=makePivot(hip,kneeWorld,kind+" "+side+" knee",root,pivotSet);
+  const ankle=makePivot(knee,ankleWorld,kind+" "+side+" ankle",root,pivotSet);
+  jointSet.shoulders.push(shoulder);jointSet.elbows.push(elbow);jointSet.wrists.push(wrist);jointSet.hips.push(hip);jointSet.knees.push(knee);jointSet.ankles.push(ankle);
+  groups.set(side,{shoulders:shoulder,elbows:elbow,wrists:wrist,hips:hip,knees:knee,ankles:ankle});
+ }
+ let attached=0;
+ for(const item of sourceMeshes){
+  const name=item.source.name,group=partGroup(name),side=name.endsWith("_l")?"l":name.endsWith("_r")?"r":null;
+  let parent=root,pivotWorld=new THREE.Vector3();
+  if(group==="spine"){parent=spine;pivotWorld=spineWorld;}
+  else if(group==="neck"){parent=neck;pivotWorld=neckWorld;}
+  else if(group!=="base"&&side){parent=groups.get(side)[group];pivotWorld=parent.userData.worldPosition;}
+  const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
+  const isSkull=/^(skull|mandible|teeth)$/.test(name);if(isSkull)applySkullHoneycomb(geometry);
+  const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);attached++;
+ }
+ if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
+ return{attached,parts:sourceMeshes.length,missingOptional:[...found].filter(name=>!required.includes(name))};
+}
+async function loadBothModels(){
+ const base=new URL("../assets/anatomy/",import.meta.url);
+ try{
+  setStatus("Loading new male skeleton");
+  const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
+  maleReady=true;frameModel(maleRoot);setStatus("New male skeleton ready");
+  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+ }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;return;}
+ try{
+  setStatus("Loading new female skeleton");
+  const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
+  femaleReady=true;setStatus("Both new skeletons ready");
+  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+ }catch(error){const message=error?.message||String(error);console.error("New female skeleton failed:",error);window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",ready:false,error:message};setStatus("Female skeleton failed",true);$("#view-hint").textContent=message;}
+}
+const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
+function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>p.rotation[axis]=value);angleValue.textContent=slider.value+"°";}
+function reset(){for(const p of pivots.all)p.rotation.set(0,0,0);slider.value=0;applyJoint();}
+function pose(name){
+ reset();const set=(key,axis,value,mirror=false)=>joints[key].forEach((p,i)=>p.rotation[axis]=value*(mirror?(i===0?-1:1):1));
+ if(name==="tpose")set("shoulders","z",1.48,true);
+ if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
+ if(name==="squat"){set("hips","x",-.48);set("knees","x",1.02);set("ankles","x",-.32);set("shoulders","x",-.2);}
+ slider.value=0;angleValue.textContent="0°";
+}
+jointSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});axisSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});slider.addEventListener("input",applyJoint);
+document.querySelectorAll("[data-pose]").forEach(b=>b.addEventListener("click",()=>pose(b.dataset.pose)));
+$("#reset-pose").addEventListener("click",reset);
+function resize(){const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const observer=new ResizeObserver(resize);observer.observe(canvas);window.addEventListener("resize",resize,{passive:true});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
+resize();animate();loadBothModels();
+(()=>{
+ const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=document.querySelector(".view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
+ const copy={parts:["Parts & apparel workspace","A separate library for creating, organizing and fitting optional parts and clothing. Nothing is attached to either model yet."]};
+ function select(tab){
+  tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
+  const section=tab.dataset.section,male=section==="male",female=section==="female";
+  canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
+  placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
+  if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · NEW ANATOMY RIG":"FEMALE SKELETON · NEW ANATOMY RIG";
+   if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
+   setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
+  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];setStatus("Workspace ready");}
+ }
+ tabs.forEach((tab,i)=>{tab.addEventListener("click",()=>select(tab));tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;select(tabs[n]);tabs[n].focus();});});
+})();
