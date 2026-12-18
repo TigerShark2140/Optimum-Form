@@ -12,8 +12,11 @@ concurrency:
   group: github-pages
   cancel-in-progress: false
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out production app shell
         uses: actions/checkout@v7
@@ -47,13 +50,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
-  deploy:
-    needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-24.04
-    steps:
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
