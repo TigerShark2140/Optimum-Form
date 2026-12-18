@@ -4,12 +4,12 @@ A separate, mobile-first 3D editor with independent Male, Female, and Parts & Ap
 
 ## Male and female skeleton workspaces
 
-Both body tabs load the dedicated `skeleton` system group from the Open Anatomy 3D glTF models:
+Both body tabs load editor-specific GLB files generated at build time by extracting only the dedicated `skeleton` hierarchy from the Open Anatomy 3D source models:
 
 - Male: `anatomy-male.glb`
 - Female: `anatomy-female.glb`
 
-The editor does not load the retired Optimum Form Original skeleton or its model viewer. It isolates the skeleton group from each full anatomy asset, then builds its own Three.js articulated hierarchy. The source anatomy assets are bundled locally for the deployed editor.
+The editor does not load the retired Optimum Form Original skeleton or its model viewer. The build strips every non-skeleton node and its unused geometry/resources from each source model, producing separate skeleton-only GLBs under this editor. The app loads only those stripped assets and builds its own Three.js articulated hierarchy. Full source GLBs remain in the shared build area for the separate Optimum Form apps and are not copied into the editor asset folder.
 
 Articulation controls cover paired shoulders, elbows, wrists, hips, knees and ankles, plus spine and neck pivots. Neutral reset and starter poses are included. The rig is a functional starting point for future posing and animation, not a medical-grade biomechanical simulation.
 
