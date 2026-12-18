@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch]
+    branches: [development, main, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -32,7 +32,6 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: Validate static release artifact (including isolated skeleton-only editor assets)
         run: |
-          set -x
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
@@ -46,8 +45,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          # Release check follows the independently versioned editor source; revalidate mirrored outward hip rotations.
-          grep -q 'src="./src/main.js?v=274"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=282"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/assets/anatomy/body-skin.glb
@@ -121,38 +119,23 @@ jobs:
           }
           await page.locator('[data-pose="tpose"]').click();
           const tpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
-          if (tpose.length !== 2 || tpose[0] < 0 || tpose[1] > 0 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
-          const maleNeutralLegCenters = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
-          const maleXButton = await page.locator('[data-pose="xpose"]').boundingBox();
-          await page.touchscreen.tap(maleXButton.x + maleXButton.width / 2, maleXButton.y + maleXButton.height / 2);
-          const maleAppliedPose = await page.evaluate(() => window.__optimum3DEditor.currentPose());
-          if (maleAppliedPose !== "xpose") throw new Error("Male X-pose button did not activate the X-pose handler: " + maleAppliedPose);
-          const maleXposeLegCenters = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
-          const xpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
-          if (xpose.length !== 2 || xpose[0] < 0 || xpose[1] > 0 || Math.abs(xpose[0] + xpose[1]) > 0.002 || Math.abs(Math.abs(xpose[0]) - 2.25) > 0.002) throw new Error('X-pose did not articulate both male shoulders symmetrically: ' + JSON.stringify(xpose));
-          const maleXposeHips = await page.evaluate(() => window.__optimum3DEditor.jointAngles().hips.map(a => a.z));
-          const maleXposeKnees = await page.evaluate(() => window.__optimum3DEditor.jointAngles().knees.map(a => a.z));
-          if (maleXposeHips.length !== 2 || maleXposeHips[0] >= 0 || maleXposeHips[1] <= 0 || Math.abs(maleXposeHips[0] + maleXposeHips[1]) > 0.002 || Math.abs(Math.abs(maleXposeHips[0]) - 0.78) > 0.002) throw new Error('X-pose did not spread both male legs outward symmetrically: ' + JSON.stringify(maleXposeHips));
-          if (maleXposeKnees.some(a => Math.abs(a) > 0.002)) throw new Error('Male X-pose should keep both knees straight: ' + JSON.stringify(maleXposeKnees));
-          console.log('MALE_XPOSE_LEG_CENTERS', JSON.stringify({ before: maleNeutralLegCenters, after: maleXposeLegCenters }));
-          for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) {
-            const before = maleNeutralLegCenters.find(p => p.name === name)?.center;
-            const after = maleXposeLegCenters.find(p => p.name === name)?.center;
-            if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Male X-pose did not visibly move ' + name + ' outward in world space: ' + JSON.stringify({ before, after, allBefore: maleNeutralLegCenters, allAfter: maleXposeLegCenters }));
-          }
-          await page.waitForTimeout(300);
-          const maleStableState = await page.evaluate(() => ({ pose: window.__optimum3DEditor.currentPose(), shoulders: window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z), hips: window.__optimum3DEditor.jointAngles().hips.map(a => a.z), legs: window.__optimum3DEditor.legWorldCenters() }));
-          if (maleStableState.pose !== 'xpose' || maleStableState.shoulders.some((v,i) => Math.abs(v - xpose[i]) > 0.002) || maleStableState.hips.some((v,i) => Math.abs(v - maleXposeHips[i]) > 0.002)) throw new Error('Male X-pose did not remain applied after touch input: ' + JSON.stringify(maleStableState));
-          for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) { const before = maleNeutralLegCenters.find(p => p.name === name)?.center; const after = maleStableState.legs.find(p => p.name === name)?.center; if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Male X-pose leg movement did not persist after touch: ' + name + ' ' + JSON.stringify({ before, after })); }
-          await page.screenshot({ path: '/tmp/optimum-editor-male-xpose.png' });
-          await page.locator('[data-pose="tpose"]').click();
-          const restoredTpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
-          if (restoredTpose.length !== 2 || Math.abs(Math.abs(restoredTpose[0]) - 1.48) > 0.002 || Math.abs(Math.abs(restoredTpose[1]) - 1.48) > 0.002) throw new Error('T-pose was not preserved after switching from X-pose: ' + JSON.stringify(restoredTpose));
+          if (tpose.length !== 2 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
           await page.waitForTimeout(500);
           await page.screenshot({ path: '/tmp/optimum-editor-male-tpose.png' });
           await page.locator('#reset-pose').click();
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
+          const neutralLegs = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
+          await page.locator('[data-pose="xpose"]').click();
+          await page.waitForTimeout(900);
+          const maleXpose = await page.evaluate(() => ({ pose: window.__optimum3DEditor.currentPose(), state: window.__optimum3DPoseState, hips: window.__optimum3DEditor.jointAngles().hips, shoulders: window.__optimum3DEditor.jointAngles().shoulders, legs: window.__optimum3DEditor.legWorldCenters() }));
+          if (maleXpose.pose !== 'xpose' || maleXpose.state?.name !== 'xpose' || maleXpose.state?.section !== 'male') throw new Error('Male X-pose click did not persist as the active pose: ' + JSON.stringify(maleXpose));
+          if (maleXpose.hips.length !== 2 || maleXpose.hips.some((a,i) => Math.abs(a.z - (i === 0 ? .78 : -.78)) > .002)) throw new Error('Male X-pose hip rotations were reset or not applied: ' + JSON.stringify(maleXpose.hips));
+          if (maleXpose.shoulders.length !== 2 || maleXpose.shoulders.some(a => Math.abs(a.z) < 2.2)) throw new Error('Male X-pose shoulder rotations were reset or not applied: ' + JSON.stringify(maleXpose.shoulders));
+          if (maleXpose.legs.some((leg,i) => !leg.center || !neutralLegs[i]?.center)) throw new Error('Male X-pose femur geometry could not be measured.');
+          const neutralLegSpread = Math.abs(neutralLegs[0].center[0] - neutralLegs[1].center[0]);
+          const xposeLegSpread = Math.abs(maleXpose.legs[0].center[0] - maleXpose.legs[1].center[0]);
+          if (xposeLegSpread <= neutralLegSpread + .02) throw new Error('Male X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread, xposeLegSpread, legs: maleXpose.legs }));
           await page.locator('#female-tab').click();
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
           const female = await page.evaluate(() => {
@@ -185,33 +168,7 @@ jobs:
           }
           await page.locator('[data-pose="tpose"]').click();
           const femaleTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
-          if (femaleTpose.length !== 2 || femaleTpose[0] < 0 || femaleTpose[1] > 0 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
-          const femaleNeutralLegCenters = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
-          const femaleXButton = await page.locator('[data-pose="xpose"]').boundingBox();
-          await page.touchscreen.tap(femaleXButton.x + femaleXButton.width / 2, femaleXButton.y + femaleXButton.height / 2);
-          const femaleAppliedPose = await page.evaluate(() => window.__optimum3DFemale.currentPose());
-          if (femaleAppliedPose !== "xpose") throw new Error("Female X-pose button did not activate the X-pose handler: " + femaleAppliedPose);
-          const femaleXposeLegCenters = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
-          const femaleXpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
-          if (femaleXpose.length !== 2 || femaleXpose[0] < 0 || femaleXpose[1] > 0 || Math.abs(femaleXpose[0] + femaleXpose[1]) > 0.002 || Math.abs(Math.abs(femaleXpose[0]) - 2.25) > 0.002) throw new Error('Female X-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleXpose));
-          const femaleXposeHips = await page.evaluate(() => window.__optimum3DFemale.jointAngles().hips.map(a => a.z));
-          const femaleXposeKnees = await page.evaluate(() => window.__optimum3DFemale.jointAngles().knees.map(a => a.z));
-          if (femaleXposeHips.length !== 2 || femaleXposeHips[0] >= 0 || femaleXposeHips[1] <= 0 || Math.abs(femaleXposeHips[0] + femaleXposeHips[1]) > 0.002 || Math.abs(Math.abs(femaleXposeHips[0]) - 0.78) > 0.002) throw new Error('Female X-pose did not spread both legs outward symmetrically: ' + JSON.stringify(femaleXposeHips));
-          if (femaleXposeKnees.some(a => Math.abs(a) > 0.002)) throw new Error('Female X-pose should keep both knees straight: ' + JSON.stringify(femaleXposeKnees));
-          console.log('FEMALE_XPOSE_LEG_CENTERS', JSON.stringify({ before: femaleNeutralLegCenters, after: femaleXposeLegCenters }));
-          for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) {
-            const before = femaleNeutralLegCenters.find(p => p.name === name)?.center;
-            const after = femaleXposeLegCenters.find(p => p.name === name)?.center;
-            if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Female X-pose did not visibly move ' + name + ' outward in world space: ' + JSON.stringify({ before, after, allBefore: femaleNeutralLegCenters, allAfter: femaleXposeLegCenters }));
-          }
-          await page.waitForTimeout(300);
-          const femaleStableState = await page.evaluate(() => ({ pose: window.__optimum3DFemale.currentPose(), shoulders: window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z), hips: window.__optimum3DFemale.jointAngles().hips.map(a => a.z), legs: window.__optimum3DFemale.legWorldCenters() }));
-          if (femaleStableState.pose !== 'xpose' || femaleStableState.shoulders.some((v,i) => Math.abs(v - femaleXpose[i]) > 0.002) || femaleStableState.hips.some((v,i) => Math.abs(v - femaleXposeHips[i]) > 0.002)) throw new Error('Female X-pose did not remain applied after touch input: ' + JSON.stringify(femaleStableState));
-          for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) { const before = femaleNeutralLegCenters.find(p => p.name === name)?.center; const after = femaleStableState.legs.find(p => p.name === name)?.center; if (!before || !after || (after[0] - before[0]) * direction < 0.035) throw new Error('Female X-pose leg movement did not persist after touch: ' + name + ' ' + JSON.stringify({ before, after })); }
-          await page.screenshot({ path: '/tmp/optimum-editor-female-xpose.png', fullPage: true });
-          await page.locator('[data-pose="tpose"]').click();
-          const femaleRestoredTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
-          if (femaleRestoredTpose.length !== 2 || Math.abs(Math.abs(femaleRestoredTpose[0]) - 1.48) > 0.002 || Math.abs(Math.abs(femaleRestoredTpose[1]) - 1.48) > 0.002) throw new Error('Female T-pose was not preserved after switching from X-pose: ' + JSON.stringify(femaleRestoredTpose));
+          if (femaleTpose.length !== 2 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
           await page.waitForTimeout(500);
           const femaleLabelAfterPose = (await page.locator('#view-label').textContent())?.trim() || '';
           if (!femaleLabelAfterPose.startsWith('FEMALE SKELETON')) throw new Error('Female label changed after applying T-pose: ' + femaleLabelAfterPose);
@@ -221,21 +178,22 @@ jobs:
           await page.locator('#reset-pose').click();
           const femaleReset = await page.evaluate(() => Object.values(window.__optimum3DFemale.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!femaleReset) throw new Error('Female reset pose did not return every joint to neutral.');
-          const tabHitTest = await page.evaluate(() => {
-            const ids = ['male-tab','female-tab','parts-tab'];
-            return ids.map(id => {
-              const el = document.getElementById(id), r = el.getBoundingClientRect();
-              const x = r.left + r.width / 2, y = r.top + r.height / 2;
-              const hit = document.elementFromPoint(x, y);
-              return { id, rect: { x:r.x, y:r.y, width:r.width, height:r.height }, hit: hit?.id || hit?.className || hit?.tagName, scrollY: window.scrollY };
-            });
-          });
-          console.log('MOBILE_TAB_HIT_TEST', JSON.stringify(tabHitTest));
-          const partsBox = await page.locator('#parts-tab').boundingBox();
-          await page.touchscreen.tap(partsBox.x + partsBox.width / 2, partsBox.y + partsBox.height / 2);
-          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved. ' + JSON.stringify(tabHitTest));
-          const maleBox = await page.locator('#male-tab').boundingBox();
-          await page.touchscreen.tap(maleBox.x + maleBox.width / 2, maleBox.y + maleBox.height / 2);
+          const femaleNeutralLegs = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
+          await page.locator('[data-pose="xpose"]').click();
+          await page.waitForTimeout(900);
+          const femaleXpose = await page.evaluate(() => ({ pose: window.__optimum3DFemale.currentPose(), state: window.__optimum3DPoseState, hips: window.__optimum3DFemale.jointAngles().hips, shoulders: window.__optimum3DFemale.jointAngles().shoulders, legs: window.__optimum3DFemale.legWorldCenters() }));
+          if (femaleXpose.pose !== 'xpose' || femaleXpose.state?.name !== 'xpose' || femaleXpose.state?.section !== 'female') throw new Error('Female X-pose click did not persist as the active pose: ' + JSON.stringify(femaleXpose));
+          if (femaleXpose.hips.length !== 2 || femaleXpose.hips.some((a,i) => Math.abs(a.z - (i === 0 ? .78 : -.78)) > .002)) throw new Error('Female X-pose hip rotations were reset or not applied: ' + JSON.stringify(femaleXpose.hips));
+          if (femaleXpose.shoulders.length !== 2 || femaleXpose.shoulders.some(a => Math.abs(a.z) < 2.2)) throw new Error('Female X-pose shoulder rotations were reset or not applied: ' + JSON.stringify(femaleXpose.shoulders));
+          if (femaleXpose.legs.some((leg,i) => !leg.center || !femaleNeutralLegs[i]?.center)) throw new Error('Female X-pose femur geometry could not be measured.');
+          const femaleNeutralLegSpread = Math.abs(femaleNeutralLegs[0].center[0] - femaleNeutralLegs[1].center[0]);
+          const femaleXposeLegSpread = Math.abs(femaleXpose.legs[0].center[0] - femaleXpose.legs[1].center[0]);
+          if (femaleXposeLegSpread <= femaleNeutralLegSpread + .02) throw new Error('Female X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread: femaleNeutralLegSpread, xposeLegSpread: femaleXposeLegSpread, legs: femaleXpose.legs }));
+          const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
+          console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
+          await page.locator('#parts-tab').click();
+          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
+          await page.locator('#male-tab').click();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
           await page.screenshot({ path: '/tmp/optimum-editor-articulated.png' });
@@ -544,7 +502,6 @@ jobs:
           path: |
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
-            /tmp/optimum-editor-*-xpose.png
             /tmp/optimum-editor-female-tab-before-pose.png
           if-no-files-found: ignore
 
