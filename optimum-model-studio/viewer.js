@@ -604,17 +604,13 @@ function createInternalConnectionSystem(bone, systemName, nodeOffset=[0,0,0], sc
 }
 function applyMaleAppearance(flat={}) {
   if(currentModel!=="original"||!skinRoot||!bounds)return;
-  const appearance={
-    hairStyle:flat.hairStyle||"bald", facialHair:flat.facialHair||"clean",
-    eyeColor:flat.eyeColor||"blue", eyesVisible:flat.eyesVisible===true, skinTone:Number(flat.skinTone??0),
-    pubicHair:flat.pubicHair===true, genitalPreset:flat.genitalPreset??"none"
-  };
+  const appearance={hairStyle:"bald",facialHair:"clean",eyeColor:"blue",eyesVisible:true,skinTone:Number(flat.skinTone??0),pubicHair:false,genitalPreset:"none"};
   const tone=maleSkinTones[Math.max(0,Math.min(5,appearance.skinTone))];
   maleSkinMeshes.forEach(mesh=>{
     const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     materials.forEach(material=>material.color?.set(tone));
   });
-  maleAppearanceState={genitalPreset:appearance.genitalPreset,pubicHair:appearance.pubicHair};
+  maleAppearanceState={genitalPreset:"none",pubicHair:false};
   const signature=JSON.stringify(appearance);
   if(signature===maleAppearanceSignature)return;
   if(maleAppearanceRoot){
