@@ -39,7 +39,7 @@ function applySkullHoneycomb(geometry){
 const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","neck"];
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
-let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false;
+let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male";
 function setStatus(message,error=false){state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
 function frameModel(modelRoot){
  const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -50,7 +50,8 @@ function partGroup(name){
  const n=name.toLowerCase();
  if(/skull|mandible|teeth|spine_cervical/.test(n))return"neck";
  if(/spine_|ribs_|sternum/.test(n))return"spine";
- if(/clavicle_|scapula_|humerus_/.test(n))return"shoulders";
+ if(/clavicle_|scapula_/.test(n))return"spine";
+ if(/humerus_/.test(n))return"shoulders";
  if(/forearm_/.test(n))return"elbows";
  if(/hand_/.test(n))return"wrists";
  if(/femur_/.test(n))return"hips";
@@ -83,6 +84,31 @@ function makeGeometryWorldSpace(source){
 }
 function verticalPoint(box,top){const p=centerOf(box);p.y=top?box.max.y:box.min.y;return p;}
 function lateralPoint(box,side,inner){const p=centerOf(box),positive=p.x>=0;const useMin=positive?inner:!inner;p.x=useMin?box.min.x:box.max.x;return p;}
+function humeralSocketPoint(named,side){
+ const items=named.get("humerus_"+side)||[];
+ if(!items.length)throw new Error("Missing "+side+" humerus geometry for shoulder socket placement.");
+ const bounds=items.reduce((box,item)=>box.union(item.bounds),new THREE.Box3());
+ // The imported skeleton is Y-up: the humeral head is the superior (top) end
+ // of the upper-arm bone. Do not infer the socket from an X-side extreme;
+ // that selects a lateral edge/mid-shaft point and makes the arm swing from
+ // an anatomically incorrect pivot.
+ const proximalY=bounds.max.y;
+ const span=Math.max(bounds.max.y-bounds.min.y,1e-5),slice=span*.14;
+ const sum=new THREE.Vector3();let count=0;
+ for(const item of items){
+  const position=item.geometry.getAttribute("position");
+  for(let i=0;i<position.count;i++){
+   const y=position.getY(i);
+   if(y>=proximalY-slice){
+    sum.x+=position.getX(i);sum.y+=y;sum.z+=position.getZ(i);count++;
+   }
+  }
+ }
+ if(!count)throw new Error("Could not resolve the proximal humeral head for the "+side+" shoulder socket.");
+ const socket=sum.multiplyScalar(1/count);
+ socket.y=proximalY;
+ return socket;
+}
 function makePivot(parent,worldPosition,name,modelRoot,pivotSet){
  const p=new THREE.Group();p.name=name;p.position.copy(worldPosition);p.position.sub(parent===modelRoot?new THREE.Vector3():parent.userData.worldPosition);p.userData.worldPosition=worldPosition.clone();parent.add(p);pivotSet.all.push(p);return p;
 }
@@ -113,9 +139,9 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const groups=new Map();
  for(const side of ["l","r"]){
   const humerus=boxFor("humerus_"+side),forearm=boxFor("forearm_"+side),femur=boxFor("femur_"+side),lowerLeg=boxFor("lower_leg_"+side);
-  const shoulderWorld=lateralPoint(humerus,side,true),elbowWorld=lateralPoint(humerus,side,false),wristWorld=lateralPoint(forearm,side,false);
+  const shoulderWorld=humeralSocketPoint(named,side),elbowWorld=lateralPoint(humerus,side,false),wristWorld=lateralPoint(forearm,side,false);
   const hipWorld=verticalPoint(femur,true),kneeWorld=verticalPoint(femur,false),ankleWorld=verticalPoint(lowerLeg,false);
-  const shoulder=makePivot(spine,shoulderWorld,kind+" "+side+" shoulder",root,pivotSet);
+  const shoulder=makePivot(root,shoulderWorld,kind+" "+side+" glenohumeral socket",root,pivotSet);
   const elbow=makePivot(shoulder,elbowWorld,kind+" "+side+" elbow",root,pivotSet);
   const wrist=makePivot(elbow,wristWorld,kind+" "+side+" wrist",root,pivotSet);
   const hip=makePivot(root,hipWorld,kind+" "+side+" hip",root,pivotSet);
@@ -124,13 +150,14 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   jointSet.shoulders.push(shoulder);jointSet.elbows.push(elbow);jointSet.wrists.push(wrist);jointSet.hips.push(hip);jointSet.knees.push(knee);jointSet.ankles.push(ankle);
   groups.set(side,{shoulders:shoulder,elbows:elbow,wrists:wrist,hips:hip,knees:knee,ankles:ankle});
  }
- let attached=0;
+ let attached=0,shoulderGirdleBones=0,humeriOnSocketPivots=0;
  for(const item of sourceMeshes){
   const name=item.source.name,group=partGroup(name),side=name.endsWith("_l")?"l":name.endsWith("_r")?"r":null;
   let parent=root,pivotWorld=new THREE.Vector3();
   if(group==="spine"){parent=spine;pivotWorld=spineWorld;}
   else if(group==="neck"){parent=neck;pivotWorld=neckWorld;}
   else if(group!=="base"&&side){parent=groups.get(side)[group];pivotWorld=parent.userData.worldPosition;}
+  if(group==="spine"&&/^(clavicle_|scapula_)/.test(name))shoulderGirdleBones++;if(group==="shoulders"&&/^humerus_/.test(name))humeriOnSocketPivots++;
   const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);if(isSkull)applySkullHoneycomb(geometry);
   const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);attached++;
@@ -141,21 +168,21 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  if(!Number.isFinite(assembledBounds.min.y)||assembledBounds.min.y<-.08||assembledBounds.max.y<1.4){
   throw new Error(kind+" skeleton assembly failed its vertical alignment check: "+assembledBounds.min.y.toFixed(3)+" to "+assembledBounds.max.y.toFixed(3)+" m.");
  }
- return{attached,parts:sourceMeshes.length,bounds:{min:assembledBounds.min.toArray(),max:assembledBounds.max.toArray()},missingOptional:[...found].filter(name=>!required.includes(name))};
+ const shoulderSockets=jointSet.shoulders.map(p=>p.userData.worldPosition.toArray());if(shoulderSockets.length!==2||new THREE.Vector3(...shoulderSockets[0]).distanceTo(new THREE.Vector3(...shoulderSockets[1]))<.2)throw new Error(kind+" shoulder sockets are not independently positioned.");return{attached,parts:sourceMeshes.length,bounds:{min:assembledBounds.min.toArray(),max:assembledBounds.max.toArray()},shoulderSockets,shoulderGirdleBones,humeriOnSocketPivots,missingOptional:[...found].filter(name=>!required.includes(name))};
 }
 async function loadBothModels(){
  const base=new URL("../assets/anatomy/",import.meta.url);
  try{
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
-  maleReady=true;frameModel(maleRoot);setStatus("New male skeleton ready");
-  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  maleReady=true;if(activeSection==="male"){maleRoot.visible=true;frameModel(maleRoot);$("#view-label").textContent="MALE SKELETON · ARTICULATED RIG";setStatus("New male skeleton ready");}
+  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,shoulderGirdleBones:male.shoulderGirdleBones,humeriOnSocketPivots:male.humeriOnSocketPivots,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;return;}
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
-  femaleReady=true;setStatus("Both new skeletons ready");
-  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
+  femaleReady=true;if(activeSection==="female"){femaleRoot.visible=true;frameModel(femaleRoot);$("#view-label").textContent="FEMALE SKELETON · ARTICULATED RIG";setStatus("New female skeleton ready");}else if(activeSection==="male"){setStatus("Both new skeletons ready");}
+  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,shoulderSockets:female.shoulderSockets,shoulderGirdleBones:female.shoulderGirdleBones,humeriOnSocketPivots:female.humeriOnSocketPivots,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New female skeleton failed:",error);window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",ready:false,error:message};setStatus("Female skeleton failed",true);$("#view-hint").textContent=message;}
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
@@ -176,14 +203,14 @@ const observer=new ResizeObserver(resize);observer.observe(canvas);window.addEve
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
 resize();animate();loadBothModels();
 (()=>{
- const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=document.querySelector(".view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
+ const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
  const copy={parts:["Parts & apparel workspace","A separate library for creating, organizing and fitting optional parts and clothing. Nothing is attached to either model yet."]};
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section,male=section==="male",female=section==="female";
+  const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female";
   canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
   placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
-  if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · NEW ANATOMY RIG":"FEMALE SKELETON · NEW ANATOMY RIG";
+  if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · ARTICULATED RIG":"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
   }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];setStatus("Workspace ready");}
