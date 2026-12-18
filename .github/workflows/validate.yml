@@ -129,8 +129,9 @@ jobs:
           if (xpose.length !== 2 || xpose[0] < 0 || xpose[1] > 0 || Math.abs(xpose[0] + xpose[1]) > 0.002 || Math.abs(Math.abs(xpose[0]) - 2.25) > 0.002) throw new Error('X-pose did not articulate both male shoulders symmetrically: ' + JSON.stringify(xpose));
           const maleXposeHips = await page.evaluate(() => window.__optimum3DEditor.jointAngles().hips.map(a => a.z));
           const maleXposeKnees = await page.evaluate(() => window.__optimum3DEditor.jointAngles().knees.map(a => a.z));
-          if (maleXposeHips.length !== 2 || maleXposeHips[0] >= 0 || maleXposeHips[1] <= 0 || Math.abs(maleXposeHips[0] + maleXposeHips[1]) > 0.002 || Math.abs(Math.abs(maleXposeHips[0]) - 0.55) > 0.002) throw new Error('X-pose did not spread both male legs outward symmetrically: ' + JSON.stringify(maleXposeHips));
+          if (maleXposeHips.length !== 2 || maleXposeHips[0] >= 0 || maleXposeHips[1] <= 0 || Math.abs(maleXposeHips[0] + maleXposeHips[1]) > 0.002 || Math.abs(Math.abs(maleXposeHips[0]) - 0.78) > 0.002) throw new Error('X-pose did not spread both male legs outward symmetrically: ' + JSON.stringify(maleXposeHips));
           if (maleXposeKnees.some(a => Math.abs(a) > 0.002)) throw new Error('Male X-pose should keep both knees straight: ' + JSON.stringify(maleXposeKnees));
+          console.log('MALE_XPOSE_LEG_CENTERS', JSON.stringify({ before: maleNeutralLegCenters, after: maleXposeLegCenters }));
           for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) {
             const before = maleNeutralLegCenters.find(p => p.name === name)?.center;
             const after = maleXposeLegCenters.find(p => p.name === name)?.center;
@@ -186,8 +187,9 @@ jobs:
           if (femaleXpose.length !== 2 || femaleXpose[0] < 0 || femaleXpose[1] > 0 || Math.abs(femaleXpose[0] + femaleXpose[1]) > 0.002 || Math.abs(Math.abs(femaleXpose[0]) - 2.25) > 0.002) throw new Error('Female X-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleXpose));
           const femaleXposeHips = await page.evaluate(() => window.__optimum3DFemale.jointAngles().hips.map(a => a.z));
           const femaleXposeKnees = await page.evaluate(() => window.__optimum3DFemale.jointAngles().knees.map(a => a.z));
-          if (femaleXposeHips.length !== 2 || femaleXposeHips[0] >= 0 || femaleXposeHips[1] <= 0 || Math.abs(femaleXposeHips[0] + femaleXposeHips[1]) > 0.002 || Math.abs(Math.abs(femaleXposeHips[0]) - 0.55) > 0.002) throw new Error('Female X-pose did not spread both legs outward symmetrically: ' + JSON.stringify(femaleXposeHips));
+          if (femaleXposeHips.length !== 2 || femaleXposeHips[0] >= 0 || femaleXposeHips[1] <= 0 || Math.abs(femaleXposeHips[0] + femaleXposeHips[1]) > 0.002 || Math.abs(Math.abs(femaleXposeHips[0]) - 0.78) > 0.002) throw new Error('Female X-pose did not spread both legs outward symmetrically: ' + JSON.stringify(femaleXposeHips));
           if (femaleXposeKnees.some(a => Math.abs(a) > 0.002)) throw new Error('Female X-pose should keep both knees straight: ' + JSON.stringify(femaleXposeKnees));
+          console.log('FEMALE_XPOSE_LEG_CENTERS', JSON.stringify({ before: femaleNeutralLegCenters, after: femaleXposeLegCenters }));
           for (const [name, direction] of [['femur_l', -1], ['femur_r', 1]]) {
             const before = femaleNeutralLegCenters.find(p => p.name === name)?.center;
             const after = femaleXposeLegCenters.find(p => p.name === name)?.center;
