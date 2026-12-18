@@ -206,8 +206,8 @@ function femaleGroupFor(key){
 async function loadFemaleModel(){
  try{
   setStatus("Loading female anatomical skeleton");
-  const url=new URL("../../assets/anatomy/anatomy-female.glb",import.meta.url);
-  const gltf=await loader.loadAsync(url.href);gltf.scene.updateMatrixWorld(true);
+  const url="https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-female.glb";
+  const gltf=await loader.loadAsync(url);gltf.scene.updateMatrixWorld(true);
   const spineWorld=new THREE.Vector3(0,.94,-.03),neckWorld=new THREE.Vector3(0,1.31,-.03);
   const spine=createPivot(femaleRoot,spineWorld,"Female spine pivot",femaleRoot,femalePivots);femaleJoints.spine.push(spine);
   const neck=createPivot(spine,neckWorld,"Female neck pivot",femaleRoot,femalePivots);femaleJoints.neck.push(neck);
