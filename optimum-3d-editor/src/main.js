@@ -50,7 +50,8 @@ function partGroup(name){
  const n=name.toLowerCase();
  if(/skull|mandible|teeth|spine_cervical/.test(n))return"neck";
  if(/spine_|ribs_|sternum/.test(n))return"spine";
- if(/clavicle_|scapula_|humerus_/.test(n))return"shoulders";
+ if(/clavicle_|scapula_/.test(n))return"spine";
+ if(/humerus_/.test(n))return"shoulders";
  if(/forearm_/.test(n))return"elbows";
  if(/hand_/.test(n))return"wrists";
  if(/femur_/.test(n))return"hips";
