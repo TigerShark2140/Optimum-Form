@@ -17,6 +17,31 @@ const floor=new THREE.GridHelper(2.5,25,0x315273,0x1c2d43);floor.position.y=0;sc
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const root=new THREE.Group();scene.add(root);
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
+function createHoneycombMaterial(){
+ const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,256,256);
+ const radius=15,stepX=30,stepY=26;
+ ctx.fillStyle="#000";
+ for(let row=-2;row<12;row++)for(let col=-2;col<12;col++){
+  const x=col*stepX+(row%2)*stepX/2,y=row*stepY;
+  ctx.beginPath();
+  for(let i=0;i<6;i++){const a=Math.PI/3*i;const px=x+Math.cos(a)*radius,py=y+Math.sin(a)*radius;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+  ctx.closePath();ctx.fill();
+ }
+ const texture=new THREE.CanvasTexture(canvas);texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2,2);texture.colorSpace=THREE.NoColorSpace;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ return new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82,metalness:0,side:THREE.DoubleSide,alphaMap:texture,alphaTest:.48,transparent:false});
+}
+const skullMaterial=createHoneycombMaterial();
+function applySkullHoneycomb(geometry){
+ const position=geometry.getAttribute("position"),box=new THREE.Box3().setFromBufferAttribute(position),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
+ const radius=Math.max(size.x,size.y,size.z)*.5||1,uv=[];
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i)-center.x,y=position.getY(i)-center.y,z=position.getZ(i)-center.z;
+  const length=Math.sqrt(x*x+y*y+z*z)||1;
+  uv.push(Math.atan2(z,x)/(Math.PI*2)+.5,Math.asin(THREE.MathUtils.clamp(y/length,-1,1))/Math.PI+.5);
+ }
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+}
 const joints={shoulders:[],elbows:[],wrists:[],hips:[],knees:[],ankles:[],spine:[],neck:[]};
 const pivots={all:[]};let bounds=null,ready=false;
 const $=id=>document.getElementById(id);
@@ -34,7 +59,7 @@ function attachGeometry(parent,worldPivot,positions,normals,name){
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions.map((v,i)=>v-worldPivot.getComponent(i%3)),3));
  if(normals.length===positions.length)geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));else geometry.computeVertexNormals();
  geometry.computeBoundingSphere();
- const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+ const skullPart=/skull|mandible|hyoid/i.test(name);if(skullPart)applySkullHoneycomb(geometry);const mesh=new THREE.Mesh(geometry,skullPart?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
 function classify(part){
  const n=part.name.toLowerCase(),r=part.region||"";
