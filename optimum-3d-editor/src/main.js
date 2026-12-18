@@ -192,7 +192,7 @@ const femaleAnchors={
  right:{shoulder:new THREE.Vector3(-.1563,1.2878,-.0346),elbow:new THREE.Vector3(-.1899,1.0519,-.0307),wrist:new THREE.Vector3(-.2194,.8404,-.0155),hip:new THREE.Vector3(-.096,.8305,-.038),knee:new THREE.Vector3(-.1178,.4544,-.007),ankle:new THREE.Vector3(-.129,.0691,-.0252)}
 };
 function femaleGroupFor(key){
- if(["skull","mandible","teeth"].includes(key))return"neck";
+ if(["skull","mandible","teeth","spine_cervical"].includes(key))return"neck";
  if(key.startsWith("spine_")||key.startsWith("ribs_")||key==="sternum")return"spine";
  if(key==="pelvis")return"base";
  if(key.startsWith("clavicle_")||key.startsWith("scapula_")||key.startsWith("humerus_"))return"shoulder";
@@ -234,7 +234,7 @@ async function loadFemaleModel(){
    else if(groupName!=="base"&&side){const group=groups.get(side);parent=group[groupName];pivotWorld=parent.userData.worldPosition;}
    const geometry=source.geometry.clone();geometry.applyMatrix4(source.matrixWorld);
    geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeVertexNormals();
-   const isSkull=source.name==="skull"||source.name==="mandible"||source.name==="teeth";
+   const isSkull=source.name==="skull"||source.name==="mandible";
    if(isSkull)applySkullHoneycomb(geometry);
    const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=source.name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
    attached++;found.add(source.name);
