@@ -1,124 +1,188 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#080d16">
-  <meta name="description" content="Optimum 3D Editor — a new independent model workspace.">
-  <title>Optimum 3D Editor</title>
-  <style>
-    :root{color-scheme:dark;--bg:#080d16;--panel:#101a2a;--panel2:#0c1421;--line:#25364e;--blue:#55a8ff;--muted:#8da2bf;--white:#edf4ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white)}body{min-height:100dvh;background:radial-gradient(ellipse at 50% -15%,#183052 0%,#080d16 58%)}
-    button{font:inherit;color:inherit}.app{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;max-width:1500px;margin:auto;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
-    header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 4px 14px;border-bottom:1px solid #25364e}
-    .brand{display:flex;align-items:center;gap:11px;min-width:0}.mark{width:36px;height:36px;border:1px solid #3976b8;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:800;box-shadow:inset 0 0 18px #2b76c233}.brand h1{font-size:clamp(14px,3.4vw,18px);letter-spacing:.09em;margin:0;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.13em;margin-top:3px}
-    .state{font-size:10px;letter-spacing:.1em;color:#b9cbe2;border:1px solid #344963;border-radius:30px;padding:7px 10px;white-space:nowrap}.state i{display:inline-block;width:6px;height:6px;background:#e1b65e;border-radius:50%;margin-right:6px}
-    .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 0 0}
-    .tab{min-height:54px;border:1px solid #2a3d56;border-radius:13px;background:#101a2a;color:#a9bad1;font-weight:700;font-size:12px;letter-spacing:.06em;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
-    .tab[aria-selected="true"]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:#55a8ff;color:#edf6ff;box-shadow:inset 0 0 0 1px #55a8ff33,0 5px 18px #0003}
-    .tab:focus-visible{outline:2px solid #8bc6ff;outline-offset:2px}
-    .workspace{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;padding:12px 0;min-height:0}
-    .viewport{position:relative;min-height:490px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#17263a 0%,#0c1421 48%,#090f19 100%);display:flex;align-items:center;justify-content:center}
-    .grid{position:absolute;inset:0;opacity:.2;background-image:linear-gradient(#58708c22 1px,transparent 1px),linear-gradient(90deg,#58708c22 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent)}
-    .axis{position:absolute;left:50%;top:50%;width:min(68%,420px);height:1px;background:linear-gradient(90deg,transparent,#3b83c9aa,transparent)}.axis:after{content:"";position:absolute;left:50%;top:-130px;width:1px;height:260px;background:linear-gradient(transparent,#3b83c966,transparent)}
-    .empty{position:relative;text-align:center;padding:28px;max-width:440px}.cube{width:62px;height:62px;border:1px solid #3b6c9c;border-radius:18px;margin:0 auto 22px;display:grid;place-items:center;color:#73baff;background:#14263b99;box-shadow:0 0 42px #3186d522}.cube svg{width:30px;height:30px}.empty h2{font-size:clamp(18px,4vw,24px);margin:0 0 9px;letter-spacing:.02em}.empty p{font-size:13px;line-height:1.65;color:var(--muted);margin:0}.pill{display:inline-block;margin-top:18px;padding:7px 10px;border:1px solid #334c68;border-radius:30px;color:#a9c5e5;font-size:10px;letter-spacing:.12em}
-    .panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#111d2e,#0c1420);padding:16px;display:flex;flex-direction:column;gap:18px}.panel h3{font-size:11px;letter-spacing:.16em;color:#9fb5d2;margin:0 0 12px}.info{border-bottom:1px solid #25364e;padding-bottom:15px}.info:last-child{border:0;padding:0}.info strong{font-size:13px;display:block;margin-bottom:5px}.info p{font-size:11px;line-height:1.55;color:var(--muted);margin:0}.tag{display:inline-block;margin-top:9px;font-size:10px;color:#d5b978;border:1px solid #5d4c2d;border-radius:20px;padding:5px 8px}
-    footer{border-top:1px solid #25364e;padding:12px 4px 15px;display:flex;justify-content:space-between;gap:12px;color:#7086a3;font-size:10px;letter-spacing:.1em}
-    @media(max-width:720px){.app{padding-left:10px;padding-right:10px}header{padding-top:13px}.tabs{gap:6px}.tab{min-height:50px;font-size:11px;padding:6px 3px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(390px,1fr) auto;gap:10px}.viewport{min-height:390px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px}.panel>h3{grid-column:1/-1;margin-bottom:0}.info{border:0;padding:0}.info p{font-size:10px}footer{font-size:9px}}
-    @media(max-width:390px){.state{font-size:9px;padding:6px 8px}.brand{gap:8px}.mark{width:32px;height:32px}.panel{grid-template-columns:1fr}.info:nth-of-type(2){display:none}}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d16"><meta name="description" content="Optimum 3D Editor — independent articulated male skeleton workspace.">
+<title>Optimum 3D Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#080d16;--panel:#101a2a;--line:#25364e;--blue:#55a8ff;--muted:#8da2bf;--white:#edf4ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--white)}body{min-height:100dvh;background:radial-gradient(ellipse at 50% -15%,#183052 0%,#080d16 58%)}button,select,input{font:inherit;color:inherit}
+.app{min-height:100dvh;display:grid;grid-template-rows:auto auto 1fr auto;max-width:1500px;margin:auto;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}.mark{width:36px;height:36px;border:1px solid #3976b8;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:800}.brand h1{font-size:clamp(14px,3.4vw,18px);letter-spacing:.09em;margin:0;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.13em;margin-top:3px}
+.state{font-size:10px;letter-spacing:.1em;color:#b9cbe2;border:1px solid #344963;border-radius:30px;padding:7px 10px;white-space:nowrap}.state i{display:inline-block;width:6px;height:6px;background:#70d6a1;border-radius:50%;margin-right:6px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0}.tab{min-height:48px;border:1px solid #2a3d56;border-radius:13px;background:#101a2a;color:#a9bad1;font-weight:700;font-size:12px;letter-spacing:.05em;cursor:pointer}.tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:14px;padding:0 0 12px;min-height:0}.viewport{position:relative;min-height:580px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#17263a 0%,#0c1421 48%,#090f19 100%)}#model-canvas{width:100%;height:100%;min-height:580px;display:block;touch-action:none}.view-label{position:absolute;left:14px;top:12px;z-index:2;color:#9db5d3;font-size:10px;letter-spacing:.14em;pointer-events:none}.view-hint{position:absolute;left:14px;bottom:12px;z-index:2;color:#7086a3;font-size:10px;pointer-events:none}
+.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#111d2e,#0c1420);padding:15px;display:flex;flex-direction:column;gap:15px;overflow:auto}.panel h3{font-size:11px;letter-spacing:.16em;color:#9fb5d2;margin:0}.group{border-bottom:1px solid #25364e;padding-bottom:13px}.group:last-child{border:0;padding:0}.group strong{font-size:12px;display:block;margin-bottom:7px}.group p{font-size:10px;line-height:1.5;color:var(--muted);margin:0}
+select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}input[type=range]{width:100%;accent-color:var(--blue);margin:12px 0 4px}.range-row{display:flex;justify-content:space-between;color:#9fb5d2;font-size:10px}.button-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}button.action{border:1px solid #34506e;background:#14243a;border-radius:9px;padding:10px 7px;font-size:11px;font-weight:650;cursor:pointer}button.action.primary{background:#17416a;border-color:#4b9de8}button.action:active{transform:translateY(1px)}.note{color:#9bb0ca;font-size:10px;line-height:1.55}
+footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justify-content:space-between;gap:12px;color:#7086a3;font-size:10px;letter-spacing:.1em}
+@media(max-width:760px){.app{padding-left:10px;padding-right:10px}.tabs{gap:6px}.tab{font-size:10px;padding:5px 2px;min-height:46px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto;gap:10px}.viewport{min-height:430px}#model-canvas{min-height:430px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px;overflow:visible}.panel>h3{grid-column:1/-1}.group{padding:0;border:0}.group:last-child{grid-column:1/-1}.button-row{grid-template-columns:1fr 1fr}footer{font-size:9px}}
+@media(max-width:390px){.state{font-size:8px;padding:6px 7px}.mark{width:31px;height:31px}.brand{gap:7px}.brand small{font-size:8px}.panel{grid-template-columns:1fr}.group:last-child{grid-column:auto}}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header>
-      <div class="brand"><div class="mark">O3</div><div><h1>OPTIMUM 3D EDITOR</h1><small>OPTIMUM EVOLUTIONS · INDEPENDENT BUILD</small></div></div>
-      <div class="state"><i></i>WORKSPACE READY</div>
-    </header>
-    <nav class="tabs" role="tablist" aria-label="Editor sections">
-      <button class="tab" id="male-tab" type="button" role="tab" aria-selected="true" aria-controls="editor-panel" data-section="male">1. MALE</button>
-      <button class="tab" id="female-tab" type="button" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="female">2. FEMALE</button>
-      <button class="tab" id="parts-tab" type="button" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="parts">3. PARTS &amp; APPAREL</button>
-    </nav>
-    <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab" tabindex="0">
-      <section class="viewport" aria-label="3D model workspace">
-        <div class="grid" aria-hidden="true"></div><div class="axis" aria-hidden="true"></div>
-        <div class="empty">
-          <div class="cube" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.5 7.2 8.5 5 8.5-5M12 12v10M7.5 4.5l9 5"/></svg></div>
-          <h2 id="section-title">Male model workspace</h2>
-          <p id="section-description">The male model will be created here from a clean foundation. No retired Model Studio geometry or assets are loaded.</p>
-          <span class="pill" id="section-pill">MALE · NEW MODEL</span>
-        </div>
-      </section>
-      <aside class="panel" aria-label="Workspace information">
-        <h3>PROJECT STATUS</h3>
-        <section class="info"><strong>Independent application</strong><p>Separate from Optimum Form Original and HER.</p><span class="tag">ISOLATED</span></section>
-        <section class="info"><strong>Model foundation</strong><p>New geometry and a new editor system will be created for this project.</p></section>
-        <section class="info"><strong id="milestone-title">Male model</strong><p id="milestone-copy">This is the dedicated workspace for building and editing the male model.</p></section>
-      </aside>
-    </main>
-    <footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 003 · MOBILE READY</span></footer>
-  </div>
-  <script>
-    (() => {
-      const sections = {
-        male: {
-          title: "Male model workspace",
-          description: "The male model will be created here from a clean foundation. No retired Model Studio geometry or assets are loaded.",
-          pill: "MALE · NEW MODEL",
-          milestoneTitle: "Male model",
-          milestoneCopy: "This is the dedicated workspace for building and editing the male model."
-        },
-        female: {
-          title: "Female model workspace",
-          description: "The female model will be created independently here. No retired Model Studio geometry or assets are loaded.",
-          pill: "FEMALE · NEW MODEL",
-          milestoneTitle: "Female model",
-          milestoneCopy: "This is the dedicated workspace for building and editing the female model."
-        },
-        parts: {
-          title: "Parts & apparel workspace",
-          description: "A separate library for creating, organizing and fitting optional parts and clothing. Nothing is attached to either model yet.",
-          pill: "PARTS & APPAREL · LIBRARY",
-          milestoneTitle: "Parts & apparel",
-          milestoneCopy: "This section will hold independently selectable components and apparel that can be fitted to the models."
-        }
-      };
-      const tabs = [...document.querySelectorAll(".tab")];
-      const panel = document.getElementById("editor-panel");
-      const title = document.getElementById("section-title");
-      const description = document.getElementById("section-description");
-      const pill = document.getElementById("section-pill");
-      const milestoneTitle = document.getElementById("milestone-title");
-      const milestoneCopy = document.getElementById("milestone-copy");
-      function selectSection(name, moveFocus = false) {
-        const data = sections[name];
-        if (!data) return;
-        tabs.forEach(tab => {
-          const selected = tab.dataset.section === name;
-          tab.setAttribute("aria-selected", String(selected));
-          tab.tabIndex = selected ? 0 : -1;
-        });
-        const activeTab = tabs.find(tab => tab.dataset.section === name);
-        panel.setAttribute("aria-labelledby", activeTab.id);
-        title.textContent = data.title;
-        description.textContent = data.description;
-        pill.textContent = data.pill;
-        milestoneTitle.textContent = data.milestoneTitle;
-        milestoneCopy.textContent = data.milestoneCopy;
-        if (moveFocus) activeTab.focus();
-      }
-      tabs.forEach((tab, index) => {
-        tab.addEventListener("click", () => selectSection(tab.dataset.section));
-        tab.addEventListener("keydown", event => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          event.preventDefault();
-          const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
-            (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-          selectSection(tabs[next].dataset.section, true);
-        });
-      });
-      selectSection("male");
-    })();
-  </script>
-</body>
-</html>
+<div class="app">
+<header><div class="brand"><div class="mark">O3</div><div><h1>OPTIMUM 3D EDITOR</h1><small>OPTIMUM EVOLUTIONS · INDEPENDENT BUILD</small></div></div><div class="state" id="app-state"><i></i>3D SKELETON READY</div></header>
+<nav class="tabs" role="tablist" aria-label="Editor sections">
+<button class="tab" id="male-tab" role="tab" aria-selected="true" aria-controls="editor-panel" data-section="male">1. MALE</button>
+<button class="tab" id="female-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="female">2. FEMALE</button>
+<button class="tab" id="parts-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="parts">3. PARTS &amp; APPAREL</button>
+</nav>
+<main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
+<section class="viewport" aria-label="Interactive 3D male skeleton">
+<div class="view-label">MALE SKELETON · ARTICULATED RIG</div><canvas id="model-canvas" aria-label="Rotatable 3D skeleton model"></canvas>
+<div class="view-hint">Drag to orbit · Pinch or scroll to zoom</div>
+</section>
+<aside class="panel" aria-label="Skeleton pose controls">
+<h3>RIG &amp; POSE CONTROLS</h3>
+<section class="group"><strong>Joint articulation</strong><p>Select a joint group, choose its rotation axis, then move the control.</p>
+<label for="joint-select" class="note">Joint group</label><select id="joint-select">
+<option value="shoulders">Shoulders · both</option><option value="elbows">Elbows · both</option><option value="wrists">Wrists · both</option><option value="hips">Hips · both</option><option value="knees">Knees · both</option><option value="ankles">Ankles · both</option><option value="spine">Spine</option><option value="neck">Neck</option>
+</select>
+<label for="axis-select" class="note">Rotation axis</label><select id="axis-select"><option value="x">X · flex / extend</option><option value="y">Y · turn</option><option value="z">Z · side movement</option></select>
+<input id="angle-slider" type="range" min="-100" max="100" value="0" step="1"><div class="range-row"><span>-100°</span><strong id="angle-value">0°</strong><span>+100°</span></div>
+</section>
+<section class="group"><strong>Quick poses</strong><p>Starting pose presets for checking the rig's movement range.</p><div class="button-row"><button class="action" data-pose="neutral">Neutral</button><button class="action" data-pose="tpose">T-pose</button><button class="action" data-pose="armsForward">Arms forward</button><button class="action" data-pose="squat">Squat</button></div><div class="button-row"><button class="action primary" id="reset-pose">Reset pose</button></div></section>
+<section class="group"><strong>Skeleton structure</strong><p class="note">Connected spine, rib cage, pelvis, shoulder girdle, arms, hands, legs, feet and articulated joints. The skull uses an open honeycomb lattice so the interior remains visible.</p></section>
+</aside>
+</main>
+<footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 004 · MALE SKELETON</span></footer>
+</div>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js";
+import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/controls/OrbitControls.js";
+
+const canvas=document.getElementById("model-canvas");
+const state=document.getElementById("app-state");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b1422);
+const camera=new THREE.PerspectiveCamera(34,1,.1,100);
+camera.position.set(3.0,1.55,4.2);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.25;
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,1.02,0);controls.enableDamping=true;controls.dampingFactor=.07;controls.minDistance=2.2;controls.maxDistance=7;controls.maxPolarAngle=Math.PI*.91;
+scene.add(new THREE.HemisphereLight(0xc7e2ff,0x29364a,2.0));
+const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(3,4,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0x4d9fe8,2.2);rim.position.set(-3,2,-3);scene.add(rim);
+const floor=new THREE.GridHelper(4,24,0x315273,0x1c2d43);floor.position.y=-.015;scene.add(floor);
+const boneMat=new THREE.MeshStandardMaterial({color:0xd8dfdf,roughness:.62,metalness:.12});
+const jointMat=new THREE.MeshStandardMaterial({color:0x4c9ddd,roughness:.35,metalness:.25});
+const detailMat=new THREE.MeshStandardMaterial({color:0x8da8bc,roughness:.55,metalness:.18});
+const darkMat=new THREE.MeshStandardMaterial({color:0x0b1725,roughness:.85});
+const rig=new THREE.Group();scene.add(rig);
+const joints={shoulders:[],elbows:[],wrists:[],hips:[],knees:[],ankles:[],spine:[],neck:[]};
+function ball(parent,pos,r,mat=jointMat){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat);m.position.copy(pos);parent.add(m);return m}
+function bone(parent,vec,r1,r2=r1*.82,mat=boneMat){
+ const length=vec.length();const geo=new THREE.CylinderGeometry(r2,r1,length,12,1);
+ const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(vec).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vec.clone().normalize());parent.add(mesh);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(r1*.92,12,10),mat);cap.position.copy(vec);parent.add(cap);
+ return mesh;
+}
+function tube(parent,points,r=.008,mat=boneMat){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,28,r,7,false),mat);parent.add(mesh);return mesh}
+function pivot(parent,pos,r=.045){const p=new THREE.Group();p.position.copy(pos);parent.add(p);ball(p,new THREE.Vector3(),r,jointMat);return p}
+function addSkull(parent){
+ const skull=new THREE.Group();skull.position.set(0,.12,0);parent.add(skull);
+ const rx=.125,ry=.165,rz=.135;
+ const point=(u,v)=>new THREE.Vector3(rx*Math.cos(v)*Math.sin(u),ry*Math.sin(v),rz*Math.cos(v)*Math.cos(u));
+ const lines=[];
+ const rows=9,cols=28;
+ for(let row=0;row<rows;row++){
+  const v=-1.18+row*.295;
+  for(let col=0;col<cols;col++){
+   const u=(col+(row%2)*.5)*Math.PI*2/cols;
+   const du=Math.PI/cols*.92,dv=.105;
+   const pts=[];
+   for(let k=0;k<6;k++){const a=k*Math.PI/3;pts.push(point(u+Math.cos(a)*du,v+Math.sin(a)*dv));}
+   for(let k=0;k<6;k++){lines.push(pts[k].x,pts[k].y,pts[k].z,pts[(k+1)%6].x,pts[(k+1)%6].y,pts[(k+1)%6].z);}
+  }
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(lines,3));
+ skull.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xd8e7ec,transparent:true,opacity:.92})));
+ // Facial openings and jaw remain open so the honeycomb shell is visibly hollow.
+ for(const s of [-1,1]){
+  const socket=new THREE.Mesh(new THREE.TorusGeometry(.033,.006,8,24),detailMat);socket.position.set(s*.052,-.005,.105);skull.add(socket);
+  const cheek= new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),boneMat);cheek.position.set(s*.082,-.055,.07);skull.add(cheek);
+ }
+ tube(skull,[[-.09,-.085,.065],[-.07,-.13,.08],[0,-.15,.09],[.07,-.13,.08],[.09,-.085,.065]],.009,boneMat);
+ tube(skull,[[-.055,-.12,.085],[0,-.135,.105],[.055,-.12,.085]],.004,detailMat);
+ return skull;
+}
+// Pelvic base and spinal chain.
+const pelvis=pivot(rig,new THREE.Vector3(0,.91,0),.065);pelvis.name="Pelvis";
+const pelvicRing=new THREE.Mesh(new THREE.TorusGeometry(.145,.022,10,36),boneMat);pelvicRing.rotation.x=Math.PI/2;pelvicRing.scale.set(1,.78,1);pelvis.add(pelvicRing);
+for(const s of [-1,1]){
+ tube(pelvis,[[s*.13,.035,0],[s*.16,-.015,.015],[s*.13,-.09,.045],[s*.08,-.12,.055]],.013,boneMat);
+ ball(pelvis,new THREE.Vector3(s*.09,-.035,.015),.025,boneMat);
+}
+const lumbar=pivot(pelvis,new THREE.Vector3(0,.06,0),.035);joints.spine.push(lumbar);bone(pelvis,new THREE.Vector3(0,.10,0),.027,.025);
+const thorax=pivot(lumbar,new THREE.Vector3(0,.10,0),.035);joints.spine.push(thorax);bone(lumbar,new THREE.Vector3(0,.12,0),.03,.026);
+const upperTorso=pivot(thorax,new THREE.Vector3(0,.12,0),.035);joints.spine.push(upperTorso);bone(thorax,new THREE.Vector3(0,.12,0),.027,.022);
+// Rib cage: paired curved ribs, sternum, clavicles and shoulder blades.
+for(let rib=0;rib<6;rib++){
+ const y=.015+rib*.031;const width=.105+Math.sin((rib+1)/7*Math.PI)*.055;
+ for(const s of [-1,1]){
+  tube(upperTorso,[[0,y,.012],[s*width*.62,y-.018,.045],[s*width,y-.052,.018],[s*width*.78,y-.075,-.018]],.009,boneMat);
+ }
+}
+bone(upperTorso,new THREE.Vector3(0,-.16,.045),.014,.012);
+for(const s of [-1,1]){
+ tube(upperTorso,[[0,.085,.015],[s*.09,.105,.025],[s*.19,.085,.005]],.012,boneMat);
+ tube(upperTorso,[[s*.11,.04,-.015],[s*.17,-.035,-.045],[s*.12,-.12,-.02]],.014,boneMat);
+}
+// Neck and open honeycomb skull.
+const neck=pivot(upperTorso,new THREE.Vector3(0,.13,0),.026);joints.neck.push(neck);bone(upperTorso,new THREE.Vector3(0,.13,0),.025,.022);
+addSkull(neck);
+// Arms and hands, mirrored from the shoulder girdle.
+for(const s of [-1,1]){
+ const clavicleEnd=pivot(upperTorso,new THREE.Vector3(s*.19,.075,0),.035);
+ bone(upperTorso,new THREE.Vector3(s*.19,.075,0),.019,.018);
+ const shoulder=pivot(clavicleEnd,new THREE.Vector3(s*.025,-.005,0),.042);joints.shoulders.push(shoulder);
+ const elbow=pivot(shoulder,new THREE.Vector3(s*.235,-.055,0),.033);bone(shoulder,new THREE.Vector3(s*.235,-.055,0),.034,.027);joints.elbows.push(elbow);
+ const wrist=pivot(elbow,new THREE.Vector3(s*.205,-.205,.005),.023);bone(elbow,new THREE.Vector3(s*.205,-.205,.005),.027,.018);joints.wrists.push(wrist);
+ bone(wrist,new THREE.Vector3(s*.035,-.095,.015),.019,.012);
+ for(let f=0;f<4;f++){
+  const x=s*(.025+(f-1.5)*.014);
+  const start=new THREE.Vector3(s*.035,-.09,.015);
+  const end=new THREE.Vector3(x,-.16,.025+(1-Math.abs(f-1.5)/2)*.018);
+  const finger=new THREE.Group();finger.position.copy(start);wrist.add(finger);bone(finger,end.clone().sub(start),.006,.004,detailMat);
+ }
+ const thumb=new THREE.Group();thumb.position.set(s*.03,-.04,.015);wrist.add(thumb);bone(thumb,new THREE.Vector3(s*.035,-.035,.045),.008,.006,detailMat);
+}
+// Legs and feet.
+for(const s of [-1,1]){
+ const hip=pivot(pelvis,new THREE.Vector3(s*.095,-.055,0),.048);joints.hips.push(hip);
+ const knee=pivot(hip,new THREE.Vector3(0,-.36,0),.038);bone(hip,new THREE.Vector3(0,-.36,0),.045,.032);joints.knees.push(knee);
+ const ankle=pivot(knee,new THREE.Vector3(0,-.34,0),.027);bone(knee,new THREE.Vector3(0,-.34,0),.032,.021);joints.ankles.push(ankle);
+ bone(ankle,new THREE.Vector3(0,-.035,.105),.022,.013);
+ const heel=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),boneMat);heel.scale.set(.72,.55,1.35);heel.position.set(0,-.035,.045);ankle.add(heel);
+ for(let toe=0;toe<5;toe++){const x=(toe-2)*.014;bone(ankle,new THREE.Vector3(x,-.045,.16-Math.abs(toe-2)*.012),.006,.004,detailMat);}
+}
+// A subtle floor shadow and orientation marker.
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(.48,48),new THREE.MeshBasicMaterial({color:0x17283a,transparent:true,opacity:.5}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.002;scene.add(shadow);
+const jointSelect=document.getElementById("joint-select"),axisSelect=document.getElementById("axis-select"),slider=document.getElementById("angle-slider"),angleValue=document.getElementById("angle-value");
+function applyJoint(){const list=joints[jointSelect.value]||[];const axis=axisSelect.value;const value=Number(slider.value)*Math.PI/180;list.forEach(p=>{p.rotation[axis]=value;});angleValue.textContent=slider.value+"°";}
+jointSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});axisSelect.addEventListener("change",()=>{slider.value=0;applyJoint()});slider.addEventListener("input",applyJoint);
+function reset(){Object.values(joints).flat().forEach(p=>p.rotation.set(0,0,0));slider.value=0;applyJoint();}
+function pose(name){
+ reset();
+ const set=(key,axis,value)=>joints[key].forEach((p,i)=>{const side=i===0?-1:1;p.rotation[axis]=value*(key==="shoulders"&&axis==="z"?side:1);});
+ if(name==="tpose"){set("shoulders","z",1.48);set("elbows","x",.04);}
+ if(name==="armsForward"){set("shoulders","x",-.95);set("elbows","x",-.12);}
+ if(name==="squat"){set("hips","x",-.55);set("knees","x",1.05);set("ankles","x",-.35);set("shoulders","x",-.25);}
+ slider.value=0;angleValue.textContent="0°";
+}
+document.querySelectorAll("[data-pose]").forEach(b=>b.addEventListener("click",()=>pose(b.dataset.pose)));
+document.getElementById("reset-pose").addEventListener("click",reset);
+function resize(){const rect=canvas.getBoundingClientRect();const w=Math.max(1,rect.width),h=Math.max(1,rect.height);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+window.addEventListener("error",e=>{if(String(e.message||"").includes("WebGL"))state.innerHTML="<i></i>3D GRAPHICS UNAVAILABLE";});
+</script>
+<script>
+(()=>{const tabs=[...document.querySelectorAll(".tab")];const panel=document.getElementById("editor-panel");tabs.forEach((tab,i)=>{tab.addEventListener("click",()=>{tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);if(tab.dataset.section!=="male"){document.getElementById("app-state").innerHTML="<i></i>MALE SKELETON SAVED IN THIS SESSION";}else{document.getElementById("app-state").innerHTML="<i></i>3D SKELETON READY";}});tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;tabs[n].click();tabs[n].focus();});});})();
+</script>
+</body></html>
