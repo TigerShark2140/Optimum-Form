@@ -36,6 +36,7 @@ footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justi
 </section>
 <aside class="panel" aria-label="Skeleton pose controls">
 <h3>RIG &amp; POSE CONTROLS</h3>
+<section class="group"><strong>Quick poses</strong><p>Starting pose presets for checking the rig's movement range.</p><div class="button-row"><button class="action" data-pose="neutral">Neutral</button><button class="action" data-pose="tpose">T-pose</button><button class="action" data-pose="xpose">X-pose</button><button class="action" data-pose="armsForward">Arms forward</button><button class="action" data-pose="squat">Squat</button></div><div class="button-row"><button class="action primary" id="reset-pose">Reset pose</button></div></section>
 <section class="group"><strong>Joint articulation</strong><p>Select a joint group, choose its rotation axis, then move the control.</p>
 <label for="joint-select" class="note">Joint group</label><select id="joint-select">
 <option value="shoulders">Shoulders · both</option><option value="elbows">Elbows · both</option><option value="wrists">Wrists · both</option><option value="hips">Hips · both</option><option value="knees">Knees · both</option><option value="ankles">Ankles · both</option><option value="spine">Spine</option><option value="neck">Neck</option>
@@ -43,12 +44,11 @@ footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justi
 <label for="axis-select" class="note">Rotation axis</label><select id="axis-select"><option value="x">X · flex / extend</option><option value="y">Y · turn</option><option value="z">Z · side movement</option></select>
 <input id="angle-slider" type="range" min="-100" max="100" value="0" step="1"><div class="range-row"><span>-100°</span><strong id="angle-value">0°</strong><span>+100°</span></div>
 </section>
-<section class="group"><strong>Quick poses</strong><p>Starting pose presets for checking the rig's movement range.</p><div class="button-row"><button class="action" data-pose="neutral">Neutral</button><button class="action" data-pose="tpose">T-pose</button><button class="action" data-pose="armsForward">Arms forward</button><button class="action" data-pose="squat">Squat</button></div><div class="button-row"><button class="action primary" id="reset-pose">Reset pose</button></div></section>
 <section class="group"><strong>Skeleton structure</strong><p class="note">Male source: Open Anatomy 3D anatomy-male.glb. Female source: Open Anatomy 3D anatomy-female.glb. Both are adapted from BodyParts3D (© DBCLS), Human Reference Atlas (HuBMAP) and MakeHuman (CC0), CC BY 4.0; https://github.com/MervinR07/open-anatomy-3d. Both models use articulated shoulder, elbow, wrist, hip, knee, ankle, spine and neck pivots.</p></section>
 </aside>
 </main>
-<footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 015 · QUANTIZED SKELETON COORDINATES FIX</span></footer>
+<footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 016 · QUICK POSES MOVED ABOVE JOINT CONTROLS</span></footer>
 </div>
-<script type="module" src="./src/main.js?v=266"></script>
+<script type="module" src="./src/main.js?v=268"></script>
 
 </body></html>
