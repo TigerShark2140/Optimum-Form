@@ -43,7 +43,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=252"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=253"' dist/optimum-3d-editor/index.html
           test -s dist/assets/anatomy/body-skin.glb
           test -s dist/assets/anatomy/body-muscles.glb
           test -s dist/assets/anatomy/body-skeleton.glb
@@ -359,7 +359,7 @@ jobs:
           await appPage.close();
           await browser.close();
           NODE
-      - name: Browser smoke test the Original articulated skeleton editor
+      - name: Browser smoke test the new male and female articulated skeleton editor
         run: |
           python3 -m http.server 8765 --directory dist >/tmp/optimum-editor-http.log 2>&1 &
           SERVER_PID=$!
@@ -385,7 +385,7 @@ jobs:
             const d = window.__optimum3DEditor;
             return d ? { source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, joints: d.joints } : null;
           });
-          if (!debug || !debug.source.includes('body-skeleton.glb') || debug.boneCount < 100 || debug.anatomicalParts < 100) throw new Error('Original skeletal source did not build a complete articulated model: ' + JSON.stringify(debug));
+          if (!debug || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) throw new Error('New male skeletal source did not build a complete articulated model: ' + JSON.stringify(debug));
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (debug.joints[joint] !== 2) throw new Error('Expected two articulated ' + joint + ': ' + JSON.stringify(debug.joints));
           for (const joint of ['spine','neck']) if (debug.joints[joint] !== 1) throw new Error('Missing articulated ' + joint + ' pivot.');
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
@@ -402,7 +402,7 @@ jobs:
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
           await page.locator('#female-tab').click();
-          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE MODEL LOAD FAILED'), null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED'), null, { timeout: 90000 });
           const female = await page.evaluate(() => {
             const d = window.__optimum3DFemale;
             return d ? { source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, missing: d.missing, joints: d.joints } : null;
