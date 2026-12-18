@@ -82,6 +82,7 @@ function makeGeometryWorldSpace(source){
  return geometry;
 }
 function verticalPoint(box,top){const p=centerOf(box);p.y=top?box.max.y:box.min.y;return p;}
+function lateralPoint(box,side,inner){const p=centerOf(box),positive=p.x>=0;const useMin=positive?inner:!inner;p.x=useMin?box.min.x:box.max.x;return p;}
 function makePivot(parent,worldPosition,name,modelRoot,pivotSet){
  const p=new THREE.Group();p.name=name;p.position.copy(worldPosition);p.position.sub(parent===modelRoot?new THREE.Vector3():parent.userData.worldPosition);p.userData.worldPosition=worldPosition.clone();parent.add(p);pivotSet.all.push(p);return p;
 }
@@ -112,7 +113,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const groups=new Map();
  for(const side of ["l","r"]){
   const humerus=boxFor("humerus_"+side),forearm=boxFor("forearm_"+side),femur=boxFor("femur_"+side),lowerLeg=boxFor("lower_leg_"+side);
-  const shoulderWorld=verticalPoint(humerus,true),elbowWorld=verticalPoint(humerus,false),wristWorld=verticalPoint(forearm,false);
+  const shoulderWorld=lateralPoint(humerus,side,true),elbowWorld=lateralPoint(humerus,side,false),wristWorld=lateralPoint(forearm,side,false);
   const hipWorld=verticalPoint(femur,true),kneeWorld=verticalPoint(femur,false),ankleWorld=verticalPoint(lowerLeg,false);
   const shoulder=makePivot(spine,shoulderWorld,kind+" "+side+" shoulder",root,pivotSet);
   const elbow=makePivot(shoulder,elbowWorld,kind+" "+side+" elbow",root,pivotSet);
