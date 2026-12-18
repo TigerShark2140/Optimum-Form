@@ -69,8 +69,11 @@ function boundsFor(named,pattern){
 }
 async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const gltf=await loader.loadAsync(url);gltf.scene.updateMatrixWorld(true);
+ const skeletonGroup=gltf.scene.getObjectByName("skeleton");
+ if(!skeletonGroup)throw new Error(kind+" GLB does not contain the expected skeleton system group.");
+ skeletonGroup.updateMatrixWorld(true);
  const named=new Map(),sourceMeshes=[];
- gltf.scene.traverse(source=>{
+ skeletonGroup.traverse(source=>{
   if(!source.isMesh||!source.geometry?.attributes?.position)return;
   const geometry=source.geometry.clone();geometry.applyMatrix4(source.matrixWorld);geometry.computeBoundingBox();
   const bounds=geometry.boundingBox.clone();const item={source,geometry,bounds};sourceMeshes.push(item);
