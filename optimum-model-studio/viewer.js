@@ -368,12 +368,13 @@ function createMaleAppearance(skinBounds, appearance={}) {
     for(const side of [-1,1]){
       const curve=new THREE.CatmullRomCurve3([
         at(side*headW*.78,headY+.045/h,headZ-headD*.02),
-        at(side*headW*.98,headY+.012/h,headZ-headD*.22),
-        at(side*headW*1.02,headY-.026/h,headZ-headD*.34),
-        at(side*headW*.82,headY-.066/h,headZ-headD*.30),
-        at(side*headW*.62,headY-.088/h,headZ-headD*.18)
+        at(side*headW*1.00,headY+.012/h,headZ-headD*.24),
+        at(side*headW*1.06,headY-.055/h,headZ-headD*.38),
+        at(side*headW*1.00,headY-.125/h,headZ-headD*.34),
+        at(side*headW*.82,headY-.205/h,headZ-headD*.22),
+        at(side*headW*.66,headY-.235/h,headZ-headD*.10)
       ]);
-      const lock=new THREE.Mesh(new THREE.TubeGeometry(curve,36,.0065,8,false),hair);
+      const lock=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.011,10,false),hair);
       lock.name="long-side-lock-"+side;
       hairRoot.add(lock);
     }
@@ -381,11 +382,11 @@ function createMaleAppearance(skinBounds, appearance={}) {
       const x=i*headW*.27;
       const curve=new THREE.CatmullRomCurve3([
         at(x*.45,headY+.018/h,headZ-headD*.70),
-        at(x*.72,headY-.020/h,headZ-headD*.88),
-        at(x*.82,headY-.060/h,headZ-headD*.82),
-        at(x*.62,headY-.090/h,headZ-headD*.62)
+        at(x*.72,headY-.040/h,headZ-headD*.90),
+        at(x*.82,headY-.125/h,headZ-headD*.84),
+        at(x*.62,headY-.205/h,headZ-headD*.68)
       ]);
-      const lock=new THREE.Mesh(new THREE.TubeGeometry(curve,28,.0055,7,false),i%2?hairLight:hair);
+      const lock=new THREE.Mesh(new THREE.TubeGeometry(curve,40,.009,9,false),i%2?hairLight:hair);
       lock.name="long-nape-lock-"+i;
       hairRoot.add(lock);
     }
@@ -403,9 +404,12 @@ function createMaleAppearance(skinBounds, appearance={}) {
     // only the visible anterior cap outside the sampled skin plane.
     const eyeSeatZ=surfaceZ-d*0.0015;
     // Embed the eyeball into the cranium; only the anterior cap remains visible.
-    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,eyeSeatZ),new THREE.Vector3(headW*0.085,h*0.010,d*0.0050),white,40);
-    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0010),new THREE.Vector3(headW*0.041,h*0.0065,d*0.0018),iris,32);
-    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0018),new THREE.Vector3(headW*0.020,h*0.0048,d*0.0011),pupil,28);
+    // Seat the eyes just proud of the sampled facial plane. The former
+    // negative-Z inset buried almost the entire eyeball behind the skin mesh,
+    // leaving only two pale slivers at phone scale.
+    maleEllipsoid(eyesRoot,"eye-white",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0032),new THREE.Vector3(headW*0.090,h*0.012,d*0.010),white,40);
+    maleEllipsoid(eyesRoot,"eye-iris",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0100),new THREE.Vector3(headW*0.040,h*0.0075,d*0.0032),iris,32);
+    maleEllipsoid(eyesRoot,"eye-pupil",new THREE.Vector3(eyeX,eyeY,surfaceZ+d*0.0120),new THREE.Vector3(headW*0.019,h*0.0055,d*0.0020),pupil,28);
     const browY=eyeY+h*0.016;
     const browZ=maleFrontSurfaceAt(eyeX,browY,surfaceZ)+d*0.004;
     const browCurve=new THREE.CatmullRomCurve3([
@@ -419,10 +423,10 @@ function createMaleAppearance(skinBounds, appearance={}) {
   }
   // Keep the nose close to the facial plane: a short bridge and compact tip
   // should read in profile without becoming a projecting vertical feature.
-  const bridgeSeat=skinSeat(0,headY-0.060/h,0.0028);
-  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(bridgeSeat.x,bridgeSeat.y,bridgeSeat.z+d*0.0012),new THREE.Vector3(headW*0.075,h*0.018,d*0.008),faceSkin,28);
-  const tipSeat=skinSeat(0,headY-0.080/h,0.0032);
-  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(tipSeat.x,tipSeat.y,tipSeat.z+d*0.0018),new THREE.Vector3(headW*0.092,h*0.010,d*0.010),faceSkin,28);
+  const bridgeSeat=skinSeat(0,headY-0.060/h,0.0012);
+  maleEllipsoid(group,"male-nose-bridge",new THREE.Vector3(bridgeSeat.x,bridgeSeat.y,bridgeSeat.z+d*0.0005),new THREE.Vector3(headW*0.052,h*0.008,d*0.0045),faceSkin,28);
+  const tipSeat=skinSeat(0,headY-0.080/h,0.0018);
+  maleEllipsoid(group,"male-nose-tip",new THREE.Vector3(tipSeat.x,tipSeat.y,tipSeat.z+d*0.0008),new THREE.Vector3(headW*0.072,h*0.007,d*0.006),faceSkin,28);
   for(const side of [-1,1]){
     const wingSeat=skinSeat(side*headW*0.060,headY-0.082/h,0.0028);
     maleEllipsoid(group,"male-nose-wing-"+side,new THREE.Vector3(wingSeat.x,wingSeat.y,wingSeat.z+d*0.001),new THREE.Vector3(headW*0.038,h*0.0055,d*0.0055),faceSkin,20);
