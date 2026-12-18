@@ -425,7 +425,12 @@ jobs:
           const femaleLabel = (await page.locator('#view-label').textContent())?.trim() || '';
           if (!femaleLabel.startsWith('FEMALE SKELETON')) throw new Error('Female tab displayed the wrong model label before posing: ' + femaleLabel);
           console.log('FEMALE_LABEL_BEFORE_POSE ' + femaleLabel);
-          await page.screenshot({ path: '/tmp/optimum-editor-female-tab-before-pose.png' });
+          // Wait for the WebGL renderer to paint the newly framed female model before capturing.
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          await page.waitForTimeout(350);
+          const femaleCanvasState = await page.evaluate(() => ({ canvas: (() => { const c = document.querySelector('#model-canvas'); return c ? { width: c.width, height: c.height, rect: c.getBoundingClientRect().toJSON() } : null; })(), label: document.querySelector('#view-label')?.textContent?.trim(), active: document.querySelector('#female-tab')?.getAttribute('aria-selected') }));
+          if (!femaleCanvasState.canvas || femaleCanvasState.canvas.width < 100 || femaleCanvasState.canvas.height < 100 || !femaleCanvasState.label.startsWith('FEMALE SKELETON') || femaleCanvasState.active !== 'true') throw new Error('Female model did not reach a painted, correctly labelled state: ' + JSON.stringify(femaleCanvasState));
+          await page.screenshot({ path: '/tmp/optimum-editor-female-tab-before-pose.png', fullPage: true });
           if (female.source !== 'Open Anatomy 3D · anatomy-female.glb') throw new Error('Female tab is not using its independent female skeleton asset: ' + female.source);
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (female.joints[joint] !== 2) throw new Error('Expected two articulated female ' + joint + ': ' + JSON.stringify(female.joints));
           for (const joint of ['spine','neck']) if (female.joints[joint] !== 1) throw new Error('Missing female articulated ' + joint + ' pivot.');
@@ -443,7 +448,8 @@ jobs:
           const femaleLabelAfterPose = (await page.locator('#view-label').textContent())?.trim() || '';
           if (!femaleLabelAfterPose.startsWith('FEMALE SKELETON')) throw new Error('Female label changed after applying T-pose: ' + femaleLabelAfterPose);
           console.log('FEMALE_LABEL_AFTER_TPOSE ' + femaleLabelAfterPose);
-          await page.screenshot({ path: '/tmp/optimum-editor-female-tpose.png' });
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          await page.screenshot({ path: '/tmp/optimum-editor-female-tpose.png', fullPage: true });
           await page.locator('#reset-pose').click();
           const femaleReset = await page.evaluate(() => Object.values(window.__optimum3DFemale.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!femaleReset) throw new Error('Female reset pose did not return every joint to neutral.');
