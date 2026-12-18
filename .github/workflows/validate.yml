@@ -423,7 +423,9 @@ jobs:
           if (!female.bounds || female.bounds.min[1] < -0.08 || female.bounds.max[1] < 1.4) throw new Error('Female skeleton geometry is vertically misassembled: ' + JSON.stringify(female.bounds));
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#female-tab').getAttribute('aria-selected') === 'true') || (await page.locator('#other-placeholder').isVisible())) throw new Error('Female tab did not display its 3D skeleton workspace.');
           const femaleLabel = (await page.locator('#view-label').textContent())?.trim() || '';
-          if (!femaleLabel.startsWith('FEMALE SKELETON')) throw new Error('Female tab displayed the wrong model label: ' + femaleLabel);
+          if (!femaleLabel.startsWith('FEMALE SKELETON')) throw new Error('Female tab displayed the wrong model label before posing: ' + femaleLabel);
+          console.log('FEMALE_LABEL_BEFORE_POSE ' + femaleLabel);
+          await page.screenshot({ path: '/tmp/optimum-editor-female-tab-before-pose.png' });
           if (female.source !== 'Open Anatomy 3D · anatomy-female.glb') throw new Error('Female tab is not using its independent female skeleton asset: ' + female.source);
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (female.joints[joint] !== 2) throw new Error('Expected two articulated female ' + joint + ': ' + JSON.stringify(female.joints));
           for (const joint of ['spine','neck']) if (female.joints[joint] !== 1) throw new Error('Missing female articulated ' + joint + ' pivot.');
@@ -438,6 +440,9 @@ jobs:
           const femaleTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
           if (femaleTpose.length !== 2 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
           await page.waitForTimeout(500);
+          const femaleLabelAfterPose = (await page.locator('#view-label').textContent())?.trim() || '';
+          if (!femaleLabelAfterPose.startsWith('FEMALE SKELETON')) throw new Error('Female label changed after applying T-pose: ' + femaleLabelAfterPose);
+          console.log('FEMALE_LABEL_AFTER_TPOSE ' + femaleLabelAfterPose);
           await page.screenshot({ path: '/tmp/optimum-editor-female-tpose.png' });
           await page.locator('#reset-pose').click();
           const femaleReset = await page.evaluate(() => Object.values(window.__optimum3DFemale.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
@@ -459,6 +464,7 @@ jobs:
           path: |
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
+            /tmp/optimum-editor-female-tab-before-pose.png
           if-no-files-found: ignore
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
