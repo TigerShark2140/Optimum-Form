@@ -299,7 +299,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     // Close only the thin shell edge at the joint. This annular bridge joins
     // the original inner and outer contours without extending a cuff over the
     // neighboring limb or adding a visible geometric shoulder pad.
-    const outerRing=appendRing(aligned.first),innerRing=appendRing(aligned.second);
+    const insetShellEdge=samples=>samples.map(sample=>({
+     point:sample.point.clone().addScaledVector(sample.normal,-.0025),
+     normal:sample.normal.clone(),influences:sample.influences
+    }));
+    const outerRing=appendRing(insetShellEdge(aligned.first)),innerRing=appendRing(insetShellEdge(aligned.second));
     for(let i=0;i<count;i++){
      const next=(i+1)%count,a=outerRing+i,b=outerRing+next,c=innerRing+next,d=innerRing+i;
      indices.push(a,b,c,a,c,d);
