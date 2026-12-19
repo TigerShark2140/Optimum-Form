@@ -127,20 +127,10 @@ jobs:
           // Validate the replaceable male skin layer itself, not only the rig.
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
-          const skinState = await page.evaluate(() => {
-            const root = [...(window.__optimum3DEditor ? document.querySelectorAll('*') : [])];
-            const scene = window.__optimum3DEditor;
-            const skin = [];
-            const skeleton = [];
-            // The editor exposes its Three.js model root for this validation.
-            const model = window.__optimumMaleRoot;
-            model?.updateMatrixWorld(true);
-            model?.traverse(object => {
-              if (object.userData?.skinLayer) skin.push({ name: object.name, visible: object.visible, position: object.getWorldPosition(new THREE.Vector3()).toArray() });
-              if (object.userData?.skeletonLayer && object.visible) skeleton.push(object.name);
-            });
-            return { count: skin.length, visible: skin.filter(item => item.visible).length, names: skin.map(item => item.name), visibleSkeleton: skeleton, state: document.querySelector('#view-label')?.textContent?.trim() };
-          });
+          const skinState = await page.evaluate(() => ({
+            ...window.__optimum3DEditor.skinLayerState(),
+            state: document.querySelector('#view-label')?.textContent?.trim()
+          }));
           if (skinState.count !== debug.skinMeshCount || skinState.count < 16 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
