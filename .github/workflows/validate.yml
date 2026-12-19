@@ -158,18 +158,18 @@ jobs:
           if (!debug.skinSurface.boundaryTopology.boundaryLoopProximities?.every(pair => pair.section === 'torso-head' ? pair.pairSeparation < 0.15 : pair.pairSeparation < 0.04)) {
             throw new Error('Male skin boundary pairing found contours that are too far apart for their shell or pelvic bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
-          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.bridgeMode === 'curved-pelvic-base').length !== 1) {
+          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
             throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
-          const expectedSleeveSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
-          const actualSleeveSections = debug.skinSurface.boundaryTopology.overlapSleeveSections || [];
-          if (expectedSleeveSections.some(section => !actualSleeveSections.includes(section))) {
-            throw new Error('Independent male skin shells are missing a proximal overlap sleeve: ' + JSON.stringify({ expected: expectedSleeveSections, actual: actualSleeveSections, topology: debug.skinSurface.boundaryTopology }));
+          const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
+          const actualEndCapSections = debug.skinSurface.boundaryTopology.closedShellEndCapSections || [];
+          if (expectedEndCapSections.some(section => !actualEndCapSections.includes(section))) {
+            throw new Error('Every independent limb section must have closed, curved end caps at its joint boundaries: ' + JSON.stringify({ expected: expectedEndCapSections, actual: actualEndCapSections, topology: debug.skinSurface.boundaryTopology }));
           }
-          const actualSleeveEndpoints = debug.skinSurface.boundaryTopology.overlapSleeveEndpoints || [];
-          const expectedSleeveEndpoints = expectedSleeveSections.flatMap(section => [section + ':start', section + ':end']);
-          if (expectedSleeveEndpoints.some(endpoint => !actualSleeveEndpoints.includes(endpoint))) {
-            throw new Error('Every independent limb shell must overlap at both of its own joint ends: ' + JSON.stringify({ expected: expectedSleeveEndpoints, actual: actualSleeveEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          const actualEndCapEndpoints = debug.skinSurface.boundaryTopology.closedShellEndCapEndpoints || [];
+          const expectedEndCapEndpoints = expectedEndCapSections.flatMap(section => [section + ':start', section + ':end']);
+          if (expectedEndCapEndpoints.some(endpoint => !actualEndCapEndpoints.includes(endpoint))) {
+            throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
           }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
