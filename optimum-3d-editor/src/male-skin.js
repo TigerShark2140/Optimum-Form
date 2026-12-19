@@ -260,7 +260,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const endpointFractionY=endpointFraction;
    const nearestEndpoint=segmentMapping?(pairEndpointAssignments.get(pairIndex)||(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null)):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
-   let sleeveDirection=null;
+   let sleeveDirection=null,sleeveExtension=0;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
    const appendRing=samples=>{
     const first=positions.length/3;
@@ -327,6 +327,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const shoulderRootOverlap=sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start";
      const extensionDistance=shoulderRootOverlap ? 0.10 : THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
+     sleeveExtension=extensionDistance;
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
      // The overlap must live inside the neighbouring segment, not remain a
@@ -415,7 +416,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge,capBone:segmentMapping&&nearestEndpoint?(nearestEndpoint==="end"?mapping.b:mapping.a):mapping?.a});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),nearestEndpoint,closureMode:segmentMapping&&nearestEndpoint?"independent-phased-overlap-sleeve":broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap",sleeveExtension:segmentMapping&&nearestEndpoint?Number(THREE.MathUtils.clamp(new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)).length()*.10,.045,.075).toFixed(4)):0,sleeveEndpointBone:segmentMapping&&nearestEndpoint?skeleton.bones[nearestEndpoint==="start"?mapping.a:mapping.b]?.name||null:null,sleeveDirection});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),nearestEndpoint,closureMode:segmentMapping&&nearestEndpoint?"independent-phased-overlap-sleeve":broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap",sleeveExtension:Number(sleeveExtension.toFixed(4)),sleeveEndpointBone:segmentMapping&&nearestEndpoint?skeleton.bones[nearestEndpoint==="start"?mapping.a:mapping.b]?.name||null:null,sleeveDirection});
   }
  }
  // Recalculate each segment's weights against the actual source-skin end
