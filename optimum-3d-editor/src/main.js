@@ -393,19 +393,20 @@ function updatePlacementMode(){
  if(canvas)canvas.style.cursor=mode==="move"?"grab":"default";
 }
 function clearLegacyAnatomy(){
- for(const child of [...legacyAnatomyRoot.children]){child.traverse(object=>{object.geometry?.dispose();if(object.material){(Array.isArray(object.material)?object.material:[object.material]).forEach(material=>material.dispose());}});legacyAnatomyRoot.remove(child);}
+ // Keep the recovered source mesh cached; changing presets only hides it.
+ legacyAnatomyRoot.visible=false;
 }
 function selectExternalAnatomy(){
  const preset=externalAnatomySelect.value,option=externalAnatomySelect.selectedOptions[0];
  if(preset==="legacy-1"){
-  buildExternalAnatomy(THREE,legacyAnatomyRoot,preset);
-  legacyAnatomyRoot.userData.integratedSkinLayer=true;
-  legacyAnatomyRoot.visible=activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin");
+  legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
   externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
-  externalAnatomyStatus.textContent=option.textContent+" selected. Restored from the earlier Model Studio appearance and rendered as part of the male skin layer, not the replaceable attachment slot.";
+  externalAnatomyStatus.textContent=legacyAnatomyRoot.children.length
+   ?option.textContent+" selected. Recovered original Average Size source geometry is integrated with the male skin layer; it is not a replaceable attachment."
+   :"The original Average Size source mesh is still loading. Wait for the male model to finish, then select Legacy 1 again.";
   return;
  }
- clearLegacyAnatomy();legacyAnatomyRoot.visible=false;
+ clearLegacyAnatomy();
  buildExternalAnatomy(THREE,externalAnatomyRoot,preset);
  externalAnatomyRoot.scale.setScalar(1);
  externalAnatomyAttached=true;externalAnatomyRoot.visible=activeSection==="parts"||activeSection==="male";
