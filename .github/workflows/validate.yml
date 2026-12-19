@@ -182,6 +182,10 @@ jobs:
           if (overlapSleeves.length < expectedEndCapEndpoints.length || overlapSleeves.some(pair => pair.sleeveExtension < 0.10 || !pair.sleeveEndpointBone)) {
             throw new Error('Independent skin sleeves must extend beyond every joint and follow their own endpoint bone: ' + JSON.stringify(overlapSleeves));
           }
+          const shoulderSleeves = overlapSleeves.filter(pair => pair.section.startsWith('upper-arm') && pair.nearestEndpoint === 'start');
+          if (shoulderSleeves.length !== 2 || shoulderSleeves.some(pair => !pair.sleeveDirection || pair.sleeveDirection[0] * pair.center[0] >= 0)) {
+            throw new Error('Both proximal upper-arm sleeves must extend medially into the torso/armpit volume, not backward toward the neck: ' + JSON.stringify(shoulderSleeves));
+          }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
             'upper-arm-r': ['Male skin rig · r shoulders', 'Male skin rig · r elbows'],
