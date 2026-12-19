@@ -492,9 +492,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const shoulder=new THREE.Vector3(...mapping.start);
   const torsoCenter=targetBounds.getCenter(new THREE.Vector3());
   const inward=new THREE.Vector3(torsoCenter.x,shoulder.y-.025,torsoCenter.z).sub(shoulder).normalize();
-  const center=shoulder.clone().addScaledVector(inward,.060);center.y-=.068;
-  const geometry=new THREE.SphereGeometry(1,40,32);
-  geometry.scale(.092,.112,.078);geometry.translate(center.x,center.y,center.z);
+  // Bury most of the transition volume inside the torso sidewall so it
+  // reads as a continuous axillary fold rather than a separate round pad.
+  const center=shoulder.clone().addScaledVector(inward,.092);center.y-=.038;
+  const geometry=new THREE.SphereGeometry(1,48,36);
+  geometry.scale(.112,.092,.074);geometry.translate(center.x,center.y,center.z);
   const vertexCount=geometry.getAttribute("position").count;
   const indices=new Uint16Array(vertexCount*4),weights=new Float32Array(vertexCount*4);
   for(let vertex=0;vertex<vertexCount;vertex++){
