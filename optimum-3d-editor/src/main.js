@@ -34,9 +34,9 @@ scene.add(new THREE.GridHelper(2.5,25,0x315273,0x1c2d43));
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const maleRoot=new THREE.Group();maleRoot.name="New male articulated skeleton";scene.add(maleRoot);
 const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skeleton";femaleRoot.visible=false;scene.add(femaleRoot);
-// Keep future skin meshes in independent model-specific groups. The current GLB
-// assets contain skeleton geometry only; the skin groups remain empty until a
-// separately replaceable skin asset is added.
+// Keep model-specific outer-surface layers independent. The male skin is
+// loaded as a separate SkinnedMesh group bound to its articulated pivot rig;
+// the female skin placeholder remains empty until its own surface is ready.
 const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
 let activeLayer="skeleton";
