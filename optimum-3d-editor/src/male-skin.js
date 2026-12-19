@@ -232,9 +232,15 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    // different local frame and cannot safely classify these endpoints.
    const segmentStart=segmentMapping?new THREE.Vector3(...mapping.start):null;
    const segmentEnd=segmentMapping?new THREE.Vector3(...mapping.end):null;
-   const startDistance=segmentMapping?alignedCenter.distanceTo(segmentStart):null;
-   const endDistance=segmentMapping?alignedCenter.distanceTo(segmentEnd):null;
-   const endpointFraction=segmentMapping&&startDistance+endDistance>1e-8?startDistance/(startDistance+endDistance):null;
+   const segmentAxis=segmentMapping?segmentEnd.clone().sub(segmentStart):null;
+   const segmentLengthSq=segmentAxis?.lengthSq()||0;
+   // Classify the opening by its position along the joint-to-joint axis.
+   // Euclidean distance ratios are skewed by the limb's radial offset: a
+   // shoulder-side loop can appear closer to the elbow pivot even when its
+   // longitudinal position is clearly at the shoulder. Projection is stable
+   // for upper arms and forearms whose joint pivots are not centered in the
+   // imported skin contours.
+   const endpointFraction=segmentMapping&&segmentLengthSq>1e-8?THREE.MathUtils.clamp(alignedCenter.clone().sub(segmentStart).dot(segmentAxis)/segmentLengthSq,0,1):null;
    const endpointFractionY=endpointFraction;
    const nearestEndpoint=segmentMapping?(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
