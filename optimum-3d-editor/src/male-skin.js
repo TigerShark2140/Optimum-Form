@@ -230,7 +230,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    // source anatomical ordering; rig pivots may be offset from the skin surface.
    const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
    const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
-   const sourceStartY=sourceBox?sourceBox[1]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[4]*scale+offset.y:null;
+   // Source box order is [minX,minY,minZ,maxX,maxY,maxZ]. The proximal
+   // shoulder/hip/knee end is the upper-Y contour; the distal elbow/knee/ankle
+   // end is the lower-Y contour. Preserve this anatomical direction so the
+   // end caps are weighted to the correct rig pivots.
+   const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
    const endpointFraction=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?THREE.MathUtils.clamp((sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY),0,1):null;
    const nearestEndpoint=segmentMapping&&endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
