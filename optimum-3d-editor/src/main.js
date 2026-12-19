@@ -238,7 +238,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(!skullMesh)throw new Error("Male crown connection node could not access the assembled skull surface.");
   const skullWorldGeometry=skullMesh.geometry.clone();
   skullWorldGeometry.applyMatrix4(skullMesh.matrixWorld);skullWorldGeometry.computeBoundingBox();
-  const nodeRadius=.026,nodeThickness=.012;
+  const nodeRadius=.026,nodeThickness=.003;
   const contoured=makeContouredCrownGeometry(skullWorldGeometry,skullBounds,nodeRadius,nodeThickness,48,8);
   skullWorldGeometry.dispose();
   const nodeMaterial=new THREE.MeshStandardMaterial({color:0x22d477,emissive:0x073b1d,emissiveIntensity:.55,metalness:.28,roughness:.34,side:THREE.DoubleSide});
