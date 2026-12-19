@@ -494,12 +494,12 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const inward=new THREE.Vector3(torsoCenter.x,shoulder.y-.025,torsoCenter.z).sub(shoulder).normalize();
   // Bury most of the transition volume inside the torso sidewall so it
   // reads as a continuous axillary fold rather than a separate round pad.
-  const center=shoulder.clone().addScaledVector(inward,.072);center.y-=.058;
+  const center=shoulder.clone().addScaledVector(inward,.045);center.y-=.040;center.z+=.015;
   const geometry=new THREE.SphereGeometry(1,56,40);
-  // Shape the transition as a flattened web along the torso-to-arm axis.
-  // Align the long axis with the medial direction so it fills the armpit
-  // without creating a round pad over the shoulder cap.
-  geometry.scale(.145,.078,.036);
+  // Broad, flattened web spans the medial shoulder-to-torso opening. Its
+  // long axis follows the torso-to-arm direction and its front offset buries
+  // the transition beneath the visible outer contour in raised-arm poses.
+  geometry.scale(.170,.120,.055);
   geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),inward));
   geometry.translate(center.x,center.y,center.z);
   const vertexCount=geometry.getAttribute("position").count;
