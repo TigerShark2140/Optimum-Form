@@ -228,7 +228,13 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const axis=segmentMapping?endPoint.clone().sub(startPoint):null,axisLengthSq=axis?axis.lengthSq():0;
    const axisT=axisLengthSq>1e-10?alignedCenter.clone().sub(startPoint).dot(axis)/axisLengthSq:null;
    const distanceStart=segmentMapping?alignedCenter.distanceTo(startPoint):Infinity,distanceEnd=segmentMapping?alignedCenter.distanceTo(endPoint):Infinity;
-   const nearestEndpoint=segmentMapping?(axisT<=.25?"start":axisT>=.75?"end":distanceStart<=distanceEnd?"start":"end"):null;
+   // The imported skin and rig can differ slightly in their shoulder-axis
+   // placement. In the neutral anatomical bind pose, vertical joint ordering
+   // is stable for these limb segments; use the joint-height midpoint first,
+   // with distance only as a fallback for near-horizontal rigs.
+   const verticalSpan=segmentMapping?startPoint.y-endPoint.y:0;
+   const endpointFractionY=segmentMapping&&Math.abs(verticalSpan)>.05?(startPoint.y-alignedCenter.y)/verticalSpan:null;
+   const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):distanceStart<=distanceEnd?"start":"end"):null;
    const sleeveBone=nearestEndpoint==="end"?mapping.b:mapping.a;
    const sleeveLength=(sectionKey.startsWith("upper-arm-")||sectionKey.startsWith("thigh-")) ? .105 : .075;
    const extension=segmentMapping?(nearestEndpoint==="end"?endPoint.clone().sub(startPoint):startPoint.clone().sub(endPoint)).normalize().multiplyScalar(sleeveLength):null;
@@ -291,7 +297,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,overlap:makeOverlapSleeve});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),axisT:axisT===null?null:Number(axisT.toFixed(4)),nearestEndpoint,distanceStart:Number(distanceStart.toFixed(4)),distanceEnd:Number(distanceEnd.toFixed(4)),bridgeMode:broadTorsoBridge?"curved-pelvic-base":makeOverlapSleeve?"overlap-sleeve":"shell-rim",overlap:makeOverlapSleeve,extension:makeOverlapSleeve?sleeveLength:0});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),axisT:axisT===null?null:Number(axisT.toFixed(4)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),startY:segmentMapping?Number(startPoint.y.toFixed(4)):null,endY:segmentMapping?Number(endPoint.y.toFixed(4)):null,nearestEndpoint,distanceStart:Number(distanceStart.toFixed(4)),distanceEnd:Number(distanceEnd.toFixed(4)),bridgeMode:broadTorsoBridge?"curved-pelvic-base":makeOverlapSleeve?"overlap-sleeve":"shell-rim",overlap:makeOverlapSleeve,extension:makeOverlapSleeve?sleeveLength:0});
   }
  }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
