@@ -111,3 +111,12 @@ test("six Original Naked Skin silhouettes are available beside the newer anatomy
   assert.match(moduleSource, /Original glans/);
   assert.match(moduleSource, /presetId\.startsWith\("original-"\)/);
 });
+
+
+test("Legacy 1 restores the earlier integrated Model Studio skin-layer anatomy", () => {
+  assert.ok(editorHtml.includes('value="legacy-1"'));
+  assert.match(moduleSource, /presetId==="legacy-1"\?2/);
+  assert.match(moduleSource, /integratedSkinLayer:presetId==="legacy-1"/);
+  assert.ok(editorMain.includes("legacyAnatomyRoot.userData.integratedSkinLayer=true"));
+  assert.match(editorMain, /Restored from the earlier Model Studio appearance and rendered as part of the male skin layer/);
+});

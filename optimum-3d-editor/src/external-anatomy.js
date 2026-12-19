@@ -193,7 +193,7 @@ const ORIGINAL_VARIANTS=[
   {width:1.28,length:1.30,depth:1.22,shape:1.18}
 ];
 function buildOriginalAppearanceAnatomy(THREE,group,presetId){
-  const index=Number(presetId.replace("original-",""))-1;
+  const index=presetId==="legacy-1"?2:Number(presetId.replace("original-",""))-1;
   const variant=ORIGINAL_VARIANTS[Math.max(0,Math.min(5,index))];
   // Recreate the six original Naked Skin appearance silhouettes using the
   // original base, shaft and glans ellipsoids and their six proportion sets.
@@ -206,13 +206,13 @@ function buildOriginalAppearanceAnatomy(THREE,group,presetId){
   make("Original base",[0,-.087,.012],[w*.030*variant.width,h*.023*variant.shape,depth*.020*variant.depth]);
   make("Original shaft",[0,-.056,.012],[w*.014*variant.width,h*.041*variant.length,depth*.014*variant.depth]);
   make("Original glans",[0,-.015,.012],[w*.015*variant.width,h*.012*variant.length,depth*.015*variant.depth],18);
-  group.name="Original Naked Skin anatomy · legacy silhouette";
-  group.userData={componentId:"male-external-anatomy",assemblyVersion:1,presetId,source:"Original Naked Skin appearance geometry",interchangeable:true,legacyOriginal:true};
+  group.name=presetId==="legacy-1"?"Legacy 1 · integrated skin anatomy":"Original Naked Skin anatomy · legacy silhouette";
+  group.userData={componentId:"male-external-anatomy",assemblyVersion:1,presetId,source:presetId==="legacy-1"?"Original Model Studio skin-layer appearance geometry":"Original Naked Skin appearance geometry",interchangeable:presetId!=="legacy-1",legacyOriginal:true,integratedSkinLayer:presetId==="legacy-1"};
   return group;
 }
 
 export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
-  if(presetId.startsWith("original-")){disposeGroup(group);group.position.set(0,.875,.105);group.rotation.set(0,0,0);return buildOriginalAppearanceAnatomy(THREE,group,presetId);}
+  if(presetId==="legacy-1"||presetId.startsWith("original-")){disposeGroup(group);group.position.set(0,.875,.105);group.rotation.set(0,0,0);return buildOriginalAppearanceAnatomy(THREE,group,presetId);}
   const preset=PRESETS[presetId]||PRESETS["rest-medium"];
   disposeGroup(group);
   group.name="Interchangeable male external-anatomy assembly";
