@@ -335,11 +335,19 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // progressively toward its buried end while preserving its own bone
      // influence; this lets it phase through the adjacent shell without
      // leaving a visible annular rim outside the body.
+     const endpointInfluences=()=>{
+      const weights=new Map([[endpointBone,1]]);
+      if(nearestEndpoint==="start"&&Number.isInteger(mapping.startBridgeBone)){
+       const bridge=THREE.MathUtils.clamp(mapping.startBridgeWeight??.32,0,.85);
+       weights.set(endpointBone,1-bridge);weights.set(mapping.startBridgeBone,bridge);
+      }
+      return weights;
+     };
      const makeEndpointRing=(samples,distance,taper)=>{
       const shifted=samples.map(sample=>({
        point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(taper)).addScaledVector(extensionDirection,distance),
        normal:sample.normal.clone(),
-       influences:(()=>{const weights=new Map([[endpointBone,1]]);if(nearestEndpoint==="start"&&Number.isInteger(mapping.startBridgeBone)){const bridge=THREE.MathUtils.clamp(mapping.startBridgeWeight??.32,0,.45);weights.set(endpointBone,1-bridge);weights.set(mapping.startBridgeBone,bridge);}return weights;})()
+       influences:endpointInfluences()
       }));
       return appendRing(shifted);
      };
@@ -367,7 +375,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const endMidSamples=capSamples.map(sample=>({
       point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(.78)).addScaledVector(extensionDirection,extensionDistance),
       normal:sample.normal.clone(),
-      influences:new Map([[endpointBone,1]])
+      influences:endpointInfluences()
      }));
      const endMid=appendRing(endMidSamples);
      for(let i=0;i<count;i++){
