@@ -500,7 +500,7 @@ for(const [sourceKey,refs] of vertexRefsByKey){
  for(const ref of refs)if(!sectionRefs.has(ref.sectionKey))sectionRefs.set(ref.sectionKey,ref);
  if(sectionRefs.size<2)continue;
  const combined=new Map(),normalSum=new THREE.Vector3();
- let sectionCount=0,normalCount=0;
+ let sectionCount=0,normalCount=0,referenceNormal=null;
  for(const sectionKey of sectionRefs.keys()){
   const influence=sectionVertexWeights.get(sectionKey)?.get(sourceKey);
   if(!influence)continue;
@@ -510,12 +510,17 @@ for(const [sourceKey,refs] of vertexRefsByKey){
    if(weight>1e-7){const bone=influence.indices[slot];combined.set(bone,(combined.get(bone)||0)+weight);}
   }
   const normal=sectionVertexNormals.get(sectionKey)?.get(sourceKey);
-  if(normal){normalSum.add(normal);normalCount++;}
+  if(normal){
+   const alignedNormal=normal.clone();
+   if(referenceNormal&&referenceNormal.dot(alignedNormal)<0)alignedNormal.negate();
+   if(!referenceNormal)referenceNormal=alignedNormal.clone();
+   normalSum.add(alignedNormal);normalCount++;
+  }
  }
  if(sectionCount<2)continue;
  for(const [bone,weight] of combined)combined.set(bone,weight/sectionCount);
  const encoded=encodeInfluence(combined);
- const commonNormal=normalCount?normalSum.normalize():null;
+ const commonNormal=normalCount?(normalSum.lengthSq()>1e-8?normalSum.normalize():referenceNormal):null;
  for(const ref of refs){
   for(let slot=0;slot<4;slot++){
    ref.batch.skinIndices[ref.vertexIndex*4+slot]=encoded.indices[slot];
