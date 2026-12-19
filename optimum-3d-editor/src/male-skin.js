@@ -1,6 +1,6 @@
 // Replaceable male outer skin imported from the curated BodyParts3D surface.
 // Sensitive external-genital skin and pubic hair are excluded by anatomical part ID.
-// The neutral pelvic bridge closes the surface without adding genital anatomy.
+// The retained native pelvic surface is the neutral base; no synthetic bridge is added.
 export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const gltf=await loader.loadAsync(url);
  const source=gltf.scene;
