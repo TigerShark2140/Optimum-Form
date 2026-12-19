@@ -429,7 +429,7 @@ jobs:
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => window.__optimum3DEditor?.externalAnatomyState?.().visible === true, null, { timeout: 15000 });
           const afterReload = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
-          if (Math.abs(afterReload.rotation[0] - 24 * Math.PI / 180) > .01 || Math.abs(afterReload.scale - 1.15) > .01) throw new Error('Saved apparel placement did not survive a full page reload.');
+          if (Math.abs(afterReload.rotation[0] - 24 * Math.PI / 180) > .01 || Math.abs(afterReload.scale - 1.15) > .01 || !afterReload.attached) throw new Error('Saved apparel placement and attachment did not survive a full page reload.');
           const apparelToggle = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
           await apparelToggle.locator('summary').click();
           if (await page.locator('#external-anatomy-preset').isVisible()) throw new Error('External anatomy widget did not collapse.');
