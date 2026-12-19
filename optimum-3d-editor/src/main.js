@@ -41,7 +41,7 @@ const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skele
 const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
-const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · integrated male skin-layer anatomy";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.skinLayer=true;maleRoot.add(legacyAnatomyRoot);
+const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · integrated male skin-layer anatomy";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
@@ -396,7 +396,7 @@ function selectExternalAnatomy(){
  const preset=externalAnatomySelect.value,option=externalAnatomySelect.selectedOptions[0];
  if(preset==="legacy-1"){
   buildExternalAnatomy(THREE,legacyAnatomyRoot,preset);
-  legacyAnatomyRoot.userData.skinLayer=true;
+  legacyAnatomyRoot.userData.integratedSkinLayer=true;
   legacyAnatomyRoot.visible=activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin");
   externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
   externalAnatomyStatus.textContent=option.textContent+" selected. Restored from the earlier Model Studio appearance and rendered as part of the male skin layer, not the replaceable attachment slot.";
@@ -516,6 +516,7 @@ resize();animate();loadBothModels();
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=parts||(male&&activeLayer==="skin");});
+  legacyAnatomyRoot.visible=externalAnatomySelect.value==="legacy-1"&&(parts||(male&&activeLayer==="skin"));
   externalAnatomyRoot.visible=parts||(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
   canvas.style.display="block";label.style.display="";hint.style.display="";
