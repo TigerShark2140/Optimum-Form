@@ -233,7 +233,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(group==="spine"&&/^(clavicle_|scapula_)/.test(name))shoulderGirdleBones++;if(group==="shoulders"&&/^humerus_/.test(name))humeriOnSocketPivots++;
   const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);if(isSkull)applySkullHoneycomb(geometry);
-  const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);attached++;
+  const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;parent.add(mesh);attached++;
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
  root.updateMatrixWorld(true);
@@ -254,7 +254,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const nodeMesh=new THREE.Mesh(contoured.geometry,nodeMaterial);
   nodeMesh.name="Male Connection Node 01 — Skull-Contoured Green Crown Coin";
   nodeMesh.castShadow=true;nodeMesh.receiveShadow=true;nodeMesh.renderOrder=20;nodeMaterial.depthTest=false;nodeMaterial.depthWrite=false;
-  nodeMesh.userData={nodeId:"male-crown-01",shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",radius:nodeRadius,diameter:nodeRadius*2,thickness:nodeThickness,attachment:"neck pivot / fitted to underside of skull crown",worldPosition:contoured.center.toArray()};
+  nodeMesh.userData={nodeId:"male-crown-01",shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",radius:nodeRadius,diameter:nodeRadius*2,thickness:nodeThickness,attachment:"neck pivot / fitted to underside of skull crown",worldPosition:contoured.center.toArray(),skeletonLayer:true};
   neck.add(nodeMesh);
   connectionNode={id:"male-crown-01",name:nodeMesh.name,shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",diameter:nodeRadius*2,thickness:nodeThickness,worldPosition:contoured.center.toArray(),parent:"neck"};
  }
@@ -338,7 +338,7 @@ resize();animate();loadBothModels();
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=male&&activeLayer==="skin";});
   skinLayerNotice.hidden=activeLayer!=="skin"||section==="parts"||(male&&maleReady);
   canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
-  placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
+  placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(male&&activeLayer==="skin");});
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
@@ -361,7 +361,7 @@ resize();animate();loadBothModels();
   // Keep the skeleton visible as the underlying reference. The separate skin
   // groups are ready for independent loading/removal once skin assets exist.
   maleSkinRoot.visible=false;
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=activeSection==="male"&&activeLayer==="skin";});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=activeSection==="male"&&activeLayer==="skin";if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
   femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
   skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
   if(activeLayer==="skeleton"){label.textContent=(activeSection==="male"?"MALE":"FEMALE")+" SKELETON · ARTICULATED RIG";setStatus("Skeleton layer selected");}
