@@ -540,10 +540,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
   geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
-  geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const mesh=new THREE.SkinnedMesh(geometry,skinMaterial);
   mesh.name="Male torso-to-arm shoulder seam · "+side;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;
   mesh.userData={skinLayer:true,skinSection:"upper-arm-"+side,axillaryWeb:true,independentlyReplaceable:true};
