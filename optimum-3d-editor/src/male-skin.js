@@ -712,8 +712,12 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   geometry.clearGroups();geometry.addGroup(0,batch.take.length,0);
   geometry.applyMatrix4(batch.matrix);
   geometry.applyMatrix4(translation.clone().multiply(align));
-  geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
-  const size=geometry.boundingBox.getSize(new THREE.Vector3());
+  geometry.computeVertexNormals();
+  const sourcePosition=geometry.getAttribute("position"),partBounds=new THREE.Box3();
+  for(const vertex of batch.take)partBounds.expandByPoint(new THREE.Vector3(sourcePosition.getX(vertex),sourcePosition.getY(vertex),sourcePosition.getZ(vertex)));
+  geometry.boundingBox=partBounds;
+  geometry.boundingSphere=new THREE.Sphere(partBounds.getCenter(new THREE.Vector3()),partBounds.getSize(new THREE.Vector3()).length()/2);
+  const size=partBounds.getSize(new THREE.Vector3());
   const axes=["x","y","z"].sort((a,b)=>size[b]-size[a]);
   const axis=axes[0],aspectRatio=size[axis]/Math.max(size[axes[1]],1e-6);
   const low=new THREE.Vector3(),high=new THREE.Vector3();
@@ -755,7 +759,10 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   if(!indices.length)return;
   const geometry=batch.geometry.clone();geometry.setIndex(indices);
   geometry.clearGroups();geometry.addGroup(0,indices.length,0);
-  geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  geometry.computeVertexNormals();
+  const position=geometry.getAttribute("position"),bounds=new THREE.Box3();
+  for(const vertex of indices)bounds.expandByPoint(new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)));
+  geometry.boundingBox=bounds;geometry.boundingSphere=new THREE.Sphere(bounds.getCenter(new THREE.Vector3()),bounds.getSize(new THREE.Vector3()).length()/2);
   const mesh=new THREE.Mesh(geometry,makeSkinMaterial(batch,isGlans));
   mesh.name="Recovered Original Average Size · "+label;
   mesh.castShadow=true;mesh.receiveShadow=true;
