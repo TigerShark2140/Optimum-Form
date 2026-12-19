@@ -51,7 +51,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  if(size.x<=0||size.y<=0||size.z<=0)throw new Error("Male skin pelvic reference bounds are empty.");
  const bridgeGeometry=new THREE.SphereGeometry(1,64,40);
  const bridge=new THREE.Mesh(bridgeGeometry,skinMaterial);
- bridge.name="Male skin · neutral closed pelvic surface";
+ bridge.name="Male skin · neutral closed pelvis surface";
  bridge.position.copy(center);bridge.scale.set(size.x*.78,size.y*.78,Math.max(size.z*.24,.006));
  bridge.castShadow=true;bridge.receiveShadow=true;bridge.userData.skinLayer=true;group.add(bridge);
  group.updateMatrixWorld(true);
