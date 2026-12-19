@@ -335,19 +335,21 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // progressively toward its buried end while preserving its own bone
      // influence; this lets it phase through the adjacent shell without
      // leaving a visible annular rim outside the body.
-     const endpointInfluences=()=>{
+     const endpointInfluences=blendFactor=>{
       const weights=new Map([[endpointBone,1]]);
       if(nearestEndpoint==="start"&&Number.isInteger(mapping.startBridgeBone)){
-       const bridge=THREE.MathUtils.clamp(mapping.startBridgeWeight??.32,0,.85);
+       // Blend progressively from the moving limb at the original opening
+       // toward the torso/pelvis only as the sleeve travels deeper inside.
+       const bridge=THREE.MathUtils.clamp((mapping.startBridgeWeight??.32)*(blendFactor??1),0,.85);
        weights.set(endpointBone,1-bridge);weights.set(mapping.startBridgeBone,bridge);
       }
       return weights;
      };
-     const makeEndpointRing=(samples,distance,taper)=>{
+     const makeEndpointRing=(samples,distance,taper,blendFactor=1)=>{
       const shifted=samples.map(sample=>({
        point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(taper)).addScaledVector(extensionDirection,distance),
        normal:sample.normal.clone(),
-       influences:endpointInfluences()
+       influences:endpointInfluences(blendFactor)
       }));
       return appendRing(shifted);
      };
@@ -359,8 +361,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
      for(const [fraction,taper] of [[.10,.94],[.34,.84],[.68,.73],[1,.62]]){
       const distance=extensionDistance*fraction;
-      outerRings.push(makeEndpointRing(aligned.first,distance,taper));
-      innerRings.push(makeEndpointRing(aligned.second,distance,taper));
+      outerRings.push(makeEndpointRing(aligned.first,distance,taper,fraction));
+      innerRings.push(makeEndpointRing(aligned.second,distance,taper,fraction));
      }
      for(let band=0;band<outerRings.length-1;band++)for(let i=0;i<count;i++){
       const next=(i+1)%count;
@@ -375,7 +377,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const endMidSamples=capSamples.map(sample=>({
       point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(.78)).addScaledVector(extensionDirection,extensionDistance),
       normal:sample.normal.clone(),
-      influences:endpointInfluences()
+      influences:endpointInfluences(1)
      }));
      const endMid=appendRing(endMidSamples);
      for(let i=0;i<count;i++){
