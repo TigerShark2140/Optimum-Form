@@ -276,7 +276,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   };
   singlePart("FMA10461",spineBone);singlePart("FMA10462",spineBone);singlePart("FMA22988",spineBone);
   singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
-  singlePart("FMA23021",neckBone);singlePart("FMA12166",neckBone);
+  singlePart("FMA23021",neckBone);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
   for(const side of ["l","r"]){
    const g=groups.get(side);
    const upperId=side==="r"?"FMA37722":"FMA37723";
