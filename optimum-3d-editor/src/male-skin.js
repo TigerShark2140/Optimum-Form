@@ -240,7 +240,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
   filtered.computeBoundingBox();filtered.computeBoundingSphere();
   const mesh=new THREE.SkinnedMesh(filtered,skinMaterial);
-  mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;
+  // The imported skin is a thin articulated shell. Receiving its own shadow
+  // map creates dark acne at triangle and joint boundaries, which reads as
+  // holes even when the reconciled skin surface is geometrically closed.
+  // Keep casting shadows onto the scene, but do not self-shadow this shell.
+  mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;
   mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
  }
  if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
