@@ -23,6 +23,14 @@ function makeSkinTexture(THREE, baseColor, variation=1) {
   texture.anisotropy=8;
   return texture;
 }
+let cachedSkinTextures=null;
+function getSkinTextures(THREE){
+  if(!cachedSkinTextures)cachedSkinTextures={
+    skin:makeSkinTexture(THREE,0xd5a187,1),
+    glans:makeSkinTexture(THREE,0xc98278,1.15)
+  };
+  return cachedSkinTextures;
+}
 function disposeGroup(group){
   for(const child of [...group.children]){
     child.traverse?.(object=>{
@@ -107,8 +115,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   disposeGroup(group);
   group.name="Interchangeable male external-anatomy assembly";
   group.position.set(0,.875,.105);group.rotation.set(0,0,0);
-  const skinTexture=makeSkinTexture(THREE,0xd5a187,1);
-  const glansTexture=makeSkinTexture(THREE,0xc98278,1.15);
+  const {skin:skinTexture,glans:glansTexture}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:skinTexture,roughness:.72,roughnessMap:skinTexture,
     bumpMap:skinTexture,bumpScale:.00022,metalness:0,clearcoat:.025,
