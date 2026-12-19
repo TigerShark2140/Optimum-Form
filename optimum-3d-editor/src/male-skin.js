@@ -391,7 +391,44 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   getSectionGroup(cap.sectionKey).add(mesh);meshCount++;
  }
  if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
- root.add(group);root.updateMatrixWorld(true);skeleton.update();
+ root.add(group);root.updateMatrixWorld(true);
+ // Each appendage is an independent closed sleeve. Extend both ends a short
+ // distance beyond their source cut plane so the cap sits inside the adjoining
+ // segment/body instead of meeting it edge-to-edge. This is deliberate geometric
+ // overlap only: no vertices, weights, or skin groups are shared between limbs.
+ // It prevents an exposed seam when the two independently moving shells rotate.
+ const jointOverlap=0.065;
+ const overlapBlendFraction=.18;
+ const overlapSmooth=t=>{const value=THREE.MathUtils.clamp(t,0,1);return value*value*(3-2*value);};
+ for(const [sectionKey,endpointPair] of segmentEndpointPairs){
+  const axis=endpointPair.end.clone().sub(endpointPair.start),axisLength=axis.length();
+  if(axisLength<1e-5)continue;
+  const axisUnit=axis.clone().multiplyScalar(1/axisLength),inverseBlend=1/overlapBlendFraction;
+  const section=sectionGroups.get(sectionKey);
+  for(const mesh of section?.children||[]){
+   if(!mesh.isSkinnedMesh)continue;
+   const position=mesh.geometry.getAttribute("position");
+   const inverseWorld=mesh.matrixWorld.clone().invert();
+   for(let vertex=0;vertex<position.count;vertex++){
+    const localPoint=new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex));
+    const alignedPoint=localPoint.clone().applyMatrix4(mesh.matrixWorld);
+    const fraction=alignedPoint.clone().sub(endpointPair.start).dot(axis)/(axisLength*axisLength);
+    const startExtension=1-overlapSmooth(fraction*inverseBlend);
+    const endExtension=overlapSmooth((fraction-(1-overlapBlendFraction))*inverseBlend);
+    const displacement=axisUnit.clone().multiplyScalar(jointOverlap*(endExtension-startExtension));
+    if(displacement.lengthSq()<1e-12)continue;
+    const extended=alignedPoint.add(displacement).applyMatrix4(inverseWorld);
+    position.setXYZ(vertex,extended.x,extended.y,extended.z);
+   }
+   position.needsUpdate=true;
+   // Rebuild normals after the small tapered axial extension so the overlap
+   // band shades as a continuous sleeve rather than retaining stale normals.
+   mesh.geometry.computeVertexNormals();
+   mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
+   mesh.userData.jointOverlapMeters=jointOverlap;
+  }
+ }
+ skeleton.update();
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
  const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
  const sectionBoneUsage=Object.fromEntries([...sectionGroups].map(([key,section])=>{
