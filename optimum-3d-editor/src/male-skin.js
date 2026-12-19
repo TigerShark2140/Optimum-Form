@@ -229,6 +229,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
    const endpointFractionY=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?(sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY):null;
    const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):null):null;
+   const startPoint=segmentMapping?new THREE.Vector3(...mapping.start):null,endPoint=segmentMapping?new THREE.Vector3(...mapping.end):null;
+   const axis=segmentMapping?endPoint.clone().sub(startPoint):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    const sleeveBone=nearestEndpoint==="end"?mapping?.b:mapping?.a;
    const sleeveLength=(sectionKey.startsWith("upper-arm-")||sectionKey.startsWith("thigh-")) ? .055 : .04;
