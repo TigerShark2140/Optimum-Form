@@ -52,7 +52,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const bridgeGeometry=new THREE.SphereGeometry(1,64,40);
  const bridge=new THREE.Mesh(bridgeGeometry,skinMaterial);
  bridge.name="Male skin · neutral closed pelvis surface";
- bridge.position.copy(center);bridge.scale.set(size.x*.78,size.y*.78,Math.max(size.z*.24,.006));
+ bridge.position.copy(center);bridge.scale.set(size.x*.78,size.y*.78,Math.max(size.z*.05,.006));
  bridge.castShadow=true;bridge.receiveShadow=true;bridge.userData.skinLayer=true;group.add(bridge);
  group.updateMatrixWorld(true);
  const sourceBounds=new THREE.Box3().setFromObject(group);
