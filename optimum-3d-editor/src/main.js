@@ -293,10 +293,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const thighId=side==="r"?"FMA37791":"FMA37792";
    const legId=side==="r"?"FMA37829":"FMA37830";
    const footId=side==="r"?"FMA37835":"FMA37836";
-   skinPartBoneMap[upperId]={a:boneIndexByPivot.get(g.shoulders),b:boneIndexByPivot.get(g.elbows),start:g.shoulders.userData.worldPosition.toArray(),end:g.elbows.userData.worldPosition.toArray(),startJoint:g.shoulders.name,endJoint:g.elbows.name,endpointBlendFraction:.18,startBridgeBone:spineBone,startBridgeWeight:.38};
+   skinPartBoneMap[upperId]={a:boneIndexByPivot.get(g.shoulders),b:boneIndexByPivot.get(g.elbows),start:g.shoulders.userData.worldPosition.toArray(),end:g.elbows.userData.worldPosition.toArray(),startJoint:g.shoulders.name,endJoint:g.elbows.name,endpointBlendFraction:.18,startBridgeBone:spineBone,startBridgeWeight:.78};
    segmentPart(forearmId,g.elbows,g.wrists);
    skinPartBoneMap[handId]={a:boneIndexByPivot.get(g.wrists),startJoint:g.wrists.name,endJoint:g.wrists.name};
-   segmentPart(thighId,g.hips,g.knees);skinPartBoneMap[thighId].startBridgeBone=rootBoneIndex;skinPartBoneMap[thighId].startBridgeWeight=.28;segmentPart(legId,g.knees,g.ankles);
+   segmentPart(thighId,g.hips,g.knees);skinPartBoneMap[thighId].startBridgeBone=rootBoneIndex;skinPartBoneMap[thighId].startBridgeWeight=.52;segmentPart(legId,g.knees,g.ankles);
    skinPartBoneMap[footId]={a:boneIndexByPivot.get(g.ankles),startJoint:g.ankles.name,endJoint:g.ankles.name};
   }
   root.updateMatrixWorld(true);
