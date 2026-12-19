@@ -50,9 +50,16 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const size=max.clone().sub(min),center=min.clone().add(max).multiplyScalar(.5);
  if(size.x<=0||size.y<=0||size.z<=0)throw new Error("Male skin pelvic reference bounds are empty.");
  const bridgeGeometry=new THREE.SphereGeometry(1,64,40);
+ // The source asset's hidden genital region leaves an opening in the front
+ // surface. Use a very shallow, smoothly edged continuity surface rather than
+ // a raised ellipsoid; front-facing normals prevent a dark oval from appearing
+ // solely because the closure has a different lighting direction.
+ const bridgeNormals=bridgeGeometry.getAttribute("normal");
+ for(let i=0;i<bridgeNormals.count;i++)bridgeNormals.setXYZ(i,0,0,1);
+ bridgeNormals.needsUpdate=true;
  const bridge=new THREE.Mesh(bridgeGeometry,skinMaterial);
  bridge.name="Male skin · neutral closed pelvis surface";
- bridge.position.copy(center);bridge.scale.set(size.x*.78,size.y*.78,Math.max(size.z*.05,.006));
+ bridge.position.copy(center);bridge.scale.set(size.x*.72,size.y*.72,Math.max(size.z*.015,.002));
  bridge.castShadow=true;bridge.receiveShadow=true;bridge.userData.skinLayer=true;group.add(bridge);
  group.updateMatrixWorld(true);
  const sourceBounds=new THREE.Box3().setFromObject(group);
