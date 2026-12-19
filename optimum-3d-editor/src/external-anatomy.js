@@ -5,7 +5,8 @@ function taperedTube(THREE, curve, startRadius, endRadius, tubularSegments=36, r
   const positions=[],indices=[];
   for(let i=0;i<=tubularSegments;i++){
     const t=i/tubularSegments,center=curve.getPointAt(t);
-    const radius=THREE.MathUtils.lerp(startRadius,endRadius,t);
+    const anatomicalProfile=1+.055*Math.sin(Math.PI*t)-.035*Math.sin(Math.PI*2*t);
+    const radius=THREE.MathUtils.lerp(startRadius,endRadius,t)*anatomicalProfile;
     for(let j=0;j<=radialSegments;j++){
       const angle=j/radialSegments*Math.PI*2;
       const normal=frames.normals[i].clone().multiplyScalar(Math.cos(angle))
@@ -63,7 +64,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
     new THREE.Vector3(0,drop*.48,forward*.52+.012),
     new THREE.Vector3(0,drop,forward+.012)
   ]);
-  const shaft=new THREE.Mesh(taperedTube(THREE,curve,radius*.94,radius*.78),skin);
+  const shaft=new THREE.Mesh(taperedTube(THREE,curve,radius*.94,radius*.78,56,32),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
   const glans=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),glansMaterial);
@@ -79,11 +80,11 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   base.name="Root transition";base.position.set(0,0,.012);
   base.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),curve.getTangentAt(0).normalize());
   assembly.add(base);
-  const scrotum=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),scrotalMaterial);
+  const scrotum=new THREE.Mesh(new THREE.SphereGeometry(1,48,36),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.033,.043,.031);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
   for(const [side,x,z] of [["left",-.020,.034],["right",.020,.042]]){
-    const testis=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),testisMaterial);
+    const testis=new THREE.Mesh(new THREE.SphereGeometry(1,36,28),testisMaterial);
     testis.name=side+" testis";testis.position.set(x,-.043,z);
     testis.scale.set(.0165,.021,.018);testis.castShadow=true;testis.renderOrder=2;assembly.add(testis);
   }
