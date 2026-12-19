@@ -47,7 +47,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   group.name="Interchangeable male external-anatomy assembly";
   group.position.set(0,.875,.105);
   group.rotation.set(0,0,0);
-  const skin=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.68,metalness:0,clearcoat:.06,clearcoatRoughness:.8});
+  const skin=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.68,metalness:0,clearcoat:.06,clearcoatRoughness:.8,side:THREE.DoubleSide});
   const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xe6bea7,roughness:.62,metalness:0,clearcoat:.08});
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({color:0xc99579,roughness:.78,metalness:0,transparent:false,opacity:1,depthWrite:true});
   const testisMaterial=new THREE.MeshPhysicalMaterial({color:0xd7a88f,roughness:.72,metalness:0});
@@ -75,9 +75,9 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const scrotum=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.033,.043,.031);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
-  for(const [side,x] of [["left",-.0155],["right",.0155]]){
+  for(const [side,x,z] of [["left",-.020,.034],["right",.020,.042]]){
     const testis=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),testisMaterial);
-    testis.name=side+" testis";testis.position.set(x,-.043,.029);
+    testis.name=side+" testis";testis.position.set(x,-.043,z);
     testis.scale.set(.0165,.021,.018);testis.castShadow=true;testis.renderOrder=2;assembly.add(testis);
   }
   assembly.userData={
