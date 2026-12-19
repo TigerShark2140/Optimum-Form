@@ -264,7 +264,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root});
   root.userData.maleSkinMeshCount=skin.count;
   root.userData.maleSkinMeshes=[skin.group,...skin.group.children];
-  skin.group.visible=activeSection==="male"&&activeLayer==="skin";
+  skin.group.visible=true;
   root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,excludedParts:skin.excludedParts,scale:skin.scale};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
