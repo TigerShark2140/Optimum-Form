@@ -320,7 +320,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      if(sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start"){
       const torsoCenter=targetBounds.getCenter(new THREE.Vector3());
       const shoulder=new THREE.Vector3(...mapping.start);
-      const underarmTarget=new THREE.Vector3(torsoCenter.x,shoulder.y-.025,torsoCenter.z);
+      const underarmTarget=new THREE.Vector3(torsoCenter.x,shoulder.y-.16,torsoCenter.z);
       const inward=underarmTarget.sub(shoulder);
       if(inward.lengthSq()>1e-8)extensionDirection=inward.normalize();
      }
