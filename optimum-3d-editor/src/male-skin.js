@@ -674,7 +674,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  const sourceBounds=new THREE.Box3(),batches=[];
  source.traverse(mesh=>{
   if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
-  const geometry=mesh.geometry.clone();
+  let geometry=mesh.geometry.clone();
   if(geometry.index)geometry=geometry.toNonIndexed();
   const position=geometry.getAttribute("position"),part=geometry.getAttribute("_part")||geometry.getAttribute("_PART");
   if(!position||!part){geometry.dispose();return;}
