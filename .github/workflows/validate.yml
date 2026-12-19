@@ -495,12 +495,15 @@ jobs:
           await page.locator('#parts-hide-main').uncheck();
           await page.locator('#parts-bone-view').check();
           const boneView = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!boneView.boneView || !boneView.visibleSkeleton.some(name => /^pelvis$/i.test(name)) || boneView.visibleSkeleton.some(name => !/^pelvis$/i.test(name)) || boneView.visibleSkin !== 0) throw new Error('Bone-only view must isolate the articulated pelvis without the skin shell or unrelated bones: ' + JSON.stringify(boneView));
+          if (!boneView.boneView || !boneView.visibleSkeleton.some(name => /^pelvis$/i.test(name)) || boneView.visibleSkeleton.some(name => !/^pelvis$/i.test(name)) || boneView.visibleSkin !== 0 || !boneView.legacySource?.parentedToPelvis) throw new Error('Bone-only view must isolate the articulated pelvis and attach Legacy 1 to its reference pivot: ' + JSON.stringify(boneView));
+          const legacyWorldBefore = boneView.rootWorldPosition;
           await page.locator('#parts-joint').selectOption('pelvis');
           await page.locator('#parts-joint-angle').evaluate(input => { input.value = '18'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           const pelvisJoint = await page.evaluate(() => window.__optimum3DEditor.jointAngles().pelvis);
-          if (pelvisJoint.length !== 1 || Math.abs(pelvisJoint[0].x - 18 * Math.PI / 180) > .002) throw new Error('The Legacy 1 pelvis bone did not respond to its articulation control: ' + JSON.stringify(pelvisJoint));
+          const legacyWorldAfter = await page.evaluate(() => window.__optimumPartsEditor.state().rootWorldPosition);
+          if (pelvisJoint.length !== 1 || Math.abs(pelvisJoint[0].x - 18 * Math.PI / 180) > .002 || Math.hypot(...legacyWorldAfter.map((value,index)=>value-legacyWorldBefore[index])) < .0001) throw new Error('The Legacy 1 pelvis articulation did not move its attached source anatomy: ' + JSON.stringify({pelvisJoint,legacyWorldBefore,legacyWorldAfter}));
           await page.locator('#parts-bone-view').uncheck();
+          await page.locator('#parts-joint-angle').evaluate(input => { input.value = '0'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.locator('#parts-hide-main').check();
           await page.locator('#parts-tool').selectOption('erase');
           const erasePoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
