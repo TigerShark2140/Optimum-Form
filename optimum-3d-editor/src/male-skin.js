@@ -221,17 +221,24 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    if(best<0)throw new Error("Male skin shell has an unpaired inner/outer boundary loop: "+JSON.stringify({section:sectionKey,loopCount:loops.length,unmatched:[...unmatched].map(i=>({vertices:loops[i].keys.length,center:loops[i].center.toArray(),radius:loops[i].radius})),orphan:{vertices:loops[first].keys.length,center:loops[first].center.toArray(),radius:loops[first].radius}}));
    unmatched.delete(best);pairs.push([loops[first],loops[best]]);
   }
-  for(const [loopA,loopB] of pairs){
-   const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
-   const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
-   // Classify each closed contour along the actual shoulder-to-elbow,
-   // elbow-to-wrist, hip-to-knee, or knee-to-ankle rig axis. Never use world-Y:
-   // upper arms are nearly horizontal, so their proximal/distal ends can have
-   // almost identical heights. Projection also works when a limb is posed.
-   const endpointAxis=segmentMapping?new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)):null;
-   const endpointAxisLengthSq=endpointAxis?.lengthSq()||0;
-   const endpointFraction=segmentMapping&&endpointAxisLengthSq>1e-10?THREE.MathUtils.clamp(alignedCenter.clone().sub(new THREE.Vector3(...mapping.start)).dot(endpointAxis)/endpointAxisLengthSq,0,1):null;
-   const nearestEndpoint=segmentMapping&&endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null;
+  const mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
+  const endpointAxis=segmentMapping?new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)):null;
+  const endpointAxisLengthSq=endpointAxis?.lengthSq()||0;
+  const endpointFractions=pairs.map(([a,b])=>{
+   const center=a.center.clone().add(b.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
+   return segmentMapping&&endpointAxisLengthSq>1e-10?THREE.MathUtils.clamp(center.clone().sub(new THREE.Vector3(...mapping.start)).dot(endpointAxis)/endpointAxisLengthSq,0,1):null;
+  });
+  // The source shoulder/hip/knee contour can sit partway along its rig axis
+  // (the shoulder boundary is not exactly at the socket pivot). Rank the two
+  // contours against each other instead of splitting at t=.5, which can label
+  // both upper-arm contours as distal and leave the proximal socket open.
+  const endpointOrder=endpointFractions.map((fraction,index)=>({fraction,index})).filter(item=>item.fraction!==null).sort((a,b)=>a.fraction-b.fraction);
+  const startPairIndex=endpointOrder[0]?.index??-1,endPairIndex=endpointOrder[endpointOrder.length-1]?.index??-1;
+  for(let pairIndex=0;pairIndex<pairs.length;pairIndex++){
+   const [loopA,loopB]=pairs[pairIndex];
+   const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
+   const endpointFraction=endpointFractions[pairIndex];
+   const nearestEndpoint=segmentMapping?(pairIndex===startPairIndex?"start":pairIndex===endPairIndex?"end":null):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
    const appendRing=samples=>{
