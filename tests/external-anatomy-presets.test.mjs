@@ -116,9 +116,9 @@ test("six Original Naked Skin silhouettes are available beside the newer anatomy
 
 test("Legacy 1 restores the historical Average Size source mesh as integrated skin-layer geometry", () => {
   assert.ok(editorHtml.includes('value="legacy-1"'));
-  assert.match(editorHtml, /Legacy 1 · Average Size \\(original source mesh\\)/);
+  assert.match(editorHtml, /Legacy 1 · Average Size \(original source mesh\)/);
   assert.match(editorMain, /buildMaleSkin, buildLegacyAverage/);
-  assert.match(editorMain, /buildLegacyAverage\\(\\{THREE,loader/);
+  assert.match(editorMain, /buildLegacyAverage\(\{THREE,loader/);
   assert.ok(editorMain.includes("legacyAnatomyRoot.add(legacyAverage)"));
   assert.match(editorMain, /Recovered original Average Size source geometry is integrated with the male skin layer/);
   assert.match(maleSkinSource, /export async function buildLegacyAverage/);
