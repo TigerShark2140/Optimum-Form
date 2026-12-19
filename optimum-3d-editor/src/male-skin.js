@@ -224,18 +224,13 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   for(const [loopA,loopB] of pairs){
    const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
    const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
-   // These source appendage sections are authored upright: their proximal
-   // joint boundary is the upper-Y contour (shoulder/hip/knee), and their
-   // distal boundary is the lower-Y contour (elbow/knee/ankle). Keep that
-   // source anatomical ordering; rig pivots may be offset from the skin surface.
-   const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
-   const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
-   // Source box order is [minX,minY,minZ,maxX,maxY,maxZ]. The proximal
-   // shoulder/hip/knee end is the upper-Y contour; the distal elbow/knee/ankle
-   // end is the lower-Y contour. Preserve this anatomical direction so the
-   // end caps are weighted to the correct rig pivots.
-   const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
-   const endpointFraction=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?THREE.MathUtils.clamp((sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY),0,1):null;
+   // Classify each closed contour along the actual shoulder-to-elbow,
+   // elbow-to-wrist, hip-to-knee, or knee-to-ankle rig axis. Never use world-Y:
+   // upper arms are nearly horizontal, so their proximal/distal ends can have
+   // almost identical heights. Projection also works when a limb is posed.
+   const endpointAxis=segmentMapping?new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)):null;
+   const endpointAxisLengthSq=endpointAxis?.lengthSq()||0;
+   const endpointFraction=segmentMapping&&endpointAxisLengthSq>1e-10?THREE.MathUtils.clamp(alignedCenter.clone().sub(new THREE.Vector3(...mapping.start)).dot(endpointAxis)/endpointAxisLengthSq,0,1):null;
    const nearestEndpoint=segmentMapping&&endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
@@ -320,7 +315,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge,capBone:segmentMapping&&nearestEndpoint?(nearestEndpoint==="end"?mapping.b:mapping.a):mapping?.a});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFraction:endpointFraction===null?null:Number(endpointFraction.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFraction:endpointFraction===null?null:Number(endpointFraction.toFixed(4)),nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
   }
  }
  // Recalculate each segment's weights against the actual source-skin end
