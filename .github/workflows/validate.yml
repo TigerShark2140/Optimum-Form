@@ -160,10 +160,21 @@ jobs:
           if (expectedSleeveSections.some(section => !actualSleeveSections.includes(section))) {
             throw new Error('Independent male skin shells are missing a proximal overlap sleeve: ' + JSON.stringify({ expected: expectedSleeveSections, actual: actualSleeveSections, topology: debug.skinSurface.boundaryTopology }));
           }
-          const actualSleeveEndpoints = debug.skinSurface.boundaryTopology.overlapSleeveEndpoints || [];
-          const expectedSleeveEndpoints = expectedSleeveSections.flatMap(section => [section + ':start', section + ':end']);
-          if (expectedSleeveEndpoints.some(endpoint => !actualSleeveEndpoints.includes(endpoint))) {
-            throw new Error('Independent male skin shells must overlap at both assigned endpoint joints: ' + JSON.stringify({ expected: expectedSleeveEndpoints, actual: actualSleeveEndpoints, boundaryLoops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          const endpointBonePairs = {
+            'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
+            'upper-arm-r': ['Male skin rig · r shoulders', 'Male skin rig · r elbows'],
+            'forearm-l': ['Male skin rig · l elbows', 'Male skin rig · l wrists'],
+            'forearm-r': ['Male skin rig · r elbows', 'Male skin rig · r wrists'],
+            'thigh-l': ['Male skin rig · l hips', 'Male skin rig · l knees'],
+            'thigh-r': ['Male skin rig · r hips', 'Male skin rig · r knees'],
+            'lower-leg-l': ['Male skin rig · l knees', 'Male skin rig · l ankles'],
+            'lower-leg-r': ['Male skin rig · r knees', 'Male skin rig · r ankles']
+          };
+          for (const [section, expectedBones] of Object.entries(endpointBonePairs)) {
+            const actualBones = debug.skinSurface.sectionBoneUsage?.[section] || [];
+            if (expectedBones.some(bone => !actualBones.includes(bone))) {
+              throw new Error('Independent male skin segment is not anchored to both of its assigned joints: ' + JSON.stringify({ section, expectedBones, actualBones }));
+            }
           }
           if (debug.skinSurface.boundaryTopology.sharedSectionEdges < 1) console.warn('No exact shared edges across skin sections; joint transitions will need geometric overlap sleeves.');
           const expectedSkinSections = ['torso-head','upper-arm-l','upper-arm-r','forearm-l','forearm-r','hand-l','hand-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r','foot-l','foot-r'];
