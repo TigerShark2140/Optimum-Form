@@ -494,7 +494,11 @@ jobs:
           await page.locator('#parts-hide-main').uncheck();
           await page.locator('#parts-bone-view').check();
           const boneView = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!boneView.boneView || !boneView.visibleSkeleton.length || boneView.visibleSkin !== 0) throw new Error('Bone-only view did not show the articulated internal skeleton without skin: ' + JSON.stringify(boneView));
+          if (!boneView.boneView || !boneView.visibleSkeleton.some(name => /^pelvis$/i.test(name)) || boneView.visibleSkeleton.some(name => !/^pelvis$/i.test(name)) || boneView.visibleSkin !== 0) throw new Error('Bone-only view must isolate the articulated pelvis without the skin shell or unrelated bones: ' + JSON.stringify(boneView));
+          await page.locator('#parts-joint').selectOption('pelvis');
+          await page.locator('#parts-joint-angle').evaluate(input => { input.value = '18'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+          const pelvisJoint = await page.evaluate(() => window.__optimum3DEditor.jointAngles().pelvis);
+          if (pelvisJoint.length !== 1 || Math.abs(pelvisJoint[0].x - 18 * Math.PI / 180) > .002) throw new Error('The Legacy 1 pelvis bone did not respond to its articulation control: ' + JSON.stringify(pelvisJoint));
           await page.locator('#parts-bone-view').uncheck();
           await page.locator('#parts-hide-main').check();
           await page.locator('#parts-tool').selectOption('erase');
