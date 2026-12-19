@@ -28,7 +28,16 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
   for(let i=0;i<position.count;i+=3){
    const partIndex=Math.round(part.getX(i));
    if(partIndex<0||partIndex>=parts.length)throw new Error("Male skin mesh references an unknown anatomical part.");
-   if(sensitive.has(String(parts[partIndex]).split("~")[0]))continue;
+   if(sensitive.has(String(parts[partIndex]).split("~")[0])){
+    original.updateWorldMatrix(true,false);
+    for(let vertex=0;vertex<3;vertex++){
+     const point=new THREE.Vector3(position.getX(i+vertex),position.getY(i+vertex),position.getZ(i+vertex)).applyMatrix4(original.matrixWorld);
+     const nextVertex=(vertex+1)%3;
+     const nextPoint=new THREE.Vector3(position.getX(i+nextVertex),position.getY(i+nextVertex),position.getZ(i+nextVertex)).applyMatrix4(original.matrixWorld);
+     recordExcludedEdge(point.toArray(),nextPoint.toArray());
+    }
+    continue;
+   }
    sourceTriangles++;visibleTriangles++;
    for(let vertex=0;vertex<3;vertex++)for(const [key,attribute] of Object.entries(attributes)){
     for(let component=0;component<attribute.itemSize;component++)kept[key].push(component===0?attribute.getX(i+vertex):component===1?attribute.getY(i+vertex):component===2?attribute.getZ(i+vertex):attribute.getW(i+vertex));
