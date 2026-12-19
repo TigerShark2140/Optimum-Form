@@ -58,7 +58,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
- const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),sectionMappings=new Map(),pendingBatches=[];
+ const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),sectionMappings=new Map(),vertexRefsByKey=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
  const recordSectionEdge=(a,b,sectionKey)=>{
   const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;
@@ -123,6 +123,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
     }
     const sourceKey=quantizedPoint(sourceWorldPoint);
+    const vertexIndex=batch.skinIndices.length/4;
+    if(!vertexRefsByKey.has(sourceKey))vertexRefsByKey.set(sourceKey,[]);
+    vertexRefsByKey.get(sourceKey).push({sectionKey,batch,vertexIndex});
     if(!sectionVertexWeights.has(sectionKey))sectionVertexWeights.set(sectionKey,new Map());
     if(!sectionVertexWeights.get(sectionKey).has(sourceKey))sectionVertexWeights.get(sectionKey).set(sourceKey,{indices:[...indices],weights:[...weights]});
     if(attributes.normal){
