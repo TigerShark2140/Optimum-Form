@@ -171,6 +171,9 @@ jobs:
           if (expectedEndCapEndpoints.some(endpoint => !actualEndCapEndpoints.includes(endpoint))) {
             throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
           }
+          if (debug.skinSurface.segmentEndpointPairCount !== 8 || debug.skinSurface.jointOverlapDiagnostics?.length !== 8 || debug.skinSurface.segmentEndpointBuildDiagnostics?.length !== 13 || debug.skinSurface.jointOverlapDiagnostics.some(item => item.startCorrectionLength < 0.001 || item.endCorrectionLength < 0.001)) {
+            throw new Error('All eight independent limb sleeves must receive measured joint-centred endpoint alignment: ' + JSON.stringify({ pairCount: debug.skinSurface.segmentEndpointPairCount, overlaps: debug.skinSurface.jointOverlapDiagnostics, build: debug.skinSurface.segmentEndpointBuildDiagnostics }));
+          }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
             'upper-arm-r': ['Male skin rig · r shoulders', 'Male skin rig · r elbows'],
