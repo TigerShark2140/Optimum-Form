@@ -28,7 +28,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
    if(sensitive.has(String(parts[partIndex]).split("~")[0]))continue;
    sourceTriangles++;visibleTriangles++;
    for(let vertex=0;vertex<3;vertex++)for(const [key,attribute] of Object.entries(attributes)){
-    for(let component=0;component<attribute.itemSize;component++)kept[key].push(attribute.getComponent(i+vertex,component));
+    for(let component=0;component<attribute.itemSize;component++)kept[key].push(component===0?attribute.getX(i+vertex):component===1?attribute.getY(i+vertex):component===2?attribute.getZ(i+vertex):attribute.getW(i+vertex));
    }
   }
   if(!kept.position.length){geometry.dispose();return;}
@@ -63,5 +63,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  group.scale.setScalar(scale);
  group.position.set(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  root.add(group);root.updateMatrixWorld(true);
- return{group,count:meshCount+1,meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
+ return{group,count:meshCount+2,meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
 }
