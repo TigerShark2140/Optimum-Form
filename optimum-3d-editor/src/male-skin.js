@@ -298,19 +298,25 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const extensionDistance=THREE.MathUtils.clamp(axis.length()*.38,.10,.17);
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
-     const makeEndpointRing=(samples,distance)=>{
+     const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
+     // The overlap must live inside the neighbouring segment, not remain a
+     // full-diameter cuff at the skin surface. Taper the independent sleeve
+     // progressively toward its buried end while preserving its own bone
+     // influence; this lets it phase through the adjacent shell without
+     // leaving a visible annular rim outside the body.
+     const makeEndpointRing=(samples,distance,taper)=>{
       const shifted=samples.map(sample=>({
-       point:sample.point.clone().addScaledVector(extensionDirection,distance),
+       point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(taper)).addScaledVector(extensionDirection,distance),
        normal:sample.normal.clone(),
        influences:new Map([[endpointBone,1]])
       }));
       return appendRing(shifted);
      };
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     for(const fraction of [.33,.66,1]){
+     for(const [fraction,taper] of [[.33,.9],[.66,.74],[1,.58]]){
       const distance=extensionDistance*fraction;
-      outerRings.push(makeEndpointRing(aligned.first,distance));
-      innerRings.push(makeEndpointRing(aligned.second,distance));
+      outerRings.push(makeEndpointRing(aligned.first,distance,taper));
+      innerRings.push(makeEndpointRing(aligned.second,distance,taper));
      }
      for(let band=0;band<outerRings.length-1;band++)for(let i=0;i<count;i++){
       const next=(i+1)%count;
@@ -323,7 +329,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // bridge between its outer and inner walls; do not cap the joint opening.
      const endOuter=outerRings[outerRings.length-1],endInner=innerRings[innerRings.length-1];
      const endMidSamples=capSamples.map(sample=>({
-      point:sample.point.clone().addScaledVector(extensionDirection,extensionDistance),
+      point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(.58)).addScaledVector(extensionDirection,extensionDistance),
       normal:sample.normal.clone(),
       influences:new Map([[endpointBone,1]])
      }));
