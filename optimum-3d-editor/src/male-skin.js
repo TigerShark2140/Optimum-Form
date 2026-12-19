@@ -320,13 +320,18 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      if(sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start"){
       const torsoCenter=targetBounds.getCenter(new THREE.Vector3());
       const shoulder=new THREE.Vector3(...mapping.start);
-      const underarmTarget=new THREE.Vector3(torsoCenter.x,shoulder.y-.16,torsoCenter.z);
-      const inward=underarmTarget.sub(shoulder);
-      if(inward.lengthSq()>1e-8)extensionDirection=inward.normalize();
+      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
+      // The imported upper-arm skin cut sits roughly 11 cm below the shoulder
+      // pivot. Extend toward the actual shoulder socket and slightly medially
+      // into the torso; extending downward from the pivot leaves the shoulder
+      // cap exposed when the arms rise.
+      const shoulderVector=shoulder.clone().sub(sleeveCenter);
+      const medial=torsoCenter.clone().sub(shoulder);medial.y=0;
+      extensionDirection=shoulderVector.addScaledVector(medial,.25).normalize();
      }
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const shoulderRootOverlap=sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start";
-     const extensionDistance=shoulderRootOverlap ? 0.10 : THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
+     const extensionDistance=shoulderRootOverlap ? 0.16 : THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
      sleeveExtension=extensionDistance;
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
@@ -362,11 +367,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // Follow the source opening with a short inward taper, then continue
      // through the neighbouring shell and close only at the buried far end.
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     const sleeveTapers=shoulderRootOverlap?[[.10,.86],[.34,.68],[.68,.42],[1,.22]]:[[.10,.94],[.34,.84],[.68,.73],[1,.62]];
+     const sleeveTapers=shoulderRootOverlap?[[.10,.98],[.34,.92],[.68,.76],[1,.56]]:[[.10,.94],[.34,.84],[.68,.73],[1,.62]];
      const endTaper=sleeveTapers[sleeveTapers.length-1][1];
      for(const [fraction,taper] of sleeveTapers){
       const distance=extensionDistance*fraction;
-      const innerBurial=shoulderRootOverlap?.025*fraction:0;
+      const innerBurial=shoulderRootOverlap?.015*fraction:0;
       outerRings.push(makeEndpointRing(aligned.first,distance,taper,fraction));
       // The inner wall sits slightly deeper than the visible outer wall so
       // its underside cannot show through the axillary overlap in a T-pose.
@@ -532,6 +537,42 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   mesh.userData={skinLayer:true,skinSection:"upper-arm-"+side,axillaryWeb:true,independentlyReplaceable:true};
   getSectionGroup("upper-arm-"+side).add(mesh);meshCount++;axillaryWebCount++;
  }
+ // A continuous deltoid/shoulder transition follows the shoulder pivot while
+ // blending into the torso. The imported arm surface begins below the socket;
+ // this buried, softly contoured shell closes the exposed cap during elevation.
+ let shoulderTransitionCount=0;
+ for(const side of ["l","r"]){
+  const mapping=sectionMappings.get("upper-arm-"+side);
+  if(!mapping||!Number.isInteger(mapping.a)||!Number.isInteger(mapping.startBridgeBone))continue;
+  const shoulder=new THREE.Vector3(...mapping.start);
+  const sign=shoulder.x>=targetBounds.getCenter(new THREE.Vector3()).x?1:-1;
+  const center=shoulder.clone().add(new THREE.Vector3(-sign*.018,-.045,.002));
+  const geometry=new THREE.SphereGeometry(1,64,48),position=geometry.getAttribute("position");
+  for(let vertex=0;vertex<position.count;vertex++){
+   const x=position.getX(vertex),y=position.getY(vertex),z=position.getZ(vertex);
+   const deltoidFullness=1+.055*Math.sin((y+1)*Math.PI*.5);
+   const px=center.x+x*.088*deltoidFullness;
+   const py=center.y+y*.108;
+   const pz=center.z+z*.074*(1+.035*x*sign);
+   const local=new THREE.Vector3(px,py,pz).sub(offset).divideScalar(scale);
+   position.setXYZ(vertex,local.x,local.y,local.z);
+  }
+  position.needsUpdate=true;geometry.computeVertexNormals();
+  const skinIndices=[],skinWeights=[];
+  for(let vertex=0;vertex<position.count;vertex++){
+   const x=position.getX(vertex);
+   const armWeight=THREE.MathUtils.clamp(.56+.20*x*sign,.34,.82);
+   const influence=encodeInfluence(new Map([[mapping.a,armWeight],[mapping.startBridgeBone,1-armWeight]]));
+   skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
+  }
+  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+  geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+  geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const mesh=new THREE.SkinnedMesh(geometry,skinMaterial);
+  mesh.name="Male deltoid shoulder transition · "+side;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;
+  mesh.userData={skinLayer:true,skinSection:"upper-arm-"+side,shoulderTransition:true,independentlyReplaceable:true};
+  getSectionGroup("upper-arm-"+side).add(mesh);meshCount++;shoulderTransitionCount++;
+ }
  // The proximal upper-arm sleeves themselves form the axillary bridges.
  // They extend through the torso shell with tapered, torso-blended weights;
  // no separate shoulder pads are added.
@@ -587,5 +628,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
