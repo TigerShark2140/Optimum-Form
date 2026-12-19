@@ -507,7 +507,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const bridge=new THREE.SkinnedMesh(geometry,skinMaterial);
   bridge.name="Male "+side+" axillary skin bridge";bridge.castShadow=true;bridge.receiveShadow=true;bridge.frustumCulled=false;
   bridge.userData={skinLayer:true,skinSection:sectionKey,axillaryBridge:true,blend:{torso:.56,upperArm:.44}};
-  group.add(bridge);underarmBridges.push(bridge);
+  group.add(bridge);underarmBridges.push(bridge);meshCount++;
  }
  // The source genital parts are intentionally excluded from the default
  // model, but their removal must not leave an opening in the pelvic shell.
