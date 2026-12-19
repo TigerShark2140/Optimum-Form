@@ -91,6 +91,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
     componentId:"male-external-anatomy",
     assemblyVersion:1,
     presetId,
+    centerlineLength:curve.getLength(),
+    presetLength:length,
     state:preset.state,
     size:preset.size,
     contains:["shaft","glans","scrotal-envelope","left-testis","right-testis"],
