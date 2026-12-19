@@ -340,7 +340,10 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       if(nearestEndpoint==="start"&&Number.isInteger(mapping.startBridgeBone)){
        // Blend progressively from the moving limb at the original opening
        // toward the torso/pelvis only as the sleeve travels deeper inside.
-       const bridge=THREE.MathUtils.clamp((mapping.startBridgeWeight??.32)*(blendFactor??1),0,.85);
+       const progress=THREE.MathUtils.clamp(blendFactor??1,0,1);
+       const transition=shoulderRootOverlap?THREE.MathUtils.clamp((progress-.62)/.38,0,1):progress;
+       const eased=transition*transition*(3-2*transition);
+       const bridge=THREE.MathUtils.clamp((mapping.startBridgeWeight??.32)*eased,0,.85);
        weights.set(endpointBone,1-bridge);weights.set(mapping.startBridgeBone,bridge);
       }
       return weights;
