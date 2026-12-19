@@ -363,8 +363,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const endTaper=sleeveTapers[sleeveTapers.length-1][1];
      for(const [fraction,taper] of sleeveTapers){
       const distance=extensionDistance*fraction;
+      const innerBurial=shoulderRootOverlap?.025*fraction:0;
       outerRings.push(makeEndpointRing(aligned.first,distance,taper,fraction));
-      innerRings.push(makeEndpointRing(aligned.second,distance,taper,fraction));
+      // The inner wall sits slightly deeper than the visible outer wall so
+      // its underside cannot show through the axillary overlap in a T-pose.
+      innerRings.push(makeEndpointRing(aligned.second,distance+innerBurial,taper,fraction));
      }
      for(let band=0;band<outerRings.length-1;band++)for(let i=0;i<count;i++){
       const next=(i+1)%count;
@@ -377,7 +380,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // bridge between its outer and inner walls; do not cap the joint opening.
      const endOuter=outerRings[outerRings.length-1],endInner=innerRings[innerRings.length-1];
      const endMidSamples=capSamples.map(sample=>({
-      point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(endTaper)).addScaledVector(extensionDirection,extensionDistance),
+      point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(endTaper)).addScaledVector(extensionDirection,extensionDistance+(shoulderRootOverlap?.0125:0)),
       normal:sample.normal.clone(),
       influences:endpointInfluences(1)
      }));
