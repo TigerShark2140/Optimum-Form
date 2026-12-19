@@ -343,19 +343,17 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       }));
       return appendRing(shifted);
      };
-     // Bury the original opening itself slightly inside the neighbouring
-     // shell before building the overlap. Leaving the imported contour at
-     // full radius creates a visible cuff even when the sleeve's far end is
-     // correctly hidden. The first ring is therefore contracted and shifted
-     // inward; subsequent rings continue the same smooth taper.
-     const buriedStart=makeEndpointRing(capSamples,extensionDistance*.10,.86);
-     const outerRings=[buriedStart],innerRings=[];
-     for(const [fraction,taper] of [[.34,.84],[.68,.73],[1,.62]]){
+     // Start the overlap exactly on both imported boundary contours. The
+     // earlier buried-only start left a detached sleeve ring, which looked
+     // like a loose flap in the T-pose and exposed the joint when flexed.
+     // Follow the source opening with a short inward taper, then continue
+     // through the neighbouring shell and close only at the buried far end.
+     const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
+     for(const [fraction,taper] of [[.10,.94],[.34,.84],[.68,.73],[1,.62]]){
       const distance=extensionDistance*fraction;
       outerRings.push(makeEndpointRing(aligned.first,distance,taper));
       innerRings.push(makeEndpointRing(aligned.second,distance,taper));
      }
-     innerRings.unshift(makeEndpointRing(aligned.second,extensionDistance*.10,.86));
      for(let band=0;band<outerRings.length-1;band++)for(let i=0;i<count;i++){
       const next=(i+1)%count;
       const a=outerRings[band]+i,b=outerRings[band]+next,c=outerRings[band+1]+next,d=outerRings[band+1]+i;
