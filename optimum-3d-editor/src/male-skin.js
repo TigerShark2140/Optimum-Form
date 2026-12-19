@@ -518,13 +518,15 @@ for(const [sourceKey,refs] of vertexRefsByKey){
  if(sectionRefs.size<2)continue;
  const combined=new Map(),normalSum=new THREE.Vector3();
  let sectionCount=0,normalCount=0,referenceNormal=null;
+ const targetSide=refs[0].sectionKey.endsWith("-l")?"l":refs[0].sectionKey.endsWith("-r")?"r":null;
  for(const sectionKey of sectionRefs.keys()){
   const influence=sectionVertexWeights.get(sectionKey)?.get(sourceKey);
   if(!influence)continue;
   sectionCount++;
   for(let slot=0;slot<4;slot++){
-   const weight=influence.weights[slot];
-   if(weight>1e-7){const bone=influence.indices[slot];combined.set(bone,(combined.get(bone)||0)+weight);}
+   const weight=influence.weights[slot],bone=influence.indices[slot],boneName=skeleton.bones[bone]?.name||"";
+   const axialBone=/ · (root|spine|neck)$/.test(boneName),sameSide=!targetSide||axialBone||boneName.includes(" · "+targetSide+" ");
+   if(weight>1e-7&&sameSide)combined.set(bone,(combined.get(bone)||0)+weight);
   }
   const normal=sectionVertexNormals.get(sectionKey)?.get(sourceKey);
   if(normal){
