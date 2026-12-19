@@ -168,7 +168,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   }
   return samples;
  };
- const alignLoopPair=(a,b)=>{
+ const alignLoopPair=(a,b,weightsByPoint,normalsByPoint)=>{
   const count=Math.max(32,Math.min(128,Math.max(a.keys.length,b.keys.length)));
   const first=resampleLoop(a,count,weightsByPoint,normalsByPoint),second=resampleLoop(b,count,weightsByPoint,normalsByPoint);
   let best=Infinity,bestOffset=0,bestDirection=1;
@@ -222,7 +222,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    unmatched.delete(best);pairs.push([loops[first],loops[best]]);
   }
   for(const [loopA,loopB] of pairs){
-   const aligned=alignLoopPair(loopA,loopB),mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
+   const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
    const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
    const startPoint=segmentMapping?new THREE.Vector3(...mapping.start):null,endPoint=segmentMapping?new THREE.Vector3(...mapping.end):null;
    const axis=segmentMapping?endPoint.clone().sub(startPoint):null,axisLengthSq=axis?axis.lengthSq():0;
