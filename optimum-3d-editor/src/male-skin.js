@@ -127,111 +127,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   for(const [sectionKey,batch] of batches)if(batch.kept.position.length)pendingBatches.push({original,sectionKey,batch,attributes});
   geometry.dispose();
  }
- // Vertices on matching anatomical section boundaries must use identical
- // skinning weights. Otherwise the two copies of a shared edge are pulled by
- // different bones during a pose and visibly peel apart even though the
- // source surface was watertight. Average the boundary weights per section,
- // then apply one canonical blend to every copy of that boundary vertex.
+ // Each anatomical shell is independently skinned. Do not average weights or
+ // normals across section boundaries and do not create cross-section transition
+ // bands: adjacent shells must never pull, wrinkle, or trench one another.
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
- const sectionBoundaryAnchors=new Map();
- for(const [vertexKey,owners] of boundaryVertexOwners){
-  if(owners.size<2)continue;
-  const sectionBlends=[];
-  for(const refs of owners.values()){
-   const sums=new Map();
-   for(const ref of refs)for(let slot=0;slot<4;slot++){
-    const bone=ref.batch.skinIndices[ref.vertexSlot*4+slot],weight=ref.batch.skinWeights[ref.vertexSlot*4+slot];
-    if(weight>1e-8)sums.set(bone,(sums.get(bone)||0)+weight/refs.length);
-   }
-   sectionBlends.push(sums);
-  }
-  // Shared section edges need shared normals as well as shared skin weights.
-  // Otherwise independent meshes expose bright shading seams when articulated.
-  const seamNormal=new THREE.Vector3();
-  let seamNormalCount=0;
-  for(const refs of owners.values())for(const ref of refs){
-   const values=ref.batch.kept.normal;
-   if(!values)continue;
-   const index=ref.vertexSlot*3;
-   const worldNormal=new THREE.Vector3(values[index],values[index+1],values[index+2]).applyMatrix3(ref.normalMatrix).normalize();
-   if(worldNormal.lengthSq()>1e-8){seamNormal.add(worldNormal);seamNormalCount++;}
-  }
-  if(seamNormalCount)seamNormal.normalize();
-  const combined=new Map();
-  for(const blend of sectionBlends)for(const [bone,weight] of blend)combined.set(bone,(combined.get(bone)||0)+weight/sectionBlends.length);
-  const strongest=[...combined.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),total=strongest.reduce((sum,item)=>sum+item[1],0)||1;
-  const indices=[0,0,0,0],weights=[0,0,0,0];
-  strongest.forEach(([bone,weight],slot)=>{indices[slot]=bone;weights[slot]=weight/total;});
-  const point=vertexKey.split(',').map(value=>Number(value)/100000);
-  for(const [sectionKey,refs] of owners){
-   if(!sectionBoundaryAnchors.has(sectionKey))sectionBoundaryAnchors.set(sectionKey,[]);
-   sectionBoundaryAnchors.get(sectionKey).push({point,indices,weights,normal:seamNormal.toArray()});
-   for(const ref of refs){
-    for(let slot=0;slot<4;slot++){ref.batch.skinIndices[ref.vertexSlot*4+slot]=indices[slot];ref.batch.skinWeights[ref.vertexSlot*4+slot]=weights[slot];}
-    if(seamNormalCount&&ref.batch.kept.normal){
-     const localNormal=seamNormal.clone().applyMatrix3(ref.normalMatrix.clone().invert()).normalize(),normalOffset=ref.vertexSlot*3;
-     ref.batch.kept.normal[normalOffset]=localNormal.x;ref.batch.kept.normal[normalOffset+1]=localNormal.y;ref.batch.kept.normal[normalOffset+2]=localNormal.z;
-    }
-   }
-  }
-  reconciledBoundaryVertices++;
-  if(seamNormalCount)reconciledBoundaryNormals++;
- }
- // A shared edge can still open if only the exact seam vertices have matching
- // weights: the next ring of vertices on either side may be pulled by
- // different bones. Extend the common seam blend into a narrow surface band
- // on both adjoining sections, fading smoothly back to each section's own
- // weights. This keeps the joint transition continuous during articulation.
- const transitionRadius=.035,cellSize=transitionRadius;
- const smooth01=value=>{const x=THREE.MathUtils.clamp(value,0,1);return x*x*(3-2*x);};
- const anchorBuckets=new Map();
- const cellKey=(x,y,z)=>x+","+y+","+z;
- for(const [sectionKey,anchors] of sectionBoundaryAnchors){
-  const buckets=new Map();
-  for(const anchor of anchors){
-   const cell=anchor.point.map(value=>Math.floor(value/cellSize)),key=cellKey(...cell);
-   if(!buckets.has(key))buckets.set(key,[]);
-   buckets.get(key).push(anchor);
-  }
-  anchorBuckets.set(sectionKey,buckets);
- }
  let transitionBlendVertices=0;
- for(const {original,sectionKey,batch} of pendingBatches){
-  const buckets=anchorBuckets.get(sectionKey);if(!buckets)continue;
-  const positions=batch.kept.position,vertexCount=batch.skinIndices.length/4;
-  const normalMatrix=new THREE.Matrix3().getNormalMatrix(original.matrixWorld),inverseNormalMatrix=normalMatrix.clone().invert();
-  for(let vertexSlot=0;vertexSlot<vertexCount;vertexSlot++){
-   const offsetIndex=vertexSlot*3;
-   const alignedPoint=new THREE.Vector3(positions[offsetIndex],positions[offsetIndex+1],positions[offsetIndex+2]).applyMatrix4(original.matrixWorld).multiplyScalar(scale).add(offset);
-   const cx=Math.floor(alignedPoint.x/cellSize),cy=Math.floor(alignedPoint.y/cellSize),cz=Math.floor(alignedPoint.z/cellSize);
-   let nearest=null,nearestDistanceSq=transitionRadius*transitionRadius;
-   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
-    const candidates=buckets.get(cellKey(cx+dx,cy+dy,cz+dz));if(!candidates)continue;
-    for(const anchor of candidates){
-     const ax=alignedPoint.x-anchor.point[0],ay=alignedPoint.y-anchor.point[1],az=alignedPoint.z-anchor.point[2],distanceSq=ax*ax+ay*ay+az*az;
-     if(distanceSq<nearestDistanceSq){nearest=anchor;nearestDistanceSq=distanceSq;}
-    }
-   }
-   if(!nearest)continue;
-   const blend=1-smooth01(Math.sqrt(nearestDistanceSq)/transitionRadius);
-   if(blend<=.001)continue;
-   if(batch.kept.normal&&nearest.normal){
-    const normalOffset=vertexSlot*3,localNormal=new THREE.Vector3(batch.kept.normal[normalOffset],batch.kept.normal[normalOffset+1],batch.kept.normal[normalOffset+2]);
-    const blendedNormal=localNormal.applyMatrix3(normalMatrix).normalize().lerp(new THREE.Vector3(...nearest.normal),blend).normalize().applyMatrix3(inverseNormalMatrix).normalize();
-    batch.kept.normal[normalOffset]=blendedNormal.x;batch.kept.normal[normalOffset+1]=blendedNormal.y;batch.kept.normal[normalOffset+2]=blendedNormal.z;
-   }
-   const combined=new Map();
-   for(let slot=0;slot<4;slot++){
-    const bone=batch.skinIndices[vertexSlot*4+slot],weight=batch.skinWeights[vertexSlot*4+slot]*(1-blend);
-    if(weight>1e-8)combined.set(bone,(combined.get(bone)||0)+weight);
-    const targetBone=nearest.indices[slot],targetWeight=nearest.weights[slot]*blend;
-    if(targetWeight>1e-8)combined.set(targetBone,(combined.get(targetBone)||0)+targetWeight);
-   }
-   const strongest=[...combined.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),total=strongest.reduce((sum,item)=>sum+item[1],0)||1;
-   for(let slot=0;slot<4;slot++){batch.skinIndices[vertexSlot*4+slot]=strongest[slot]?.[0]??0;batch.skinWeights[vertexSlot*4+slot]=(strongest[slot]?.[1]??0)/total;}
-   transitionBlendVertices++;
-  }
- }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
   const filtered=new THREE.BufferGeometry();
   for(const [key,values] of Object.entries(batch.kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
