@@ -147,7 +147,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
  let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,pairedBoundaryLoopPairs=0,closedShellEndCapCount=0,sleeveExtensionCount=0,sleeveExtensionDistanceMax=0;
  const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[];
- const pelvicBridgeOutwardBulge=.025;
+ const pelvicBridgeOutwardBulge=.05;
  const resampleLoop=(loop,count,weightsByPoint,normalsByPoint)=>{
   const lengths=[],total=0;let perimeter=0;
   for(let i=0;i<loop.points.length;i++){const length=loop.points[i].distanceTo(loop.points[(i+1)%loop.points.length]);lengths.push(length);perimeter+=length;}
