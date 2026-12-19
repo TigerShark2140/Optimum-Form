@@ -58,7 +58,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
- const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),pendingBatches=[];
+ const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
  const recordSectionEdge=(a,b,sectionKey)=>{
   const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;
@@ -125,6 +125,13 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     const sourceKey=quantizedPoint(sourceWorldPoint);
     if(!sectionVertexWeights.has(sectionKey))sectionVertexWeights.set(sectionKey,new Map());
     if(!sectionVertexWeights.get(sectionKey).has(sourceKey))sectionVertexWeights.get(sectionKey).set(sourceKey,{indices:[...indices],weights:[...weights]});
+    if(attributes.normal){
+     if(!sectionVertexNormals.has(sectionKey))sectionVertexNormals.set(sectionKey,new Map());
+     if(!sectionVertexNormals.get(sectionKey).has(sourceKey)){
+      const normal=new THREE.Vector3(attributes.normal.getX(vertex),attributes.normal.getY(vertex),attributes.normal.getZ(vertex)).applyMatrix3(sourceNormalMatrix).normalize();
+      sectionVertexNormals.get(sectionKey).set(sourceKey,normal);
+     }
+    }
     batch.skinIndices.push(...indices);batch.skinWeights.push(...weights);skinnedVertices++;
    }
    batch.triangles++;sourceTriangles++;visibleTriangles++;
@@ -146,7 +153,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     adjacency.get(key).push(key===edge.a?edge.b:edge.a);pointByKey.set(key,point);
    }
   }
-  const visited=new Set(),weightsByPoint=sectionVertexWeights.get(sectionKey)||new Map();
+  const visited=new Set(),weightsByPoint=sectionVertexWeights.get(sectionKey)||new Map(),normalsByPoint=sectionVertexNormals.get(sectionKey)||new Map();
   for(const edge of boundary){
    const seed=edge.a+"|"+edge.b;if(visited.has(seed))continue;
    const loop=[edge.a],start=edge.a;let previous=edge.a,current=edge.b;visited.add(seed);
@@ -167,16 +174,18 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const contour=points.map(point=>new THREE.Vector2(point.clone().sub(center).dot(u),point.clone().sub(center).dot(v)));
    const triangles=THREE.ShapeUtils.triangulateShape(contour,[]);
    if(!triangles.length)continue;
-   const capGeometry=new THREE.BufferGeometry(),positions=[],skinIndices=[],skinWeights=[];
+   const capGeometry=new THREE.BufferGeometry(),positions=[],normals=[],skinIndices=[],skinWeights=[];
    for(const key of loop){
-    const point=pointByKey.get(key),influence=weightsByPoint.get(key);
+    const point=pointByKey.get(key),influence=weightsByPoint.get(key),normal=normalsByPoint.get(key);
     if(!influence)throw new Error("Male skin shell cap is missing its source-joint weights: "+sectionKey);
-    positions.push(point.x,point.y,point.z);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
+    if(!normal)throw new Error("Male skin shell cap is missing its smooth boundary normal: "+sectionKey);
+    positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
    }
    capGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+   capGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
    capGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
    capGeometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
-   capGeometry.setIndex(triangles.flat());capGeometry.computeVertexNormals();capGeometry.computeBoundingBox();capGeometry.computeBoundingSphere();
+   capGeometry.setIndex(triangles.flat());capGeometry.computeBoundingBox();capGeometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry:capGeometry});closedShellBoundaryLoops++;closedShellCapTriangles+=triangles.length;
   }
  }
