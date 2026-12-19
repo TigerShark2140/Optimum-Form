@@ -326,7 +326,9 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const legacyAverage=await buildLegacyAverage({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds});
    legacyAnatomyRoot.add(legacyAverage);
    legacyAnatomyRoot.userData.integratedSkinLayer=true;
-   root.userData.legacyAverageSource={loaded:true,...legacyAverage.userData};if(activeSection==="parts")refreshPartsEditor();
+   const pelvisPivot=jointSet.pelvis?.[0];
+   if(pelvisPivot&&legacyAnatomyRoot.parent!==pelvisPivot){root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);legacyAnatomyRoot.userData.parentedToPelvis=true;}
+   root.userData.legacyAverageSource={loaded:true,...legacyAverage.userData,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot};if(activeSection==="parts")refreshPartsEditor();
   }catch(error){
    root.userData.legacyAverageSource={loaded:false,error:error?.message||String(error)};
    console.error("Legacy Average source mesh could not be recovered:",error);
