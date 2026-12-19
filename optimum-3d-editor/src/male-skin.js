@@ -58,7 +58,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0;
- const boundaryEdgeOwners=new Map();
+ const boundaryEdgeOwners=new Map(),boundaryVertexOwners=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
  const recordBoundaryEdge=(a,b,sectionKey)=>{const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;let owners=boundaryEdgeOwners.get(key);if(!owners){owners=new Set();boundaryEdgeOwners.set(key,owners);}owners.add(sectionKey);};
  // Second pass splits the imported anatomical surface into independently
@@ -107,23 +107,54 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     }else if(mapping.b!==undefined&&mapping.b!==mapping.a){
      indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
     }
+    const vertexSlot=batch.skinIndices.length/4,vertexKey=quantizedPoint(alignedPoint);
+    let pointOwners=boundaryVertexOwners.get(vertexKey);if(!pointOwners){pointOwners=new Map();boundaryVertexOwners.set(vertexKey,pointOwners);}
+    if(!pointOwners.has(sectionKey))pointOwners.set(sectionKey,[]);
+    pointOwners.get(sectionKey).push({batch,vertexSlot});
     batch.skinIndices.push(...indices);batch.skinWeights.push(...weights);skinnedVertices++;
    }
    batch.triangles++;sourceTriangles++;visibleTriangles++;
   }
-  for(const [sectionKey,batch] of batches){
-   if(!batch.kept.position.length)continue;
-   const filtered=new THREE.BufferGeometry();
-   for(const [key,values] of Object.entries(batch.kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
-   filtered.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(batch.skinIndices,4));
-   filtered.setAttribute("skinWeight",new THREE.Float32BufferAttribute(batch.skinWeights,4));
-   if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
-   filtered.computeBoundingBox();filtered.computeBoundingSphere();
-   const mesh=new THREE.SkinnedMesh(filtered,skinMaterial);
-   mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;
-   mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
-  }
+  for(const [sectionKey,batch] of batches)if(batch.kept.position.length)pendingBatches.push({original,sectionKey,batch,attributes});
   geometry.dispose();
+ }
+ // Vertices on matching anatomical section boundaries must use identical
+ // skinning weights. Otherwise the two copies of a shared edge are pulled by
+ // different bones during a pose and visibly peel apart even though the
+ // source surface was watertight. Average the boundary weights per section,
+ // then apply one canonical blend to every copy of that boundary vertex.
+ let reconciledBoundaryVertices=0;
+ for(const owners of boundaryVertexOwners.values()){
+  if(owners.size<2)continue;
+  const sectionBlends=[];
+  for(const refs of owners.values()){
+   const sums=new Map();
+   for(const ref of refs)for(let slot=0;slot<4;slot++){
+    const bone=ref.batch.skinIndices[ref.vertexSlot*4+slot],weight=ref.batch.skinWeights[ref.vertexSlot*4+slot];
+    if(weight>1e-8)sums.set(bone,(sums.get(bone)||0)+weight/refs.length);
+   }
+   sectionBlends.push(sums);
+  }
+  const combined=new Map();
+  for(const blend of sectionBlends)for(const [bone,weight] of blend)combined.set(bone,(combined.get(bone)||0)+weight/sectionBlends.length);
+  const strongest=[...combined.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),total=strongest.reduce((sum,item)=>sum+item[1],0)||1;
+  const indices=[0,0,0,0],weights=[0,0,0,0];
+  strongest.forEach(([bone,weight],slot)=>{indices[slot]=bone;weights[slot]=weight/total;});
+  for(const refs of owners.values())for(const ref of refs){
+   for(let slot=0;slot<4;slot++){ref.batch.skinIndices[ref.vertexSlot*4+slot]=indices[slot];ref.batch.skinWeights[ref.vertexSlot*4+slot]=weights[slot];}
+  }
+  reconciledBoundaryVertices++;
+ }
+ for(const {original,sectionKey,batch,attributes} of pendingBatches){
+  const filtered=new THREE.BufferGeometry();
+  for(const [key,values] of Object.entries(batch.kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
+  filtered.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(batch.skinIndices,4));
+  filtered.setAttribute("skinWeight",new THREE.Float32BufferAttribute(batch.skinWeights,4));
+  if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
+  filtered.computeBoundingBox();filtered.computeBoundingSphere();
+  const mesh=new THREE.SkinnedMesh(filtered,skinMaterial);
+  mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;
+  mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
  }
  if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
@@ -135,5 +166,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sectionPairs:boundaryPairs},count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sectionPairs:boundaryPairs},count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
