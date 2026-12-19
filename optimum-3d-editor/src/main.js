@@ -33,6 +33,12 @@ scene.add(new THREE.GridHelper(2.5,25,0x315273,0x1c2d43));
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const maleRoot=new THREE.Group();maleRoot.name="New male articulated skeleton";scene.add(maleRoot);
 const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skeleton";femaleRoot.visible=false;scene.add(femaleRoot);
+// Keep future skin meshes in independent model-specific groups. The current GLB
+// assets contain skeleton geometry only; the skin groups remain empty until a
+// separately replaceable skin asset is added.
+const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
+const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
+let activeLayer="skeleton";
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 const skullMaterial=makeHoneycombMaterial();
 function makeHoneycombMaterial(){
@@ -321,6 +327,8 @@ resize();animate();loadBothModels();
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female";
+  maleSkinRoot.visible=male&&activeLayer==="skin";femaleSkinRoot.visible=female&&activeLayer==="skin";
+  skinLayerNotice.hidden=activeLayer!=="skin";
   canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
   placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · ARTICULATED RIG":"FEMALE SKELETON · ARTICULATED RIG";
@@ -328,6 +336,35 @@ resize();animate();loadBothModels();
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
   }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];setStatus("Workspace ready");}
  }
+
+ const layerTabs=[...document.querySelectorAll(".layer-tab")];
+ const skinLayerNotice=(()=>{
+  const notice=document.createElement("div");
+  notice.id="skin-layer-notice";
+  notice.hidden=true;
+  notice.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;max-width:min(88%,420px);padding:16px 18px;border:1px solid #3a5879;border-radius:14px;background:#0b1524ee;color:#d9e8fa;text-align:center;font-size:12px;line-height:1.6;pointer-events:none";
+  notice.textContent="The skin layer is reserved as a separate, removable component. A dedicated skin model has not been added yet; the skeleton remains available underneath while we prepare that layer.";
+  document.querySelector(".viewport").appendChild(notice);
+  return notice;
+ })();
+ function selectLayer(tab){
+  layerTabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));
+  activeLayer=tab.dataset.layer;
+  // Keep the skeleton visible as the underlying reference. The separate skin
+  // groups are ready for independent loading/removal once skin assets exist.
+  maleSkinRoot.visible=activeSection==="male"&&activeLayer==="skin";
+  femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
+  skinLayerNotice.hidden=activeLayer!=="skin";
+  if(activeLayer==="skeleton")setStatus("Skeleton layer selected");
+  else setStatus("Skin layer workspace · awaiting skin asset");
+ }
+ layerTabs.forEach(tab=>{
+  const activate=()=>selectLayer(tab);
+  tab.addEventListener("click",activate);
+  tab.addEventListener("pointerup",event=>{if(event.pointerType==="touch"){event.preventDefault();activate();}},{passive:false});
+  tab.addEventListener("touchend",event=>{event.preventDefault();activate();},{passive:false});
+ });
+
  tabs.forEach((tab,i)=>{
  const activate=()=>select(tab);
  // iOS Safari can leave a synthesized click behind after touch interaction.
