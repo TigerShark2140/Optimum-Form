@@ -167,6 +167,9 @@ jobs:
           if (debug.skinSurface.boundaryTopology.neutralPelvicCover !== true) {
             throw new Error('The excluded external-anatomy source parts must be replaced by a smooth neutral pelvic skin cover: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           }
+          if (debug.skinSurface.boundaryTopology.axillaryBridgeCount !== 2) {
+            throw new Error('Both shoulder/armpit junctions must have continuous blended skin bridges: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
           const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
           const actualEndCapSections = debug.skinSurface.boundaryTopology.closedShellEndCapSections || [];
           if (expectedEndCapSections.some(section => !actualEndCapSections.includes(section))) {
