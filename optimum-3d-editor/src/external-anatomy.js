@@ -33,12 +33,12 @@ function disposeGroup(group){
   }
 }
 const PRESETS={
-  "rest-small":{state:"Resting",size:"Small",length:.074,radius:.0105,drop:-.022},
-  "rest-medium":{state:"Resting",size:"Medium",length:.096,radius:.0130,drop:-.026},
-  "rest-large":{state:"Resting",size:"Large",length:.119,radius:.0150,drop:-.030},
-  "erect-small":{state:"Erect",size:"Small",length:.121,radius:.0120,drop:.035},
-  "erect-medium":{state:"Erect",size:"Medium",length:.157,radius:.0145,drop:.052},
-  "erect-large":{state:"Erect",size:"Large",length:.193,radius:.0170,drop:.070}
+  "rest-small":{state:"Resting",size:"Small",length:.074,radius:.0105,drop:-.030},
+  "rest-medium":{state:"Resting",size:"Medium",length:.096,radius:.0130,drop:-.040},
+  "rest-large":{state:"Resting",size:"Large",length:.119,radius:.0150,drop:-.050},
+  "erect-small":{state:"Erect",size:"Small",length:.121,radius:.0120,drop:.070},
+  "erect-medium":{state:"Erect",size:"Medium",length:.157,radius:.0145,drop:.100},
+  "erect-large":{state:"Erect",size:"Large",length:.193,radius:.0170,drop:.130}
 };
 export const externalAnatomyPresets=Object.freeze(Object.entries(PRESETS).map(([id,value])=>({id,...value})));
 export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
