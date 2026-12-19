@@ -52,26 +52,33 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({color:0xc99579,roughness:.78,metalness:0,transparent:false,opacity:1,depthWrite:true});
   const testisMaterial=new THREE.MeshPhysicalMaterial({color:0xd7a88f,roughness:.72,metalness:0});
   const assembly=new THREE.Group();assembly.name="Penis and paired testes · one removable assembly";
-  assembly.scale.setScalar(preset.size==="Small"?.9:preset.size==="Large"?1.1:1);
+  // Length is authored in metres and drives the actual centreline, so
+  // all three sizes are genuinely different in the rendered geometry.
   const length=preset.length,radius=preset.radius,drop=preset.drop;
-  // The model faces +Z. Keep the shaft in the visible front plane:
-  // resting presets angle downward, erect presets upward, and both project
-  // slightly forward instead of pointing straight at the camera.
+  const forward=Math.sqrt(Math.max(.0001,length*length-drop*drop));
+  // The model faces +Z. Resting presets angle down; erect presets angle up.
+  // Both follow a curved forward-facing centreline with a true preset length.
   const curve=new THREE.CatmullRomCurve3([
     new THREE.Vector3(0,0,.012),
-    new THREE.Vector3(0,drop*.48,.064),
-    new THREE.Vector3(0,drop,.108)
+    new THREE.Vector3(0,drop*.48,forward*.52+.012),
+    new THREE.Vector3(0,drop,forward+.012)
   ]);
   const shaft=new THREE.Mesh(taperedTube(THREE,curve,radius*.94,radius*.78),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
-  const tip=curve.getPointAt(1);
-  const glans=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),glansMaterial);
-  glans.name="Glans";glans.position.copy(tip).add(new THREE.Vector3(0,0,length*.035));
-  glans.scale.set(radius*1.08,radius*.92,radius*.88);glans.castShadow=true;assembly.add(glans);
-  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*.88,radius*.11,12,36),glansMaterial);
-  corona.name="Glans corona";corona.position.copy(tip).add(new THREE.Vector3(0,0,-radius*.24));corona.castShadow=true;assembly.add(corona);
-  const base=new THREE.Mesh(new THREE.TorusGeometry(radius*.94,radius*.12,10,32),skin);
-  base.name="Root transition";base.position.set(0,0,0);assembly.add(base);
+  const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
+  const glans=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),glansMaterial);
+  glans.name="Glans";glans.position.copy(tip).addScaledVector(tipTangent,radius*.28);
+  glans.scale.set(radius*1.22,radius*.96,radius*1.28);
+  glans.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tipTangent);
+  glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
+  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*.96,radius*.12,16,48),glansMaterial);
+  corona.name="Glans corona";corona.position.copy(tip);
+  corona.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
+  corona.castShadow=true;assembly.add(corona);
+  const base=new THREE.Mesh(new THREE.TorusGeometry(radius*.94,radius*.12,12,40),skin);
+  base.name="Root transition";base.position.set(0,0,.012);
+  base.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),curve.getTangentAt(0).normalize());
+  assembly.add(base);
   const scrotum=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.033,.043,.031);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
