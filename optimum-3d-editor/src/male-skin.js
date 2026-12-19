@@ -494,23 +494,26 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const inward=new THREE.Vector3(torsoCenter.x,shoulder.y-.025,torsoCenter.z).sub(shoulder).normalize();
   // Bury most of the transition volume inside the torso sidewall so it
   // reads as a continuous axillary fold rather than a separate round pad.
-  const center=shoulder.clone().addScaledVector(inward,.060);center.y-=.070;
-  const geometry=new THREE.SphereGeometry(1,48,36);
-  // Flatten the patch through depth and elongate it into the natural underarm
-  // fold; this avoids the spherical shoulder pads seen in the previous preview.
-  geometry.scale(.100,.108,.038);geometry.translate(center.x,center.y,center.z);
+  const center=shoulder.clone().addScaledVector(inward,.072);center.y-=.058;
+  const geometry=new THREE.SphereGeometry(1,56,40);
+  // Shape the transition as a flattened web along the torso-to-arm axis.
+  // Align the long axis with the medial direction so it fills the armpit
+  // without creating a round pad over the shoulder cap.
+  geometry.scale(.145,.078,.036);
+  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),inward));
+  geometry.translate(center.x,center.y,center.z);
   const vertexCount=geometry.getAttribute("position").count;
   const indices=new Uint16Array(vertexCount*4),weights=new Float32Array(vertexCount*4);
   for(let vertex=0;vertex<vertexCount;vertex++){
-   indices[vertex*4]=mapping.startBridgeBone;weights[vertex*4]=.38;
-   indices[vertex*4+1]=mapping.a;weights[vertex*4+1]=.62;
+   indices[vertex*4]=mapping.startBridgeBone;weights[vertex*4]=.50;
+   indices[vertex*4+1]=mapping.a;weights[vertex*4+1]=.50;
   }
   geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(indices,4));
   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const bridge=new THREE.SkinnedMesh(geometry,skinMaterial);
   bridge.name="Male "+side+" axillary skin bridge";bridge.castShadow=true;bridge.receiveShadow=false;bridge.frustumCulled=false;bridge.renderOrder=2;bridge.material=skinMaterial.clone();bridge.material.polygonOffset=true;bridge.material.polygonOffsetFactor=-2;bridge.material.polygonOffsetUnits=-2;
-  bridge.userData={skinLayer:true,skinSection:sectionKey,axillaryBridge:true,blend:{torso:.38,upperArm:.62}};
+  bridge.userData={skinLayer:true,skinSection:sectionKey,axillaryBridge:true,blend:{torso:.50,upperArm:.50}};
   group.add(bridge);underarmBridges.push(bridge);meshCount++;
  }
  // The source genital parts are intentionally excluded from the default
