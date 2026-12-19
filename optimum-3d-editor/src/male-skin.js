@@ -224,11 +224,16 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   for(const [loopA,loopB] of pairs){
    const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
    const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
-   const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
-   const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
-   const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
-   const endpointFractionY=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?(sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY):null;
-   const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):null):null;
+   // Use 3D distance to the actual rig pivots. A Y-only test misclassifies
+   // horizontal arm ends because shoulder and elbow can share nearly equal Y.
+   const startJointPoint=segmentMapping?new THREE.Vector3(...mapping.start):null;
+   const endJointPoint=segmentMapping?new THREE.Vector3(...mapping.end):null;
+   const startDistance=segmentMapping?alignedCenter.distanceTo(startJointPoint):null;
+   const endDistance=segmentMapping?alignedCenter.distanceTo(endJointPoint):null;
+   const endpointAxis=segmentMapping?endJointPoint.clone().sub(startJointPoint):null;
+   const endpointAxisLengthSq=endpointAxis?.lengthSq()||0;
+   const endpointFraction=segmentMapping&&endpointAxisLengthSq>1e-10?THREE.MathUtils.clamp(alignedCenter.clone().sub(startJointPoint).dot(endpointAxis)/endpointAxisLengthSq,0,1):null;
+   const nearestEndpoint=segmentMapping?(startDistance<=endDistance?"start":"end"):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
    const appendRing=samples=>{
@@ -312,7 +317,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge,capBone:segmentMapping&&nearestEndpoint?(nearestEndpoint==="end"?mapping.b:mapping.a):mapping?.a});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFraction:endpointFraction===null?null:Number(endpointFraction.toFixed(4)),startDistance:startDistance===null?null:Number(startDistance.toFixed(4)),endDistance:endDistance===null?null:Number(endDistance.toFixed(4)),nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
   }
  }
  // Recalculate each segment's weights against the actual source-skin end
@@ -327,20 +332,35 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const startPair=pairs.find(pair=>pair.nearestEndpoint==="start"),endPair=pairs.find(pair=>pair.nearestEndpoint==="end");
   if(startPair&&endPair)segmentEndpointPairs.set(sectionKey,{start:new THREE.Vector3(...startPair.center),end:new THREE.Vector3(...endPair.center),mapping});
  }
+ const segmentInfluence=(point,endpointPair)=>{
+  const {start,end,mapping}=endpointPair,axis=end.clone().sub(start),axisLengthSq=axis.lengthSq(),blendFraction=THREE.MathUtils.clamp(mapping.endpointBlendFraction??.18,.05,.4);
+  const distal=axisLengthSq>1e-10?THREE.MathUtils.clamp(point.clone().sub(start).dot(axis)/axisLengthSq,0,1):.5,proximal=1-distal;
+  const smooth=t=>{const value=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t);};
+  const startAnchor=1-smooth(distal/blendFraction),endAnchor=1-smooth((1-distal)/blendFraction),freeWeight=Math.max(0,1-startAnchor-endAnchor),total=startAnchor+endAnchor+freeWeight||1;
+  return encodeInfluence(new Map([[mapping.a,(proximal*freeWeight+startAnchor)/total],[mapping.b,(distal*freeWeight+endAnchor)/total]]));
+ };
+ // Apply the exact same final weights to the closed end caps and sleeve
+ // vertices. Otherwise a cap can peel away from its own sleeve while posing.
+ for(const cap of capMeshes){
+  const endpointPair=segmentEndpointPairs.get(cap.sectionKey);
+  if(!endpointPair)continue;
+  const position=cap.geometry.getAttribute("position"),indices=cap.geometry.getAttribute("skinIndex"),weights=cap.geometry.getAttribute("skinWeight");
+  for(let vertex=0;vertex<position.count;vertex++){
+   const influence=segmentInfluence(new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)),endpointPair);
+   indices.setXYZW(vertex,...influence.indices);weights.setXYZW(vertex,...influence.weights);
+  }
+  indices.needsUpdate=true;weights.needsUpdate=true;
+ }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
   const endpointPair=segmentEndpointPairs.get(sectionKey);
   if(endpointPair){
-   const {start,end,mapping}=endpointPair,axis=end.clone().sub(start),axisLengthSq=axis.lengthSq(),positionValues=batch.kept.position,weightMap=sectionVertexWeights.get(sectionKey);
-   const blendFraction=THREE.MathUtils.clamp(mapping.endpointBlendFraction??.18,.05,.4);
-   const smooth=t=>{const value=THREE.MathUtils.clamp(t,0,1);return value*value*(3-2*value);};
+   const positionValues=batch.kept.position,weightMap=sectionVertexWeights.get(sectionKey);
    for(let vertex=0;vertex<positionValues.length/3;vertex++){
     const localPoint=new THREE.Vector3(positionValues[vertex*3],positionValues[vertex*3+1],positionValues[vertex*3+2]);
     const sourceWorldPoint=localPoint.clone().applyMatrix4(original.matrixWorld),alignedPoint=sourceWorldPoint.clone().multiplyScalar(scale).add(offset);
-    const distal=axisLengthSq>1e-10?THREE.MathUtils.clamp(alignedPoint.clone().sub(start).dot(axis)/axisLengthSq,0,1):.5,proximal=1-distal;
-    const startAnchor=1-smooth(distal/blendFraction),endAnchor=1-smooth((1-distal)/blendFraction),freeWeight=Math.max(0,1-startAnchor-endAnchor),total=startAnchor+endAnchor+freeWeight||1;
-    const weights=[(proximal*freeWeight+startAnchor)/total,(distal*freeWeight+endAnchor)/total,0,0],indices=[mapping.a,mapping.b,0,0];
-    for(let slot=0;slot<4;slot++){batch.skinIndices[vertex*4+slot]=indices[slot];batch.skinWeights[vertex*4+slot]=weights[slot];}
-    if(weightMap)weightMap.set(quantizedPoint(sourceWorldPoint),{indices:[...indices],weights:[...weights]});
+    const influence=segmentInfluence(alignedPoint,endpointPair);
+    for(let slot=0;slot<4;slot++){batch.skinIndices[vertex*4+slot]=influence.indices[slot];batch.skinWeights[vertex*4+slot]=influence.weights[slot];}
+    if(weightMap)weightMap.set(quantizedPoint(sourceWorldPoint),{indices:[...influence.indices],weights:[...influence.weights]});
    }
   }
   const filtered=new THREE.BufferGeometry();
