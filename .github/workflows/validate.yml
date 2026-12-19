@@ -164,6 +164,9 @@ jobs:
           if (debug.skinSurface.boundaryTopology.pelvicBridgeOutwardBulge < 0.045) {
             throw new Error('The pelvic skin bridge must retain outward clearance over the pelvis bones: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           }
+          if (debug.skinSurface.boundaryTopology.neutralPelvicCover !== true) {
+            throw new Error('The excluded external-anatomy source parts must be replaced by a smooth neutral pelvic skin cover: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
           const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
           const actualEndCapSections = debug.skinSurface.boundaryTopology.closedShellEndCapSections || [];
           if (expectedEndCapSections.some(section => !actualEndCapSections.includes(section))) {
