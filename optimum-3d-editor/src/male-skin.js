@@ -326,7 +326,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      }
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const shoulderRootOverlap=sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start";
-     const extensionDistance=shoulderRootOverlap ? 0.16 : THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
+     const extensionDistance=shoulderRootOverlap ? 0.10 : THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
      sleeveExtension=extensionDistance;
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
@@ -359,7 +359,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // Follow the source opening with a short inward taper, then continue
      // through the neighbouring shell and close only at the buried far end.
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     const sleeveTapers=shoulderRootOverlap?[[.10,.96],[.34,.88],[.68,.74],[1,.58]]:[[.10,.94],[.34,.84],[.68,.73],[1,.62]];
+     const sleeveTapers=shoulderRootOverlap?[[.10,.86],[.34,.68],[.68,.42],[1,.22]]:[[.10,.94],[.34,.84],[.68,.73],[1,.62]];
      const endTaper=sleeveTapers[sleeveTapers.length-1][1];
      for(const [fraction,taper] of sleeveTapers){
       const distance=extensionDistance*fraction;
