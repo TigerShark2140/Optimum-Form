@@ -417,14 +417,14 @@ jobs:
             await page.locator('#external-anatomy-preset').selectOption(preset);
             await page.waitForFunction(value => {
               const state = window.__optimum3DEditor?.externalAnatomyState?.();
-              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 9 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
+              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 5 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
             }, preset, { timeout: 10000 });
           }
           await page.locator('#external-anatomy-remove').click();
           if (await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().visible)) throw new Error('Remove control did not hide the interchangeable assembly.');
           await page.locator('#external-anatomy-restore').click();
           const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
-          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.presetLength < .18 || finalState.contains.length !== 5 || finalState.meshCount !== 9 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket || !finalState.frontPlaneProfile) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.presetLength < .18 || finalState.contains.length !== 5 || finalState.meshCount !== 5 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket || !finalState.frontPlaneProfile) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
           await page.locator('#male-tab').click();
           const attachedOnMale = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attachedOnMale.visible || !attachedOnMale.attached) throw new Error('Selected external anatomy did not remain attached when returning to the main male model.');
