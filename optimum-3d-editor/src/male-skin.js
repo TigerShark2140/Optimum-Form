@@ -260,6 +260,21 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   }
   return[key,[...used].sort()];
  }));
+ // Enforce the independent-shell contract at runtime: a section may only
+ // reference the joints explicitly assigned to its own anatomical segment.
+ const sectionBoneViolations=[];
+ for(const [key,section] of sectionGroups){
+  const mapping=sectionMappings.get(key),allowed=new Set([mapping?.a,mapping?.b,...(mapping?.shoulders||[]).map(item=>item.b)].filter(index=>Number.isInteger(index)).map(index=>skeleton.bones[index]?.name));
+  for(const mesh of section.children){
+   const indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
+   for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++){
+    if(weights.array[vertex*4+slot]<=1e-5)continue;
+    const boneName=skeleton.bones[indices.array[vertex*4+slot]]?.name||"UNKNOWN";
+    if(!allowed.has(boneName))sectionBoneViolations.push({section:key,bone:boneName});
+   }
+  }
+ }
+ if(sectionBoneViolations.length)throw new Error("Male skin sections contain cross-section joint influences: "+JSON.stringify(sectionBoneViolations.slice(0,12)));
  const sharedBoundaryEdges=[];
  const boundaryPairs={};
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
