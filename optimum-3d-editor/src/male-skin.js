@@ -145,8 +145,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // the loops and bridge their thickness instead; segment sleeves extend both
  // paired surfaces beyond the joint and close only at the far end.
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
- let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,pairedBoundaryLoopPairs=0,overlapSleeveCount=0;
- const overlapSleeveSections=new Set(),overlapSleeveEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[];
+ let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,pairedBoundaryLoopPairs=0,closedShellEndCapCount=0;
+ const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[];
  const resampleLoop=(loop,count,weightsByPoint,normalsByPoint)=>{
   const lengths=[],total=0;let perimeter=0;
   for(let i=0;i<loop.points.length;i++){const length=loop.points[i].distanceTo(loop.points[(i+1)%loop.points.length]);lengths.push(length);perimeter+=length;}
@@ -224,55 +224,25 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   for(const [loopA,loopB] of pairs){
    const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
    const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
-   const startPoint=segmentMapping?new THREE.Vector3(...mapping.start):null,endPoint=segmentMapping?new THREE.Vector3(...mapping.end):null;
-   const axis=segmentMapping?endPoint.clone().sub(startPoint):null,axisLengthSq=axis?axis.lengthSq():0;
-   const axisT=axisLengthSq>1e-10?alignedCenter.clone().sub(startPoint).dot(axis)/axisLengthSq:null;
-   const distanceStart=segmentMapping?alignedCenter.distanceTo(startPoint):Infinity,distanceEnd=segmentMapping?alignedCenter.distanceTo(endPoint):Infinity;
-   // Identify the source segment's proximal/distal ends from its own
-   // anatomical part bounds. The source skin and skeleton assets have
-   // different local joint placements, so projecting onto the rig axis alone
-   // can label an underarm boundary as an elbow boundary.
    const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
-   const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1;
-   const sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
+   const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
    const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
    const endpointFractionY=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?(sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY):null;
-   const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):distanceStart<=distanceEnd?"start":"end"):null;
-   const sleeveBone=nearestEndpoint==="end"?mapping.b:mapping.a;
-   const endpointPoint=nearestEndpoint==="end"?endPoint:startPoint;
-   const extension=segmentMapping?endpointPoint.clone().sub(alignedCenter):null;
-   const makeOverlapSleeve=!!segmentMapping&&Math.min(distanceStart,distanceEnd)<.4;
+   const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):null):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
-   const appendRing=(samples,offsetVector=null,overrideBone=null)=>{
-    const start=positions.length/3;
+   const appendRing=samples=>{
+    const first=positions.length/3;
     for(const sample of samples){
-     const point=sample.point.clone();if(offsetVector)point.add(offsetVector);
-     positions.push(point.x,point.y,point.z);
-     if(offsetVector)normals.push(sample.normal.x,sample.normal.y,sample.normal.z);
-     else normals.push(sample.normal.x,sample.normal.y,sample.normal.z);
-     const influence=overrideBone===null?encodeInfluence(sample.influences):{indices:[overrideBone,0,0,0],weights:[1,0,0,0]};
-     skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
+     positions.push(sample.point.x,sample.point.y,sample.point.z);normals.push(sample.normal.x,sample.normal.y,sample.normal.z);
+     const influence=encodeInfluence(sample.influences);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
     }
-    return start;
+    return first;
    };
-   const ringA=appendRing(aligned.first),ringB=appendRing(aligned.second);
-   if(makeOverlapSleeve){
-    const farA=appendRing(aligned.first,extension,sleeveBone),farB=appendRing(aligned.second,extension,sleeveBone);
-    for(let i=0;i<count;i++){
-     const next=(i+1)%count,a=ringA+i,b=ringA+next,c=farA+next,d=farA+i;
-     indices.push(a,b,c,a,c,d);
-     const e=ringB+i,f=ringB+next,g=farB+next,h=farB+i;
-     indices.push(e,g,f,e,h,g);
-     const p=farA+i,q=farA+next,r=farB+next,t=farB+i;
-     indices.push(p,q,r,p,r,t);
-    }
-    overlapSleeveCount++;overlapSleeveSections.add(sectionKey);overlapSleeveEndpoints.add(sectionKey+":"+nearestEndpoint);
-   }else if(broadTorsoBridge){
+   if(broadTorsoBridge){
     // The pelvic base is a broad opening between anterior and posterior
-    // contours, not a thin inner/outer rim. Bridge it with curved intermediate
-    // rings so the neutral pelvis remains fully covered without a flat disk.
-    const rings=[ringA];
+    // contours. Bridge it with curved intermediate rings, not a flat disk.
+    const rings=[appendRing(aligned.first)];
     for(let step=1;step<=5;step++){
      const t=step/6,samples=aligned.first.map((a,i)=>{
       const b=aligned.second[i],point=a.point.clone().lerp(b.point,t),normal=a.normal.clone().add(b.normal);
@@ -284,13 +254,46 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      });
      rings.push(appendRing(samples));
     }
-    rings.push(ringB);
+    rings.push(appendRing(aligned.second));
     for(let band=0;band<rings.length-1;band++)for(let i=0;i<count;i++){
      const next=(i+1)%count,a=rings[band]+i,b=rings[band]+next,c=rings[band+1]+next,d=rings[band+1]+i;
      indices.push(a,b,c,a,c,d);
     }
    }else{
-    for(let i=0;i<count;i++){const next=(i+1)%count;indices.push(ringA+i,ringA+next,ringB+next,ringA+i,ringB+next,ringB+i);}
+    // The two contours are the inner and outer edges of one opening.
+    // Average them into one perimeter and cap it once with a gently curved,
+    // weighted patch; separate disks create overlapping paper-thin surfaces.
+    const capSamples=aligned.first.map((a,i)=>{
+     const b=aligned.second[i],point=a.point.clone().add(b.point).multiplyScalar(.5),normal=a.normal.clone().add(b.normal);
+     if(normal.lengthSq()<1e-8)normal.copy(a.normal);normal.normalize();
+     const influences=new Map();
+     for(const [source,factor] of [[a,.5],[b,.5]])for(const [bone,weight] of source.influences)influences.set(bone,(influences.get(bone)||0)+weight*factor);
+     return{point,normal,influences};
+    });
+    const center=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
+    let capNormal=capSamples.reduce((sum,sample)=>sum.add(sample.normal),new THREE.Vector3());
+    if(capNormal.lengthSq()<1e-8)for(let i=0;i<count;i++){const a=capSamples[i].point.clone().sub(center),b=capSamples[(i+1)%count].point.clone().sub(center);capNormal.add(new THREE.Vector3().crossVectors(a,b));}
+    if(capNormal.lengthSq()<1e-8)throw new Error("Male skin end cap has no stable surface normal: "+sectionKey);
+    capNormal.normalize();
+    const u=capSamples[1].point.clone().sub(capSamples[0].point).normalize(),v=new THREE.Vector3().crossVectors(capNormal,u).normalize();
+    const contour=capSamples.map(sample=>new THREE.Vector2(sample.point.clone().sub(center).dot(u),sample.point.clone().sub(center).dot(v)));
+    const triangles=THREE.ShapeUtils.triangulateShape(contour,[]);
+    if(!triangles.length)throw new Error("Male skin end cap could not triangulate its merged contour: "+sectionKey);
+    const ring=appendRing(capSamples),radius=capSamples.reduce((max,sample)=>Math.max(max,sample.point.distanceTo(center)),0);
+    for(const triangle of triangles){
+     const selected=triangle.map(index=>capSamples[index]),point=selected[0].point.clone().add(selected[1].point).add(selected[2].point).multiplyScalar(1/3);
+     const normal=selected.reduce((sum,sample)=>sum.add(sample.normal),new THREE.Vector3());
+     if(normal.lengthSq()<1e-8)normal.copy(capNormal);normal.normalize();
+     const radial=THREE.MathUtils.clamp(point.distanceTo(center)/(radius||1),0,1);
+     point.addScaledVector(normal,radius*.10*(1-radial));
+     const influences=new Map();
+     for(const sample of selected)for(const [bone,weight] of sample.influences)influences.set(bone,(influences.get(bone)||0)+weight/3);
+     const influence=encodeInfluence(influences),centerIndex=positions.length/3;
+     positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
+     const a=ring+triangle[0],b=ring+triangle[1],c=ring+triangle[2];
+     indices.push(a,b,centerIndex,b,c,centerIndex,c,a,centerIndex);
+    }
+    if(segmentMapping&&nearestEndpoint){closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);}
    }
    const geometry=new THREE.BufferGeometry();
    geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
@@ -298,9 +301,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
    geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
    geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
-   capMeshes.push({sectionKey,geometry,pairedLoops:2,overlap:makeOverlapSleeve});
+   capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),axisT:axisT===null?null:Number(axisT.toFixed(4)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,startY:segmentMapping?Number(startPoint.y.toFixed(4)):null,endY:segmentMapping?Number(endPoint.y.toFixed(4)):null,nearestEndpoint,distanceStart:Number(distanceStart.toFixed(4)),distanceEnd:Number(distanceEnd.toFixed(4)),bridgeMode:broadTorsoBridge?"curved-pelvic-base":makeOverlapSleeve?"overlap-sleeve":"shell-rim",overlap:makeOverlapSleeve,extension:makeOverlapSleeve?Number(extension.length().toFixed(4)):0});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
   }
  }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
@@ -358,5 +361,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,overlapSleeveCount,overlapSleeveSections:[...overlapSleeveSections].sort(),overlapSleeveEndpoints:[...overlapSleeveEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
