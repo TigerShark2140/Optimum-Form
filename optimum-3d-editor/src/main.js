@@ -264,20 +264,15 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   root.userData.maleSkinMeshes=skin.meshes;
   skin.meshes.forEach(mesh=>{mesh.visible=activeSection==="male"&&activeLayer==="skin";});
  }
- // Normalize the complete articulated model to the floor after all bone,
- // pivot, crown and replaceable-skin geometry has been assembled. The source
- // GLBs may place the soles slightly below their origin; translating the root
- // preserves every internal pivot/attachment relationship and keeps the crown
- // node fixed relative to the skull.
- root.updateMatrixWorld(true);
- const skeletonBounds=new THREE.Box3();
- root.traverse(object=>{if(object.isMesh&&object.userData?.skeletonLayer)skeletonBounds.expandByObject(object);});
- if(skeletonBounds.isEmpty()||!Number.isFinite(skeletonBounds.min.y)||!Number.isFinite(skeletonBounds.max.y)||skeletonBounds.max.y-skeletonBounds.min.y<1.4){
-  throw new Error(kind+" skeleton assembly has invalid vertical bounds: "+skeletonBounds.min.y.toFixed(3)+" to "+skeletonBounds.max.y.toFixed(3)+" m.");
- }
- if(skeletonBounds.min.y<0){root.position.y-=skeletonBounds.min.y;root.updateMatrixWorld(true);}
  const assembledBounds=new THREE.Box3().setFromObject(root);
- skeletonBounds.setFromObject(root);
+ // Validate only the articulated skeleton. The removable skin deliberately
+ // overlaps the bone bounds and must not influence skeleton alignment.
+ const skeletonBounds=new THREE.Box3();
+ root.updateMatrixWorld(true);
+ root.traverse(object=>{if(object.isMesh&&object.userData?.skeletonLayer)skeletonBounds.expandByObject(object);});
+ if(skeletonBounds.isEmpty()||!Number.isFinite(skeletonBounds.min.y)||skeletonBounds.min.y<-.08||skeletonBounds.max.y<1.4){
+  throw new Error(kind+" skeleton assembly failed its vertical alignment check: "+skeletonBounds.min.y.toFixed(3)+" to "+skeletonBounds.max.y.toFixed(3)+" m.");
+ }
  const shoulderSockets=jointSet.shoulders.map(p=>p.userData.worldPosition.toArray());if(shoulderSockets.length!==2||new THREE.Vector3(...shoulderSockets[0]).distanceTo(new THREE.Vector3(...shoulderSockets[1]))<.2)throw new Error(kind+" shoulder sockets are not independently positioned.");return{attached,parts:sourceMeshes.length,bounds:{min:skeletonBounds.min.toArray(),max:skeletonBounds.max.toArray()},outerBounds:{min:assembledBounds.min.toArray(),max:assembledBounds.max.toArray()},shoulderSockets,shoulderGirdleBones,humeriOnSocketPivots,connectionNode,skinMeshCount:root.userData.maleSkinMeshCount||0,missingOptional:[...found].filter(name=>!required.includes(name))};
 }
 function legWorldCenters(root){
