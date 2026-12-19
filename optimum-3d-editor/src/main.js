@@ -265,7 +265,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   root.userData.maleSkinMeshCount=skin.count;
   root.userData.maleSkinMeshes=[skin.group,...skin.group.children];
   skin.group.visible=true;
-  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,excludedParts:skin.excludedParts,scale:skin.scale};
+  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,scale:skin.scale};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  // Validate only the articulated skeleton. The removable skin deliberately
