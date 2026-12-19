@@ -390,7 +390,7 @@ jobs:
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden && window.__optimum3DEditor?.externalAnatomyState?.().visible === true, null, { timeout: 15000 });
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
-          if (apparelWidgets.length !== 3 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0) throw new Error('Parts & Apparel must contain three independent widgets and no pose controls: ' + JSON.stringify(apparelWidgets));
+          if (apparelWidgets.length !== 3 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           const apparelToggle = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
           await apparelToggle.locator('summary').click();
           if (await page.locator('#external-anatomy-preset').isVisible()) throw new Error('External anatomy widget did not collapse.');
@@ -408,10 +408,11 @@ jobs:
           const savedWidgetOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:apparel-panel') || '[]'));
           if (JSON.stringify(reorderedWidgets) === JSON.stringify(apparelWidgets) || JSON.stringify(savedWidgetOrder) !== JSON.stringify(reorderedWidgets)) throw new Error('Apparel widgets did not reorder and persist their new order: ' + JSON.stringify({ before: apparelWidgets, after: reorderedWidgets, saved: savedWidgetOrder }));
           await page.locator('#male-tab').click();
-          if ((await page.locator('.panel[aria-label="Skeleton pose controls"] .group-widget').count()) !== 3) throw new Error('Male controls are not separated into three widgets.');
+          if ((await page.locator('.panel[aria-label="Skeleton pose controls"] .group-widget').count()) !== 3 || !(await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible())) throw new Error('Male controls are not separated into three visible widgets.');
           await page.locator('#female-tab').click();
-          if ((await page.locator('.panel[aria-label="Skeleton pose controls"] .group-widget').count()) !== 3) throw new Error('Female controls are not separated into three widgets.');
+          if ((await page.locator('.panel[aria-label="Skeleton pose controls"] .group-widget').count()) !== 3 || !(await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
           await page.locator('#parts-tab').click();
+          if (await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Rig and pose controls must be hidden in Parts & Apparel.');
           const presets = ['rest-small','rest-medium','rest-large','erect-small','erect-medium','erect-large'];
           for (const preset of presets) {
             await page.locator('#external-anatomy-preset').selectOption(preset);
