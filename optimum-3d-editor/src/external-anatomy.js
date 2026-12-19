@@ -5,15 +5,31 @@ function makeSkinTexture(THREE, baseColor, variation=1) {
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
   const ctx=canvas.getContext("2d"),image=ctx.createImageData(512,512);
   const base=new THREE.Color(baseColor).convertLinearToSRGB();
+  const hash=(x,y)=>{
+    let n=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263))|0;
+    n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;
+    return (n>>>0)/4294967295*2-1;
+  };
+  const fade=t=>t*t*(3-2*t);
+  const valueNoise=(x,y,scale)=>{
+    const gx=x/scale,gy=y/scale,ix=Math.floor(gx),iy=Math.floor(gy),tx=fade(gx-ix),ty=fade(gy-iy);
+    const a=hash(ix,iy),b=hash(ix+1,iy),c=hash(ix,iy+1),d=hash(ix+1,iy+1);
+    const top=a+(b-a)*tx,bottom=c+(d-c)*tx;
+    return top+(bottom-top)*ty;
+  };
   for(let y=0;y<512;y++)for(let x=0;x<512;x++){
     const i=(y*512+x)*4;
-    const broad=Math.sin(x*.021+Math.sin(y*.013)*2.1)*.5+Math.cos(y*.018-x*.009)*.35;
-    const fine=Math.sin(x*1.73+y*.91)*.5+Math.cos(y*2.17-x*1.31)*.5;
-    const pores=Math.sin(x*7.1+Math.cos(y*4.7))*Math.cos(y*6.3+x*3.9);
-    const n=(broad*.022+fine*.012+pores*.006)*variation;
-    image.data[i]=Math.max(0,Math.min(255,Math.round((base.r+n)*255)));
-    image.data[i+1]=Math.max(0,Math.min(255,Math.round((base.g+n*.78)*255)));
-    image.data[i+2]=Math.max(0,Math.min(255,Math.round((base.b+n*.62)*255)));
+    // Non-periodic, multi-scale value noise avoids the artificial ring bands
+    // produced by repeating sine waves on the glans and scrotal surfaces.
+    const broad=valueNoise(x,y,88)*.018;
+    const medium=valueNoise(x,y,23)*.012;
+    const fine=valueNoise(x,y,5.5)*.006;
+    const pores=valueNoise(x,y,1.6)*.003;
+    const n=(broad+medium+fine+pores)*variation;
+    const warm=valueNoise(x+37,y-19,41)*.004*variation;
+    image.data[i]=Math.max(0,Math.min(255,Math.round((base.r+n+warm)*255)));
+    image.data[i+1]=Math.max(0,Math.min(255,Math.round((base.g+n*.76+warm*.42)*255)));
+    image.data[i+2]=Math.max(0,Math.min(255,Math.round((base.b+n*.58+warm*.24)*255)));
     image.data[i+3]=255;
   }
   ctx.putImageData(image,0,0);
@@ -69,13 +85,20 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
-function buildGlansGeometry(THREE,radius,length,radialSegments=64,axialSegments=40){
+function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=64){
   const positions=[],uvs=[],indices=[];
   const profile=[[0,.78],[.08,.94],[.22,1.08],[.4,1.16],[.58,1.1],[.73,.92],[.86,.66],[.94,.4],[.98,.18],[1,.12]];
+  const slopeAt=index=>{
+    if(index===0)return (profile[1][1]-profile[0][1])/(profile[1][0]-profile[0][0]);
+    if(index===profile.length-1)return (profile[index][1]-profile[index-1][1])/(profile[index][0]-profile[index-1][0]);
+    return (profile[index+1][1]-profile[index-1][1])/(profile[index+1][0]-profile[index-1][0]);
+  };
   const radiusAt=t=>{
     let index=0;while(index<profile.length-2&&t>profile[index+1][0])index++;
-    const [t0,r0]=profile[index],[t1,r1]=profile[index+1],u=THREE.MathUtils.clamp((t-t0)/(t1-t0),0,1);
-    const smooth=u*u*(3-2*u);return THREE.MathUtils.lerp(r0,r1,smooth);
+    const [t0,r0]=profile[index],[t1,r1]=profile[index+1],span=t1-t0,u=THREE.MathUtils.clamp((t-t0)/span,0,1);
+    const u2=u*u,u3=u2*u;
+    const h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
+    return Math.max(0,h00*r0+h10*span*slopeAt(index)+h01*r1+h11*span*slopeAt(index+1));
   };
   for(let i=0;i<=axialSegments;i++){
     const t=i/axialSegments,ringRadius=radius*radiusAt(t);
@@ -102,7 +125,7 @@ function makeScrotalGeometry(THREE){
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
     const lobes=1+.095*Math.exp(-Math.pow((Math.abs(x)-.43)/.23,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
     const midline=1-.145*Math.exp(-Math.pow(x/.19,2))*Math.pow(Math.max(0,1-y*y),.65);
-    const fineFold=1+.003*Math.sin(latitude*30+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
+    const fineFold=1+.0008*Math.sin(latitude*22+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
     p.setXYZ(i,x*lobes*midline*fineFold,y*lobes*fineFold,z*lobes*midline*fineFold);
   }
   p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
