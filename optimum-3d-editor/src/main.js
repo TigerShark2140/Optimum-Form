@@ -131,6 +131,55 @@ function boundsFor(named,pattern){
  const boxes=[...named.entries()].filter(([name])=>pattern.test(name)).map(([,items])=>items.reduce((b,item)=>b.union(item.bounds),new THREE.Box3()));
  if(!boxes.length)return null;return boxes.reduce((b,item)=>b.union(item),new THREE.Box3());
 }
+function makeContouredCrownGeometry(skullGeometry,skullBounds,radius,thickness,segments=48,rings=8){
+ const surface=new THREE.Mesh(skullGeometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+ surface.updateMatrixWorld(true);
+ const raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0),rayStart=skullBounds.min.y-.08;
+ const sample=(x,z)=>{
+  raycaster.set(new THREE.Vector3(x,rayStart,z),up);
+  const hit=raycaster.intersectObject(surface,false)[0];
+  if(!hit)throw new Error("Male crown node contour sampling could not reach the skull underside.");
+  return hit.point.y-.001;
+ };
+ const cx=(skullBounds.min.x+skullBounds.max.x)/2,cz=(skullBounds.min.z+skullBounds.max.z)/2;
+ const top=[],minTop={value:Infinity};let sampleCount=0;
+ const centerY=sample(cx,cz);top.push({x:cx,y:centerY,z:cz});minTop.value=centerY;sampleCount++;
+ for(let ring=1;ring<=rings;ring++){
+  const r=radius*ring/rings,vertices=[];
+  for(let i=0;i<segments;i++){
+   const a=2*Math.PI*i/segments,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,y=sample(x,z);
+   vertices.push({x,y,z});minTop.value=Math.min(minTop.value,y);sampleCount++;
+  }
+  top.push(...vertices);
+ }
+ const bottomY=minTop.value-thickness,positions=[],indices=[];
+ const push=p=>{positions.push(p.x,p.y,p.z);return positions.length/3-1;};
+ const topIds=[],offsets=[0];
+ topIds.push(push(top[0]));
+ for(let ring=1;ring<=rings;ring++){
+  const ids=[];for(let i=0;i<segments;i++)ids.push(push(top[1+(ring-1)*segments+i]));
+  topIds.push(...ids);offsets.push(1+(ring-1)*segments);
+ }
+ // Curved upper face, triangulated from its centre through concentric rings.
+ for(let i=0;i<segments;i++){const n=(i+1)%segments;indices.push(topIds[0],topIds[1+n],topIds[1+i]);}
+ for(let ring=2;ring<=rings;ring++){
+  const inner=1+(ring-2)*segments,outer=1+(ring-1)*segments;
+  for(let i=0;i<segments;i++){const n=(i+1)%segments;indices.push(inner+i,outer+n,outer+i,inner+i,inner+n,outer+n);}
+ }
+ const bottomCenter=push({x:cx,y:bottomY,z:cz}),bottomRings=[];
+ for(let ring=1;ring<=rings;ring++){
+  const ids=[];for(let i=0;i<segments;i++){const p=top[1+(ring-1)*segments+i];ids.push(push({x:p.x,y:bottomY,z:p.z}));}
+  bottomRings.push(ids);
+ }
+ const bottomOuter=bottomRings[rings-1];
+ for(let i=0;i<segments;i++){const n=(i+1)%segments;indices.push(bottomCenter,bottomOuter[i],bottomOuter[n]);}
+ const upperOuter=topIds.slice(1+(rings-1)*segments,1+rings*segments);
+ for(let i=0;i<segments;i++){const n=(i+1)%segments;indices.push(upperOuter[i],upperOuter[n],bottomOuter[n],upperOuter[i],bottomOuter[n],bottomOuter[i]);}
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();
+ surface.material.dispose();
+ return{geometry,center:new THREE.Vector3(cx,centerY,cz),sampleCount,bottomY,topCenterY:centerY};
+}
 async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const gltf=await loader.loadAsync(url);gltf.scene.updateMatrixWorld(true);
  const skeletonGroup=gltf.scene.getObjectByName("skeleton");
@@ -183,21 +232,22 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  if(kind==="Male"){
   const skullBounds=boundsFor(named,/^skull$/);
   if(!skullBounds)throw new Error("Male crown connection node could not find the skull geometry.");
-  const crownWorld=new THREE.Vector3(
-   (skullBounds.min.x+skullBounds.max.x)/2,
-   skullBounds.max.y-.018,
-   (skullBounds.min.z+skullBounds.max.z)/2
-  );
+  const skullMesh=neck.getObjectByName("skull");
+  if(!skullMesh)throw new Error("Male crown connection node could not access the assembled skull surface.");
+  const skullWorldGeometry=skullMesh.geometry.clone();
+  skullWorldGeometry.applyMatrix4(skullMesh.matrixWorld);skullWorldGeometry.computeBoundingBox();
   const nodeRadius=.026,nodeThickness=.012;
-  const nodeMaterial=new THREE.MeshStandardMaterial({color:0x22d477,emissive:0x073b1d,emissiveIntensity:.55,metalness:.28,roughness:.34});
-  const nodeMesh=new THREE.Mesh(new THREE.CylinderGeometry(nodeRadius,nodeRadius,nodeThickness,48,1,false),nodeMaterial);
-  nodeMesh.name="Male Connection Node 01 — Green Crown Coin";
+  const contoured=makeContouredCrownGeometry(skullWorldGeometry,skullBounds,nodeRadius,nodeThickness,48,8);
+  skullWorldGeometry.dispose();
+  const nodeMaterial=new THREE.MeshStandardMaterial({color:0x22d477,emissive:0x073b1d,emissiveIntensity:.55,metalness:.28,roughness:.34,side:THREE.DoubleSide});
+  const inverseNeckWorld=new THREE.Matrix4().copy(neck.matrixWorld).invert();
+  contoured.geometry.applyMatrix4(inverseNeckWorld);
+  const nodeMesh=new THREE.Mesh(contoured.geometry,nodeMaterial);
+  nodeMesh.name="Male Connection Node 01 — Skull-Contoured Green Crown Coin";
   nodeMesh.castShadow=true;nodeMesh.receiveShadow=true;nodeMesh.renderOrder=20;nodeMaterial.depthTest=false;nodeMaterial.depthWrite=false;
-  const nodeLocal=neck.worldToLocal(crownWorld.clone());
-  nodeMesh.position.copy(nodeLocal);
-  nodeMesh.userData={nodeId:"male-crown-01",shape:"horizontal-disc",color:"#22d477",radius:nodeRadius,diameter:nodeRadius*2,thickness:nodeThickness,attachment:"neck pivot / underside of skull crown",worldPosition:crownWorld.toArray()};
+  nodeMesh.userData={nodeId:"male-crown-01",shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",radius:nodeRadius,diameter:nodeRadius*2,thickness:nodeThickness,attachment:"neck pivot / fitted to underside of skull crown",worldPosition:contoured.center.toArray()};
   neck.add(nodeMesh);
-  connectionNode={id:"male-crown-01",name:nodeMesh.name,shape:"horizontal-disc",color:"#22d477",diameter:nodeRadius*2,thickness:nodeThickness,worldPosition:crownWorld.toArray(),parent:"neck"};
+  connectionNode={id:"male-crown-01",name:nodeMesh.name,shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",diameter:nodeRadius*2,thickness:nodeThickness,worldPosition:contoured.center.toArray(),parent:"neck"};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  if(!Number.isFinite(assembledBounds.min.y)||assembledBounds.min.y<-.08||assembledBounds.max.y<1.4){
