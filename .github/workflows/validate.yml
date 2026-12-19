@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=293"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=295"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -359,12 +359,55 @@ jobs:
           const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
           console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
           await page.locator('#parts-tab').tap();
-          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
+          if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Parts & Apparel workspace did not show its controls and 3D preview.');
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
           await page.screenshot({ path: '/tmp/optimum-editor-articulated.png' });
           console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
+          await browser.close();
+          NODE
+      - name: Browser smoke test interchangeable Parts & Apparel anatomy
+        run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-apparel-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-apparel-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#parts-tab').click();
+          await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden && window.__optimum3DEditor?.externalAnatomyState?.().visible === true, null, { timeout: 15000 });
+          const presets = ['rest-small','rest-medium','rest-large','erect-small','erect-medium','erect-large'];
+          for (const preset of presets) {
+            await page.locator('#external-anatomy-preset').selectOption(preset);
+            await page.waitForFunction(value => {
+              const state = window.__optimum3DEditor?.externalAnatomyState?.();
+              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 7 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
+            }, preset, { timeout: 10000 });
+          }
+          await page.locator('#external-anatomy-remove').click();
+          if (await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().visible)) throw new Error('Remove control did not hide the interchangeable assembly.');
+          await page.locator('#external-anatomy-restore').click();
+          const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
+          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.presetLength < .18 || finalState.contains.length !== 5 || finalState.meshCount !== 7 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket || !finalState.frontPlaneProfile) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          await page.locator('#male-tab').click();
+          const attachedOnMale = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
+          if (!attachedOnMale.visible || !attachedOnMale.attached) throw new Error('Selected external anatomy did not remain attached when returning to the main male model.');
+          await page.locator('#parts-tab').click();
+          await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
+          if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
           await browser.close();
           NODE
       - name: Browser smoke test the six-layer anatomy on a phone-sized viewport
@@ -673,6 +716,7 @@ jobs:
             /tmp/optimum-editor-male-skin-elbow-pose.png
             /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
+            /tmp/optimum-editor-apparel.png
           if-no-files-found: ignore
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
