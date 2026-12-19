@@ -328,7 +328,7 @@ resize();animate();loadBothModels();
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female";
   maleSkinRoot.visible=male&&activeLayer==="skin";femaleSkinRoot.visible=female&&activeLayer==="skin";
-  skinLayerNotice.hidden=activeLayer!=="skin";
+  skinLayerNotice.hidden=activeLayer!=="skin"||section==="parts";
   canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
   placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · ARTICULATED RIG":"FEMALE SKELETON · ARTICULATED RIG";
