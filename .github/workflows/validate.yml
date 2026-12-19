@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin]
+    branches: [development, main, feature/male-skin-joint-validation, feature/independent-phased-skin-overlap, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=293"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=294"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -161,6 +161,15 @@ jobs:
           if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
             throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
+          if (debug.skinSurface.boundaryTopology.pelvicBridgeOutwardBulge < 0.045) {
+            throw new Error('The pelvic skin bridge must retain outward clearance over the pelvis bones: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
+          if (debug.skinSurface.boundaryTopology.neutralPelvicCover !== true) {
+            throw new Error('The excluded external-anatomy source parts must be replaced by a smooth neutral pelvic skin cover: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
+          if (debug.skinSurface.boundaryTopology.axillaryBridgeCount !== 2) {
+            throw new Error('Both shoulder/armpit junctions must have continuous blended skin bridges: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
           const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
           const actualEndCapSections = debug.skinSurface.boundaryTopology.closedShellEndCapSections || [];
           if (expectedEndCapSections.some(section => !actualEndCapSections.includes(section))) {
@@ -170,6 +179,19 @@ jobs:
           const expectedEndCapEndpoints = expectedEndCapSections.flatMap(section => [section + ':start', section + ':end']);
           if (expectedEndCapEndpoints.some(endpoint => !actualEndCapEndpoints.includes(endpoint))) {
             throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          }
+          const sleeveTopology = debug.skinSurface.boundaryTopology;
+          const overlapSleeves = sleeveTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'independent-phased-overlap-sleeve');
+          const shoulderSleeves = overlapSleeves.filter(pair => pair.section.startsWith('upper-arm') && pair.nearestEndpoint === 'start');
+          const otherSleeves = overlapSleeves.filter(pair => !(pair.section.startsWith('upper-arm') && pair.nearestEndpoint === 'start'));
+          if (sleeveTopology.sleeveExtensionCount < expectedEndCapEndpoints.length || sleeveTopology.sleeveExtensionMax < 0.065 || sleeveTopology.sleeveExtensionMax > 0.10) {
+            throw new Error('Every limb endpoint must have a controlled, buried overlap sleeve (6.5–10 cm maximum): ' + JSON.stringify(sleeveTopology));
+          }
+          if (overlapSleeves.length < expectedEndCapEndpoints.length || otherSleeves.some(pair => pair.sleeveExtension < 0.065 || pair.sleeveExtension > 0.08 || !pair.sleeveEndpointBone) || shoulderSleeves.some(pair => pair.sleeveExtension < 0.095 || pair.sleeveExtension > 0.105 || !pair.sleeveEndpointBone)) {
+            throw new Error('Independent skin sleeves must use a longer hidden shoulder-root overlap and controlled overlaps at all other joints: ' + JSON.stringify(overlapSleeves));
+          }
+          if (shoulderSleeves.length !== 2 || shoulderSleeves.some(pair => !pair.sleeveDirection || pair.sleeveDirection[0] * pair.center[0] >= 0)) {
+            throw new Error('Both proximal upper-arm sleeves must extend medially into the torso/armpit volume, not backward toward the neck: ' + JSON.stringify(shoulderSleeves));
           }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
