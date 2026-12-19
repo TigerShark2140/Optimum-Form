@@ -89,6 +89,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
     contains:["shaft","glans","scrotal-envelope","left-testis","right-testis"],
     interchangeable:true,
     attachmentSocket:{name:"male-pelvic-external-anatomy",position:[0,.875,.105],rotation:[0,0,0]},
+    frontPlaneProfile:true,
     note:"Schematic educational geometry; proportions are selectable presets, not clinical measurements."
   };
   group.add(assembly);
