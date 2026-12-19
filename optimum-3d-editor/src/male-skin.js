@@ -328,12 +328,19 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       }));
       return appendRing(shifted);
      };
-     const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     for(const [fraction,taper] of [[.33,.94],[.66,.86],[1,.78]]){
+     // Bury the original opening itself slightly inside the neighbouring
+     // shell before building the overlap. Leaving the imported contour at
+     // full radius creates a visible cuff even when the sleeve's far end is
+     // correctly hidden. The first ring is therefore contracted and shifted
+     // inward; subsequent rings continue the same smooth taper.
+     const buriedStart=makeEndpointRing(capSamples,extensionDistance*.12,.90);
+     const outerRings=[buriedStart],innerRings=[];
+     for(const [fraction,taper] of [[.38,.86],[.70,.78],[1,.70]]){
       const distance=extensionDistance*fraction;
       outerRings.push(makeEndpointRing(aligned.first,distance,taper));
       innerRings.push(makeEndpointRing(aligned.second,distance,taper));
      }
+     innerRings.unshift(makeEndpointRing(aligned.second,extensionDistance*.12,.90));
      for(let band=0;band<outerRings.length-1;band++)for(let i=0;i<count;i++){
       const next=(i+1)%count;
       const a=outerRings[band]+i,b=outerRings[band]+next,c=outerRings[band+1]+next,d=outerRings[band+1]+i;
