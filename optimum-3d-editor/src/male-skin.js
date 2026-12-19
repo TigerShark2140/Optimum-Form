@@ -154,7 +154,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   }
   const visited=new Set(),weightsByPoint=sectionVertexWeights.get(sectionKey)||new Map(),normalsByPoint=sectionVertexNormals.get(sectionKey)||new Map();
   for(const edge of boundary){
-   const seed=edge.a+"|"+edge.b;if(visited.has(seed))continue;
+   const seed=edge.a<edge.b?edge.a+"|"+edge.b:edge.b+"|"+edge.a;if(visited.has(seed))continue;
    const loop=[edge.a],start=edge.a;let previous=edge.a,current=edge.b;visited.add(seed);
    for(let guard=0;guard<boundary.length+2;guard++){
     loop.push(current);const neighbors=adjacency.get(current)||[];
