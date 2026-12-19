@@ -40,8 +40,10 @@ jobs:
           cp -R editor-source/optimum-3d-editor dist/optimum-3d-editor
           npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
           node editor-source/optimum-3d-editor/scripts/strip-skeleton-assets.mjs dist/assets/anatomy dist/optimum-3d-editor/assets/anatomy
+          cp dist/assets/anatomy/body-skin.glb dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           test -s dist/index.html
           test -s dist/manifest.json
           test -s dist/service-worker.js
