@@ -58,7 +58,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
- const boundaryEdgeOwners=new Map(),boundaryVertexOwners=new Map(),pendingBatches=[];
+ const boundaryEdgeOwners=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
  const recordBoundaryEdge=(a,b,sectionKey)=>{const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;let owners=boundaryEdgeOwners.get(key);if(!owners){owners=new Set();boundaryEdgeOwners.set(key,owners);}owners.add(sectionKey);};
  // Second pass splits the imported anatomical surface into independently
@@ -116,10 +116,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     }else if(mapping.b!==undefined&&mapping.b!==mapping.a){
      indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
     }
-    const vertexSlot=batch.skinIndices.length/4,vertexKey=quantizedPoint(alignedPoint);
-    let pointOwners=boundaryVertexOwners.get(vertexKey);if(!pointOwners){pointOwners=new Map();boundaryVertexOwners.set(vertexKey,pointOwners);}
-    if(!pointOwners.has(sectionKey))pointOwners.set(sectionKey,[]);
-    pointOwners.get(sectionKey).push({batch,vertexSlot,normalMatrix:sourceNormalMatrix});
     batch.skinIndices.push(...indices);batch.skinWeights.push(...weights);skinnedVertices++;
    }
    batch.triangles++;sourceTriangles++;visibleTriangles++;
@@ -157,5 +153,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,transitionRadius,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
