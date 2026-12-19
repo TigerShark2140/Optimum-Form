@@ -160,6 +160,11 @@ jobs:
           if (expectedSleeveSections.some(section => !actualSleeveSections.includes(section))) {
             throw new Error('Independent male skin shells are missing a proximal overlap sleeve: ' + JSON.stringify({ expected: expectedSleeveSections, actual: actualSleeveSections, topology: debug.skinSurface.boundaryTopology }));
           }
+          const actualSleeveEndpoints = debug.skinSurface.boundaryTopology.overlapSleeveEndpoints || [];
+          const expectedSleeveEndpoints = expectedSleeveSections.flatMap(section => [section + ':start', section + ':end']);
+          if (expectedSleeveEndpoints.some(endpoint => !actualSleeveEndpoints.includes(endpoint))) {
+            throw new Error('Independent male skin shells must overlap at both assigned endpoint joints: ' + JSON.stringify({ expected: expectedSleeveEndpoints, actual: actualSleeveEndpoints, boundaryLoops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          }
           if (debug.skinSurface.boundaryTopology.sharedSectionEdges < 1) console.warn('No exact shared edges across skin sections; joint transitions will need geometric overlap sleeves.');
           const expectedSkinSections = ['torso-head','upper-arm-l','upper-arm-r','forearm-l','forearm-r','hand-l','hand-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r','foot-l','foot-r'];
           if (!debug.skinSections || expectedSkinSections.some(key => !debug.skinSections[key] || debug.skinSections[key].meshCount < 1 || debug.skinSections[key].vertices < 3)) {
