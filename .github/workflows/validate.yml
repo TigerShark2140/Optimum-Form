@@ -175,12 +175,12 @@ jobs:
             throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
           }
           const sleeveTopology = debug.skinSurface.boundaryTopology;
-          if (sleeveTopology.sleeveExtensionCount < expectedEndCapEndpoints.length || sleeveTopology.sleeveExtensionMax < 0.10 || sleeveTopology.sleeveExtensionMax > 0.17) {
-            throw new Error('Every limb endpoint must have a deliberately extended overlap sleeve: ' + JSON.stringify(sleeveTopology));
+          if (sleeveTopology.sleeveExtensionCount < expectedEndCapEndpoints.length || sleeveTopology.sleeveExtensionMax < 0.045 || sleeveTopology.sleeveExtensionMax > 0.075) {
+            throw new Error('Every limb endpoint must have a short, buried 4.5–7.5 cm overlap sleeve: ' + JSON.stringify(sleeveTopology));
           }
           const overlapSleeves = sleeveTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'independent-phased-overlap-sleeve');
-          if (overlapSleeves.length < expectedEndCapEndpoints.length || overlapSleeves.some(pair => pair.sleeveExtension < 0.10 || !pair.sleeveEndpointBone)) {
-            throw new Error('Independent skin sleeves must extend beyond every joint and follow their own endpoint bone: ' + JSON.stringify(overlapSleeves));
+          if (overlapSleeves.length < expectedEndCapEndpoints.length || overlapSleeves.some(pair => pair.sleeveExtension < 0.045 || pair.sleeveExtension > 0.075 || !pair.sleeveEndpointBone)) {
+            throw new Error('Independent skin sleeves must overlap each joint by a controlled distance and follow only their own endpoint bone: ' + JSON.stringify(overlapSleeves));
           }
           const shoulderSleeves = overlapSleeves.filter(pair => pair.section.startsWith('upper-arm') && pair.nearestEndpoint === 'start');
           if (shoulderSleeves.length !== 2 || shoulderSleeves.some(pair => !pair.sleeveDirection || pair.sleeveDirection[0] * pair.center[0] >= 0)) {
