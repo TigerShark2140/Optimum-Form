@@ -107,6 +107,29 @@ function makeScrotalGeometry(THREE){
   }
   p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
 }
+function makePairedTestesGeometry(THREE){
+  // One indexed mesh contains two individually shaped testes, positioned
+  // inside the scrotal envelope so the assembly remains a single removable part.
+  const positions=[],indices=[];
+  for(const side of [-1,1]){
+    const geometry=new THREE.SphereGeometry(1,56,40);
+    const transform=new THREE.Matrix4().compose(
+      new THREE.Vector3(side*.0115,-.041,.018),
+      new THREE.Quaternion(),
+      new THREE.Vector3(.0105,.0155,.0115)
+    );
+    geometry.applyMatrix4(transform);
+    const position=geometry.getAttribute("position"),index=geometry.getIndex(),offset=positions.length/3;
+    for(let i=0;i<position.count;i++)positions.push(position.getX(i),position.getY(i),position.getZ(i));
+    for(let i=0;i<index.count;i++)indices.push(index.getX(i)+offset);
+    geometry.dispose();
+  }
+  const combined=new THREE.BufferGeometry();
+  combined.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  combined.setIndex(indices);combined.computeVertexNormals();combined.computeBoundingBox();
+  return combined;
+}
+
 const PRESETS={
   "rest-small":{state:"Resting",size:"Small",length:.074,radius:.0105,drop:-.030},
   "rest-medium":{state:"Resting",size:"Medium",length:.096,radius:.0130,drop:-.040},
@@ -161,15 +184,18 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
+  const testesMaterial=new THREE.MeshPhysicalMaterial({color:0xd6a58f,roughness:.76,metalness:0,clearcoat:.015});
+  const testes=new THREE.Mesh(makePairedTestesGeometry(THREE),testesMaterial);
+  testes.name="Paired testes · contained within scrotal envelope";testes.castShadow=true;testes.receiveShadow=true;assembly.add(testes);
   assembly.userData={
     componentId:"male-external-anatomy",assemblyVersion:4,presetId,
     centerlineLength:curve.getLength(),presetLength:length,state:preset.state,size:preset.size,
-    contains:["shaft","glans","corona","scrotal-envelope"],
+    contains:["shaft","glans","corona","scrotal-envelope","paired-testes"],
     shaftColor:"skin-matched",glansColor:"distinct muted rose tone",scrotalColor:"slightly deeper natural skin tone",
     interchangeable:true,
     attachmentSocket:{name:"male-pelvic-external-anatomy",position:[0,.875,.105],rotation:[0,0,0]},
     frontPlaneProfile:true,
-    note:"High-detail procedural educational model with distinct glans coloration; dimensions are illustrative, not clinical measurements."
+    note:"High-detail procedural educational model with a distinct glans tone and paired testes inside the scrotal envelope; dimensions are illustrative, not clinical measurements."
   };
   group.add(assembly);
   group.userData={componentId:"male-external-anatomy-slot",activePreset:presetId,replaceable:true};
