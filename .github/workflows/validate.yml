@@ -145,7 +145,7 @@ jobs:
           if (skinState.count !== debug.skinMeshCount || skinState.count < 1 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
-          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319')) {
+          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
           }
           if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedBoundaryVertices < 1) {
