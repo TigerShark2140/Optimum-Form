@@ -38,17 +38,17 @@ test("Parts & Apparel provides selection, removal and restoration controls", () 
 test("external anatomy uses detailed skin surfaces and a separately coloured glans", () => {
   assert.match(moduleSource, /makeSkinMaps/);
   assert.match(moduleSource, /const noise=/);
-  assert.match(moduleSource, /const slopeAt=/);
-  assert.match(moduleSource, /axialSegments=80/);
+  assert.match(moduleSource, /const radiusAt=/);
+  assert.match(moduleSource, /axialSegments=96/);
   assert.match(moduleSource, /const surfaceFolds=1\+\.0015/);
   assert.match(moduleSource, /Subtle scrotal median raphe/);
   assert.match(moduleSource, /bumpScale:\.00013/);
   assert.doesNotMatch(moduleSource, /Math\.sin\(x\*\.021/);
   assert.match(moduleSource, /buildShaftGeometry/);
   assert.match(moduleSource, /const glansLength=radius\*3\.15/);
-  assert.match(moduleSource, /radialSegments=96,axialSegments=80/);
-  assert.match(moduleSource, /const pairedFullness=1\+\.14\*lobeLeft\+\.16\*lobeRight/);
-  assert.match(moduleSource, /const medianCleft=1-\.15/);
+  assert.match(moduleSource, /radialSegments=96,axialSegments=96/);
+  assert.match(moduleSource, /const pairedFullness=1\+\.20\*lobeLeft\+\.22\*lobeRight/);
+  assert.match(moduleSource, /const medianCleft=1-\.24/);
   assert.doesNotMatch(moduleSource, /new THREE\.TorusGeometry\(radius\*1\.08/);
   assert.match(moduleSource, /buildGlansGeometry/);
   assert.match(moduleSource, /makePairedTestesGeometry/);
