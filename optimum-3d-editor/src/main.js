@@ -1,5 +1,5 @@
 import { buildMaleSkin } from "./male-skin.js?v=3";
-import { buildExternalAnatomy } from "./external-anatomy.js?v=6";
+import { buildExternalAnatomy } from "./external-anatomy.js?v=7";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
