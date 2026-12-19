@@ -123,6 +123,43 @@ jobs:
           if (tpose.length !== 2 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
           await page.waitForTimeout(500);
           await page.screenshot({ path: '/tmp/optimum-editor-male-tpose.png' });
+
+          // Validate the replaceable male skin layer itself, not only the rig.
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
+          const skinState = await page.evaluate(() => {
+            const root = [...(window.__optimum3DEditor ? document.querySelectorAll('*') : [])];
+            const scene = window.__optimum3DEditor;
+            const skin = [];
+            const skeleton = [];
+            // The editor exposes its Three.js model root for this validation.
+            const model = window.__optimumMaleRoot;
+            model?.updateMatrixWorld(true);
+            model?.traverse(object => {
+              if (object.userData?.skinLayer) skin.push({ name: object.name, visible: object.visible, position: object.getWorldPosition(new THREE.Vector3()).toArray() });
+              if (object.userData?.skeletonLayer && object.visible) skeleton.push(object.name);
+            });
+            return { count: skin.length, visible: skin.filter(item => item.visible).length, names: skin.map(item => item.name), visibleSkeleton: skeleton, state: document.querySelector('#view-label')?.textContent?.trim() };
+          });
+          if (skinState.count !== debug.skinMeshCount || skinState.count < 16 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
+            throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
+          }
+          if (skinState.names.some(name => /genital|penis|scrotum/i.test(name)) || !skinState.names.some(name => name.includes('neutral closed pelvis'))) {
+            throw new Error('Male skin must retain a closed neutral pelvis and contain no genital anatomy: ' + JSON.stringify(skinState.names));
+          }
+          await page.waitForTimeout(350);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
+          await page.locator('#skeleton-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
+          const restoredSkeleton = await page.evaluate(() => {
+            let visibleSkin = 0, visibleSkeleton = 0;
+            window.__optimumMaleRoot?.traverse(object => {
+              if (object.userData?.skinLayer && object.visible) visibleSkin++;
+              if (object.userData?.skeletonLayer && object.visible) visibleSkeleton++;
+            });
+            return { visibleSkin, visibleSkeleton };
+          });
+          if (restoredSkeleton.visibleSkin !== 0 || restoredSkeleton.visibleSkeleton < 20) throw new Error('Switching back to Skeleton did not restore the underlying rig: ' + JSON.stringify(restoredSkeleton));
           await page.locator('#reset-pose').click();
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
