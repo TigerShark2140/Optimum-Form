@@ -751,6 +751,8 @@ jobs:
             /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
             /tmp/optimum-editor-apparel.png
+            dist/assets/anatomy/body-skin.glb
+            dist/assets/anatomy/catalog.json
           if-no-files-found: ignore
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
