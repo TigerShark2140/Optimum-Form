@@ -6,6 +6,7 @@ const editorRoot = new URL("../optimum-3d-editor/", import.meta.url);
 const moduleSource = readFileSync(new URL("src/external-anatomy.js", editorRoot), "utf8");
 const editorHtml = readFileSync(new URL("index.html", editorRoot), "utf8");
 const editorMain = readFileSync(new URL("src/main.js", editorRoot), "utf8");
+const maleSkinSource = readFileSync(new URL("src/male-skin.js", editorRoot), "utf8");
 
 test("external anatomy offers six interchangeable resting and erect size presets", () => {
   const ids = [...moduleSource.matchAll(/^  "(rest|erect)-(small|medium|large)":/gm)].map(match => match[0]);
@@ -113,10 +114,16 @@ test("six Original Naked Skin silhouettes are available beside the newer anatomy
 });
 
 
-test("Legacy 1 restores the earlier integrated Model Studio skin-layer anatomy", () => {
+test("Legacy 1 restores the historical Average Size source mesh as integrated skin-layer geometry", () => {
   assert.ok(editorHtml.includes('value="legacy-1"'));
-  assert.match(moduleSource, /presetId==="legacy-1"\?2/);
-  assert.match(moduleSource, /integratedSkinLayer:presetId==="legacy-1"/);
-  assert.ok(editorMain.includes("legacyAnatomyRoot.userData.integratedSkinLayer=true"));
-  assert.match(editorMain, /Restored from the earlier Model Studio appearance and rendered as part of the male skin layer/);
+  assert.match(editorHtml, /Legacy 1 · Average Size \\(original source mesh\\)/);
+  assert.match(editorMain, /buildMaleSkin, buildLegacyAverage/);
+  assert.match(editorMain, /buildLegacyAverage\\(\\{THREE,loader/);
+  assert.ok(editorMain.includes("legacyAnatomyRoot.add(legacyAverage)"));
+  assert.match(editorMain, /Recovered original Average Size source geometry is integrated with the male skin layer/);
+  assert.match(maleSkinSource, /export async function buildLegacyAverage/);
+  assert.match(maleSkinSource, /FMA322817/);
+  assert.match(maleSkinSource, /FMA54319/);
+  assert.match(maleSkinSource, /Recovered Original Average Size source geometry/);
+  assert.match(maleSkinSource, /interchangeable:false,integratedSkinLayer:true/);
 });
