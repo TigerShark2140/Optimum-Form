@@ -397,7 +397,7 @@ jobs:
           if (!(await placementWidget.isVisible()) || !(await page.locator('#apparel-transform-mode').isVisible())) throw new Error('The apparel placement editor is not visible.');
           await page.locator('#apparel-transform-mode').selectOption('move');
           const dragStartState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
-          const dragPoint = dragStartState.dragPoint();
+          const dragPoint = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().dragPoint());
           await page.mouse.move(dragPoint.x, dragPoint.y);
           await page.mouse.down();
           await page.mouse.move(dragPoint.x + 28, dragPoint.y + 18, { steps: 8 });
