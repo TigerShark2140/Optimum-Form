@@ -264,7 +264,10 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // reference the joints explicitly assigned to its own anatomical segment.
  const sectionBoneViolations=[];
  for(const [key,section] of sectionGroups){
-  const mapping=sectionMappings.get(key),allowed=new Set([mapping?.a,mapping?.b,...(mapping?.shoulders||[]).map(item=>item.bone??item.b)].filter(index=>Number.isInteger(index)).map(index=>skeleton.bones[index]?.name));
+  const mapping=sectionMappings.get(key);
+  const allowed=key==="torso-head"
+   ?new Set(["Male skin rig · root","Male skin rig · spine","Male skin rig · neck"])
+   :new Set([mapping?.a,mapping?.b,...(mapping?.shoulders||[]).map(item=>item.bone??item.b)].filter(index=>Number.isInteger(index)).map(index=>skeleton.bones[index]?.name));
   for(const mesh of section.children){
    const indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
    for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++){
