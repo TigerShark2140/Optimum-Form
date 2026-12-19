@@ -30,7 +30,8 @@ test("Parts & Apparel provides selection, removal and restoration controls", () 
   assert.match(editorHtml, /id="external-anatomy-remove"/);
   assert.match(editorHtml, /id="external-anatomy-restore"/);
   assert.match(editorMain, /buildExternalAnatomy\(THREE,externalAnatomyRoot,preset\)/);
-  assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);\n  assert.match(editorMain, /rigPanel\.hidden=parts/);
+  assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);
+  assert.match(editorMain, /rigPanel\.hidden=parts/);
 });
 
 
