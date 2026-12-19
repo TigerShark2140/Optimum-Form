@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin.js?v=3";
+import { buildMaleSkin, buildLegacyAverage } from "./male-skin.js?v=4";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
@@ -310,6 +310,9 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   root.updateMatrixWorld(true);
   const skinSkeleton=new THREE.Skeleton(skinBones);skinSkeleton.calculateInverses();skinSkeleton.update();
   const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root,skeleton:skinSkeleton,rootBoneIndex,partBoneMap:skinPartBoneMap});
+  const legacyAverage=await buildLegacyAverage({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds});
+  legacyAnatomyRoot.add(legacyAverage);
+  legacyAnatomyRoot.userData.integratedSkinLayer=true;
   root.userData.maleSkinMeshCount=skin.count;
   root.userData.maleSkinSections=skin.sections;
   root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
