@@ -142,12 +142,8 @@ jobs:
           await page.locator('#skeleton-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           const restoredSkeleton = await page.evaluate(() => {
-            let visibleSkin = 0, visibleSkeleton = 0;
-            window.__optimumMaleRoot?.traverse(object => {
-              if (object.userData?.skinLayer && object.visible) visibleSkin++;
-              if (object.userData?.skeletonLayer && object.visible) visibleSkeleton++;
-            });
-            return { visibleSkin, visibleSkeleton };
+            const state = window.__optimum3DEditor.skinLayerState();
+            return { visibleSkin: state.visible, visibleSkeleton: state.visibleSkeleton.length, skeletonNames: state.visibleSkeleton };
           });
           if (restoredSkeleton.visibleSkin !== 0 || restoredSkeleton.visibleSkeleton < 20) throw new Error('Switching back to Skeleton did not restore the underlying rig: ' + JSON.stringify(restoredSkeleton));
           await page.locator('#reset-pose').click();
