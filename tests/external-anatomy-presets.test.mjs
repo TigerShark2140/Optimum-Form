@@ -39,7 +39,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /buildShaftGeometry/);
   assert.match(moduleSource, /buildGlansGeometry/);
   assert.match(moduleSource, /Glans · distinct natural coloration/);
-  assert.match(moduleSource, /color:0xc98278/);
+  assert.match(moduleSource, /makeSkinTexture\(THREE,0xc98278/);
   assert.match(moduleSource, /bumpMap:skinTexture/);
 });
 
