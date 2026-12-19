@@ -280,7 +280,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const segmentPart=(id,startPivot,endPivot)=>{
    const a=boneIndexByPivot.get(startPivot),b=boneIndexByPivot.get(endPivot);
    if(a===undefined||b===undefined)throw new Error("Male skin rig is missing a segment bone for "+id+".");
-   skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray(),startJoint:startPivot.name,endJoint:endPivot.name,endpointBlendFraction:.18};
+   skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray(),startJoint:startPivot.name,endJoint:endPivot.name,endpointBlendFraction:.18,startBridgeBone:spineBone,startBridgeWeight:.32};
   };
   // Torso/chest surface remains on the axial rig only. Shoulder shells are
   // separate appendages and must not share weights with the torso surface.
