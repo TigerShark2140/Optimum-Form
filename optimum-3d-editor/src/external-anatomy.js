@@ -103,7 +103,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
 }
 function buildGlansGeometry(THREE,radius,length,radialSegments=96,axialSegments=80){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.82],[.045,.91],[.12,1.015],[.22,1.105],[.32,1.155],[.40,1.17],[.47,1.145],[.53,1.085],[.60,1.015],[.68,.965],[.77,.86],[.87,.68],[.95,.42],[.985,.18],[1,.025]];
+  const profile=[[0,.94],[.045,.98],[.12,1.045],[.22,1.115],[.32,1.155],[.40,1.17],[.47,1.145],[.53,1.085],[.60,1.015],[.68,.965],[.77,.86],[.87,.68],[.95,.42],[.985,.18],[1,.025]];
   const slopeAt=index=>{
     if(index===0)return (profile[1][1]-profile[0][1])/(profile[1][0]-profile[0][0]);
     if(index===profile.length-1)return (profile[index][1]-profile[index-1][1])/(profile[index][0]-profile[index-1][0]);
@@ -141,13 +141,13 @@ function makeScrotalGeometry(THREE){
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),longitude=Math.atan2(z,x);
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
-    const upperTaper=1-.24*smooth(.12,.96,y),lowerTaper=1-.13*smooth(-1,-.72,-y);
+    const upperTaper=1-.42*smooth(-.02,.94,y),lowerTaper=1-.18*smooth(-1,-.72,-y);
     const lobeLeft=Math.exp(-Math.pow((x+.43)/.30,2)-Math.pow((y+.17)/.58,2));
     const lobeRight=Math.exp(-Math.pow((x-.43)/.30,2)-Math.pow((y+.13)/.58,2));
-    const pairedFullness=1+.105*lobeLeft+.118*lobeRight;
-    const medianCleft=1-.105*Math.exp(-Math.pow(x/.17,2))*Math.pow(Math.max(.08,1-y*y),.55);
-    const surfaceFolds=1+.0045*Math.sin(latitude*25+longitude*2.2)*Math.pow(Math.abs(Math.cos(latitude)),1.3)
-      +.0018*Math.sin(latitude*41-longitude*3.1)*Math.pow(Math.abs(Math.cos(latitude)),1.7);
+    const pairedFullness=1+.14*lobeLeft+.16*lobeRight;
+    const medianCleft=1-.15*Math.exp(-Math.pow(x/.15,2))*Math.pow(Math.max(.08,1-y*y),.55);
+    const irregularWrinkle=Math.sin(x*17.3+y*31.7+z*23.1)*Math.sin(x*43.1-y*17.9+z*29.3);
+    const surfaceFolds=1+.0015*irregularWrinkle*Math.pow(Math.abs(Math.cos(latitude)),1.3);
     const asymmetry=1+.012*Math.sin(longitude*2+latitude*1.4);
     const fullness=upperTaper*lowerTaper*pairedFullness*medianCleft*surfaceFolds*asymmetry;
     p.setXYZ(i,x*fullness,y*fullness,z*fullness);
@@ -181,9 +181,9 @@ const PRESETS={
   "rest-small":{state:"Resting",size:"Small",length:.074,radius:.0105,drop:-.030},
   "rest-medium":{state:"Resting",size:"Medium",length:.096,radius:.0130,drop:-.040},
   "rest-large":{state:"Resting",size:"Large",length:.119,radius:.0150,drop:-.050},
-  "erect-small":{state:"Erect",size:"Small",length:.121,radius:.0120,drop:.070},
-  "erect-medium":{state:"Erect",size:"Medium",length:.157,radius:.0145,drop:.100},
-  "erect-large":{state:"Erect",size:"Large",length:.193,radius:.0170,drop:.130}
+  "erect-small":{state:"Erect",size:"Small",length:.121,radius:.0120,drop:.045},
+  "erect-medium":{state:"Erect",size:"Medium",length:.157,radius:.0145,drop:.060},
+  "erect-large":{state:"Erect",size:"Large",length:.193,radius:.0170,drop:.075}
 };
 export const externalAnatomyPresets=Object.freeze(Object.entries(PRESETS).map(([id,value])=>({id,...value})));
 export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
@@ -222,7 +222,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   ];
   const rawCurve=new THREE.CatmullRomCurve3(rawPoints),curveScale=shaftLength/rawCurve.getLength();
   const curve=new THREE.CatmullRomCurve3(rawPoints.map(point=>basePoint.clone().add(point.clone().sub(basePoint).multiplyScalar(curveScale))));
-  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.08,radius*.82),skin);
+  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.08,radius*.95),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
   const glans=new THREE.Mesh(buildGlansGeometry(THREE,radius*1.05,glansLength),glansMaterial);
