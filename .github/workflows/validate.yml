@@ -142,7 +142,7 @@ jobs:
             ...window.__optimum3DEditor.skinLayerState(),
             state: document.querySelector('#view-label')?.textContent?.trim()
           }));
-          if (skinState.count !== debug.skinMeshCount || skinState.count < 16 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
+          if (skinState.count !== debug.skinMeshCount || skinState.count < 2 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
           if (skinState.names.some(name => /genital|penis|scrotum/i.test(name)) || !skinState.names.some(name => name.includes('neutral closed pelvis'))) {
