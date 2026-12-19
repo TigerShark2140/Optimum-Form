@@ -40,9 +40,9 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /const noise=/);
   assert.match(moduleSource, /const slopeAt=/);
   assert.match(moduleSource, /axialSegments=64/);
-  assert.match(moduleSource, /const fineFold=1\+\.0032/);
+  assert.match(moduleSource, /const surfaceFolds=1\+\.0045/);
   assert.match(moduleSource, /Subtle scrotal median raphe/);
-  assert.match(moduleSource, /bumpScale:\.000085/);
+  assert.match(moduleSource, /bumpScale:\.00013/);
   assert.doesNotMatch(moduleSource, /Math\.sin\(x\*\.021/);
   assert.match(moduleSource, /buildShaftGeometry/);
   assert.match(moduleSource, /const glansLength=radius\*3\.15/);
@@ -51,7 +51,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /makePairedTestesGeometry/);
   assert.match(moduleSource, /Paired testes · contained within scrotal envelope/);
   assert.match(moduleSource, /External urethral meatus/);
-  assert.match(moduleSource, /const lobes=1\+\.095/);
+  assert.match(moduleSource, /const pairedFullness=1\+\.105/);
   assert.match(moduleSource, /const midline=1-\.145/);
   assert.match(moduleSource, /Glans · distinct natural coloration/);
   assert.match(moduleSource, /glans:makeSkinMaps\(THREE,0xc98278/);
@@ -65,7 +65,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /bump:make\(bumpCanvas,THREE\.NoColorSpace\)/);
   assert.match(moduleSource, /roughnessMap:glansMaps\.roughness/);
   assert.match(moduleSource, /bumpMap:scrotalMaps\.bump/);
-  assert.match(moduleSource, /clearcoatRoughness:\.9/);
+  assert.match(moduleSource, /clearcoatRoughness:\.82/);
   assert.match(moduleSource, /indices\.push\(a,a\+1,b,b,a\+1,b\+1\)/);
 });
 
