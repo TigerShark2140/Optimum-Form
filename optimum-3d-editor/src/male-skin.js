@@ -231,6 +231,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const endpointFractionY=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?(sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY):null;
    const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):null):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
+   let sleeveDirection=null;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
    const appendRing=samples=>{
     const first=positions.length/3;
@@ -278,7 +279,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     capNormal.normalize();
     const bodyCenter=targetBounds.getCenter(new THREE.Vector3()),outward=center.clone().sub(bodyCenter);
     if(outward.lengthSq()>1e-8&&capNormal.dot(outward)<0)capNormal.negate();
-    let sleeveDirection=null;
     if(segmentMapping&&nearestEndpoint){
      // Independent phased sleeve: extend both walls of this segment beyond
      // the joint. The sleeve is rigidly weighted to its own endpoint bone, so
