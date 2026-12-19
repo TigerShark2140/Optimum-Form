@@ -359,7 +359,7 @@ jobs:
           const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
           console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
           await page.locator('#parts-tab').tap();
-          if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
+          if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Parts & Apparel workspace did not show its controls and 3D preview.');
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
