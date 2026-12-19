@@ -651,3 +651,74 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
  return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sharedJointSeamCount,sharedJointSeamEndpoints:[...sharedJointSeamEndpoints].sort(),sharedTorsoSeamCount,sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
+
+
+// Recover the historical integrated "Average Size" appearance from the
+// original male skin GLB. These are source triangles from the original mesh,
+// not a procedural recreation or an interchangeable attachment.
+export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
+ const gltf=await loader.loadAsync(url),source=gltf.scene;
+ source.updateMatrixWorld(true);
+ const metadata=[];
+ source.traverse(object=>{if(object.userData?.humanBody)metadata.push(object.userData.humanBody);});
+ if(metadata.length!==1)throw new Error("Legacy Average source mesh metadata is missing or duplicated.");
+ const parts=metadata[0].parts;
+ if(!Array.isArray(parts))throw new Error("Legacy Average source mesh part catalogue is unavailable.");
+ const legacyPartIds=new Set(["FMA322817","FMA54319"]);
+ const partIndices=new Set();
+ parts.forEach((value,index)=>{
+  const id=String(value).split("~")[0];
+  if(legacyPartIds.has(id))partIndices.add(index);
+ });
+ if(!partIndices.size)throw new Error("Legacy Average source mesh parts were not found in the original catalogue.");
+ const sourceBounds=new THREE.Box3(),batches=[];
+ source.traverse(mesh=>{
+  if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
+  const geometry=mesh.geometry.clone();
+  if(geometry.index)geometry=geometry.toNonIndexed();
+  const position=geometry.getAttribute("position"),part=geometry.getAttribute("_part")||geometry.getAttribute("_PART");
+  if(!position||!part){geometry.dispose();return;}
+  mesh.updateWorldMatrix(true,false);
+  const matrix=mesh.matrixWorld;
+  const keep=[],take=[];
+  for(let i=0;i+2<position.count;i+=3){
+   const index=Math.round(part.getX(i));
+   const tri=[i,i+1,i+2];
+   if(partIndices.has(index))take.push(...tri);
+   else{
+    keep.push(...tri);
+    for(const vertex of tri)sourceBounds.expandByPoint(new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)).applyMatrix4(matrix));
+   }
+  }
+  if(take.length)batches.push({geometry,material:mesh.material,mesh,matrix:matrix.clone(),take});
+  else geometry.dispose();
+ });
+ if(sourceBounds.isEmpty()||!batches.length)throw new Error("Legacy Average source mesh contains no recoverable external-anatomy triangles.");
+ const sourceSize=sourceBounds.getSize(new THREE.Vector3()),targetSize=targetBounds.getSize(new THREE.Vector3());
+ if(sourceSize.y<=0||targetSize.y<=0)throw new Error("Legacy Average source and target body bounds cannot be aligned.");
+ const scale=targetSize.y/sourceSize.y;
+ const sourceCenter=sourceBounds.getCenter(new THREE.Vector3()),targetCenter=targetBounds.getCenter(new THREE.Vector3());
+ const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
+ const align=new THREE.Matrix4().makeScale(scale,scale,scale);
+ const translation=new THREE.Matrix4().makeTranslation(offset.x,offset.y,offset.z);
+ const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
+ let faces=0;
+ for(const batch of batches){
+  const geometry=batch.geometry;
+  geometry.setIndex(batch.take);
+  geometry.clearGroups();geometry.addGroup(0,batch.take.length,0);
+  geometry.applyMatrix4(batch.matrix);
+  geometry.applyMatrix4(translation.clone().multiply(align));
+  geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const sourceMaterial=Array.isArray(batch.material)?batch.material[0]:batch.material;
+  const material=new THREE.MeshStandardMaterial({color:0xe0b49a,roughness:.78,metalness:0,side:THREE.DoubleSide});
+  if(sourceMaterial?.map){material.map=sourceMaterial.map;material.map.colorSpace=THREE.SRGBColorSpace;}
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.name="Recovered Original Average Size source geometry";
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.userData={legacySource:true,sourcePartIds:[...legacyPartIds],interchangeable:false,integratedSkinLayer:true};
+  group.add(mesh);faces+=batch.take.length/3;
+ }
+ group.userData={legacyId:1,label:"Average Size",source:"Original Model Studio body-skin.glb source mesh",faces,integratedSkinLayer:true,interchangeable:false};
+ return group;
+}
