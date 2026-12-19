@@ -101,27 +101,22 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
-function buildGlansGeometry(THREE,radius,length,radialSegments=96,axialSegments=80){
+function buildGlansGeometry(THREE,radius,length,radialSegments=112,axialSegments=96){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.94],[.045,.98],[.12,1.045],[.22,1.115],[.32,1.155],[.40,1.17],[.47,1.145],[.53,1.085],[.60,1.015],[.68,.965],[.77,.86],[.87,.68],[.95,.42],[.985,.18],[1,.025]];
-  const slopeAt=index=>{
-    if(index===0)return (profile[1][1]-profile[0][1])/(profile[1][0]-profile[0][0]);
-    if(index===profile.length-1)return (profile[index][1]-profile[index-1][1])/(profile[index][0]-profile[index-1][0]);
-    return (profile[index+1][1]-profile[index-1][1])/(profile[index+1][0]-profile[index-1][0]);
-  };
+  const smooth=(a,b,x)=>{const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
   const radiusAt=t=>{
-    let index=0;while(index<profile.length-2&&t>profile[index+1][0])index++;
-    const [t0,r0]=profile[index],[t1,r1]=profile[index+1],span=t1-t0,u=THREE.MathUtils.clamp((t-t0)/span,0,1);
-    const u2=u*u,u3=u2*u;
-    return Math.max(0,(2*u3-3*u2+1)*r0+(u3-2*u2+u)*span*slopeAt(index)+(-2*u3+3*u2)*r1+(u3-u2)*span*slopeAt(index+1));
+    // One continuous rounded glans silhouette: a soft corona flare,
+    // broad crown and gradual rounded terminal taper without stacked rings.
+    const crown=.205*Math.exp(-Math.pow((t-.39)/.245,2));
+    const terminal=.965*smooth(.66,1,t);
+    return Math.max(.018,.94+crown-terminal);
   };
   for(let i=0;i<=axialSegments;i++){
     const t=i/axialSegments,ringRadius=radius*radiusAt(t);
     for(let j=0;j<=radialSegments;j++){
       const a=j/radialSegments*Math.PI*2;
-      const asymmetry=1+.012*Math.cos(a-.7)+.006*Math.sin(a*3+t*4);
-      const softContour=1+.004*Math.sin(t*Math.PI*7+a*2)*Math.sin(Math.PI*t);
-      const r=ringRadius*asymmetry*softContour;
+      const asymmetry=1+.009*Math.cos(a-.7)+.0035*Math.sin(a*3+t*2.1);
+      const r=ringRadius*asymmetry;
       positions.push(Math.cos(a)*r,Math.sin(a)*r*.985,t*length);
       uvs.push(j/radialSegments,t);
       if(i<axialSegments&&j<radialSegments){
@@ -142,10 +137,10 @@ function makeScrotalGeometry(THREE){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),longitude=Math.atan2(z,x);
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
     const upperTaper=1-.42*smooth(-.02,.94,y),lowerTaper=1-.18*smooth(-1,-.72,-y);
-    const lobeLeft=Math.exp(-Math.pow((x+.43)/.30,2)-Math.pow((y+.17)/.58,2));
-    const lobeRight=Math.exp(-Math.pow((x-.43)/.30,2)-Math.pow((y+.13)/.58,2));
-    const pairedFullness=1+.14*lobeLeft+.16*lobeRight;
-    const medianCleft=1-.15*Math.exp(-Math.pow(x/.15,2))*Math.pow(Math.max(.08,1-y*y),.55);
+    const lobeLeft=Math.exp(-Math.pow((x+.47)/.28,2)-Math.pow((y+.20)/.52,2));
+    const lobeRight=Math.exp(-Math.pow((x-.47)/.28,2)-Math.pow((y+.16)/.52,2));
+    const pairedFullness=1+.20*lobeLeft+.22*lobeRight;
+    const medianCleft=1-.24*Math.exp(-Math.pow(x/.12,2))*Math.pow(Math.max(.08,1-y*y),.55);
     const irregularWrinkle=Math.sin(x*17.3+y*31.7+z*23.1)*Math.sin(x*43.1-y*17.9+z*29.3);
     const surfaceFolds=1+.0015*irregularWrinkle*Math.pow(Math.abs(Math.cos(latitude)),1.3);
     const asymmetry=1+.012*Math.sin(longitude*2+latitude*1.4);
@@ -222,7 +217,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   ];
   const rawCurve=new THREE.CatmullRomCurve3(rawPoints),curveScale=shaftLength/rawCurve.getLength();
   const curve=new THREE.CatmullRomCurve3(rawPoints.map(point=>basePoint.clone().add(point.clone().sub(basePoint).multiplyScalar(curveScale))));
-  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.08,radius*.95),skin);
+  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.16,radius*.82),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
   const glans=new THREE.Mesh(buildGlansGeometry(THREE,radius*1.05,glansLength),glansMaterial);
@@ -236,7 +231,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   // The corona is sculpted into the continuous glans surface profile.
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
-  scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
+  scrotum.scale.set(.037,.047,.035);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
   const raphePoints=[];
   for(let i=0;i<=24;i++){
     const t=i/24,y=-.074+t*.069,normalized=(y+.039)/.044;
@@ -244,8 +239,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
     const z=.018+.032*radial*midline+.00012;
     raphePoints.push(new THREE.Vector3(.00018*Math.sin(t*Math.PI*2),y,z));
   }
-  const rapheMaterial=new THREE.MeshPhysicalMaterial({color:0xb98578,roughness:.94,metalness:0,clearcoat:0});
-  const raphe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(raphePoints),48,.00032,5,false),rapheMaterial);
+  const rapheMaterial=new THREE.MeshPhysicalMaterial({color:0xc29486,roughness:.94,metalness:0,clearcoat:0});
+  const raphe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(raphePoints),48,.00019,5,false),rapheMaterial);
   raphe.name="Subtle scrotal median raphe";raphe.castShadow=false;assembly.add(raphe);
   const testesMaterial=new THREE.MeshPhysicalMaterial({color:0xd6a58f,roughness:.76,metalness:0,clearcoat:.015});
   const testes=new THREE.Mesh(makePairedTestesGeometry(THREE),testesMaterial);
