@@ -408,7 +408,7 @@ placementMode?.addEventListener("change",updatePlacementMode);
 placementSave?.addEventListener("click",()=>{
  const p=externalAnatomyRoot.position.clone().sub(placementBase),r=externalAnatomyRoot.rotation;
  const payload={version:1,preset:externalAnatomySelect.value,position:{x:p.x,y:p.y,z:p.z},rotation:{x:THREE.MathUtils.radToDeg(r.x),y:THREE.MathUtils.radToDeg(r.y),z:THREE.MathUtils.radToDeg(r.z)},scale:externalAnatomyRoot.scale.x,savedAt:new Date().toISOString()};
- try{localStorage.setItem(placementKey(externalAnatomySelect.value),JSON.stringify(payload));placementChanged("Saved permanently on this device for "+externalAnatomySelect.selectedOptions[0].textContent+".");}
+ try{localStorage.setItem(placementKey(externalAnatomySelect.value),JSON.stringify(payload));placementChanged("Saved on this device for "+externalAnatomySelect.selectedOptions[0].textContent+".");}
  catch(error){placementChanged("Could not save placement in this browser: "+(error?.message||String(error)));}
 });
 placementReset?.addEventListener("click",()=>{
