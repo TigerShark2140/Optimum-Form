@@ -1,0 +1,91 @@
+// Interchangeable, medically oriented external-anatomy assembly for the male model.
+// The mesh is a schematic 3D component, not a photorealistic or diagnostic model.
+function taperedTube(THREE, curve, startRadius, endRadius, tubularSegments=36, radialSegments=24) {
+  const frames=curve.computeFrenetFrames(tubularSegments,false);
+  const positions=[],indices=[];
+  for(let i=0;i<=tubularSegments;i++){
+    const t=i/tubularSegments,center=curve.getPointAt(t);
+    const radius=THREE.MathUtils.lerp(startRadius,endRadius,t);
+    for(let j=0;j<=radialSegments;j++){
+      const angle=j/radialSegments*Math.PI*2;
+      const normal=frames.normals[i].clone().multiplyScalar(Math.cos(angle))
+        .addScaledVector(frames.binormals[i],Math.sin(angle)).normalize();
+      const point=center.clone().addScaledVector(normal,radius);
+      positions.push(point.x,point.y,point.z);
+      if(i<tubularSegments&&j<radialSegments){
+        const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
+        indices.push(a,b,a+1,b,b+1,a+1);
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+}
+function disposeGroup(group){
+  for(const child of [...group.children]){
+    child.traverse?.(object=>{
+      if(object.geometry)object.geometry.dispose();
+      if(Array.isArray(object.material))object.material.forEach(material=>material.dispose());
+      else object.material?.dispose();
+    });
+    group.remove(child);
+  }
+}
+const PRESETS={
+  "rest-small":{state:"Resting",size:"Small",length:.074,radius:.0105,drop:-.022},
+  "rest-medium":{state:"Resting",size:"Medium",length:.096,radius:.0130,drop:-.026},
+  "rest-large":{state:"Resting",size:"Large",length:.119,radius:.0150,drop:-.030},
+  "erect-small":{state:"Erect",size:"Small",length:.121,radius:.0120,drop:.035},
+  "erect-medium":{state:"Erect",size:"Medium",length:.157,radius:.0145,drop:.052},
+  "erect-large":{state:"Erect",size:"Large",length:.193,radius:.0170,drop:.070}
+};
+export const externalAnatomyPresets=Object.freeze(Object.entries(PRESETS).map(([id,value])=>({id,...value})));
+export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
+  const preset=PRESETS[presetId]||PRESETS["rest-medium"];
+  disposeGroup(group);
+  group.name="Interchangeable male external-anatomy assembly";
+  group.position.set(0,.875,.105);
+  group.rotation.set(0,0,0);
+  const skin=new THREE.MeshPhysicalMaterial({color:0xc99579,roughness:.68,metalness:0,clearcoat:.06,clearcoatRoughness:.8});
+  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xd7a58b,roughness:.62,metalness:0,clearcoat:.08});
+  const scrotalMaterial=new THREE.MeshPhysicalMaterial({color:0xb9846c,roughness:.78,metalness:0});
+  const testisMaterial=new THREE.MeshPhysicalMaterial({color:0xc99579,roughness:.72,metalness:0});
+  const assembly=new THREE.Group();assembly.name="Penis and paired testes · one removable assembly";
+  const length=preset.length,radius=preset.radius,drop=preset.drop;
+  const curve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,0,0),
+    new THREE.Vector3(0,drop*.42,length*.48),
+    new THREE.Vector3(0,drop,length)
+  ]);
+  const shaft=new THREE.Mesh(taperedTube(THREE,curve,radius*.94,radius*.78),skin);
+  shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
+  const tip=curve.getPointAt(1);
+  const glans=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),glansMaterial);
+  glans.name="Glans";glans.position.copy(tip).add(new THREE.Vector3(0,0,length*.035));
+  glans.scale.set(radius*1.08,radius*.9,radius*1.42);glans.castShadow=true;assembly.add(glans);
+  const base=new THREE.Mesh(new THREE.TorusGeometry(radius*.94,radius*.12,10,32),skin);
+  base.name="Root transition";base.position.set(0,0,0);base.rotation.x=Math.PI/2;assembly.add(base);
+  const scrotum=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),scrotalMaterial);
+  scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
+  scrotum.scale.set(.033,.043,.031);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
+  for(const [side,x] of [["left",-.0155],["right",.0155]]){
+    const testis=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),testisMaterial);
+    testis.name=side+" testis";testis.position.set(x,-.043,.029);
+    testis.scale.set(.0165,.021,.018);testis.castShadow=true;assembly.add(testis);
+  }
+  assembly.userData={
+    componentId:"male-external-anatomy",
+    assemblyVersion:1,
+    presetId,
+    state:preset.state,
+    size:preset.size,
+    contains:["shaft","glans","scrotal-envelope","left-testis","right-testis"],
+    interchangeable:true,
+    attachmentSocket:{name:"male-pelvic-external-anatomy",position:[0,.875,.105],rotation:[0,0,0]},
+    note:"Schematic educational geometry; proportions are selectable presets, not clinical measurements."
+  };
+  group.add(assembly);
+  group.userData={componentId:"male-external-anatomy-slot",activePreset:presetId,replaceable:true};
+  return assembly;
+}
