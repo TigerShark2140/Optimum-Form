@@ -185,7 +185,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(!skullBounds)throw new Error("Male crown connection node could not find the skull geometry.");
   const crownWorld=new THREE.Vector3(
    (skullBounds.min.x+skullBounds.max.x)/2,
-   skullBounds.max.y-.006,
+   skullBounds.max.y-.018,
    (skullBounds.min.z+skullBounds.max.z)/2
   );
   const nodeRadius=.026,nodeThickness=.012;
