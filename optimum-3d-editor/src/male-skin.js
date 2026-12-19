@@ -486,8 +486,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // Add a smooth, root-weighted neutral cover beneath the future removable
  // external-anatomy attachment so the base skin remains complete.
  const pelvicCoverGeometry=new THREE.SphereGeometry(1,48,32);
- pelvicCoverGeometry.scale(.105,.078,.045);
- pelvicCoverGeometry.translate(0,.855,.065);
+ pelvicCoverGeometry.scale(.13,.09,.025);
+ pelvicCoverGeometry.translate(0,.855,.045);
  const coverVertexCount=pelvicCoverGeometry.getAttribute("position").count;
  const coverIndices=new Uint16Array(coverVertexCount*4),coverWeights=new Float32Array(coverVertexCount*4);
  for(let vertex=0;vertex<coverVertexCount;vertex++){coverIndices[vertex*4]=rootBoneIndex;coverWeights[vertex*4]=1;}
