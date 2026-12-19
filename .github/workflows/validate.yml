@@ -16,7 +16,7 @@ jobs:
       - name: Check out independent Optimum 3D Editor source
         uses: actions/checkout@v7
         with:
-          ref: fix/optimum-3d-editor-shoulder-sockets
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           path: editor-source
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -45,7 +45,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=282"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=283"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/assets/anatomy/body-skin.glb
@@ -136,7 +136,8 @@ jobs:
           const neutralLegSpread = Math.abs(neutralLegs[0].center[0] - neutralLegs[1].center[0]);
           const xposeLegSpread = Math.abs(maleXpose.legs[0].center[0] - maleXpose.legs[1].center[0]);
           if (xposeLegSpread <= neutralLegSpread + .02) throw new Error('Male X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread, xposeLegSpread, legs: maleXpose.legs }));
-          await page.locator('#female-tab').click();
+          await page.locator('#female-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#female-tab')?.getAttribute('aria-selected') === 'true');
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
           const female = await page.evaluate(() => {
             const d = window.__optimum3DFemale;
@@ -154,7 +155,10 @@ jobs:
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           await page.waitForTimeout(350);
           const femaleCanvasState = await page.evaluate(() => ({ canvas: (() => { const c = document.querySelector('#model-canvas'); return c ? { width: c.width, height: c.height, rect: c.getBoundingClientRect().toJSON() } : null; })(), label: document.querySelector('#view-label')?.textContent?.trim(), active: document.querySelector('#female-tab')?.getAttribute('aria-selected') }));
-          if (!femaleCanvasState.canvas || femaleCanvasState.canvas.width < 100 || femaleCanvasState.canvas.height < 100 || !femaleCanvasState.label.startsWith('FEMALE SKELETON') || femaleCanvasState.active !== 'true') throw new Error('Female model did not reach a painted, correctly labelled state: ' + JSON.stringify(femaleCanvasState));
+          if (!femaleCanvasState.canvas || femaleCanvasState.canvas.width < 100 || femaleCanvasState.canvas.height < 100 || !femaleCanvasState.label.startsWith('FEMALE SKELETON') || femaleCanvasState.active !== 'true') throw new Error('Female model did not reach a correctly labelled canvas state: ' + JSON.stringify(femaleCanvasState));
+          await page.waitForFunction(() => window.__optimumRendererDebug?.triangles > 1000, null, { timeout: 15000 }).catch(async () => { const state = await page.evaluate(() => window.__optimumRendererDebug); throw new Error('The 3D renderer did not draw the skeleton to the phone-sized canvas: ' + JSON.stringify(state)); });
+          const rendererState = await page.evaluate(() => window.__optimumRendererDebug);
+          if (!rendererState?.available || rendererState.calls < 1 || rendererState.triangles < 1000) throw new Error('The 3D renderer did not draw the skeleton to the phone-sized canvas: ' + JSON.stringify(rendererState));
           await page.screenshot({ path: '/tmp/optimum-editor-female-tab-before-pose.png', fullPage: true });
           if (female.source !== 'Open Anatomy 3D · anatomy-female.glb') throw new Error('Female tab is not using its independent female skeleton asset: ' + female.source);
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (female.joints[joint] !== 2) throw new Error('Expected two articulated female ' + joint + ': ' + JSON.stringify(female.joints));
@@ -191,9 +195,9 @@ jobs:
           if (femaleXposeLegSpread <= femaleNeutralLegSpread + .02) throw new Error('Female X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread: femaleNeutralLegSpread, xposeLegSpread: femaleXposeLegSpread, legs: femaleXpose.legs }));
           const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
           console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
-          await page.locator('#parts-tab').click();
+          await page.locator('#parts-tab').tap();
           if (!(await page.locator('#other-placeholder').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true')) throw new Error('Parts & Apparel workspace tab was not preserved.');
-          await page.locator('#male-tab').click();
+          await page.locator('#male-tab').tap();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
           await page.screenshot({ path: '/tmp/optimum-editor-articulated.png' });

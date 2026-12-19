@@ -7,14 +7,22 @@ const $=selector=>document.querySelector(selector);
 const canvas=$("#model-canvas"),state=$("#app-state");
 const scene=new THREE.Scene();scene.background=new THREE.Color("#0b1422");
 const camera=new THREE.PerspectiveCamera(35,1,.01,30);
-let renderer=null;
+let renderer=null,graphicsError=null;
 try{
- renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"low-power"});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ try{
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"low-power"});
+ }catch(firstError){
+  console.warn("Retrying 3D graphics without antialiasing:",firstError);
+  renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false});
+ }
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();graphicsError=new Error("The device interrupted the 3D graphics context.");setStatus("3D graphics interrupted",true);$("#view-hint").textContent="The 3D graphics context was interrupted. Reload this editor to restore the skeleton.";});
+ canvas.addEventListener("webglcontextrestored",()=>window.location.reload());
 }catch(error){
+ graphicsError=error;
  console.error("3D graphics initialization failed:",error);
  setStatus("3D graphics unavailable",true);
- $("#view-hint").textContent="3D graphics could not start on this device. The editor tabs and controls remain available.";
+ $("#view-hint").textContent="3D graphics could not start on this device. Try closing other 3D tabs and reload this editor.";
 }
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.94;
 scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
@@ -47,7 +55,7 @@ const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
 let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male",pendingPose=null;const activePoses={male:"neutral",female:"neutral"};
-function setStatus(message,error=false){state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
+function setStatus(message,error=false){if(graphicsError){message="3D graphics unavailable";error=true;}state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
 function frameModel(modelRoot){
  const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  controls.target.copy(center);const distance=Math.max(size.y*2.15,2.4);
@@ -191,7 +199,7 @@ async function loadBothModels(){
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleReady=true;if(activeSection==="male"){maleRoot.visible=true;frameModel(maleRoot);$("#view-label").textContent="MALE SKELETON · ARTICULATED RIG";setStatus("New male skeleton ready");}if(pendingPose?.section==="male"){const queued=pendingPose.name;pendingPose=null;pose(queued,"male");}
   window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,shoulderGirdleBones:male.shoulderGirdleBones,humeriOnSocketPivots:male.humeriOnSocketPivots,joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(maleRoot),currentPose:()=>activePoses.male,ready:true};
- }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;return;}
+ }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;}
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
@@ -232,7 +240,8 @@ document.querySelectorAll("button[data-pose]").forEach(button=>{button.addEventL
 $("#reset-pose").addEventListener("click",reset);
 function resize(){const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);renderer?.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const observer=new ResizeObserver(resize);observer.observe(canvas);window.addEventListener("resize",resize,{passive:true});
-function animate(){requestAnimationFrame(animate);controls.update();if(renderer)renderer.render(scene,camera);}
+window.__optimumRendererDebug={available:!!renderer,error:graphicsError?.message||null,calls:0,triangles:0,canvasWidth:canvas.width,canvasHeight:canvas.height};
+function animate(){requestAnimationFrame(animate);controls.update();if(renderer){try{renderer.render(scene,camera);}catch(error){graphicsError=error;renderer=null;console.error("3D render failed:",error);setStatus("3D graphics unavailable",true);$("#view-hint").textContent=error?.message||String(error);}}window.__optimumRendererDebug={available:!!renderer,error:graphicsError?.message||null,calls:renderer?.info?.render?.calls||0,triangles:renderer?.info?.render?.triangles||0,canvasWidth:canvas.width,canvasHeight:canvas.height};}
 resize();animate();loadBothModels();
 (()=>{
  const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
@@ -247,5 +256,14 @@ resize();animate();loadBothModels();
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
   }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];setStatus("Workspace ready");}
  }
- tabs.forEach((tab,i)=>{tab.addEventListener("click",()=>select(tab));tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;select(tabs[n]);tabs[n].focus();});});
+ tabs.forEach((tab,i)=>{
+ const activate=()=>select(tab);
+ // iOS Safari can leave a synthesized click behind after touch interaction.
+ // Activate directly on touch/pointer release as well as click so tabs respond
+ // consistently to a real finger tap and to mouse/keyboard input.
+ tab.addEventListener("pointerup",event=>{if(event.pointerType==="touch"){event.preventDefault();activate();}},{passive:false});
+ tab.addEventListener("touchend",event=>{event.preventDefault();activate();},{passive:false});
+ tab.addEventListener("click",activate);
+ tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;select(tabs[n]);tabs[n].focus();});
+});
 })();
