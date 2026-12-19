@@ -28,9 +28,9 @@ function makeSkinMaps(THREE, baseColor, variation=1, tone="skin") {
     const i=(y*size+x)*4;
     const broad=noise(x,y,180),medium=noise(x,y,47),fine=noise(x,y,10),micro=noise(x,y,2.4);
     const pores=noise(x+913,y-271,1.15);
-    const mottling=(broad*.018+medium*.013+fine*.008+micro*.004)*variation;
-    const warm=noise(x+37,y-19,67)*.009*variation;
-    const pigment=noise(x-83,y+149,29)*.006*variation;
+    const mottling=(broad*.025+medium*.018+fine*.012+micro*.006)*variation;
+    const warm=noise(x+37,y-19,67)*.014*variation;
+    const pigment=noise(x-83,y+149,29)*.009*variation;
     const r=Math.max(0,Math.min(255,Math.round((base.r+mottling+warm)*255)));
     const g=Math.max(0,Math.min(255,Math.round((base.g+mottling*.78+warm*.42+pigment)*255)));
     const b=Math.max(0,Math.min(255,Math.round((base.b+mottling*.58+warm*.24+pigment*.35)*255)));
@@ -38,7 +38,7 @@ function makeSkinMaps(THREE, baseColor, variation=1, tone="skin") {
     const pore=Math.max(0,Math.min(255,Math.round(226+pores*13+fine*5)));
     rough.data[i]=rough.data[i+1]=rough.data[i+2]=tone==="glans"?Math.round(pore*.88):pore;
     rough.data[i+3]=255;
-    const relief=Math.max(0,Math.min(255,Math.round(220+pores*22+fine*9+micro*5)));
+    const relief=Math.max(0,Math.min(255,Math.round(210+pores*28+fine*12+micro*8)));
     bump.data[i]=bump.data[i+1]=bump.data[i+2]=relief;bump.data[i+3]=255;
   }
   ctx.putImageData(image,0,0);roughCtx.putImageData(rough,0,0);bumpCtx.putImageData(bump,0,0);
@@ -101,27 +101,23 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
-function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=64){
+function buildGlansGeometry(THREE,radius,length,radialSegments=112,axialSegments=96){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.78],[.06,.96],[.18,1.12],[.32,1.18],[.48,1.14],[.62,1.0],[.75,.78],[.86,.52],[.94,.28],[.985,.12],[1,.04]];
-  const slopeAt=index=>{
-    if(index===0)return (profile[1][1]-profile[0][1])/(profile[1][0]-profile[0][0]);
-    if(index===profile.length-1)return (profile[index][1]-profile[index-1][1])/(profile[index][0]-profile[index-1][0]);
-    return (profile[index+1][1]-profile[index-1][1])/(profile[index+1][0]-profile[index-1][0]);
-  };
+  const smooth=(a,b,x)=>{const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
   const radiusAt=t=>{
-    let index=0;while(index<profile.length-2&&t>profile[index+1][0])index++;
-    const [t0,r0]=profile[index],[t1,r1]=profile[index+1],span=t1-t0,u=THREE.MathUtils.clamp((t-t0)/span,0,1);
-    const u2=u*u,u3=u2*u;
-    const h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
-    return Math.max(0,h00*r0+h10*span*slopeAt(index)+h01*r1+h11*span*slopeAt(index+1));
+    // One continuous rounded glans silhouette: a soft corona flare,
+    // broad crown and gradual rounded terminal taper without stacked rings.
+    const crown=.205*Math.exp(-Math.pow((t-.39)/.245,2));
+    const terminal=.965*smooth(.66,1,t);
+    return Math.max(.018,.94+crown-terminal);
   };
   for(let i=0;i<=axialSegments;i++){
     const t=i/axialSegments,ringRadius=radius*radiusAt(t);
     for(let j=0;j<=radialSegments;j++){
       const a=j/radialSegments*Math.PI*2;
-      const r=ringRadius*(1+.021*Math.cos(2*a)+.006*Math.sin(a*3+t*5)*Math.sin(Math.PI*t));
-      positions.push(Math.cos(a)*r,Math.sin(a)*r,t*length);
+      const asymmetry=1+.009*Math.cos(a-.7)+.0035*Math.sin(a*3+t*2.1);
+      const r=ringRadius*asymmetry;
+      positions.push(Math.cos(a)*r,Math.sin(a)*r*.985,t*length);
       uvs.push(j/radialSegments,t);
       if(i<axialSegments&&j<radialSegments){
         const p=i*(radialSegments+1)+j,q=p+radialSegments+1;
@@ -135,15 +131,21 @@ function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
 function makeScrotalGeometry(THREE){
-  const geometry=new THREE.SphereGeometry(1,112,80),p=geometry.getAttribute("position");
+  const geometry=new THREE.SphereGeometry(1,160,112),p=geometry.getAttribute("position");
+  const smooth=(a,b,x)=>{const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),longitude=Math.atan2(z,x);
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
-    const lobes=1+.095*Math.exp(-Math.pow((Math.abs(x)-.43)/.23,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
-    const midline=1-.145*Math.exp(-Math.pow(x/.19,2))*Math.pow(Math.max(0,1-y*y),.65);
-    const foldWave=Math.sin(latitude*22+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
-    const fineFold=1+.0032*foldWave+.0011*Math.sin(latitude*37+Math.atan2(z,x)*4)*Math.pow(Math.abs(Math.cos(latitude)),1.8);
-    p.setXYZ(i,x*lobes*midline*fineFold,y*lobes*fineFold,z*lobes*midline*fineFold);
+    const upperTaper=1-.42*smooth(-.02,.94,y),lowerTaper=1-.18*smooth(-1,-.72,-y);
+    const lobeLeft=Math.exp(-Math.pow((x+.47)/.28,2)-Math.pow((y+.20)/.52,2));
+    const lobeRight=Math.exp(-Math.pow((x-.47)/.28,2)-Math.pow((y+.16)/.52,2));
+    const pairedFullness=1+.40*lobeLeft+.42*lobeRight;
+    const medianCleft=1-.42*Math.exp(-Math.pow(x/.115,2))*Math.pow(Math.max(.08,1-y*y),.55);
+    const irregularWrinkle=Math.sin(x*17.3+y*31.7+z*23.1)*Math.sin(x*43.1-y*17.9+z*29.3);
+    const surfaceFolds=1+.0015*irregularWrinkle*Math.pow(Math.abs(Math.cos(latitude)),1.3);
+    const asymmetry=1+.012*Math.sin(longitude*2+latitude*1.4);
+    const fullness=upperTaper*lowerTaper*pairedFullness*medianCleft*surfaceFolds*asymmetry;
+    p.setXYZ(i,x*fullness,y*fullness,z*fullness);
   }
   p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
 }
@@ -174,9 +176,9 @@ const PRESETS={
   "rest-small":{state:"Resting",size:"Small",length:.074,radius:.0105,drop:-.030},
   "rest-medium":{state:"Resting",size:"Medium",length:.096,radius:.0130,drop:-.040},
   "rest-large":{state:"Resting",size:"Large",length:.119,radius:.0150,drop:-.050},
-  "erect-small":{state:"Erect",size:"Small",length:.121,radius:.0120,drop:.070},
-  "erect-medium":{state:"Erect",size:"Medium",length:.157,radius:.0145,drop:.100},
-  "erect-large":{state:"Erect",size:"Large",length:.193,radius:.0170,drop:.130}
+  "erect-small":{state:"Erect",size:"Small",length:.121,radius:.0120,drop:.045},
+  "erect-medium":{state:"Erect",size:"Medium",length:.157,radius:.0145,drop:.060},
+  "erect-large":{state:"Erect",size:"Large",length:.193,radius:.0170,drop:.075}
 };
 export const externalAnatomyPresets=Object.freeze(Object.entries(PRESETS).map(([id,value])=>({id,...value})));
 export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
@@ -186,18 +188,18 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   group.position.set(0,.875,.105);group.rotation.set(0,0,0);
   const {skin:skinMaps,glans:glansMaps,scrotal:scrotalMaps}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:skinMaps.color,roughness:.82,roughnessMap:skinMaps.roughness,
-    bumpMap:skinMaps.bump,bumpScale:.000075,metalness:0,clearcoat:.008,
-    clearcoatRoughness:.9,side:THREE.DoubleSide
+    color:0xffffff,map:skinMaps.color,roughness:.76,roughnessMap:skinMaps.roughness,
+    bumpMap:skinMaps.bump,bumpScale:.00025,metalness:0,clearcoat:.018,
+    clearcoatRoughness:.82,sheen:.12,sheenColor:0xc98278,sheenRoughness:.92,side:THREE.DoubleSide
   });
   const glansMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:glansMaps.color,roughness:.72,roughnessMap:glansMaps.roughness,
-    bumpMap:glansMaps.bump,bumpScale:.000085,metalness:0,clearcoat:.025,
-    clearcoatRoughness:.66,side:THREE.DoubleSide
+    color:0xffffff,map:glansMaps.color,roughness:.67,roughnessMap:glansMaps.roughness,
+    bumpMap:glansMaps.bump,bumpScale:.0002,metalness:0,clearcoat:.035,
+    clearcoatRoughness:.72,sheen:.18,sheenColor:0xd98f87,sheenRoughness:.88,side:THREE.DoubleSide
   });
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:scrotalMaps.color,roughness:.86,roughnessMap:scrotalMaps.roughness,
-    bumpMap:scrotalMaps.bump,bumpScale:.000085,metalness:0,side:THREE.DoubleSide
+    color:0xffffff,map:scrotalMaps.color,roughness:.82,roughnessMap:scrotalMaps.roughness,
+    bumpMap:scrotalMaps.bump,bumpScale:.00025,metalness:0,sheen:.14,sheenColor:0xc98f7e,sheenRoughness:.95,side:THREE.DoubleSide
   });
   const assembly=new THREE.Group();assembly.name="Male external anatomy · interchangeable assembly";
   const length=preset.length,radius=preset.radius,drop=preset.drop;
@@ -209,13 +211,13 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const basePoint=new THREE.Vector3(0,0,.012);
   const rawPoints=[
     basePoint.clone(),
-    new THREE.Vector3(radius*.12,drop*.34,forward*.28+.012),
-    new THREE.Vector3(radius*.07,drop*.78,forward*.72+.012),
+    new THREE.Vector3(radius*.24,drop*.34,forward*.28+.012),
+    new THREE.Vector3(radius*.18,drop*.78,forward*.72+.012),
     new THREE.Vector3(0,drop,forward+.012)
   ];
   const rawCurve=new THREE.CatmullRomCurve3(rawPoints),curveScale=shaftLength/rawCurve.getLength();
   const curve=new THREE.CatmullRomCurve3(rawPoints.map(point=>basePoint.clone().add(point.clone().sub(basePoint).multiplyScalar(curveScale))));
-  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.08,radius*.82),skin);
+  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.16,radius*.82),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
   const glans=new THREE.Mesh(buildGlansGeometry(THREE,radius*1.05,glansLength),glansMaterial);
@@ -226,13 +228,10 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const meatus=new THREE.Mesh(new THREE.CircleGeometry(radius*.126,32),meatusMaterial);
   meatus.name="External urethral meatus";meatus.position.set(0,0,glansLength+.00002);meatus.scale.y=.62;glans.add(meatus);
   glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
-  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*1.08,radius*.045,24,96),glansMaterial);
-  corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.13);
-  corona.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
-  corona.castShadow=true;assembly.add(corona);
+  // The corona is sculpted into the continuous glans surface profile.
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
-  scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
+  scrotum.scale.set(.038,.052,.035);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
   const raphePoints=[];
   for(let i=0;i<=24;i++){
     const t=i/24,y=-.074+t*.069,normalized=(y+.039)/.044;
@@ -240,8 +239,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
     const z=.018+.032*radial*midline+.00012;
     raphePoints.push(new THREE.Vector3(.00018*Math.sin(t*Math.PI*2),y,z));
   }
-  const rapheMaterial=new THREE.MeshPhysicalMaterial({color:0xb98578,roughness:.94,metalness:0,clearcoat:0});
-  const raphe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(raphePoints),48,.00032,5,false),rapheMaterial);
+  const rapheMaterial=new THREE.MeshPhysicalMaterial({color:0xc29486,roughness:.94,metalness:0,clearcoat:0});
+  const raphe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(raphePoints),48,.00019,5,false),rapheMaterial);
   raphe.name="Subtle scrotal median raphe";raphe.castShadow=false;assembly.add(raphe);
   const testesMaterial=new THREE.MeshPhysicalMaterial({color:0xd6a58f,roughness:.76,metalness:0,clearcoat:.015});
   const testes=new THREE.Mesh(makePairedTestesGeometry(THREE),testesMaterial);
