@@ -58,6 +58,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0;
+ const boundaryEdgeOwners=new Map();
+ const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
+ const recordBoundaryEdge=(a,b,sectionKey)=>{const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;let owners=boundaryEdgeOwners.get(key);if(!owners){owners=new Set();boundaryEdgeOwners.set(key,owners);}owners.add(sectionKey);};
  // Second pass splits the imported anatomical surface into independently
  // replaceable section groups. Every triangle stays with its anatomical part;
  // section boundaries therefore do not depend on the source GLB's mesh naming.
@@ -70,6 +73,13 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const partIndex=readPartIndex(part,i),partId=String(parts[partIndex]).split("~")[0];
    if(sensitive.has(partId))continue;
    const sectionKey=sectionForPart(partId),mapping=partBoneMap[partId]||{a:rootBoneIndex};
+   // Record source-topology edges before splitting the skin into modules. If
+   // adjacent anatomical parts share exact edges, these are ideal locations
+   // for a weighted transition band rather than a floating patch or capsule.
+   const edgePoints=[0,1,2].map(v=>new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
+   recordBoundaryEdge(edgePoints[0],edgePoints[1],sectionKey);
+   recordBoundaryEdge(edgePoints[1],edgePoints[2],sectionKey);
+   recordBoundaryEdge(edgePoints[2],edgePoints[0],sectionKey);
    if(!batches.has(sectionKey))batches.set(sectionKey,{kept:Object.fromEntries(Object.keys(attributes).filter(k=>k!=="_part").map(k=>[k,[]])),skinIndices:[],skinWeights:[],triangles:0});
    const batch=batches.get(sectionKey);
    for(let v=0;v<3;v++){
@@ -119,8 +129,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
  const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
+ const sharedBoundaryEdges=[...boundaryEdgeOwners.entries()].filter(([,owners])=>owners.size>1);
+ const boundaryPairs={};
+ for(const [,owners] of sharedBoundaryEdges){const keys=[...owners].sort();for(let a=0;a<keys.length;a++)for(let b=a+1;b<keys.length;b++){const pair=keys[a]+" <-> "+keys[b];boundaryPairs[pair]=(boundaryPairs[pair]||0)+1;}}
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sectionPairs:boundaryPairs},count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
