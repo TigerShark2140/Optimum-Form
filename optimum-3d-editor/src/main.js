@@ -279,7 +279,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray()};
   };
   const shoulderBlendCandidates=["l","r"].map(side=>({bone:boneIndexByPivot.get(groups.get(side).shoulders),position:groups.get(side).shoulders.userData.worldPosition.toArray()}));
-  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.24};
+  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.36};
   skinPartBoneMap["FMA10461"]={...shoulderSurfaceMapping};skinPartBoneMap["FMA10462"]={...shoulderSurfaceMapping};
   singlePart("FMA22988",spineBone);
   singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
