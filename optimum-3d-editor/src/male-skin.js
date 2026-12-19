@@ -222,8 +222,24 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    if(best<0)throw new Error("Male skin shell has an unpaired inner/outer boundary loop: "+JSON.stringify({section:sectionKey,loopCount:loops.length,unmatched:[...unmatched].map(i=>({vertices:loops[i].keys.length,center:loops[i].center.toArray(),radius:loops[i].radius})),orphan:{vertices:loops[first].keys.length,center:loops[first].center.toArray(),radius:loops[first].radius}}));
    unmatched.delete(best);pairs.push([loops[first],loops[best]]);
   }
-  for(const [loopA,loopB] of pairs){
-   const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),mapping=sectionMappings.get(sectionKey),segmentMapping=mapping&&mapping.a!==mapping.b&&mapping.start&&mapping.end;
+  const sectionMapping=sectionMappings.get(sectionKey),hasSegmentMapping=sectionMapping&&sectionMapping.a!==sectionMapping.b&&sectionMapping.start&&sectionMapping.end;
+  const pairEndpointAssignments=new Map();
+  if(hasSegmentMapping&&pairs.length>=2){
+   const startPoint=new THREE.Vector3(...sectionMapping.start),endPoint=new THREE.Vector3(...sectionMapping.end),axis=endPoint.clone().sub(startPoint),axisLengthSq=axis.lengthSq();
+   // Each independent limb section has one paired inner/outer contour at
+   // each end. Their order along the segment axis is more reliable than
+   // absolute pivot distance because anatomical joint pivots sit inside the
+   // limb while the skin openings sit slightly farther along the surface.
+   const ranked=pairs.map((pair,index)=>{
+    const center=pair[0].center.clone().add(pair[1].center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
+    const fraction=axisLengthSq>1e-8?center.clone().sub(startPoint).dot(axis)/axisLengthSq:0;
+    return{index,fraction};
+   }).sort((a,b)=>a.fraction-b.fraction);
+   pairEndpointAssignments.set(ranked[0].index,"start");
+   pairEndpointAssignments.set(ranked[ranked.length-1].index,"end");
+  }
+  for(const [pairIndex,[loopA,loopB]] of pairs.entries()){
+   const aligned=alignLoopPair(loopA,loopB,weightsByPoint,normalsByPoint),mapping=sectionMapping,segmentMapping=hasSegmentMapping;
    const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
    const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
    const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
@@ -242,7 +258,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    // imported skin contours.
    const endpointFraction=segmentMapping&&segmentLengthSq>1e-8?THREE.MathUtils.clamp(alignedCenter.clone().sub(segmentStart).dot(segmentAxis)/segmentLengthSq,0,1):null;
    const endpointFractionY=endpointFraction;
-   const nearestEndpoint=segmentMapping?(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null):null;
+   const nearestEndpoint=segmentMapping?(pairEndpointAssignments.get(pairIndex)||(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null)):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    let sleeveDirection=null;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
