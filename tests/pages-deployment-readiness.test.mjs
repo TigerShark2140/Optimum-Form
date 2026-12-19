@@ -18,7 +18,7 @@ test("release deployment is serialized after the built-in Pages deployment and p
  assert.ok(workflow.includes("ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}"));
  assert.match(workflow,/cp -R editor-source\/optimum-3d-editor dist\/optimum-3d-editor/);
  assert.match(workflow,/rm -rf dist\/optimum-model-studio dist\/optimum-model-studio-preview/);
- assert.ok(validation.includes("ref: ${{ github.event.pull_request.head.ref || github.ref_name }}"));
+ assert.ok(validation.includes("ref: ${{ github.event.pull_request.head.sha || github.sha }}"));
  assert.match(validation,/Validate static release artifact/);
  assert.match(validation,/test -f dist\/assets\/apple-touch-icon\.png/);
 });
