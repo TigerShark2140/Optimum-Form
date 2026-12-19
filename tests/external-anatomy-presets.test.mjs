@@ -43,7 +43,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /makeSkinTexture\(THREE,0xc98278/);
   assert.match(moduleSource, /convertLinearToSRGB/);
   assert.match(moduleSource, /scrotal:makeSkinTexture/);
-  assert.match(moduleSource, /scrotalColor:/);
+  assert.match(moduleSource, /scrotalColor:/);\n  assert.doesNotMatch(moduleSource, /Root transition/);
   assert.match(moduleSource, /bumpMap:skinTexture/);
   assert.match(moduleSource, /indices\.push\(a,a\+1,b,b,a\+1,b\+1\)/);
   assert.doesNotMatch(moduleSource, /new THREE\.SphereGeometry\(1,56,40\)/);
