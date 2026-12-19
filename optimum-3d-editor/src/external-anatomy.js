@@ -105,12 +105,14 @@ function buildGlansGeometry(THREE,radius,length,radialSegments=112,axialSegments
   const positions=[],uvs=[],indices=[];
   const smooth=(a,b,x)=>{const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
   const radiusAt=t=>{
-    // Broad natural crown and soft corona transition with a rounded terminal
-    // dome; avoid the pinched cone created by a primitive tapered cap.
-    const crown=.235*Math.exp(-Math.pow((t-.39)/.255,2));
-    const shoulder=.075*Math.exp(-Math.pow((t-.68)/.105,2));
-    const terminal=.73*smooth(.72,1,t);
-    return Math.max(.12,.88+crown+shoulder-terminal);
+    // Keep the root close to the shaft diameter, build a broad glans body,
+    // then form a soft corona ridge and a genuinely rounded terminal dome.
+    // The previous profile began oversized and ended as a blunt open disk.
+    const base=.78+.14*smooth(0,.34,t);
+    const corona=.15*Math.exp(-Math.pow((t-.70)/.105,2))
+      -.018*Math.exp(-Math.pow((t-.56)/.055,2));
+    const terminal=1-smooth(.80,1,t);
+    return Math.max(.0001,(base+corona)*terminal);
   };
   for(let i=0;i<=axialSegments;i++){
     const t=i/axialSegments,ringRadius=radius*radiusAt(t);
@@ -247,7 +249,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const testes=new THREE.Mesh(makePairedTestesGeometry(THREE),testesMaterial);
   testes.name="Paired testes · contained within scrotal envelope";testes.castShadow=true;testes.receiveShadow=true;assembly.add(testes);
   assembly.userData={
-    componentId:"male-external-anatomy",assemblyVersion:4,presetId,
+    componentId:"male-external-anatomy",assemblyVersion:5,presetId,
     centerlineLength:curve.getLength()+glansLength,presetLength:length,state:preset.state,size:preset.size,
     contains:["shaft","glans","corona","scrotal-envelope","paired-testes"],
     shaftColor:"skin-matched",glansColor:"distinct muted rose tone",scrotalColor:"slightly deeper natural skin tone",
