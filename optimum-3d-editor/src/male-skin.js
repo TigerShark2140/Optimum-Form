@@ -228,19 +228,24 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
    const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
    const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
-   // Resolve the nearer joint by projecting the opening centre onto its
-   // actual bone axis. A Y-only test silently returned null for horizontal
-   // upper arms, leaving their shoulder and elbow boundaries as exposed caps.
+   // Prefer the imported segment's own endpoint heights when they are
+   // meaningfully separated. The source skin and rig can differ laterally,
+   // so Euclidean distance to the rig pivots can misclassify a shoulder
+   // opening as an elbow opening. For genuinely horizontal segments, fall
+   // back to projection along the mapped bone axis.
    const segmentStart=segmentMapping?new THREE.Vector3(...mapping.start):null;
    const segmentEnd=segmentMapping?new THREE.Vector3(...mapping.end):null;
-   // The imported skin and skeleton can differ slightly in proportions, so
-   // the opening centre is not guaranteed to sit exactly on the bone axis.
-   // Assign each opening to its nearest actual joint pivot in 3D space.
+   const verticalSpan=sourceStartY!==null&&sourceEndY!==null?Math.abs(sourceStartY-sourceEndY):0;
+   const useSourceHeight=segmentMapping&&verticalSpan>.02;
    const startDistance=segmentMapping?alignedCenter.distanceTo(segmentStart):null;
    const endDistance=segmentMapping?alignedCenter.distanceTo(segmentEnd):null;
-   const endpointFraction=segmentMapping&&startDistance+endDistance>1e-8?startDistance/(startDistance+endDistance):null;
+   const endpointFraction=useSourceHeight
+    ?(Math.abs(alignedCenter.y-sourceStartY)/(Math.abs(alignedCenter.y-sourceStartY)+Math.abs(alignedCenter.y-sourceEndY)||1))
+    :segmentMapping&&segmentStart&&segmentEnd
+     ?(()=>{const axis=segmentEnd.clone().sub(segmentStart),lengthSq=axis.lengthSq();return lengthSq>1e-8?THREE.MathUtils.clamp(alignedCenter.clone().sub(segmentStart).dot(axis)/lengthSq,0,1):.5;})()
+     :null;
    const endpointFractionY=endpointFraction;
-   const nearestEndpoint=segmentMapping?(startDistance<=endDistance?"start":"end"):null;
+   const nearestEndpoint=segmentMapping?(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):(startDistance<=endDistance?"start":"end")):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    let sleeveDirection=null;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
