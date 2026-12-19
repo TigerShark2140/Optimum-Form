@@ -329,7 +329,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // contours, not the independently authored skeleton pivot coordinates. This
  // makes the real shoulder/elbow/hip/knee boundaries land exactly on their
  // assigned joints even when the two source assets have different proportions.
- const segmentEndpointPairs=new Map();
+ const segmentEndpointPairs=new Map(),segmentEndpointBuildDiagnostics=[];
  for(const sectionKey of sectionGroups.keys()){
   const mapping=sectionMappings.get(sectionKey);
   // Match the exact segmentMapping predicate used when its paired shell
@@ -337,10 +337,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   // validated by the rig and influence encoder; Number.isInteger here was
   // incorrectly rejecting valid mapped joints and silently leaving every
   // endpoint uncorrected.
-  if(!mapping||mapping.a===mapping.b||!mapping.start||!mapping.end)continue;
   const pairs=boundaryLoopProximities.filter(pair=>pair.section===sectionKey);
   const startPair=pairs.find(pair=>pair.nearestEndpoint==="start"),endPair=pairs.find(pair=>pair.nearestEndpoint==="end");
-  if(startPair&&endPair)segmentEndpointPairs.set(sectionKey,{start:new THREE.Vector3(...startPair.center),end:new THREE.Vector3(...endPair.center),mapping});
+  const reason=!mapping?"missing mapping":mapping.a===mapping.b?"same or undefined bone indices":!mapping.start||!mapping.end?"missing pivot positions":!startPair||!endPair?"missing paired endpoint contour":"ready";
+  segmentEndpointBuildDiagnostics.push({section:sectionKey,a:mapping?.a,b:mapping?.b,start:!!mapping?.start,end:!!mapping?.end,contours:pairs.map(pair=>pair.nearestEndpoint),reason});
+  if(reason==="ready")segmentEndpointPairs.set(sectionKey,{start:new THREE.Vector3(...startPair.center),end:new THREE.Vector3(...endPair.center),mapping});
  }
  const segmentInfluence=(point,endpointPair)=>{
   const {start,end,mapping}=endpointPair,axis=end.clone().sub(start),axisLengthSq=axis.lengthSq(),blendFraction=THREE.MathUtils.clamp(mapping.endpointBlendFraction??.18,.05,.4);
@@ -480,5 +481,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,jointOverlapDiagnostics,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,jointOverlapDiagnostics,segmentEndpointBuildDiagnostics,segmentEndpointPairCount:segmentEndpointPairs.size,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
