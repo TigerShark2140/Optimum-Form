@@ -70,7 +70,7 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
  // segmented abdominal relief built into the surface, not separate stickers.
  const ribNames=[...named.keys()].filter(name=>/^ribs_/i.test(name));
  const trunk=union(["spine_lumbar",...ribNames,"sternum"]);
- const trunkMesh=attachEllipsoid("torso and abdominal shell",trunk,spine,[1.42,1.34,1.40],(x,y,z)=>{
+ const trunkMesh=attachEllipsoid("torso and abdominal shell",trunk,spine,[1.48,1.48,1.46],(x,y,z)=>{
   // Broad clavicle/pectoral frame, a tapered waist and a restrained abdominal
   // contour. The relief is part of one continuous surface rather than decals.
   const upperChest=Math.exp(-Math.pow((y-.38)/.38,2));
@@ -91,16 +91,16 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
  });
  if(trunkMesh)trunkMesh.material=skinMaterial;
  // Smooth neutral pelvic shell: fully closed, no genital anatomy or openings.
- attachEllipsoid("neutral closed pelvis",boxFor("pelvis"),root,[1.38,1.52,1.42]);
+ attachEllipsoid("neutral closed pelvis",boxFor("pelvis"),root,[1.52,2.05,1.58]);
  // Head and neck remain separate for neck articulation.
- attachEllipsoid("head",boxFor("skull"),neck,[1.18,1.20,1.18]);
- attachEllipsoid("neck",boxFor("spine_cervical"),neck,[1.48,1.45,1.46]);
+ attachEllipsoid("head",boxFor("skull"),neck,[1.22,1.24,1.22]);
+ attachEllipsoid("neck",boxFor("spine_cervical"),neck,[1.82,2.05,1.78]);
  for(const side of ["l","r"]){
   const g=groups.get(side);
-  attachEllipsoid("upper arm "+side,boxFor("humerus_"+side),g.shoulders,[2.05,1.42,1.62],limbShape("upperArm"));
+  attachEllipsoid("upper arm "+side,boxFor("humerus_"+side),g.shoulders,[2.28,1.62,1.82],limbShape("upperArm"));
   attachEllipsoid("forearm "+side,boxFor("forearm_"+side),g.elbows,[2.00,1.42,1.62],limbShape("forearm"));
   attachEllipsoid("hand "+side,boxFor("hand_"+side),g.wrists,[1.42,1.35,1.40]);
-  attachEllipsoid("thigh "+side,boxFor("femur_"+side),g.hips,[1.48,2.05,1.62],limbShape("thigh"));
+  attachEllipsoid("thigh "+side,boxFor("femur_"+side),g.hips,[1.62,2.24,1.78],limbShape("thigh"));
   attachEllipsoid("lower leg "+side,boxFor("lower_leg_"+side),g.knees,[1.48,1.95,1.62],limbShape("calf"));
   attachEllipsoid("foot "+side,boxFor("foot_"+side),g.ankles,[1.55,1.55,1.60]);
  }
