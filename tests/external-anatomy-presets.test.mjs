@@ -70,8 +70,8 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
 });
 
 test("all editor control groups are collapsible and rearrangeable, with no poses in Apparel", () => {
-  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 6);
-  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 6);
+  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 7);
+  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 7);
   assert.match(editorHtml, /\.panel\[hidden\]\{display:none!important\}/);
   assert.match(editorHtml, /widget-drag-handle/);
   assert.match(editorHtml, /pointermove/);
@@ -80,4 +80,17 @@ test("all editor control groups are collapsible and rearrangeable, with no poses
   const apparelEnd = editorHtml.indexOf("</aside>", apparelStart);
   assert.ok(apparelStart >= 0 && apparelEnd > apparelStart);
   assert.doesNotMatch(editorHtml.slice(apparelStart, apparelEnd), /data-pose=/);
+});
+
+test("apparel placement supports direct 3D dragging, axis transforms and saved per-preset state", () => {
+  for (const id of ["apparel-transform-mode", "apparel-position-x", "apparel-position-y", "apparel-position-z", "apparel-rotation-x", "apparel-rotation-y", "apparel-rotation-z", "apparel-scale", "apparel-placement-save", "apparel-placement-reset", "apparel-placement-status"]) {
+    assert.ok(editorHtml.includes(`id="${id}"`), `missing placement control: ${id}`);
+  }
+  assert.match(editorMain, /intersectObject\(externalAnatomyRoot,true\)/);
+  assert.match(editorMain, /optimum-3d-editor-apparel-placement-v1:/);
+  assert.match(editorMain, /localStorage\.setItem\(placementKey/);
+  assert.match(editorMain, /applySavedPlacement\(\)/);
+  assert.match(editorMain, /canvas\.addEventListener\("pointerdown",beginApparelDrag,true\)/);
+  assert.match(editorMain, /externalAnatomyRoot\.rotation\[axis\]/);
+  assert.match(editorMain, /externalAnatomyRoot\.scale\.setScalar/);
 });
