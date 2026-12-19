@@ -184,10 +184,10 @@ jobs:
           const overlapSleeves = sleeveTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'independent-phased-overlap-sleeve');
           const shoulderSleeves = overlapSleeves.filter(pair => pair.section.startsWith('upper-arm') && pair.nearestEndpoint === 'start');
           const otherSleeves = overlapSleeves.filter(pair => !(pair.section.startsWith('upper-arm') && pair.nearestEndpoint === 'start'));
-          if (sleeveTopology.sleeveExtensionCount < expectedEndCapEndpoints.length || sleeveTopology.sleeveExtensionMax < 0.065 || sleeveTopology.sleeveExtensionMax > 0.16) {
+          if (sleeveTopology.sleeveExtensionCount < expectedEndCapEndpoints.length || sleeveTopology.sleeveExtensionMax < 0.065 || sleeveTopology.sleeveExtensionMax > 0.10) {
             throw new Error('Every limb endpoint must have a controlled, buried overlap sleeve (6.5–10 cm maximum): ' + JSON.stringify(sleeveTopology));
           }
-          if (overlapSleeves.length < expectedEndCapEndpoints.length || otherSleeves.some(pair => pair.sleeveExtension < 0.065 || pair.sleeveExtension > 0.08 || !pair.sleeveEndpointBone) || shoulderSleeves.some(pair => pair.sleeveExtension < 0.155 || pair.sleeveExtension > 0.165 || !pair.sleeveEndpointBone)) {
+          if (overlapSleeves.length < expectedEndCapEndpoints.length || otherSleeves.some(pair => pair.sleeveExtension < 0.065 || pair.sleeveExtension > 0.08 || !pair.sleeveEndpointBone) || shoulderSleeves.some(pair => pair.sleeveExtension < 0.095 || pair.sleeveExtension > 0.105 || !pair.sleeveEndpointBone)) {
             throw new Error('Independent skin sleeves must use a longer hidden shoulder-root overlap and controlled overlaps at all other joints: ' + JSON.stringify(overlapSleeves));
           }
           if (shoulderSleeves.length !== 2 || shoulderSleeves.some(pair => !pair.sleeveDirection || pair.sleeveDirection[0] * pair.center[0] >= 0)) {
