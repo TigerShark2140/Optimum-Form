@@ -47,10 +47,10 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   group.name="Interchangeable male external-anatomy assembly";
   group.position.set(0,.875,.105);
   group.rotation.set(0,0,0);
-  const skin=new THREE.MeshPhysicalMaterial({color:0xc99579,roughness:.68,metalness:0,clearcoat:.06,clearcoatRoughness:.8});
-  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xd7a58b,roughness:.62,metalness:0,clearcoat:.08});
-  const scrotalMaterial=new THREE.MeshPhysicalMaterial({color:0xb9846c,roughness:.78,metalness:0,transparent:true,opacity:.58,depthWrite:false});
-  const testisMaterial=new THREE.MeshPhysicalMaterial({color:0xc99579,roughness:.72,metalness:0});
+  const skin=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.68,metalness:0,clearcoat:.06,clearcoatRoughness:.8});
+  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xe6bea7,roughness:.62,metalness:0,clearcoat:.08});
+  const scrotalMaterial=new THREE.MeshPhysicalMaterial({color:0xc99579,roughness:.78,metalness:0,transparent:true,opacity:.58,depthWrite:false});
+  const testisMaterial=new THREE.MeshPhysicalMaterial({color:0xd7a88f,roughness:.72,metalness:0});
   const assembly=new THREE.Group();assembly.name="Penis and paired testes · one removable assembly";
   assembly.scale.setScalar(preset.size==="Small"?.9:preset.size==="Large"?1.1:1);
   const length=preset.length,radius=preset.radius,drop=preset.drop;
@@ -65,6 +65,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const glans=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),glansMaterial);
   glans.name="Glans";glans.position.copy(tip).add(new THREE.Vector3(0,0,length*.035));
   glans.scale.set(radius*1.08,radius*.9,radius*1.42);glans.castShadow=true;assembly.add(glans);
+  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*.88,radius*.11,12,36),glansMaterial);
+  corona.name="Glans corona";corona.position.copy(tip).add(new THREE.Vector3(0,0,-radius*.24));corona.castShadow=true;assembly.add(corona);
   const base=new THREE.Mesh(new THREE.TorusGeometry(radius*.94,radius*.12,10,32),skin);
   base.name="Root transition";base.position.set(0,0,0);assembly.add(base);
   const scrotum=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),scrotalMaterial);
