@@ -139,8 +139,8 @@ function makeScrotalGeometry(THREE){
     const upperTaper=1-.42*smooth(-.02,.94,y),lowerTaper=1-.18*smooth(-1,-.72,-y);
     const lobeLeft=Math.exp(-Math.pow((x+.47)/.28,2)-Math.pow((y+.20)/.52,2));
     const lobeRight=Math.exp(-Math.pow((x-.47)/.28,2)-Math.pow((y+.16)/.52,2));
-    const pairedFullness=1+.20*lobeLeft+.22*lobeRight;
-    const medianCleft=1-.24*Math.exp(-Math.pow(x/.12,2))*Math.pow(Math.max(.08,1-y*y),.55);
+    const pairedFullness=1+.40*lobeLeft+.42*lobeRight;
+    const medianCleft=1-.42*Math.exp(-Math.pow(x/.115,2))*Math.pow(Math.max(.08,1-y*y),.55);
     const irregularWrinkle=Math.sin(x*17.3+y*31.7+z*23.1)*Math.sin(x*43.1-y*17.9+z*29.3);
     const surfaceFolds=1+.0015*irregularWrinkle*Math.pow(Math.abs(Math.cos(latitude)),1.3);
     const asymmetry=1+.012*Math.sin(longitude*2+latitude*1.4);
@@ -211,8 +211,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const basePoint=new THREE.Vector3(0,0,.012);
   const rawPoints=[
     basePoint.clone(),
-    new THREE.Vector3(radius*.12,drop*.34,forward*.28+.012),
-    new THREE.Vector3(radius*.07,drop*.78,forward*.72+.012),
+    new THREE.Vector3(radius*.24,drop*.34,forward*.28+.012),
+    new THREE.Vector3(radius*.18,drop*.78,forward*.72+.012),
     new THREE.Vector3(0,drop,forward+.012)
   ];
   const rawCurve=new THREE.CatmullRomCurve3(rawPoints),curveScale=shaftLength/rawCurve.getLength();
@@ -231,7 +231,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   // The corona is sculpted into the continuous glans surface profile.
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
-  scrotum.scale.set(.037,.047,.035);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
+  scrotum.scale.set(.038,.052,.035);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
   const raphePoints=[];
   for(let i=0;i<=24;i++){
     const t=i/24,y=-.074+t*.069,normalized=(y+.039)/.044;
