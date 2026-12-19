@@ -79,13 +79,12 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const partIndex=readPartIndex(part,i),partId=String(parts[partIndex]).split("~")[0];
    if(sensitive.has(partId))continue;
    const sectionKey=sectionForPart(partId),mapping=partBoneMap[partId]||{a:rootBoneIndex};
-   // Record source-topology edges before splitting the skin into modules. If
-   // adjacent anatomical parts share exact edges, these are ideal locations
-   // for a weighted transition band rather than a floating patch or capsule.
+   // Record each section's own triangle edges. Boundary loops are sealed
+   // within that section only; no edge or vertex is shared across appendages.
    const edgePoints=[0,1,2].map(v=>new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
-   recordBoundaryEdge(edgePoints[0],edgePoints[1],sectionKey);
-   recordBoundaryEdge(edgePoints[1],edgePoints[2],sectionKey);
-   recordBoundaryEdge(edgePoints[2],edgePoints[0],sectionKey);
+   recordSectionEdge(edgePoints[0],edgePoints[1],sectionKey);
+   recordSectionEdge(edgePoints[1],edgePoints[2],sectionKey);
+   recordSectionEdge(edgePoints[2],edgePoints[0],sectionKey);
    if(!batches.has(sectionKey))batches.set(sectionKey,{kept:Object.fromEntries(Object.keys(attributes).filter(k=>k!=="_part").map(k=>[k,[]])),skinIndices:[],skinWeights:[],triangles:0});
    const batch=batches.get(sectionKey);
    for(let v=0;v<3;v++){
