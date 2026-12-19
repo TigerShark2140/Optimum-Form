@@ -19,7 +19,7 @@ test("external anatomy offers six interchangeable resting and erect size presets
 });
 
 test("each preset is a single replaceable assembly with both testes and a shared pelvic socket", () => {
-  assert.match(moduleSource, /assembly\\.name="Male external anatomy/);
+  assert.match(moduleSource, /assembly\.name="Male external anatomy/);
   assert.match(moduleSource, /contains:\["shaft","glans","scrotal-envelope","left-testis","right-testis"\]/);
   assert.match(moduleSource, /attachmentSocket:\{name:"male-pelvic-external-anatomy"/);
   assert.match(moduleSource, /interchangeable:true/);
