@@ -358,11 +358,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
  }
  for(const cap of capMeshes){
-  if(Number.isInteger(cap.capBone)){
-   const indices=cap.geometry.getAttribute("skinIndex"),weights=cap.geometry.getAttribute("skinWeight");
-   for(let vertex=0;vertex<indices.count;vertex++){indices.setXYZW(vertex,cap.capBone,0,0,0);weights.setXYZW(vertex,1,0,0,0);}
-   indices.needsUpdate=true;weights.needsUpdate=true;
-  }
+  // Keep the cap's boundary vertices on the same interpolated influences as
+  // the shell loops they close. Rigidly pinning every cap vertex to one bone
+  // makes the cap detach from the blended sleeve as soon as the joint bends.
   const mesh=new THREE.SkinnedMesh(cap.geometry,skinMaterial);
   mesh.name="Male sealed shell end cap · "+cap.sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData={skinLayer:true,skinSection:cap.sectionKey,independentlyReplaceable:true,sealedShellEnd:true};
   getSectionGroup(cap.sectionKey).add(mesh);meshCount++;
