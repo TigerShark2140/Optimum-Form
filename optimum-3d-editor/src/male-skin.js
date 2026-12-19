@@ -230,12 +230,19 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const endpointFractionY=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?(sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY):null;
    const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):null):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
+   const sleeveBone=nearestEndpoint==="end"?mapping?.b:mapping?.a;
+   const sleeveLength=(sectionKey.startsWith("upper-arm-")||sectionKey.startsWith("thigh-")) ? .055 : .04;
+   const sleeveDirection=segmentMapping?(nearestEndpoint==="end"?axis.clone():nearestEndpoint==="start"&&(sectionKey.startsWith("upper-arm-")||sectionKey.startsWith("thigh-"))?targetBounds.getCenter(new THREE.Vector3()).sub(startPoint):axis.clone().negate()).normalize():null;
+   const extension=segmentMapping?sleeveDirection.clone().multiplyScalar(sleeveLength):null;
+   const makeOverlapSleeve=!!segmentMapping&&!!nearestEndpoint;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
-   const appendRing=samples=>{
+   const appendRing=(samples,offsetVector=null,overrideBone=null)=>{
     const first=positions.length/3;
     for(const sample of samples){
-     positions.push(sample.point.x,sample.point.y,sample.point.z);normals.push(sample.normal.x,sample.normal.y,sample.normal.z);
-     const influence=encodeInfluence(sample.influences);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
+     const point=sample.point.clone();if(offsetVector)point.add(offsetVector);
+     positions.push(point.x,point.y,point.z);normals.push(sample.normal.x,sample.normal.y,sample.normal.z);
+     const influence=overrideBone===null?encodeInfluence(sample.influences):{indices:[overrideBone,0,0,0],weights:[1,0,0,0]};
+     skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
     }
     return first;
    };
@@ -259,6 +266,21 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const next=(i+1)%count,a=rings[band]+i,b=rings[band]+next,c=rings[band+1]+next,d=rings[band+1]+i;
      indices.push(a,b,c,a,c,d);
     }
+   }else if(makeOverlapSleeve){
+    // Extend the paired skin walls into the neighbouring body segment, then
+    // close the rim beneath that segment. Each sleeve remains weighted only
+    // to its own endpoint joint, so intersecting shells never pull together.
+    const ringA=appendRing(aligned.first),ringB=appendRing(aligned.second);
+    const farA=appendRing(aligned.first,extension,sleeveBone),farB=appendRing(aligned.second,extension,sleeveBone);
+    for(let i=0;i<count;i++){
+     const next=(i+1)%count,a=ringA+i,b=ringA+next,c=farA+next,d=farA+i;
+     indices.push(a,b,c,a,c,d);
+     const e=ringB+i,f=ringB+next,g=farB+next,h=farB+i;
+     indices.push(e,g,f,e,h,g);
+     const p=farA+i,q=farA+next,r=farB+next,t=farB+i;
+     indices.push(p,q,r,p,r,t);
+    }
+    closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);
    }else{
     // The two contours are the inner and outer edges of one opening.
     // Average them into one perimeter and cap it once with a gently curved,
@@ -293,7 +315,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const a=ring+triangle[0],b=ring+triangle[1],c=ring+triangle[2];
      indices.push(a,b,centerIndex,b,c,centerIndex,c,a,centerIndex);
     }
-    if(segmentMapping&&nearestEndpoint){closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);}
+
    }
    const geometry=new THREE.BufferGeometry();
    geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
@@ -303,7 +325,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":makeOverlapSleeve?"buried-overlap-sleeve":"merged-curved-end-cap"});
   }
  }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
