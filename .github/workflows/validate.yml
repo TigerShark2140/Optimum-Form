@@ -148,8 +148,8 @@ jobs:
           if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1 || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
           }
-          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedBoundaryVertices !== 0 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals !== 0 || debug.skinSurface.boundaryTopology.transitionBlendVertices !== 0) {
-            throw new Error('Independent male skin shells must not share boundary weights, normals, or transition blends: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedSectionEdges < 100 || debug.skinSurface.boundaryTopology.sharedBoundaryVertices < 100 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals < 100 || debug.skinSurface.boundaryTopology.transitionBlendVertices < 100) {
+            throw new Error('Connected male skin sections must reconcile shared joint vertices, normals and bone influences: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           }
           console.log('MALE_SKIN_INDEPENDENT_SHELL_TOPOLOGY', JSON.stringify(debug.skinSurface.boundaryTopology));
           if (debug.skinSurface.boundaryTopology.closedShellBoundaryLoops < 40 || debug.skinSurface.boundaryTopology.pairedBoundaryLoopPairs < 20 || debug.skinSurface.boundaryTopology.closedShellCapTriangles < 1000) {
@@ -161,20 +161,15 @@ jobs:
           if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
             throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
-          const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
-          const actualEndCapSections = debug.skinSurface.boundaryTopology.closedShellEndCapSections || [];
-          if (expectedEndCapSections.some(section => !actualEndCapSections.includes(section))) {
-            throw new Error('Every independent limb section must have closed, curved end caps at its joint boundaries: ' + JSON.stringify({ expected: expectedEndCapSections, actual: actualEndCapSections, topology: debug.skinSurface.boundaryTopology }));
-          }
-          const actualEndCapEndpoints = debug.skinSurface.boundaryTopology.closedShellEndCapEndpoints || [];
-          const expectedEndCapEndpoints = expectedEndCapSections.flatMap(section => [section + ':start', section + ':end']);
-          if (expectedEndCapEndpoints.some(endpoint => !actualEndCapEndpoints.includes(endpoint))) {
-            throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          const expectedSharedSeamEndpoints = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'].flatMap(section => [section + ':start', section + ':end']);
+          const actualSharedSeamEndpoints = debug.skinSurface.boundaryTopology.sharedJointSeamEndpoints || [];
+          const sharedSeamPairs = debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'shared-joint-seam' && pair.section !== 'torso-head');
+          if (debug.skinSurface.boundaryTopology.sharedJointSeamCount !== 16 || expectedSharedSeamEndpoints.some(endpoint => !actualSharedSeamEndpoints.includes(endpoint)) || sharedSeamPairs.length !== 16) {
+            throw new Error('All 16 limb ends must connect through shared, reconciled skin seams rather than visible caps: ' + JSON.stringify({ expected: expectedSharedSeamEndpoints, actual: actualSharedSeamEndpoints, pairs: sharedSeamPairs }));
           }
           const overlapTopology = debug.skinSurface.boundaryTopology;
-          const overlapSleeves = overlapTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'independent-phased-overlap-sleeve');
-          if (overlapTopology.sleeveExtensionCount !== 16 || overlapTopology.sleeveExtensionDistanceMax < 0.06 || overlapSleeves.length !== 16 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.axillaryWebCount !== 2 || overlapTopology.shoulderTransitionCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.04 || overlapTopology.neutralPelvicCover !== true) {
-            throw new Error('Every limb endpoint must have a measured independent overlap sleeve, with shoulder/armpit bridges and a continuous neutral pelvic cover: ' + JSON.stringify(overlapTopology));
+          if (overlapTopology.sharedBoundaryVertices < 100 || overlapTopology.sharedBoundaryNormals < 100 || overlapTopology.transitionBlendVertices < 100 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.04 || overlapTopology.neutralPelvicCover !== true) {
+            throw new Error('The torso, shoulders, hips and limb sections must share smooth, weighted skin seams with a continuous pelvic base: ' + JSON.stringify(overlapTopology));
           }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
@@ -198,19 +193,19 @@ jobs:
             throw new Error('Male skin is missing an independently replaceable anatomical section: ' + JSON.stringify(debug.skinSections));
           }
           const allowedSkinBones = {
-            'torso-head': ['Male skin rig · root','Male skin rig · spine','Male skin rig · neck'],
+            'torso-head': ['Male skin rig · root','Male skin rig · spine','Male skin rig · neck','Male skin rig · l shoulders','Male skin rig · r shoulders','Male skin rig · l hips','Male skin rig · r hips'],
             'upper-arm-l': ['Male skin rig · l shoulders','Male skin rig · l elbows','Male skin rig · spine'],
             'upper-arm-r': ['Male skin rig · r shoulders','Male skin rig · r elbows','Male skin rig · spine'],
-            'forearm-l': ['Male skin rig · l elbows','Male skin rig · l wrists'],
-            'forearm-r': ['Male skin rig · r elbows','Male skin rig · r wrists'],
-            'hand-l': ['Male skin rig · l wrists'],
-            'hand-r': ['Male skin rig · r wrists'],
+            'forearm-l': ['Male skin rig · l elbows','Male skin rig · l wrists','Male skin rig · l shoulders','Male skin rig · spine'],
+            'forearm-r': ['Male skin rig · r elbows','Male skin rig · r wrists','Male skin rig · r shoulders','Male skin rig · spine'],
+            'hand-l': ['Male skin rig · l wrists','Male skin rig · l elbows'],
+            'hand-r': ['Male skin rig · r wrists','Male skin rig · r elbows'],
             'thigh-l': ['Male skin rig · l hips','Male skin rig · l knees','Male skin rig · root'],
             'thigh-r': ['Male skin rig · r hips','Male skin rig · r knees','Male skin rig · root'],
-            'lower-leg-l': ['Male skin rig · l knees','Male skin rig · l ankles'],
-            'lower-leg-r': ['Male skin rig · r knees','Male skin rig · r ankles'],
-            'foot-l': ['Male skin rig · l ankles'],
-            'foot-r': ['Male skin rig · r ankles']
+            'lower-leg-l': ['Male skin rig · l knees','Male skin rig · l ankles','Male skin rig · l hips','Male skin rig · root'],
+            'lower-leg-r': ['Male skin rig · r knees','Male skin rig · r ankles','Male skin rig · r hips','Male skin rig · root'],
+            'foot-l': ['Male skin rig · l ankles','Male skin rig · l knees'],
+            'foot-r': ['Male skin rig · r ankles','Male skin rig · r knees']
           };
           for (const [section, usedBones] of Object.entries(allowedSkinBones)) {
             const actual = debug.skinSurface.sectionBoneUsage?.[section] || [];
