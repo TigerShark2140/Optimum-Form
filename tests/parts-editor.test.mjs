@@ -25,6 +25,8 @@ test('Parts & Apparel includes hide-model and articulated bone-only editing', ()
   assert.match(main, /partsBoneView/);
   assert.match(main, /partsHideMain/);
   assert.match(main, /maleJoints\[partsJointSelect\.value\]/);
+  assert.match(main, /Male pelvis articulation/);
+  assert.match(html, /value="pelvis"/);
 });
 
 test('Legacy 1 keeps recovered source triangles and applies differentiated skin materials', () => {
