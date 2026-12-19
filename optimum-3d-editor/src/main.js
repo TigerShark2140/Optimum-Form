@@ -544,14 +544,16 @@ function ensurePartsBase(mesh){
  if(!mesh.userData.partsBaseGeometry){
   mesh.userData.partsBaseGeometry=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
   mesh.userData.partsErasedFaces=new Set();
+  mesh.userData.partsCurrentFaceMap=Array.from({length:mesh.userData.partsBaseGeometry.getAttribute("position").count/3},(_,index)=>index);
  }
 }
 function rebuildPartsGeometry(mesh){
  ensurePartsBase(mesh);
  const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position"),erased=mesh.userData.partsErasedFaces;
- const indices=[];
- for(let face=0;face<position.count/3;face++)if(!erased.has(face))indices.push(face*3,face*3+1,face*3+2);
+ const indices=[],faceMap=[];
+ for(let face=0;face<position.count/3;face++)if(!erased.has(face)){indices.push(face*3,face*3+1,face*3+2);faceMap.push(face);}
  const geometry=base.clone();geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ mesh.userData.partsCurrentFaceMap=faceMap;
  mesh.geometry.dispose();mesh.geometry=geometry;mesh.geometryNeedsUpdate=true;
 }
 function selectPartsMesh(mesh){
@@ -599,6 +601,8 @@ function erasePartsAt(event){
  const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position"),erased=mesh.userData.partsErasedFaces;
  mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),radius=Number(partsBrush.value);
  let removed=0;
+ const hitFace=Number.isInteger(hit.faceIndex)?(mesh.userData.partsCurrentFaceMap?.[hit.faceIndex]??hit.faceIndex):-1;
+ if(hitFace>=0&&!erased.has(hitFace)){erased.add(hitFace);removed++;}
  for(let face=0;face<position.count/3;face++){
   if(erased.has(face))continue;
   const a=new THREE.Vector3(position.getX(face*3),position.getY(face*3),position.getZ(face*3));
