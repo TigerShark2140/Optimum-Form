@@ -1,4 +1,4 @@
-// Procedural, rig-attached male outer shell. Geometry is split at articulation
+// Procedural, rig-attached male outer shell. Visual contour pass: increased joint overlap and chest/abdominal relief. Geometry is split at articulation
 // boundaries so future animation can move each region with its matching pivot.
 export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
  const skinMaterial=new THREE.MeshPhysicalMaterial({
