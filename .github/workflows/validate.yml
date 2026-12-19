@@ -402,6 +402,7 @@ jobs:
           await page.locator('#external-anatomy-restore').click();
           const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!finalState.visible || finalState.preset !== 'erect-large' || finalState.contains.length !== 5 || !finalState.attachmentSocket) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
           await browser.close();
           NODE
@@ -711,6 +712,7 @@ jobs:
             /tmp/optimum-editor-male-skin-elbow-pose.png
             /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
+            /tmp/optimum-editor-apparel.png
           if-no-files-found: ignore
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
