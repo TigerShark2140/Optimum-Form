@@ -315,7 +315,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const legacyAverage=await buildLegacyAverage({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds});
    legacyAnatomyRoot.add(legacyAverage);
    legacyAnatomyRoot.userData.integratedSkinLayer=true;
-   root.userData.legacyAverageSource={loaded:true,...legacyAverage.userData};
+   root.userData.legacyAverageSource={loaded:true,...legacyAverage.userData};if(activeSection==="parts")refreshPartsEditor();
   }catch(error){
    root.userData.legacyAverageSource={loaded:false,error:error?.message||String(error)};
    console.error("Legacy Average source mesh could not be recovered:",error);
@@ -600,12 +600,11 @@ function erasePartsAt(event){
 }
 function handlePartsPointerDown(event){
  if(activeSection!=="parts"||!["select","erase"].includes(partsTool))return;
- event.preventDefault();event.stopImmediatePropagation();
- if(partsTool==="erase"){erasePartsAt(event);return;}
+ if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();erasePartsAt(event);return;}
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);
  const hit=raycaster.intersectObjects(getPartsMeshes(),false)[0];
- if(hit)selectPartsMesh(hit.object);else partsMessage("Tap a visible component to select its editable geometry.");
+ if(hit){event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);}
 }
 canvas.addEventListener("pointerdown",handlePartsPointerDown,true);
 function readPartsSaves(){try{const value=JSON.parse(localStorage.getItem(partsSavesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}}
@@ -616,7 +615,7 @@ function populatePartsSaves(){
 }
 function capturePartsState(name){
  const root=getPartsRoot(),meshes=getPartsMeshes(root);
- return{version:2,name,target:partsTargetSelect.value,preset:externalAnatomySelect.value,rootScale:root.scale.toArray(),joints:malePivots.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),meshes:meshes.map((mesh,index)=>{
+ return{version:2,name,target:partsTargetSelect.value,preset:externalAnatomySelect.value,rootPosition:root.position.toArray(),rootRotation:root.rotation.toArray(),rootScale:root.scale.toArray(),joints:malePivots.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),meshes:meshes.map((mesh,index)=>{
   ensurePartsBase(mesh);return{index,name:mesh.name,position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray(),erased:[...mesh.userData.partsErasedFaces]};
  })};
 }
@@ -630,7 +629,8 @@ function savePartsVersion(){
 function loadPartsVersion(){
  const index=Number(partsSavedSelect.value),save=readPartsSaves()[index];if(!save)return;
  if(save.target!==partsTargetSelect.value){partsMessage("Choose the matching edit target before loading this saved version.");return;}
- const root=getPartsRoot();root.scale.fromArray(save.rootScale||[1,1,1]);
+ if(save.target==="external"&&externalAnatomySelect.value!==save.preset){externalAnatomySelect.value=save.preset;selectExternalAnatomy();}
+ const root=getPartsRoot();root.position.fromArray(save.rootPosition||root.position.toArray());root.rotation.fromArray(save.rootRotation||[0,0,0]);root.scale.fromArray(save.rootScale||[1,1,1]);
  const meshes=getPartsMeshes(root);
  (save.meshes||[]).forEach(data=>{
   const mesh=meshes[data.index];if(!mesh)return;ensurePartsBase(mesh);
@@ -640,6 +640,7 @@ function loadPartsVersion(){
  (save.joints||[]).forEach((data,index)=>{const pivot=malePivots.all[index];if(pivot&&pivot.name===data.name)pivot.rotation.fromArray(data.rotation);});
  selectPartsMesh(meshes[0]||null);refreshPartsEditor();partsMessage("Loaded “"+save.name+"”. You can continue editing and save it under another name.");
 }
+externalAnatomySelect.addEventListener("change",()=>{if(partsTargetSelect)partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";if(activeSection==="parts")refreshPartsEditor();});
 partsTargetSelect?.addEventListener("change",()=>{
  if(partsTargetSelect.value==="legacy-1"){externalAnatomySelect.value="legacy-1";selectExternalAnatomy();}
  else{if(externalAnatomySelect.value==="legacy-1")externalAnatomySelect.value="rest-medium";selectExternalAnatomy();}
