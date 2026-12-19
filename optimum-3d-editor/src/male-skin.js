@@ -31,12 +31,13 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
   mesh.scale.set(size.x*.5*pad[0],size.y*.5*pad[1],size.z*.5*pad[2]);
   parent.updateMatrixWorld(true);
   mesh.position.copy(parent.worldToLocal(center.clone()));
-  mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skinLayer=true;
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;mesh.userData.skinLayer=true;
   parent.add(mesh);created.push(mesh);return mesh;
  };
  // Main trunk shell: a continuous smooth silhouette with sculpted chest and
  // segmented abdominal relief built into the surface, not separate stickers.
- const trunk=union(["spine_lumbar","ribs_1","ribs_2","ribs_3","ribs_4","ribs_5","ribs_6","ribs_7","ribs_8","ribs_9","ribs_10","ribs_11","ribs_12","sternum"]);
+ const ribNames=[...named.keys()].filter(name=>/^ribs_/i.test(name));
+ const trunk=union(["spine_lumbar",...ribNames,"sternum"]);
  const trunkMesh=attachEllipsoid("torso and abdominal shell",trunk,spine,[1.30,1.12,1.32],(x,y,z)=>{
   const front=Math.max(0,z);
   const pec=Math.exp(-Math.pow((y-.40)/.20,2))*(Math.exp(-Math.pow((x-.40)/.34,2))+Math.exp(-Math.pow((x+.40)/.34,2)));
