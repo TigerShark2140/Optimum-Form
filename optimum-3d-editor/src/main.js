@@ -448,16 +448,18 @@ function setApparelPointer(event){
  apparelPointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
 }
 function beginApparelDrag(event){
- if(activeSection==="parts"&&partsTool!=="move")return;
- if((activeSection!=="parts"&&activeSection!=="male")||(activeSection==="male"&&!externalAnatomyAttached)||!externalAnatomyRoot.visible||(placementMode?.value||"move")!=="move")return;
+ if((activeSection!=="parts"&&activeSection!=="male")||(activeSection==="parts"&&partsTool!=="move")||(activeSection==="male"&&!externalAnatomyAttached))return;
+ if(activeSection!=="parts"&&(placementMode?.value||"move")!=="move")return;
+ const targetRoot=activeSection==="parts"&&partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
+ if(!targetRoot.visible)return;
  setApparelPointer(event);apparelDragRaycaster.setFromCamera(apparelPointer,camera);
- const hits=apparelDragRaycaster.intersectObject(externalAnatomyRoot,true);
+ const hits=apparelDragRaycaster.intersectObject(targetRoot,true);
  if(!hits.length)return;
- event.preventDefault();event.stopImmediatePropagation();externalAnatomyAttached=true;
+ event.preventDefault();event.stopImmediatePropagation();if(targetRoot===externalAnatomyRoot)externalAnatomyAttached=true;
  maleRoot.updateMatrixWorld(true);camera.getWorldDirection(apparelDragNormal);
  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(apparelDragNormal,hits[0].point);
  const parentStart=maleRoot.worldToLocal(hits[0].point.clone());
- apparelDrag={pointerId:event.pointerId,plane,parentStart,startPosition:externalAnatomyRoot.position.clone()};
+ apparelDrag={pointerId:event.pointerId,plane,parentStart,startPosition:targetRoot.position.clone(),targetRoot};
  controls.enabled=false;canvas.dataset.apparelDragging="true";
  try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 }
@@ -469,8 +471,8 @@ function moveApparelDrag(event){
  if(!point)return;
  maleRoot.updateMatrixWorld(true);
  const local=maleRoot.worldToLocal(point.clone());
- externalAnatomyRoot.position.copy(apparelDrag.startPosition).add(local.sub(apparelDrag.parentStart));
- externalAnatomyRoot.updateMatrixWorld(true);syncPlacementControls();placementChanged();
+ apparelDrag.targetRoot.position.copy(apparelDrag.startPosition).add(local.sub(apparelDrag.parentStart));
+ apparelDrag.targetRoot.updateMatrixWorld(true);if(apparelDrag.targetRoot===externalAnatomyRoot)syncPlacementControls();else refreshPartsEditor();placementChanged();
 }
 function endApparelDrag(event){
  if(!apparelDrag||event.pointerId!==apparelDrag.pointerId)return;
