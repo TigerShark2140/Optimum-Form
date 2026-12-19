@@ -332,7 +332,12 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const segmentEndpointPairs=new Map();
  for(const sectionKey of sectionGroups.keys()){
   const mapping=sectionMappings.get(sectionKey);
-  if(!mapping||mapping.a===mapping.b||!Number.isInteger(mapping.a)||!Number.isInteger(mapping.b))continue;
+  // Match the exact segmentMapping predicate used when its paired shell
+  // boundary loops are classified below. Bone-index values are already
+  // validated by the rig and influence encoder; Number.isInteger here was
+  // incorrectly rejecting valid mapped joints and silently leaving every
+  // endpoint uncorrected.
+  if(!mapping||mapping.a===mapping.b||!mapping.start||!mapping.end)continue;
   const pairs=boundaryLoopProximities.filter(pair=>pair.section===sectionKey);
   const startPair=pairs.find(pair=>pair.nearestEndpoint==="start"),endPair=pairs.find(pair=>pair.nearestEndpoint==="end");
   if(startPair&&endPair)segmentEndpointPairs.set(sectionKey,{start:new THREE.Vector3(...startPair.center),end:new THREE.Vector3(...endPair.center),mapping});
