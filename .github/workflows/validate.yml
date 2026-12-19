@@ -450,7 +450,7 @@ jobs:
             await page.locator('#external-anatomy-preset').selectOption(preset);
             await page.waitForFunction(value => {
               const state = window.__optimum3DEditor?.externalAnatomyState?.();
-              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 5 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
+              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 6 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
             }, preset, { timeout: 10000 });
           }
           await page.locator('#apparel-panel [data-widget-id="interchangeable-assembly"] summary').click();
