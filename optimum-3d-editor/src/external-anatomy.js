@@ -28,9 +28,9 @@ function makeSkinMaps(THREE, baseColor, variation=1, tone="skin") {
     const i=(y*size+x)*4;
     const broad=noise(x,y,180),medium=noise(x,y,47),fine=noise(x,y,10),micro=noise(x,y,2.4);
     const pores=noise(x+913,y-271,1.15);
-    const mottling=(broad*.018+medium*.013+fine*.008+micro*.004)*variation;
-    const warm=noise(x+37,y-19,67)*.009*variation;
-    const pigment=noise(x-83,y+149,29)*.006*variation;
+    const mottling=(broad*.025+medium*.018+fine*.012+micro*.006)*variation;
+    const warm=noise(x+37,y-19,67)*.014*variation;
+    const pigment=noise(x-83,y+149,29)*.009*variation;
     const r=Math.max(0,Math.min(255,Math.round((base.r+mottling+warm)*255)));
     const g=Math.max(0,Math.min(255,Math.round((base.g+mottling*.78+warm*.42+pigment)*255)));
     const b=Math.max(0,Math.min(255,Math.round((base.b+mottling*.58+warm*.24+pigment*.35)*255)));
@@ -38,7 +38,7 @@ function makeSkinMaps(THREE, baseColor, variation=1, tone="skin") {
     const pore=Math.max(0,Math.min(255,Math.round(226+pores*13+fine*5)));
     rough.data[i]=rough.data[i+1]=rough.data[i+2]=tone==="glans"?Math.round(pore*.88):pore;
     rough.data[i+3]=255;
-    const relief=Math.max(0,Math.min(255,Math.round(220+pores*22+fine*9+micro*5)));
+    const relief=Math.max(0,Math.min(255,Math.round(210+pores*28+fine*12+micro*8)));
     bump.data[i]=bump.data[i+1]=bump.data[i+2]=relief;bump.data[i+3]=255;
   }
   ctx.putImageData(image,0,0);roughCtx.putImageData(rough,0,0);bumpCtx.putImageData(bump,0,0);
@@ -189,17 +189,17 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const {skin:skinMaps,glans:glansMaps,scrotal:scrotalMaps}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:skinMaps.color,roughness:.76,roughnessMap:skinMaps.roughness,
-    bumpMap:skinMaps.bump,bumpScale:.00012,metalness:0,clearcoat:.018,
+    bumpMap:skinMaps.bump,bumpScale:.00025,metalness:0,clearcoat:.018,
     clearcoatRoughness:.82,sheen:.12,sheenColor:0xc98278,sheenRoughness:.92,side:THREE.DoubleSide
   });
   const glansMaterial=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:glansMaps.color,roughness:.67,roughnessMap:glansMaps.roughness,
-    bumpMap:glansMaps.bump,bumpScale:.00011,metalness:0,clearcoat:.035,
+    bumpMap:glansMaps.bump,bumpScale:.0002,metalness:0,clearcoat:.035,
     clearcoatRoughness:.72,sheen:.18,sheenColor:0xd98f87,sheenRoughness:.88,side:THREE.DoubleSide
   });
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:scrotalMaps.color,roughness:.82,roughnessMap:scrotalMaps.roughness,
-    bumpMap:scrotalMaps.bump,bumpScale:.00013,metalness:0,sheen:.14,sheenColor:0xc98f7e,sheenRoughness:.95,side:THREE.DoubleSide
+    bumpMap:scrotalMaps.bump,bumpScale:.00025,metalness:0,sheen:.14,sheenColor:0xc98f7e,sheenRoughness:.95,side:THREE.DoubleSide
   });
   const assembly=new THREE.Group();assembly.name="Male external anatomy · interchangeable assembly";
   const length=preset.length,radius=preset.radius,drop=preset.drop;
