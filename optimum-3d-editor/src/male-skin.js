@@ -63,13 +63,28 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     }
     const worldPoint=new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)).applyMatrix4(original.matrixWorld);
     const alignedPoint=worldPoint.multiplyScalar(scale).add(offset);
-    let a=mapping.a??rootBoneIndex,b=mapping.b??a,wa=1,wb=0;
-    if(b!==a&&mapping.start&&mapping.end){
+    let indices=[mapping.a??rootBoneIndex,0,0,0],weights=[1,0,0,0];
+    if(Array.isArray(mapping.shoulders)&&mapping.shoulders.length){
+     let nearest=mapping.shoulders[0],nearestDistance=Infinity;
+     for(const candidate of mapping.shoulders){const distance=alignedPoint.distanceTo(new THREE.Vector3(...candidate.position));if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}}
+     const t=THREE.MathUtils.clamp(nearestDistance/(mapping.blendRadius||.15),0,1),falloff=1-t*t*(3-2*t);
+     indices=[mapping.a??rootBoneIndex,nearest.bone,0,0];weights=[1-falloff,falloff,0,0];
+    }else if(mapping.b!==undefined&&mapping.b!==mapping.a&&mapping.start&&mapping.end){
      const start=new THREE.Vector3(...mapping.start),end=new THREE.Vector3(...mapping.end);
      const da=alignedPoint.distanceTo(start),db=alignedPoint.distanceTo(end),sum=da+db;
-     wb=sum>1e-8?THREE.MathUtils.clamp(da/sum,0,1):.5;wa=1-wb;
+     const distal=sum>1e-8?THREE.MathUtils.clamp(da/sum,0,1):.5,proximal=1-distal;
+     if(mapping.blendBone!==undefined&&mapping.blendCenter&&mapping.blendRadius){
+      const distance=alignedPoint.distanceTo(new THREE.Vector3(...mapping.blendCenter));
+      const t=THREE.MathUtils.clamp(distance/mapping.blendRadius,0,1),blend=1-t*t*(3-2*t);
+      indices=[mapping.a,mapping.b,mapping.blendBone,0];
+      weights=[proximal*(1-blend),distal,proximal*blend,0];
+     }else{
+      indices=[mapping.a,mapping.b,0,0];weights=[proximal,distal,0,0];
+     }
+    }else if(mapping.b!==undefined&&mapping.b!==mapping.a){
+     indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
     }
-    skinIndices.push(a,b,0,0);skinWeights.push(wa,wb,0,0);skinnedVertices++;
+    skinIndices.push(...indices);skinWeights.push(...weights);skinnedVertices++;
    }
    sourceTriangles++;visibleTriangles++;
   }
