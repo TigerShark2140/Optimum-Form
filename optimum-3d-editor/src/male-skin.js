@@ -146,7 +146,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // paired surfaces beyond the joint and close only at the far end.
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
  let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,pairedBoundaryLoopPairs=0,closedShellEndCapCount=0,sleeveExtensionCount=0,sleeveExtensionDistanceMax=0;
- const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[];
+ const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[],shellBoundaryPairs=[];
  const pelvicBridgeOutwardBulge=.05;
  const resampleLoop=(loop,count,weightsByPoint,normalsByPoint)=>{
   const lengths=[],total=0;let perimeter=0;
@@ -259,6 +259,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const endpointFraction=segmentMapping&&segmentLengthSq>1e-8?THREE.MathUtils.clamp(alignedCenter.clone().sub(segmentStart).dot(segmentAxis)/segmentLengthSq,0,1):null;
    const endpointFractionY=endpointFraction;
    const nearestEndpoint=segmentMapping?(pairEndpointAssignments.get(pairIndex)||(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null)):null;
+   shellBoundaryPairs.push({sectionKey,center:alignedCenter.clone(),first:aligned.first,second:aligned.second,nearestEndpoint});
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    let sleeveDirection=null,sleeveExtension=0;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
@@ -486,49 +487,65 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   mesh.name="Male sealed shell end cap · "+cap.sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData={skinLayer:true,skinSection:cap.sectionKey,independentlyReplaceable:true,sealedShellEnd:true};
   getSectionGroup(cap.sectionKey).add(mesh);meshCount++;
  }
- // Close the natural axillary web with a thin, poseable skin surface.
- // This is a curved sheet between the lateral torso and medial upper arm,
- // not a sphere or a bulky shoulder pad. It follows both the spine and
- // shoulder bones so the web remains covered as the arm moves.
+ // Join the actual torso shoulder openings to the proximal upper-arm
+ // openings. Both source sections terminate at matching shoulder contours;
+ // stitching their paired inner/outer loops closes the underarm seam without
+ // adding a bulky pad or leaving the sleeve wall exposed.
  let axillaryWebCount=0;
+ const alignSamples=(reference,candidate)=>{
+  let best=Infinity,bestOffset=0,bestDirection=1,count=reference.length;
+  for(const direction of [1,-1])for(let offset=0;offset<count;offset++){
+   let score=0;
+   for(let i=0;i<count;i++)score+=reference[i].point.distanceToSquared(candidate[(offset+direction*i+count*2)%count].point);
+   if(score<best){best=score;bestOffset=offset;bestDirection=direction;}
+  }
+  return Array.from({length:count},(_,i)=>candidate[(bestOffset+bestDirection*i+count*2)%count]);
+ };
  for(const side of ["l","r"]){
-  const mapping=sectionMappings.get("upper-arm-"+side);
-  if(!mapping||!Number.isInteger(mapping.a)||!Number.isInteger(mapping.startBridgeBone))continue;
-  const shoulder=new THREE.Vector3(...mapping.start);
-  const torsoCenter=targetBounds.getCenter(new THREE.Vector3()),targetSize=targetBounds.getSize(new THREE.Vector3());
-  const sign=shoulder.x>=torsoCenter.x?1:-1;
-  const spanX=THREE.MathUtils.clamp(targetSize.x*.075,.075,.12);
-  const spanY=THREE.MathUtils.clamp(targetSize.y*.058,.09,.13);
-  const depth=THREE.MathUtils.clamp(targetSize.z*.075,.035,.055);
-  const rows=7,columns=7,positions=[],skinIndices=[],skinWeights=[],indices=[];
-  for(const face of [1,-1]){
+  const armPair=shellBoundaryPairs.find(pair=>pair.sectionKey==="upper-arm-"+side&&pair.nearestEndpoint==="start");
+  if(!armPair)continue;
+  const torsoPair=shellBoundaryPairs.filter(pair=>pair.sectionKey==="torso-head")
+   .sort((a,b)=>a.center.distanceTo(armPair.center)-b.center.distanceTo(armPair.center))[0];
+  if(!torsoPair||torsoPair.center.distanceTo(armPair.center)>.035)continue;
+  const averageRadius=(samples,center)=>samples.reduce((sum,sample)=>sum+sample.point.distanceTo(center),0)/samples.length;
+  const torsoLoops=[torsoPair.first,torsoPair.second].sort((a,b)=>averageRadius(a,torsoPair.center)-averageRadius(b,torsoPair.center));
+  const armLoops=[armPair.first,armPair.second].sort((a,b)=>averageRadius(a,armPair.center)-averageRadius(b,armPair.center));
+  const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=Math.max(torsoLoops[0].length,armLoops[0].length);
+  const appendRing=samples=>{
    const base=positions.length/3;
-   for(let row=0;row<=rows;row++){
-    const v=row/rows;
-    for(let column=0;column<=columns;column++){
-     const u=column/columns;
-     const x=shoulder.x-sign*spanX*(1-u);
-     const y=shoulder.y-.025-spanY*v;
-     const z=shoulder.z+face*(depth+Math.sin(Math.PI*u)*Math.sin(Math.PI*v)*depth*.35);
-     const local=new THREE.Vector3(x,y,z).sub(offset).divideScalar(scale);
-     positions.push(local.x,local.y,local.z);
-     const armWeight=.12+.76*u,torsoWeight=1-armWeight;
-     const influence=encodeInfluence(new Map([[mapping.startBridgeBone,torsoWeight],[mapping.a,armWeight]]));
-     skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
-    }
+   for(const sample of samples){
+    positions.push(sample.point.x,sample.point.y,sample.point.z);normals.push(sample.normal.x,sample.normal.y,sample.normal.z);
+    const influence=encodeInfluence(sample.influences);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
    }
-   for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
-    const a=base+row*(columns+1)+column,b=a+1,c=a+(columns+1)+1,d=a+(columns+1);
-    if(face===1)indices.push(a,b,c,a,c,d);else indices.push(a,c,b,a,d,c);
+   return base;
+  };
+  for(let contour=0;contour<2;contour++){
+   const a=torsoLoops[contour],b=alignSamples(torsoLoops[contour],armLoops[contour]),rings=[];
+   for(let step=0;step<=6;step++){
+    const t=step/6;
+    const samples=a.map((sample,index)=>{
+     const other=b[index],point=sample.point.clone().lerp(other.point,t),normal=sample.normal.clone().lerp(other.normal,t);
+     if(normal.lengthSq()<1e-8)normal.copy(sample.normal);normal.normalize();
+     point.addScaledVector(normal,.008*Math.sin(Math.PI*t));
+     const influences=new Map();
+     for(const [source,factor] of [[sample,1-t],[other,t]])for(const [bone,weight] of source.influences)influences.set(bone,(influences.get(bone)||0)+weight*factor);
+     return{point,normal,influences};
+    });
+    rings.push(appendRing(samples));
+   }
+   for(let band=0;band<rings.length-1;band++)for(let i=0;i<count;i++){
+    const next=(i+1)%count,a0=rings[band]+i,b0=rings[band]+next,c0=rings[band+1]+next,d0=rings[band+1]+i;
+    indices.push(a0,b0,c0,a0,c0,d0);
    }
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
   geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
-  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const mesh=new THREE.SkinnedMesh(geometry,skinMaterial);
-  mesh.name="Male axillary skin web · "+side;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;
+  mesh.name="Male torso-to-arm shoulder seam · "+side;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;
   mesh.userData={skinLayer:true,skinSection:"upper-arm-"+side,axillaryWeb:true,independentlyReplaceable:true};
   getSectionGroup("upper-arm-"+side).add(mesh);meshCount++;axillaryWebCount++;
  }
