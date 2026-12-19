@@ -71,7 +71,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
 }
 function buildGlansGeometry(THREE,radius,length,radialSegments=64,axialSegments=40){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.82],[.08,.94],[.22,1.08],[.38,1.2],[.56,1.14],[.72,.94],[.86,.68],[.95,.36],[1,0]];
+  const profile=[[0,.75],[.08,.86],[.22,1.02],[.38,1.12],[.56,1.08],[.72,.9],[.86,.64],[.95,.34],[1,0]];
   const radiusAt=t=>{
     let index=0;while(index<profile.length-2&&t>profile[index+1][0])index++;
     const [t0,r0]=profile[index],[t1,r1]=profile[index+1],u=THREE.MathUtils.clamp((t-t0)/(t1-t0),0,1);
@@ -149,12 +149,12 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
   const glansLength=radius*2.2;
-  const glans=new THREE.Mesh(buildGlansGeometry(THREE,radius*1.18,glansLength),glansMaterial);
+  const glans=new THREE.Mesh(buildGlansGeometry(THREE,radius*1.05,glansLength),glansMaterial);
   glans.name="Glans · distinct natural coloration";
   glans.position.copy(tip);
   glans.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
   glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
-  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*1.02,radius*.065,24,96),glansMaterial);
+  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*.9,radius*.06,24,96),glansMaterial);
   corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.11);
   corona.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
   corona.castShadow=true;assembly.add(corona);
