@@ -560,7 +560,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   position.needsUpdate=true;geometry.computeVertexNormals();
   const skinIndices=[],skinWeights=[];
   for(let vertex=0;vertex<position.count;vertex++){
-   const x=position.getX(vertex);
+   const x=(position.getX(vertex)*scale+offset.x-center.x)/.088;
    const armWeight=THREE.MathUtils.clamp(.56+.20*x*sign,.34,.82);
    const influence=encodeInfluence(new Map([[mapping.a,armWeight],[mapping.startBridgeBone,1-armWeight]]));
    skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
