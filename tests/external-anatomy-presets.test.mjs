@@ -124,6 +124,6 @@ test("Legacy 1 verifies the recovered historical Average Size source mesh and in
   assert.match(maleSkinSource, /export async function buildLegacyAverage/);
   assert.match(maleSkinSource, /FMA322817/);
   assert.match(maleSkinSource, /FMA54319/);
-  assert.match(maleSkinSource, /Recovered Original Average Size source geometry/);
+  assert.match(maleSkinSource, /Recovered Original Average Size ·/);
   assert.match(maleSkinSource, /interchangeable:false,integratedSkinLayer:true/);
 });
