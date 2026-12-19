@@ -236,7 +236,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const raphePoints=[];
   for(let i=0;i<=24;i++){
     const t=i/24,y=-.074+t*.069,normalized=(y+.039)/.044;
-    const z=.018+.032*Math.sqrt(Math.max(.015,1-normalized*normalized))+.00012;
+    const radial=Math.sqrt(Math.max(.015,1-normalized*normalized)),midline=1-.145*Math.pow(Math.max(0,1-normalized*normalized),.65);
+    const z=.018+.032*radial*midline+.00012;
     raphePoints.push(new THREE.Vector3(.00018*Math.sin(t*Math.PI*2),y,z));
   }
   const rapheMaterial=new THREE.MeshPhysicalMaterial({color:0xb98578,roughness:.94,metalness:0,clearcoat:0});
