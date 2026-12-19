@@ -148,8 +148,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // the loops and bridge their thickness instead; segment sleeves extend both
  // paired surfaces beyond the joint and close only at the far end.
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
- let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,pairedBoundaryLoopPairs=0,closedShellEndCapCount=0,sleeveExtensionCount=0,sleeveExtensionDistanceMax=0;
- const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[];
+ let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,pairedBoundaryLoopPairs=0,closedShellEndCapCount=0,sleeveExtensionCount=0,sleeveExtensionDistanceMax=0,sharedJointSeamCount=0;
+ const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),sharedJointSeamEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[];
  const pelvicBridgeOutwardBulge=.05;
  const resampleLoop=(loop,count,weightsByPoint,normalsByPoint)=>{
   const lengths=[],total=0;let perimeter=0;
@@ -263,6 +263,22 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const endpointFractionY=endpointFraction;
    const nearestEndpoint=segmentMapping?(pairEndpointAssignments.get(pairIndex)||(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null)):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
+   // Keep adjoining anatomical sections open at their shared joint contours.
+   // Their source vertices are reconciled to one common influence/normal set
+   // below, so the original body surface remains continuous as the rig moves.
+   if(segmentMapping&&nearestEndpoint){
+    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;
+    sharedJointSeamCount++;sharedJointSeamEndpoints.add(sectionKey+":"+nearestEndpoint);
+    boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),nearestEndpoint,closureMode:"shared-joint-seam",sleeveExtension:0,sleeveEndpointBone:skeleton.bones[nearestEndpoint==="start"?mapping.a:mapping.b]?.name||null,sleeveDirection:null});
+    continue;
+   }
+   // The torso's two shoulder openings mate directly with the upper-arm
+   // openings. Do not cap them with a second, paper-thin surface.
+   if(sectionKey==="torso-head"&&!broadTorsoBridge){
+    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;
+    boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:null,nearestEndpoint:null,closureMode:"shared-joint-seam",sleeveExtension:0,sleeveEndpointBone:null,sleeveDirection:null});
+    continue;
+   }
    let sleeveDirection=null,sleeveExtension=0;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
    const appendRing=samples=>{
