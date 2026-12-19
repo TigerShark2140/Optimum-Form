@@ -494,9 +494,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const shoulder=new THREE.Vector3(...mapping.start);
   const torsoCenter=targetBounds.getCenter(new THREE.Vector3());
   const inward=new THREE.Vector3(torsoCenter.x,shoulder.y-.045,torsoCenter.z).sub(shoulder).normalize();
-  const center=shoulder.clone().addScaledVector(inward,.105);center.y-=.060;center.z+=.012;
-  const geometry=new THREE.SphereGeometry(1,40,32);
-  geometry.scale(.066,.078,.026);
+  const center=shoulder.clone().addScaledVector(inward,.045);center.y-=.055;center.z+=.055;
+  const geometry=new THREE.SphereGeometry(1,48,36);
+  geometry.scale(.080,.090,.020);
   geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),inward));
   geometry.translate(center.x,center.y,center.z);
   const count=geometry.getAttribute("position").count;
