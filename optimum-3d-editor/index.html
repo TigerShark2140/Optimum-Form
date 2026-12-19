@@ -17,12 +17,25 @@ header{min-width:0;display:flex;align-items:center;justify-content:space-between
 .layer-tab{min-height:38px;border:1px solid #2a3d56;border-radius:11px;background:#0d1725;color:#8fa6c2;font-size:11px;font-weight:750;letter-spacing:.12em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .layer-tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
 .layer-tab:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.workspace{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:14px;padding:0 0 12px;min-height:0;min-width:0}.viewport{position:relative;min-height:580px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#17263a 0%,#0c1421 48%,#090f19 100%)}#model-canvas{width:100%;height:100%;min-height:580px;display:block;touch-action:none}.view-label{position:absolute;left:14px;top:12px;z-index:2;color:#9db5d3;font-size:10px;letter-spacing:.14em;pointer-events:none}.view-hint{position:absolute;left:14px;bottom:12px;z-index:2;color:#7086a3;font-size:10px;pointer-events:none}.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;max-width:520px;margin:auto}.placeholder h2{font-size:clamp(18px,4vw,24px);margin:0 0 9px}.placeholder p{font-size:13px;line-height:1.65;color:var(--muted);margin:0}.placeholder-mark{width:58px;height:58px;border:1px solid #3b6c9c;border-radius:17px;display:grid;place-items:center;color:#73baff;background:#14263b99;margin-bottom:20px;font-size:24px}#other-panel[hidden],#other-placeholder[hidden],#apparel-panel[hidden],.layer-tabs[hidden]{display:none}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:14px;padding:0 0 12px;min-height:0;min-width:0}.viewport{position:relative;min-height:580px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#17263a 0%,#0c1421 48%,#090f19 100%)}#model-canvas{width:100%;height:100%;min-height:580px;display:block;touch-action:none}.view-label{position:absolute;left:14px;top:12px;z-index:2;color:#9db5d3;font-size:10px;letter-spacing:.14em;pointer-events:none}.view-hint{position:absolute;left:14px;bottom:12px;z-index:2;color:#7086a3;font-size:10px;pointer-events:none}.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;max-width:520px;margin:auto}.placeholder h2{font-size:clamp(18px,4vw,24px);margin:0 0 9px}.placeholder p{font-size:13px;line-height:1.65;color:var(--muted);margin:0}.placeholder-mark{width:58px;height:58px;border:1px solid #3b6c9c;border-radius:17px;display:grid;place-items:center;color:#73baff;background:#14263b99;margin-bottom:20px;font-size:24px}#other-panel[hidden],#other-placeholder[hidden],#apparel-panel[hidden],.layer-tabs[hidden]{display:none}.panel[hidden]{display:none!important}
 .panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#111d2e,#0c1420);padding:15px;display:flex;flex-direction:column;gap:15px;overflow:auto}.panel h3{font-size:11px;letter-spacing:.16em;color:#9fb5d2;margin:0}.group{border-bottom:1px solid #25364e;padding-bottom:13px}.group:last-child{border:0;padding:0}.group strong{font-size:12px;display:block;margin-bottom:7px}.group p{font-size:10px;line-height:1.5;color:var(--muted);margin:0}
 select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}input[type=range]{width:100%;accent-color:var(--blue);margin:12px 0 4px}.range-row{display:flex;justify-content:space-between;color:#9fb5d2;font-size:10px}.button-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}button.action{border:1px solid #34506e;background:#14243a;border-radius:9px;padding:10px 7px;font-size:11px;font-weight:650;cursor:pointer}button.action.primary{background:#17416a;border-color:#4b9de8}button.action:active{transform:translateY(1px)}.note{color:#9bb0ca;font-size:10px;line-height:1.55}
 footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justify-content:space-between;gap:12px;color:#7086a3;font-size:10px;letter-spacing:.1em}
 @media(max-width:760px){.app{padding-left:10px;padding-right:10px}.tabs{position:relative;top:auto;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px;background:var(--bg);scroll-margin-top:12px;overflow:visible}.tab{display:block;position:relative;z-index:21;width:100%;min-width:0;max-width:100%;flex:none;font-size:10px;padding:5px 2px;min-height:46px}.layer-tabs{padding:0 0 10px;max-width:100%;gap:6px}.layer-tab{min-height:36px;font-size:10px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto;gap:10px}.viewport{min-height:430px}#model-canvas{min-height:430px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px;overflow:visible}.panel>h3{grid-column:1/-1}.group{padding:0;border:0}.group:last-child{grid-column:1/-1}.button-row{grid-template-columns:1fr 1fr}footer{font-size:9px}}
 @media(max-width:390px){.state{font-size:8px;padding:6px 7px}.mark{width:31px;height:31px}.brand{gap:7px}.brand small{font-size:8px}.panel{grid-template-columns:1fr}.group:last-child{grid-column:auto}}
+
+.group-widget{padding:0 0 11px;border-bottom:1px solid #25364e;min-width:0}
+.group-widget:last-child{border:0;padding-bottom:0}
+.widget-summary{display:flex;align-items:center;gap:10px;min-height:34px;list-style:none;cursor:pointer;font-size:12px;font-weight:750;color:#edf4ff;touch-action:pan-y}
+.widget-summary::-webkit-details-marker{display:none}
+.widget-summary::before{content:"▸";display:inline-block;color:#78baff;font-size:14px;transition:transform .16s ease}
+.group-widget[open]>.widget-summary::before{transform:rotate(90deg)}
+.widget-drag-handle{margin-left:auto;display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid #344963;border-radius:8px;color:#9bb6d6;background:#0a1523;font-size:18px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.widget-drag-handle:active{cursor:grabbing;background:#1b3856}
+.widget-content{padding:7px 2px 1px}
+.widget-content>p:first-child{margin-top:0}
+.group-widget.is-dragging{opacity:.45;border:1px dashed var(--blue);border-radius:10px}
+.group-widget.drop-target{outline:1px solid #55a8ff;border-radius:10px}
 </style>
 </head>
 <body>
@@ -44,19 +57,19 @@ footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justi
 </section>
 <aside class="panel" aria-label="Skeleton pose controls">
 <h3>RIG &amp; POSE CONTROLS</h3>
-<section class="group"><strong>Quick poses</strong><p>Starting pose presets for checking the rig's movement range.</p><div class="button-row"><button class="action" data-pose="neutral">Neutral</button><button class="action" data-pose="tpose">T-pose</button><button class="action" data-pose="xpose">X-pose</button><button class="action" data-pose="armsForward">Arms forward</button><button class="action" data-pose="squat">Squat</button></div><div class="button-row"><button class="action primary" id="reset-pose">Reset pose</button></div></section>
-<section class="group"><strong>Joint articulation</strong><p>Select a joint group, choose its rotation axis, then move the control.</p>
+<details class="group group-widget" data-widget-id="quick-poses" open><summary class="widget-summary"><span>Quick poses</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>Starting pose presets for checking the rig's movement range.</p><div class="button-row"><button class="action" data-pose="neutral">Neutral</button><button class="action" data-pose="tpose">T-pose</button><button class="action" data-pose="xpose">X-pose</button><button class="action" data-pose="armsForward">Arms forward</button><button class="action" data-pose="squat">Squat</button></div><div class="button-row"><button class="action primary" id="reset-pose">Reset pose</button></div></div></details>
+<details class="group group-widget" data-widget-id="joint-articulation" open><summary class="widget-summary"><span>Joint articulation</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>Select a joint group, choose its rotation axis, then move the control.</p>
 <label for="joint-select" class="note">Joint group</label><select id="joint-select">
 <option value="shoulders">Shoulders · both</option><option value="elbows">Elbows · both</option><option value="wrists">Wrists · both</option><option value="hips">Hips · both</option><option value="knees">Knees · both</option><option value="ankles">Ankles · both</option><option value="spine">Spine</option><option value="neck">Neck</option>
 </select>
 <label for="axis-select" class="note">Rotation axis</label><select id="axis-select"><option value="x">X · flex / extend</option><option value="y">Y · turn</option><option value="z">Z · side movement</option></select>
 <input id="angle-slider" type="range" min="-100" max="100" value="0" step="1"><div class="range-row"><span>-100°</span><strong id="angle-value">0°</strong><span>+100°</span></div>
-</section>
-<section class="group"><strong>Skeleton structure</strong><p class="note">Male source: Open Anatomy 3D anatomy-male.glb. Female source: Open Anatomy 3D anatomy-female.glb. Both are adapted from BodyParts3D (© DBCLS), Human Reference Atlas (HuBMAP) and MakeHuman (CC0), CC BY 4.0; https://github.com/MervinR07/open-anatomy-3d. Both models use articulated shoulder, elbow, wrist, hip, knee, ankle, spine and neck pivots.</p></section>
+</div></details>
+<details class="group group-widget" data-widget-id="skeleton-structure" open><summary class="widget-summary"><span>Skeleton structure</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note">Male source: Open Anatomy 3D anatomy-male.glb. Female source: Open Anatomy 3D anatomy-female.glb. Both are adapted from BodyParts3D (© DBCLS), Human Reference Atlas (HuBMAP) and MakeHuman (CC0), CC BY 4.0; https://github.com/MervinR07/open-anatomy-3d. Both models use articulated shoulder, elbow, wrist, hip, knee, ankle, spine and neck pivots.</p></div></details>
 </aside>
 <aside class="panel" id="apparel-panel" aria-label="Parts and apparel controls" hidden>
 <h3>PARTS &amp; APPAREL</h3>
-<section class="group"><strong>External anatomy</strong><p>Select one complete, interchangeable male external-anatomy assembly. Each option includes the shaft, glans, scrotal envelope and both testes as one removable component.</p>
+<details class="group group-widget" data-widget-id="external-anatomy" open><summary class="widget-summary"><span>External anatomy</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>Select one complete, interchangeable male external-anatomy assembly. Each option includes the shaft, glans, scrotal envelope and both testes as one removable component.</p>
 <label class="note" for="external-anatomy-preset">Anatomy preset</label>
 <select id="external-anatomy-preset">
 <option value="rest-small">Resting · Small</option>
@@ -66,16 +79,60 @@ footer{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justi
 <option value="erect-medium">Erect · Medium</option>
 <option value="erect-large">Erect · Large</option>
 </select>
-</section>
-<section class="group"><strong>Interchangeable assembly</strong><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Resting · Medium selected. The assembly is attached at the male pelvic socket and can be replaced by choosing another preset.</p>
+</div></details>
+<details class="group group-widget" data-widget-id="interchangeable-assembly" open><summary class="widget-summary"><span>Interchangeable assembly</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Resting · Medium selected. The assembly is attached at the male pelvic socket and can be replaced by choosing another preset.</p>
 <button class="action" id="external-anatomy-remove" type="button">Remove assembly</button>
 <button class="action primary" id="external-anatomy-restore" type="button">Restore selected assembly</button>
-</section>
-<section class="group"><strong>Model notes</strong><p class="note">Schematic educational 3D geometry for fit and interchange testing; not photorealistic and not a clinical measurement reference. All six presets share the same pelvic attachment socket and are kept separate from the base skeleton and skin meshes.</p></section>
+</div></details>
+<details class="group group-widget" data-widget-id="model-notes" open><summary class="widget-summary"><span>Model notes</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note">High-detail procedural anatomical surfaces with layered skin texture, a naturally distinct glans tone, a contoured scrotal envelope and paired testes. The six presets are illustrative rather than clinical measurement references. All share the same pelvic attachment socket and remain independently removable from the base skeleton and skin.</p></div></details>
 </aside>
 </main>
-<footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 023 · SEPARATE SKELETON / SKIN LAYERS</span></footer>
+<footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 024 · MODULAR EDITOR WIDGETS</span></footer>
 </div>
-<script type="module" src="./src/main.js?v=295"></script>
+<script type="module" src="./src/main.js?v=301"></script>
 
-</body></html>
+<script>
+(()=>{
+ const panels=[...document.querySelectorAll(".panel")];
+ const storagePrefix="optimum-3d-editor-widget-order-v1:";
+ const save=panel=>{
+  try{localStorage.setItem(storagePrefix+(panel.id||panel.getAttribute("aria-label")||"panel"),
+   JSON.stringify([...panel.querySelectorAll(".group-widget")].map(item=>item.dataset.widgetId)));}catch(_){}
+ };
+ panels.forEach(panel=>{
+  const key=storagePrefix+(panel.id||panel.getAttribute("aria-label")||"panel");
+  const widgets=[...panel.querySelectorAll(".group-widget")];
+  try{
+   const order=JSON.parse(localStorage.getItem(key)||"[]");
+   if(Array.isArray(order)&&order.length){
+    order.forEach(id=>{const item=widgets.find(widget=>widget.dataset.widgetId===id);if(item)panel.append(item);});
+   }
+  }catch(_){}
+ });
+ let active=null;
+ document.addEventListener("pointerdown",event=>{
+  const handle=event.target.closest(".widget-drag-handle");
+  if(!handle)return;
+  const widget=handle.closest(".group-widget");
+  if(!widget)return;
+  event.preventDefault();event.stopPropagation();
+  active=widget;widget.classList.add("is-dragging");
+ });
+ document.addEventListener("pointermove",event=>{
+  if(!active)return;
+  const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".group-widget");
+  if(!target||target===active||target.parentElement!==active.parentElement)return;
+  const rect=target.getBoundingClientRect();
+  const before=event.clientY<rect.top+rect.height/2;
+  target.parentElement.insertBefore(active,before?target:target.nextElementSibling);
+  target.classList.add("drop-target");
+  requestAnimationFrame(()=>target.classList.remove("drop-target"));
+ });
+ const finish=()=>{
+  if(!active)return;
+  const panel=active.parentElement;active.classList.remove("is-dragging");save(panel);active=null;
+ };
+ document.addEventListener("pointerup",finish);
+ document.addEventListener("pointercancel",finish);
+})();
+</script></body></html>

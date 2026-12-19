@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=295"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=301"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -148,8 +148,8 @@ jobs:
           if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1 || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
           }
-          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedBoundaryVertices !== 0 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals !== 0 || debug.skinSurface.boundaryTopology.transitionBlendVertices !== 0) {
-            throw new Error('Independent male skin shells must not share boundary weights, normals, or transition blends: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedSectionEdges < 100 || debug.skinSurface.boundaryTopology.sharedBoundaryVertices < 100 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals < 100 || debug.skinSurface.boundaryTopology.transitionBlendVertices < 100) {
+            throw new Error('Connected male skin sections must reconcile shared joint vertices, normals and bone influences: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           }
           console.log('MALE_SKIN_INDEPENDENT_SHELL_TOPOLOGY', JSON.stringify(debug.skinSurface.boundaryTopology));
           if (debug.skinSurface.boundaryTopology.closedShellBoundaryLoops < 40 || debug.skinSurface.boundaryTopology.pairedBoundaryLoopPairs < 20 || debug.skinSurface.boundaryTopology.closedShellCapTriangles < 1000) {
@@ -161,15 +161,15 @@ jobs:
           if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
             throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
-          const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
-          const actualEndCapSections = debug.skinSurface.boundaryTopology.closedShellEndCapSections || [];
-          if (expectedEndCapSections.some(section => !actualEndCapSections.includes(section))) {
-            throw new Error('Every independent limb section must have closed, curved end caps at its joint boundaries: ' + JSON.stringify({ expected: expectedEndCapSections, actual: actualEndCapSections, topology: debug.skinSurface.boundaryTopology }));
+          const expectedSharedSeamEndpoints = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'].flatMap(section => [section + ':start', section + ':end']);
+          const actualSharedSeamEndpoints = debug.skinSurface.boundaryTopology.sharedJointSeamEndpoints || [];
+          const sharedSeamPairs = debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'shared-joint-seam' && pair.section !== 'torso-head');
+          if (debug.skinSurface.boundaryTopology.sharedJointSeamCount !== 16 || expectedSharedSeamEndpoints.some(endpoint => !actualSharedSeamEndpoints.includes(endpoint)) || sharedSeamPairs.length !== 16) {
+            throw new Error('All 16 limb ends must connect through shared, reconciled skin seams rather than visible caps: ' + JSON.stringify({ expected: expectedSharedSeamEndpoints, actual: actualSharedSeamEndpoints, pairs: sharedSeamPairs }));
           }
-          const actualEndCapEndpoints = debug.skinSurface.boundaryTopology.closedShellEndCapEndpoints || [];
-          const expectedEndCapEndpoints = expectedEndCapSections.flatMap(section => [section + ':start', section + ':end']);
-          if (expectedEndCapEndpoints.some(endpoint => !actualEndCapEndpoints.includes(endpoint))) {
-            throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          const overlapTopology = debug.skinSurface.boundaryTopology;
+          if (overlapTopology.sharedBoundaryVertices < 100 || overlapTopology.sharedBoundaryNormals < 100 || overlapTopology.transitionBlendVertices < 100 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.015 || overlapTopology.neutralPelvicCover !== true) {
+            throw new Error('The torso, shoulders, hips and limb sections must share smooth, weighted skin seams with a continuous pelvic base: ' + JSON.stringify(overlapTopology));
           }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
@@ -193,19 +193,19 @@ jobs:
             throw new Error('Male skin is missing an independently replaceable anatomical section: ' + JSON.stringify(debug.skinSections));
           }
           const allowedSkinBones = {
-            'torso-head': ['Male skin rig · root','Male skin rig · spine','Male skin rig · neck'],
-            'upper-arm-l': ['Male skin rig · l shoulders','Male skin rig · l elbows'],
-            'upper-arm-r': ['Male skin rig · r shoulders','Male skin rig · r elbows'],
-            'forearm-l': ['Male skin rig · l elbows','Male skin rig · l wrists'],
-            'forearm-r': ['Male skin rig · r elbows','Male skin rig · r wrists'],
-            'hand-l': ['Male skin rig · l wrists'],
-            'hand-r': ['Male skin rig · r wrists'],
-            'thigh-l': ['Male skin rig · l hips','Male skin rig · l knees'],
-            'thigh-r': ['Male skin rig · r hips','Male skin rig · r knees'],
-            'lower-leg-l': ['Male skin rig · l knees','Male skin rig · l ankles'],
-            'lower-leg-r': ['Male skin rig · r knees','Male skin rig · r ankles'],
-            'foot-l': ['Male skin rig · l ankles'],
-            'foot-r': ['Male skin rig · r ankles']
+            'torso-head': ['Male skin rig · root','Male skin rig · spine','Male skin rig · neck','Male skin rig · l shoulders','Male skin rig · r shoulders','Male skin rig · l hips','Male skin rig · r hips'],
+            'upper-arm-l': ['Male skin rig · l shoulders','Male skin rig · l elbows','Male skin rig · spine'],
+            'upper-arm-r': ['Male skin rig · r shoulders','Male skin rig · r elbows','Male skin rig · spine'],
+            'forearm-l': ['Male skin rig · l elbows','Male skin rig · l wrists','Male skin rig · l shoulders','Male skin rig · spine'],
+            'forearm-r': ['Male skin rig · r elbows','Male skin rig · r wrists','Male skin rig · r shoulders','Male skin rig · spine'],
+            'hand-l': ['Male skin rig · l wrists','Male skin rig · l elbows'],
+            'hand-r': ['Male skin rig · r wrists','Male skin rig · r elbows'],
+            'thigh-l': ['Male skin rig · l hips','Male skin rig · l knees','Male skin rig · root'],
+            'thigh-r': ['Male skin rig · r hips','Male skin rig · r knees','Male skin rig · root'],
+            'lower-leg-l': ['Male skin rig · l knees','Male skin rig · l ankles','Male skin rig · l hips','Male skin rig · root'],
+            'lower-leg-r': ['Male skin rig · r knees','Male skin rig · r ankles','Male skin rig · r hips','Male skin rig · root'],
+            'foot-l': ['Male skin rig · l ankles','Male skin rig · l knees'],
+            'foot-r': ['Male skin rig · r ankles','Male skin rig · r knees']
           };
           for (const [section, usedBones] of Object.entries(allowedSkinBones)) {
             const actual = debug.skinSurface.sectionBoneUsage?.[section] || [];
@@ -389,19 +389,77 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden && window.__optimum3DEditor?.externalAnatomyState?.().visible === true, null, { timeout: 15000 });
+          const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
+          if (!anatomyCamera || anatomyCamera.distance > 1.5 || Math.abs(anatomyCamera.target[1] - .88) > .02) throw new Error('Parts & Apparel did not frame the detailed pelvic anatomy close-up: ' + JSON.stringify(anatomyCamera));
+          const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
+          if (apparelWidgets.length !== 3 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
+          const apparelToggle = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
+          await apparelToggle.locator('summary').click();
+          if (await page.locator('#external-anatomy-preset').isVisible()) throw new Error('External anatomy widget did not collapse.');
+          await apparelToggle.locator('summary').click();
+          if (!(await page.locator('#external-anatomy-preset').isVisible())) throw new Error('External anatomy widget did not expand again.');
+          await apparelToggle.locator('summary').click();
+          await page.locator('#apparel-panel [data-widget-id="interchangeable-assembly"] summary').click();
+          await page.locator('#apparel-panel [data-widget-id="model-notes"] summary').click();
+          await page.locator('#apparel-panel').evaluate(panel => { panel.scrollTop = 0; });
+          const dragHandle = page.locator('#apparel-panel [data-widget-id="model-notes"] .widget-drag-handle');
+          const dragTarget = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
+          await dragHandle.scrollIntoViewIfNeeded();
+          await dragTarget.scrollIntoViewIfNeeded();
+          const from = await dragHandle.boundingBox(), to = await dragTarget.boundingBox();
+          await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+          await page.mouse.down();
+          await page.mouse.move(to.x + to.width / 2, to.y + 8, { steps: 8 });
+          await page.mouse.up();
+          await page.waitForTimeout(80);
+          const reorderedWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
+          const savedWidgetOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:apparel-panel') || '[]'));
+          if (JSON.stringify(reorderedWidgets) === JSON.stringify(apparelWidgets) || JSON.stringify(savedWidgetOrder) !== JSON.stringify(reorderedWidgets)) throw new Error('Apparel widgets did not reorder and persist their new order: ' + JSON.stringify({ before: apparelWidgets, after: reorderedWidgets, saved: savedWidgetOrder }));
+          await page.locator('#male-tab').click();
+          const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
+          const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
+          if (rigWidgetsBefore.length !== 3 || !(await rigPanel.isVisible())) throw new Error('Male controls are not separated into three visible widgets.');
+          const quickPoses = rigPanel.locator('[data-widget-id="quick-poses"]');
+          await quickPoses.locator('summary').click();
+          if (await quickPoses.locator('.widget-content').isVisible()) throw new Error('Male quick-pose widget did not collapse.');
+          await quickPoses.locator('summary').click();
+          if (!(await quickPoses.locator('.widget-content').isVisible())) throw new Error('Male quick-pose widget did not expand.');
+          const rigDragHandle = rigPanel.locator('[data-widget-id="skeleton-structure"] .widget-drag-handle');
+          const rigDragTarget = rigPanel.locator('[data-widget-id="quick-poses"]');
+          await rigDragHandle.scrollIntoViewIfNeeded();
+          await rigDragTarget.scrollIntoViewIfNeeded();
+          const rigFrom = await rigDragHandle.boundingBox(), rigTo = await rigDragTarget.boundingBox();
+          await page.mouse.move(rigFrom.x + rigFrom.width / 2, rigFrom.y + rigFrom.height / 2);
+          await page.mouse.down();
+          await page.mouse.move(rigTo.x + rigTo.width / 2, rigTo.y + 8, { steps: 8 });
+          await page.mouse.up();
+          await page.waitForTimeout(80);
+          const rigWidgetsAfter = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
+          const savedRigOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:Skeleton pose controls') || '[]'));
+          if (JSON.stringify(rigWidgetsBefore) === JSON.stringify(rigWidgetsAfter) || JSON.stringify(savedRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Male/Female rig widgets did not reorder and persist their order: ' + JSON.stringify({ before: rigWidgetsBefore, after: rigWidgetsAfter, saved: savedRigOrder }));
+          await page.locator('#female-tab').click();
+          if ((await rigPanel.locator('.group-widget').count()) !== 3 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
+          const femaleRigOrder = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
+          if (JSON.stringify(femaleRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Female tab did not retain the shared rig widget order.');
+          await page.locator('#parts-tab').click();
+          if (await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Rig and pose controls must be hidden in Parts & Apparel.');
+          await page.locator('#apparel-panel [data-widget-id="external-anatomy"] summary').click();
+          await page.locator('#external-anatomy-preset').waitFor({ state: 'visible' });
           const presets = ['rest-small','rest-medium','rest-large','erect-small','erect-medium','erect-large'];
           for (const preset of presets) {
             await page.locator('#external-anatomy-preset').selectOption(preset);
             await page.waitForFunction(value => {
               const state = window.__optimum3DEditor?.externalAnatomyState?.();
-              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 7 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
+              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 5 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
             }, preset, { timeout: 10000 });
           }
+          await page.locator('#apparel-panel [data-widget-id="interchangeable-assembly"] summary').click();
+          await page.locator('#external-anatomy-remove').waitFor({ state: 'visible' });
           await page.locator('#external-anatomy-remove').click();
           if (await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().visible)) throw new Error('Remove control did not hide the interchangeable assembly.');
           await page.locator('#external-anatomy-restore').click();
           const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
-          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.presetLength < .18 || finalState.contains.length !== 5 || finalState.meshCount !== 7 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket || !finalState.frontPlaneProfile) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.presetLength < .18 || finalState.contains.length !== 5 || finalState.meshCount !== 5 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket || !finalState.frontPlaneProfile) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
           await page.locator('#male-tab').click();
           const attachedOnMale = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attachedOnMale.visible || !attachedOnMale.attached) throw new Error('Selected external anatomy did not remain attached when returning to the main male model.');
@@ -717,6 +775,8 @@ jobs:
             /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
             /tmp/optimum-editor-apparel.png
+            dist/assets/anatomy/body-skin.glb
+            dist/assets/anatomy/catalog.json
           if-no-files-found: ignore
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
