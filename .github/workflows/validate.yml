@@ -39,6 +39,7 @@ jobs:
           bash scripts/download-anatomy-assets.sh dist
           npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
           node editor-source/optimum-3d-editor/scripts/strip-skeleton-assets.mjs dist/assets/anatomy dist/optimum-3d-editor/assets/anatomy
+          cp dist/assets/anatomy/body-skin.glb dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           test -s dist/anatomy-lab/index.html
           test -s dist/anatomy-lab-v2/index.html
@@ -48,6 +49,7 @@ jobs:
           grep -q 'src="./src/main.js?v=290"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           test -s dist/assets/anatomy/body-skin.glb
           test -s dist/assets/anatomy/body-muscles.glb
           test -s dist/assets/anatomy/body-skeleton.glb
