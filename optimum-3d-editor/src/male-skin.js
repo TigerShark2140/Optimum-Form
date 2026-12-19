@@ -88,8 +88,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      indices=[mapping.a??rootBoneIndex,nearest.bone,0,0];weights=[1-falloff,falloff,0,0];
     }else if(mapping.b!==undefined&&mapping.b!==mapping.a&&mapping.start&&mapping.end){
      const startPoint=new THREE.Vector3(...mapping.start),endPoint=new THREE.Vector3(...mapping.end);
-     const da=alignedPoint.distanceTo(startPoint),db=alignedPoint.distanceTo(endPoint),sum=da+db;
-     const distal=sum>1e-8?THREE.MathUtils.clamp(da/sum,0,1):.5,proximal=1-distal;
+     const axis=endPoint.clone().sub(startPoint),axisLengthSq=axis.lengthSq();
+     // Project onto the actual bone axis. Endpoint-distance ratios bend skin
+     // unpredictably around long segments and shift the blend toward the sides.
+     const distal=axisLengthSq>1e-10?THREE.MathUtils.clamp(alignedPoint.clone().sub(startPoint).dot(axis)/axisLengthSq,0,1):.5;
+     const proximal=1-distal;
      indices=[mapping.a,mapping.b,0,0];weights=[proximal,distal,0,0];
     }else if(mapping.b!==undefined&&mapping.b!==mapping.a){
      indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
