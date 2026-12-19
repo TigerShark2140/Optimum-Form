@@ -152,7 +152,7 @@ function makeContouredCrownGeometry(skullGeometry,skullBounds,radius,thickness,s
   }
   top.push(...vertices);
  }
- const bottomY=minTop.value-thickness,positions=[],indices=[];
+ const positions=[],indices=[];
  const push=p=>{positions.push(p.x,p.y,p.z);return positions.length/3-1;};
  const topIds=[],offsets=[0];
  topIds.push(push(top[0]));
@@ -166,9 +166,11 @@ function makeContouredCrownGeometry(skullGeometry,skullBounds,radius,thickness,s
   const inner=1+(ring-2)*segments,outer=1+(ring-1)*segments;
   for(let i=0;i<segments;i++){const n=(i+1)%segments;indices.push(inner+i,outer+n,outer+i,inner+i,inner+n,outer+n);}
  }
- const bottomCenter=push({x:cx,y:bottomY,z:cz}),bottomRings=[];
+ // Offset every point along the coin's vertical axis by one constant thickness.
+ // Both faces retain the skull-matched contour, keeping the body a thin coin rather than a deep tube.
+ const bottomCenter=push({x:cx,y:centerY-thickness,z:cz}),bottomRings=[];
  for(let ring=1;ring<=rings;ring++){
-  const ids=[];for(let i=0;i<segments;i++){const p=top[1+(ring-1)*segments+i];ids.push(push({x:p.x,y:bottomY,z:p.z}));}
+  const ids=[];for(let i=0;i<segments;i++){const p=top[1+(ring-1)*segments+i];ids.push(push({x:p.x,y:p.y-thickness,z:p.z}));}
   bottomRings.push(ids);
  }
  const bottomOuter=bottomRings[rings-1];
@@ -178,7 +180,7 @@ function makeContouredCrownGeometry(skullGeometry,skullBounds,radius,thickness,s
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();
  surface.material.dispose();
- return{geometry,center:new THREE.Vector3(cx,centerY,cz),sampleCount,bottomY,topCenterY:centerY};
+ return{geometry,center:new THREE.Vector3(cx,centerY,cz),sampleCount,bottomCenterY:centerY-thickness,topCenterY:centerY,thickness};
 }
 async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const gltf=await loader.loadAsync(url);gltf.scene.updateMatrixWorld(true);
