@@ -227,27 +227,16 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
    const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
    const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
-   // Anatomical bounds are [minX,maxX,minY,maxY,minZ,maxZ]. Use the Y slots;
-   // the previous X/Z indices silently classified shoulder contours as elbows.
-   const sourceStartY=sourceBox?sourceBox[3]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[2]*scale+offset.y:null;
-   // Prefer the imported segment's own endpoint heights when they are
-   // meaningfully separated. The source skin and rig can differ laterally,
-   // so Euclidean distance to the rig pivots can misclassify a shoulder
-   // opening as an elbow opening. For genuinely horizontal segments, fall
-   // back to projection along the mapped bone axis.
+   // Compare each boundary loop directly with the mapped joint pivots in
+   // the same world-space coordinates. The imported part bounds are in a
+   // different local frame and cannot safely classify these endpoints.
    const segmentStart=segmentMapping?new THREE.Vector3(...mapping.start):null;
    const segmentEnd=segmentMapping?new THREE.Vector3(...mapping.end):null;
-   const verticalSpan=sourceStartY!==null&&sourceEndY!==null?Math.abs(sourceStartY-sourceEndY):0;
-   const useSourceHeight=segmentMapping&&verticalSpan>.02;
    const startDistance=segmentMapping?alignedCenter.distanceTo(segmentStart):null;
    const endDistance=segmentMapping?alignedCenter.distanceTo(segmentEnd):null;
-   const endpointFraction=useSourceHeight
-    ?(Math.abs(alignedCenter.y-sourceStartY)/(Math.abs(alignedCenter.y-sourceStartY)+Math.abs(alignedCenter.y-sourceEndY)||1))
-    :segmentMapping&&segmentStart&&segmentEnd
-     ?(()=>{const axis=segmentEnd.clone().sub(segmentStart),lengthSq=axis.lengthSq();return lengthSq>1e-8?THREE.MathUtils.clamp(alignedCenter.clone().sub(segmentStart).dot(axis)/lengthSq,0,1):.5;})()
-     :null;
+   const endpointFraction=segmentMapping&&startDistance+endDistance>1e-8?startDistance/(startDistance+endDistance):null;
    const endpointFractionY=endpointFraction;
-   const nearestEndpoint=segmentMapping?(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):(startDistance<=endDistance?"start":"end")):null;
+   const nearestEndpoint=segmentMapping?(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    let sleeveDirection=null;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
