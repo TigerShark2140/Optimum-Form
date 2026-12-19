@@ -228,8 +228,13 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
    const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
    const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
-   const endpointFractionY=segmentMapping&&sourceStartY!==null&&Math.abs(sourceStartY-sourceEndY)>.02?(sourceStartY-alignedCenter.y)/(sourceStartY-sourceEndY):null;
-   const nearestEndpoint=segmentMapping?(endpointFractionY!==null?(endpointFractionY<=.5?"start":"end"):null):null;
+   // Resolve the nearer joint by projecting the opening centre onto its
+   // actual bone axis. A Y-only test silently returned null for horizontal
+   // upper arms, leaving their shoulder and elbow boundaries as exposed caps.
+   const segmentAxis=segmentMapping?new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)):null;
+   const endpointFraction=segmentMapping&&segmentAxis.lengthSq()>1e-8?alignedCenter.clone().sub(new THREE.Vector3(...mapping.start)).dot(segmentAxis)/segmentAxis.lengthSq():null;
+   const endpointFractionY=endpointFraction;
+   const nearestEndpoint=segmentMapping?(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    let sleeveDirection=null;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
