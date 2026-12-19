@@ -160,11 +160,15 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    for(let guard=0;guard<boundary.length+2;guard++){
     loop.push(current);const neighbors=adjacency.get(current)||[];
     const next=neighbors.find(key=>key!==previous&&!visited.has(current<key?current+"|"+key:key+"|"+current));
-    if(!next){if(current===start)break;const closing=neighbors.find(key=>key===start);if(closing){visited.add(current<start?current+"|"+start:start+"|"+current);current=start;}break;}
+    if(!next){if(current===start)break;const closing=neighbors.find(key=>key===start);if(closing){visited.add(current<start?current+"|"+start:start+"|"+current);current=start;loop.push(start);}break;}
     visited.add(current<next?current+"|"+next:next+"|"+current);previous=current;current=next;
-    if(current===start)break;
+    if(current===start){loop.push(start);break;}
    }
-   if(loop.length<4||current!==start)continue;
+   // The traversal closes by returning to its first vertex. That repeated
+   // terminal vertex is an edge marker, not another polygon corner: retaining
+   // it creates zero-length contour edges and degenerate cap triangles.
+   if(current===start&&loop.length>1&&loop[loop.length-1]===start)loop.pop();
+   if(loop.length<3||current!==start)continue;
    const points=loop.map(key=>pointByKey.get(key));if(points.length<3)continue;
    const center=points.reduce((sum,point)=>sum.add(point),new THREE.Vector3()).multiplyScalar(1/points.length);
    const normal=new THREE.Vector3();
