@@ -57,51 +57,10 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
   group.add(mesh);meshCount++;geometry.dispose();
  });
  if(meshCount<1||visibleTriangles<1000)throw new Error("Male skin asset did not contain enough visible surface geometry.");
- const bridgeIndex=parts.findIndex(id=>String(id).split("~")[0]==="FMA322817");
- if(bridgeIndex<0)throw new Error("Male skin asset has no external pelvic reference for the neutral closure.");
- // Rebuild only the boundary left by the excluded sensitive surface. This avoids
- // a generic oval overlay and follows the actual opening in the surrounding skin.
- const boundaryEdges=[...excludedEdges.values()].filter(edge=>edge.count===1);
- const adjacency=new Map(),pointsByKey=new Map();
- for(const edge of boundaryEdges){
-  const a=pointKey(edge.a),b=pointKey(edge.b);
-  if(!adjacency.has(a))adjacency.set(a,[]);if(!adjacency.has(b))adjacency.set(b,[]);
-  adjacency.get(a).push(b);adjacency.get(b).push(a);pointsByKey.set(a,edge.a);pointsByKey.set(b,edge.b);
- }
- const unused=new Set(adjacency.keys()),loops=[];
- while(unused.size){
-  const first=unused.values().next().value,loop=[first];unused.delete(first);
-  let previous=null,current=first,guard=0;
-  while(guard++<boundaryEdges.length+4){
-   const next=(adjacency.get(current)||[]).find(key=>key!==previous&&(key===first||unused.has(key)));
-   if(!next)break;
-   if(next===first)break;
-   loop.push(next);unused.delete(next);previous=current;current=next;
-  }
-  if(loop.length>=8&&(adjacency.get(current)||[]).includes(first))loops.push(loop);
- }
- loops.sort((a,b)=>b.length-a.length);
- const outline=loops[0];
- let patchAdded=false;
- if(outline){
- const boundary=outline.map(key=>new THREE.Vector3(...pointsByKey.get(key)));
- const center=boundary.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(1/boundary.length);
- const bounds=new THREE.Box3().setFromPoints(boundary),extent=bounds.getSize(new THREE.Vector3());
- const depthAxis=extent.x<=extent.y&&extent.x<=extent.z?0:extent.y<=extent.z?1:2;
- const bulge=Math.max(Math.min(extent.x,extent.y,extent.z)*.12,.003);
- const inner=boundary.map(p=>p.clone().lerp(center,.38));
- const positionValues=[];
- for(const p of boundary)positionValues.push(p.x,p.y,p.z);
- for(const p of inner){p.setComponent(depthAxis,p.getComponent(depthAxis)+bulge);positionValues.push(p.x,p.y,p.z);}
- const centerPoint=center.clone();centerPoint.setComponent(depthAxis,centerPoint.getComponent(depthAxis)+bulge*1.35);
- const centerIndex=boundary.length*2;positionValues.push(centerPoint.x,centerPoint.y,centerPoint.z);
- const indices=[],n=boundary.length;
- for(let i=0;i<n;i++){const next=(i+1)%n;indices.push(i,next,n+next,i,n+next,n+i);indices.push(n+i,n+next,centerIndex);}
- const patchGeometry=new THREE.BufferGeometry();
- patchGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positionValues,3));patchGeometry.setIndex(indices);patchGeometry.computeVertexNormals();patchGeometry.computeBoundingBox();patchGeometry.computeBoundingSphere();
- const patch=new THREE.Mesh(patchGeometry,skinMaterial);
- patch.name="Male skin · neutral closed pelvis surface";patch.castShadow=true;patch.receiveShadow=true;patch.visible=false;patch.userData.skinLayer=true;group.add(patch);patchAdded=true;
- }
+ // Do not synthesize a raised patch over the groin. The excluded external-genital
+ // surface is removed; the surrounding native pelvic skin remains the neutral base.
+ const excludedTriangleTotal=Object.values(excludedPartCounts).reduce((sum,count)=>sum+count,0);
+ if(!excludedTriangleTotal)throw new Error("Sensitive male external-anatomy triangles were not found in the skin mesh.");
  group.updateMatrixWorld(true);
  const sourceBounds=new THREE.Box3().setFromObject(group);
  const sourceSize=sourceBounds.getSize(new THREE.Vector3()),sourceCenter=sourceBounds.getCenter(new THREE.Vector3());
@@ -111,5 +70,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  group.scale.setScalar(scale);
  group.position.set(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  root.add(group);root.updateMatrixWorld(true);
- return{group,count:meshCount+(patchAdded?1:0),meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],excludedPartCounts,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
+ return{group,count:meshCount,meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
 }
