@@ -13,7 +13,10 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const sensitive=new Set(["FMA322817","FMA54319"]);
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable continuous skin surface";group.visible=false;group.userData.skinLayer=true;
- let sourceTriangles=0,visibleTriangles=0,meshCount=0;\n const excludedEdges=new Map();\n const pointKey=p=>p.map(v=>Math.round(v*100000)).join(",");\n const recordExcludedEdge=(a,b)=>{const ka=pointKey(a),kb=pointKey(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;const entry=excludedEdges.get(key)||{count:0,a,b};entry.count++;excludedEdges.set(key,entry);};
+ let sourceTriangles=0,visibleTriangles=0,meshCount=0;
+ const excludedEdges=new Map();
+ const pointKey=p=>p.map(v=>Math.round(v*100000)).join(",");
+ const recordExcludedEdge=(a,b)=>{const ka=pointKey(a),kb=pointKey(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;const entry=excludedEdges.get(key)||{count:0,a,b};entry.count++;excludedEdges.set(key,entry);};
  source.traverse(original=>{
   if(!original.isMesh||!original.geometry?.attributes?.position)return;
   let geometry=original.geometry.clone();
