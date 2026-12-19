@@ -514,20 +514,14 @@ for(const {original,sectionKey,batch,attributes} of pendingBatches){
 // so the torso/limb surfaces cannot pull apart when their bones rotate.
 for(const [sourceKey,refs] of vertexRefsByKey){
  const sectionRefs=new Map();
- for(const ref of refs)if(!sectionRefs.has(ref.sectionKey))sectionRefs.set(ref.sectionKey,ref);
+ for(const ref of refs){
+  if(!sectionRefs.has(ref.sectionKey))sectionRefs.set(ref.sectionKey,[]);
+  sectionRefs.get(ref.sectionKey).push(ref);
+ }
  if(sectionRefs.size<2)continue;
- const combined=new Map(),normalSum=new THREE.Vector3();
- let sectionCount=0,normalCount=0,referenceNormal=null;
- const targetSide=refs[0].sectionKey.endsWith("-l")?"l":refs[0].sectionKey.endsWith("-r")?"r":null;
+ const normalSum=new THREE.Vector3();
+ let normalCount=0,referenceNormal=null;
  for(const sectionKey of sectionRefs.keys()){
-  const influence=sectionVertexWeights.get(sectionKey)?.get(sourceKey);
-  if(!influence)continue;
-  sectionCount++;
-  for(let slot=0;slot<4;slot++){
-   const weight=influence.weights[slot],bone=influence.indices[slot],boneName=skeleton.bones[bone]?.name||"";
-   const axialBone=/ · (root|spine|neck)$/.test(boneName),sameSide=!targetSide||axialBone||boneName.includes(" · "+targetSide+" ");
-   if(weight>1e-7&&sameSide)combined.set(bone,(combined.get(bone)||0)+weight);
-  }
   const normal=sectionVertexNormals.get(sectionKey)?.get(sourceKey);
   if(normal){
    const alignedNormal=normal.clone();
@@ -536,20 +530,39 @@ for(const [sourceKey,refs] of vertexRefsByKey){
    normalSum.add(alignedNormal);normalCount++;
   }
  }
- if(sectionCount<2)continue;
- for(const [bone,weight] of combined)combined.set(bone,weight/sectionCount);
- const encoded=encodeInfluence(combined);
  const commonNormal=normalCount?(normalSum.lengthSq()>1e-8?normalSum.normalize():referenceNormal):null;
- for(const ref of refs){
-  for(let slot=0;slot<4;slot++){
-   ref.batch.skinIndices[ref.vertexIndex*4+slot]=encoded.indices[slot];
-   ref.batch.skinWeights[ref.vertexIndex*4+slot]=encoded.weights[slot];
+ // Each section receives a side-aware blend. This keeps a shared pelvis or
+ // shoulder vertex connected without ever transferring left-leg weights to
+ // the right leg (or left-arm weights to the right arm).
+ for(const [targetSection,targetRefs] of sectionRefs){
+  const targetSide=targetSection.endsWith("-l")?"l":targetSection.endsWith("-r")?"r":null;
+  const combined=new Map();
+  let contributingSections=0;
+  for(const sourceSection of sectionRefs.keys()){
+   const influence=sectionVertexWeights.get(sourceSection)?.get(sourceKey);
+   if(!influence)continue;
+   let acceptedWeight=0;
+   for(let slot=0;slot<4;slot++){
+    const weight=influence.weights[slot],bone=influence.indices[slot],boneName=skeleton.bones[bone]?.name||"";
+    const axialBone=/ · (root|spine|neck)$/.test(boneName),sameSide=!targetSide||axialBone||boneName.includes(" · "+targetSide+" ");
+    if(weight>1e-7&&sameSide){combined.set(bone,(combined.get(bone)||0)+weight);acceptedWeight+=weight;}
+   }
+   if(acceptedWeight>1e-7)contributingSections++;
   }
-  sectionVertexWeights.get(ref.sectionKey)?.set(sourceKey,{indices:[...encoded.indices],weights:[...encoded.weights]});
-  if(commonNormal){
-   sectionVertexNormals.get(ref.sectionKey)?.set(sourceKey,commonNormal.clone());
-   const normals=ref.batch.kept.normal;
-   if(normals){normals[ref.vertexIndex*3]=commonNormal.x;normals[ref.vertexIndex*3+1]=commonNormal.y;normals[ref.vertexIndex*3+2]=commonNormal.z;}
+  if(contributingSections<2)continue;
+  for(const [bone,weight] of combined)combined.set(bone,weight/contributingSections);
+  const encoded=encodeInfluence(combined);
+  for(const ref of targetRefs){
+   for(let slot=0;slot<4;slot++){
+    ref.batch.skinIndices[ref.vertexIndex*4+slot]=encoded.indices[slot];
+    ref.batch.skinWeights[ref.vertexIndex*4+slot]=encoded.weights[slot];
+   }
+   sectionVertexWeights.get(targetSection)?.set(sourceKey,{indices:[...encoded.indices],weights:[...encoded.weights]});
+   if(commonNormal){
+    sectionVertexNormals.get(targetSection)?.set(sourceKey,commonNormal.clone());
+    const normals=ref.batch.kept.normal;
+    if(normals){normals[ref.vertexIndex*3]=commonNormal.x;normals[ref.vertexIndex*3+1]=commonNormal.y;normals[ref.vertexIndex*3+2]=commonNormal.z;}
+   }
   }
  }
  sharedBoundaryEdges.push(sourceKey);reconciledBoundaryVertices++;
