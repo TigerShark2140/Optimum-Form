@@ -165,6 +165,29 @@ jobs:
           const neutralSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
           const skinPoseDelta = Math.max(0, ...tposeSkin.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (neutralSkin.points[index]?.[axis] ?? value)))));
           if (skinPoseDelta < 0.002) throw new Error('Male skin vertices did not deform when the articulated shoulders moved: ' + skinPoseDelta);
+          // Exercise every articulated group against vertices actually weighted to that group.
+          // This catches a skin layer that technically has bones but leaves a joint unbound.
+          for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
+            await page.locator('#reset-pose').click();
+            const boneIndices = await page.evaluate(key => window.__optimum3DEditor.skinBoneIndices?.[key], joint);
+            if (!Array.isArray(boneIndices) || !boneIndices.length || boneIndices.some(index => !Number.isInteger(index))) {
+              throw new Error('Male skin rig did not expose valid bone indices for ' + joint + ': ' + JSON.stringify(boneIndices));
+            }
+            const baseline = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), boneIndices);
+            if (baseline.vertexCount < 1 || !baseline.points.length) {
+              throw new Error('Male skin has no weighted vertices for ' + joint + ': ' + JSON.stringify(baseline));
+            }
+            await page.locator('#joint-select').selectOption(joint);
+            await page.locator('#axis-select').selectOption('x');
+            await page.locator('#angle-slider').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+            await page.waitForTimeout(100);
+            const articulated = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), boneIndices);
+            const delta = Math.max(0, ...baseline.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (articulated.points[index]?.[axis] ?? value)))));
+            if (articulated.vertexCount !== baseline.vertexCount || delta < 0.001) {
+              throw new Error('Male skin did not deform at the ' + joint + ' joint: ' + JSON.stringify({ vertices: baseline.vertexCount, articulated: articulated.vertexCount, delta }));
+            }
+          }
+          await page.locator('#reset-pose').click();
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
           await page.locator('[data-pose="tpose"]').click();
           await page.waitForTimeout(350);
