@@ -18,14 +18,20 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
  const attachEllipsoid=(name,box,parent,pad=[1.18,1.16,1.18],deform=null)=>{
   if(!box||!parent)return null;
   const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const geo=new THREE.SphereGeometry(1,40,28);
+  const geo=new THREE.SphereGeometry(1,64,48);
   const p=geo.getAttribute("position");
   for(let i=0;i<p.count;i++){
    let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-   if(deform){const d=deform(x,y,z);z+=d;}
+   if(deform){
+    const shaped=deform(x,y,z);
+    x*=shaped.width;
+    z*=shaped.depth;
+    z+=shaped.front;
+   }
    p.setXYZ(i,x,y,z);
   }
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
   const mesh=new THREE.Mesh(geo,skinMaterial);
   mesh.name="Male skin · "+name;
   mesh.scale.set(size.x*.5*pad[0],size.y*.5*pad[1],size.z*.5*pad[2]);
@@ -39,11 +45,23 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
  const ribNames=[...named.keys()].filter(name=>/^ribs_/i.test(name));
  const trunk=union(["spine_lumbar",...ribNames,"sternum"]);
  const trunkMesh=attachEllipsoid("torso and abdominal shell",trunk,spine,[1.30,1.12,1.32],(x,y,z)=>{
+  // Broad clavicle/pectoral frame, a tapered waist and a restrained abdominal
+  // contour. The relief is part of one continuous surface rather than decals.
+  const upperChest=Math.exp(-Math.pow((y-.38)/.38,2));
+  const waist=Math.exp(-Math.pow((y+.20)/.34,2));
+  const lowerTorso=Math.exp(-Math.pow((y+.66)/.26,2));
+  const width=1+.12*upperChest-.13*waist-.035*lowerTorso;
+  const depth=1+.055*upperChest-.075*waist;
   const front=Math.max(0,z);
-  const pec=Math.exp(-Math.pow((y-.40)/.20,2))*(Math.exp(-Math.pow((x-.40)/.34,2))+Math.exp(-Math.pow((x+.40)/.34,2)));
-  const absBand=Math.pow(Math.max(0,Math.cos((y+.12)*Math.PI*5)),8)*Math.exp(-Math.pow(x/.72,4))*Math.exp(-Math.pow((y+.02)/.62,4));
-  const linea=Math.exp(-Math.pow(x/.045,2))*Math.exp(-Math.pow((y+.05)/.62,4));
-  return front*(.075*pec+.018*absBand-.009*linea);
+  const pec=Math.exp(-Math.pow((y-.34)/.22,2))*
+   (Math.exp(-Math.pow((x-.39)/.30,2))+Math.exp(-Math.pow((x+.39)/.30,2)));
+  const absEnvelope=Math.exp(-Math.pow((y+.34)/.34,4))*Math.exp(-Math.pow(x/.66,6));
+  const absPads=[-.13,-.39,-.65].reduce((sum,row)=>sum+
+   Math.exp(-Math.pow((y-row)/.105,2))*
+   (Math.exp(-Math.pow((x-.245)/.19,2))+Math.exp(-Math.pow((x+.245)/.19,2))),0);
+  const linea=Math.exp(-Math.pow(x/.035,2))*absEnvelope;
+  const transverse=[-.26,-.52].reduce((sum,row)=>sum+Math.exp(-Math.pow((y-row)/.025,2))*Math.exp(-Math.pow(x/.57,4)),0);
+  return {width,depth,front:front*(.105*pec+.038*absPads*absEnvelope-.012*linea-.006*transverse)};
  });
  if(trunkMesh)trunkMesh.material=skinMaterial;
  // Smooth neutral pelvic shell: fully closed, no genital anatomy or openings.
