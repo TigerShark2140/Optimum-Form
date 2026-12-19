@@ -54,7 +54,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /makePairedTestesGeometry/);
   assert.match(moduleSource, /Paired testes · contained within scrotal envelope/);
   assert.match(moduleSource, /External urethral meatus/);
-  assert.match(moduleSource, /const pairedFullness=1\+\.14/);
+  assert.match(moduleSource, /const pairedFullness=1\+\.20/);
   assert.match(moduleSource, /const medianCleft=1-\.15/);
   assert.match(moduleSource, /Glans · distinct natural coloration/);
   assert.match(moduleSource, /glans:makeSkinMaps\(THREE,0xc98278/);
