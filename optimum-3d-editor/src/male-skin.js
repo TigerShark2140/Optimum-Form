@@ -12,7 +12,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  if(meta.formatVersion!==1||meta.layer!=="skin"||!Array.isArray(parts)||!Array.isArray(boxes)||parts.length!==boxes.length)throw new Error("Male skin asset has an unsupported part catalogue.");
  const sensitive=new Set(["FMA322817","FMA54319"]);
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
- const group=new THREE.Group();group.name="Male replaceable continuous skin surface";group.visible=false;
+ const group=new THREE.Group();group.name="Male replaceable continuous skin surface";group.visible=true;
  let sourceTriangles=0,visibleTriangles=0,meshCount=0;
  const excludedEdges=new Map();
  const pointKey=p=>p.map(v=>Math.round(v*100000)).join(",");
@@ -48,7 +48,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
   for(const [key,values] of Object.entries(kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
   if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
   filtered.computeBoundingBox();filtered.computeBoundingSphere();
-  const mesh=new THREE.Mesh(filtered,skinMaterial);mesh.name="Male skin surface · "+original.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skinLayer=true;
+  const mesh=new THREE.Mesh(filtered,skinMaterial);mesh.name="Male skin surface · "+original.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;mesh.userData.skinLayer=true;
   original.updateWorldMatrix(true,false);
   mesh.applyMatrix4(original.matrixWorld);
   group.add(mesh);meshCount++;geometry.dispose();
@@ -97,7 +97,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const patchGeometry=new THREE.BufferGeometry();
  patchGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positionValues,3));patchGeometry.setIndex(indices);patchGeometry.computeVertexNormals();patchGeometry.computeBoundingBox();patchGeometry.computeBoundingSphere();
  const patch=new THREE.Mesh(patchGeometry,skinMaterial);
- patch.name="Male skin · neutral closed pelvis surface";patch.castShadow=true;patch.receiveShadow=true;patch.userData.skinLayer=true;group.add(patch);patchAdded=true;
+ patch.name="Male skin · neutral closed pelvis surface";patch.castShadow=true;patch.receiveShadow=true;patch.visible=false;patch.userData.skinLayer=true;group.add(patch);patchAdded=true;
  }
  group.updateMatrixWorld(true);
  const sourceBounds=new THREE.Box3().setFromObject(group);
