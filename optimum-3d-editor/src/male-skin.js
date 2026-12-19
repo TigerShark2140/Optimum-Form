@@ -282,26 +282,28 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     const triangles=THREE.ShapeUtils.triangulateShape(contour,[]);
     if(!triangles.length)throw new Error("Male skin end cap could not triangulate its merged contour: "+sectionKey);
     const radius=capSamples.reduce((max,sample)=>Math.max(max,sample.point.distanceTo(center)),0);
-    const outerRing=appendRing(capSamples);
-    const insetSamples=capSamples.map(sample=>({point:center.clone().add(sample.point.clone().sub(center).multiplyScalar(.96)).addScaledVector(capNormal,-.025),normal:sample.normal.clone(),influences:sample.influences}));
-    const innerRing=appendRing(insetSamples);
+    // Join both original boundary contours to the merged cap perimeter before
+    // filling the opening. This closes the tiny shell-thickness gap instead
+    // of leaving the cap floating between the source surfaces.
+    const outerRing=appendRing(aligned.first),innerRing=appendRing(aligned.second),capRing=appendRing(capSamples);
     for(let i=0;i<count;i++){
-     const next=(i+1)%count,a=outerRing+i,b=outerRing+next,c=innerRing+next,d=innerRing+i;
+     const next=(i+1)%count,a=outerRing+i,b=outerRing+next,c=capRing+next,d=capRing+i;
      indices.push(a,b,c,a,c,d);
+     const e=innerRing+i,f=innerRing+next,g=capRing+next,h=capRing+i;
+     indices.push(e,g,f,e,h,g);
     }
-    const innerCenter=insetSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
     for(const triangle of triangles){
-     const selected=triangle.map(index=>insetSamples[index]),point=selected[0].point.clone().add(selected[1].point).add(selected[2].point).multiplyScalar(1/3);
+     const selected=triangle.map(index=>capSamples[index]),point=selected[0].point.clone().add(selected[1].point).add(selected[2].point).multiplyScalar(1/3);
      const normal=selected.reduce((sum,sample)=>sum.add(sample.normal),new THREE.Vector3());
      if(normal.lengthSq()<1e-8)normal.copy(capNormal);normal.normalize();
      if(normal.dot(capNormal)<0)normal.negate();
-     const radial=THREE.MathUtils.clamp(point.distanceTo(innerCenter)/(radius||1),0,1);
+     const radial=THREE.MathUtils.clamp(point.distanceTo(center)/(radius||1),0,1);
      point.addScaledVector(normal,-radius*.10*(1-radial));
      const influences=new Map();
      for(const sample of selected)for(const [bone,weight] of sample.influences)influences.set(bone,(influences.get(bone)||0)+weight/3);
      const influence=encodeInfluence(influences),centerIndex=positions.length/3;
      positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
-     const a=innerRing+triangle[0],b=innerRing+triangle[1],c=innerRing+triangle[2];
+     const a=capRing+triangle[0],b=capRing+triangle[1],c=capRing+triangle[2];
      indices.push(a,b,centerIndex,b,c,centerIndex,c,a,centerIndex);
     }
     if(segmentMapping&&nearestEndpoint){closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);}
