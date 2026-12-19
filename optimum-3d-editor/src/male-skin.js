@@ -13,7 +13,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const sensitive=new Set(["FMA322817","FMA54319"]);
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable continuous skin surface";group.visible=false;group.userData.skinLayer=true;
- let sourceTriangles=0,visibleTriangles=0,meshCount=0;
+ let sourceTriangles=0,visibleTriangles=0,meshCount=0;\n const excludedEdges=new Map();\n const pointKey=p=>p.map(v=>Math.round(v*100000)).join(",");\n const recordExcludedEdge=(a,b)=>{const ka=pointKey(a),kb=pointKey(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;const entry=excludedEdges.get(key)||{count:0,a,b};entry.count++;excludedEdges.set(key,entry);};
  source.traverse(original=>{
   if(!original.isMesh||!original.geometry?.attributes?.position)return;
   let geometry=original.geometry.clone();
@@ -43,24 +43,48 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  });
  if(meshCount<1||visibleTriangles<1000)throw new Error("Male skin asset did not contain enough visible surface geometry.");
  const bridgeIndex=parts.findIndex(id=>String(id).split("~")[0]==="FMA322817");
- if(bridgeIndex<0)throw new Error("Male skin asset has no external pelvic reference bounds for the neutral closure.");
- const box=boxes[bridgeIndex];
- if(!Array.isArray(box)||box.length!==6)throw new Error("Male skin pelvic reference bounds are invalid.");
- const min=new THREE.Vector3(box[0],box[1],box[2]),max=new THREE.Vector3(box[3],box[4],box[5]);
- const size=max.clone().sub(min),center=min.clone().add(max).multiplyScalar(.5);
- if(size.x<=0||size.y<=0||size.z<=0)throw new Error("Male skin pelvic reference bounds are empty.");
- const bridgeGeometry=new THREE.SphereGeometry(1,64,40);
- // The source asset's hidden genital region leaves an opening in the front
- // surface. Use a very shallow, smoothly edged continuity surface rather than
- // a raised ellipsoid; front-facing normals prevent a dark oval from appearing
- // solely because the closure has a different lighting direction.
- const bridgeNormals=bridgeGeometry.getAttribute("normal");
- for(let i=0;i<bridgeNormals.count;i++)bridgeNormals.setXYZ(i,0,0,1);
- bridgeNormals.needsUpdate=true;
- const bridge=new THREE.Mesh(bridgeGeometry,skinMaterial);
- bridge.name="Male skin · neutral closed pelvis surface";
- bridge.position.copy(center);bridge.scale.set(size.x*.72,size.y*.72,Math.max(size.z*.015,.002));
- bridge.castShadow=true;bridge.receiveShadow=true;bridge.userData.skinLayer=true;group.add(bridge);
+ if(bridgeIndex<0)throw new Error("Male skin asset has no external pelvic reference for the neutral closure.");
+ // Rebuild only the boundary left by the excluded sensitive surface. This avoids
+ // a generic oval overlay and follows the actual opening in the surrounding skin.
+ const boundaryEdges=[...excludedEdges.values()].filter(edge=>edge.count===1);
+ const adjacency=new Map(),pointsByKey=new Map();
+ for(const edge of boundaryEdges){
+  const a=pointKey(edge.a),b=pointKey(edge.b);
+  if(!adjacency.has(a))adjacency.set(a,[]);if(!adjacency.has(b))adjacency.set(b,[]);
+  adjacency.get(a).push(b);adjacency.get(b).push(a);pointsByKey.set(a,edge.a);pointsByKey.set(b,edge.b);
+ }
+ const unused=new Set(adjacency.keys()),loops=[];
+ while(unused.size){
+  const first=unused.values().next().value,loop=[first];unused.delete(first);
+  let previous=null,current=first,guard=0;
+  while(guard++<boundaryEdges.length+4){
+   const next=(adjacency.get(current)||[]).find(key=>key!==previous&&(key===first||unused.has(key)));
+   if(!next)break;
+   if(next===first)break;
+   loop.push(next);unused.delete(next);previous=current;current=next;
+  }
+  if(loop.length>=8&&(adjacency.get(current)||[]).includes(first))loops.push(loop);
+ }
+ loops.sort((a,b)=>b.length-a.length);
+ const outline=loops[0];
+ if(!outline)throw new Error("Could not recover a closed boundary around the excluded pelvic surface.");
+ const boundary=outline.map(key=>new THREE.Vector3(...pointsByKey.get(key)));
+ const center=boundary.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(1/boundary.length);
+ const bounds=new THREE.Box3().setFromPoints(boundary),extent=bounds.getSize(new THREE.Vector3());
+ const depthAxis=extent.x<=extent.y&&extent.x<=extent.z?0:extent.y<=extent.z?1:2;
+ const bulge=Math.max(Math.min(extent.x,extent.y,extent.z)*.12,.003);
+ const inner=boundary.map(p=>p.clone().lerp(center,.38));
+ const positionValues=[];
+ for(const p of boundary)positionValues.push(p.x,p.y,p.z);
+ for(const p of inner){p.setComponent(depthAxis,p.getComponent(depthAxis)+bulge);positionValues.push(p.x,p.y,p.z);}
+ const centerPoint=center.clone();centerPoint.setComponent(depthAxis,centerPoint.getComponent(depthAxis)+bulge*1.35);
+ const centerIndex=boundary.length*2;positionValues.push(centerPoint.x,centerPoint.y,centerPoint.z);
+ const indices=[],n=boundary.length;
+ for(let i=0;i<n;i++){const next=(i+1)%n;indices.push(i,next,n+next,i,n+next,n+i);indices.push(n+i,n+next,centerIndex);}
+ const patchGeometry=new THREE.BufferGeometry();
+ patchGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positionValues,3));patchGeometry.setIndex(indices);patchGeometry.computeVertexNormals();patchGeometry.computeBoundingBox();patchGeometry.computeBoundingSphere();
+ const patch=new THREE.Mesh(patchGeometry,skinMaterial);
+ patch.name="Male skin · neutral closed pelvic surface";patch.castShadow=true;patch.receiveShadow=true;patch.userData.skinLayer=true;group.add(patch);
  group.updateMatrixWorld(true);
  const sourceBounds=new THREE.Box3().setFromObject(group);
  const sourceSize=sourceBounds.getSize(new THREE.Vector3()),sourceCenter=sourceBounds.getCenter(new THREE.Vector3());
