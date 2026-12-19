@@ -58,9 +58,14 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
- const boundaryEdgeOwners=new Map(),pendingBatches=[];
+ const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
- const recordBoundaryEdge=(a,b,sectionKey)=>{const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;let owners=boundaryEdgeOwners.get(key);if(!owners){owners=new Set();boundaryEdgeOwners.set(key,owners);}owners.add(sectionKey);};
+ const recordSectionEdge=(a,b,sectionKey)=>{
+  const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;
+  if(!sectionEdgeCounts.has(sectionKey))sectionEdgeCounts.set(sectionKey,new Map());
+  const edges=sectionEdgeCounts.get(sectionKey),entry=edges.get(key)||{a:ka,b:kb,count:0,points:[a.clone(),b.clone()]};
+  entry.count++;edges.set(key,entry);
+ };
  // Second pass splits the imported anatomical surface into independently
  // replaceable section groups. Every triangle stays with its anatomical part;
  // section boundaries therefore do not depend on the source GLB's mesh naming.
@@ -90,6 +95,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      for(let c=0;c<attribute.itemSize;c++)batch.kept[key].push(component(attribute,vertex,c));
     }
     const worldPoint=new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)).applyMatrix4(original.matrixWorld);
+    const sourceWorldPoint=worldPoint.clone();
     const alignedPoint=worldPoint.multiplyScalar(scale).add(offset);
     let indices=[mapping.a??rootBoneIndex,0,0,0],weights=[1,0,0,0];
     if(Array.isArray(mapping.shoulders)&&mapping.shoulders.length){
@@ -116,6 +122,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     }else if(mapping.b!==undefined&&mapping.b!==mapping.a){
      indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
     }
+    const sourceKey=quantizedPoint(sourceWorldPoint);
+    if(!sectionVertexWeights.has(sectionKey))sectionVertexWeights.set(sectionKey,new Map());
+    if(!sectionVertexWeights.get(sectionKey).has(sourceKey))sectionVertexWeights.get(sectionKey).set(sourceKey,{indices:[...indices],weights:[...weights]});
     batch.skinIndices.push(...indices);batch.skinWeights.push(...weights);skinnedVertices++;
    }
    batch.triangles++;sourceTriangles++;visibleTriangles++;
@@ -127,7 +136,51 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // normals across section boundaries and do not create cross-section transition
  // bands: adjacent shells must never pull, wrinkle, or trench one another.
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
- let transitionBlendVertices=0;
+ let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0;
+ const capMeshes=[];
+ for(const [sectionKey,edgeMap] of sectionEdgeCounts){
+  const boundary=[...edgeMap.values()].filter(edge=>edge.count===1),adjacency=new Map(),pointByKey=new Map();
+  for(const edge of boundary){
+   for(const [key,point] of [[edge.a,edge.points[0]],[edge.b,edge.points[1]]]){
+    if(!adjacency.has(key))adjacency.set(key,[]);
+    adjacency.get(key).push(key===edge.a?edge.b:edge.a);pointByKey.set(key,point);
+   }
+  }
+  const visited=new Set(),weightsByPoint=sectionVertexWeights.get(sectionKey)||new Map();
+  for(const edge of boundary){
+   const seed=edge.a+"|"+edge.b;if(visited.has(seed))continue;
+   const loop=[edge.a],start=edge.a;let previous=edge.a,current=edge.b;visited.add(seed);
+   for(let guard=0;guard<boundary.length+2;guard++){
+    loop.push(current);const neighbors=adjacency.get(current)||[];
+    const next=neighbors.find(key=>key!==previous&&!visited.has(current<key?current+"|"+key:key+"|"+current));
+    if(!next){if(current===start)break;const closing=neighbors.find(key=>key===start);if(closing){visited.add(current<start?current+"|"+start:start+"|"+current);current=start;}break;}
+    visited.add(current<next?current+"|"+next:next+"|"+current);previous=current;current=next;
+    if(current===start)break;
+   }
+   if(loop.length<4||current!==start)continue;
+   loop.pop();
+   const points=loop.map(key=>pointByKey.get(key));if(points.length<3)continue;
+   const center=points.reduce((sum,point)=>sum.add(point),new THREE.Vector3()).multiplyScalar(1/points.length);
+   const normal=new THREE.Vector3();
+   for(let i=0;i<points.length;i++){const a=points[i].clone().sub(center),b=points[(i+1)%points.length].clone().sub(center);normal.add(new THREE.Vector3().crossVectors(a,b));}
+   if(normal.lengthSq()<1e-12)continue;normal.normalize();
+   const u=points[1].clone().sub(points[0]).normalize(),v=new THREE.Vector3().crossVectors(normal,u).normalize();
+   const contour=points.map(point=>new THREE.Vector2(point.clone().sub(center).dot(u),point.clone().sub(center).dot(v)));
+   const triangles=THREE.ShapeUtils.triangulateShape(contour,[]);
+   if(!triangles.length)continue;
+   const capGeometry=new THREE.BufferGeometry(),positions=[],skinIndices=[],skinWeights=[];
+   for(const key of loop){
+    const point=pointByKey.get(key),influence=weightsByPoint.get(key);
+    if(!influence)throw new Error("Male skin shell cap is missing its source-joint weights: "+sectionKey);
+    positions.push(point.x,point.y,point.z);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
+   }
+   capGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+   capGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+   capGeometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+   capGeometry.setIndex(triangles.flat());capGeometry.computeVertexNormals();capGeometry.computeBoundingBox();capGeometry.computeBoundingSphere();
+   capMeshes.push({sectionKey,geometry:capGeometry});closedShellBoundaryLoops++;closedShellCapTriangles+=triangles.length;
+  }
+ }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
   const filtered=new THREE.BufferGeometry();
   for(const [key,values] of Object.entries(batch.kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
@@ -143,6 +196,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;
   mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
  }
+ for(const cap of capMeshes){
+  const mesh=new THREE.SkinnedMesh(cap.geometry,skinMaterial);
+  mesh.name="Male sealed shell end cap · "+cap.sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData={skinLayer:true,skinSection:cap.sectionKey,independentlyReplaceable:true,sealedShellEnd:true};
+  getSectionGroup(cap.sectionKey).add(mesh);meshCount++;
+ }
  if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
@@ -155,11 +213,10 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   }
   return[key,[...used].sort()];
  }));
- const sharedBoundaryEdges=[...boundaryEdgeOwners.entries()].filter(([,owners])=>owners.size>1);
+ const sharedBoundaryEdges=[];
  const boundaryPairs={};
- for(const [,owners] of sharedBoundaryEdges){const keys=[...owners].sort();for(let a=0;a<keys.length;a++)for(let b=a+1;b<keys.length;b++){const pair=keys[a]+" <-> "+keys[b];boundaryPairs[pair]=(boundaryPairs[pair]||0)+1;}}
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
