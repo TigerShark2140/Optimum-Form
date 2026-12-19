@@ -310,12 +310,39 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
    geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
    geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
-   capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge});
+   capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge,capBone:segmentMapping&&nearestEndpoint?(nearestEndpoint==="end"?mapping.b:mapping.a):mapping?.a});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
    boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
   }
  }
+ // Recalculate each segment's weights against the actual source-skin end
+ // contours, not the independently authored skeleton pivot coordinates. This
+ // makes the real shoulder/elbow/hip/knee boundaries land exactly on their
+ // assigned joints even when the two source assets have different proportions.
+ const segmentEndpointPairs=new Map();
+ for(const sectionKey of sectionGroups.keys()){
+  const mapping=sectionMappings.get(sectionKey);
+  if(!mapping||mapping.a===mapping.b||!Number.isInteger(mapping.a)||!Number.isInteger(mapping.b))continue;
+  const pairs=boundaryLoopProximities.filter(pair=>pair.section===sectionKey);
+  const startPair=pairs.find(pair=>pair.nearestEndpoint==="start"),endPair=pairs.find(pair=>pair.nearestEndpoint==="end");
+  if(startPair&&endPair)segmentEndpointPairs.set(sectionKey,{start:new THREE.Vector3(...startPair.center),end:new THREE.Vector3(...endPair.center),mapping});
+ }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
+  const endpointPair=segmentEndpointPairs.get(sectionKey);
+  if(endpointPair){
+   const {start,end,mapping}=endpointPair,axis=end.clone().sub(start),axisLengthSq=axis.lengthSq(),positionValues=batch.kept.position,weightMap=sectionVertexWeights.get(sectionKey);
+   const blendFraction=THREE.MathUtils.clamp(mapping.endpointBlendFraction??.18,.05,.4);
+   const smooth=t=>{const value=THREE.MathUtils.clamp(t,0,1);return value*value*(3-2*value);};
+   for(let vertex=0;vertex<positionValues.length/3;vertex++){
+    const localPoint=new THREE.Vector3(positionValues[vertex*3],positionValues[vertex*3+1],positionValues[vertex*3+2]);
+    const sourceWorldPoint=localPoint.clone().applyMatrix4(original.matrixWorld),alignedPoint=sourceWorldPoint.clone().multiplyScalar(scale).add(offset);
+    const distal=axisLengthSq>1e-10?THREE.MathUtils.clamp(alignedPoint.clone().sub(start).dot(axis)/axisLengthSq,0,1):.5,proximal=1-distal;
+    const startAnchor=1-smooth(distal/blendFraction),endAnchor=1-smooth((1-distal)/blendFraction),freeWeight=Math.max(0,1-startAnchor-endAnchor),total=startAnchor+endAnchor+freeWeight||1;
+    const weights=[(proximal*freeWeight+startAnchor)/total,(distal*freeWeight+endAnchor)/total,0,0],indices=[mapping.a,mapping.b,0,0];
+    for(let slot=0;slot<4;slot++){batch.skinIndices[vertex*4+slot]=indices[slot];batch.skinWeights[vertex*4+slot]=weights[slot];}
+    if(weightMap)weightMap.set(quantizedPoint(sourceWorldPoint),{indices:[...indices],weights:[...weights]});
+   }
+  }
   const filtered=new THREE.BufferGeometry();
   for(const [key,values] of Object.entries(batch.kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
   filtered.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(batch.skinIndices,4));
@@ -331,6 +358,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
  }
  for(const cap of capMeshes){
+  if(Number.isInteger(cap.capBone)){
+   const indices=cap.geometry.getAttribute("skinIndex"),weights=cap.geometry.getAttribute("skinWeight");
+   for(let vertex=0;vertex<indices.count;vertex++){indices.setXYZW(vertex,cap.capBone,0,0,0);weights.setXYZW(vertex,1,0,0,0);}
+   indices.needsUpdate=true;weights.needsUpdate=true;
+  }
   const mesh=new THREE.SkinnedMesh(cap.geometry,skinMaterial);
   mesh.name="Male sealed shell end cap · "+cap.sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData={skinLayer:true,skinSection:cap.sectionKey,independentlyReplaceable:true,sealedShellEnd:true};
   getSectionGroup(cap.sectionKey).add(mesh);meshCount++;
