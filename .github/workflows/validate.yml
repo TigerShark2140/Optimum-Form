@@ -407,6 +407,7 @@ jobs:
           await page.mouse.up();
           const draggedState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (Math.hypot(draggedState.position[0] - dragStartState.position[0], draggedState.position[1] - dragStartState.position[1], draggedState.position[2] - dragStartState.position[2]) < .001) throw new Error('Dragging the selected apparel did not change its 3D placement.');
+          if (!draggedState.attached) throw new Error('Dragging the preview apparel did not attach it to the main model.');
           await page.locator('#apparel-transform-mode').selectOption('rotate');
           await page.locator('#apparel-rotation-x').evaluate(input => { input.value = '24'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.locator('#apparel-transform-mode').selectOption('scale');
