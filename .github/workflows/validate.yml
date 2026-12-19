@@ -165,6 +165,7 @@ jobs:
           const neutralSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
           const skinPoseDelta = Math.max(0, ...tposeSkin.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (neutralSkin.points[index]?.[axis] ?? value)))));
           if (skinPoseDelta < 0.002) throw new Error('Male skin vertices did not deform when the articulated shoulders moved: ' + skinPoseDelta);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
           await page.locator('[data-pose="tpose"]').click();
           await page.waitForTimeout(350);
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
@@ -560,6 +561,7 @@ jobs:
           path: |
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
+            /tmp/optimum-editor-male-skin-neutral.png
             /tmp/optimum-editor-female-tab-before-pose.png
           if-no-files-found: ignore
 
