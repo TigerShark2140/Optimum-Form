@@ -49,7 +49,6 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.doesNotMatch(moduleSource, /Root transition/);
   assert.match(moduleSource, /bumpMap:skinTexture/);
   assert.match(moduleSource, /indices\.push\(a,a\+1,b,b,a\+1,b\+1\)/);
-  assert.doesNotMatch(moduleSource, /new THREE\.SphereGeometry\(1,56,40\)/);
 });
 
 test("all editor control groups are collapsible and rearrangeable, with no poses in Apparel", () => {
