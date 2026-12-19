@@ -15,7 +15,7 @@ test("release deployment is serialized after the built-in Pages deployment and p
  assert.match(workflow,/actions\/upload-pages-artifact@v3/);
  assert.match(workflow,/actions\/deploy-pages@v4/);
  assert.match(workflow,/path: \.\/dist/);
- assert.ok(workflow.includes("ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}"));
+ assert.ok(workflow.includes("ref: ${{ github.event.workflow_run.head_sha || github.sha }}"));
  assert.match(workflow,/cp -R editor-source\/optimum-3d-editor dist\/optimum-3d-editor/);
  assert.match(workflow,/rm -rf dist\/optimum-model-studio dist\/optimum-model-studio-preview/);
  assert.ok(validation.includes("ref: ${{ github.event.pull_request.head.sha || github.sha }}"));
