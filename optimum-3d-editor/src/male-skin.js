@@ -213,9 +213,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    }else{
     const capRingStart=positions.length/3;
     for(const key of loop){
-     const point=pointByKey.get(key);
+     const point=pointByKey.get(key),normal=normalsByPoint.get(key),influence=weightsByPoint.get(key);
+     if(!normal||!influence)throw new Error("Male skin shell cap is missing boundary attributes: "+sectionKey);
      positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);
-     const influence=weightsByPoint.get(key);
      skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
     }
     capIndices=triangles.flat().map(index=>capRingStart+index);
