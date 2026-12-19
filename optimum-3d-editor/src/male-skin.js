@@ -326,7 +326,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      }
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const shoulderRootOverlap=sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start";
-     const extensionDistance=shoulderRootOverlap?.10:THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
+     const extensionDistance=shoulderRootOverlap ? 0.10 : THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
      // The overlap must live inside the neighbouring segment, not remain a
