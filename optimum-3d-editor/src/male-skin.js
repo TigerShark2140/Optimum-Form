@@ -486,6 +486,52 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   mesh.name="Male sealed shell end cap · "+cap.sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData={skinLayer:true,skinSection:cap.sectionKey,independentlyReplaceable:true,sealedShellEnd:true};
   getSectionGroup(cap.sectionKey).add(mesh);meshCount++;
  }
+ // Close the natural axillary web with a thin, poseable skin surface.
+ // This is a curved sheet between the lateral torso and medial upper arm,
+ // not a sphere or a bulky shoulder pad. It follows both the spine and
+ // shoulder bones so the web remains covered as the arm moves.
+ let axillaryWebCount=0;
+ for(const side of ["l","r"]){
+  const mapping=sectionMappings.get("upper-arm-"+side);
+  if(!mapping||!Number.isInteger(mapping.a)||!Number.isInteger(mapping.startBridgeBone))continue;
+  const shoulder=new THREE.Vector3(...mapping.start);
+  const torsoCenter=targetBounds.getCenter(new THREE.Vector3()),targetSize=targetBounds.getSize(new THREE.Vector3());
+  const sign=shoulder.x>=torsoCenter.x?1:-1;
+  const spanX=THREE.MathUtils.clamp(targetSize.x*.075,.075,.12);
+  const spanY=THREE.MathUtils.clamp(targetSize.y*.058,.09,.13);
+  const depth=THREE.MathUtils.clamp(targetSize.z*.075,.035,.055);
+  const rows=7,columns=7,positions=[],skinIndices=[],skinWeights=[],indices=[];
+  for(const face of [1,-1]){
+   const base=positions.length/3;
+   for(let row=0;row<=rows;row++){
+    const v=row/rows;
+    for(let column=0;column<=columns;column++){
+     const u=column/columns;
+     const x=shoulder.x-sign*spanX*(1-u);
+     const y=shoulder.y-.025-spanY*v;
+     const z=shoulder.z+face*(depth+Math.sin(Math.PI*u)*Math.sin(Math.PI*v)*depth*.35);
+     const local=new THREE.Vector3(x,y,z).sub(offset).divideScalar(scale);
+     positions.push(local.x,local.y,local.z);
+     const armWeight=.12+.76*u,torsoWeight=1-armWeight;
+     const influence=encodeInfluence(new Map([[mapping.startBridgeBone,torsoWeight],[mapping.a,armWeight]]));
+     skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
+    }
+   }
+   for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
+    const a=base+row*(columns+1)+column,b=a+1,c=a+(columns+1)+1,d=a+(columns+1);
+    if(face===1)indices.push(a,b,c,a,c,d);else indices.push(a,c,b,a,d,c);
+   }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+  geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
+  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const mesh=new THREE.SkinnedMesh(geometry,skinMaterial);
+  mesh.name="Male axillary skin web · "+side;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;
+  mesh.userData={skinLayer:true,skinSection:"upper-arm-"+side,axillaryWeb:true,independentlyReplaceable:true};
+  getSectionGroup("upper-arm-"+side).add(mesh);meshCount++;axillaryWebCount++;
+ }
  // The proximal upper-arm sleeves themselves form the axillary bridges.
  // They extend through the torso shell with tapered, torso-blended weights;
  // no separate shoulder pads are added.
@@ -541,5 +587,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
