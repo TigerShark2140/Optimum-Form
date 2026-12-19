@@ -401,7 +401,11 @@ jobs:
           if (await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().visible)) throw new Error('Remove control did not hide the interchangeable assembly.');
           await page.locator('#external-anatomy-restore').click();
           const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
-          if (!finalState.visible || finalState.preset !== 'erect-large' || finalState.contains.length !== 5 || finalState.meshCount !== 7 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.contains.length !== 5 || finalState.meshCount !== 7 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          await page.locator('#male-tab').click();
+          const attachedOnMale = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
+          if (!attachedOnMale.visible || !attachedOnMale.attached) throw new Error('Selected external anatomy did not remain attached when returning to the main male model.');
+          await page.locator('#parts-tab').click();
           await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
           await browser.close();
