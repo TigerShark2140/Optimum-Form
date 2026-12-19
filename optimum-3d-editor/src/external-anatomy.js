@@ -51,7 +51,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
       positions.push(point.x,point.y,point.z);uvs.push(j/radialSegments,t);
       if(i<tubularSegments&&j<radialSegments){
         const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
-        indices.push(a,b,a+1,b,b+1,a+1);
+        indices.push(a,a+1,b,b,a+1,b+1);
       }
     }
   }
