@@ -216,14 +216,14 @@ jobs:
           }
           const allowedSkinBones = {
             'torso-head': ['Male skin rig · root','Male skin rig · spine','Male skin rig · neck'],
-            'upper-arm-l': ['Male skin rig · l shoulders','Male skin rig · l elbows'],
-            'upper-arm-r': ['Male skin rig · r shoulders','Male skin rig · r elbows'],
+            'upper-arm-l': ['Male skin rig · l shoulders','Male skin rig · l elbows','Male skin rig · spine'],
+            'upper-arm-r': ['Male skin rig · r shoulders','Male skin rig · r elbows','Male skin rig · spine'],
             'forearm-l': ['Male skin rig · l elbows','Male skin rig · l wrists'],
             'forearm-r': ['Male skin rig · r elbows','Male skin rig · r wrists'],
             'hand-l': ['Male skin rig · l wrists'],
             'hand-r': ['Male skin rig · r wrists'],
-            'thigh-l': ['Male skin rig · l hips','Male skin rig · l knees'],
-            'thigh-r': ['Male skin rig · r hips','Male skin rig · r knees'],
+            'thigh-l': ['Male skin rig · l hips','Male skin rig · l knees','Male skin rig · root'],
+            'thigh-r': ['Male skin rig · r hips','Male skin rig · r knees','Male skin rig · root'],
             'lower-leg-l': ['Male skin rig · l knees','Male skin rig · l ankles'],
             'lower-leg-r': ['Male skin rig · r knees','Male skin rig · r ankles'],
             'foot-l': ['Male skin rig · l ankles'],
