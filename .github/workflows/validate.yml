@@ -170,10 +170,11 @@ jobs:
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
             await page.locator('#reset-pose').click();
             const boneIndices = await page.evaluate(key => window.__optimum3DEditor.skinBoneIndices?.[key], joint);
-            if (!Array.isArray(boneIndices) || !boneIndices.length || boneIndices.some(index => !Number.isInteger(index))) {
+            const jointIndices = Array.isArray(boneIndices) ? boneIndices : [boneIndices];
+            if (!jointIndices.length || jointIndices.some(index => !Number.isInteger(index))) {
               throw new Error('Male skin rig did not expose valid bone indices for ' + joint + ': ' + JSON.stringify(boneIndices));
             }
-            const baseline = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), boneIndices);
+            const baseline = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), jointIndices);
             if (baseline.vertexCount < 1 || !baseline.points.length) {
               throw new Error('Male skin has no weighted vertices for ' + joint + ': ' + JSON.stringify(baseline));
             }
