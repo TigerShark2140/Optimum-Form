@@ -227,7 +227,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const alignedCenter=loopA.center.clone().add(loopB.center).multiplyScalar(.5).multiplyScalar(scale).add(offset);
    const sectionPartId={"upper-arm-r":"FMA37722","upper-arm-l":"FMA37723","forearm-r":"FMA38266","forearm-l":"FMA38267","thigh-r":"FMA37791","thigh-l":"FMA37792","lower-leg-r":"FMA37829","lower-leg-l":"FMA37830"}[sectionKey];
    const sectionPartIndex=sectionPartId?parts.indexOf(sectionPartId):-1,sourceBox=sectionPartIndex>=0?boxes[sectionPartIndex]:null;
-   const sourceStartY=sourceBox?sourceBox[4]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[1]*scale+offset.y:null;
+   // Anatomical bounds are [minX,maxX,minY,maxY,minZ,maxZ]. Use the Y slots;
+   // the previous X/Z indices silently classified shoulder contours as elbows.
+   const sourceStartY=sourceBox?sourceBox[3]*scale+offset.y:null,sourceEndY=sourceBox?sourceBox[2]*scale+offset.y:null;
    // Prefer the imported segment's own endpoint heights when they are
    // meaningfully separated. The source skin and rig can differ laterally,
    // so Euclidean distance to the rig pivots can misclassify a shoulder
