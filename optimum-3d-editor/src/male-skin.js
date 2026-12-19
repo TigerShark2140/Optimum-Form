@@ -404,6 +404,16 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const axis=endpointPair.end.clone().sub(endpointPair.start),axisLength=axis.length();
   if(axisLength<1e-5)continue;
   const axisUnit=axis.clone().multiplyScalar(1/axisLength),inverseBlend=1/overlapBlendFraction;
+  const mapping=endpointPair.mapping;
+  // The source GLB and articulated skeleton are independently authored, so
+  // their joint centres are not coincident. Move each closed skin rim all the
+  // way onto its assigned pivot, then continue it 6.5 cm through that joint.
+  // This is especially important at the shoulder, where the source rim can
+  // sit more than 10 cm down the humerus from the socket pivot.
+  const startTarget=new THREE.Vector3(...mapping.start).addScaledVector(axisUnit,-jointOverlap);
+  const endTarget=new THREE.Vector3(...mapping.end).addScaledVector(axisUnit,jointOverlap);
+  const startCorrection=startTarget.sub(endpointPair.start);
+  const endCorrection=endTarget.sub(endpointPair.end);
   const section=sectionGroups.get(sectionKey);
   for(const mesh of section?.children||[]){
    if(!mesh.isSkinnedMesh)continue;
@@ -415,17 +425,18 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     const fraction=alignedPoint.clone().sub(endpointPair.start).dot(axis)/(axisLength*axisLength);
     const startExtension=1-overlapSmooth(fraction*inverseBlend);
     const endExtension=overlapSmooth((fraction-(1-overlapBlendFraction))*inverseBlend);
-    const displacement=axisUnit.clone().multiplyScalar(jointOverlap*(endExtension-startExtension));
+    const displacement=startCorrection.clone().multiplyScalar(startExtension).addScaledVector(endCorrection,endExtension);
     if(displacement.lengthSq()<1e-12)continue;
     const extended=alignedPoint.add(displacement).applyMatrix4(inverseWorld);
     position.setXYZ(vertex,extended.x,extended.y,extended.z);
    }
    position.needsUpdate=true;
-   // Rebuild normals after the small tapered axial extension so the overlap
-   // band shades as a continuous sleeve rather than retaining stale normals.
+   // Rebuild normals after repositioning the sleeve ends onto their true
+   // skeletal pivots and tapering the overlap into the independent segment.
    mesh.geometry.computeVertexNormals();
    mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
    mesh.userData.jointOverlapMeters=jointOverlap;
+   mesh.userData.jointEndpointCorrections={start:startCorrection.toArray(),end:endCorrection.toArray()};
   }
  }
  skeleton.update();
