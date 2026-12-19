@@ -209,6 +209,12 @@ jobs:
           await page.locator('[data-pose="tpose"]').click();
           await page.waitForTimeout(350);
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
+          await page.locator('[data-pose="armsForward"]').click();
+          await page.waitForTimeout(350);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-elbow-pose.png', fullPage: true });
+          await page.locator('[data-pose="squat"]').click();
+          await page.waitForTimeout(350);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-knee-pose.png', fullPage: true });
           await page.locator('#skeleton-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           const restoredSkeleton = await page.evaluate(() => {
@@ -602,6 +608,8 @@ jobs:
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
             /tmp/optimum-editor-male-skin-neutral.png
+            /tmp/optimum-editor-male-skin-elbow-pose.png
+            /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
           if-no-files-found: ignore
 
