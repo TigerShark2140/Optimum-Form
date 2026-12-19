@@ -37,6 +37,11 @@ test("Parts & Apparel provides selection, removal and restoration controls", () 
 
 test("external anatomy uses detailed skin surfaces and a separately coloured glans", () => {
   assert.match(moduleSource, /makeSkinTexture/);
+  assert.match(moduleSource, /const valueNoise=/);
+  assert.match(moduleSource, /const slopeAt=/);
+  assert.match(moduleSource, /axialSegments=64/);
+  assert.match(moduleSource, /const fineFold=1\+\.0008/);
+  assert.doesNotMatch(moduleSource, /Math\.sin\(x\*\.021/);
   assert.match(moduleSource, /buildShaftGeometry/);
   assert.match(moduleSource, /buildGlansGeometry/);
   assert.match(moduleSource, /makePairedTestesGeometry/);
