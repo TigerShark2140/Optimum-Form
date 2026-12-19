@@ -1,5 +1,5 @@
 import { buildMaleSkin } from "./male-skin.js?v=3";
-import { buildExternalAnatomy } from "./external-anatomy.js?v=16";
+import { buildExternalAnatomy } from "./external-anatomy.js?v=17";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -394,7 +394,7 @@ function selectExternalAnatomy(){
  externalAnatomyRoot.scale.setScalar(1);
  externalAnatomyAttached=true;externalAnatomyRoot.visible=activeSection==="parts"||activeSection==="male";
  const option=externalAnatomySelect.selectedOptions[0];
- externalAnatomyStatus.textContent=option.textContent+" selected. The complete assembly is mounted at the male pelvis and can be exchanged using this selector.";
+ externalAnatomyStatus.textContent=option.textContent+(preset.startsWith("original-")?" selected. This is one of the six legacy Original Naked Skin silhouettes.":" selected. The complete assembly is mounted at the male pelvis and can be exchanged using this selector.");
  applySavedPlacement();
 }
 externalAnatomySelect.addEventListener("change",selectExternalAnatomy);
