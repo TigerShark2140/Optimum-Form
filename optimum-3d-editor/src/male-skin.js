@@ -158,7 +158,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     if(current===start)break;
    }
    if(loop.length<4||current!==start)continue;
-   loop.pop();
    const points=loop.map(key=>pointByKey.get(key));if(points.length<3)continue;
    const center=points.reduce((sum,point)=>sum.add(point),new THREE.Vector3()).multiplyScalar(1/points.length);
    const normal=new THREE.Vector3();
