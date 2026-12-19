@@ -718,7 +718,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   const axis=axes[0],aspectRatio=size[axis]/Math.max(size[axes[1]],1e-6);
   const low=new THREE.Vector3(),high=new THREE.Vector3();
   low[axis]=geometry.boundingBox.min[axis];high[axis]=geometry.boundingBox.max[axis];
-  const headAtMin=low.distanceTo(targetCenter)<high.distanceTo(targetCenter);
+  const headAtMin=low.distanceTo(targetCenter)>high.distanceTo(targetCenter);
   return{...batch,geometry,size,axis,aspectRatio,headAtMin,sourcePartId:String(parts[batch.partIndex]||"").split("~")[0]};
  });
  // The source catalogue only carries numeric FMA IDs. Identify the elongated
