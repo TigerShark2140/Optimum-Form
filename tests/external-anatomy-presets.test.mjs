@@ -20,7 +20,7 @@ test("external anatomy offers six interchangeable resting and erect size presets
 
 test("each preset is a single replaceable assembly with both testes and a shared pelvic socket", () => {
   assert.match(moduleSource, /assembly\.name="Male external anatomy/);
-  assert.match(moduleSource, /contains:\["shaft","glans","scrotal-envelope","left-testis","right-testis"\]/);
+  assert.match(moduleSource, /contains:\["shaft","glans","corona","scrotal-envelope","internal-testes-contained"\]/);
   assert.match(moduleSource, /attachmentSocket:\{name:"male-pelvic-external-anatomy"/);
   assert.match(moduleSource, /interchangeable:true/);
 });
@@ -30,7 +30,7 @@ test("Parts & Apparel provides selection, removal and restoration controls", () 
   assert.match(editorHtml, /id="external-anatomy-remove"/);
   assert.match(editorHtml, /id="external-anatomy-restore"/);
   assert.match(editorMain, /buildExternalAnatomy\(THREE,externalAnatomyRoot,preset\)/);
-  assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);
+  assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);\n  assert.match(editorMain, /rigPanel\.hidden=parts/);
 });
 
 
@@ -39,15 +39,15 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /buildShaftGeometry/);
   assert.match(moduleSource, /buildGlansGeometry/);
   assert.match(moduleSource, /Glans · distinct natural coloration/);
-  assert.match(moduleSource, /makeSkinTexture\(THREE,0xc98278/);
+  assert.match(moduleSource, /makeSkinTexture\(THREE,0xc98278/);\n  assert.match(moduleSource, /convertLinearToSRGB/);\n  assert.match(moduleSource, /scrotal:makeSkinTexture/);\n  assert.match(moduleSource, /scrotalColor:/);
   assert.match(moduleSource, /bumpMap:skinTexture/);
-  assert.match(moduleSource, /indices\.push\(a,a\+1,b,b,a\+1,b\+1\)/);
+  assert.match(moduleSource, /indices\.push\(a,a\+1,b,b,a\+1,b\+1\)/);\n  assert.doesNotMatch(moduleSource, /new THREE\.SphereGeometry\(1,56,40\)/);
 });
 
 test("all editor control groups are collapsible and rearrangeable, with no poses in Apparel", () => {
   assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 6);
   assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 6);
-  assert.match(editorHtml, /widget-drag-handle/);
+  assert.match(editorHtml, /\.panel\[hidden\]\{display:none!important\}/);\n  assert.match(editorHtml, /widget-drag-handle/);
   assert.match(editorHtml, /pointermove/);
   assert.match(editorHtml, /localStorage\.setItem\(storagePrefix/);
   const apparelStart = editorHtml.indexOf('id="apparel-panel"');
