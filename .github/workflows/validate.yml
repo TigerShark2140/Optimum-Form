@@ -148,8 +148,11 @@ jobs:
           if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319')) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
           }
-          if (skinState.names.some(name => /genital|penis|scrotum/i.test(name)) || !skinState.names.some(name => name.includes('neutral closed pelvis'))) {
-            throw new Error('Male skin must retain a closed neutral pelvis and contain no genital anatomy: ' + JSON.stringify(skinState.names));
+          if (skinState.names.some(name => /genital|penis|scrotum/i.test(name))) {
+            throw new Error('Male skin mesh names must not expose genital anatomy: ' + JSON.stringify(skinState.names));
+          }
+          if (debug.skinSurface.excludedTriangleTotal < 1 || !Object.values(debug.skinSurface.excludedPartCounts || {}).some(count => count > 0)) {
+            throw new Error('Male skin did not actually remove sensitive source triangles: ' + JSON.stringify(debug.skinSurface));
           }
           await page.waitForTimeout(350);
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
