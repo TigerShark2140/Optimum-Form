@@ -1,4 +1,5 @@
 import { buildMaleSkin } from "./male-skin.js";
+import { buildExternalAnatomy } from "./external-anatomy.js";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -39,6 +40,8 @@ const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skele
 // the female skin placeholder remains empty until its own surface is ready.
 const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
+const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
+buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 const skullMaterial=makeHoneycombMaterial();
@@ -344,6 +347,11 @@ async function loadBothModels(){
  }catch(error){const message=error?.message||String(error);console.error("New female skeleton failed:",error);window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",ready:false,error:message};setStatus("Female skeleton failed",true);$("#view-hint").textContent=message;}
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
+const externalAnatomySelect=$("#external-anatomy-preset"),externalAnatomyStatus=$("#external-anatomy-status");
+function selectExternalAnatomy(){const preset=externalAnatomySelect.value;buildExternalAnatomy(THREE,externalAnatomyRoot,preset);externalAnatomyRoot.visible=activeSection==="parts";const option=externalAnatomySelect.selectedOptions[0];externalAnatomyStatus.textContent=option.textContent+" selected. The complete assembly is mounted at the male pelvis and can be exchanged using this selector.";}
+externalAnatomySelect.addEventListener("change",selectExternalAnatomy);
+$("#external-anatomy-remove").addEventListener("click",()=>{externalAnatomyRoot.visible=false;externalAnatomyStatus.textContent="Assembly removed from the preview. Choose Restore selected assembly to put it back.";});
+$("#external-anatomy-restore").addEventListener("click",()=>{externalAnatomyRoot.visible=true;selectExternalAnatomy();});
 function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>p.rotation[axis]=value);angleValue.textContent=slider.value+"°";}
 function resetSection(section=activeSection){
  const targetPivots=section==="male"?malePivots:section==="female"?femalePivots:null;
@@ -381,19 +389,22 @@ function animate(){requestAnimationFrame(animate);controls.update();if(renderer)
 resize();animate();loadBothModels();
 (()=>{
  const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
- const copy={parts:["Parts & apparel workspace","A separate library for creating, organizing and fitting optional parts and clothing. Nothing is attached to either model yet."]};
+ const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female";
+  const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=male&&activeLayer==="skin";});
-  skinLayerNotice.hidden=activeLayer!=="skin"||section==="parts"||(male&&maleReady);
-  canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
-  placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(male&&activeLayer==="skin");});
+  externalAnatomyRoot.visible=parts;
+  skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
+  canvas.style.display="block";label.style.display="";hint.style.display="";
+  placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
+  maleRoot.visible=male||parts;femaleRoot.visible=female;
+  maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts||!(male&&activeLayer==="skin");});
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
-  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];setStatus("Workspace ready");}
+  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";hint.textContent="Drag to orbit · Pinch or scroll to zoom";controls.target.set(0,.88,0);camera.position.set(.34,1.02,2.55);controls.update();setStatus("External anatomy workspace ready");}
  }
 
  const layerTabs=[...document.querySelectorAll(".layer-tab")];
