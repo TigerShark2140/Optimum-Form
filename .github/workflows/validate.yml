@@ -394,14 +394,14 @@ jobs:
             await page.locator('#external-anatomy-preset').selectOption(preset);
             await page.waitForFunction(value => {
               const state = window.__optimum3DEditor?.externalAnatomyState?.();
-              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 6 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy';
+              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 7 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy';
             }, preset, { timeout: 10000 });
           }
           await page.locator('#external-anatomy-remove').click();
           if (await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().visible)) throw new Error('Remove control did not hide the interchangeable assembly.');
           await page.locator('#external-anatomy-restore').click();
           const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
-          if (!finalState.visible || finalState.preset !== 'erect-large' || finalState.contains.length !== 5 || finalState.meshCount !== 6 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          if (!finalState.visible || finalState.preset !== 'erect-large' || finalState.contains.length !== 5 || finalState.meshCount !== 7 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
           await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
           await browser.close();
