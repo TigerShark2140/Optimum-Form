@@ -39,15 +39,17 @@ jobs:
           bash scripts/download-anatomy-assets.sh dist
           npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
           node editor-source/optimum-3d-editor/scripts/strip-skeleton-assets.mjs dist/assets/anatomy dist/optimum-3d-editor/assets/anatomy
+          cp dist/assets/anatomy/body-skin.glb dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           test -s dist/anatomy-lab/index.html
           test -s dist/anatomy-lab-v2/index.html
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=290"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=293"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           test -s dist/assets/anatomy/body-skin.glb
           test -s dist/assets/anatomy/body-muscles.glb
           test -s dist/assets/anatomy/body-skeleton.glb
@@ -99,10 +101,19 @@ jobs:
             window.addEventListener('unhandledrejection', event => window.__optimumEditorErrors.push(String(event.reason?.message || event.reason)));
           });
           await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              state: document.querySelector('#app-state')?.textContent,
+              hint: document.querySelector('#view-hint')?.textContent,
+              editor: window.__optimum3DEditor || null,
+              browserErrors: window.__optimumEditorErrors || [],
+              resources: performance.getEntriesByType('resource').filter(entry => /anatomy|three|meshopt|main\.js/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize, responseEnd: entry.responseEnd }))
+            }));
+            throw new Error('Male skeleton load did not settle: ' + JSON.stringify(diagnostic) + '; ' + error.message);
+          });
           const debug = await page.evaluate(() => {
             const d = window.__optimum3DEditor;
-            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, joints: d.joints } : null;
+            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, skinMeshCount: d.skinMeshCount, skinSurface: d.skinSurface, joints: d.joints } : null;
           });
           if (!debug || !debug.ready || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DEditor, browserErrors: window.__optimumEditorErrors })); throw new Error('New male skeleton did not load: ' + JSON.stringify({ ...failure, nodeErrors: errors })); }
           if (!debug.connectionNode || debug.connectionNode.id !== 'male-crown-01' || debug.connectionNode.shape !== 'horizontal-disc' || debug.connectionNode.topSurface !== 'skull-contoured' || debug.connectionNode.contourSampleCount < 300 || debug.connectionNode.parent !== 'neck' || debug.connectionNode.diameter < 0.04 || debug.connectionNode.diameter > 0.08 || debug.connectionNode.thickness <= 0 || !debug.connectionNode.worldPosition.every(Number.isFinite)) throw new Error('Male crown connection node is missing or incorrectly specified: ' + JSON.stringify(debug.connectionNode));
@@ -123,6 +134,48 @@ jobs:
           if (tpose.length !== 2 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
           await page.waitForTimeout(500);
           await page.screenshot({ path: '/tmp/optimum-editor-male-tpose.png' });
+
+          // Validate the replaceable male skin layer itself, not only the rig.
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
+          const skinState = await page.evaluate(() => ({
+            ...window.__optimum3DEditor.skinLayerState(),
+            state: document.querySelector('#view-label')?.textContent?.trim()
+          }));
+          if (skinState.count !== debug.skinMeshCount || skinState.count < 1 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
+            throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
+          }
+          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319')) {
+            throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
+          }
+          if (skinState.names.some(name => /genital|penis|scrotum/i.test(name))) {
+            throw new Error('Male skin mesh names must not expose genital anatomy: ' + JSON.stringify(skinState.names));
+          }
+          if (debug.skinSurface.excludedTriangleTotal < 1 || !Object.values(debug.skinSurface.excludedPartCounts || {}).some(count => count > 0)) {
+            throw new Error('Male skin did not actually remove sensitive source triangles: ' + JSON.stringify(debug.skinSurface));
+          }
+          if (!debug.skinSurface.boneCount || debug.skinSurface.boneCount < 15 || debug.skinSurface.skinnedVertices < 3000 || skinState.skinnedCount !== skinState.count) {
+            throw new Error('Male outer skin must be bound to the articulated skin skeleton: ' + JSON.stringify({ surface: debug.skinSurface, layer: skinState }));
+          }
+          const tposeSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
+          if (tposeSkin.skinnedMeshCount < 1 || tposeSkin.boneCount < 15 || tposeSkin.vertexCount < 3000 || !tposeSkin.points.length) {
+            throw new Error('Male skin deformation probe could not inspect the skinned surface: ' + JSON.stringify(tposeSkin));
+          }
+          await page.locator('#reset-pose').click();
+          const neutralSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
+          const skinPoseDelta = Math.max(0, ...tposeSkin.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (neutralSkin.points[index]?.[axis] ?? value)))));
+          if (skinPoseDelta < 0.002) throw new Error('Male skin vertices did not deform when the articulated shoulders moved: ' + skinPoseDelta);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
+          await page.locator('[data-pose="tpose"]').click();
+          await page.waitForTimeout(350);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
+          await page.locator('#skeleton-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
+          const restoredSkeleton = await page.evaluate(() => {
+            const state = window.__optimum3DEditor.skinLayerState();
+            return { visibleSkin: state.visible, visibleSkeleton: state.visibleSkeleton.length, skeletonNames: state.visibleSkeleton };
+          });
+          if (restoredSkeleton.visibleSkin !== 0 || restoredSkeleton.visibleSkeleton < 20) throw new Error('Switching back to Skeleton did not restore the underlying rig: ' + JSON.stringify(restoredSkeleton));
           await page.locator('#reset-pose').click();
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
@@ -508,6 +561,7 @@ jobs:
           path: |
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
+            /tmp/optimum-editor-male-skin-neutral.png
             /tmp/optimum-editor-female-tab-before-pose.png
           if-no-files-found: ignore
 
