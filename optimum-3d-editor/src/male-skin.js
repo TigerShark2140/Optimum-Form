@@ -764,6 +764,8 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  };
  for(const batch of prepared){
   const position=batch.geometry.getAttribute("position"),full=batch.take,glans=[],shaft=[];
+  const axisGetter=batch.axis==="x"?"getX":batch.axis==="y"?"getY":"getZ";
+  const axisValue=index=>position[axisGetter](index);
   const namedGlans=/glans|glans penis|head of penis/i.test(batch.partLabel||"");
   const isPenile=batch===penileRegion&&!namedGlans;
   const threshold=batch.headAtMin
@@ -773,15 +775,15 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   else if(isPenile){
    for(let i=0;i+2<full.length;i+=3){
     const a=full[i],b=full[i+1],c=full[i+2];
-    const centroid=(position.getComponent(a,batch.axis==="x"?0:batch.axis==="y"?1:2)+position.getComponent(b,batch.axis==="x"?0:batch.axis==="y"?1:2)+position.getComponent(c,batch.axis==="x"?0:batch.axis==="y"?1:2))/3;
+    const centroid=(axisValue(a)+axisValue(b)+axisValue(c))/3;
     const inHead=batch.headAtMin?centroid<=threshold:centroid>=threshold;
     (inHead?glans:shaft).push(a,b,c);
    }
    if(!glans.length){
     const ordered=[];
     for(let i=0;i+2<full.length;i+=3){
-     const a=full[i],b=full[i+1],c=full[i+2],component=batch.axis==="x"?0:batch.axis==="y"?1:2;
-     ordered.push({indices:[a,b,c],value:(position.getComponent(a,component)+position.getComponent(b,component)+position.getComponent(c,component))/3});
+     const a=full[i],b=full[i+1],c=full[i+2];
+     ordered.push({indices:[a,b,c],value:(axisValue(a)+axisValue(b)+axisValue(c))/3});
     }
     ordered.sort((a,b)=>batch.headAtMin?a.value-b.value:b.value-a.value);
     const capCount=Math.max(1,Math.floor(ordered.length*.18));
@@ -789,11 +791,13 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
    }
   }else{shaft.push(...full);}
   const fallbackLabel=batch.partLabel||("Source region "+batch.sourcePartId);
-  if(isPenile){
+  if(namedGlans){
+   addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
+  }else if(isPenile){
    addRegionMesh(batch,shaft,"Penile shaft · "+fallbackLabel,false);
    addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
   }else{
-   addRegionMesh(batch,shaft,fallbackLabel,namedGlans);
+   addRegionMesh(batch,shaft,fallbackLabel,false);
   }
   regionDiagnostics.push({partId:batch.sourcePartId,label:fallbackLabel,dimensions:batch.size.toArray(),axis:batch.axis,aspectRatio:batch.aspectRatio,triangles:full.length/3,glansTriangles:glans.length/3});
   faces+=full.length/3;batch.geometry.dispose();
