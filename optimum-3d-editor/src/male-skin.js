@@ -231,10 +231,16 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    // Resolve the nearer joint by projecting the opening centre onto its
    // actual bone axis. A Y-only test silently returned null for horizontal
    // upper arms, leaving their shoulder and elbow boundaries as exposed caps.
-   const segmentAxis=segmentMapping?new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)):null;
-   const endpointFraction=segmentMapping&&segmentAxis.lengthSq()>1e-8?alignedCenter.clone().sub(new THREE.Vector3(...mapping.start)).dot(segmentAxis)/segmentAxis.lengthSq():null;
+   const segmentStart=segmentMapping?new THREE.Vector3(...mapping.start):null;
+   const segmentEnd=segmentMapping?new THREE.Vector3(...mapping.end):null;
+   // The imported skin and skeleton can differ slightly in proportions, so
+   // the opening centre is not guaranteed to sit exactly on the bone axis.
+   // Assign each opening to its nearest actual joint pivot in 3D space.
+   const startDistance=segmentMapping?alignedCenter.distanceTo(segmentStart):null;
+   const endDistance=segmentMapping?alignedCenter.distanceTo(segmentEnd):null;
+   const endpointFraction=segmentMapping&&startDistance+endDistance>1e-8?startDistance/(startDistance+endDistance):null;
    const endpointFractionY=endpointFraction;
-   const nearestEndpoint=segmentMapping?(endpointFraction!==null?(endpointFraction<=.5?"start":"end"):null):null;
+   const nearestEndpoint=segmentMapping?(startDistance<=endDistance?"start":"end"):null;
    const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    let sleeveDirection=null;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
