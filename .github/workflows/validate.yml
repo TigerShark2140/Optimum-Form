@@ -99,7 +99,16 @@ jobs:
             window.addEventListener('unhandledrejection', event => window.__optimumEditorErrors.push(String(event.reason?.message || event.reason)));
           });
           await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || document.querySelector('#app-state')?.textContent?.includes('MALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              state: document.querySelector('#app-state')?.textContent,
+              hint: document.querySelector('#view-hint')?.textContent,
+              editor: window.__optimum3DEditor || null,
+              browserErrors: window.__optimumEditorErrors || [],
+              resources: performance.getEntriesByType('resource').filter(entry => /anatomy|three|meshopt|main\.js/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize, responseEnd: entry.responseEnd }))
+            }));
+            throw new Error('Male skeleton load did not settle: ' + JSON.stringify(diagnostic) + '; ' + error.message);
+          });
           const debug = await page.evaluate(() => {
             const d = window.__optimum3DEditor;
             return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, skinMeshCount: d.skinMeshCount, joints: d.joints } : null;
