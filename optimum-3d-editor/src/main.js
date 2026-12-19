@@ -276,10 +276,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const segmentPart=(id,startPivot,endPivot)=>{
    const a=boneIndexByPivot.get(startPivot),b=boneIndexByPivot.get(endPivot);
    if(a===undefined||b===undefined)throw new Error("Male skin rig is missing a segment bone for "+id+".");
-   skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray()};
+   skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray(),startJoint:startPivot.name,endJoint:endPivot.name,endpointBlendFraction:.18};
   };
   const shoulderBlendCandidates=["l","r"].map(side=>({bone:boneIndexByPivot.get(groups.get(side).shoulders),position:groups.get(side).shoulders.userData.worldPosition.toArray()}));
-  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.24};
+  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.36};
   skinPartBoneMap["FMA10461"]={...shoulderSurfaceMapping};skinPartBoneMap["FMA10462"]={...shoulderSurfaceMapping};
   singlePart("FMA22988",spineBone);
   singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
@@ -292,20 +292,22 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const thighId=side==="r"?"FMA37791":"FMA37792";
    const legId=side==="r"?"FMA37829":"FMA37830";
    const footId=side==="r"?"FMA37835":"FMA37836";
-   skinPartBoneMap[upperId]={a:boneIndexByPivot.get(g.shoulders),b:boneIndexByPivot.get(g.elbows),start:g.shoulders.userData.worldPosition.toArray(),end:g.elbows.userData.worldPosition.toArray()};
+   skinPartBoneMap[upperId]={a:boneIndexByPivot.get(g.shoulders),b:boneIndexByPivot.get(g.elbows),start:g.shoulders.userData.worldPosition.toArray(),end:g.elbows.userData.worldPosition.toArray(),startJoint:g.shoulders.name,endJoint:g.elbows.name,endpointBlendFraction:.18};
    segmentPart(forearmId,g.elbows,g.wrists);
-   singlePart(handId,boneIndexByPivot.get(g.wrists));
+   skinPartBoneMap[handId]={a:boneIndexByPivot.get(g.wrists),startJoint:g.wrists.name,endJoint:g.wrists.name};
    segmentPart(thighId,g.hips,g.knees);segmentPart(legId,g.knees,g.ankles);
-   singlePart(footId,boneIndexByPivot.get(g.ankles));
+   skinPartBoneMap[footId]={a:boneIndexByPivot.get(g.ankles),startJoint:g.ankles.name,endJoint:g.ankles.name};
   }
   root.updateMatrixWorld(true);
   const skinSkeleton=new THREE.Skeleton(skinBones);skinSkeleton.calculateInverses();skinSkeleton.update();
   const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root,skeleton:skinSkeleton,rootBoneIndex,partBoneMap:skinPartBoneMap});
   root.userData.maleSkinMeshCount=skin.count;
-  root.userData.maleSkinMeshes=[skin.group,...skin.group.children];
+  root.userData.maleSkinSections=skin.sections;
+  root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
   root.userData.maleSkinSkeleton=skinSkeleton;
+  root.userData.maleSkinBoneIndices={spine:spineBone,neck:neckBone,shoulders:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).shoulders)),elbows:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).elbows)),wrists:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).wrists)),hips:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).hips)),knees:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).knees)),ankles:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).ankles))};
   skin.group.visible=true;
-  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,skinnedVertices:skin.skinnedVertices,boneCount:skin.boneCount,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,scale:skin.scale,offset:skin.offset};
+  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,skinnedVertices:skin.skinnedVertices,boneCount:skin.boneCount,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,sectionCounts:skin.sectionCounts,receivesShadow:skin.receivesShadow,boundaryTopology:skin.boundaryTopology,anchoredEndpointVertices:skin.anchoredEndpointVertices,scale:skin.scale,offset:skin.offset};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  // Validate only the articulated skeleton. The removable skin deliberately
@@ -331,7 +333,7 @@ async function loadBothModels(){
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleReady=true;if(activeSection==="male"){maleRoot.visible=true;frameModel(maleRoot);$("#view-label").textContent="MALE SKELETON · ARTICULATED RIG";setStatus("New male skeleton ready");}if(pendingPose?.section==="male"){const queued=pendingPose.name;pendingPose=null;pose(queued,"male");}
-  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,shoulderGirdleBones:male.shoulderGirdleBones,humeriOnSocketPivots:male.humeriOnSocketPivots,connectionNode:male.connectionNode,skinMeshCount:male.skinMeshCount,skinSurface:male.skinSurface,skinLayerState:()=>{const skin=[],visibleSkeleton=[];maleRoot.updateMatrixWorld(true);maleRoot.traverse(o=>{if(o.userData?.skinLayer)skin.push({name:o.name,visible:o.visible,skinned:o.isSkinnedMesh===true});if(o.userData?.skeletonLayer&&o.visible)visibleSkeleton.push(o.name);});return{count:skin.length,visible:skin.filter(o=>o.visible).length,names:skin.map(o=>o.name),visibleSkeleton,skinnedCount:skin.filter(o=>o.skinned).length};},skinDeformationProbe:()=>{maleRoot.updateMatrixWorld(true);maleRoot.userData.maleSkinSkeleton?.update();const points=[];let vertexCount=0;maleRoot.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;const p=mesh.geometry.getAttribute("position");vertexCount+=p.count;const stride=Math.max(1,Math.floor(p.count/24));for(let i=0;i<p.count;i+=stride){points.push(mesh.getVertexPosition(i,new THREE.Vector3()).toArray());}});return{skinnedMeshCount:maleRoot.userData.maleSkinMeshCount||0,boneCount:maleRoot.userData.maleSkinSkeleton?.bones.length||0,vertexCount,points};},joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(maleRoot),currentPose:()=>activePoses.male,ready:true};
+  window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",boneCount:male.attached,anatomicalParts:male.parts,bounds:male.bounds,shoulderSockets:male.shoulderSockets,shoulderGirdleBones:male.shoulderGirdleBones,humeriOnSocketPivots:male.humeriOnSocketPivots,connectionNode:male.connectionNode,skinMeshCount:male.skinMeshCount,skinSurface:male.skinSurface,skinBoneIndices:maleRoot.userData.maleSkinBoneIndices,skinSections:()=>Object.fromEntries(Object.entries(maleRoot.userData.maleSkinSections||{}).map(([key,section])=>[key,{visible:section.visible,meshCount:section.children.length,vertices:section.children.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0)}])),setSkinSectionVisible:(key,visible)=>{const section=maleRoot.userData.maleSkinSections?.[key];if(!section)return false;section.visible=!!visible;return true;},skinLayerState:()=>{const skin=[],visibleSkeleton=[];maleRoot.updateMatrixWorld(true);maleRoot.traverse(o=>{if(o.userData?.skinLayer)skin.push({name:o.name,visible:o.visible,skinned:o.isSkinnedMesh===true});if(o.userData?.skeletonLayer&&o.visible)visibleSkeleton.push(o.name);});return{count:skin.length,visible:skin.filter(o=>o.visible).length,names:skin.map(o=>o.name),visibleSkeleton,skinnedCount:skin.filter(o=>o.skinned).length};},skinDeformationProbe:(boneIndices=null)=>{maleRoot.updateMatrixWorld(true);maleRoot.userData.maleSkinSkeleton?.update();const points=[];let vertexCount=0;const selected=boneIndices===null?null:new Set(Array.isArray(boneIndices)?boneIndices:[boneIndices]);maleRoot.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;const p=mesh.geometry.getAttribute("position"),si=mesh.geometry.getAttribute("skinIndex"),sw=mesh.geometry.getAttribute("skinWeight");const matches=[];for(let i=0;i<p.count;i++){if(selected){let influenced=false;for(let c=0;c<4;c++){if(selected.has(Math.round(c===0?si.getX(i):c===1?si.getY(i):c===2?si.getZ(i):si.getW(i)))&&(c===0?sw.getX(i):c===1?sw.getY(i):c===2?sw.getZ(i):sw.getW(i))>.001){influenced=true;break;}}if(!influenced)continue;}matches.push(i);}vertexCount+=matches.length;const stride=Math.max(1,Math.ceil(matches.length/256));for(let j=0;j<matches.length;j+=stride)points.push(mesh.getVertexPosition(matches[j],new THREE.Vector3()).toArray());});return{skinnedMeshCount:maleRoot.userData.maleSkinMeshCount||0,boneCount:maleRoot.userData.maleSkinSkeleton?.bones.length||0,vertexCount,points};},joints:Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(maleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(maleRoot),currentPose:()=>activePoses.male,ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New male skeleton failed:",error);window.__optimum3DEditor={source:"Open Anatomy 3D · anatomy-male.glb",ready:false,error:message};setStatus("Male skeleton failed",true);$("#view-hint").textContent=message;}
  try{
   setStatus("Loading new female skeleton");

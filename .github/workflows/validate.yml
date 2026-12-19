@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin]
+    branches: [development, main, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -113,7 +113,7 @@ jobs:
           });
           const debug = await page.evaluate(() => {
             const d = window.__optimum3DEditor;
-            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, skinMeshCount: d.skinMeshCount, skinSurface: d.skinSurface, joints: d.joints } : null;
+            return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, skinMeshCount: d.skinMeshCount, skinSurface: d.skinSurface, skinSections: d.skinSections?.(), joints: d.joints } : null;
           });
           if (!debug || !debug.ready || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DEditor, browserErrors: window.__optimumEditorErrors })); throw new Error('New male skeleton did not load: ' + JSON.stringify({ ...failure, nodeErrors: errors })); }
           if (!debug.connectionNode || debug.connectionNode.id !== 'male-crown-01' || debug.connectionNode.shape !== 'horizontal-disc' || debug.connectionNode.topSurface !== 'skull-contoured' || debug.connectionNode.contourSampleCount < 300 || debug.connectionNode.parent !== 'neck' || debug.connectionNode.diameter < 0.04 || debug.connectionNode.diameter > 0.08 || debug.connectionNode.thickness <= 0 || !debug.connectionNode.worldPosition.every(Number.isFinite)) throw new Error('Male crown connection node is missing or incorrectly specified: ' + JSON.stringify(debug.connectionNode));
@@ -145,8 +145,30 @@ jobs:
           if (skinState.count !== debug.skinMeshCount || skinState.count < 1 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
-          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319')) {
+          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1 || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
+          }
+          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedBoundaryVertices < 1 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals < 1 || debug.skinSurface.boundaryTopology.transitionBlendVertices < 1) {
+            throw new Error('Male skin shared-boundary weight/normal reconciliation is missing or incomplete: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
+          console.log('MALE_SKIN_BOUNDARY_TOPOLOGY', JSON.stringify(debug.skinSurface.boundaryTopology));
+          console.log('MALE_SKIN_SHARED_BOUNDARY_VERTICES', debug.skinSurface.boundaryTopology.sharedBoundaryVertices);
+          if (debug.skinSurface.boundaryTopology.sharedSectionEdges < 1) console.warn('No exact shared edges across skin sections; joint transitions will need geometric overlap sleeves.');
+          const expectedSkinSections = ['torso-head','upper-arm-l','upper-arm-r','forearm-l','forearm-r','hand-l','hand-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r','foot-l','foot-r'];
+          if (!debug.skinSections || expectedSkinSections.some(key => !debug.skinSections[key] || debug.skinSections[key].meshCount < 1 || debug.skinSections[key].vertices < 3)) {
+            throw new Error('Male skin is missing an independently replaceable anatomical section: ' + JSON.stringify(debug.skinSections));
+          }
+          const sectionToggle = await page.evaluate(() => {
+            const api = window.__optimum3DEditor;
+            const before = api.skinSections()['upper-arm-l'].visible;
+            const hidden = api.setSkinSectionVisible('upper-arm-l', false);
+            const afterHide = api.skinSections()['upper-arm-l'].visible;
+            const shown = api.setSkinSectionVisible('upper-arm-l', true);
+            const afterShow = api.skinSections()['upper-arm-l'].visible;
+            return { before, hidden, afterHide, shown, afterShow };
+          });
+          if (!sectionToggle.before || !sectionToggle.hidden || sectionToggle.afterHide || !sectionToggle.shown || !sectionToggle.afterShow) {
+            throw new Error('Male upper-arm skin section cannot be independently hidden and restored: ' + JSON.stringify(sectionToggle));
           }
           if (skinState.names.some(name => /genital|penis|scrotum/i.test(name))) {
             throw new Error('Male skin mesh names must not expose genital anatomy: ' + JSON.stringify(skinState.names));
@@ -165,10 +187,40 @@ jobs:
           const neutralSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
           const skinPoseDelta = Math.max(0, ...tposeSkin.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (neutralSkin.points[index]?.[axis] ?? value)))));
           if (skinPoseDelta < 0.002) throw new Error('Male skin vertices did not deform when the articulated shoulders moved: ' + skinPoseDelta);
+          // Exercise every articulated group against vertices actually weighted to that group.
+          // This catches a skin layer that technically has bones but leaves a joint unbound.
+          for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
+            await page.locator('#reset-pose').click();
+            const boneIndices = await page.evaluate(key => window.__optimum3DEditor.skinBoneIndices?.[key], joint);
+            const jointIndices = Array.isArray(boneIndices) ? boneIndices : [boneIndices];
+            if (!jointIndices.length || jointIndices.some(index => !Number.isInteger(index))) {
+              throw new Error('Male skin rig did not expose valid bone indices for ' + joint + ': ' + JSON.stringify(boneIndices));
+            }
+            const baseline = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), jointIndices);
+            if (baseline.vertexCount < 1 || !baseline.points.length) {
+              throw new Error('Male skin has no weighted vertices for ' + joint + ': ' + JSON.stringify(baseline));
+            }
+            await page.locator('#joint-select').selectOption(joint);
+            await page.locator('#axis-select').selectOption('x');
+            await page.locator('#angle-slider').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+            await page.waitForTimeout(100);
+            const articulated = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), boneIndices);
+            const delta = Math.max(0, ...baseline.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (articulated.points[index]?.[axis] ?? value)))));
+            if (articulated.vertexCount !== baseline.vertexCount || delta < 0.001) {
+              throw new Error('Male skin did not deform at the ' + joint + ' joint: ' + JSON.stringify({ vertices: baseline.vertexCount, articulated: articulated.vertexCount, delta }));
+            }
+          }
+          await page.locator('#reset-pose').click();
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
           await page.locator('[data-pose="tpose"]').click();
           await page.waitForTimeout(350);
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
+          await page.locator('[data-pose="armsForward"]').click();
+          await page.waitForTimeout(350);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-elbow-pose.png', fullPage: true });
+          await page.locator('[data-pose="squat"]').click();
+          await page.waitForTimeout(350);
+          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-knee-pose.png', fullPage: true });
           await page.locator('#skeleton-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           const restoredSkeleton = await page.evaluate(() => {
@@ -562,6 +614,8 @@ jobs:
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
             /tmp/optimum-editor-male-skin-neutral.png
+            /tmp/optimum-editor-male-skin-elbow-pose.png
+            /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
           if-no-files-found: ignore
 
