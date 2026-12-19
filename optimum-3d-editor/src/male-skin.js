@@ -229,6 +229,49 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     }
     capIndices=triangles.flat().map(index=>capRingStart+index);
    }
+   // Subdivide each cap triangle around an interior point and gently dome that
+   // point along the shell's outward normal. This avoids the visibly flat,
+   // paper-like patches produced by a single planar triangulation of a curved
+   // anatomical opening, while retaining each shell's own bone influences.
+   const capVertexCount=positions.length/3;
+   const capCenter=new THREE.Vector3();
+   for(let index=0;index<ringCount;index++){
+    const offset=(capRingStart+index)*3;
+    capCenter.add(new THREE.Vector3(positions[offset],positions[offset+1],positions[offset+2]));
+   }
+   capCenter.multiplyScalar(1/ringCount);
+   let capRadius=0;
+   for(let index=0;index<ringCount;index++){
+    const offset=(capRingStart+index)*3;
+    capRadius=Math.max(capRadius,new THREE.Vector3(positions[offset],positions[offset+1],positions[offset+2]).distanceTo(capCenter));
+   }
+   const originalCapTriangles=triangles;
+   const curvedCapIndices=[];
+   for(const triangle of originalCapTriangles){
+    const vertexIds=triangle.map(index=>capRingStart+index);
+    const points=vertexIds.map(index=>new THREE.Vector3(positions[index*3],positions[index*3+1],positions[index*3+2]));
+    const centroid=points[0].clone().add(points[1]).add(points[2]).multiplyScalar(1/3);
+    const radial=THREE.MathUtils.clamp(centroid.distanceTo(capCenter)/(capRadius||1),0,1);
+    const normal=vertexIds.reduce((sum,index)=>sum.add(new THREE.Vector3(normals[index*3],normals[index*3+1],normals[index*3+2])),new THREE.Vector3()).normalize();
+    centroid.addScaledVector(normal,capRadius*.16*(1-radial));
+    const centerIndex=positions.length/3;
+    positions.push(centroid.x,centroid.y,centroid.z);normals.push(normal.x,normal.y,normal.z);
+    if(makeOverlapSleeve){
+     skinIndices.push(sleeveBone,0,0,0);skinWeights.push(1,0,0,0);
+    }else{
+     const blended=new Map();
+     for(const vertexId of vertexIds)for(let slot=0;slot<4;slot++){
+      const weight=skinWeights[vertexId*4+slot]/3;
+      if(weight>1e-6){const bone=skinIndices[vertexId*4+slot];blended.set(bone,(blended.get(bone)||0)+weight);}
+     }
+     const top=[...blended].sort((a,b)=>b[1]-a[1]).slice(0,4),total=top.reduce((sum,item)=>sum+item[1],0)||1;
+     const ids=[0,0,0,0],values=[0,0,0,0];
+     top.forEach(([bone,weight],slot)=>{ids[slot]=bone;values[slot]=weight/total;});
+     skinIndices.push(...ids);skinWeights.push(...values);
+    }
+    curvedCapIndices.push(vertexIds[0],vertexIds[1],centerIndex,vertexIds[1],vertexIds[2],centerIndex,vertexIds[2],vertexIds[0],centerIndex);
+   }
+   capIndices=curvedCapIndices.concat(makeOverlapSleeve?capIndices.filter(index=>index>=capRingStart&&index<capRingStart+ringCount):[]);
    capGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
    capGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
    capGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
