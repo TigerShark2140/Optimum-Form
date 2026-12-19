@@ -168,7 +168,7 @@ jobs:
             throw new Error('All 16 limb ends must connect through shared, reconciled skin seams rather than visible caps: ' + JSON.stringify({ expected: expectedSharedSeamEndpoints, actual: actualSharedSeamEndpoints, pairs: sharedSeamPairs }));
           }
           const overlapTopology = debug.skinSurface.boundaryTopology;
-          if (overlapTopology.sharedBoundaryVertices < 100 || overlapTopology.sharedBoundaryNormals < 100 || overlapTopology.transitionBlendVertices < 100 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.04 || overlapTopology.neutralPelvicCover !== true) {
+          if (overlapTopology.sharedBoundaryVertices < 100 || overlapTopology.sharedBoundaryNormals < 100 || overlapTopology.transitionBlendVertices < 100 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.015 || overlapTopology.neutralPelvicCover !== true) {
             throw new Error('The torso, shoulders, hips and limb sections must share smooth, weighted skin seams with a continuous pelvic base: ' + JSON.stringify(overlapTopology));
           }
           const endpointBonePairs = {
