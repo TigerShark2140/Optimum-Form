@@ -259,10 +259,13 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   connectionNode={id:"male-crown-01",name:nodeMesh.name,shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",diameter:nodeRadius*2,thickness:nodeThickness,worldPosition:contoured.center.toArray(),parent:"neck"};
  }
  if(kind==="Male"){
-  const skin=buildMaleSkin({THREE,named,spine,neck,groups,root});
+  const skinBounds=new THREE.Box3();
+  root.traverse(object=>{if(object.isMesh&&object.userData?.skeletonLayer)skinBounds.expandByObject(object);});
+  const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root});
   root.userData.maleSkinMeshCount=skin.count;
-  root.userData.maleSkinMeshes=skin.meshes;
-  skin.meshes.forEach(mesh=>{mesh.visible=activeSection==="male"&&activeLayer==="skin";});
+  root.userData.maleSkinMeshes=[skin.group,...skin.group.children];
+  skin.group.visible=activeSection==="male"&&activeLayer==="skin";
+  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,excludedParts:skin.excludedParts,scale:skin.scale};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  // Validate only the articulated skeleton. The removable skin deliberately
