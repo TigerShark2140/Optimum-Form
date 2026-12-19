@@ -307,7 +307,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   root.userData.maleSkinSkeleton=skinSkeleton;
   root.userData.maleSkinBoneIndices={spine:spineBone,neck:neckBone,shoulders:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).shoulders)),elbows:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).elbows)),wrists:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).wrists)),hips:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).hips)),knees:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).knees)),ankles:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).ankles))};
   skin.group.visible=true;
-  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,skinnedVertices:skin.skinnedVertices,boneCount:skin.boneCount,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,sectionCounts:skin.sectionCounts,scale:skin.scale,offset:skin.offset};
+  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,skinnedVertices:skin.skinnedVertices,boneCount:skin.boneCount,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,sectionCounts:skin.sectionCounts,boundaryTopology:skin.boundaryTopology,scale:skin.scale,offset:skin.offset};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  // Validate only the articulated skeleton. The removable skin deliberately
