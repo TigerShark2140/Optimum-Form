@@ -389,6 +389,8 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden && window.__optimum3DEditor?.externalAnatomyState?.().visible === true, null, { timeout: 15000 });
+          const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
+          if (!anatomyCamera || anatomyCamera.distance > 1.5 || Math.abs(anatomyCamera.target[1] - .88) > .02) throw new Error('Parts & Apparel did not frame the detailed pelvic anatomy close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
           if (apparelWidgets.length !== 3 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           const apparelToggle = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
