@@ -13,7 +13,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const sensitive=new Set(["FMA322817","FMA54319"]);
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable continuous skin surface";group.visible=true;
- let sourceTriangles=0,visibleTriangles=0,meshCount=0;
+ let sourceTriangles=0,visibleTriangles=0,meshCount=0;\n const excludedPartCounts={};\n const readPartIndex=(attribute,index)=>{const raw=attribute.array[index*attribute.itemSize];return attribute.normalized&&!(attribute.array instanceof Float32Array)&&!(attribute.array instanceof Float64Array)?raw:Math.round(attribute.getX(index));};
  const excludedEdges=new Map();
  const pointKey=p=>p.map(v=>Math.round(v*100000)).join(",");
  const recordExcludedEdge=(a,b)=>{const ka=pointKey(a),kb=pointKey(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;const entry=excludedEdges.get(key)||{count:0,a,b};entry.count++;excludedEdges.set(key,entry);};
@@ -26,9 +26,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
   const attributes=geometry.attributes;
   const kept={};for(const key of Object.keys(attributes))kept[key]=[];
   for(let i=0;i<position.count;i+=3){
-   const partIndex=Math.round(part.getX(i));
+   const partIndex=readPartIndex(part,i);
    if(partIndex<0||partIndex>=parts.length)throw new Error("Male skin mesh references an unknown anatomical part.");
-   if(sensitive.has(String(parts[partIndex]).split("~")[0])){
+   if(sensitive.has(String(parts[partIndex]).split("~")[0])){\n    const excludedId=String(parts[partIndex]).split("~")[0];excludedPartCounts[excludedId]=(excludedPartCounts[excludedId]||0)+1;
     original.updateWorldMatrix(true,false);
     for(let vertex=0;vertex<3;vertex++){
      const point=new THREE.Vector3(position.getX(i+vertex),position.getY(i+vertex),position.getZ(i+vertex)).applyMatrix4(original.matrixWorld);
@@ -108,5 +108,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  group.scale.setScalar(scale);
  group.position.set(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  root.add(group);root.updateMatrixWorld(true);
- return{group,count:meshCount+(patchAdded?1:0),meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
+ return{group,count:meshCount+(patchAdded?1:0),meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],excludedPartCounts,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
 }
