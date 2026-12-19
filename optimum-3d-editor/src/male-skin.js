@@ -143,7 +143,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // normals across section boundaries and do not create cross-section transition
  // bands: adjacent shells must never pull, wrinkle, or trench one another.
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
- let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,overlapSleeveCount=0;const overlapSleeveSections=new Set(),boundaryLoopProximities=[];
+ let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,overlapSleeveCount=0;const overlapSleeveSections=new Set(),overlapSleeveEndpoints=new Set(),boundaryLoopProximities=[];
  const capMeshes=[];
  for(const [sectionKey,edgeMap] of sectionEdgeCounts){
   const boundary=[...edgeMap.values()].filter(edge=>edge.count===1),adjacency=new Map(),pointByKey=new Map();
@@ -211,11 +211,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     for(const key of loop){
      const extended=pointByKey.get(key).clone().add(extension);
      positions.push(extended.x,extended.y,extended.z);normals.push(capNormal.x,capNormal.y,capNormal.z);
-     skinIndices.push(mapping.a,0,0,0);skinWeights.push(1,0,0,0);
+     skinIndices.push(sleeveBone,0,0,0);skinWeights.push(1,0,0,0);
     }
     capIndices=triangles.flat().map(index=>capRingStart+index);
     capIndices.push(...sleeveIndices);
-    overlapSleeveCount++;overlapSleeveSections.add(sectionKey);
+    overlapSleeveCount++;overlapSleeveSections.add(sectionKey);overlapSleeveEndpoints.add(sectionKey+":"+nearestEndpoint);
    }else{
     const capRingStart=positions.length/3;
     for(const key of loop){
@@ -289,5 +289,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,overlapSleeveCount,overlapSleeveSections:[...overlapSleeveSections].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,overlapSleeveCount,overlapSleeveSections:[...overlapSleeveSections].sort(),overlapSleeveEndpoints:[...overlapSleeveEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
