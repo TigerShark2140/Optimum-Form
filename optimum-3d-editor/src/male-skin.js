@@ -577,15 +577,19 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
   "lower-leg-l":["thigh-l","foot-l"],"lower-leg-r":["thigh-r","foot-r"],
   "foot-l":["lower-leg-l"],"foot-r":["lower-leg-r"]
  };
+ const torsoPartIds=["FMA10461","FMA10462","FMA22984","FMA45285","FMA22988","FMA23021","FMA12166","FMA54241"];
  const addMappingBones=(allowed,mapping)=>{
   if(!mapping)return;
   for(const index of [mapping.a,mapping.b,mapping.startBridgeBone,...(mapping.shoulders||[]).map(item=>item.bone??item.b)])if(Number.isInteger(index))allowed.add(skeleton.bones[index]?.name||"UNKNOWN");
  };
+ const addSectionBones=(allowed,sectionKey)=>{
+  if(sectionKey==="torso-head")for(const partId of torsoPartIds)addMappingBones(allowed,partBoneMap[partId]);
+  else addMappingBones(allowed,sectionMappings.get(sectionKey));
+ };
  for(const [key,section] of sectionGroups){
   const allowed=new Set();
-  addMappingBones(allowed,sectionMappings.get(key));
-  for(const adjacent of adjacentSections[key]||[])addMappingBones(allowed,sectionMappings.get(adjacent));
-  if(key==="torso-head")for(const partId of ["FMA10461","FMA10462","FMA22984","FMA45285","FMA22988","FMA23021","FMA12166","FMA54241"])addMappingBones(allowed,partBoneMap[partId]);
+  addSectionBones(allowed,key);
+  for(const adjacent of adjacentSections[key]||[])addSectionBones(allowed,adjacent);
   for(const mesh of section.children){
    const indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
    for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++){
