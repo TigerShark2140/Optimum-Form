@@ -396,8 +396,14 @@ jobs:
           if (await page.locator('#external-anatomy-preset').isVisible()) throw new Error('External anatomy widget did not collapse.');
           await apparelToggle.locator('summary').click();
           if (!(await page.locator('#external-anatomy-preset').isVisible())) throw new Error('External anatomy widget did not expand again.');
+          await apparelToggle.locator('summary').click();
+          await page.locator('#apparel-panel [data-widget-id="interchangeable-assembly"] summary').click();
+          await page.locator('#apparel-panel [data-widget-id="model-notes"] summary').click();
+          await page.locator('#apparel-panel').evaluate(panel => { panel.scrollTop = 0; });
           const dragHandle = page.locator('#apparel-panel [data-widget-id="model-notes"] .widget-drag-handle');
           const dragTarget = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
+          await dragHandle.scrollIntoViewIfNeeded();
+          await dragTarget.scrollIntoViewIfNeeded();
           const from = await dragHandle.boundingBox(), to = await dragTarget.boundingBox();
           await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
           await page.mouse.down();
