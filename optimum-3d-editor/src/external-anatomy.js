@@ -58,9 +58,9 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   // resting presets angle downward, erect presets upward, and both project
   // slightly forward instead of pointing straight at the camera.
   const curve=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0,0,-.012),
-    new THREE.Vector3(0,drop*.48,.018),
-    new THREE.Vector3(0,drop,.042)
+    new THREE.Vector3(0,0,.012),
+    new THREE.Vector3(0,drop*.48,.064),
+    new THREE.Vector3(0,drop,.108)
   ]);
   const shaft=new THREE.Mesh(taperedTube(THREE,curve,radius*.94,radius*.78),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
