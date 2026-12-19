@@ -680,18 +680,24 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   if(!position||!part){geometry.dispose();return;}
   mesh.updateWorldMatrix(true,false);
   const matrix=mesh.matrixWorld;
-  const keep=[],take=[];
+  const takeByPart=new Map();
   for(let i=0;i+2<position.count;i+=3){
    const index=Math.round(part.getX(i));
    const tri=[i,i+1,i+2];
-   if(partIndices.has(index))take.push(...tri);
-   else{
-    keep.push(...tri);
+   if(partIndices.has(index)){
+    if(!takeByPart.has(index))takeByPart.set(index,[]);
+    takeByPart.get(index).push(...tri);
+   }else{
     for(const vertex of tri)sourceBounds.expandByPoint(new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)).applyMatrix4(matrix));
    }
   }
-  if(take.length)batches.push({geometry,material:mesh.material,mesh,matrix:matrix.clone(),take});
-  else geometry.dispose();
+  if(takeByPart.size){
+   for(const [partIndex,take] of takeByPart){
+    const label=String(parts[partIndex]||"").split("~").slice(1).join("~").trim();
+    batches.push({geometry:geometry.clone(),material:mesh.material,mesh,matrix:matrix.clone(),take,partIndex,partLabel:label});
+   }
+  }
+  geometry.dispose();
  });
  if(sourceBounds.isEmpty()||!batches.length)throw new Error("Legacy Average source mesh contains no recoverable external-anatomy triangles.");
  const sourceSize=sourceBounds.getSize(new THREE.Vector3()),targetSize=targetBounds.getSize(new THREE.Vector3());
@@ -711,14 +717,36 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   geometry.applyMatrix4(translation.clone().multiply(align));
   geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const sourceMaterial=Array.isArray(batch.material)?batch.material[0]:batch.material;
-  const material=new THREE.MeshStandardMaterial({color:0xe0b49a,roughness:.78,metalness:0,side:THREE.DoubleSide});
+  const label=batch.partLabel||("Source area "+(batch.partIndex+1));
+  const isGlans=/glans|glans penis|head of penis/i.test(label);
+  const material=new THREE.MeshPhysicalMaterial({
+   color:isGlans?0xc98279:0xe0b49a,roughness:isGlans?.58:.68,metalness:0,
+   clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
+   sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
+   specularIntensity:.32,side:THREE.DoubleSide
+  });
   if(sourceMaterial?.map){material.map=sourceMaterial.map;material.map.colorSpace=THREE.SRGBColorSpace;}
+  // A restrained micro-relief map gives the recovered source mesh a skin-like
+  // response under the editor's key, fill and rim lights without changing its silhouette.
+  if(typeof document!=="undefined"){
+   const detail=document.createElement("canvas");detail.width=128;detail.height=128;
+   const ctx=detail.getContext("2d"),pixels=ctx.createImageData(128,128);
+   let seed=0x51a7+batch.partIndex*97;
+   for(let i=0;i<pixels.data.length;i+=4){
+    seed=(seed*1664525+1013904223)>>>0;
+    const v=112+((seed>>>24)&63);pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;pixels.data[i+3]=255;
+   }
+   ctx.putImageData(pixels,0,0);
+   const detailMap=new THREE.CanvasTexture(detail);detailMap.wrapS=detailMap.wrapT=THREE.RepeatWrapping;
+   detailMap.repeat.set(5,5);detailMap.colorSpace=THREE.NoColorSpace;
+   material.bumpMap=detailMap;material.bumpScale=.00065;
+  }
   const mesh=new THREE.Mesh(geometry,material);
-  mesh.name="Recovered Original Average Size source geometry";
+  mesh.name="Recovered Original Average Size · "+label;
   mesh.castShadow=true;mesh.receiveShadow=true;
-  mesh.userData={legacySource:true,sourcePartIds:[...legacyPartIds],interchangeable:false,integratedSkinLayer:true};
+  mesh.userData={legacySource:true,sourcePartIds:[...legacyPartIds],sourcePartIndex:batch.partIndex,sourcePartLabel:label,glansTone:isGlans,interchangeable:false,integratedSkinLayer:true};
   group.add(mesh);faces+=batch.take.length/3;
  }
- group.userData={legacyId:1,label:"Average Size",source:"Original Model Studio body-skin.glb source mesh",faces,integratedSkinLayer:true,interchangeable:false};
+ group.userData={legacyId:1,label:"Average Size",source:"Original Model Studio body-skin.glb source mesh",faces,partLabels:batches.map(batch=>batch.partLabel),glansToneMeshCount:group.children.filter(mesh=>mesh.userData.glansTone).length,integratedSkinLayer:true,interchangeable:false};
  return group;
 }
