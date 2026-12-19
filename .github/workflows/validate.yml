@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=296"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=297"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -170,6 +170,11 @@ jobs:
           const expectedEndCapEndpoints = expectedEndCapSections.flatMap(section => [section + ':start', section + ':end']);
           if (expectedEndCapEndpoints.some(endpoint => !actualEndCapEndpoints.includes(endpoint))) {
             throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          }
+          const overlapTopology = debug.skinSurface.boundaryTopology;
+          const overlapSleeves = overlapTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'independent-phased-overlap-sleeve');
+          if (overlapTopology.sleeveExtensionCount !== 16 || overlapTopology.sleeveExtensionDistanceMax < 0.06 || overlapSleeves.length !== 16 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.axillaryWebCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.04 || overlapTopology.neutralPelvicCover !== true) {
+            throw new Error('Every limb endpoint must have a measured independent overlap sleeve, with shoulder/armpit bridges and a continuous neutral pelvic cover: ' + JSON.stringify(overlapTopology));
           }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
