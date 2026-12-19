@@ -279,11 +279,11 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray()};
   };
   const shoulderBlendCandidates=["l","r"].map(side=>({bone:boneIndexByPivot.get(groups.get(side).shoulders),position:groups.get(side).shoulders.userData.worldPosition.toArray()}));
-  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.20};
+  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.24};
   skinPartBoneMap["FMA10461"]={...shoulderSurfaceMapping};skinPartBoneMap["FMA10462"]={...shoulderSurfaceMapping};
   singlePart("FMA22988",spineBone);
   singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
-  singlePart("FMA23021",neckBone);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
+  segmentPart("FMA23021",spine,neck);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
   for(const side of ["l","r"]){
    const g=groups.get(side);
    const upperId=side==="r"?"FMA37722":"FMA37723";
