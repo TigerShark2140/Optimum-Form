@@ -247,7 +247,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const t=step/6,samples=aligned.first.map((a,i)=>{
       const b=aligned.second[i],point=a.point.clone().lerp(b.point,t),normal=a.normal.clone().add(b.normal);
       if(normal.lengthSq()<1e-8)normal.set(0,0,1);else normal.normalize();
-      point.addScaledVector(normal,-.018*Math.sin(Math.PI*t));
+      point.addScaledVector(normal,.025*Math.sin(Math.PI*t));
       const influences=new Map();
       for(const [source,factor] of [[a,1-t],[b,t]])for(const [bone,weight] of source.influences)influences.set(bone,(influences.get(bone)||0)+weight*factor);
       return{point,normal,influences};
