@@ -414,6 +414,7 @@ jobs:
           await page.locator('#external-anatomy-preset').selectOption('rest-small');
           const smallDefault = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (Math.abs(smallDefault.rotation[0]) > .001 || Math.abs(smallDefault.scale - 1) > .001) throw new Error('A different preset incorrectly inherited another preset\'s placement.');
+          await page.locator('#apparel-transform-mode').selectOption('move');
           await page.locator('#apparel-position-z').evaluate(input => { input.value = '0.025'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.locator('#apparel-placement-save').click();
           await page.locator('#external-anatomy-preset').selectOption('rest-medium');
