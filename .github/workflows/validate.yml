@@ -148,16 +148,72 @@ jobs:
           if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1 || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
           }
-          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedBoundaryVertices < 1 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals < 1 || debug.skinSurface.boundaryTopology.transitionBlendVertices < 1) {
-            throw new Error('Male skin shared-boundary weight/normal reconciliation is missing or incomplete: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedBoundaryVertices !== 0 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals !== 0 || debug.skinSurface.boundaryTopology.transitionBlendVertices !== 0) {
+            throw new Error('Independent male skin shells must not share boundary weights, normals, or transition blends: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           }
-          console.log('MALE_SKIN_BOUNDARY_TOPOLOGY', JSON.stringify(debug.skinSurface.boundaryTopology));
-          console.log('MALE_SKIN_SHARED_BOUNDARY_VERTICES', debug.skinSurface.boundaryTopology.sharedBoundaryVertices);
+          console.log('MALE_SKIN_INDEPENDENT_SHELL_TOPOLOGY', JSON.stringify(debug.skinSurface.boundaryTopology));
+          if (debug.skinSurface.boundaryTopology.closedShellBoundaryLoops < 40 || debug.skinSurface.boundaryTopology.pairedBoundaryLoopPairs < 20 || debug.skinSurface.boundaryTopology.closedShellCapTriangles < 1000) {
+            throw new Error('Independent male skin shells must bridge paired inner/outer contours into closed sleeve rims instead of filling each contour with a flat disk: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
+          if (!debug.skinSurface.boundaryTopology.boundaryLoopProximities?.every(pair => pair.section === 'torso-head' ? pair.pairSeparation < 0.15 : pair.pairSeparation < 0.04)) {
+            throw new Error('Male skin boundary pairing found contours that are too far apart for their shell or pelvic bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
+          }
+          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
+            throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
+          }
+          const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
+          const actualEndCapSections = debug.skinSurface.boundaryTopology.closedShellEndCapSections || [];
+          if (expectedEndCapSections.some(section => !actualEndCapSections.includes(section))) {
+            throw new Error('Every independent limb section must have closed, curved end caps at its joint boundaries: ' + JSON.stringify({ expected: expectedEndCapSections, actual: actualEndCapSections, topology: debug.skinSurface.boundaryTopology }));
+          }
+          const actualEndCapEndpoints = debug.skinSurface.boundaryTopology.closedShellEndCapEndpoints || [];
+          const expectedEndCapEndpoints = expectedEndCapSections.flatMap(section => [section + ':start', section + ':end']);
+          if (expectedEndCapEndpoints.some(endpoint => !actualEndCapEndpoints.includes(endpoint))) {
+            throw new Error('Every independent limb shell must be sealed at both assigned joint ends: ' + JSON.stringify({ expected: expectedEndCapEndpoints, actual: actualEndCapEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          }
+          const endpointBonePairs = {
+            'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
+            'upper-arm-r': ['Male skin rig · r shoulders', 'Male skin rig · r elbows'],
+            'forearm-l': ['Male skin rig · l elbows', 'Male skin rig · l wrists'],
+            'forearm-r': ['Male skin rig · r elbows', 'Male skin rig · r wrists'],
+            'thigh-l': ['Male skin rig · l hips', 'Male skin rig · l knees'],
+            'thigh-r': ['Male skin rig · r hips', 'Male skin rig · r knees'],
+            'lower-leg-l': ['Male skin rig · l knees', 'Male skin rig · l ankles'],
+            'lower-leg-r': ['Male skin rig · r knees', 'Male skin rig · r ankles']
+          };
+          for (const [section, expectedBones] of Object.entries(endpointBonePairs)) {
+            const actualBones = debug.skinSurface.sectionBoneUsage?.[section] || [];
+            if (expectedBones.some(bone => !actualBones.includes(bone))) {
+              throw new Error('Independent male skin segment is not anchored to both of its assigned joints: ' + JSON.stringify({ section, expectedBones, actualBones }));
+            }
+          }
           if (debug.skinSurface.boundaryTopology.sharedSectionEdges < 1) console.warn('No exact shared edges across skin sections; joint transitions will need geometric overlap sleeves.');
           const expectedSkinSections = ['torso-head','upper-arm-l','upper-arm-r','forearm-l','forearm-r','hand-l','hand-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r','foot-l','foot-r'];
           if (!debug.skinSections || expectedSkinSections.some(key => !debug.skinSections[key] || debug.skinSections[key].meshCount < 1 || debug.skinSections[key].vertices < 3)) {
             throw new Error('Male skin is missing an independently replaceable anatomical section: ' + JSON.stringify(debug.skinSections));
           }
+          const allowedSkinBones = {
+            'torso-head': ['Male skin rig · root','Male skin rig · spine','Male skin rig · neck'],
+            'upper-arm-l': ['Male skin rig · l shoulders','Male skin rig · l elbows'],
+            'upper-arm-r': ['Male skin rig · r shoulders','Male skin rig · r elbows'],
+            'forearm-l': ['Male skin rig · l elbows','Male skin rig · l wrists'],
+            'forearm-r': ['Male skin rig · r elbows','Male skin rig · r wrists'],
+            'hand-l': ['Male skin rig · l wrists'],
+            'hand-r': ['Male skin rig · r wrists'],
+            'thigh-l': ['Male skin rig · l hips','Male skin rig · l knees'],
+            'thigh-r': ['Male skin rig · r hips','Male skin rig · r knees'],
+            'lower-leg-l': ['Male skin rig · l knees','Male skin rig · l ankles'],
+            'lower-leg-r': ['Male skin rig · r knees','Male skin rig · r ankles'],
+            'foot-l': ['Male skin rig · l ankles'],
+            'foot-r': ['Male skin rig · r ankles']
+          };
+          for (const [section, usedBones] of Object.entries(allowedSkinBones)) {
+            const actual = debug.skinSurface.sectionBoneUsage?.[section] || [];
+            if (!actual.length || actual.some(name => !usedBones.includes(name))) {
+              throw new Error('Male skin shell ' + section + ' has an influence outside its assigned bones: ' + JSON.stringify({actual,allowed:usedBones}));
+            }
+          }
+          console.log('MALE_SKIN_SECTION_BONE_USAGE', JSON.stringify(debug.skinSurface.sectionBoneUsage));
           const sectionToggle = await page.evaluate(() => {
             const api = window.__optimum3DEditor;
             const before = api.skinSections()['upper-arm-l'].visible;
