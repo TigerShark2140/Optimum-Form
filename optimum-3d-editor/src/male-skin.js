@@ -149,7 +149,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // paired surfaces beyond the joint and close only at the far end.
  let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
  let transitionBlendVertices=0,closedShellBoundaryLoops=0,closedShellCapTriangles=0,pairedBoundaryLoopPairs=0,closedShellEndCapCount=0,sleeveExtensionCount=0,sleeveExtensionDistanceMax=0,sharedJointSeamCount=0;
- const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),sharedJointSeamEndpoints=new Set(),boundaryLoopProximities=[],capMeshes=[];
+ const closedShellEndCapSections=new Set(),closedShellEndCapEndpoints=new Set(),sharedJointSeamEndpoints=new Set(),sharedBoundaryEdges=[],boundaryLoopProximities=[],capMeshes=[];
  const pelvicBridgeOutwardBulge=.05;
  const resampleLoop=(loop,count,weightsByPoint,normalsByPoint)=>{
   const lengths=[],total=0;let perimeter=0;
@@ -568,11 +568,24 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
  // Enforce the independent-shell contract at runtime: a section may only
  // reference the joints explicitly assigned to its own anatomical segment.
  const sectionBoneViolations=[];
+ const adjacentSections={
+  "torso-head":["upper-arm-l","upper-arm-r","thigh-l","thigh-r"],
+  "upper-arm-l":["torso-head","forearm-l"],"upper-arm-r":["torso-head","forearm-r"],
+  "forearm-l":["upper-arm-l","hand-l"],"forearm-r":["upper-arm-r","hand-r"],
+  "hand-l":["forearm-l"],"hand-r":["forearm-r"],
+  "thigh-l":["torso-head","lower-leg-l"],"thigh-r":["torso-head","lower-leg-r"],
+  "lower-leg-l":["thigh-l","foot-l"],"lower-leg-r":["thigh-r","foot-r"],
+  "foot-l":["lower-leg-l"],"foot-r":["lower-leg-r"]
+ };
+ const addMappingBones=(allowed,mapping)=>{
+  if(!mapping)return;
+  for(const index of [mapping.a,mapping.b,mapping.startBridgeBone,...(mapping.shoulders||[]).map(item=>item.bone??item.b)])if(Number.isInteger(index))allowed.add(skeleton.bones[index]?.name||"UNKNOWN");
+ };
  for(const [key,section] of sectionGroups){
-  const mapping=sectionMappings.get(key);
-  const allowed=key==="torso-head"
-   ?new Set(["Male skin rig · root","Male skin rig · spine","Male skin rig · neck"])
-   :new Set([mapping?.a,mapping?.b,mapping?.startBridgeBone,...(mapping?.shoulders||[]).map(item=>item.bone??item.b)].filter(index=>Number.isInteger(index)).map(index=>skeleton.bones[index]?.name));
+  const allowed=new Set();
+  addMappingBones(allowed,sectionMappings.get(key));
+  for(const adjacent of adjacentSections[key]||[])addMappingBones(allowed,sectionMappings.get(adjacent));
+  if(key==="torso-head")for(const partId of ["FMA10461","FMA10462","FMA22984","FMA45285","FMA22988","FMA23021","FMA12166","FMA54241"])addMappingBones(allowed,partBoneMap[partId]);
   for(const mesh of section.children){
    const indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
    for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++){
@@ -583,10 +596,9 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
   }
  }
  if(sectionBoneViolations.length)throw new Error("Male skin sections contain cross-section joint influences: "+JSON.stringify(sectionBoneViolations.slice(0,12)));
- const sharedBoundaryEdges=[];
  const boundaryPairs={};
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sharedJointSeamCount,sharedJointSeamEndpoints:[...sharedJointSeamEndpoints].sort(),sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
