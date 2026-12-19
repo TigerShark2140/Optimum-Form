@@ -14,7 +14,7 @@ function taperedTube(THREE, curve, startRadius, endRadius, tubularSegments=36, r
       positions.push(point.x,point.y,point.z);
       if(i<tubularSegments&&j<radialSegments){
         const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
-        indices.push(a,b,a+1,b,b+1,a+1);
+        indices.push(a,a+1,b,b,a+1,b+1);
       }
     }
   }
@@ -66,7 +66,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   glans.name="Glans";glans.position.copy(tip).add(new THREE.Vector3(0,0,length*.035));
   glans.scale.set(radius*1.08,radius*.9,radius*1.42);glans.castShadow=true;assembly.add(glans);
   const base=new THREE.Mesh(new THREE.TorusGeometry(radius*.94,radius*.12,10,32),skin);
-  base.name="Root transition";base.position.set(0,0,0);base.rotation.x=Math.PI/2;assembly.add(base);
+  base.name="Root transition";base.position.set(0,0,0);assembly.add(base);
   const scrotum=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.033,.043,.031);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
