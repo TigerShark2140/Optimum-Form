@@ -509,7 +509,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const bridge=new THREE.SkinnedMesh(geometry,skinMaterial);
-  bridge.name="Male "+side+" axillary skin bridge";bridge.castShadow=true;bridge.receiveShadow=true;bridge.frustumCulled=false;
+  bridge.name="Male "+side+" axillary skin bridge";bridge.castShadow=true;bridge.receiveShadow=false;bridge.frustumCulled=false;
   bridge.userData={skinLayer:true,skinSection:sectionKey,axillaryBridge:true,blend:{torso:.38,upperArm:.62}};
   group.add(bridge);underarmBridges.push(bridge);meshCount++;
  }
