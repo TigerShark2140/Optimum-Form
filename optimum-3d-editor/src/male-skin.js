@@ -182,9 +182,12 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const sleeveLength=sectionKey.startsWith("upper-arm-")?.085:.055;
    const proximalDistance=segmentMapping?alignedCenter.distanceTo(startPoint):null;
    const distalDistance=segmentMapping?alignedCenter.distanceTo(endPoint):null;
-   if(segmentMapping)boundaryLoopProximities.push({section:sectionKey,proximalDistance:Number(proximalDistance.toFixed(4)),distalDistance:Number(distalDistance.toFixed(4))});
-   const makeOverlapSleeve=!!segmentMapping&&["upper-arm-l","upper-arm-r","forearm-l","forearm-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r"].includes(sectionKey)&&proximalDistance<distalDistance&&proximalDistance<.3;
-   const extension=makeOverlapSleeve?startPoint.clone().sub(endPoint).normalize().multiplyScalar(sleeveLength):null;
+   const nearestEndpoint=segmentMapping?(proximalDistance<=distalDistance?"start":"end"):null;
+   const nearestDistance=segmentMapping?Math.min(proximalDistance,distalDistance):Infinity;
+   if(segmentMapping)boundaryLoopProximities.push({section:sectionKey,proximalDistance:Number(proximalDistance.toFixed(4)),distalDistance:Number(distalDistance.toFixed(4)),nearestEndpoint,nearestDistance:Number(nearestDistance.toFixed(4))});
+   const makeOverlapSleeve=!!segmentMapping&&["upper-arm-l","upper-arm-r","forearm-l","forearm-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r"].includes(sectionKey)&&nearestDistance<.3;
+   const sleeveBone=nearestEndpoint==="end"?mapping.b:mapping.a;
+   const extension=makeOverlapSleeve?(nearestEndpoint==="end"?endPoint.clone().sub(startPoint):startPoint.clone().sub(endPoint)).normalize().multiplyScalar(sleeveLength):null;
    const ringCount=loop.length;
    for(const key of loop){
     const point=pointByKey.get(key),influence=weightsByPoint.get(key),normal=normalsByPoint.get(key);
@@ -197,7 +200,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     for(const key of loop){
      const point=pointByKey.get(key),normal=normalsByPoint.get(key),extended=point.clone().add(extension);
      positions.push(extended.x,extended.y,extended.z);normals.push(normal.x,normal.y,normal.z);
-     skinIndices.push(mapping.a,0,0,0);skinWeights.push(1,0,0,0);
+     skinIndices.push(sleeveBone,0,0,0);skinWeights.push(1,0,0,0);
     }
     const sleeveIndices=[];
     for(let index=0;index<ringCount;index++){
