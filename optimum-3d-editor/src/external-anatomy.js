@@ -193,18 +193,18 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   group.position.set(0,.875,.105);group.rotation.set(0,0,0);
   const {skin:skinMaps,glans:glansMaps,scrotal:scrotalMaps}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:skinMaps.color,roughness:.82,roughnessMap:skinMaps.roughness,
-    bumpMap:skinMaps.bump,bumpScale:.000075,metalness:0,clearcoat:.008,
-    clearcoatRoughness:.9,side:THREE.DoubleSide
+    color:0xffffff,map:skinMaps.color,roughness:.76,roughnessMap:skinMaps.roughness,
+    bumpMap:skinMaps.bump,bumpScale:.00012,metalness:0,clearcoat:.018,
+    clearcoatRoughness:.82,sheen:.12,sheenColor:0xc98278,sheenRoughness:.92,side:THREE.DoubleSide
   });
   const glansMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:glansMaps.color,roughness:.72,roughnessMap:glansMaps.roughness,
-    bumpMap:glansMaps.bump,bumpScale:.000085,metalness:0,clearcoat:.025,
-    clearcoatRoughness:.66,side:THREE.DoubleSide
+    color:0xffffff,map:glansMaps.color,roughness:.67,roughnessMap:glansMaps.roughness,
+    bumpMap:glansMaps.bump,bumpScale:.00011,metalness:0,clearcoat:.035,
+    clearcoatRoughness:.72,sheen:.18,sheenColor:0xd98f87,sheenRoughness:.88,side:THREE.DoubleSide
   });
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:scrotalMaps.color,roughness:.86,roughnessMap:scrotalMaps.roughness,
-    bumpMap:scrotalMaps.bump,bumpScale:.000085,metalness:0,side:THREE.DoubleSide
+    color:0xffffff,map:scrotalMaps.color,roughness:.82,roughnessMap:scrotalMaps.roughness,
+    bumpMap:scrotalMaps.bump,bumpScale:.00013,metalness:0,sheen:.14,sheenColor:0xc98f7e,sheenRoughness:.95,side:THREE.DoubleSide
   });
   const assembly=new THREE.Group();assembly.name="Male external anatomy · interchangeable assembly";
   const length=preset.length,radius=preset.radius,drop=preset.drop;
