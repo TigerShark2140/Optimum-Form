@@ -46,7 +46,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.doesNotMatch(moduleSource, /Math\.sin\(x\*\.021/);
   assert.match(moduleSource, /buildShaftGeometry/);
   assert.match(moduleSource, /const glansLength=radius\*3\.15/);
-  assert.match(moduleSource, /radialSegments=96,axialSegments=96/);
+  assert.match(moduleSource, /radialSegments=112,axialSegments=96/);
   assert.match(moduleSource, /const pairedFullness=1\+\.20\*lobeLeft\+\.22\*lobeRight/);
   assert.match(moduleSource, /const medianCleft=1-\.24/);
   assert.doesNotMatch(moduleSource, /new THREE\.TorusGeometry\(radius\*1\.08/);
