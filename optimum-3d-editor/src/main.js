@@ -267,6 +267,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const addSkinBone=(parent,name)=>{const bone=new THREE.Bone();bone.name="Male skin rig · "+name;parent.add(bone);bone.position.set(0,0,0);const index=skinBones.length;skinBones.push(bone);boneIndexByPivot.set(parent,index);return index;};
   const rootBoneIndex=addSkinBone(root,"root");
   const spineBone=addSkinBone(spine,"spine"),neckBone=addSkinBone(neck,"neck");
+  for(const side of ["l","r"]){
+   const g=groups.get(side);
+   for(const key of ["shoulders","elbows","wrists","hips","knees","ankles"])addSkinBone(g[key],side+" "+key);
+  }
   const skinPartBoneMap={};
   const singlePart=(id,a)=>{skinPartBoneMap[id]={a};};
   const segmentPart=(id,startPivot,endPivot)=>{
