@@ -278,9 +278,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    if(a===undefined||b===undefined)throw new Error("Male skin rig is missing a segment bone for "+id+".");
    skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray(),startJoint:startPivot.name,endJoint:endPivot.name,endpointBlendFraction:.18};
   };
-  const shoulderBlendCandidates=["l","r"].map(side=>({bone:boneIndexByPivot.get(groups.get(side).shoulders),position:groups.get(side).shoulders.userData.worldPosition.toArray()}));
-  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.36};
-  skinPartBoneMap["FMA10461"]={...shoulderSurfaceMapping};skinPartBoneMap["FMA10462"]={...shoulderSurfaceMapping};
+  // Torso/chest surface remains on the axial rig only. Shoulder shells are
+  // separate appendages and must not share weights with the torso surface.
+  skinPartBoneMap["FMA10461"]={a:spineBone};
+  skinPartBoneMap["FMA10462"]={a:spineBone};
   singlePart("FMA22988",spineBone);
   singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
   segmentPart("FMA23021",spine,neck);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
