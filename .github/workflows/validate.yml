@@ -484,6 +484,7 @@ jobs:
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
           const legacyEditorStart = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!legacyEditorStart.legacySource?.loaded || legacyEditorStart.meshCount < 1) throw new Error('Recovered Legacy 1 source regions did not load into the parts editor: ' + JSON.stringify(legacyEditorStart));
+          if (legacyEditorStart.legacySource.glansToneMeshCount < 1) throw new Error('The recovered source mesh did not produce a separately toned glans region: ' + JSON.stringify(legacyEditorStart.legacySource));
           console.log('LEGACY_1_SOURCE_REGION_DIAGNOSTICS', JSON.stringify(legacyEditorStart.legacySource));
           await page.locator('#part-scale-x').evaluate(input => { input.value = '1.25'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           const scaledRegion = await page.evaluate(() => window.__optimumPartsEditor.state());
