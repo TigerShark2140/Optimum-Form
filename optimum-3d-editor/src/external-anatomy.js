@@ -81,7 +81,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
     // A gentle proximal fullness, smooth mid-shaft taper and rounded distal transition.
     const proximal=1+.12*Math.exp(-Math.pow(t/.16,2));
     const distal=1-.055*Math.pow(t,2);
-    const subtleContour=1+.012*Math.sin(t*Math.PI*5)*Math.sin(Math.PI*t);
+    const subtleContour=1+.022*Math.sin(t*Math.PI*4.2)*Math.sin(Math.PI*t)+.008*Math.sin(t*Math.PI*9)*Math.sin(Math.PI*t);
     const radius=THREE.MathUtils.lerp(startRadius,endRadius,t)*proximal*distal*subtleContour;
     for(let j=0;j<=radialSegments;j++){
       const angle=j/radialSegments*Math.PI*2;
@@ -103,7 +103,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
 }
 function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=64){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.78],[.08,.94],[.22,1.08],[.4,1.16],[.58,1.1],[.73,.92],[.86,.66],[.94,.4],[.98,.18],[1,.12]];
+  const profile=[[0,.78],[.06,.96],[.18,1.12],[.32,1.18],[.48,1.14],[.62,1.0],[.75,.78],[.86,.52],[.94,.28],[.985,.12],[1,.04]];
   const slopeAt=index=>{
     if(index===0)return (profile[1][1]-profile[0][1])/(profile[1][0]-profile[0][0]);
     if(index===profile.length-1)return (profile[index][1]-profile[index-1][1])/(profile[index][0]-profile[index-1][0]);
@@ -186,13 +186,13 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   group.position.set(0,.875,.105);group.rotation.set(0,0,0);
   const {skin:skinMaps,glans:glansMaps,scrotal:scrotalMaps}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:skinMaps.color,roughness:.78,roughnessMap:skinMaps.roughness,
-    bumpMap:skinMaps.bump,bumpScale:.000075,metalness:0,clearcoat:.015,
+    color:0xffffff,map:skinMaps.color,roughness:.82,roughnessMap:skinMaps.roughness,
+    bumpMap:skinMaps.bump,bumpScale:.000075,metalness:0,clearcoat:.008,
     clearcoatRoughness:.9,side:THREE.DoubleSide
   });
   const glansMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:glansMaps.color,roughness:.64,roughnessMap:glansMaps.roughness,
-    bumpMap:glansMaps.bump,bumpScale:.000085,metalness:0,clearcoat:.055,
+    color:0xffffff,map:glansMaps.color,roughness:.72,roughnessMap:glansMaps.roughness,
+    bumpMap:glansMaps.bump,bumpScale:.000085,metalness:0,clearcoat:.025,
     clearcoatRoughness:.66,side:THREE.DoubleSide
   });
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({
@@ -204,7 +204,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   // The selected real-world length includes the glans, not just the shaft.
   // Scale the curved shaft path to the remaining length so the six presets
   // do not silently grow longer when the glans is attached.
-  const glansLength=radius*2.55,shaftLength=Math.max(.025,length-glansLength);
+  const glansLength=radius*3.15,shaftLength=Math.max(.025,length-glansLength);
   const forward=Math.sqrt(Math.max(.0001,shaftLength*shaftLength-drop*drop));
   const basePoint=new THREE.Vector3(0,0,.012);
   const rawPoints=[
@@ -226,8 +226,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const meatus=new THREE.Mesh(new THREE.CircleGeometry(radius*.126,32),meatusMaterial);
   meatus.name="External urethral meatus";meatus.position.set(0,0,glansLength+.00002);meatus.scale.y=.62;glans.add(meatus);
   glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
-  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*.9,radius*.06,24,96),glansMaterial);
-  corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.11);
+  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*1.08,radius*.045,24,96),glansMaterial);
+  corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.13);
   corona.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
   corona.castShadow=true;assembly.add(corona);
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
