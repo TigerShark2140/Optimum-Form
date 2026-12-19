@@ -1,0 +1,64 @@
+// Procedural, rig-attached male outer shell. Geometry is split at articulation
+// boundaries so future animation can move each region with its matching pivot.
+export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
+ const skinMaterial=new THREE.MeshPhysicalMaterial({
+  color:0xc9957c,roughness:.72,metalness:0,clearcoat:.08,clearcoatRoughness:.8,
+  side:THREE.DoubleSide
+ });
+ const created=[];
+ const boxFor=(name)=>{
+  const items=named.get(name);if(!items?.length)return null;
+  const box=new THREE.Box3();items.forEach(item=>box.union(item.bounds));return box;
+ };
+ const union=(names)=>{
+  const box=new THREE.Box3();let found=false;
+  for(const name of names){const b=boxFor(name);if(b){box.union(b);found=true;}}
+  return found?box:null;
+ };
+ const attachEllipsoid=(name,box,parent,pad=[1.18,1.16,1.18],deform=null)=>{
+  if(!box||!parent)return null;
+  const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
+  const geo=new THREE.SphereGeometry(1,40,28);
+  const p=geo.getAttribute("position");
+  for(let i=0;i<p.count;i++){
+   let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   if(deform){const d=deform(x,y,z);z+=d;}
+   p.setXYZ(i,x,y,z);
+  }
+  geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,skinMaterial);
+  mesh.name="Male skin · "+name;
+  mesh.scale.set(size.x*.5*pad[0],size.y*.5*pad[1],size.z*.5*pad[2]);
+  parent.updateMatrixWorld(true);
+  mesh.position.copy(parent.worldToLocal(center.clone()));
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skinLayer=true;
+  parent.add(mesh);created.push(mesh);return mesh;
+ };
+ // Main trunk shell: a continuous smooth silhouette with sculpted chest and
+ // segmented abdominal relief built into the surface, not separate stickers.
+ const trunk=union(["spine_lumbar","ribs_1","ribs_2","ribs_3","ribs_4","ribs_5","ribs_6","ribs_7","ribs_8","ribs_9","ribs_10","ribs_11","ribs_12","sternum"]);
+ const trunkMesh=attachEllipsoid("torso and abdominal shell",trunk,spine,[1.30,1.12,1.32],(x,y,z)=>{
+  const front=Math.max(0,z);
+  const pec=Math.exp(-Math.pow((y-.40)/.20,2))*(Math.exp(-Math.pow((x-.40)/.34,2))+Math.exp(-Math.pow((x+.40)/.34,2)));
+  const absBand=Math.pow(Math.max(0,Math.cos((y+.12)*Math.PI*5)),8)*Math.exp(-Math.pow(x/.72,4))*Math.exp(-Math.pow((y+.02)/.62,4));
+  const linea=Math.exp(-Math.pow(x/.045,2))*Math.exp(-Math.pow((y+.05)/.62,4));
+  return front*(.075*pec+.018*absBand-.009*linea);
+ });
+ if(trunkMesh)trunkMesh.material=skinMaterial;
+ // Smooth neutral pelvic shell: fully closed, no genital anatomy or openings.
+ attachEllipsoid("neutral closed pelvis",boxFor("pelvis"),root,[1.28,1.18,1.30]);
+ // Head and neck remain separate for neck articulation.
+ attachEllipsoid("head",boxFor("skull"),neck,[1.12,1.10,1.12]);
+ attachEllipsoid("neck",boxFor("spine_cervical"),neck,[1.32,1.12,1.30]);
+ for(const side of ["l","r"]){
+  const g=groups.get(side);
+  attachEllipsoid("upper arm "+side,boxFor("humerus_"+side),g.shoulders,[1.34,1.16,1.34]);
+  attachEllipsoid("forearm "+side,boxFor("forearm_"+side),g.elbows,[1.30,1.18,1.30]);
+  attachEllipsoid("hand "+side,boxFor("hand_"+side),g.wrists,[1.22,1.15,1.28]);
+  attachEllipsoid("thigh "+side,boxFor("femur_"+side),g.hips,[1.38,1.15,1.38]);
+  attachEllipsoid("lower leg "+side,boxFor("lower_leg_"+side),g.knees,[1.28,1.18,1.28]);
+  attachEllipsoid("foot "+side,boxFor("foot_"+side),g.ankles,[1.35,1.18,1.45]);
+ }
+ root.updateMatrixWorld(true);
+ return {meshes:created,count:created.length,material:skinMaterial};
+}
