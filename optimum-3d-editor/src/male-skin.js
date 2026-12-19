@@ -13,6 +13,21 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const sensitive=new Set(["FMA322817","FMA54319"]);
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable skinned outer surface";group.visible=true;
+ const sectionGroups=new Map();
+ const sectionForPart=partId=>{
+  if(["FMA10461","FMA10462","FMA22984","FMA22988","FMA45285","FMA23021","FMA12166","FMA54241"].includes(partId))return"torso-head";
+  if(partId==="FMA37722"||partId==="FMA37723")return partId==="FMA37722"?"upper-arm-r":"upper-arm-l";
+  if(partId==="FMA38266"||partId==="FMA38267")return partId==="FMA38266"?"forearm-r":"forearm-l";
+  if(partId==="FMA38296"||partId==="FMA38297")return partId==="FMA38296"?"hand-r":"hand-l";
+  if(partId==="FMA37791"||partId==="FMA37792")return partId==="FMA37791"?"thigh-r":"thigh-l";
+  if(partId==="FMA37829"||partId==="FMA37830")return partId==="FMA37829"?"lower-leg-r":"lower-leg-l";
+  if(partId==="FMA37835"||partId==="FMA37836")return partId==="FMA37835"?"foot-r":"foot-l";
+  return"torso-head";
+ };
+ const getSectionGroup=key=>{
+  if(!sectionGroups.has(key)){const section=new THREE.Group();section.name="Male skin section · "+key;section.userData={skinLayer:true,skinSection:key,independentlyReplaceable:true};sectionGroups.set(key,section);group.add(section);}
+  return sectionGroups.get(key);
+ };
  const sourceMeshes=[];
  const excludedPartCounts={};
  const readPartIndex=(attribute,index)=>{const raw=attribute.array[index*attribute.itemSize];return attribute.normalized&&!(attribute.array instanceof Float32Array)&&!(attribute.array instanceof Float64Array)?raw:Math.round(attribute.getX(index));};
@@ -43,23 +58,25 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0;
- // Second pass creates skinned geometry. Each surface vertex receives up to two
- // influences along its anatomical segment, blending at the adjacent joint.
+ // Second pass splits the imported anatomical surface into independently
+ // replaceable section groups. Every triangle stays with its anatomical part;
+ // section boundaries therefore do not depend on the source GLB's mesh naming.
  for(const original of sourceMeshes){
   original.updateWorldMatrix(true,false);
   let geometry=original.geometry.clone();if(geometry.index)geometry=geometry.toNonIndexed();
   const position=geometry.getAttribute("position"),part=geometry.getAttribute("_part"),attributes=geometry.attributes;
-  const kept={};for(const key of Object.keys(attributes)){if(key!=="_part")kept[key]=[];}
-  const skinIndices=[],skinWeights=[];
+  const batches=new Map();
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),partId=String(parts[partIndex]).split("~")[0];
    if(sensitive.has(partId))continue;
-   const mapping=partBoneMap[partId]||{a:rootBoneIndex};
+   const sectionKey=sectionForPart(partId),mapping=partBoneMap[partId]||{a:rootBoneIndex};
+   if(!batches.has(sectionKey))batches.set(sectionKey,{kept:Object.fromEntries(Object.keys(attributes).filter(k=>k!=="_part").map(k=>[k,[]])),skinIndices:[],skinWeights:[],triangles:0});
+   const batch=batches.get(sectionKey);
    for(let v=0;v<3;v++){
     const vertex=i+v;
     for(const [key,attribute] of Object.entries(attributes)){
      if(key==="_part")continue;
-     for(let c=0;c<attribute.itemSize;c++)kept[key].push(component(attribute,vertex,c));
+     for(let c=0;c<attribute.itemSize;c++)batch.kept[key].push(component(attribute,vertex,c));
     }
     const worldPoint=new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)).applyMatrix4(original.matrixWorld);
     const alignedPoint=worldPoint.multiplyScalar(scale).add(offset);
@@ -70,38 +87,37 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const t=THREE.MathUtils.clamp(nearestDistance/(mapping.blendRadius||.15),0,1),falloff=1-t*t*(3-2*t);
      indices=[mapping.a??rootBoneIndex,nearest.bone,0,0];weights=[1-falloff,falloff,0,0];
     }else if(mapping.b!==undefined&&mapping.b!==mapping.a&&mapping.start&&mapping.end){
-     const start=new THREE.Vector3(...mapping.start),end=new THREE.Vector3(...mapping.end);
-     const da=alignedPoint.distanceTo(start),db=alignedPoint.distanceTo(end),sum=da+db;
+     const startPoint=new THREE.Vector3(...mapping.start),endPoint=new THREE.Vector3(...mapping.end);
+     const da=alignedPoint.distanceTo(startPoint),db=alignedPoint.distanceTo(endPoint),sum=da+db;
      const distal=sum>1e-8?THREE.MathUtils.clamp(da/sum,0,1):.5,proximal=1-distal;
-     if(mapping.blendBone!==undefined&&mapping.blendCenter&&mapping.blendRadius){
-      const distance=alignedPoint.distanceTo(new THREE.Vector3(...mapping.blendCenter));
-      const t=THREE.MathUtils.clamp(distance/mapping.blendRadius,0,1),blend=1-t*t*(3-2*t);
-      indices=[mapping.a,mapping.b,mapping.blendBone,0];
-      weights=[proximal*(1-blend),distal,proximal*blend,0];
-     }else{
-      indices=[mapping.a,mapping.b,0,0];weights=[proximal,distal,0,0];
-     }
+     indices=[mapping.a,mapping.b,0,0];weights=[proximal,distal,0,0];
     }else if(mapping.b!==undefined&&mapping.b!==mapping.a){
      indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
     }
-    skinIndices.push(...indices);skinWeights.push(...weights);skinnedVertices++;
+    batch.skinIndices.push(...indices);batch.skinWeights.push(...weights);skinnedVertices++;
    }
-   sourceTriangles++;visibleTriangles++;
+   batch.triangles++;sourceTriangles++;visibleTriangles++;
   }
-  if(!kept.position.length){geometry.dispose();continue;}
-  const filtered=new THREE.BufferGeometry();
-  for(const [key,values] of Object.entries(kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
-  filtered.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
-  filtered.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
-  if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
-  filtered.computeBoundingBox();filtered.computeBoundingSphere();
-  const mesh=new THREE.SkinnedMesh(filtered,skinMaterial);
-  mesh.name="Male skinned surface · "+original.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;
-  mesh.applyMatrix4(original.matrixWorld);
-  group.add(mesh);meshCount++;geometry.dispose();
+  for(const [sectionKey,batch] of batches){
+   if(!batch.kept.position.length)continue;
+   const filtered=new THREE.BufferGeometry();
+   for(const [key,values] of Object.entries(batch.kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
+   filtered.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(batch.skinIndices,4));
+   filtered.setAttribute("skinWeight",new THREE.Float32BufferAttribute(batch.skinWeights,4));
+   if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
+   filtered.computeBoundingBox();filtered.computeBoundingSphere();
+   const mesh=new THREE.SkinnedMesh(filtered,skinMaterial);
+   mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=true;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;
+   mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
+  }
+  geometry.dispose();
  }
  if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
  for(const mesh of group.children)mesh.bind(skeleton);
- return{group,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
+ const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
+ const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
+ if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
