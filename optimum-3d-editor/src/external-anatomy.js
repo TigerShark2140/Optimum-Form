@@ -101,9 +101,9 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
-function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=64){
+function buildGlansGeometry(THREE,radius,length,radialSegments=96,axialSegments=80){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.78],[.06,.96],[.18,1.12],[.32,1.18],[.48,1.14],[.62,1.0],[.75,.78],[.86,.52],[.94,.28],[.985,.12],[1,.04]];
+  const profile=[[0,.82],[.045,.91],[.12,1.015],[.22,1.105],[.32,1.155],[.40,1.17],[.47,1.145],[.53,1.085],[.60,1.015],[.68,.965],[.77,.86],[.87,.68],[.95,.42],[.985,.18],[1,.025]];
   const slopeAt=index=>{
     if(index===0)return (profile[1][1]-profile[0][1])/(profile[1][0]-profile[0][0]);
     if(index===profile.length-1)return (profile[index][1]-profile[index-1][1])/(profile[index][0]-profile[index-1][0]);
@@ -113,15 +113,16 @@ function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=
     let index=0;while(index<profile.length-2&&t>profile[index+1][0])index++;
     const [t0,r0]=profile[index],[t1,r1]=profile[index+1],span=t1-t0,u=THREE.MathUtils.clamp((t-t0)/span,0,1);
     const u2=u*u,u3=u2*u;
-    const h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
-    return Math.max(0,h00*r0+h10*span*slopeAt(index)+h01*r1+h11*span*slopeAt(index+1));
+    return Math.max(0,(2*u3-3*u2+1)*r0+(u3-2*u2+u)*span*slopeAt(index)+(-2*u3+3*u2)*r1+(u3-u2)*span*slopeAt(index+1));
   };
   for(let i=0;i<=axialSegments;i++){
     const t=i/axialSegments,ringRadius=radius*radiusAt(t);
     for(let j=0;j<=radialSegments;j++){
       const a=j/radialSegments*Math.PI*2;
-      const r=ringRadius*(1+.021*Math.cos(2*a)+.006*Math.sin(a*3+t*5)*Math.sin(Math.PI*t));
-      positions.push(Math.cos(a)*r,Math.sin(a)*r,t*length);
+      const asymmetry=1+.012*Math.cos(a-.7)+.006*Math.sin(a*3+t*4);
+      const softContour=1+.004*Math.sin(t*Math.PI*7+a*2)*Math.sin(Math.PI*t);
+      const r=ringRadius*asymmetry*softContour;
+      positions.push(Math.cos(a)*r,Math.sin(a)*r*.985,t*length);
       uvs.push(j/radialSegments,t);
       if(i<axialSegments&&j<radialSegments){
         const p=i*(radialSegments+1)+j,q=p+radialSegments+1;
@@ -135,15 +136,21 @@ function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
 function makeScrotalGeometry(THREE){
-  const geometry=new THREE.SphereGeometry(1,112,80),p=geometry.getAttribute("position");
+  const geometry=new THREE.SphereGeometry(1,160,112),p=geometry.getAttribute("position");
+  const smooth=(a,b,x)=>{const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),longitude=Math.atan2(z,x);
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
-    const lobes=1+.095*Math.exp(-Math.pow((Math.abs(x)-.43)/.23,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
-    const midline=1-.145*Math.exp(-Math.pow(x/.19,2))*Math.pow(Math.max(0,1-y*y),.65);
-    const foldWave=Math.sin(latitude*22+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
-    const fineFold=1+.0032*foldWave+.0011*Math.sin(latitude*37+Math.atan2(z,x)*4)*Math.pow(Math.abs(Math.cos(latitude)),1.8);
-    p.setXYZ(i,x*lobes*midline*fineFold,y*lobes*fineFold,z*lobes*midline*fineFold);
+    const upperTaper=1-.24*smooth(.12,.96,y),lowerTaper=1-.13*smooth(-1,-.72,-y);
+    const lobeLeft=Math.exp(-Math.pow((x+.43)/.30,2)-Math.pow((y+.17)/.58,2));
+    const lobeRight=Math.exp(-Math.pow((x-.43)/.30,2)-Math.pow((y+.13)/.58,2));
+    const pairedFullness=1+.105*lobeLeft+.118*lobeRight;
+    const medianCleft=1-.105*Math.exp(-Math.pow(x/.17,2))*Math.pow(Math.max(.08,1-y*y),.55);
+    const surfaceFolds=1+.0045*Math.sin(latitude*25+longitude*2.2)*Math.pow(Math.abs(Math.cos(latitude)),1.3)
+      +.0018*Math.sin(latitude*41-longitude*3.1)*Math.pow(Math.abs(Math.cos(latitude)),1.7);
+    const asymmetry=1+.012*Math.sin(longitude*2+latitude*1.4);
+    const fullness=upperTaper*lowerTaper*pairedFullness*medianCleft*surfaceFolds*asymmetry;
+    p.setXYZ(i,x*fullness,y*fullness,z*fullness);
   }
   p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
 }
@@ -226,11 +233,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const meatus=new THREE.Mesh(new THREE.CircleGeometry(radius*.126,32),meatusMaterial);
   meatus.name="External urethral meatus";meatus.position.set(0,0,glansLength+.00002);meatus.scale.y=.62;glans.add(meatus);
   glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
-  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*1.08,radius*.045,24,96),glansMaterial);
-  corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.13);
-  corona.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
-  corona.castShadow=true;assembly.add(corona);
-  const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
+  // The corona is sculpted into the continuous glans surface profile.\n  const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
   const raphePoints=[];
