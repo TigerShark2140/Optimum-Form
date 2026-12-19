@@ -367,6 +367,44 @@ jobs:
           console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
           await browser.close();
           NODE
+      - name: Browser smoke test interchangeable Parts & Apparel anatomy
+        run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-apparel-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-apparel-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#parts-tab').click();
+          await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden && window.__optimum3DEditor?.externalAnatomyState?.().visible === true, null, { timeout: 15000 });
+          const presets = ['rest-small','rest-medium','rest-large','erect-small','erect-medium','erect-large'];
+          for (const preset of presets) {
+            await page.locator('#external-anatomy-preset').selectOption(preset);
+            await page.waitForFunction(value => {
+              const state = window.__optimum3DEditor?.externalAnatomyState?.();
+              return state?.preset === value && state.contains?.length === 5 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy';
+            }, preset, { timeout: 10000 });
+          }
+          await page.locator('#external-anatomy-remove').click();
+          if (await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().visible)) throw new Error('Remove control did not hide the interchangeable assembly.');
+          await page.locator('#external-anatomy-restore').click();
+          const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
+          if (!finalState.visible || finalState.preset !== 'erect-large' || finalState.contains.length !== 5 || !finalState.attachmentSocket) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
+          await browser.close();
+          NODE
       - name: Browser smoke test the six-layer anatomy on a phone-sized viewport
         run: |
           npm install --prefix /tmp/optimum-form-playwright playwright@latest
