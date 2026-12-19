@@ -233,7 +233,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    // point along the shell's outward normal. This avoids the visibly flat,
    // paper-like patches produced by a single planar triangulation of a curved
    // anatomical opening, while retaining each shell's own bone influences.
-   const capVertexCount=positions.length/3;
    const capCenter=new THREE.Vector3();
    for(let index=0;index<ringCount;index++){
     const offset=(capRingStart+index)*3;
@@ -277,7 +276,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    capGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
    capGeometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
    capGeometry.setIndex(capIndices);capGeometry.computeBoundingBox();capGeometry.computeBoundingSphere();
-   capMeshes.push({sectionKey,geometry:capGeometry});closedShellBoundaryLoops++;closedShellCapTriangles+=triangles.length;
+   capMeshes.push({sectionKey,geometry:capGeometry});closedShellBoundaryLoops++;closedShellCapTriangles+=triangles.length*3;
   }
  }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
