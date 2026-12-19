@@ -185,14 +185,14 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(!skullBounds)throw new Error("Male crown connection node could not find the skull geometry.");
   const crownWorld=new THREE.Vector3(
    (skullBounds.min.x+skullBounds.max.x)/2,
-   skullBounds.max.y-.009,
+   skullBounds.max.y-.006,
    (skullBounds.min.z+skullBounds.max.z)/2
   );
   const nodeRadius=.026,nodeThickness=.012;
   const nodeMaterial=new THREE.MeshStandardMaterial({color:0x22d477,emissive:0x073b1d,emissiveIntensity:.55,metalness:.28,roughness:.34});
   const nodeMesh=new THREE.Mesh(new THREE.CylinderGeometry(nodeRadius,nodeRadius,nodeThickness,48,1,false),nodeMaterial);
   nodeMesh.name="Male Connection Node 01 — Green Crown Coin";
-  nodeMesh.castShadow=true;nodeMesh.receiveShadow=true;nodeMesh.renderOrder=8;
+  nodeMesh.castShadow=true;nodeMesh.receiveShadow=true;nodeMesh.renderOrder=20;nodeMaterial.depthTest=false;nodeMaterial.depthWrite=false;
   const nodeLocal=neck.worldToLocal(crownWorld.clone());
   nodeMesh.position.copy(nodeLocal);
   nodeMesh.userData={nodeId:"male-crown-01",shape:"horizontal-disc",color:"#22d477",radius:nodeRadius,diameter:nodeRadius*2,thickness:nodeThickness,attachment:"neck pivot / underside of skull crown",worldPosition:crownWorld.toArray()};
