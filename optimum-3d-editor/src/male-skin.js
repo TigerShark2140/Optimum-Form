@@ -325,7 +325,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       if(inward.lengthSq()>1e-8)extensionDirection=inward.normalize();
      }
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
-     const extensionDistance=THREE.MathUtils.clamp(axis.length()*.10,.045,.075);
+     const shoulderRootOverlap=sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start";
+     const extensionDistance=shoulderRootOverlap?.10:THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
      // The overlap must live inside the neighbouring segment, not remain a
@@ -337,7 +338,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       const shifted=samples.map(sample=>({
        point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(taper)).addScaledVector(extensionDirection,distance),
        normal:sample.normal.clone(),
-       influences:new Map([[endpointBone,1]])
+       influences:(()=>{const weights=new Map([[endpointBone,1]]);if(nearestEndpoint==="start"&&Number.isInteger(mapping.startBridgeBone)){const bridge=THREE.MathUtils.clamp(mapping.startBridgeWeight??.32,0,.45);weights.set(endpointBone,1-bridge);weights.set(mapping.startBridgeBone,bridge);}return weights;})()
       }));
       return appendRing(shifted);
      };
@@ -346,14 +347,14 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // full radius creates a visible cuff even when the sleeve's far end is
      // correctly hidden. The first ring is therefore contracted and shifted
      // inward; subsequent rings continue the same smooth taper.
-     const buriedStart=makeEndpointRing(capSamples,extensionDistance*.12,.90);
+     const buriedStart=makeEndpointRing(capSamples,extensionDistance*.10,.86);
      const outerRings=[buriedStart],innerRings=[];
-     for(const [fraction,taper] of [[.38,.86],[.70,.78],[1,.70]]){
+     for(const [fraction,taper] of [[.34,.84],[.68,.73],[1,.62]]){
       const distance=extensionDistance*fraction;
       outerRings.push(makeEndpointRing(aligned.first,distance,taper));
       innerRings.push(makeEndpointRing(aligned.second,distance,taper));
      }
-     innerRings.unshift(makeEndpointRing(aligned.second,extensionDistance*.12,.90));
+     innerRings.unshift(makeEndpointRing(aligned.second,extensionDistance*.10,.86));
      for(let band=0;band<outerRings.length-1;band++)for(let i=0;i<count;i++){
       const next=(i+1)%count;
       const a=outerRings[band]+i,b=outerRings[band]+next,c=outerRings[band+1]+next,d=outerRings[band+1]+i;
