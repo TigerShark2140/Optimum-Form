@@ -25,7 +25,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   return"torso-head";
  };
  const getSectionGroup=key=>{
-  if(!sectionGroups.has(key)){const section=new THREE.Group();section.name="Male skin section · "+key;section.userData={skinLayer:true,skinSection:key,independentlyReplaceable:true};sectionGroups.set(key,section);group.add(section);}
+  if(!sectionGroups.has(key)){const section=new THREE.Group();section.name="Male skin section · "+key;section.userData={skinSection:key,independentlyReplaceable:true};sectionGroups.set(key,section);group.add(section);}
   return sectionGroups.get(key);
  };
  const sourceMeshes=[];
