@@ -394,17 +394,17 @@ resize();animate();loadBothModels();
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=male&&activeLayer==="skin";});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=parts||(male&&activeLayer==="skin");});
   externalAnatomyRoot.visible=parts;
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
   maleRoot.visible=male||parts;femaleRoot.visible=female;
-  maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts||!(male&&activeLayer==="skin");});
+  maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(parts||(male&&activeLayer==="skin"));});
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
-  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";hint.textContent="Drag to orbit · Pinch or scroll to zoom";controls.target.set(0,.88,0);camera.position.set(.34,1.02,2.55);controls.update();setStatus("External anatomy workspace ready");}
+  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";hint.textContent="Drag to orbit · Pinch or scroll to zoom";controls.target.set(0,.88,0);camera.position.set(.34,1.05,3.1);controls.update();setStatus("External anatomy workspace ready");}
  }
 
  const layerTabs=[...document.querySelectorAll(".layer-tab")];
