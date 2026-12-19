@@ -398,8 +398,11 @@ jobs:
           await page.locator('#apparel-transform-mode').selectOption('move');
           const dragStartState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           const dragPoint = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().dragPoint());
+          if (!dragPoint.hits) throw new Error('Could not raycast a visible apparel surface at the direct-drag target: ' + JSON.stringify(dragPoint));
           await page.mouse.move(dragPoint.x, dragPoint.y);
           await page.mouse.down();
+          const dragStarted = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().dragging);
+          if (!dragStarted) throw new Error('Touch/mouse down did not start apparel dragging: ' + JSON.stringify(dragPoint));
           await page.mouse.move(dragPoint.x + 28, dragPoint.y + 18, { steps: 8 });
           await page.mouse.up();
           const draggedState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
