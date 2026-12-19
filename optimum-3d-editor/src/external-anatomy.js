@@ -168,7 +168,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   assembly.userData={
     componentId:"male-external-anatomy",assemblyVersion:3,presetId,
     centerlineLength:curve.getLength(),presetLength:length,state:preset.state,size:preset.size,
-    contains:["shaft","glans","scrotal-envelope","internal-testes-contained"],
+    contains:["shaft","glans","corona","scrotal-envelope","internal-testes-contained"],
     shaftColor:"skin-matched",glansColor:"distinct muted rose tone",scrotalColor:"slightly deeper natural skin tone",
     interchangeable:true,
     attachmentSocket:{name:"male-pelvic-external-anatomy",position:[0,.875,.105],rotation:[0,0,0]},
