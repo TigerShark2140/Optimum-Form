@@ -71,7 +71,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
 }
 function buildGlansGeometry(THREE,radius,length,radialSegments=64,axialSegments=40){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.75],[.08,.86],[.22,1.02],[.38,1.12],[.56,1.08],[.72,.9],[.86,.64],[.95,.34],[1,0]];
+  const profile=[[0,.78],[.08,.94],[.22,1.08],[.4,1.16],[.58,1.1],[.73,.92],[.86,.66],[.94,.4],[.98,.18],[1,.12]];
   const radiusAt=t=>{
     let index=0;while(index<profile.length-2&&t>profile[index+1][0])index++;
     const [t0,r0]=profile[index],[t1,r1]=profile[index+1],u=THREE.MathUtils.clamp((t-t0)/(t1-t0),0,1);
@@ -100,8 +100,8 @@ function makeScrotalGeometry(THREE){
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
-    const lobes=1+.045*Math.exp(-Math.pow((Math.abs(x)-.42)/.25,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
-    const midline=1-.055*Math.exp(-Math.pow(x/.14,2))*Math.pow(Math.max(0,1-y*y),.65);
+    const lobes=1+.095*Math.exp(-Math.pow((Math.abs(x)-.43)/.23,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
+    const midline=1-.145*Math.exp(-Math.pow(x/.19,2))*Math.pow(Math.max(0,1-y*y),.65);
     const fineFold=1+.003*Math.sin(latitude*30+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
     p.setXYZ(i,x*lobes*midline*fineFold,y*lobes*fineFold,z*lobes*midline*fineFold);
   }
@@ -161,21 +161,30 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   });
   const assembly=new THREE.Group();assembly.name="Male external anatomy · interchangeable assembly";
   const length=preset.length,radius=preset.radius,drop=preset.drop;
-  const forward=Math.sqrt(Math.max(.0001,length*length-drop*drop));
-  const curve=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0,0,.012),
-    new THREE.Vector3(0,drop*.34,forward*.28+.012),
-    new THREE.Vector3(0,drop*.78,forward*.72+.012),
+  // The selected real-world length includes the glans, not just the shaft.
+  // Scale the curved shaft path to the remaining length so the six presets
+  // do not silently grow longer when the glans is attached.
+  const glansLength=radius*2.55,shaftLength=Math.max(.025,length-glansLength);
+  const forward=Math.sqrt(Math.max(.0001,shaftLength*shaftLength-drop*drop));
+  const basePoint=new THREE.Vector3(0,0,.012);
+  const rawPoints=[
+    basePoint.clone(),
+    new THREE.Vector3(radius*.12,drop*.34,forward*.28+.012),
+    new THREE.Vector3(radius*.07,drop*.78,forward*.72+.012),
     new THREE.Vector3(0,drop,forward+.012)
-  ]);
-  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.04,radius*.8),skin);
+  ];
+  const rawCurve=new THREE.CatmullRomCurve3(rawPoints),curveScale=shaftLength/rawCurve.getLength();
+  const curve=new THREE.CatmullRomCurve3(rawPoints.map(point=>basePoint.clone().add(point.clone().sub(basePoint).multiplyScalar(curveScale))));
+  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.08,radius*.82),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
-  const glansLength=radius*2.2;
   const glans=new THREE.Mesh(buildGlansGeometry(THREE,radius*1.05,glansLength),glansMaterial);
   glans.name="Glans · distinct natural coloration";
   glans.position.copy(tip);
   glans.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
+  const meatusMaterial=new THREE.MeshPhysicalMaterial({color:0x965c58,roughness:.88,metalness:0,clearcoat:0});
+  const meatus=new THREE.Mesh(new THREE.CircleGeometry(radius*.126,32),meatusMaterial);
+  meatus.name="External urethral meatus";meatus.position.set(0,0,glansLength+.00002);meatus.scale.y=.62;glans.add(meatus);
   glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
   const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*.9,radius*.06,24,96),glansMaterial);
   corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.11);
@@ -189,7 +198,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   testes.name="Paired testes · contained within scrotal envelope";testes.castShadow=true;testes.receiveShadow=true;assembly.add(testes);
   assembly.userData={
     componentId:"male-external-anatomy",assemblyVersion:4,presetId,
-    centerlineLength:curve.getLength(),presetLength:length,state:preset.state,size:preset.size,
+    centerlineLength:curve.getLength()+glansLength,presetLength:length,state:preset.state,size:preset.size,
     contains:["shaft","glans","corona","scrotal-envelope","paired-testes"],
     shaftColor:"skin-matched",glansColor:"distinct muted rose tone",scrotalColor:"slightly deeper natural skin tone",
     interchangeable:true,
