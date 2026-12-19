@@ -40,9 +40,9 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /const noise=/);
   assert.match(moduleSource, /const radiusAt=/);
   assert.match(moduleSource, /axialSegments=96/);
-  assert.match(moduleSource, /const surfaceFolds=1\+\.0015/);
+  assert.match(moduleSource, /const surfaceFolds=1\+\.0032/);
   assert.match(moduleSource, /Subtle scrotal median raphe/);
-  assert.match(moduleSource, /bumpScale:\.00025/);
+  assert.match(moduleSource, /bumpScale:\.00034/);
   assert.doesNotMatch(moduleSource, /Math\.sin\(x\*\.021/);
   assert.match(moduleSource, /buildShaftGeometry/);
   assert.match(moduleSource, /const glansLength=radius\*3\.15/);
