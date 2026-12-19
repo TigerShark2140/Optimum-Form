@@ -296,7 +296,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       if(inward.lengthSq()>1e-8)extensionDirection=inward.normalize();
      }
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
-     const extensionDistance=THREE.MathUtils.clamp(axis.length()*.38,.10,.17);
+     const extensionDistance=THREE.MathUtils.clamp(axis.length()*.10,.045,.075);
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
      // The overlap must live inside the neighbouring segment, not remain a
@@ -313,7 +313,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       return appendRing(shifted);
      };
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     for(const [fraction,taper] of [[.33,.9],[.66,.74],[1,.58]]){
+     for(const [fraction,taper] of [[.33,.94],[.66,.86],[1,.78]]){
       const distance=extensionDistance*fraction;
       outerRings.push(makeEndpointRing(aligned.first,distance,taper));
       innerRings.push(makeEndpointRing(aligned.second,distance,taper));
@@ -329,7 +329,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // bridge between its outer and inner walls; do not cap the joint opening.
      const endOuter=outerRings[outerRings.length-1],endInner=innerRings[innerRings.length-1];
      const endMidSamples=capSamples.map(sample=>({
-      point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(.58)).addScaledVector(extensionDirection,extensionDistance),
+      point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(.78)).addScaledVector(extensionDirection,extensionDistance),
       normal:sample.normal.clone(),
       influences:new Map([[endpointBone,1]])
      }));
