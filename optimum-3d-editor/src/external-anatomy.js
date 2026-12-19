@@ -26,9 +26,9 @@ function makeSkinTexture(THREE, baseColor, variation=1) {
 let cachedSkinTextures=null;
 function getSkinTextures(THREE){
   if(!cachedSkinTextures)cachedSkinTextures={
-    skin:makeSkinTexture(THREE,0xd5a187,1),
+    skin:makeSkinTexture(THREE,0xe3b9a3,1),
     glans:makeSkinTexture(THREE,0xc98278,1.15),
-    scrotal:makeSkinTexture(THREE,0xc99682,.88)
+    scrotal:makeSkinTexture(THREE,0xd7a895,.82)
   };
   return cachedSkinTextures;
 }
@@ -100,9 +100,9 @@ function makeScrotalGeometry(THREE){
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
-    const lobes=1+.075*Math.exp(-Math.pow((Math.abs(x)-.42)/.25,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
-    const midline=1-.13*Math.exp(-Math.pow(x/.14,2))*Math.pow(Math.max(0,1-y*y),.65);
-    const fineFold=1+.012*Math.sin(latitude*30+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
+    const lobes=1+.045*Math.exp(-Math.pow((Math.abs(x)-.42)/.25,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
+    const midline=1-.055*Math.exp(-Math.pow(x/.14,2))*Math.pow(Math.max(0,1-y*y),.65);
+    const fineFold=1+.003*Math.sin(latitude*30+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
     p.setXYZ(i,x*lobes*midline*fineFold,y*lobes*fineFold,z*lobes*midline*fineFold);
   }
   p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
@@ -124,7 +124,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const {skin:skinTexture,glans:glansTexture,scrotal:scrotalTexture}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:skinTexture,roughness:.72,roughnessMap:skinTexture,
-    bumpMap:skinTexture,bumpScale:.00022,metalness:0,clearcoat:.025,
+    bumpMap:skinTexture,bumpScale:.00008,metalness:0,clearcoat:.025,
     clearcoatRoughness:.82,side:THREE.DoubleSide
   });
   const glansMaterial=new THREE.MeshPhysicalMaterial({
@@ -134,7 +134,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   });
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:scrotalTexture,roughness:.82,roughnessMap:scrotalTexture,
-    bumpMap:scrotalTexture,bumpScale:.0002,metalness:0,side:THREE.DoubleSide
+    bumpMap:scrotalTexture,bumpScale:.00006,metalness:0,side:THREE.DoubleSide
   });
   const assembly=new THREE.Group();assembly.name="Male external anatomy · interchangeable assembly";
   const length=preset.length,radius=preset.radius,drop=preset.drop;
@@ -145,7 +145,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
     new THREE.Vector3(0,drop*.78,forward*.72+.012),
     new THREE.Vector3(0,drop,forward+.012)
   ]);
-  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*.98,radius*.78),skin);
+  const shaft=new THREE.Mesh(buildShaftGeometry(THREE,curve,radius*1.04,radius*.8),skin);
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
   const glansLength=radius*2.2;
@@ -158,17 +158,13 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.11);
   corona.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
   corona.castShadow=true;assembly.add(corona);
-  const rootTransition=new THREE.Mesh(new THREE.TorusGeometry(radius*.92,radius*.11,20,72),skin);
-  rootTransition.name="Root transition";rootTransition.position.set(0,0,.012);
-  rootTransition.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),curve.getTangentAt(0).normalize());
-  assembly.add(rootTransition);
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
   assembly.userData={
-    componentId:"male-external-anatomy",assemblyVersion:3,presetId,
+    componentId:"male-external-anatomy",assemblyVersion:4,presetId,
     centerlineLength:curve.getLength(),presetLength:length,state:preset.state,size:preset.size,
-    contains:["shaft","glans","corona","scrotal-envelope","internal-testes-contained"],
+    contains:["shaft","glans","corona","scrotal-envelope"],
     shaftColor:"skin-matched",glansColor:"distinct muted rose tone",scrotalColor:"slightly deeper natural skin tone",
     interchangeable:true,
     attachmentSocket:{name:"male-pelvic-external-anatomy",position:[0,.875,.105],rotation:[0,0,0]},
