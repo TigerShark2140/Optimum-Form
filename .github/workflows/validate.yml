@@ -154,6 +154,18 @@ jobs:
           if (debug.skinSurface.excludedTriangleTotal < 1 || !Object.values(debug.skinSurface.excludedPartCounts || {}).some(count => count > 0)) {
             throw new Error('Male skin did not actually remove sensitive source triangles: ' + JSON.stringify(debug.skinSurface));
           }
+          if (!debug.skinSurface.boneCount || debug.skinSurface.boneCount < 15 || debug.skinSurface.skinnedVertices < 3000 || skinState.skinnedCount !== skinState.count) {
+            throw new Error('Male outer skin must be bound to the articulated skin skeleton: ' + JSON.stringify({ surface: debug.skinSurface, layer: skinState }));
+          }
+          const tposeSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
+          if (tposeSkin.skinnedMeshCount < 1 || tposeSkin.boneCount < 15 || tposeSkin.vertexCount < 3000 || !tposeSkin.points.length) {
+            throw new Error('Male skin deformation probe could not inspect the skinned surface: ' + JSON.stringify(tposeSkin));
+          }
+          await page.locator('#reset-pose').click();
+          const neutralSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
+          const skinPoseDelta = Math.max(0, ...tposeSkin.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (neutralSkin.points[index]?.[axis] ?? value)))));
+          if (skinPoseDelta < 0.002) throw new Error('Male skin vertices did not deform when the articulated shoulders moved: ' + skinPoseDelta);
+          await page.locator('[data-pose="tpose"]').click();
           await page.waitForTimeout(350);
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
           await page.locator('#skeleton-layer-tab').tap();
