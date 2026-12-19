@@ -374,6 +374,7 @@ function applySavedPlacement(){
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(placementKey(externalAnatomySelect.value))||"null");}catch(_){}
  if(saved&&saved.version===1){
+  externalAnatomyAttached=true;
   const p=saved.position||{},r=saved.rotation||{};
   externalAnatomyRoot.position.set(placementBase.x+(Number(p.x)||0),placementBase.y+(Number(p.y)||0),placementBase.z+(Number(p.z)||0));
   externalAnatomyRoot.rotation.set(THREE.MathUtils.degToRad(Number(r.x)||0),THREE.MathUtils.degToRad(Number(r.y)||0),THREE.MathUtils.degToRad(Number(r.z)||0));
