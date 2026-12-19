@@ -262,6 +262,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const skin=buildMaleSkin({THREE,named,spine,neck,groups,root});
   root.userData.maleSkinMeshCount=skin.count;
   root.userData.maleSkinMeshes=skin.meshes;
+  skin.meshes.forEach(mesh=>{mesh.visible=activeSection==="male"&&activeLayer==="skin";});
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  if(!Number.isFinite(assembledBounds.min.y)||assembledBounds.min.y<-.08||assembledBounds.max.y<1.4){
@@ -335,7 +336,7 @@ resize();animate();loadBothModels();
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female";
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=male&&activeLayer==="skin";});
-  skinLayerNotice.hidden=activeLayer!=="skin"||section==="parts";
+  skinLayerNotice.hidden=activeLayer!=="skin"||section==="parts"||(male&&maleReady);
   canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
   placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?"MALE SKELETON · ARTICULATED RIG":"FEMALE SKELETON · ARTICULATED RIG";
@@ -362,8 +363,9 @@ resize();animate();loadBothModels();
   maleSkinRoot.visible=false;
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=activeSection==="male"&&activeLayer==="skin";});
   femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
-  skinLayerNotice.hidden=activeLayer!=="skin";
-  if(activeLayer==="skeleton")setStatus("Skeleton layer selected");
+  skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
+  if(activeLayer==="skeleton"){label.textContent=(activeSection==="male"?"MALE":"FEMALE")+" SKELETON · ARTICULATED RIG";setStatus("Skeleton layer selected");}
+  else if(activeSection==="male"&&maleReady){label.textContent="MALE SKIN · ARTICULATED OUTER SHELL";setStatus("Male skin shell loaded · articulated sections");}
   else setStatus(maleReady&&activeSection==="male"?"Male skin shell loaded · articulated sections":"Skin layer workspace · awaiting skin asset");
  }
  layerTabs.forEach(tab=>{
