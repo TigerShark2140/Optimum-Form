@@ -70,7 +70,7 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
  // segmented abdominal relief built into the surface, not separate stickers.
  const ribNames=[...named.keys()].filter(name=>/^ribs_/i.test(name));
  const trunk=union(["spine_lumbar",...ribNames,"sternum"]);
- const trunkMesh=attachEllipsoid("torso and abdominal shell",trunk,spine,[1.30,1.12,1.32],(x,y,z)=>{
+ const trunkMesh=attachEllipsoid("torso and abdominal shell",trunk,spine,[1.34,1.30,1.36],(x,y,z)=>{
   // Broad clavicle/pectoral frame, a tapered waist and a restrained abdominal
   // contour. The relief is part of one continuous surface rather than decals.
   const upperChest=Math.exp(-Math.pow((y-.38)/.38,2));
@@ -87,22 +87,22 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
    (Math.exp(-Math.pow((x-.245)/.19,2))+Math.exp(-Math.pow((x+.245)/.19,2))),0);
   const linea=Math.exp(-Math.pow(x/.035,2))*absEnvelope;
   const transverse=[-.26,-.52].reduce((sum,row)=>sum+Math.exp(-Math.pow((y-row)/.025,2))*Math.exp(-Math.pow(x/.57,4)),0);
-  return {width,depth,front:front*(.105*pec+.038*absPads*absEnvelope-.012*linea-.006*transverse)};
+  return {width,depth,front:front*(.205*pec+.105*absPads*absEnvelope-.030*linea-.018*transverse)};
  });
  if(trunkMesh)trunkMesh.material=skinMaterial;
  // Smooth neutral pelvic shell: fully closed, no genital anatomy or openings.
- attachEllipsoid("neutral closed pelvis",boxFor("pelvis"),root,[1.28,1.18,1.30]);
+ attachEllipsoid("neutral closed pelvis",boxFor("pelvis"),root,[1.38,1.52,1.42]);
  // Head and neck remain separate for neck articulation.
- attachEllipsoid("head",boxFor("skull"),neck,[1.12,1.10,1.12]);
- attachEllipsoid("neck",boxFor("spine_cervical"),neck,[1.32,1.12,1.30]);
+ attachEllipsoid("head",boxFor("skull"),neck,[1.18,1.20,1.18]);
+ attachEllipsoid("neck",boxFor("spine_cervical"),neck,[1.48,1.45,1.46]);
  for(const side of ["l","r"]){
   const g=groups.get(side);
-  attachEllipsoid("upper arm "+side,boxFor("humerus_"+side),g.shoulders,[1.34,1.16,1.34],limbShape("upperArm"));
-  attachEllipsoid("forearm "+side,boxFor("forearm_"+side),g.elbows,[1.30,1.18,1.30],limbShape("forearm"));
-  attachEllipsoid("hand "+side,boxFor("hand_"+side),g.wrists,[1.22,1.15,1.28]);
-  attachEllipsoid("thigh "+side,boxFor("femur_"+side),g.hips,[1.38,1.15,1.38],limbShape("thigh"));
-  attachEllipsoid("lower leg "+side,boxFor("lower_leg_"+side),g.knees,[1.28,1.18,1.28],limbShape("calf"));
-  attachEllipsoid("foot "+side,boxFor("foot_"+side),g.ankles,[1.35,1.18,1.45]);
+  attachEllipsoid("upper arm "+side,boxFor("humerus_"+side),g.shoulders,[1.58,1.34,1.48],limbShape("upperArm"));
+  attachEllipsoid("forearm "+side,boxFor("forearm_"+side),g.elbows,[1.58,1.34,1.48],limbShape("forearm"));
+  attachEllipsoid("hand "+side,boxFor("hand_"+side),g.wrists,[1.42,1.35,1.40]);
+  attachEllipsoid("thigh "+side,boxFor("femur_"+side),g.hips,[1.42,1.58,1.48],limbShape("thigh"));
+  attachEllipsoid("lower leg "+side,boxFor("lower_leg_"+side),g.knees,[1.42,1.58,1.48],limbShape("calf"));
+  attachEllipsoid("foot "+side,boxFor("foot_"+side),g.ankles,[1.48,1.38,1.55]);
  }
  root.updateMatrixWorld(true);
  return {meshes:created,count:created.length,material:skinMaterial};
