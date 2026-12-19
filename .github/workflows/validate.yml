@@ -16,7 +16,7 @@ jobs:
       - name: Check out independent Optimum 3D Editor source
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: editor-source
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=301"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=304"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -390,7 +390,7 @@ jobs:
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden && window.__optimum3DEditor?.externalAnatomyState?.().visible === true, null, { timeout: 15000 });
           const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
-          if (!anatomyCamera || anatomyCamera.distance > 1.5 || Math.abs(anatomyCamera.target[1] - .88) > .02) throw new Error('Parts & Apparel did not frame the detailed pelvic anatomy close-up: ' + JSON.stringify(anatomyCamera));
+          if (!anatomyCamera || anatomyCamera.distance > 1.5 || Math.abs(anatomyCamera.target[1] - .88) > .02 || anatomyCamera.position[0] < .5 || anatomyCamera.position[2] > .9) throw new Error('Parts & Apparel did not frame the anatomy in a useful three-quarter close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
           if (apparelWidgets.length !== 3 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           const apparelToggle = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
@@ -450,7 +450,7 @@ jobs:
             await page.locator('#external-anatomy-preset').selectOption(preset);
             await page.waitForFunction(value => {
               const state = window.__optimum3DEditor?.externalAnatomyState?.();
-              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 5 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
+              return state?.preset === value && state.contains?.length === 5 && state.meshCount === 6 && state.skinVisible > 0 && state.skeletonVisible === 0 && state.attachmentSocket?.name === 'male-pelvic-external-anatomy' && state.frontPlaneProfile === true && state.presetLength > 0 && Math.abs(state.centerlineLength - state.presetLength) < .025;
             }, preset, { timeout: 10000 });
           }
           await page.locator('#apparel-panel [data-widget-id="interchangeable-assembly"] summary').click();
@@ -459,7 +459,7 @@ jobs:
           if (await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState().visible)) throw new Error('Remove control did not hide the interchangeable assembly.');
           await page.locator('#external-anatomy-restore').click();
           const finalState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
-          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.presetLength < .18 || finalState.contains.length !== 5 || finalState.meshCount !== 5 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket || !finalState.frontPlaneProfile) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
+          if (!finalState.visible || !finalState.attached || finalState.preset !== 'erect-large' || finalState.presetLength < .18 || finalState.contains.length !== 5 || finalState.meshCount !== 6 || finalState.skinVisible < 1 || finalState.skeletonVisible !== 0 || !finalState.attachmentSocket || !finalState.frontPlaneProfile) throw new Error('External anatomy assembly failed its restore/attachment check: ' + JSON.stringify(finalState));
           await page.locator('#male-tab').click();
           const attachedOnMale = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attachedOnMale.visible || !attachedOnMale.attached) throw new Error('Selected external anatomy did not remain attached when returning to the main male model.');

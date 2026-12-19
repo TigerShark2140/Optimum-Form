@@ -36,13 +36,17 @@ test("Parts & Apparel provides selection, removal and restoration controls", () 
 
 
 test("external anatomy uses detailed skin surfaces and a separately coloured glans", () => {
-  assert.match(moduleSource, /makeSkinTexture/);
-  assert.match(moduleSource, /const valueNoise=/);
+  assert.match(moduleSource, /makeSkinMaps/);
+  assert.match(moduleSource, /const noise=/);
   assert.match(moduleSource, /const slopeAt=/);
   assert.match(moduleSource, /axialSegments=64/);
-  assert.match(moduleSource, /const fineFold=1\+\.0008/);
+  assert.match(moduleSource, /const fineFold=1\+\.0032/);
+  assert.match(moduleSource, /Subtle scrotal median raphe/);
+  assert.match(moduleSource, /bumpScale:\.000085/);
   assert.doesNotMatch(moduleSource, /Math\.sin\(x\*\.021/);
   assert.match(moduleSource, /buildShaftGeometry/);
+  assert.match(moduleSource, /const glansLength=radius\*3\.15/);
+  assert.match(moduleSource, /new THREE\.TorusGeometry\(radius\*1\.08,radius\*\.045/);
   assert.match(moduleSource, /buildGlansGeometry/);
   assert.match(moduleSource, /makePairedTestesGeometry/);
   assert.match(moduleSource, /Paired testes · contained within scrotal envelope/);
@@ -50,12 +54,18 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /const lobes=1\+\.095/);
   assert.match(moduleSource, /const midline=1-\.145/);
   assert.match(moduleSource, /Glans · distinct natural coloration/);
-  assert.match(moduleSource, /makeSkinTexture\(THREE,0xc98278/);
+  assert.match(moduleSource, /glans:makeSkinMaps\(THREE,0xc98278/);
   assert.match(moduleSource, /convertLinearToSRGB/);
-  assert.match(moduleSource, /scrotal:makeSkinTexture/);
+  assert.match(moduleSource, /scrotal:makeSkinMaps/);
   assert.match(moduleSource, /scrotalColor:/);
   assert.doesNotMatch(moduleSource, /Root transition/);
-  assert.match(moduleSource, /bumpMap:skinTexture/);
+  assert.match(moduleSource, /bumpMap:skinMaps\.bump/);
+  assert.match(moduleSource, /const size=1024/);
+  assert.match(moduleSource, /roughness:make\(roughCanvas,THREE\.NoColorSpace\)/);
+  assert.match(moduleSource, /bump:make\(bumpCanvas,THREE\.NoColorSpace\)/);
+  assert.match(moduleSource, /roughnessMap:glansMaps\.roughness/);
+  assert.match(moduleSource, /bumpMap:scrotalMaps\.bump/);
+  assert.match(moduleSource, /clearcoatRoughness:\.9/);
   assert.match(moduleSource, /indices\.push\(a,a\+1,b,b,a\+1,b\+1\)/);
 });
 

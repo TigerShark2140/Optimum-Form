@@ -1,9 +1,13 @@
 // High-detail, medically oriented external-anatomy assemblies for the male model.
 // Procedural surface detail is designed for anatomical education and fit review;
 // dimensions are illustrative and are not clinical measurement references.
-function makeSkinTexture(THREE, baseColor, variation=1) {
-  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
-  const ctx=canvas.getContext("2d"),image=ctx.createImageData(512,512);
+// Deterministic multi-scale skin maps: colour mottling, micro-pores and
+// independent roughness/bump response. All maps are generated locally so the
+// editor stays offline-first and does not depend on remote texture services.
+function makeSkinMaps(THREE, baseColor, variation=1, tone="skin") {
+  const size=1024, canvas=document.createElement("canvas");
+  canvas.width=size;canvas.height=size;
+  const ctx=canvas.getContext("2d"),image=ctx.createImageData(size,size);
   const base=new THREE.Color(baseColor).convertLinearToSRGB();
   const hash=(x,y)=>{
     let n=(Math.imul(x|0,374761393)+Math.imul(y|0,668265263))|0;
@@ -11,40 +15,52 @@ function makeSkinTexture(THREE, baseColor, variation=1) {
     return (n>>>0)/4294967295*2-1;
   };
   const fade=t=>t*t*(3-2*t);
-  const valueNoise=(x,y,scale)=>{
+  const noise=(x,y,scale)=>{
     const gx=x/scale,gy=y/scale,ix=Math.floor(gx),iy=Math.floor(gy),tx=fade(gx-ix),ty=fade(gy-iy);
     const a=hash(ix,iy),b=hash(ix+1,iy),c=hash(ix,iy+1),d=hash(ix+1,iy+1);
-    const top=a+(b-a)*tx,bottom=c+(d-c)*tx;
-    return top+(bottom-top)*ty;
+    return (a+(b-a)*tx)*(1-ty)+(c+(d-c)*tx)*ty;
   };
-  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
-    const i=(y*512+x)*4;
-    // Non-periodic, multi-scale value noise avoids the artificial ring bands
-    // produced by repeating sine waves on the glans and scrotal surfaces.
-    const broad=valueNoise(x,y,88)*.018;
-    const medium=valueNoise(x,y,23)*.012;
-    const fine=valueNoise(x,y,5.5)*.006;
-    const pores=valueNoise(x,y,1.6)*.003;
-    const n=(broad+medium+fine+pores)*variation;
-    const warm=valueNoise(x+37,y-19,41)*.004*variation;
-    image.data[i]=Math.max(0,Math.min(255,Math.round((base.r+n+warm)*255)));
-    image.data[i+1]=Math.max(0,Math.min(255,Math.round((base.g+n*.76+warm*.42)*255)));
-    image.data[i+2]=Math.max(0,Math.min(255,Math.round((base.b+n*.58+warm*.24)*255)));
-    image.data[i+3]=255;
+  const roughCanvas=document.createElement("canvas"),bumpCanvas=document.createElement("canvas");
+  roughCanvas.width=roughCanvas.height=bumpCanvas.width=bumpCanvas.height=size;
+  const roughCtx=roughCanvas.getContext("2d"),bumpCtx=bumpCanvas.getContext("2d");
+  const rough=roughCtx.createImageData(size,size),bump=bumpCtx.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const i=(y*size+x)*4;
+    const broad=noise(x,y,180),medium=noise(x,y,47),fine=noise(x,y,10),micro=noise(x,y,2.4);
+    const pores=noise(x+913,y-271,1.15);
+    const mottling=(broad*.018+medium*.013+fine*.008+micro*.004)*variation;
+    const warm=noise(x+37,y-19,67)*.009*variation;
+    const pigment=noise(x-83,y+149,29)*.006*variation;
+    const r=Math.max(0,Math.min(255,Math.round((base.r+mottling+warm)*255)));
+    const g=Math.max(0,Math.min(255,Math.round((base.g+mottling*.78+warm*.42+pigment)*255)));
+    const b=Math.max(0,Math.min(255,Math.round((base.b+mottling*.58+warm*.24+pigment*.35)*255)));
+    image.data[i]=r;image.data[i+1]=g;image.data[i+2]=b;image.data[i+3]=255;
+    const pore=Math.max(0,Math.min(255,Math.round(226+pores*13+fine*5)));
+    rough.data[i]=rough.data[i+1]=rough.data[i+2]=tone==="glans"?Math.round(pore*.88):pore;
+    rough.data[i+3]=255;
+    const relief=Math.max(0,Math.min(255,Math.round(220+pores*22+fine*9+micro*5)));
+    bump.data[i]=bump.data[i+1]=bump.data[i+2]=relief;bump.data[i+3]=255;
   }
-  ctx.putImageData(image,0,0);
-  const texture=new THREE.CanvasTexture(canvas);
-  texture.colorSpace=THREE.SRGBColorSpace;
-  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
-  texture.anisotropy=8;
-  return texture;
+  ctx.putImageData(image,0,0);roughCtx.putImageData(rough,0,0);bumpCtx.putImageData(bump,0,0);
+  const make=(source,colorSpace)=>{
+    const texture=new THREE.CanvasTexture(source);texture.colorSpace=colorSpace;
+    texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
+    texture.anisotropy=8;texture.generateMipmaps=true;
+    texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+    return texture;
+  };
+  return {
+    color:make(canvas,THREE.SRGBColorSpace),
+    roughness:make(roughCanvas,THREE.NoColorSpace),
+    bump:make(bumpCanvas,THREE.NoColorSpace)
+  };
 }
 let cachedSkinTextures=null;
 function getSkinTextures(THREE){
   if(!cachedSkinTextures)cachedSkinTextures={
-    skin:makeSkinTexture(THREE,0xe3b9a3,1),
-    glans:makeSkinTexture(THREE,0xc98278,1.15),
-    scrotal:makeSkinTexture(THREE,0xd7a895,.82)
+    skin:makeSkinMaps(THREE,0xe3b9a3,1,"skin"),
+    glans:makeSkinMaps(THREE,0xc98278,1.12,"glans"),
+    scrotal:makeSkinMaps(THREE,0xd7a895,.9,"scrotal")
   };
   return cachedSkinTextures;
 }
@@ -65,7 +81,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
     // A gentle proximal fullness, smooth mid-shaft taper and rounded distal transition.
     const proximal=1+.12*Math.exp(-Math.pow(t/.16,2));
     const distal=1-.055*Math.pow(t,2);
-    const subtleContour=1+.012*Math.sin(t*Math.PI*5)*Math.sin(Math.PI*t);
+    const subtleContour=1+.022*Math.sin(t*Math.PI*4.2)*Math.sin(Math.PI*t)+.008*Math.sin(t*Math.PI*9)*Math.sin(Math.PI*t);
     const radius=THREE.MathUtils.lerp(startRadius,endRadius,t)*proximal*distal*subtleContour;
     for(let j=0;j<=radialSegments;j++){
       const angle=j/radialSegments*Math.PI*2;
@@ -87,7 +103,7 @@ function buildShaftGeometry(THREE,curve,startRadius,endRadius,tubularSegments=11
 }
 function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=64){
   const positions=[],uvs=[],indices=[];
-  const profile=[[0,.78],[.08,.94],[.22,1.08],[.4,1.16],[.58,1.1],[.73,.92],[.86,.66],[.94,.4],[.98,.18],[1,.12]];
+  const profile=[[0,.78],[.06,.96],[.18,1.12],[.32,1.18],[.48,1.14],[.62,1.0],[.75,.78],[.86,.52],[.94,.28],[.985,.12],[1,.04]];
   const slopeAt=index=>{
     if(index===0)return (profile[1][1]-profile[0][1])/(profile[1][0]-profile[0][0]);
     if(index===profile.length-1)return (profile[index][1]-profile[index-1][1])/(profile[index][0]-profile[index-1][0]);
@@ -104,7 +120,7 @@ function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=
     const t=i/axialSegments,ringRadius=radius*radiusAt(t);
     for(let j=0;j<=radialSegments;j++){
       const a=j/radialSegments*Math.PI*2;
-      const r=ringRadius*(1+.012*Math.cos(2*a));
+      const r=ringRadius*(1+.021*Math.cos(2*a)+.006*Math.sin(a*3+t*5)*Math.sin(Math.PI*t));
       positions.push(Math.cos(a)*r,Math.sin(a)*r,t*length);
       uvs.push(j/radialSegments,t);
       if(i<axialSegments&&j<radialSegments){
@@ -125,7 +141,8 @@ function makeScrotalGeometry(THREE){
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
     const lobes=1+.095*Math.exp(-Math.pow((Math.abs(x)-.43)/.23,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
     const midline=1-.145*Math.exp(-Math.pow(x/.19,2))*Math.pow(Math.max(0,1-y*y),.65);
-    const fineFold=1+.0008*Math.sin(latitude*22+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
+    const foldWave=Math.sin(latitude*22+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
+    const fineFold=1+.0032*foldWave+.0011*Math.sin(latitude*37+Math.atan2(z,x)*4)*Math.pow(Math.abs(Math.cos(latitude)),1.8);
     p.setXYZ(i,x*lobes*midline*fineFold,y*lobes*fineFold,z*lobes*midline*fineFold);
   }
   p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
@@ -137,9 +154,9 @@ function makePairedTestesGeometry(THREE){
   for(const side of [-1,1]){
     const geometry=new THREE.SphereGeometry(1,56,40);
     const transform=new THREE.Matrix4().compose(
-      new THREE.Vector3(side*.0115,-.041,.018),
-      new THREE.Quaternion(),
-      new THREE.Vector3(.0105,.0155,.0115)
+      new THREE.Vector3(side*(side<0?.0111:.0117),-.041+side*.00045,.018),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,side*.035)),
+      new THREE.Vector3(side<0?.0107:.0102,side<0?.0152:.0158,side<0?.0114:.0118)
     );
     geometry.applyMatrix4(transform);
     const position=geometry.getAttribute("position"),index=geometry.getIndex(),offset=positions.length/3;
@@ -167,27 +184,27 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   disposeGroup(group);
   group.name="Interchangeable male external-anatomy assembly";
   group.position.set(0,.875,.105);group.rotation.set(0,0,0);
-  const {skin:skinTexture,glans:glansTexture,scrotal:scrotalTexture}=getSkinTextures(THREE);
+  const {skin:skinMaps,glans:glansMaps,scrotal:scrotalMaps}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:skinTexture,roughness:.72,roughnessMap:skinTexture,
-    bumpMap:skinTexture,bumpScale:.00008,metalness:0,clearcoat:.025,
-    clearcoatRoughness:.82,side:THREE.DoubleSide
+    color:0xffffff,map:skinMaps.color,roughness:.82,roughnessMap:skinMaps.roughness,
+    bumpMap:skinMaps.bump,bumpScale:.000075,metalness:0,clearcoat:.008,
+    clearcoatRoughness:.9,side:THREE.DoubleSide
   });
   const glansMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:glansTexture,roughness:.58,roughnessMap:glansTexture,
-    bumpMap:glansTexture,bumpScale:.00012,metalness:0,clearcoat:.11,
-    clearcoatRoughness:.48,side:THREE.DoubleSide
+    color:0xffffff,map:glansMaps.color,roughness:.72,roughnessMap:glansMaps.roughness,
+    bumpMap:glansMaps.bump,bumpScale:.000085,metalness:0,clearcoat:.025,
+    clearcoatRoughness:.66,side:THREE.DoubleSide
   });
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({
-    color:0xffffff,map:scrotalTexture,roughness:.82,roughnessMap:scrotalTexture,
-    bumpMap:scrotalTexture,bumpScale:.00006,metalness:0,side:THREE.DoubleSide
+    color:0xffffff,map:scrotalMaps.color,roughness:.86,roughnessMap:scrotalMaps.roughness,
+    bumpMap:scrotalMaps.bump,bumpScale:.000085,metalness:0,side:THREE.DoubleSide
   });
   const assembly=new THREE.Group();assembly.name="Male external anatomy · interchangeable assembly";
   const length=preset.length,radius=preset.radius,drop=preset.drop;
   // The selected real-world length includes the glans, not just the shaft.
   // Scale the curved shaft path to the remaining length so the six presets
   // do not silently grow longer when the glans is attached.
-  const glansLength=radius*2.55,shaftLength=Math.max(.025,length-glansLength);
+  const glansLength=radius*3.15,shaftLength=Math.max(.025,length-glansLength);
   const forward=Math.sqrt(Math.max(.0001,shaftLength*shaftLength-drop*drop));
   const basePoint=new THREE.Vector3(0,0,.012);
   const rawPoints=[
@@ -209,13 +226,23 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const meatus=new THREE.Mesh(new THREE.CircleGeometry(radius*.126,32),meatusMaterial);
   meatus.name="External urethral meatus";meatus.position.set(0,0,glansLength+.00002);meatus.scale.y=.62;glans.add(meatus);
   glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
-  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*.9,radius*.06,24,96),glansMaterial);
-  corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.11);
+  const corona=new THREE.Mesh(new THREE.TorusGeometry(radius*1.08,radius*.045,24,96),glansMaterial);
+  corona.name="Glans corona";corona.position.copy(tip).addScaledVector(tipTangent,glansLength*.13);
   corona.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
   corona.castShadow=true;assembly.add(corona);
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
+  const raphePoints=[];
+  for(let i=0;i<=24;i++){
+    const t=i/24,y=-.074+t*.069,normalized=(y+.039)/.044;
+    const radial=Math.sqrt(Math.max(.015,1-normalized*normalized)),midline=1-.145*Math.pow(Math.max(0,1-normalized*normalized),.65);
+    const z=.018+.032*radial*midline+.00012;
+    raphePoints.push(new THREE.Vector3(.00018*Math.sin(t*Math.PI*2),y,z));
+  }
+  const rapheMaterial=new THREE.MeshPhysicalMaterial({color:0xb98578,roughness:.94,metalness:0,clearcoat:0});
+  const raphe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(raphePoints),48,.00032,5,false),rapheMaterial);
+  raphe.name="Subtle scrotal median raphe";raphe.castShadow=false;assembly.add(raphe);
   const testesMaterial=new THREE.MeshPhysicalMaterial({color:0xd6a58f,roughness:.76,metalness:0,clearcoat:.015});
   const testes=new THREE.Mesh(makePairedTestesGeometry(THREE),testesMaterial);
   testes.name="Paired testes · contained within scrotal envelope";testes.castShadow=true;testes.receiveShadow=true;assembly.add(testes);
