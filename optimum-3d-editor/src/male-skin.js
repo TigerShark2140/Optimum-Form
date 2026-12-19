@@ -531,11 +531,19 @@ for(const [sourceKey,refs] of vertexRefsByKey){
   }
  }
  const commonNormal=normalCount?(normalSum.lengthSq()>1e-8?normalSum.normalize():referenceNormal):null;
- // Each section receives a side-aware blend. This keeps a shared pelvis or
- // shoulder vertex connected without ever transferring left-leg weights to
- // the right leg (or left-arm weights to the right arm).
+ const seamAllowedBoneNames={
+  "torso-head":new Set(["root","spine","neck","l shoulders","r shoulders","l hips","r hips"]),
+  "upper-arm-l":new Set(["l shoulders","l elbows","spine"]),"upper-arm-r":new Set(["r shoulders","r elbows","spine"]),
+  "forearm-l":new Set(["l elbows","l wrists","l shoulders","spine"]),"forearm-r":new Set(["r elbows","r wrists","r shoulders","spine"]),
+  "hand-l":new Set(["l wrists","l elbows"]),"hand-r":new Set(["r wrists","r elbows"]),
+  "thigh-l":new Set(["l hips","l knees","root"]),"thigh-r":new Set(["r hips","r knees","root"]),
+  "lower-leg-l":new Set(["l knees","l ankles","l hips","root"]),"lower-leg-r":new Set(["r knees","r ankles","r hips","root"]),
+  "foot-l":new Set(["l ankles","l knees"]),"foot-r":new Set(["r ankles","r knees"])
+ };
+ // Each section receives a blend limited to its own joint and its immediate
+ // axial/adjacent bones; no opposite-side or distal joint weights can leak in.
  for(const [targetSection,targetRefs] of sectionRefs){
-  const targetSide=targetSection.endsWith("-l")?"l":targetSection.endsWith("-r")?"r":null;
+  const allowedNames=seamAllowedBoneNames[targetSection]||new Set();
   const combined=new Map();
   let contributingSections=0;
   for(const sourceSection of sectionRefs.keys()){
@@ -543,9 +551,8 @@ for(const [sourceKey,refs] of vertexRefsByKey){
    if(!influence)continue;
    let acceptedWeight=0;
    for(let slot=0;slot<4;slot++){
-    const weight=influence.weights[slot],bone=influence.indices[slot],boneName=skeleton.bones[bone]?.name||"";
-    const axialBone=/ · (root|spine|neck)$/.test(boneName),sameSide=!targetSide||axialBone||boneName.includes(" · "+targetSide+" ");
-    if(weight>1e-7&&sameSide){combined.set(bone,(combined.get(bone)||0)+weight);acceptedWeight+=weight;}
+    const weight=influence.weights[slot],bone=influence.indices[slot],boneName=skeleton.bones[bone]?.name||"",shortName=boneName.split(" · ").pop();
+    if(weight>1e-7&&allowedNames.has(shortName)){combined.set(bone,(combined.get(bone)||0)+weight);acceptedWeight+=weight;}
    }
    if(acceptedWeight>1e-7)contributingSections++;
   }
