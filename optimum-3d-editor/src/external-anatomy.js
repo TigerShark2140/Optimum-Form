@@ -233,7 +233,8 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const meatus=new THREE.Mesh(new THREE.CircleGeometry(radius*.126,32),meatusMaterial);
   meatus.name="External urethral meatus";meatus.position.set(0,0,glansLength+.00002);meatus.scale.y=.62;glans.add(meatus);
   glans.castShadow=true;glans.receiveShadow=true;assembly.add(glans);
-  // The corona is sculpted into the continuous glans surface profile.\n  const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
+  // The corona is sculpted into the continuous glans surface profile.
+  const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
   const raphePoints=[];
