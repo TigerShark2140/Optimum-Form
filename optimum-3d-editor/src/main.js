@@ -261,11 +261,43 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  if(kind==="Male"){
   const skinBounds=new THREE.Box3();
   root.traverse(object=>{if(object.isMesh&&object.userData?.skeletonLayer)skinBounds.expandByObject(object);});
-  const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root});
+  // Mirror the existing articulated pivot hierarchy with actual Three.js bones.
+  // The surface stays one continuous model but receives joint-aware vertex weights.
+  const skinBones=[],boneIndexByPivot=new Map();
+  const addSkinBone=(parent,name)=>{const bone=new THREE.Bone();bone.name="Male skin rig · "+name;parent.add(bone);bone.position.set(0,0,0);const index=skinBones.length;skinBones.push(bone);boneIndexByPivot.set(parent,index);return index;};
+  const rootBoneIndex=addSkinBone(root,"root");
+  const spineBone=addSkinBone(spine,"spine"),neckBone=addSkinBone(neck,"neck");
+  const skinPartBoneMap={};
+  const singlePart=(id,a)=>{skinPartBoneMap[id]={a};};
+  const segmentPart=(id,startPivot,endPivot)=>{
+   const a=boneIndexByPivot.get(startPivot),b=boneIndexByPivot.get(endPivot);
+   if(a===undefined||b===undefined)throw new Error("Male skin rig is missing a segment bone for "+id+".");
+   skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray()};
+  };
+  singlePart("FMA10461",spineBone);singlePart("FMA10462",spineBone);singlePart("FMA22988",spineBone);
+  singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
+  singlePart("FMA23021",neckBone);singlePart("FMA12166",neckBone);
+  for(const side of ["l","r"]){
+   const g=groups.get(side);
+   const upperId=side==="r"?"FMA37722":"FMA37723";
+   const forearmId=side==="r"?"FMA38266":"FMA38267";
+   const handId=side==="r"?"FMA38296":"FMA38297";
+   const thighId=side==="r"?"FMA37791":"FMA37792";
+   const legId=side==="r"?"FMA37829":"FMA37830";
+   const footId=side==="r"?"FMA37835":"FMA37836";
+   segmentPart(upperId,g.shoulders,g.elbows);segmentPart(forearmId,g.elbows,g.wrists);
+   singlePart(handId,boneIndexByPivot.get(g.wrists));
+   segmentPart(thighId,g.hips,g.knees);segmentPart(legId,g.knees,g.ankles);
+   singlePart(footId,boneIndexByPivot.get(g.ankles));
+  }
+  root.updateMatrixWorld(true);
+  const skinSkeleton=new THREE.Skeleton(skinBones);skinSkeleton.calculateInverses();skinSkeleton.update();
+  const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root,skeleton:skinSkeleton,rootBoneIndex,partBoneMap:skinPartBoneMap});
   root.userData.maleSkinMeshCount=skin.count;
   root.userData.maleSkinMeshes=[skin.group,...skin.group.children];
+  root.userData.maleSkinSkeleton=skinSkeleton;
   skin.group.visible=true;
-  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,scale:skin.scale};
+  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,skinnedVertices:skin.skinnedVertices,boneCount:skin.boneCount,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,scale:skin.scale,offset:skin.offset};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  // Validate only the articulated skeleton. The removable skin deliberately
