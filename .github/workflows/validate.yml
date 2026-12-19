@@ -166,6 +166,11 @@ jobs:
           if (expectedSleeveSections.some(section => !actualSleeveSections.includes(section))) {
             throw new Error('Independent male skin shells are missing a proximal overlap sleeve: ' + JSON.stringify({ expected: expectedSleeveSections, actual: actualSleeveSections, topology: debug.skinSurface.boundaryTopology }));
           }
+          const actualSleeveEndpoints = debug.skinSurface.boundaryTopology.overlapSleeveEndpoints || [];
+          const expectedSleeveEndpoints = expectedSleeveSections.flatMap(section => [section + ':start', section + ':end']);
+          if (expectedSleeveEndpoints.some(endpoint => !actualSleeveEndpoints.includes(endpoint))) {
+            throw new Error('Every independent limb shell must overlap at both of its own joint ends: ' + JSON.stringify({ expected: expectedSleeveEndpoints, actual: actualSleeveEndpoints, loops: debug.skinSurface.boundaryTopology.boundaryLoopProximities }));
+          }
           const endpointBonePairs = {
             'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
             'upper-arm-r': ['Male skin rig · r shoulders', 'Male skin rig · r elbows'],
