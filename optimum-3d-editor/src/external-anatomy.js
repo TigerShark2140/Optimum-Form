@@ -120,7 +120,7 @@ function buildGlansGeometry(THREE,radius,length,radialSegments=72,axialSegments=
     const t=i/axialSegments,ringRadius=radius*radiusAt(t);
     for(let j=0;j<=radialSegments;j++){
       const a=j/radialSegments*Math.PI*2;
-      const r=ringRadius*(1+.012*Math.cos(2*a));
+      const r=ringRadius*(1+.021*Math.cos(2*a)+.006*Math.sin(a*3+t*5)*Math.sin(Math.PI*t));
       positions.push(Math.cos(a)*r,Math.sin(a)*r,t*length);
       uvs.push(j/radialSegments,t);
       if(i<axialSegments&&j<radialSegments){
@@ -141,7 +141,8 @@ function makeScrotalGeometry(THREE){
     const latitude=Math.asin(THREE.MathUtils.clamp(y,-1,1));
     const lobes=1+.095*Math.exp(-Math.pow((Math.abs(x)-.43)/.23,2))*Math.pow(Math.max(.1,1-y*.35),1.2);
     const midline=1-.145*Math.exp(-Math.pow(x/.19,2))*Math.pow(Math.max(0,1-y*y),.65);
-    const fineFold=1+.0008*Math.sin(latitude*22+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
+    const foldWave=Math.sin(latitude*22+Math.atan2(z,x)*2)*Math.pow(Math.abs(Math.cos(latitude)),1.4);
+    const fineFold=1+.0032*foldWave+.0011*Math.sin(latitude*37+Math.atan2(z,x)*4)*Math.pow(Math.abs(Math.cos(latitude)),1.8);
     p.setXYZ(i,x*lobes*midline*fineFold,y*lobes*fineFold,z*lobes*midline*fineFold);
   }
   p.needsUpdate=true;geometry.computeVertexNormals();return geometry;
@@ -153,9 +154,9 @@ function makePairedTestesGeometry(THREE){
   for(const side of [-1,1]){
     const geometry=new THREE.SphereGeometry(1,56,40);
     const transform=new THREE.Matrix4().compose(
-      new THREE.Vector3(side*.0115,-.041,.018),
-      new THREE.Quaternion(),
-      new THREE.Vector3(.0105,.0155,.0115)
+      new THREE.Vector3(side*(side<0?.0111:.0117),-.041+side*.00045,.018),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,side*.035)),
+      new THREE.Vector3(side<0?.0107:.0102,side<0?.0152:.0158,side<0?.0114:.0118)
     );
     geometry.applyMatrix4(transform);
     const position=geometry.getAttribute("position"),index=geometry.getIndex(),offset=positions.length/3;
@@ -186,17 +187,17 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const {skin:skinMaps,glans:glansMaps,scrotal:scrotalMaps}=getSkinTextures(THREE);
   const skin=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:skinMaps.color,roughness:.78,roughnessMap:skinMaps.roughness,
-    bumpMap:skinMaps.bump,bumpScale:.000035,metalness:0,clearcoat:.015,
+    bumpMap:skinMaps.bump,bumpScale:.000075,metalness:0,clearcoat:.015,
     clearcoatRoughness:.9,side:THREE.DoubleSide
   });
   const glansMaterial=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:glansMaps.color,roughness:.64,roughnessMap:glansMaps.roughness,
-    bumpMap:glansMaps.bump,bumpScale:.000045,metalness:0,clearcoat:.055,
+    bumpMap:glansMaps.bump,bumpScale:.000085,metalness:0,clearcoat:.055,
     clearcoatRoughness:.66,side:THREE.DoubleSide
   });
   const scrotalMaterial=new THREE.MeshPhysicalMaterial({
     color:0xffffff,map:scrotalMaps.color,roughness:.86,roughnessMap:scrotalMaps.roughness,
-    bumpMap:scrotalMaps.bump,bumpScale:.00004,metalness:0,side:THREE.DoubleSide
+    bumpMap:scrotalMaps.bump,bumpScale:.000085,metalness:0,side:THREE.DoubleSide
   });
   const assembly=new THREE.Group();assembly.name="Male external anatomy · interchangeable assembly";
   const length=preset.length,radius=preset.radius,drop=preset.drop;
@@ -232,6 +233,15 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   const scrotum=new THREE.Mesh(makeScrotalGeometry(THREE),scrotalMaterial);
   scrotum.name="Scrotal envelope";scrotum.position.set(0,-.039,.018);
   scrotum.scale.set(.034,.044,.032);scrotum.castShadow=true;scrotum.receiveShadow=true;assembly.add(scrotum);
+  const raphePoints=[];
+  for(let i=0;i<=24;i++){
+    const t=i/24,y=-.074+t*.069,normalized=(y+.039)/.044;
+    const z=.018+.032*Math.sqrt(Math.max(.015,1-normalized*normalized))+.00012;
+    raphePoints.push(new THREE.Vector3(.00018*Math.sin(t*Math.PI*2),y,z));
+  }
+  const rapheMaterial=new THREE.MeshPhysicalMaterial({color:0xb98578,roughness:.94,metalness:0,clearcoat:0});
+  const raphe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(raphePoints),48,.00032,5,false),rapheMaterial);
+  raphe.name="Subtle scrotal median raphe";raphe.castShadow=false;assembly.add(raphe);
   const testesMaterial=new THREE.MeshPhysicalMaterial({color:0xd6a58f,roughness:.76,metalness:0,clearcoat:.015});
   const testes=new THREE.Mesh(makePairedTestesGeometry(THREE),testesMaterial);
   testes.name="Paired testes · contained within scrotal envelope";testes.castShadow=true;testes.receiveShadow=true;assembly.add(testes);
