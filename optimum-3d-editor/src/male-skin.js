@@ -247,7 +247,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const t=step/6,samples=aligned.first.map((a,i)=>{
       const b=aligned.second[i],point=a.point.clone().lerp(b.point,t),normal=a.normal.clone().add(b.normal);
       if(normal.lengthSq()<1e-8)normal.set(0,0,1);else normal.normalize();
-      point.addScaledVector(normal,.028*Math.sin(Math.PI*t));
+      point.addScaledVector(normal,-.018*Math.sin(Math.PI*t));
       const influences=new Map();
       for(const [source,factor] of [[a,1-t],[b,t]])for(const [bone,weight] of source.influences)influences.set(bone,(influences.get(bone)||0)+weight*factor);
       return{point,normal,influences};
@@ -285,7 +285,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const normal=selected.reduce((sum,sample)=>sum.add(sample.normal),new THREE.Vector3());
      if(normal.lengthSq()<1e-8)normal.copy(capNormal);normal.normalize();
      const radial=THREE.MathUtils.clamp(point.distanceTo(center)/(radius||1),0,1);
-     point.addScaledVector(normal,radius*.10*(1-radial));
+     point.addScaledVector(normal,-radius*.10*(1-radial));
      const influences=new Map();
      for(const sample of selected)for(const [bone,weight] of sample.influences)influences.set(bone,(influences.get(bone)||0)+weight/3);
      const influence=encodeInfluence(influences),centerIndex=positions.length/3;
@@ -300,7 +300,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
    geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
    geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
-   geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+   geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
    boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap"});
