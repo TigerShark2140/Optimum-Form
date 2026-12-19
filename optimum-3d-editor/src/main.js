@@ -399,6 +399,7 @@ function selectExternalAnatomy(){
 externalAnatomySelect.addEventListener("change",selectExternalAnatomy);
 placementInputs.forEach(input=>input.addEventListener("input",()=>{
  const type=input.dataset.placement,axis=input.dataset.axis,value=Number(input.value);
+ externalAnatomyAttached=true;
  if(type==="position")externalAnatomyRoot.position[axis]=placementBase[axis]+value;
  if(type==="rotation")externalAnatomyRoot.rotation[axis]=THREE.MathUtils.degToRad(value);
  if(type==="scale")externalAnatomyRoot.scale.setScalar(value);
@@ -406,6 +407,7 @@ placementInputs.forEach(input=>input.addEventListener("input",()=>{
 }));
 placementMode?.addEventListener("change",updatePlacementMode);
 placementSave?.addEventListener("click",()=>{
+ externalAnatomyAttached=true;externalAnatomyRoot.visible=true;
  const p=externalAnatomyRoot.position.clone().sub(placementBase),r=externalAnatomyRoot.rotation;
  const payload={version:1,preset:externalAnatomySelect.value,position:{x:p.x,y:p.y,z:p.z},rotation:{x:THREE.MathUtils.radToDeg(r.x),y:THREE.MathUtils.radToDeg(r.y),z:THREE.MathUtils.radToDeg(r.z)},scale:externalAnatomyRoot.scale.x,savedAt:new Date().toISOString()};
  try{localStorage.setItem(placementKey(externalAnatomySelect.value),JSON.stringify(payload));placementChanged("Saved on this device for "+externalAnatomySelect.selectedOptions[0].textContent+".");}
@@ -422,11 +424,11 @@ function setApparelPointer(event){
  apparelPointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
 }
 function beginApparelDrag(event){
- if((activeSection!=="parts"&&activeSection!=="male")||!externalAnatomyAttached||!externalAnatomyRoot.visible||(placementMode?.value||"move")!=="move")return;
+ if((activeSection!=="parts"&&activeSection!=="male")||(activeSection==="male"&&!externalAnatomyAttached)||!externalAnatomyRoot.visible||(placementMode?.value||"move")!=="move")return;
  setApparelPointer(event);apparelDragRaycaster.setFromCamera(apparelPointer,camera);
  const hits=apparelDragRaycaster.intersectObject(externalAnatomyRoot,true);
  if(!hits.length)return;
- event.preventDefault();event.stopImmediatePropagation();
+ event.preventDefault();event.stopImmediatePropagation();externalAnatomyAttached=true;
  maleRoot.updateMatrixWorld(true);camera.getWorldDirection(apparelDragNormal);
  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(apparelDragNormal,hits[0].point);
  const parentStart=maleRoot.worldToLocal(hits[0].point.clone());
