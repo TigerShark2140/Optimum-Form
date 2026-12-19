@@ -278,6 +278,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     capNormal.normalize();
     const bodyCenter=targetBounds.getCenter(new THREE.Vector3()),outward=center.clone().sub(bodyCenter);
     if(outward.lengthSq()>1e-8&&capNormal.dot(outward)<0)capNormal.negate();
+    let sleeveDirection=null;
     if(segmentMapping&&nearestEndpoint){
      // Independent phased sleeve: extend both walls of this segment beyond
      // the joint. The sleeve is rigidly weighted to its own endpoint bone, so
@@ -294,6 +295,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
       const inward=underarmTarget.sub(shoulder);
       if(inward.lengthSq()>1e-8)extensionDirection=inward.normalize();
      }
+     sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const extensionDistance=THREE.MathUtils.clamp(axis.length()*.38,.10,.17);
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const makeEndpointRing=(samples,distance)=>{
@@ -370,7 +372,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,closedEnd:!broadTorsoBridge,capBone:segmentMapping&&nearestEndpoint?(nearestEndpoint==="end"?mapping.b:mapping.a):mapping?.a});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:segmentMapping&&nearestEndpoint?"independent-phased-overlap-sleeve":broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap",sleeveExtension:segmentMapping&&nearestEndpoint?Number(THREE.MathUtils.clamp(new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)).length()*.38,.10,.17).toFixed(4)):0,sleeveEndpointBone:segmentMapping&&nearestEndpoint?skeleton.bones[nearestEndpoint==="start"?mapping.a:mapping.b]?.name||null:null});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),endpointFractionY:endpointFractionY===null?null:Number(endpointFractionY.toFixed(4)),sourceStartY,sourceEndY,nearestEndpoint,closureMode:segmentMapping&&nearestEndpoint?"independent-phased-overlap-sleeve":broadTorsoBridge?"curved-pelvic-base":"merged-curved-end-cap",sleeveExtension:segmentMapping&&nearestEndpoint?Number(THREE.MathUtils.clamp(new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start)).length()*.38,.10,.17).toFixed(4)):0,sleeveEndpointBone:segmentMapping&&nearestEndpoint?skeleton.bones[nearestEndpoint==="start"?mapping.a:mapping.b]?.name||null:null,sleeveDirection});
   }
  }
  // Recalculate each segment's weights against the actual source-skin end
