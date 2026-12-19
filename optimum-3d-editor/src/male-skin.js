@@ -68,6 +68,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   original.updateWorldMatrix(true,false);
   let geometry=original.geometry.clone();if(geometry.index)geometry=geometry.toNonIndexed();
   const position=geometry.getAttribute("position"),part=geometry.getAttribute("_part"),attributes=geometry.attributes;
+  const sourceNormalMatrix=new THREE.Matrix3().getNormalMatrix(original.matrixWorld);
   const batches=new Map();
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),partId=String(parts[partIndex]).split("~")[0];
@@ -118,7 +119,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     const vertexSlot=batch.skinIndices.length/4,vertexKey=quantizedPoint(alignedPoint);
     let pointOwners=boundaryVertexOwners.get(vertexKey);if(!pointOwners){pointOwners=new Map();boundaryVertexOwners.set(vertexKey,pointOwners);}
     if(!pointOwners.has(sectionKey))pointOwners.set(sectionKey,[]);
-    pointOwners.get(sectionKey).push({batch,vertexSlot});
+    pointOwners.get(sectionKey).push({batch,vertexSlot,normalMatrix:sourceNormalMatrix});
     batch.skinIndices.push(...indices);batch.skinWeights.push(...weights);skinnedVertices++;
    }
    batch.triangles++;sourceTriangles++;visibleTriangles++;
@@ -144,6 +145,18 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    }
    sectionBlends.push(sums);
   }
+  // Shared section edges need shared normals as well as shared skin weights.
+  // Otherwise independent meshes expose bright shading seams when articulated.
+  const seamNormal=new THREE.Vector3();
+  let seamNormalCount=0;
+  for(const refs of owners.values())for(const ref of refs){
+   const values=ref.batch.kept.normal;
+   if(!values)continue;
+   const index=ref.vertexSlot*3;
+   const worldNormal=new THREE.Vector3(values[index],values[index+1],values[index+2]).applyMatrix3(ref.normalMatrix).normalize();
+   if(worldNormal.lengthSq()>1e-8){seamNormal.add(worldNormal);seamNormalCount++;}
+  }
+  if(seamNormalCount)seamNormal.normalize();
   const combined=new Map();
   for(const blend of sectionBlends)for(const [bone,weight] of blend)combined.set(bone,(combined.get(bone)||0)+weight/sectionBlends.length);
   const strongest=[...combined.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),total=strongest.reduce((sum,item)=>sum+item[1],0)||1;
@@ -152,8 +165,14 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const point=vertexKey.split(',').map(value=>Number(value)/100000);
   for(const [sectionKey,refs] of owners){
    if(!sectionBoundaryAnchors.has(sectionKey))sectionBoundaryAnchors.set(sectionKey,[]);
-   sectionBoundaryAnchors.get(sectionKey).push({point,indices,weights});
-   for(const ref of refs)for(let slot=0;slot<4;slot++){ref.batch.skinIndices[ref.vertexSlot*4+slot]=indices[slot];ref.batch.skinWeights[ref.vertexSlot*4+slot]=weights[slot];}
+   sectionBoundaryAnchors.get(sectionKey).push({point,indices,weights,normal:seamNormal.toArray()});
+   for(const ref of refs){
+    for(let slot=0;slot<4;slot++){ref.batch.skinIndices[ref.vertexSlot*4+slot]=indices[slot];ref.batch.skinWeights[ref.vertexSlot*4+slot]=weights[slot];}
+    if(seamNormalCount&&ref.batch.kept.normal){
+     const localNormal=seamNormal.clone().applyMatrix3(ref.normalMatrix.clone().invert()).normalize(),normalOffset=ref.vertexSlot*3;
+     ref.batch.kept.normal[normalOffset]=localNormal.x;ref.batch.kept.normal[normalOffset+1]=localNormal.y;ref.batch.kept.normal[normalOffset+2]=localNormal.z;
+    }
+   }
   }
   reconciledBoundaryVertices++;
  }
@@ -179,6 +198,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  for(const {original,sectionKey,batch} of pendingBatches){
   const buckets=anchorBuckets.get(sectionKey);if(!buckets)continue;
   const positions=batch.kept.position,vertexCount=batch.skinIndices.length/4;
+  const normalMatrix=new THREE.Matrix3().getNormalMatrix(original.matrixWorld),inverseNormalMatrix=normalMatrix.clone().invert();
   for(let vertexSlot=0;vertexSlot<vertexCount;vertexSlot++){
    const offsetIndex=vertexSlot*3;
    const alignedPoint=new THREE.Vector3(positions[offsetIndex],positions[offsetIndex+1],positions[offsetIndex+2]).applyMatrix4(original.matrixWorld).multiplyScalar(scale).add(offset);
@@ -194,6 +214,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    if(!nearest)continue;
    const blend=1-smooth01(Math.sqrt(nearestDistanceSq)/transitionRadius);
    if(blend<=.001)continue;
+   if(batch.kept.normal&&nearest.normal){
+    const normalOffset=vertexSlot*3,localNormal=new THREE.Vector3(batch.kept.normal[normalOffset],batch.kept.normal[normalOffset+1],batch.kept.normal[normalOffset+2]);
+    const blendedNormal=localNormal.applyMatrix3(normalMatrix).normalize().lerp(new THREE.Vector3(...nearest.normal),blend).normalize().applyMatrix3(inverseNormalMatrix).normalize();
+    batch.kept.normal[normalOffset]=blendedNormal.x;batch.kept.normal[normalOffset+1]=blendedNormal.y;batch.kept.normal[normalOffset+2]=blendedNormal.z;
+   }
    const combined=new Map();
    for(let slot=0;slot<4;slot++){
     const bone=batch.skinIndices[vertexSlot*4+slot],weight=batch.skinWeights[vertexSlot*4+slot]*(1-blend);
