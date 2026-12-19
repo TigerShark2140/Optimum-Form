@@ -132,7 +132,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // source surface was watertight. Average the boundary weights per section,
  // then apply one canonical blend to every copy of that boundary vertex.
  let reconciledBoundaryVertices=0;
- for(const owners of boundaryVertexOwners.values()){
+ const sectionBoundaryAnchors=new Map();
+ for(const [vertexKey,owners] of boundaryVertexOwners){
   if(owners.size<2)continue;
   const sectionBlends=[];
   for(const refs of owners.values()){
@@ -148,10 +149,62 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const strongest=[...combined.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),total=strongest.reduce((sum,item)=>sum+item[1],0)||1;
   const indices=[0,0,0,0],weights=[0,0,0,0];
   strongest.forEach(([bone,weight],slot)=>{indices[slot]=bone;weights[slot]=weight/total;});
-  for(const refs of owners.values())for(const ref of refs){
-   for(let slot=0;slot<4;slot++){ref.batch.skinIndices[ref.vertexSlot*4+slot]=indices[slot];ref.batch.skinWeights[ref.vertexSlot*4+slot]=weights[slot];}
+  const point=vertexKey.split(',').map(value=>Number(value)/100000);
+  for(const [sectionKey,refs] of owners){
+   if(!sectionBoundaryAnchors.has(sectionKey))sectionBoundaryAnchors.set(sectionKey,[]);
+   sectionBoundaryAnchors.get(sectionKey).push({point,indices,weights});
+   for(const ref of refs)for(let slot=0;slot<4;slot++){ref.batch.skinIndices[ref.vertexSlot*4+slot]=indices[slot];ref.batch.skinWeights[ref.vertexSlot*4+slot]=weights[slot];}
   }
   reconciledBoundaryVertices++;
+ }
+ // A shared edge can still open if only the exact seam vertices have matching
+ // weights: the next ring of vertices on either side may be pulled by
+ // different bones. Extend the common seam blend into a narrow surface band
+ // on both adjoining sections, fading smoothly back to each section's own
+ // weights. This keeps the joint transition continuous during articulation.
+ const transitionRadius=.035,cellSize=transitionRadius;
+ const smooth01=value=>{const x=THREE.MathUtils.clamp(value,0,1);return x*x*(3-2*x);};
+ const anchorBuckets=new Map();
+ const cellKey=(x,y,z)=>x+","+y+","+z;
+ for(const [sectionKey,anchors] of sectionBoundaryAnchors){
+  const buckets=new Map();
+  for(const anchor of anchors){
+   const cell=anchor.point.map(value=>Math.floor(value/cellSize)),key=cellKey(...cell);
+   if(!buckets.has(key))buckets.set(key,[]);
+   buckets.get(key).push(anchor);
+  }
+  anchorBuckets.set(sectionKey,buckets);
+ }
+ let transitionBlendVertices=0;
+ for(const {original,sectionKey,batch} of pendingBatches){
+  const buckets=anchorBuckets.get(sectionKey);if(!buckets)continue;
+  const positions=batch.kept.position,vertexCount=batch.skinIndices.length/4;
+  for(let vertexSlot=0;vertexSlot<vertexCount;vertexSlot++){
+   const offsetIndex=vertexSlot*3;
+   const alignedPoint=new THREE.Vector3(positions[offsetIndex],positions[offsetIndex+1],positions[offsetIndex+2]).applyMatrix4(original.matrixWorld).multiplyScalar(scale).add(offset);
+   const cx=Math.floor(alignedPoint.x/cellSize),cy=Math.floor(alignedPoint.y/cellSize),cz=Math.floor(alignedPoint.z/cellSize);
+   let nearest=null,nearestDistanceSq=transitionRadius*transitionRadius;
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){
+    const candidates=buckets.get(cellKey(cx+dx,cy+dy,cz+dz));if(!candidates)continue;
+    for(const anchor of candidates){
+     const ax=alignedPoint.x-anchor.point[0],ay=alignedPoint.y-anchor.point[1],az=alignedPoint.z-anchor.point[2],distanceSq=ax*ax+ay*ay+az*az;
+     if(distanceSq<nearestDistanceSq){nearest=anchor;nearestDistanceSq=distanceSq;}
+    }
+   }
+   if(!nearest)continue;
+   const blend=1-smooth01(Math.sqrt(nearestDistanceSq)/transitionRadius);
+   if(blend<=.001)continue;
+   const combined=new Map();
+   for(let slot=0;slot<4;slot++){
+    const bone=batch.skinIndices[vertexSlot*4+slot],weight=batch.skinWeights[vertexSlot*4+slot]*(1-blend);
+    if(weight>1e-8)combined.set(bone,(combined.get(bone)||0)+weight);
+    const targetBone=nearest.indices[slot],targetWeight=nearest.weights[slot]*blend;
+    if(targetWeight>1e-8)combined.set(targetBone,(combined.get(targetBone)||0)+targetWeight);
+   }
+   const strongest=[...combined.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4),total=strongest.reduce((sum,item)=>sum+item[1],0)||1;
+   for(let slot=0;slot<4;slot++){batch.skinIndices[vertexSlot*4+slot]=strongest[slot]?.[0]??0;batch.skinWeights[vertexSlot*4+slot]=(strongest[slot]?.[1]??0)/total;}
+   transitionBlendVertices++;
+  }
  }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
   const filtered=new THREE.BufferGeometry();
@@ -174,5 +227,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,transitionBlendVertices,transitionRadius,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
