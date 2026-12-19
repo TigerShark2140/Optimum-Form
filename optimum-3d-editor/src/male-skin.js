@@ -132,7 +132,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // different bones during a pose and visibly peel apart even though the
  // source surface was watertight. Average the boundary weights per section,
  // then apply one canonical blend to every copy of that boundary vertex.
- let reconciledBoundaryVertices=0;
+ let reconciledBoundaryVertices=0,reconciledBoundaryNormals=0;
  const sectionBoundaryAnchors=new Map();
  for(const [vertexKey,owners] of boundaryVertexOwners){
   if(owners.size<2)continue;
@@ -175,6 +175,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    }
   }
   reconciledBoundaryVertices++;
+  if(seamNormalCount)reconciledBoundaryNormals++;
  }
  // A shared edge can still open if only the exact seam vertices have matching
  // weights: the next ring of vertices on either side may be pulled by
@@ -252,5 +253,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,transitionBlendVertices,transitionRadius,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,boundaryTopology:{uniqueEdges:boundaryEdgeOwners.size,sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,transitionRadius,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
