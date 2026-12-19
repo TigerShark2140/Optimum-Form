@@ -58,7 +58,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
- const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),sectionMappings=new Map(),vertexRefsByKey=new Map(),pendingBatches=[];
+ const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),sectionMappings=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
  const recordSectionEdge=(a,b,sectionKey)=>{
   const ka=quantizedPoint(a),kb=quantizedPoint(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka;
@@ -123,9 +123,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      indices=[mapping.a??rootBoneIndex,mapping.b,0,0];weights=[.5,.5,0,0];
     }
     const sourceKey=quantizedPoint(sourceWorldPoint);
-    const vertexIndex=batch.skinIndices.length/4;
-    if(!vertexRefsByKey.has(sourceKey))vertexRefsByKey.set(sourceKey,[]);
-    vertexRefsByKey.get(sourceKey).push({sectionKey,batch,vertexIndex});
     if(!sectionVertexWeights.has(sectionKey))sectionVertexWeights.set(sectionKey,new Map());
     if(!sectionVertexWeights.get(sectionKey).has(sourceKey))sectionVertexWeights.get(sectionKey).set(sourceKey,{indices:[...indices],weights:[...weights]});
     if(attributes.normal){
@@ -141,6 +138,26 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   }
   for(const [sectionKey,batch] of batches)if(batch.kept.position.length)pendingBatches.push({original,sectionKey,batch,attributes});
   geometry.dispose();
+ }
+ // Only retain vertex references for exact source positions on a boundary
+ // shared by multiple anatomical sections. Tracking every interior vertex
+ // adds substantial memory pressure without helping joint continuity.
+ const boundaryKeySections=new Map();
+ for(const [sectionKey,edges] of sectionEdgeCounts)for(const edge of edges.values())if(edge.count===1)for(const key of [edge.a,edge.b]){
+  if(!boundaryKeySections.has(key))boundaryKeySections.set(key,new Set());
+  boundaryKeySections.get(key).add(sectionKey);
+ }
+ const sharedBoundaryKeys=new Set([...boundaryKeySections].filter(([,sections])=>sections.size>1).map(([key])=>key));
+ const vertexRefsByKey=new Map();
+ if(sharedBoundaryKeys.size)for(const {original,sectionKey,batch} of pendingBatches){
+  const positions=batch.kept.position;
+  for(let vertex=0;vertex<positions.length/3;vertex++){
+   const worldPoint=new THREE.Vector3(positions[vertex*3],positions[vertex*3+1],positions[vertex*3+2]).applyMatrix4(original.matrixWorld);
+   const sourceKey=quantizedPoint(worldPoint);
+   if(!sharedBoundaryKeys.has(sourceKey))continue;
+   if(!vertexRefsByKey.has(sourceKey))vertexRefsByKey.set(sourceKey,[]);
+   vertexRefsByKey.get(sourceKey).push({sectionKey,batch,vertexIndex:vertex});
+  }
  }
  // The source skin is a thin-walled shell. Each joint opening is represented
  // by a closely spaced pair of boundary loops (outer and inner skin surfaces).
