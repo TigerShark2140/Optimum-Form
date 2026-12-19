@@ -6,6 +6,32 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
   side:THREE.DoubleSide
  });
  const created=[];
+ // Subtle muscle-volume shaping is kept in each pivot's local geometry. It
+ // follows the limb when posed and avoids separate floating muscle decals.
+ const limbShape=(region)=>((x,y,z)=>{
+  const belly=Math.exp(-Math.pow((y-.02)/.38,2));
+  const upper=Math.exp(-Math.pow((y-.48)/.28,2));
+  const lower=Math.exp(-Math.pow((y+.42)/.30,2));
+  let width=1,depth=1,front=0;
+  if(region==="upperArm"){
+   width+=.075*belly+.045*upper;
+   depth+=.055*belly;
+   front=Math.max(0,z)*.035*belly;
+  }else if(region==="forearm"){
+   width+=.035*lower;
+   depth+=.045*belly;
+   front=Math.max(0,z)*.018*belly;
+  }else if(region==="thigh"){
+   width+=.065*belly;
+   depth+=.045*belly;
+   front=Math.max(0,z)*.025*belly;
+  }else if(region==="calf"){
+   width+=.04*upper;
+   depth+=.075*belly;
+   front=Math.max(0,z)*.015*belly;
+  }
+  return{width,depth,front};
+ });
  const boxFor=(name)=>{
   const items=named.get(name);if(!items?.length)return null;
   const box=new THREE.Box3();items.forEach(item=>box.union(item.bounds));return box;
@@ -71,11 +97,11 @@ export function buildMaleSkin({THREE,named,spine,neck,groups,root}){
  attachEllipsoid("neck",boxFor("spine_cervical"),neck,[1.32,1.12,1.30]);
  for(const side of ["l","r"]){
   const g=groups.get(side);
-  attachEllipsoid("upper arm "+side,boxFor("humerus_"+side),g.shoulders,[1.34,1.16,1.34]);
-  attachEllipsoid("forearm "+side,boxFor("forearm_"+side),g.elbows,[1.30,1.18,1.30]);
+  attachEllipsoid("upper arm "+side,boxFor("humerus_"+side),g.shoulders,[1.34,1.16,1.34],limbShape("upperArm"));
+  attachEllipsoid("forearm "+side,boxFor("forearm_"+side),g.elbows,[1.30,1.18,1.30],limbShape("forearm"));
   attachEllipsoid("hand "+side,boxFor("hand_"+side),g.wrists,[1.22,1.15,1.28]);
-  attachEllipsoid("thigh "+side,boxFor("femur_"+side),g.hips,[1.38,1.15,1.38]);
-  attachEllipsoid("lower leg "+side,boxFor("lower_leg_"+side),g.knees,[1.28,1.18,1.28]);
+  attachEllipsoid("thigh "+side,boxFor("femur_"+side),g.hips,[1.38,1.15,1.38],limbShape("thigh"));
+  attachEllipsoid("lower leg "+side,boxFor("lower_leg_"+side),g.knees,[1.28,1.18,1.28],limbShape("calf"));
   attachEllipsoid("foot "+side,boxFor("foot_"+side),g.ankles,[1.35,1.18,1.45]);
  }
  root.updateMatrixWorld(true);
