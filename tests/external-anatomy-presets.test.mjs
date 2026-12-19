@@ -20,7 +20,7 @@ test("external anatomy offers six interchangeable resting and erect size presets
 
 test("each preset is a single replaceable assembly with both testes and a shared pelvic socket", () => {
   assert.match(moduleSource, /assembly\.name="Male external anatomy/);
-  assert.match(moduleSource, /contains:\["shaft","glans","corona","scrotal-envelope","internal-testes-contained"\]/);
+  assert.match(moduleSource, /contains:\["shaft","glans","corona","scrotal-envelope"\]/);
   assert.match(moduleSource, /attachmentSocket:\{name:"male-pelvic-external-anatomy"/);
   assert.match(moduleSource, /interchangeable:true/);
 });
@@ -44,6 +44,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
   assert.match(moduleSource, /convertLinearToSRGB/);
   assert.match(moduleSource, /scrotal:makeSkinTexture/);
   assert.match(moduleSource, /scrotalColor:/);
+  assert.doesNotMatch(moduleSource, /Root transition/);
   assert.match(moduleSource, /bumpMap:skinTexture/);
   assert.match(moduleSource, /indices\.push\(a,a\+1,b,b,a\+1,b\+1\)/);
   assert.doesNotMatch(moduleSource, /new THREE\.SphereGeometry\(1,56,40\)/);
