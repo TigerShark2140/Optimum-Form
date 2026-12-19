@@ -283,7 +283,17 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // the joint. The sleeve is rigidly weighted to its own endpoint bone, so
      // it overlaps the neighbouring shell without pulling or deforming it.
      const axis=new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start));
-     const extensionDirection=nearestEndpoint==="start"?axis.negate().normalize():axis.normalize();
+     let extensionDirection=nearestEndpoint==="start"?axis.clone().negate().normalize():axis.clone().normalize();
+     // The upper-arm proximal end must enter the torso/armpit volume, not
+     // continue backward along the humerus toward the neck. That old axis-only
+     // direction created the dark diagonal rails visible in the T-pose.
+     if(sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start"){
+      const torsoCenter=targetBounds.getCenter(new THREE.Vector3());
+      const shoulder=new THREE.Vector3(...mapping.start);
+      const underarmTarget=new THREE.Vector3(torsoCenter.x,shoulder.y-.025,torsoCenter.z);
+      const inward=underarmTarget.sub(shoulder);
+      if(inward.lengthSq()>1e-8)extensionDirection=inward.normalize();
+     }
      const extensionDistance=THREE.MathUtils.clamp(axis.length()*.38,.10,.17);
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const makeEndpointRing=(samples,distance)=>{
