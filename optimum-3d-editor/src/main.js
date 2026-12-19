@@ -64,7 +64,7 @@ function applySkullHoneycomb(geometry){
  for(let i=0;i<p.count;i++){const x=p.getX(i)-center.x,y=p.getY(i)-center.y,z=p.getZ(i)-center.z,len=Math.hypot(x,y,z)||1;uv.push(Math.atan2(z,x)/(Math.PI*2)+.5,Math.asin(THREE.MathUtils.clamp(y/len,-1,1))/Math.PI+.5);}
  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
 }
-const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","neck"];
+const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","neck","pelvis"];
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
 let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male",pendingPose=null;const activePoses={male:"neutral",female:"neutral"};
@@ -263,6 +263,17 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   nodeMesh.userData={nodeId:"male-crown-01",shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",radius:nodeRadius,diameter:nodeRadius*2,thickness:nodeThickness,attachment:"neck pivot / fitted to underside of skull crown",worldPosition:contoured.center.toArray(),skeletonLayer:true};
   neck.add(nodeMesh);
   connectionNode={id:"male-crown-01",name:nodeMesh.name,shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",diameter:nodeRadius*2,thickness:nodeThickness,worldPosition:contoured.center.toArray(),parent:"neck"};
+ }
+ if(kind==="Male"){
+  const pelvisMesh=root.getObjectByName("pelvis");
+  if(pelvisMesh){
+   const pelvisBounds=new THREE.Box3().setFromObject(pelvisMesh);
+   const pelvisPivot=new THREE.Group();pelvisPivot.name="Male pelvis articulation";
+   pelvisPivot.position.copy(pelvisBounds.getCenter(new THREE.Vector3()));
+   root.add(pelvisPivot);root.updateMatrixWorld(true);pelvisPivot.attach(pelvisMesh);
+   pelvisPivot.userData.worldPosition=pelvisPivot.position.clone();
+   pivotSet.all.push(pelvisPivot);jointSet.pelvis.push(pelvisPivot);
+  }
  }
  if(kind==="Male"){
   const skinBounds=new THREE.Box3();
@@ -573,7 +584,7 @@ function applyPartsVisibility(){
  maleRoot.visible=true;
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer)object.visible=!partsHideMain&&!partsBoneView;
-  if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView;
+  if(object.userData?.skeletonLayer)object.visible=partsBoneView&&/^pelvis$/i.test(object.name);
  });
  const legacySelected=partsTargetSelect?.value==="legacy-1";
  legacyAnatomyRoot.visible=legacySelected&&!partsBoneView;
