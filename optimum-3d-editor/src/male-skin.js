@@ -359,7 +359,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // Follow the source opening with a short inward taper, then continue
      // through the neighbouring shell and close only at the buried far end.
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     for(const [fraction,taper] of [[.10,.94],[.34,.84],[.68,.73],[1,.62]]){
+     const sleeveTapers=shoulderRootOverlap?[[.10,.86],[.34,.68],[.68,.42],[1,.22]]:[[.10,.94],[.34,.84],[.68,.73],[1,.62]];
+     const endTaper=sleeveTapers[sleeveTapers.length-1][1];
+     for(const [fraction,taper] of sleeveTapers){
       const distance=extensionDistance*fraction;
       outerRings.push(makeEndpointRing(aligned.first,distance,taper,fraction));
       innerRings.push(makeEndpointRing(aligned.second,distance,taper,fraction));
@@ -375,7 +377,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // bridge between its outer and inner walls; do not cap the joint opening.
      const endOuter=outerRings[outerRings.length-1],endInner=innerRings[innerRings.length-1];
      const endMidSamples=capSamples.map(sample=>({
-      point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(.78)).addScaledVector(extensionDirection,extensionDistance),
+      point:sleeveCenter.clone().add(sample.point.clone().sub(sleeveCenter).multiplyScalar(endTaper)).addScaledVector(extensionDirection,extensionDistance),
       normal:sample.normal.clone(),
       influences:endpointInfluences(1)
      }));
