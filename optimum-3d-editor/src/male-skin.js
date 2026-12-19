@@ -227,11 +227,13 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const startPoint=segmentMapping?new THREE.Vector3(...mapping.start):null,endPoint=segmentMapping?new THREE.Vector3(...mapping.end):null;
    const axis=segmentMapping?endPoint.clone().sub(startPoint):null,axisLengthSq=axis?axis.lengthSq():0;
    const axisT=axisLengthSq>1e-10?alignedCenter.clone().sub(startPoint).dot(axis)/axisLengthSq:null;
-   const nearestEndpoint=segmentMapping?(axisT<=.5?"start":"end"):null;
+   const distanceStart=segmentMapping?alignedCenter.distanceTo(startPoint):Infinity,distanceEnd=segmentMapping?alignedCenter.distanceTo(endPoint):Infinity;
+   const nearestEndpoint=segmentMapping?(axisT<=.25?"start":axisT>=.75?"end":distanceStart<=distanceEnd?"start":"end"):null;
    const sleeveBone=nearestEndpoint==="end"?mapping.b:mapping.a;
    const sleeveLength=(sectionKey.startsWith("upper-arm-")||sectionKey.startsWith("thigh-")) ? .105 : .075;
    const extension=segmentMapping?(nearestEndpoint==="end"?endPoint.clone().sub(startPoint):startPoint.clone().sub(endPoint)).normalize().multiplyScalar(sleeveLength):null;
-   const makeOverlapSleeve=!!segmentMapping&&Math.min(alignedCenter.distanceTo(startPoint),alignedCenter.distanceTo(endPoint))<.3;
+   const makeOverlapSleeve=!!segmentMapping&&Math.min(distanceStart,distanceEnd)<.3;
+   const broadTorsoBridge=sectionKey==="torso-head"&&aligned.separation>.04;
    const positions=[],normals=[],skinIndices=[],skinWeights=[],indices=[],count=aligned.count;
    const appendRing=(samples,offsetVector=null,overrideBone=null)=>{
     const start=positions.length/3;
@@ -257,6 +259,27 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      indices.push(p,q,r,p,r,t);
     }
     overlapSleeveCount++;overlapSleeveSections.add(sectionKey);overlapSleeveEndpoints.add(sectionKey+":"+nearestEndpoint);
+   }else if(broadTorsoBridge){
+    // The pelvic base is a broad opening between anterior and posterior
+    // contours, not a thin inner/outer rim. Bridge it with curved intermediate
+    // rings so the neutral pelvis remains fully covered without a flat disk.
+    const rings=[ringA];
+    for(let step=1;step<=5;step++){
+     const t=step/6,samples=aligned.first.map((a,i)=>{
+      const b=aligned.second[i],point=a.point.clone().lerp(b.point,t),normal=a.normal.clone().add(b.normal);
+      if(normal.lengthSq()<1e-8)normal.set(0,0,1);else normal.normalize();
+      point.addScaledVector(normal,.028*Math.sin(Math.PI*t));
+      const influences=new Map();
+      for(const [source,factor] of [[a,1-t],[b,t]])for(const [bone,weight] of source.influences)influences.set(bone,(influences.get(bone)||0)+weight*factor);
+      return{point,normal,influences};
+     });
+     rings.push(appendRing(samples));
+    }
+    rings.push(ringB);
+    for(let band=0;band<rings.length-1;band++)for(let i=0;i<count;i++){
+     const next=(i+1)%count,a=rings[band]+i,b=rings[band]+next,c=rings[band+1]+next,d=rings[band+1]+i;
+     indices.push(a,b,c,a,c,d);
+    }
    }else{
     for(let i=0;i<count;i++){const next=(i+1)%count;indices.push(ringA+i,ringA+next,ringB+next,ringA+i,ringB+next,ringB+i);}
    }
@@ -268,7 +291,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
    capMeshes.push({sectionKey,geometry,pairedLoops:2,overlap:makeOverlapSleeve});
    closedShellBoundaryLoops+=2;pairedBoundaryLoopPairs++;closedShellCapTriangles+=indices.length/3;
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),axisT:axisT===null?null:Number(axisT.toFixed(4)),nearestEndpoint,overlap:makeOverlapSleeve,extension:makeOverlapSleeve?sleeveLength:0});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loopA.keys.length,loopB.keys.length],center:alignedCenter.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:Number(aligned.separation.toFixed(5)),axisT:axisT===null?null:Number(axisT.toFixed(4)),nearestEndpoint,distanceStart:Number(distanceStart.toFixed(4)),distanceEnd:Number(distanceEnd.toFixed(4)),bridgeMode:broadTorsoBridge?"curved-pelvic-base":makeOverlapSleeve?"overlap-sleeve":"shell-rim",overlap:makeOverlapSleeve,extension:makeOverlapSleeve?sleeveLength:0});
   }
  }
  for(const {original,sectionKey,batch,attributes} of pendingBatches){
