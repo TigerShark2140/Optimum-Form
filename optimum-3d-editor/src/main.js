@@ -278,7 +278,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    if(a===undefined||b===undefined)throw new Error("Male skin rig is missing a segment bone for "+id+".");
    skinPartBoneMap[id]={a,b,start:startPivot.userData.worldPosition.toArray(),end:endPivot.userData.worldPosition.toArray()};
   };
-  singlePart("FMA10461",spineBone);singlePart("FMA10462",spineBone);singlePart("FMA22988",spineBone);
+  const shoulderBlendCandidates=["l","r"].map(side=>({bone:boneIndexByPivot.get(groups.get(side).shoulders),position:groups.get(side).shoulders.userData.worldPosition.toArray()}));
+  const shoulderSurfaceMapping={a:spineBone,shoulders:shoulderBlendCandidates,blendRadius:.16};
+  skinPartBoneMap["FMA10461"]={...shoulderSurfaceMapping};skinPartBoneMap["FMA10462"]={...shoulderSurfaceMapping};
+  singlePart("FMA22988",spineBone);
   singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
   singlePart("FMA23021",neckBone);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
   for(const side of ["l","r"]){
@@ -289,7 +292,8 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const thighId=side==="r"?"FMA37791":"FMA37792";
    const legId=side==="r"?"FMA37829":"FMA37830";
    const footId=side==="r"?"FMA37835":"FMA37836";
-   segmentPart(upperId,g.shoulders,g.elbows);segmentPart(forearmId,g.elbows,g.wrists);
+   skinPartBoneMap[upperId]={a:boneIndexByPivot.get(g.shoulders),b:boneIndexByPivot.get(g.elbows),start:g.shoulders.userData.worldPosition.toArray(),end:g.elbows.userData.worldPosition.toArray(),blendBone:spineBone,blendCenter:g.shoulders.userData.worldPosition.toArray(),blendRadius:.16};
+   segmentPart(forearmId,g.elbows,g.wrists);
    singlePart(handId,boneIndexByPivot.get(g.wrists));
    segmentPart(thighId,g.hips,g.knees);segmentPart(legId,g.knees,g.ankles);
    singlePart(footId,boneIndexByPivot.get(g.ankles));
