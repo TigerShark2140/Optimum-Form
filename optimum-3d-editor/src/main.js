@@ -284,10 +284,13 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   };
   // Torso/chest surface remains on the axial rig only. Shoulder shells are
   // separate appendages and must not share weights with the torso surface.
-  skinPartBoneMap["FMA10461"]={a:spineBone};
-  skinPartBoneMap["FMA10462"]={a:spineBone};
+  const shoulderSeamCandidates=["l","r"].map(side=>({bone:boneIndexByPivot.get(groups.get(side).shoulders),position:groups.get(side).shoulders.userData.worldPosition.toArray()}));
+  const hipSeamCandidates=["l","r"].map(side=>({bone:boneIndexByPivot.get(groups.get(side).hips),position:groups.get(side).hips.userData.worldPosition.toArray()}));
+  skinPartBoneMap["FMA10461"]={a:spineBone,shoulders:shoulderSeamCandidates,blendRadius:.24};
+  skinPartBoneMap["FMA10462"]={a:spineBone,shoulders:shoulderSeamCandidates,blendRadius:.24};
   singlePart("FMA22988",spineBone);
-  singlePart("FMA22984",rootBoneIndex);singlePart("FMA45285",rootBoneIndex);
+  skinPartBoneMap["FMA22984"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
+  skinPartBoneMap["FMA45285"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
   segmentPart("FMA23021",spine,neck);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
   for(const side of ["l","r"]){
    const g=groups.get(side);
