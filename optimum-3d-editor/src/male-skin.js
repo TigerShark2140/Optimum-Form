@@ -277,14 +277,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     capNormal.normalize();
     const bodyCenter=targetBounds.getCenter(new THREE.Vector3()),outward=center.clone().sub(bodyCenter);
     if(outward.lengthSq()>1e-8&&capNormal.dot(outward)<0)capNormal.negate();
-    const u=capSamples[1].point.clone().sub(capSamples[0].point).normalize(),v=new THREE.Vector3().crossVectors(capNormal,u).normalize();
-    const contour=capSamples.map(sample=>new THREE.Vector2(sample.point.clone().sub(center).dot(u),sample.point.clone().sub(center).dot(v)));
-    const triangles=THREE.ShapeUtils.triangulateShape(contour,[]);
-    if(!triangles.length)throw new Error("Male skin end cap could not triangulate its merged contour: "+sectionKey);
-    const radius=capSamples.reduce((max,sample)=>Math.max(max,sample.point.distanceTo(center)),0);
-    // Join both original boundary contours to the merged cap perimeter before
-    // filling the opening. This closes the tiny shell-thickness gap instead
-    // of leaving the cap floating between the source surfaces.
     const outerRing=appendRing(aligned.first),innerRing=appendRing(aligned.second),capRing=appendRing(capSamples);
     for(let i=0;i<count;i++){
      const next=(i+1)%count,a=outerRing+i,b=outerRing+next,c=capRing+next,d=capRing+i;
@@ -292,19 +284,23 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      const e=innerRing+i,f=innerRing+next,g=capRing+next,h=capRing+i;
      indices.push(e,g,f,e,h,g);
     }
-    for(const triangle of triangles){
-     const selected=triangle.map(index=>capSamples[index]),point=selected[0].point.clone().add(selected[1].point).add(selected[2].point).multiplyScalar(1/3);
-     const normal=selected.reduce((sum,sample)=>sum.add(sample.normal),new THREE.Vector3());
-     if(normal.lengthSq()<1e-8)normal.copy(capNormal);normal.normalize();
-     if(normal.dot(capNormal)<0)normal.negate();
-     const radial=THREE.MathUtils.clamp(point.distanceTo(center)/(radius||1),0,1);
-     point.addScaledVector(normal,-radius*.10*(1-radial));
-     const influences=new Map();
-     for(const sample of selected)for(const [bone,weight] of sample.influences)influences.set(bone,(influences.get(bone)||0)+weight/3);
-     const influence=encodeInfluence(influences),centerIndex=positions.length/3;
-     positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
-     const a=capRing+triangle[0],b=capRing+triangle[1],c=capRing+triangle[2];
-     indices.push(a,b,centerIndex,b,c,centerIndex,c,a,centerIndex);
+    // A shared concentric fan avoids the separate triangle-centres that made
+    // the cap look faceted. Its shallow concavity keeps the closure under the
+    // visible outer skin while normals blend continuously from the boundary.
+    const midSamples=capSamples.map(sample=>({
+     point:center.clone().add(sample.point.clone().sub(center).multiplyScalar(.5)).addScaledVector(capNormal,-.015),
+     normal:sample.normal.clone().lerp(capNormal,.5).normalize(),
+     influences:sample.influences
+    }));
+    const midRing=appendRing(midSamples),capCenter=center.clone().addScaledVector(capNormal,-.025);
+    const centerInfluences=new Map();
+    for(const sample of capSamples)for(const [bone,weight] of sample.influences)centerInfluences.set(bone,(centerInfluences.get(bone)||0)+weight/count);
+    const centerInfluence=encodeInfluence(centerInfluences),centerIndex=positions.length/3;
+    positions.push(capCenter.x,capCenter.y,capCenter.z);normals.push(capNormal.x,capNormal.y,capNormal.z);
+    skinIndices.push(...centerInfluence.indices);skinWeights.push(...centerInfluence.weights);
+    for(let i=0;i<count;i++){
+     const next=(i+1)%count,a=capRing+i,b=capRing+next,c=midRing+next,d=midRing+i;
+     indices.push(a,b,c,a,c,d,midRing+i,midRing+next,centerIndex);
     }
     if(segmentMapping&&nearestEndpoint){closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);}
    }
