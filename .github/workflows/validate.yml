@@ -161,7 +161,7 @@ jobs:
           if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
             throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
-          if (debug.skinSurface.boundaryTopology.pelvicBridgeOutwardBulge < 0.02) {
+          if (debug.skinSurface.boundaryTopology.pelvicBridgeOutwardBulge < 0.045) {
             throw new Error('The pelvic skin bridge must retain outward clearance over the pelvis bones: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           }
           const expectedEndCapSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
