@@ -670,6 +670,10 @@ partsJointAxis?.addEventListener("change",()=>{partsJointAngle.value=0;partsJoin
 $("#parts-save")?.addEventListener("click",savePartsVersion);
 $("#parts-load")?.addEventListener("click",loadPartsVersion);
 populatePartsSaves();
+window.__optimumPartsEditor={
+ state:()=>{const root=getPartsRoot(),meshes=getPartsMeshes(root);return{target:partsTargetSelect?.value||null,tool:partsTool,meshCount:meshes.length,selectedName:selectedPartMesh?.name||null,selectedScale:selectedPartMesh?.scale?.toArray?.()||null,erasedFaces:selectedPartMesh?[...(selectedPartMesh.userData.partsErasedFaces||[])].length:0,rootScale:root.scale.toArray(),boneView:partsBoneView,hideMain:partsHideMain,visibleSkeleton:(()=>{const names=[];maleRoot.traverse(o=>{if(o.userData?.skeletonLayer&&o.visible)names.push(o.name);});return names;})(),visibleSkin:(()=>{let count=0;maleRoot.traverse(o=>{if(o.userData?.skinLayer&&o.visible)count++;});return count;})(),legacySource:maleRoot.userData.legacyAverageSource||null};},
+ pickPoint:()=>{if(!selectedPartMesh)return null;selectedPartMesh.geometry.computeBoundingBox();selectedPartMesh.updateWorldMatrix(true,false);const point=selectedPartMesh.localToWorld(selectedPartMesh.geometry.boundingBox.getCenter(new THREE.Vector3()));point.project(camera);const rect=canvas.getBoundingClientRect();return{x:rect.left+(point.x+1)*rect.width/2,y:rect.top+(1-point.y)*rect.height/2};}
+};
 
 function resize(){const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);renderer?.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const observer=new ResizeObserver(resize);observer.observe(canvas);window.addEventListener("resize",resize,{passive:true});
