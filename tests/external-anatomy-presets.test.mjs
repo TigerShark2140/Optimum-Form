@@ -101,3 +101,13 @@ test("apparel placement supports direct 3D dragging, axis transforms and saved p
   assert.match(editorMain, /externalAnatomyRoot\.rotation\[axis\]/);
   assert.match(editorMain, /externalAnatomyRoot\.scale\.setScalar/);
 });
+
+
+test("six Original Naked Skin silhouettes are available beside the newer anatomy presets", () => {
+  for (let i=1;i<=6;i++) assert.ok(editorHtml.includes(`value="original-${i}"`));
+  assert.match(moduleSource, /buildOriginalAppearanceAnatomy/);
+  assert.match(moduleSource, /Original base/);
+  assert.match(moduleSource, /Original shaft/);
+  assert.match(moduleSource, /Original glans/);
+  assert.match(moduleSource, /presetId\.startsWith\("original-"\)/);
+});
