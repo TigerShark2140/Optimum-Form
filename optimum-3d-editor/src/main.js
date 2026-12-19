@@ -577,7 +577,7 @@ function applyPartsVisibility(){
  });
  const legacySelected=partsTargetSelect?.value==="legacy-1";
  legacyAnatomyRoot.visible=legacySelected&&!partsBoneView;
- externalAnatomyRoot.visible=!legacySelected&&!partsBoneView&&externalAnatomyAttached;
+ externalAnatomyRoot.visible=!legacySelected&&!partsBoneView;
 }
 function erasePartsAt(event){
  const root=getPartsRoot();if(!root)return false;
@@ -689,7 +689,7 @@ resize();animate();loadBothModels();
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=parts?( !partsHideMain&&!partsBoneView):(male&&activeLayer==="skin");});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin"));
-  externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView&&externalAnatomyAttached):(male&&externalAnatomyAttached);
+  externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
