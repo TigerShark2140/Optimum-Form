@@ -181,7 +181,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const endPoint=segmentMapping?new THREE.Vector3(...mapping.end):null;
    const sleeveLength=sectionKey.startsWith("upper-arm-")?.085:.055;
    const makeOverlapSleeve=!!segmentMapping&&["upper-arm-l","upper-arm-r","forearm-l","forearm-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r"].includes(sectionKey)&&alignedCenter.distanceTo(startPoint)<.12;
-   const extension=makeOverlapSleeve?startPoint.clone().sub(endPoint).normalize().multiplyScalar(sleeveLength/scale):null;
+   const extension=makeOverlapSleeve?startPoint.clone().sub(endPoint).normalize().multiplyScalar(sleeveLength):null;
    const ringCount=loop.length;
    for(const key of loop){
     const point=pointByKey.get(key),influence=weightsByPoint.get(key),normal=normalsByPoint.get(key);
