@@ -330,7 +330,10 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // makes the real shoulder/elbow/hip/knee boundaries land exactly on their
  // assigned joints even when the two source assets have different proportions.
  const segmentEndpointPairs=new Map(),segmentEndpointBuildDiagnostics=[];
- for(const sectionKey of sectionGroups.keys()){
+ // sectionGroups are only instantiated later, when the finished skinned
+ // meshes are attached. Build endpoint mappings from sectionMappings here;
+ // iterating sectionGroups at this stage silently produced an empty map.
+ for(const sectionKey of sectionMappings.keys()){
   const mapping=sectionMappings.get(sectionKey);
   // Match the exact segmentMapping predicate used when its paired shell
   // boundary loops are classified below. Bone-index values are already
