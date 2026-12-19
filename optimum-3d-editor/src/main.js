@@ -1,3 +1,4 @@
+import { buildMaleSkin } from "./male-skin.js";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -257,6 +258,11 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   neck.add(nodeMesh);
   connectionNode={id:"male-crown-01",name:nodeMesh.name,shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",diameter:nodeRadius*2,thickness:nodeThickness,worldPosition:contoured.center.toArray(),parent:"neck"};
  }
+ if(kind==="Male"){
+  const skin=buildMaleSkin({THREE,named,spine,neck,groups,root});
+  root.userData.maleSkinMeshCount=skin.count;
+  root.userData.maleSkinMeshes=skin.meshes;
+ }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  if(!Number.isFinite(assembledBounds.min.y)||assembledBounds.min.y<-.08||assembledBounds.max.y<1.4){
   throw new Error(kind+" skeleton assembly failed its vertical alignment check: "+assembledBounds.min.y.toFixed(3)+" to "+assembledBounds.max.y.toFixed(3)+" m.");
@@ -327,7 +333,8 @@ resize();animate();loadBothModels();
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female";
-  maleSkinRoot.visible=male&&activeLayer==="skin";femaleSkinRoot.visible=female&&activeLayer==="skin";
+  maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=male&&activeLayer==="skin";});
   skinLayerNotice.hidden=activeLayer!=="skin"||section==="parts";
   canvas.style.display=section==="parts"?"none":"block";label.style.display=section==="parts"?"none":"";hint.style.display=section==="parts"?"none":"";
   placeholder.hidden=section!=="parts";rigPanel.hidden=section==="parts";maleRoot.visible=male;femaleRoot.visible=female;
@@ -343,7 +350,7 @@ resize();animate();loadBothModels();
   notice.id="skin-layer-notice";
   notice.hidden=true;
   notice.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;max-width:min(88%,420px);padding:16px 18px;border:1px solid #3a5879;border-radius:14px;background:#0b1524ee;color:#d9e8fa;text-align:center;font-size:12px;line-height:1.6;pointer-events:none";
-  notice.textContent="The skin layer is reserved as a separate, removable component. A dedicated skin model has not been added yet; the skeleton remains available underneath while we prepare that layer.";
+  notice.textContent="The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   document.querySelector(".viewport").appendChild(notice);
   return notice;
  })();
@@ -352,11 +359,12 @@ resize();animate();loadBothModels();
   activeLayer=tab.dataset.layer;
   // Keep the skeleton visible as the underlying reference. The separate skin
   // groups are ready for independent loading/removal once skin assets exist.
-  maleSkinRoot.visible=activeSection==="male"&&activeLayer==="skin";
+  maleSkinRoot.visible=false;
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=activeSection==="male"&&activeLayer==="skin";});
   femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
   skinLayerNotice.hidden=activeLayer!=="skin";
   if(activeLayer==="skeleton")setStatus("Skeleton layer selected");
-  else setStatus("Skin layer workspace · awaiting skin asset");
+  else setStatus(maleReady&&activeSection==="male"?"Male skin shell loaded · articulated sections":"Skin layer workspace · awaiting skin asset");
  }
  layerTabs.forEach(tab=>{
   const activate=()=>selectLayer(tab);
