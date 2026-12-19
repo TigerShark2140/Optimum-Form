@@ -534,7 +534,6 @@ for(const [sourceKey,refs] of vertexRefsByKey){
 }
 // Build the independently replaceable section meshes only after seam weights
 // and normals have been reconciled.
-const axillaryBridgeSections=new Set();
 for(const {original,sectionKey,batch,attributes} of pendingBatches){
  const filtered=new THREE.BufferGeometry();
  for(const [key,values] of Object.entries(batch.kept))filtered.setAttribute(key,new THREE.Float32BufferAttribute(values,attributes[key].itemSize));
