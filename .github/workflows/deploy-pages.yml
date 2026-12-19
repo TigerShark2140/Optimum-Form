@@ -27,7 +27,7 @@ jobs:
       - name: Check out independent Optimum 3D Editor
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           path: editor-source
       - name: Prepare static app files
         run: |
