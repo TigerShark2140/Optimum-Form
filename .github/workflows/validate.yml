@@ -507,7 +507,8 @@ jobs:
           await page.locator('#parts-hide-main').check();
           await page.locator('#parts-tool').selectOption('erase');
           const erasePoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
-          if (!erasePoint) throw new Error('Could not project the selected Legacy 1 region for localized eraser testing.');
+          if (!erasePoint) throw new Error('Could not find a visible canvas surface point on the selected Legacy 1 region for localized eraser testing.');
+          console.log('LEGACY_1_ERASER_PICK', JSON.stringify(erasePoint));
           await page.mouse.click(erasePoint.x, erasePoint.y);
           const erasedState = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (erasedState.erasedFaces < 1) throw new Error('Localized eraser did not remove any triangles from the selected region: ' + JSON.stringify(erasedState));
