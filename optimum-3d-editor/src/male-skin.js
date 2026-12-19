@@ -707,18 +707,28 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  const align=new THREE.Matrix4().makeScale(scale,scale,scale);
  const translation=new THREE.Matrix4().makeTranslation(offset.x,offset.y,offset.z);
- const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
- let faces=0;
- for(const batch of batches){
-  const geometry=batch.geometry;
-  geometry.setIndex(batch.take);
+ const prepared=batches.map(batch=>{
+  const geometry=batch.geometry;geometry.setIndex(batch.take);
   geometry.clearGroups();geometry.addGroup(0,batch.take.length,0);
   geometry.applyMatrix4(batch.matrix);
   geometry.applyMatrix4(translation.clone().multiply(align));
   geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const size=geometry.boundingBox.getSize(new THREE.Vector3());
+  const axes=["x","y","z"].sort((a,b)=>size[b]-size[a]);
+  const axis=axes[0],aspectRatio=size[axis]/Math.max(size[axes[1]],1e-6);
+  const low=new THREE.Vector3(),high=new THREE.Vector3();
+  low[axis]=geometry.boundingBox.min[axis];high[axis]=geometry.boundingBox.max[axis];
+  const headAtMin=low.distanceTo(targetCenter)<high.distanceTo(targetCenter);
+  return{...batch,geometry,size,axis,aspectRatio,headAtMin,sourcePartId:String(parts[batch.partIndex]||"").split("~")[0]};
+ });
+ // The source catalogue only carries numeric FMA IDs. Identify the elongated
+ // penile region by its geometry, then split its proximal cap into a distinct
+ // glans surface so its natural colour is independent of the shaft material.
+ const penileRegion=prepared.reduce((best,item)=>!best||item.aspectRatio>best.aspectRatio?item:best,null);
+ const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
+ const regionDiagnostics=[];let faces=0;
+ const makeSkinMaterial=(batch,isGlans)=>{
   const sourceMaterial=Array.isArray(batch.material)?batch.material[0]:batch.material;
-  const label=batch.partLabel||("Source area "+(batch.partIndex+1));
-  const isGlans=/glans|glans penis|head of penis/i.test(label);
   const material=new THREE.MeshPhysicalMaterial({
    color:isGlans?0xc98279:0xe0b49a,roughness:isGlans?.58:.68,metalness:0,
    clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
@@ -726,27 +736,68 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
    specularIntensity:.32,side:THREE.DoubleSide
   });
   if(sourceMaterial?.map){material.map=sourceMaterial.map;material.map.colorSpace=THREE.SRGBColorSpace;}
-  // A restrained micro-relief map gives the recovered source mesh a skin-like
-  // response under the editor's key, fill and rim lights without changing its silhouette.
   if(typeof document!=="undefined"){
    const detail=document.createElement("canvas");detail.width=128;detail.height=128;
    const ctx=detail.getContext("2d"),pixels=ctx.createImageData(128,128);
-   let seed=0x51a7+batch.partIndex*97;
+   let seed=0x51a7+batch.partIndex*97+(isGlans?701:0);
    for(let i=0;i<pixels.data.length;i+=4){
     seed=(seed*1664525+1013904223)>>>0;
     const v=112+((seed>>>24)&63);pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;pixels.data[i+3]=255;
    }
    ctx.putImageData(pixels,0,0);
    const detailMap=new THREE.CanvasTexture(detail);detailMap.wrapS=detailMap.wrapT=THREE.RepeatWrapping;
-   detailMap.repeat.set(5,5);detailMap.colorSpace=THREE.NoColorSpace;
-   material.bumpMap=detailMap;material.bumpScale=.00065;
+   detailMap.repeat.set(isGlans?4:5,isGlans?4:5);detailMap.colorSpace=THREE.NoColorSpace;
+   material.bumpMap=detailMap;material.bumpScale=isGlans?.00042:.00065;
   }
-  const mesh=new THREE.Mesh(geometry,material);
+  return material;
+ };
+ const addRegionMesh=(batch,indices,label,isGlans)=>{
+  if(!indices.length)return;
+  const geometry=batch.geometry.clone();geometry.setIndex(indices);
+  geometry.clearGroups();geometry.addGroup(0,indices.length,0);
+  geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geometry,makeSkinMaterial(batch,isGlans));
   mesh.name="Recovered Original Average Size · "+label;
   mesh.castShadow=true;mesh.receiveShadow=true;
-  mesh.userData={legacySource:true,sourcePartIds:[...legacyPartIds],sourcePartIndex:batch.partIndex,sourcePartLabel:label,glansTone:isGlans,interchangeable:false,integratedSkinLayer:true};
-  group.add(mesh);faces+=batch.take.length/3;
+  mesh.userData={legacySource:true,sourcePartIds:[...legacyPartIds],sourcePartId:batch.sourcePartId,sourcePartIndex:batch.partIndex,sourcePartLabel:label,glansTone:isGlans,interchangeable:false,integratedSkinLayer:true};
+  group.add(mesh);
+ };
+ for(const batch of prepared){
+  const position=batch.geometry.getAttribute("position"),full=batch.take,glans=[],shaft=[];
+  const namedGlans=/glans|glans penis|head of penis/i.test(batch.partLabel||"");
+  const isPenile=batch===penileRegion&&!namedGlans;
+  const threshold=batch.headAtMin
+   ?batch.geometry.boundingBox.min[batch.axis]+batch.size[batch.axis]*.20
+   :batch.geometry.boundingBox.max[batch.axis]-batch.size[batch.axis]*.20;
+  if(namedGlans){glans.push(...full);}
+  else if(isPenile){
+   for(let i=0;i+2<full.length;i+=3){
+    const a=full[i],b=full[i+1],c=full[i+2];
+    const centroid=(position.getComponent(a,batch.axis==="x"?0:batch.axis==="y"?1:2)+position.getComponent(b,batch.axis==="x"?0:batch.axis==="y"?1:2)+position.getComponent(c,batch.axis==="x"?0:batch.axis==="y"?1:2))/3;
+    const inHead=batch.headAtMin?centroid<=threshold:centroid>=threshold;
+    (inHead?glans:shaft).push(a,b,c);
+   }
+   if(!glans.length){
+    const ordered=[];
+    for(let i=0;i+2<full.length;i+=3){
+     const a=full[i],b=full[i+1],c=full[i+2],component=batch.axis==="x"?0:batch.axis==="y"?1:2;
+     ordered.push({indices:[a,b,c],value:(position.getComponent(a,component)+position.getComponent(b,component)+position.getComponent(c,component))/3});
+    }
+    ordered.sort((a,b)=>batch.headAtMin?a.value-b.value:b.value-a.value);
+    const capCount=Math.max(1,Math.floor(ordered.length*.18));
+    for(let i=0;i<ordered.length;i++)(i<capCount?glans:shaft).push(...ordered[i].indices);
+   }
+  }else{shaft.push(...full);}
+  const fallbackLabel=batch.partLabel||("Source region "+batch.sourcePartId);
+  if(isPenile){
+   addRegionMesh(batch,shaft,"Penile shaft · "+fallbackLabel,false);
+   addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
+  }else{
+   addRegionMesh(batch,shaft,fallbackLabel,namedGlans);
+  }
+  regionDiagnostics.push({partId:batch.sourcePartId,label:fallbackLabel,dimensions:batch.size.toArray(),axis:batch.axis,aspectRatio:batch.aspectRatio,triangles:full.length/3,glansTriangles:glans.length/3});
+  faces+=full.length/3;batch.geometry.dispose();
  }
- group.userData={legacyId:1,label:"Average Size",source:"Original Model Studio body-skin.glb source mesh",faces,partLabels:batches.map(batch=>batch.partLabel),glansToneMeshCount:group.children.filter(mesh=>mesh.userData.glansTone).length,integratedSkinLayer:true,interchangeable:false};
+ group.userData={legacyId:1,label:"Average Size",source:"Original Model Studio body-skin.glb source mesh",faces,partLabels:prepared.map(batch=>batch.partLabel||("Source region "+batch.sourcePartId)),sourcePartIds:prepared.map(batch=>batch.sourcePartId),regionDiagnostics,glansToneMeshCount:group.children.filter(mesh=>mesh.userData.glansTone).length,integratedSkinLayer:true,interchangeable:false};
  return group;
 }
