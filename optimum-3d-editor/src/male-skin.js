@@ -79,7 +79,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  }
  loops.sort((a,b)=>b.length-a.length);
  const outline=loops[0];
- if(!outline)throw new Error("Could not recover a closed boundary around the excluded pelvic surface.");
+ let patchAdded=false;
+ if(outline){
  const boundary=outline.map(key=>new THREE.Vector3(...pointsByKey.get(key)));
  const center=boundary.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(1/boundary.length);
  const bounds=new THREE.Box3().setFromPoints(boundary),extent=bounds.getSize(new THREE.Vector3());
@@ -96,7 +97,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  const patchGeometry=new THREE.BufferGeometry();
  patchGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positionValues,3));patchGeometry.setIndex(indices);patchGeometry.computeVertexNormals();patchGeometry.computeBoundingBox();patchGeometry.computeBoundingSphere();
  const patch=new THREE.Mesh(patchGeometry,skinMaterial);
- patch.name="Male skin · neutral closed pelvic surface";patch.castShadow=true;patch.receiveShadow=true;patch.userData.skinLayer=true;group.add(patch);
+ patch.name="Male skin · neutral closed pelvic surface";patch.castShadow=true;patch.receiveShadow=true;patch.userData.skinLayer=true;group.add(patch);patchAdded=true;
+ }
  group.updateMatrixWorld(true);
  const sourceBounds=new THREE.Box3().setFromObject(group);
  const sourceSize=sourceBounds.getSize(new THREE.Vector3()),sourceCenter=sourceBounds.getCenter(new THREE.Vector3());
@@ -106,5 +108,5 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root}){
  group.scale.setScalar(scale);
  group.position.set(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  root.add(group);root.updateMatrixWorld(true);
- return{group,count:meshCount+2,meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
+ return{group,count:meshCount+(patchAdded?1:0),meshCount,sourceTriangles,visibleTriangles,excludedParts:[...sensitive],sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale};
 }
