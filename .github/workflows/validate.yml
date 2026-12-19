@@ -173,7 +173,7 @@ jobs:
           }
           const overlapTopology = debug.skinSurface.boundaryTopology;
           const overlapSleeves = overlapTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'independent-phased-overlap-sleeve');
-          if (overlapTopology.sleeveExtensionCount !== 16 || overlapTopology.sleeveExtensionDistanceMax < 0.06 || overlapSleeves.length !== 16 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.axillaryWebCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.04 || overlapTopology.neutralPelvicCover !== true) {
+          if (overlapTopology.sleeveExtensionCount !== 16 || overlapTopology.sleeveExtensionDistanceMax < 0.06 || overlapSleeves.length !== 16 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.axillaryWebCount !== 2 || overlapTopology.shoulderTransitionCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.04 || overlapTopology.neutralPelvicCover !== true) {
             throw new Error('Every limb endpoint must have a measured independent overlap sleeve, with shoulder/armpit bridges and a continuous neutral pelvic cover: ' + JSON.stringify(overlapTopology));
           }
           const endpointBonePairs = {
