@@ -419,6 +419,8 @@ jobs:
           if ((await page.locator('.panel[aria-label="Skeleton pose controls"] .group-widget').count()) !== 3 || !(await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
           await page.locator('#parts-tab').click();
           if (await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Rig and pose controls must be hidden in Parts & Apparel.');
+          await page.locator('#apparel-panel [data-widget-id="external-anatomy"] summary').click();
+          await page.locator('#external-anatomy-preset').waitFor({ state: 'visible' });
           const presets = ['rest-small','rest-medium','rest-large','erect-small','erect-medium','erect-large'];
           for (const preset of presets) {
             await page.locator('#external-anatomy-preset').selectOption(preset);
