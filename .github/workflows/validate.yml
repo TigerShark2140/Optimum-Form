@@ -152,8 +152,11 @@ jobs:
             throw new Error('Independent male skin shells must not share boundary weights, normals, or transition blends: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           }
           console.log('MALE_SKIN_INDEPENDENT_SHELL_TOPOLOGY', JSON.stringify(debug.skinSurface.boundaryTopology));
-          if (debug.skinSurface.boundaryTopology.closedShellBoundaryLoops < 1 || debug.skinSurface.boundaryTopology.closedShellCapTriangles < 1) {
-            throw new Error('Independent male skin shells are not sealing their open boundary loops: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          if (debug.skinSurface.boundaryTopology.closedShellBoundaryLoops < 40 || debug.skinSurface.boundaryTopology.pairedBoundaryLoopPairs < 20 || debug.skinSurface.boundaryTopology.closedShellCapTriangles < 1000) {
+            throw new Error('Independent male skin shells must bridge paired inner/outer contours into closed sleeve rims instead of filling each contour with a flat disk: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          }
+          if (!debug.skinSurface.boundaryTopology.boundaryLoopProximities?.every(pair => pair.pairSeparation < 0.04)) {
+            throw new Error('Male skin boundary pairing found contours that are too far apart to form a clean shell rim: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
           const expectedSleeveSections = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'];
           const actualSleeveSections = debug.skinSurface.boundaryTopology.overlapSleeveSections || [];
