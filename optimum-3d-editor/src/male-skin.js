@@ -335,7 +335,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const segmentInfluence=(point,endpointPair)=>{
   const {start,end,mapping}=endpointPair,axis=end.clone().sub(start),axisLengthSq=axis.lengthSq(),blendFraction=THREE.MathUtils.clamp(mapping.endpointBlendFraction??.18,.05,.4);
   const distal=axisLengthSq>1e-10?THREE.MathUtils.clamp(point.clone().sub(start).dot(axis)/axisLengthSq,0,1):.5,proximal=1-distal;
-  const smooth=t=>{const value=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t);};
+  const smooth=t=>{const value=THREE.MathUtils.clamp(t,0,1);return value*value*(3-2*value);};
   const startAnchor=1-smooth(distal/blendFraction),endAnchor=1-smooth((1-distal)/blendFraction),freeWeight=Math.max(0,1-startAnchor-endAnchor),total=startAnchor+endAnchor+freeWeight||1;
   return encodeInfluence(new Map([[mapping.a,(proximal*freeWeight+startAnchor)/total],[mapping.b,(distal*freeWeight+endAnchor)/total]]));
  };
