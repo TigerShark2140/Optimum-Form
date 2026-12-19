@@ -277,32 +277,80 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     capNormal.normalize();
     const bodyCenter=targetBounds.getCenter(new THREE.Vector3()),outward=center.clone().sub(bodyCenter);
     if(outward.lengthSq()>1e-8&&capNormal.dot(outward)<0)capNormal.negate();
-    const outerRing=appendRing(aligned.first),innerRing=appendRing(aligned.second),capRing=appendRing(capSamples);
-    for(let i=0;i<count;i++){
-     const next=(i+1)%count,a=outerRing+i,b=outerRing+next,c=capRing+next,d=capRing+i;
-     indices.push(a,b,c,a,c,d);
-     const e=innerRing+i,f=innerRing+next,g=capRing+next,h=capRing+i;
-     indices.push(e,g,f,e,h,g);
+    if(segmentMapping&&nearestEndpoint){
+     // Independent phased sleeve: extend both walls of this segment beyond
+     // the joint. The sleeve is rigidly weighted to its own endpoint bone, so
+     // it overlaps the neighbouring shell without pulling or deforming it.
+     const axis=new THREE.Vector3(...mapping.end).sub(new THREE.Vector3(...mapping.start));
+     const extensionDirection=nearestEndpoint==="start"?axis.negate().normalize():axis.normalize();
+     const extensionDistance=THREE.MathUtils.clamp(axis.length()*.38,.10,.17);
+     const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
+     const makeEndpointRing=(samples,distance)=>{
+      const shifted=samples.map(sample=>({
+       point:sample.point.clone().addScaledVector(extensionDirection,distance),
+       normal:sample.normal.clone(),
+       influences:new Map([[endpointBone,1]])
+      }));
+      return appendRing(shifted);
+     };
+     const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
+     for(const fraction of [.33,.66,1]){
+      const distance=extensionDistance*fraction;
+      outerRings.push(makeEndpointRing(aligned.first,distance));
+      innerRings.push(makeEndpointRing(aligned.second,distance));
+     }
+     for(let band=0;band<outerRings.length-1;band++)for(let i=0;i<count;i++){
+      const next=(i+1)%count;
+      const a=outerRings[band]+i,b=outerRings[band]+next,c=outerRings[band+1]+next,d=outerRings[band+1]+i;
+      indices.push(a,b,c,a,c,d);
+      const e=innerRings[band]+i,f=innerRings[band]+next,g=innerRings[band+1]+next,h=innerRings[band+1]+i;
+      indices.push(e,g,f,e,h,g);
+     }
+     // Seal only the far end of the extended sleeve with a narrow annular
+     // bridge between its outer and inner walls; do not cap the joint opening.
+     const endOuter=outerRings[outerRings.length-1],endInner=innerRings[innerRings.length-1];
+     const endMidSamples=capSamples.map(sample=>({
+      point:sample.point.clone().addScaledVector(extensionDirection,extensionDistance),
+      normal:sample.normal.clone(),
+      influences:new Map([[endpointBone,1]])
+     }));
+     const endMid=appendRing(endMidSamples);
+     for(let i=0;i<count;i++){
+      const next=(i+1)%count;
+      const a=endOuter+i,b=endOuter+next,c=endMid+next,d=endMid+i;
+      indices.push(a,b,c,a,c,d);
+      const e=endMid+i,f=endMid+next,g=endInner+next,h=endInner+i;
+      indices.push(e,f,g,e,g,h);
+     }
+     closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);
+     boundaryLoopProximities[boundaryLoopProximities.length-1].sleeveExtension=Number(extensionDistance.toFixed(4));
+     boundaryLoopProximities[boundaryLoopProximities.length-1].sleeveEndpointBone=skeleton?.bones?.[endpointBone]?.name||endpointBone;
+    }else{
+     const outerRing=appendRing(aligned.first),innerRing=appendRing(aligned.second),capRing=appendRing(capSamples);
+     for(let i=0;i<count;i++){
+      const next=(i+1)%count,a=outerRing+i,b=outerRing+next,c=capRing+next,d=capRing+i;
+      indices.push(a,b,c,a,c,d);
+      const e=innerRing+i,f=innerRing+next,g=capRing+next,h=capRing+i;
+      indices.push(e,g,f,e,h,g);
+     }
+     // Non-segment closures retain the shallow curved cap used for the torso.
+     const midSamples=capSamples.map(sample=>({
+      point:center.clone().add(sample.point.clone().sub(center).multiplyScalar(.5)).addScaledVector(capNormal,-.015),
+      normal:sample.normal.clone().lerp(capNormal,.5).normalize(),
+      influences:sample.influences
+     }));
+     const midRing=appendRing(midSamples),capCenter=center.clone().addScaledVector(capNormal,-.025);
+     const centerInfluences=new Map();
+     for(const sample of capSamples)for(const [bone,weight] of sample.influences)centerInfluences.set(bone,(centerInfluences.get(bone)||0)+weight/count);
+     const centerInfluence=encodeInfluence(centerInfluences),centerIndex=positions.length/3;
+     positions.push(capCenter.x,capCenter.y,capCenter.z);normals.push(capNormal.x,capNormal.y,capNormal.z);
+     skinIndices.push(...centerInfluence.indices);skinWeights.push(...centerInfluence.weights);
+     for(let i=0;i<count;i++){
+      const next=(i+1)%count,a=capRing+i,b=capRing+next,c=midRing+next,d=midRing+i;
+      indices.push(a,b,c,a,c,d,midRing+i,midRing+next,centerIndex);
+     }
+     if(segmentMapping&&nearestEndpoint){closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);}
     }
-    // A shared concentric fan avoids the separate triangle-centres that made
-    // the cap look faceted. Its shallow concavity keeps the closure under the
-    // visible outer skin while normals blend continuously from the boundary.
-    const midSamples=capSamples.map(sample=>({
-     point:center.clone().add(sample.point.clone().sub(center).multiplyScalar(.5)).addScaledVector(capNormal,-.015),
-     normal:sample.normal.clone().lerp(capNormal,.5).normalize(),
-     influences:sample.influences
-    }));
-    const midRing=appendRing(midSamples),capCenter=center.clone().addScaledVector(capNormal,-.025);
-    const centerInfluences=new Map();
-    for(const sample of capSamples)for(const [bone,weight] of sample.influences)centerInfluences.set(bone,(centerInfluences.get(bone)||0)+weight/count);
-    const centerInfluence=encodeInfluence(centerInfluences),centerIndex=positions.length/3;
-    positions.push(capCenter.x,capCenter.y,capCenter.z);normals.push(capNormal.x,capNormal.y,capNormal.z);
-    skinIndices.push(...centerInfluence.indices);skinWeights.push(...centerInfluence.weights);
-    for(let i=0;i<count;i++){
-     const next=(i+1)%count,a=capRing+i,b=capRing+next,c=midRing+next,d=midRing+i;
-     indices.push(a,b,c,a,c,d,midRing+i,midRing+next,centerIndex);
-    }
-    if(segmentMapping&&nearestEndpoint){closedShellEndCapCount++;closedShellEndCapSections.add(sectionKey);closedShellEndCapEndpoints.add(sectionKey+":"+nearestEndpoint);}
    }
    const geometry=new THREE.BufferGeometry();
    geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
