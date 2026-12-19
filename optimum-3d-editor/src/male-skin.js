@@ -198,29 +198,29 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     if(!normal)throw new Error("Male skin shell cap is missing its smooth boundary normal: "+sectionKey);
     positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);skinIndices.push(...influence.indices);skinWeights.push(...influence.weights);
    }
-   let capIndices=[];
+   let capIndices=[],sleeveSurfaceIndices=[],capRingStart=0;
    if(makeOverlapSleeve){
     for(const key of loop){
      const point=pointByKey.get(key),normal=normalsByPoint.get(key),extended=point.clone().add(extension);
      positions.push(extended.x,extended.y,extended.z);normals.push(normal.x,normal.y,normal.z);
      skinIndices.push(sleeveBone,0,0,0);skinWeights.push(1,0,0,0);
     }
-    const sleeveIndices=[];
+    sleeveSurfaceIndices=[];
     for(let index=0;index<ringCount;index++){
      const next=(index+1)%ringCount,a=index,b=next,c=ringCount+next,d=ringCount+index;
-     sleeveIndices.push(a,b,c,a,c,d);
+     sleeveSurfaceIndices.push(a,b,c,a,c,d);
     }
-    const capRingStart=positions.length/3,capNormal=extension.clone().normalize();
+    capRingStart=positions.length/3;const capNormal=extension.clone().normalize();
     for(const key of loop){
      const extended=pointByKey.get(key).clone().add(extension);
      positions.push(extended.x,extended.y,extended.z);normals.push(capNormal.x,capNormal.y,capNormal.z);
      skinIndices.push(sleeveBone,0,0,0);skinWeights.push(1,0,0,0);
     }
     capIndices=triangles.flat().map(index=>capRingStart+index);
-    capIndices.push(...sleeveIndices);
+    capIndices.push(...sleeveSurfaceIndices);
     overlapSleeveCount++;overlapSleeveSections.add(sectionKey);overlapSleeveEndpoints.add(sectionKey+":"+nearestEndpoint);
    }else{
-    const capRingStart=positions.length/3;
+    capRingStart=positions.length/3;
     for(const key of loop){
      const point=pointByKey.get(key),normal=normalsByPoint.get(key),influence=weightsByPoint.get(key);
      if(!normal||!influence)throw new Error("Male skin shell cap is missing boundary attributes: "+sectionKey);
@@ -271,7 +271,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     }
     curvedCapIndices.push(vertexIds[0],vertexIds[1],centerIndex,vertexIds[1],vertexIds[2],centerIndex,vertexIds[2],vertexIds[0],centerIndex);
    }
-   capIndices=curvedCapIndices.concat(makeOverlapSleeve?capIndices.filter(index=>index>=capRingStart&&index<capRingStart+ringCount):[]);
+   capIndices=curvedCapIndices.concat(sleeveSurfaceIndices);
    capGeometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
    capGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
    capGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
