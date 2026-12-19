@@ -473,11 +473,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
  }
  for(const cap of capMeshes){
-  if(Number.isInteger(cap.capBone)){
-   const indices=cap.geometry.getAttribute("skinIndex"),weights=cap.geometry.getAttribute("skinWeight");
-   for(let vertex=0;vertex<indices.count;vertex++){indices.setXYZW(vertex,cap.capBone,0,0,0);weights.setXYZW(vertex,1,0,0,0);}
-   indices.needsUpdate=true;weights.needsUpdate=true;
-  }
+  // Preserve the authored per-vertex endpoint blend weights. Replacing the
+  // entire cap/sleeve with one joint influence detaches the proximal sleeve
+  // from the torso during shoulder rotation and reopens the axillary gap.
   const mesh=new THREE.SkinnedMesh(cap.geometry,skinMaterial);
   mesh.name="Male sealed shell end cap · "+cap.sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData={skinLayer:true,skinSection:cap.sectionKey,independentlyReplaceable:true,sealedShellEnd:true};
   getSectionGroup(cap.sectionKey).add(mesh);meshCount++;
@@ -485,35 +483,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  // The proximal upper-arm sleeves themselves form the axillary bridges.
  // They extend through the torso shell with tapered, torso-blended weights;
  // no separate shoulder pads are added.
- // A small buried axillary seal closes the narrow underarm cleft where
- // the independent proximal sleeve passes beneath the torso shell. It is
- // deliberately compact and medial, not a visible shoulder-cap pad.
- for(const [side] of [["l"],["r"]]){
-  const mapping=partBoneMap[side==="l"?"FMA37723":"FMA37722"];
-  if(!mapping||!Number.isInteger(mapping.a)||!Number.isInteger(mapping.startBridgeBone))continue;
-  const shoulder=new THREE.Vector3(...mapping.start);
-  const torsoCenter=targetBounds.getCenter(new THREE.Vector3());
-  const inward=new THREE.Vector3(torsoCenter.x,shoulder.y-.045,torsoCenter.z).sub(shoulder).normalize();
-  const center=shoulder.clone().addScaledVector(inward,.045);center.y-=.055;center.z+=.055;
-  const geometry=new THREE.SphereGeometry(1,48,36);
-  geometry.scale(.080,.090,.020);
-  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),inward));
-  geometry.translate(center.x,center.y,center.z);
-  const count=geometry.getAttribute("position").count;
-  const indices=new Uint16Array(count*4),weights=new Float32Array(count*4);
-  for(let vertex=0;vertex<count;vertex++){
-   indices[vertex*4]=mapping.startBridgeBone;weights[vertex*4]=.55;
-   indices[vertex*4+1]=mapping.a;weights[vertex*4+1]=.45;
-  }
-  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(indices,4));
-  geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
-  geometry.computeBoundingBox();geometry.computeBoundingSphere();
-  const seal=new THREE.SkinnedMesh(geometry,skinMaterial);
-  seal.name="Male "+side+" buried axillary seal";seal.castShadow=true;seal.receiveShadow=false;seal.frustumCulled=false;seal.renderOrder=2;
-  seal.material=skinMaterial.clone();seal.material.polygonOffset=true;seal.material.polygonOffsetFactor=-1;seal.material.polygonOffsetUnits=-1;
-  seal.userData={skinLayer:true,skinSection:"upper-arm-"+side,axillarySeal:true,buried:true};
-  group.add(seal);meshCount++;
- }
  // The source genital parts are intentionally excluded from the default
  // model, but their removal must not leave an opening in the pelvic shell.
  // Add a smooth, root-weighted neutral cover beneath the future removable
@@ -550,7 +519,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const mapping=sectionMappings.get(key);
   const allowed=key==="torso-head"
    ?new Set(["Male skin rig · root","Male skin rig · spine","Male skin rig · neck"])
-   :new Set([mapping?.a,mapping?.b,...(mapping?.shoulders||[]).map(item=>item.bone??item.b)].filter(index=>Number.isInteger(index)).map(index=>skeleton.bones[index]?.name));
+   :new Set([mapping?.a,mapping?.b,mapping?.startBridgeBone,...(mapping?.shoulders||[]).map(item=>item.bone??item.b)].filter(index=>Number.isInteger(index)).map(index=>skeleton.bones[index]?.name));
   for(const mesh of section.children){
    const indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
    for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++){
