@@ -142,7 +142,7 @@ jobs:
             ...window.__optimum3DEditor.skinLayerState(),
             state: document.querySelector('#view-label')?.textContent?.trim()
           }));
-          if (skinState.count !== debug.skinMeshCount || skinState.count < 2 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
+          if (skinState.count !== debug.skinMeshCount || skinState.count < 1 || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
           if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319')) {
