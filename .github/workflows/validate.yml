@@ -421,6 +421,7 @@ jobs:
           for (const widget of ['saved-models','parts-library']) {
             if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the male model screen: ' + widget);
           }
+          await page.locator('#external-anatomy-preset').selectOption('none');
           await page.locator('#model-save-name').fill('QA Neutral Model');
           await page.locator('#model-save').click();
           if ((await page.locator('#model-saved-list option').count()) !== 2) throw new Error('Named model was not added to the saved model list.');
