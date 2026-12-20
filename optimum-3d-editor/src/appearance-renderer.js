@@ -212,11 +212,27 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" lower-body garment",point=>point.y>=low&&point.y<=high&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.85,.14));
  }
 }
+function createAppearanceSkeleton(THREE,root,sex){
+ const kind=sex==="female"?"Female":"Male",bones=[];
+ const definitions=[["root",root],["spine",root.getObjectByName(kind+" spine")],["neck",root.getObjectByName(kind+" neck")]];
+ for(const side of ["l","r"]){
+  definitions.push([side+" shoulders",root.getObjectByName(kind+" "+side+" glenohumeral socket")],[side+" elbows",root.getObjectByName(kind+" "+side+" elbow")],[side+" wrists",root.getObjectByName(kind+" "+side+" wrist")],[side+" hips",root.getObjectByName(kind+" "+side+" hip")],[side+" knees",root.getObjectByName(kind+" "+side+" knee")],[side+" ankles",root.getObjectByName(kind+" "+side+" ankle")]);
+ }
+ for(const [name,pivot] of definitions){
+  if(!pivot)continue;
+  const bone=new THREE.Bone();bone.name=kind+" skin rig · "+name;bone.position.set(0,0,0);bone.quaternion.identity();bone.scale.set(1,1,1);pivot.add(bone);bones.push(bone);
+ }
+ root.updateMatrixWorld(true);
+ const result=new THREE.Skeleton(bones);result.calculateInverses();result.update();
+ return result;
+}
 export function createAppearanceSet(THREE,root,sex,skeleton){
+ const appearanceSkeleton=skeleton||root.userData.skinSkeleton||root.userData.appearanceSkeleton||createAppearanceSkeleton(THREE,root,sex);
+ root.userData.appearanceSkeleton=appearanceSkeleton;
  const head=root.getObjectByName("skull"),neck=root.getObjectByName(sex==="female"?"Female neck":"Male neck");
  const spine=root.getObjectByName(sex==="female"?"Female spine":"Male spine")||root;
  if(!head||!neck)return{ready:false,apply:()=>{},setVisible:()=>{}};
- const headBounds=new THREE.Box3().setFromObject(head),headSize=headBounds.getSize(new THREE.Vector3()),headCenter=headBounds.getCenter(new THREE.Vector3()),headPivot=skeleton?.bones?.find(bone=>/head/i.test(bone.name))||neck;
+ const headBounds=new THREE.Box3().setFromObject(head),headSize=headBounds.getSize(new THREE.Vector3()),headCenter=headBounds.getCenter(new THREE.Vector3()),headPivot=appearanceSkeleton?.bones?.find(bone=>/head/i.test(bone.name))||neck;
  const hairRoot=new THREE.Group();hairRoot.name=sex+" appearance · hair";hairRoot.position.copy(localPoint(headPivot,headCenter));headPivot.add(hairRoot);
  const eyeRoot=new THREE.Group();eyeRoot.name=sex+" appearance · eyes";eyeRoot.position.copy(localPoint(headPivot,headCenter));headPivot.add(eyeRoot);
  const clothingRoot=new THREE.Group();clothingRoot.name=sex+" appearance · clothing";clothingRoot.userData.sleeveRoots=[];root.add(clothingRoot);
@@ -226,7 +242,7 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  function apply(next={}){
   if(next.hair!==undefined&&next.hair!==state.hair){state.hair=next.hair;disposeChildren(hairRoot);if(state.hair!=="none")makeHair(THREE,hairRoot,headCenter,headSize,state.hair);}
   if(next.eyes!==undefined&&next.eyes!==state.eyes){state.eyes=next.eyes;disposeChildren(eyeRoot);makeEyes(THREE,eyeRoot,headCenter,headSize,state.eyes);}
-  if(next.clothing!==undefined&&next.clothing!==state.clothing){state.clothing=next.clothing;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[]){sleeveRoot.parent?.remove(sleeveRoot);disposeChildren(sleeveRoot);}clothingRoot.userData.sleeveRoots=[];disposeChildren(clothingRoot);makeClothing(THREE,root,torsoBounds,pelvisBounds,state.clothing,sex,clothingRoot,skeleton);}
+  if(next.clothing!==undefined&&next.clothing!==state.clothing){state.clothing=next.clothing;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[]){sleeveRoot.parent?.remove(sleeveRoot);disposeChildren(sleeveRoot);}clothingRoot.userData.sleeveRoots=[];disposeChildren(clothingRoot);makeClothing(THREE,root,torsoBounds,pelvisBounds,state.clothing,sex,clothingRoot,appearanceSkeleton);}
   return{...state};
  }
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
