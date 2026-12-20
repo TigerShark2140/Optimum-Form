@@ -401,10 +401,14 @@ jobs:
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
           if (JSON.stringify(availableAnatomy) !== JSON.stringify(['none','legacy-1']) || await page.locator('#external-anatomy-preset').inputValue() !== 'none') throw new Error('Parts workspace must offer neutral default plus optional Legacy 1: ' + JSON.stringify(availableAnatomy));
-          await page.locator('#parts-remove-main').click();
           let hiddenModel = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0) throw new Error('Remove main model did not clear the model from the editing view: ' + JSON.stringify(hiddenModel));
+          if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0 || hiddenModel.legacyVisible) throw new Error('Parts & Apparel must open with the main model and optional attachments hidden: ' + JSON.stringify(hiddenModel));
           await page.locator('#parts-remove-main').click();
+          const restoredMain = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (restoredMain.hideMain || !restoredMain.legacyVisible) throw new Error('Restore main model did not restore the selected part preview: ' + JSON.stringify(restoredMain));
+          await page.locator('#parts-remove-main').click();
+          hiddenModel = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0 || hiddenModel.legacyVisible) throw new Error('Remove main model did not clear the model and attachment from the editing view: ' + JSON.stringify(hiddenModel));
           await page.locator('#parts-skeleton-toggle').click();
           const boneView = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!boneView.boneView || !boneView.visibleSkeleton.some(name => /^pelvis$/i.test(name)) || boneView.visibleSkeleton.some(name => !/^pelvis$/i.test(name)) || boneView.visibleSkin !== 0 || boneView.legacyVisible || !boneView.legacySource?.parentedToPelvis) throw new Error('Parts skeleton must isolate the articulated pelvis and attach Legacy 1 to its reference pivot: ' + JSON.stringify(boneView));
