@@ -107,7 +107,7 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
  const fabric=new THREE.MeshStandardMaterial({color:CLOTHING_COLOURS[style]??0x34485d,roughness:.88,metalness:0,side:THREE.DoubleSide});
  const top=["training-tank","t-shirt","hoodie","tracksuit"].includes(style);
  const bottom=["boxer-briefs","athletic-shorts","compression-shorts","tracksuit"].includes(style);
- const shirtProfile=[[.70,-.50],[.78,-.34],[.80,-.12],[.88,.06],[1.00,.25],[.94,.40],[.28,.50]];
+ const shirtProfile=[[.95,-.50],[.96,-.34],[.92,-.12],[.94,.06],[1.00,.25],[.94,.40],[.28,.50]];
  if(top){
   const shirtTop=torsoBounds.max.y,shirtBottom=pelvisBounds.isEmpty()?torsoBounds.min.y:pelvisBounds.min.y+.05;
   const height=Math.max(shirtTop-shirtBottom,.42),shirtCenter=center.clone();shirtCenter.y=(shirtTop+shirtBottom)*.5;shirtCenter.z+=.006;
@@ -121,7 +121,9 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
     const shoulder=root.getObjectByName(sexName+" "+side+" glenohumeral socket")||spine;
     const elbow=root.getObjectByName(sexName+" "+side+" elbow");
     const shoulderWorld=shoulder.getWorldPosition(new THREE.Vector3()),elbowWorld=elbow?.getWorldPosition(new THREE.Vector3())||armCenter.clone();
-    const armAxis=elbowWorld.clone().sub(shoulderWorld),armLength=Math.max(armAxis.length(),armSize.length()*.35),armWidth=Math.max(armSize.x,armSize.z);
+    const armAxis=elbowWorld.clone().sub(shoulderWorld),dimensions=[armSize.x,armSize.y,armSize.z],axisComponents=[Math.abs(armAxis.x),Math.abs(armAxis.y),Math.abs(armAxis.z)];
+    const axisIndex=axisComponents.indexOf(Math.max(...axisComponents)),perpendicular=dimensions.filter((_,index)=>index!==axisIndex);
+    const armLength=Math.max(armAxis.length(),dimensions[axisIndex]),armWidth=Math.max(...perpendicular);
     const sleeveCenter=shoulderWorld.clone().addScaledVector(armAxis,.30);
     const sleeveRoot=new THREE.Group();sleeveRoot.name=sexName+" "+side+" clothing sleeve";
     sleeveRoot.position.copy(localPoint(shoulder,sleeveCenter));
@@ -130,7 +132,7 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
     if(axis.lengthSq()>.5)sleeveRoot.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
     shoulder.add(sleeveRoot);clothingRoot.userData.sleeveRoots.push(sleeveRoot);
     const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.88,.80,1,32,1,true),fabric);
-    sleeve.scale.set(armWidth*.75,armLength*.55,armWidth*.75);
+    sleeve.scale.set(armWidth*.90,armLength*.55,armWidth*.90);
     sleeve.castShadow=true;sleeve.receiveShadow=true;sleeveRoot.add(sleeve);
    }
   }
