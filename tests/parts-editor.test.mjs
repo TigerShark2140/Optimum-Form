@@ -30,8 +30,6 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
   assert.match(main, /maleJoints\[partsJointSelect\.value\]/);
   assert.match(html, /value="pelvis"/);
 });
-  assert.match(html, /value="pelvis"/);
-});
 
 test('Legacy 1 keeps recovered source triangles and applies differentiated skin materials', () => {
   assert.match(skin, /FMA322817/);
