@@ -14,6 +14,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  let excludedHairTriangles=0;
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xc98279,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.86,side:THREE.DoubleSide});
+ const legacySkinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,emissive:0x3b2018,emissiveIntensity:.12,roughness:.7,metalness:0,clearcoat:.12,clearcoatRoughness:.82,side:THREE.DoubleSide,map:null,vertexColors:false,transparent:false,opacity:1,depthTest:true,depthWrite:true});
+ const legacyGlansMaterial=new THREE.MeshPhysicalMaterial({color:0xc98279,emissive:0x351512,emissiveIntensity:.1,roughness:.62,metalness:0,clearcoat:.18,clearcoatRoughness:.78,side:THREE.DoubleSide,map:null,vertexColors:false,transparent:false,opacity:1,depthTest:true,depthWrite:true});
  const group=new THREE.Group();group.name="Male replaceable skinned outer surface";group.visible=true;
  const sectionGroups=new Map();
  const sectionForPart=(partId,partLabel="")=>{
@@ -605,7 +607,7 @@ for(const {original,sectionKey,batch,attributes} of pendingBatches){
  filtered.setAttribute("skinWeight",new THREE.Float32BufferAttribute(batch.skinWeights,4));
  if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
  filtered.computeBoundingBox();filtered.computeBoundingSphere();
- const mesh=new THREE.SkinnedMesh(filtered,sectionKey==="legacy-1-glans"?glansMaterial:skinMaterial);
+ const mesh=new THREE.SkinnedMesh(filtered,sectionKey==="legacy-1-glans"?legacyGlansMaterial:sectionKey==="legacy-1-shaft"?legacySkinMaterial:skinMaterial);
  mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;mesh.userData.legacyAnatomyPart=sectionKey.startsWith("legacy-1-");
  if(sectionKey.startsWith("upper-arm")){mesh.userData.axillaryBridge=true;axillaryBridgeSections.add(sectionKey);}
  mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
