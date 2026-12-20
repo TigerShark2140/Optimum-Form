@@ -45,7 +45,7 @@ const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · in
 let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
-let partsBoneView=false,partsHideMain=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
+let partsBoneView=false,partsHideMain=false,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 const skullMaterial=makeHoneycombMaterial();
 function makeHoneycombMaterial(){
@@ -419,7 +419,7 @@ function clearLegacyAnatomy(){
 function selectExternalAnatomy(){
  const preset=externalAnatomySelect.value,option=externalAnatomySelect.selectedOptions[0];
  if(preset==="legacy-1"){
-  legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
+  legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
   externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
   externalAnatomyStatus.textContent=legacyAnatomyRoot.children.length
    ?option.textContent+" selected. Recovered original Average Size source geometry is integrated with the male skin layer; it is not a replaceable attachment."
@@ -499,8 +499,8 @@ canvas.addEventListener("pointermove",moveApparelDrag,true);
 canvas.addEventListener("pointerup",endApparelDrag,true);
 canvas.addEventListener("pointercancel",endApparelDrag,true);
 applySavedPlacement();updatePlacementMode();
-$("#external-anatomy-remove").addEventListener("click",()=>{externalAnatomyAttached=false;externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;externalAnatomyStatus.textContent="Selected anatomy hidden from the preview. Choose Restore selected assembly to put it back.";});
-$("#external-anatomy-restore").addEventListener("click",()=>{externalAnatomyAttached=true;externalAnatomyRoot.visible=true;selectExternalAnatomy();});
+$("#external-anatomy-remove").addEventListener("click",()=>{partsLegacyRemoved=true;externalAnatomyAttached=false;externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;externalAnatomyStatus.textContent="Legacy 1 hidden from the preview. Choose Restore Legacy 1 to put it back.";});
+$("#external-anatomy-restore").addEventListener("click",()=>{partsLegacyRemoved=false;selectExternalAnatomy();applyPartsVisibility();externalAnatomyStatus.textContent="Legacy 1 · Average Size restored.";});
 function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>p.rotation[axis]=value);angleValue.textContent=slider.value+"°";}
 function resetSection(section=activeSection){
  const targetPivots=section==="male"?malePivots:section==="female"?femalePivots:null;
@@ -593,7 +593,7 @@ function applyPartsVisibility(){
   if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
  const legacySelected=partsTargetSelect?.value==="legacy-1";
- legacyAnatomyRoot.visible=legacySelected&&!partsBoneView;
+ legacyAnatomyRoot.visible=legacySelected&&!partsBoneView&&!partsLegacyRemoved;
  externalAnatomyRoot.visible=!legacySelected&&!partsBoneView;
 }
 function erasePartsAt(event){
@@ -695,7 +695,7 @@ $("#parts-save")?.addEventListener("click",savePartsVersion);
 $("#parts-load")?.addEventListener("click",loadPartsVersion);
 populatePartsSaves();
 window.__optimumPartsEditor={
- state:()=>{const root=getPartsRoot(),meshes=getPartsMeshes(root);root.updateWorldMatrix(true,false);return{target:partsTargetSelect?.value||null,tool:partsTool,meshCount:meshes.length,selectedName:selectedPartMesh?.name||null,selectedScale:selectedPartMesh?.scale?.toArray?.()||null,erasedFaces:selectedPartMesh?[...(selectedPartMesh.userData.partsErasedFaces||[])].length:0,rootScale:root.scale.toArray(),rootWorldPosition:root.getWorldPosition(new THREE.Vector3()).toArray(),selectedWorldCenter:(()=>{if(!selectedPartMesh)return null;selectedPartMesh.updateWorldMatrix(true,false);return selectedPartMesh.localToWorld(selectedPartMesh.geometry.boundingBox.getCenter(new THREE.Vector3())).toArray();})(),boneView:partsBoneView,hideMain:partsHideMain,visibleSkeleton:(()=>{const names=[];maleRoot.traverse(o=>{if(o.userData?.skeletonLayer&&o.visible)names.push(o.name);});return names;})(),visibleSkin:(()=>{let count=0;maleRoot.traverse(o=>{if(o.userData?.skinLayer&&o.visible)count++;});return count;})(),legacySource:maleRoot.userData.legacyAverageSource||null};},
+ state:()=>{const root=getPartsRoot(),meshes=getPartsMeshes(root);root.updateWorldMatrix(true,false);return{target:partsTargetSelect?.value||null,tool:partsTool,meshCount:meshes.length,selectedName:selectedPartMesh?.name||null,selectedScale:selectedPartMesh?.scale?.toArray?.()||null,erasedFaces:selectedPartMesh?[...(selectedPartMesh.userData.partsErasedFaces||[])].length:0,rootScale:root.scale.toArray(),rootWorldPosition:root.getWorldPosition(new THREE.Vector3()).toArray(),selectedWorldCenter:(()=>{if(!selectedPartMesh)return null;selectedPartMesh.updateWorldMatrix(true,false);return selectedPartMesh.localToWorld(selectedPartMesh.geometry.boundingBox.getCenter(new THREE.Vector3())).toArray();})(),boneView:partsBoneView,hideMain:partsHideMain,visibleSkeleton:(()=>{const names=[];maleRoot.traverse(o=>{if(o.userData?.skeletonLayer&&o.visible)names.push(o.name);});return names;})(),visibleSkin:(()=>{let count=0;maleRoot.traverse(o=>{if(o.userData?.skinLayer&&o.visible)count++;});return count;})(),legacySource:maleRoot.userData.legacyAverageSource||null,legacyVisible:legacyAnatomyRoot.visible};},
  pickPoint:()=>{if(!selectedPartMesh)return null;const geometry=selectedPartMesh.geometry,position=geometry.getAttribute("position"),index=geometry.getIndex();selectedPartMesh.updateWorldMatrix(true,false);camera.updateMatrixWorld(true);const rect=canvas.getBoundingClientRect(),raycaster=new THREE.Raycaster(),faceCount=(index?.count||position.count)/3,stride=Math.max(1,Math.floor(faceCount/400));for(let face=0;face<faceCount;face+=stride){const a=index?index.getX(face*3):face*3,b=index?index.getX(face*3+1):face*3+1,c=index?index.getX(face*3+2):face*3+2;const point=new THREE.Vector3(position.getX(a)+position.getX(b)+position.getX(c),position.getY(a)+position.getY(b)+position.getY(c),position.getZ(a)+position.getZ(b)+position.getZ(c)).multiplyScalar(1/3);selectedPartMesh.localToWorld(point);const ndc=point.clone().project(camera),x=rect.left+(ndc.x+1)*rect.width/2,y=rect.top+(1-ndc.y)*rect.height/2;if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)continue;raycaster.setFromCamera(new THREE.Vector2(ndc.x,ndc.y),camera);if(raycaster.intersectObject(selectedPartMesh,false).length)return{x,y,hit:true,face};}return null;}
 };
 
@@ -713,7 +713,7 @@ resize();animate();loadBothModels();
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=parts?( !partsHideMain&&!partsBoneView):(male&&activeLayer==="skin");});
-  legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin"));
+  legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin"));
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
   canvas.style.display="block";label.style.display="";hint.style.display="";
