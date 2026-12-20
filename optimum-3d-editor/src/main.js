@@ -615,7 +615,7 @@ function applyPartsVisibility(){
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
-   object.visible=!partsHideMain&&isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+   object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
@@ -739,7 +739,7 @@ resize();animate();loadBothModels();
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer&&!o.userData?.legacyAnatomyPart&&o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?(!partsHideMain&&!partsBoneView):(male&&activeLayer==="skin");});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved);else if(o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?false:(male&&activeLayer==="skin");}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
