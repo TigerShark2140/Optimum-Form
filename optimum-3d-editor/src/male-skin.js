@@ -85,13 +85,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
    if(/\bhair\b|hairstyle|hair style/.test(partLabel))continue;
-   const triangleCenter=new THREE.Vector3(
-    (position.getX(i)+position.getX(i+1)+position.getX(i+2))/3,
-    (position.getY(i)+position.getY(i+1)+position.getY(i+2))/3,
-    (position.getZ(i)+position.getZ(i+1)+position.getZ(i+2))/3
-   ).applyMatrix4(original.matrixWorld);
-   const insideLegacyCutout=triangleCenter.x>=-.064&&triangleCenter.x<=.064&&triangleCenter.y>=.758&&triangleCenter.y<=.91&&triangleCenter.z>=.014&&triangleCenter.z<=.108;
-   const sectionKey=sensitive.has(partId)?(partId==="FMA54319"?"legacy-1-glans":"legacy-1-shaft"):(insideLegacyCutout?"neutral-pelvic-base":sectionForPart(partId,partLabel)),mapping=partBoneMap[partId]||{a:rootBoneIndex};
+   const sectionKey=sensitive.has(partId)?(partId==="FMA54319"?"legacy-1-glans":"legacy-1-shaft"):sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
    // within that section only; no edge or vertex is shared across appendages.
