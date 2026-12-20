@@ -509,7 +509,7 @@ jobs:
           const erasePoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
           if (!erasePoint) throw new Error('Could not find a visible canvas surface point on the selected Legacy 1 region for localized eraser testing.');
           console.log('LEGACY_1_ERASER_PICK', JSON.stringify(erasePoint));
-          await page.mouse.click(erasePoint.x, erasePoint.y);
+          await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), erasePoint);
           const erasedState = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (erasedState.erasedFaces < 1) throw new Error('Localized eraser did not remove any triangles from the selected region: ' + JSON.stringify(erasedState));
           await page.locator('#parts-save-name').fill('CI Legacy Sculpt');
