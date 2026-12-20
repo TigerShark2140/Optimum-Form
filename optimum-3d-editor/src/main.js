@@ -332,9 +332,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
     section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(object.userData.skinLayer)object.visible=true;});
     legacyAnatomyRoot.attach(section);
    }
+   const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);}
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
-   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:true,interchangeable:false,parentedToPelvis:legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
+   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:true,interchangeable:false,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
    root.userData.legacyAverageSource={loaded:legacyMeshes.length>0,meshCount:legacyMeshes.length,...legacyAnatomyRoot.userData};
    if(activeSection==="parts")refreshPartsEditor();
   }catch(error){
