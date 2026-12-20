@@ -599,13 +599,13 @@ function syncLegacyPelvicSurfaceVisibility(){
  const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
  const skinMode=activeSection==="male"&&activeLayer==="skin";
  const partsMode=activeSection==="parts"&&!partsHideMain&&!partsBoneView;
- base.visible=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;
+ const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase;});
 }
 function applyPartsVisibility(){
  if(activeSection!=="parts")return;
  maleRoot.visible=true;
  maleRoot.traverse(object=>{
-  if(object.userData?.skinLayer&&!object.userData?.legacyAnatomyPart)object.visible=!partsHideMain&&!partsBoneView;
+  if(object.userData?.skinLayer&&!object.userData?.legacyAnatomyPart&&object.userData?.skinSection!=="neutral-pelvis-base")object.visible=!partsHideMain&&!partsBoneView;
   if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
  const legacySelected=partsTargetSelect?.value==="legacy-1";
@@ -728,7 +728,7 @@ resize();animate();loadBothModels();
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer&&!o.userData?.legacyAnatomyPart)o.visible=parts?(!partsHideMain&&!partsBoneView):(male&&activeLayer==="skin");});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer&&!o.userData?.legacyAnatomyPart&&o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?(!partsHideMain&&!partsBoneView):(male&&activeLayer==="skin");});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
