@@ -618,60 +618,68 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
  // the ears. The scalp is a smooth bald dome fitted to the underlying skull
  // bounds rather than a hair-shaped silhouette.
  const skullMesh=root.getObjectByName("skull"),neckPivot=root.getObjectByName("Male neck");
- let headDetails={eyes:0,ears:0,baldScalp:false};
- if(skullMesh&&neckPivot){
-  const skullBounds=new THREE.Box3().setFromObject(skullMesh),headSize=skullBounds.getSize(new THREE.Vector3());
-  const headCenter=neckPivot.worldToLocal(skullBounds.getCenter(new THREE.Vector3()));
-  const headGroup=new THREE.Group();headGroup.name="Male skin head details · bald scalp, ears and white eyes";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
-  const skinDetailMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.72,metalness:0,clearcoat:.04,clearcoatRoughness:.88,side:THREE.DoubleSide});
-  const eyeMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.2,metalness:0,clearcoat:.55,clearcoatRoughness:.18,side:THREE.DoubleSide});
-  const sphere=new THREE.SphereGeometry(1,32,20);
-  const raycaster=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
-  skullMesh.updateWorldMatrix(true,false);headGroup.updateMatrixWorld(true);
-  const scalpPositions=[],scalpIndices=[],segments=64,rings=10;
-  const sampleScalp=(x,z,ring)=>{
-   raycaster.set(new THREE.Vector3(x,skullBounds.max.y+.08,z),down);
-   const hit=raycaster.intersectObject(skullMesh,false)[0];
-   const point=hit?hit.point.clone():new THREE.Vector3(x,skullBounds.max.y-headSize.y*.18*ring*ring,z);
-   point.y+=.0015;
-   return headGroup.worldToLocal(point);
-  };
-  const scalpCenter=sampleScalp(skullBounds.getCenter(new THREE.Vector3()).x,skullBounds.getCenter(new THREE.Vector3()).z,0);
-  scalpPositions.push(scalpCenter.x,scalpCenter.y,scalpCenter.z);
-  const scalpRings=[];
-  for(let ring=1;ring<=rings;ring++){
-   const ids=[],fraction=ring/rings;
-   for(let i=0;i<segments;i++){
-    const angle=Math.PI*2*i/segments;
-    const point=sampleScalp(skullBounds.getCenter(new THREE.Vector3()).x+Math.cos(angle)*headSize.x*.54*fraction,skullBounds.getCenter(new THREE.Vector3()).z+Math.sin(angle)*headSize.z*.60*fraction,fraction);
-    ids.push(scalpPositions.length/3);scalpPositions.push(point.x,point.y,point.z);
+  let headDetails={eyes:0,ears:0,baldScalp:false};
+  if(skullMesh&&neckPivot){
+   const skullBounds=new THREE.Box3().setFromObject(skullMesh),headSize=skullBounds.getSize(new THREE.Vector3());
+   const headCenter=neckPivot.worldToLocal(skullBounds.getCenter(new THREE.Vector3()));
+   const headGroup=new THREE.Group();headGroup.name="Male skin head details · contoured bald scalp, inset eyes and shaped ears";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
+   const skinDetailMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.74,metalness:0,clearcoat:.025,clearcoatRoughness:.92,emissive:0x1b0e09,emissiveIntensity:.035,side:THREE.DoubleSide});
+   const eyeMaterial=new THREE.MeshPhysicalMaterial({color:0xf7f5ef,roughness:.3,metalness:0,clearcoat:.22,clearcoatRoughness:.32,side:THREE.DoubleSide});
+   const sphere=new THREE.SphereGeometry(1,32,24);
+   const raycaster=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+   const headSkinSection=sectionGroups.get("torso-head");
+   headSkinSection?.traverse(object=>{if(object.isMesh)object.visible=true;});
+   skullMesh.updateWorldMatrix(true,false);group.updateMatrixWorld(true);headGroup.updateMatrixWorld(true);
+   headSkinSection?.updateMatrixWorld(true);
+   const scalpTarget=headSkinSection||skullMesh;
+   const scalpPositions=[],scalpIndices=[],segments=64,rings=12;
+   const skullCenter=skullBounds.getCenter(new THREE.Vector3());
+   const sampleScalp=(x,z,ring)=>{
+    raycaster.set(new THREE.Vector3(x,skullBounds.max.y+headSize.y*.55,z),down);
+    const hit=raycaster.intersectObject(scalpTarget,true)[0];
+    const nx=(x-skullCenter.x)/(headSize.x*.62),nz=(z-skullCenter.z)/(headSize.z*.68);
+    const domeY=skullBounds.max.y-headSize.y*.38*Math.min(1,nx*nx+nz*nz);
+    const point=hit?hit.point.clone():new THREE.Vector3(x,domeY,z);
+    point.y+=.0018;
+    return headGroup.worldToLocal(point);
+   };
+   const scalpCenter=sampleScalp(skullCenter.x,skullCenter.z,0);
+   scalpPositions.push(scalpCenter.x,scalpCenter.y,scalpCenter.z);
+   const scalpRings=[];
+   for(let ring=1;ring<=rings;ring++){
+    const ids=[],fraction=ring/rings;
+    for(let i=0;i<segments;i++){
+     const angle=Math.PI*2*i/segments;
+     const point=sampleScalp(skullCenter.x+Math.cos(angle)*headSize.x*.62*fraction,skullCenter.z+Math.sin(angle)*headSize.z*.68*fraction,fraction);
+     ids.push(scalpPositions.length/3);scalpPositions.push(point.x,point.y,point.z);
+    }
+    scalpRings.push(ids);
    }
-   scalpRings.push(ids);
+   for(let i=0;i<segments;i++){const next=(i+1)%segments;scalpIndices.push(0,scalpRings[0][i],scalpRings[0][next]);}
+   for(let ring=1;ring<rings;ring++)for(let i=0;i<segments;i++){
+    const next=(i+1)%segments,inner=scalpRings[ring-1],outer=scalpRings[ring];
+    scalpIndices.push(inner[i],outer[i],outer[next],inner[i],outer[next],inner[next]);
+   }
+   const scalpGeometry=new THREE.BufferGeometry();scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(scalpPositions,3));scalpGeometry.setIndex(scalpIndices);scalpGeometry.computeVertexNormals();scalpGeometry.computeBoundingSphere();
+   const scalp=new THREE.Mesh(scalpGeometry,skinDetailMaterial);
+   scalp.name="Smooth bald scalp contour";scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=false;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
+   for(const side of [-1,1]){
+    const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
+    eye.scale.set(headSize.x*.055,headSize.y*.052,headSize.z*.05);
+    eye.position.set(side*headSize.x*.16,-headSize.y*.12,headSize.z*.43);
+    eye.userData.skinLayer=true;headGroup.add(eye);headDetails.eyes++;
+    const ear=new THREE.Mesh(sphere,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
+    ear.scale.set(headSize.x*.062,headSize.y*.12,headSize.z*.045);
+    ear.position.set(side*headSize.x*.53,-headSize.y*.085,headSize.z*.015);
+    ear.rotation.z=side*.10;ear.rotation.y=side*-.18;
+    ear.userData.skinLayer=true;headGroup.add(ear);
+    const concha=new THREE.Mesh(sphere,new THREE.MeshPhysicalMaterial({color:0xc18e7c,roughness:.86,metalness:0,side:THREE.DoubleSide}));
+    concha.name=side<0?"Left ear concha":"Right ear concha";
+    concha.scale.set(headSize.x*.026,headSize.y*.064,headSize.z*.018);
+    concha.position.set(side*headSize.x*.545,-headSize.y*.09,headSize.z*.055);
+    concha.rotation.z=side*.10;concha.userData.skinLayer=true;headGroup.add(concha);headDetails.ears++;
+   }
   }
-  for(let i=0;i<segments;i++){const next=(i+1)%segments;scalpIndices.push(0,scalpRings[0][i],scalpRings[0][next]);}
-  for(let ring=1;ring<rings;ring++)for(let i=0;i<segments;i++){
-   const next=(i+1)%segments,inner=scalpRings[ring-1],outer=scalpRings[ring];
-   scalpIndices.push(inner[i],outer[i],outer[next],inner[i],outer[next],inner[next]);
-  }
-  const scalpGeometry=new THREE.BufferGeometry();scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(scalpPositions,3));scalpGeometry.setIndex(scalpIndices);scalpGeometry.computeVertexNormals();scalpGeometry.computeBoundingSphere();
-  const scalp=new THREE.Mesh(scalpGeometry,skinDetailMaterial);
-  scalp.name="Smooth bald scalp contour";scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=false;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
-  for(const side of [-1,1]){
-   const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
-   eye.scale.set(headSize.x*.078,headSize.y*.073,headSize.z*.075);
-   eye.position.set(side*headSize.x*.18,-headSize.y*.13,headSize.z*.49);
-   eye.userData.skinLayer=true;headGroup.add(eye);headDetails.eyes++;
-   const ear=new THREE.Mesh(sphere,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
-   ear.scale.set(headSize.x*.09,headSize.y*.16,headSize.z*.12);
-   ear.position.set(side*headSize.x*.54,-headSize.y*.10,headSize.z*.025);
-   ear.userData.skinLayer=true;headGroup.add(ear);
-   const concha=new THREE.Mesh(sphere,new THREE.MeshPhysicalMaterial({color:0xc18e7c,roughness:.82,metalness:0,side:THREE.DoubleSide}));
-   concha.name=side<0?"Left ear concha":"Right ear concha";
-   concha.scale.set(headSize.x*.036,headSize.y*.074,headSize.z*.025);
-   concha.position.set(side*headSize.x*.555,-headSize.y*.105,headSize.z*.135);
-   concha.userData.skinLayer=true;headGroup.add(concha);headDetails.ears++;
-  }
- }
  // Small overlapping skin pads bridge the visible tears at movable joints.
  // Each pad follows its own articulated skin-rig bone so it does not become
  // a static band when the limbs are posed.
@@ -683,9 +691,9 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
  for(const [suffix,radius] of jointPads){
   const bone=skeleton.bones.find(item=>item.name.endsWith(suffix));
   if(!bone)continue;
-  const pad=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),skinMaterial);
-  pad.name="Skin joint transition · "+suffix;pad.scale.set(radius,radius*.88,radius);
-  pad.castShadow=true;pad.receiveShadow=false;pad.userData.skinLayer=true;bone.add(pad);
+  const pad=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skinMaterial);
+  pad.name="Skin joint transition · "+suffix;pad.scale.set(radius*.72,radius*.62,radius*.72);
+  pad.castShadow=false;pad.receiveShadow=false;pad.userData.skinLayer=true;bone.add(pad);
  }
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
  const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
