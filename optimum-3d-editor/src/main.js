@@ -605,7 +605,7 @@ function refreshPartsEditor(){
 function syncLegacyPelvicSurfaceVisibility(){
  const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
  const skinMode=activeSection==="male"&&activeLayer==="skin";
- const partsMode=activeSection==="parts"&&!partsHideMain&&!partsBoneView;
+ const partsMode=false;
  const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase;});
 }
 function applyPartsVisibility(){
@@ -617,10 +617,10 @@ function applyPartsVisibility(){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    object.visible=!partsHideMain&&isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
-  if(object.userData?.skeletonLayer)object.visible=partsBoneView&&/^pelvis$/i.test(object.name);
+  if(object.userData?.skeletonLayer)object.visible=false;
  });
- legacyAnatomyRoot.visible=!partsHideMain&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=!partsHideMain&&!legacySelected&&!partsBoneView;
+ legacyAnatomyRoot.visible=legacySelected&&!partsLegacyRemoved;
+ externalAnatomyRoot.visible=!legacySelected;
  syncLegacyPelvicSurfaceVisibility();
 }
 function erasePartsAt(event){
@@ -710,8 +710,8 @@ function syncPartsViewButtons(){
  if(partsRemoveMainButton){partsRemoveMainButton.setAttribute("aria-pressed",String(partsHideMain));partsRemoveMainButton.textContent=partsHideMain?"Restore main model":"Remove main model";}
  if(partsSkeletonButton){partsSkeletonButton.setAttribute("aria-pressed",String(partsBoneView));partsSkeletonButton.textContent=partsBoneView?"Hide parts skeleton":"Parts skeleton";}
 }
-partsRemoveMainButton?.addEventListener("click",()=>{partsHideMain=!partsHideMain;applyPartsVisibility();syncPartsViewButtons();partsMessage(partsHideMain?"Main model hidden. Your selected part remains available for editing.":"Main model restored.");});
-partsSkeletonButton?.addEventListener("click",()=>{partsBoneView=!partsBoneView;applyPartsVisibility();syncPartsViewButtons();partsMessage(partsBoneView?"Parts skeleton shown: the pelvis structure is visible and the skin layer is hidden.":"Parts skeleton hidden. Surface editing view restored.");});
+
+
 partsJointAngle?.addEventListener("input",()=>{
  const list=maleJoints[partsJointSelect.value]||[],axis=partsJointAxis.value,value=THREE.MathUtils.degToRad(Number(partsJointAngle.value));
  list.forEach(pivot=>pivot.rotation[axis]=value);$("#parts-joint-angle-value").textContent=partsJointAngle.value+"°";
