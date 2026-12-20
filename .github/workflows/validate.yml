@@ -364,7 +364,7 @@ jobs:
           console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
           await page.locator('#parts-tab').tap();
           if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Parts & Apparel workspace did not show its controls and 3D preview.');
-          if (await page.locator('#model-save,#model-part-library,#external-anatomy-preset').isVisible()) throw new Error('Model-only controls must stay out of the standalone Parts & Apparel workspace.');
+          for (const selector of ['#model-save','#model-part-library','#external-anatomy-preset']) if (await page.locator(selector).isVisible()) throw new Error('Model-only control must stay out of the standalone Parts & Apparel workspace: ' + selector);
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           if (errors.length) throw new Error('Articulated editor browser errors: ' + errors.join(' | '));
