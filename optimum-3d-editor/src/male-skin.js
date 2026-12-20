@@ -233,6 +233,14 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const radius=points.reduce((max,point)=>Math.max(max,point.distanceTo(center)),0);
    loops.push({keys,points,center,radius});
   }
+  // The neutral pelvic base is an overlapping surface cap, not a hollow
+  // sleeve. Its single perimeter is intentionally covered by the adjacent
+  // torso skin and is hidden whenever Legacy 1 is attached.
+  if(sectionKey==="neutral-pelvis-base"){
+   if(loops.length!==1)throw new Error("Neutral pelvic base must have one outer perimeter: "+JSON.stringify({section:sectionKey,loopCount:loops.length}));
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loops[0].keys.length],center:loops[0].center.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:0,closureMode:"overlapping-neutral-base",sleeveExtension:0});
+   continue;
+  }
   // Match the inner and outer contour at the same joint. A valid shell end
   // must have a close partner with a comparable perimeter; otherwise fail
   // rather than manufacture a visible flat patch over a malformed opening.
