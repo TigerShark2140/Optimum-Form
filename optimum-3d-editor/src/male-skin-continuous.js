@@ -29,7 +29,7 @@ function createSkinTextures(THREE){
  for(const texture of [map,roughnessMap,bumpMap]){texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;}
  return{map,roughnessMap,bumpMap};
 }
-function muscleRelief(point,normal,bounds){
+function muscleRelief(THREE,point,normal,bounds){
  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),h=size.y,x=point.x-center.x;
  const front=Math.max(0,normal.z);if(front<.15)return 0;
  const gaussian=(a,b,wx,wy)=>Math.exp(-((a/wx)**2+(b/wy)**2)*1.65);
@@ -97,7 +97,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds){
   const pk=key.split("|")[0],normal=normalSums.get(pk)?.clone().normalize()||new THREE.Vector3(0,1,0);
   normals[index*3]=normal.x;normals[index*3+1]=normal.y;normals[index*3+2]=normal.z;
   const aligned=new THREE.Vector3(positions[index*3],positions[index*3+1],positions[index*3+2]).multiplyScalar(scale).add(offset);
-  const relief=muscleRelief(aligned,normal,targetBounds);
+  const relief=muscleRelief(THREE,aligned,normal,targetBounds);
   if(relief){positions[index*3]+=normal.x*relief/scale;positions[index*3+1]+=normal.y*relief/scale;positions[index*3+2]+=normal.z*relief/scale;}
   const sums=weightSums.get(pk)||new Map(),count=weightCounts.get(pk)||1;
   const top=[...sums].map(([bone,value])=>[bone,value/count]).sort((a,b)=>b[1]-a[1]).slice(0,4),total=top.reduce((sum,item)=>sum+item[1],0)||1;
