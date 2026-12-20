@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin.js?v=17";
+import { buildMaleSkin } from "./male-skin-continuous.js?v=1";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
@@ -17,7 +17,7 @@ try{
   console.warn("Retrying 3D graphics without antialiasing:",firstError);
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false});
  }
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();graphicsError=new Error("The device interrupted the 3D graphics context.");setStatus("3D graphics interrupted",true);$("#view-hint").textContent="The 3D graphics context was interrupted. Reload this editor to restore the skeleton.";});
  canvas.addEventListener("webglcontextrestored",()=>window.location.reload());
 }catch(error){
@@ -28,7 +28,7 @@ try{
 }
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.94;
 scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
-const key=new THREE.DirectionalLight(0xffe4d2,2.7);key.position.set(2.8,3.5,3.8);scene.add(key);
+const key=new THREE.DirectionalLight(0xffe4d2,2.7);key.position.set(2.8,3.5,3.8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-0.00015;scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bb9e5,1.15);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
 const rim=new THREE.DirectionalLight(0xffffff,1.35);rim.position.set(0,2.8,-3.5);scene.add(rim);
 scene.add(new THREE.GridHelper(2.5,25,0x315273,0x1c2d43));
