@@ -112,16 +112,18 @@ test("Original Naked Skin silhouettes are no longer selectable in Parts & Appare
 });
 
 
-test("Legacy 1 verifies the recovered historical Average Size source mesh and integrated skin-layer wiring", () => {
+test("Legacy 1 reuses the original skinned source regions as independently editable pelvis anatomy", () => {
   assert.ok(editorHtml.includes('value="legacy-1"'));
   assert.match(editorHtml, /Legacy 1 · Average Size/);
-  assert.match(editorMain, /buildMaleSkin, buildLegacyAverage/);
-  assert.match(editorMain, /buildLegacyAverage\(\{THREE,loader/);
-  assert.ok(editorMain.includes("legacyAnatomyRoot.add(legacyAverage)"));
-  assert.match(editorMain, /Recovered original Average Size source geometry is integrated with the male skin layer/);
-  assert.match(maleSkinSource, /export async function buildLegacyAverage/);
+  assert.match(editorMain, /buildMaleSkin from/);
+  assert.match(editorMain, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
+  assert.match(editorMain, /legacyAnatomyRoot\.attach\(section\)/);
+  assert.match(editorMain, /legacySkinnedMeshes\.every\(mesh=>mesh\.skeleton===skinSkeleton\)/);
+  assert.match(editorMain, /integratedSkinLayer:true,interchangeable:false/);
   assert.match(maleSkinSource, /FMA322817/);
   assert.match(maleSkinSource, /FMA54319/);
-  assert.match(maleSkinSource, /Recovered Original Average Size ·/);
-  assert.match(maleSkinSource, /interchangeable:false,integratedSkinLayer:true/);
+  assert.match(maleSkinSource, /legacy-1-glans/);
+  assert.match(maleSkinSource, /legacy-1-shaft/);
+  assert.match(maleSkinSource, /glansMaterial/);
+  assert.match(maleSkinSource, /neutral-pelvis-base/);
 });
