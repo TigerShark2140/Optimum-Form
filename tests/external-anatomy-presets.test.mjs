@@ -115,7 +115,7 @@ test("Original Naked Skin silhouettes are no longer selectable in Parts & Appare
 test("Legacy 1 reuses the original skinned source regions as independently editable pelvis anatomy", () => {
   assert.ok(editorHtml.includes('value="legacy-1"'));
   assert.match(editorHtml, /Legacy 1 · Average Size/);
-  assert.match(editorMain, /buildMaleSkin from/);
+  assert.match(editorMain, /import \{ buildMaleSkin \} from/);
   assert.match(editorMain, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
   assert.match(editorMain, /legacyAnatomyRoot\.attach\(section\)/);
   assert.match(editorMain, /legacySkinnedMeshes\.every\(mesh=>mesh\.skeleton===skinSkeleton\)/);
