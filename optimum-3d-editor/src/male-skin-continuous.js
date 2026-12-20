@@ -103,42 +103,51 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const top=[...sums].map(([bone,value])=>[bone,value/count]).sort((a,b)=>b[1]-a[1]).slice(0,4),total=top.reduce((sum,item)=>sum+item[1],0)||1;
   top.forEach(([bone,value],slot)=>{skinIndices[index*4+slot]=bone;skinWeights[index*4+slot]=value/total;});
  }
- const normalList=Array.from(normals),skinIndexList=Array.from(skinIndices),skinWeightList=Array.from(skinWeights);
+ const shoulderPatchSpecs=[];
  let shoulderWebVertexCount=0,shoulderWebTriangleCount=0;
  const spineBoneIndex=skeleton.bones.findIndex(bone=>/spine/i.test(bone.name));
- const appendShoulderWeb=(side)=>{
+ const createShoulderWeb=(side)=>{
   const sectionKey="upper-arm-"+side;
   const boundary=source.boundaryTopology?.boundaryLoopProximities?.find(item=>item.section===sectionKey&&item.nearestEndpoint==="start");
   const mapping=partBoneMap?.[side==="l"?"FMA37723":"FMA37722"];
   if(!boundary?.center||!Number.isInteger(mapping?.a))return;
-  const torsoBoneIndex=Number.isInteger(mapping.startBridgeBone)?mapping.startBridgeBone:spineBoneIndex;
+  const torsoBoneIndex=Number.isInteger(mapping.startBridgeBone)&&mapping.startBridgeBone>=0?mapping.startBridgeBone:spineBoneIndex;
   if(!Number.isInteger(torsoBoneIndex)||torsoBoneIndex<0)return;
   const sideSign=side==="l"?1:-1;
-  const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.z+=.025;
+  const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.z+=.004;
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
-  const radii=new THREE.Vector3(.05,.07,.04).divideScalar(scale);
-  const patch=new THREE.SphereGeometry(1,32,24),pp=patch.getAttribute("position"),pn=patch.getAttribute("normal"),pu=patch.getAttribute("uv"),base=positions.length/3;
+  const radii=new THREE.Vector3(.055,.052,.055).divideScalar(scale);
+  const patch=new THREE.SphereGeometry(1,32,24),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
+  const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
   for(let vertex=0;vertex<pp.count;vertex++){
    const unit=new THREE.Vector3(pp.getX(vertex),pp.getY(vertex),pp.getZ(vertex));
    const point=centerLocal.clone().add(new THREE.Vector3(unit.x*radii.x,unit.y*radii.y,unit.z*radii.z));
    const normal=new THREE.Vector3(unit.x/radii.x,unit.y/radii.y,unit.z/radii.z).normalize();
-   positions.push(point.x,point.y,point.z);uvs.push(pu.getX(vertex),pu.getY(vertex));
-   normalList.push(normal.x,normal.y,normal.z);
-   const shoulderWeight=THREE.MathUtils.clamp(.48+(unit.x*sideSign)*.22, .24,.76),torsoWeight=1-shoulderWeight;
-   skinIndexList.push(torsoBoneIndex,mapping.a,0,0);skinWeightList.push(torsoWeight,shoulderWeight,0,0);
+   patchPositions.push(point.x,point.y,point.z);patchUvs.push(pu.getX(vertex),pu.getY(vertex));
+   patchNormals.push(normal.x,normal.y,normal.z);
+   const shoulderWeight=THREE.MathUtils.clamp(.48+(unit.x*sideSign)*.22,.24,.76),torsoWeight=1-shoulderWeight;
+   patchSkinIndices.push(torsoBoneIndex,mapping.a,0,0);patchSkinWeights.push(torsoWeight,shoulderWeight,0,0);
   }
-  const patchIndices=patch.index?.array||Array.from({length:pp.count},(_,index)=>index);
-  for(const index of patchIndices)indices.push(base+index);
-  shoulderWebVertexCount+=pp.count;shoulderWebTriangleCount+=patchIndices.length/3;patch.dispose();
+  const patchGeometry=new THREE.BufferGeometry();
+  patchGeometry.setAttribute("position",new THREE.Float32BufferAttribute(patchPositions,3));
+  patchGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(patchNormals,3));
+  patchGeometry.setAttribute("uv",new THREE.Float32BufferAttribute(patchUvs,2));
+  patchGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(patchSkinIndices,4));
+  patchGeometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(patchSkinWeights,4));
+  patchGeometry.setIndex(patch.index?.array||Array.from({length:pp.count},(_,index)=>index));
+  patchGeometry.computeBoundingBox();patchGeometry.computeBoundingSphere();
+  const triangleCount=(patchGeometry.index?.count||0)/3;
+  shoulderPatchSpecs.push({side,geometry:patchGeometry,vertexCount:pp.count,triangleCount,bones:[torsoBoneIndex,mapping.a]});
+  shoulderWebVertexCount+=pp.count;shoulderWebTriangleCount+=triangleCount;patch.dispose();
  };
- appendShoulderWeb("l");appendShoulderWeb("r");
- const vertexCount=positions.length/3;
+ createShoulderWeb("l");createShoulderWeb("r");
+ const vertexCount=baseVertexCount;
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
- geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normalList,3));
+ geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
- geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndexList,4));
- geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeightList,4));
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));
  geometry.setIndex(indices);geometry.computeBoundingBox();geometry.computeBoundingSphere();
  const textures=createSkinTextures(THREE);
  const material=new THREE.MeshPhysicalMaterial({color:0xffffff,map:textures.map,roughness:.68,roughnessMap:textures.roughnessMap,bumpMap:textures.bumpMap,bumpScale:.00028,metalness:0,clearcoat:.055,clearcoatRoughness:.86,sheen:.12,sheenColor:new THREE.Color(0xd59a83),side:THREE.DoubleSide});
@@ -146,14 +155,21 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const body=new THREE.SkinnedMesh(geometry,material);
  body.name="Male continuous skin shell · unified welded surface";body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;body.visible=false;
  body.userData={skinLayer:true,skinSection:"body",continuousUnifiedSurface:true};bodySection.add(body);group.add(bodySection);
- root.updateMatrixWorld(true);body.bind(skeleton);
+ const shoulderWebGroup=new THREE.Group();shoulderWebGroup.name="Male skin section · shoulder transitions";shoulderWebGroup.userData={skinSection:"shoulder-web",skinLayer:true};
+ for(const spec of shoulderPatchSpecs){
+  const patchMesh=new THREE.SkinnedMesh(spec.geometry,material);
+  patchMesh.name="Male shoulder skin transition · "+spec.side;patchMesh.castShadow=false;patchMesh.receiveShadow=false;patchMesh.frustumCulled=false;
+  patchMesh.userData={skinLayer:true,skinSection:"shoulder-web",shoulderTransition:true};shoulderWebGroup.add(patchMesh);
+ }
+ group.add(shoulderWebGroup);
+ root.updateMatrixWorld(true);body.bind(skeleton);for(const patchMesh of shoulderWebGroup.children)patchMesh.bind(skeleton);
  const neutral=source.sections["neutral-pelvis-base"];
  if(neutral)neutral.traverse(object=>{if(object.isSkinnedMesh){object.material=material.clone();object.castShadow=true;object.receiveShadow=true;}});
- const sections={body:bodySection,...Object.fromEntries([...keep].filter(key=>source.sections[key]).map(key=>[key,source.sections[key]]))};
- const sectionCounts={body:{meshCount:1,visibleTriangles:indices.length/3}};
- const sectionBoneUsage={body:[]};
+ const sections={body:bodySection,"shoulder-web":shoulderWebGroup,...Object.fromEntries([...keep].filter(key=>source.sections[key]).map(key=>[key,source.sections[key]]))};
+ const sectionCounts={body:{meshCount:1,visibleTriangles:indices.length/3},"shoulder-web":{meshCount:shoulderPatchSpecs.length,visibleTriangles:shoulderWebTriangleCount}};
+ const sectionBoneUsage={body:[],"shoulder-web":[...new Set(shoulderPatchSpecs.flatMap(spec=>spec.bones.map(index=>skeleton.bones[index]?.name||"UNKNOWN")))].sort()};
  const used=new Set();
- for(let vertex=0;vertex<skinIndexList.length/4;vertex++)for(let slot=0;slot<4;slot++)if(skinWeightList[vertex*4+slot]>.00001)used.add(skeleton.bones[skinIndexList[vertex*4+slot]]?.name||"UNKNOWN");
+ for(let vertex=0;vertex<skinIndices.length/4;vertex++)for(let slot=0;slot<4;slot++)if(skinWeights[vertex*4+slot]>.00001)used.add(skeleton.bones[skinIndices[vertex*4+slot]]?.name||"UNKNOWN");
  sectionBoneUsage.body=[...used].sort();
  for(const key of keep){
   const section=source.sections[key];if(!section)continue;
@@ -162,7 +178,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   sectionBoneUsage[key]=source.sectionBoneUsage?.[key]||[];
  }
  const weldedVertices=Math.max(0,sourceTriangleCount*3-baseVertexCount);
- const boundaryTopology={...(source.boundaryTopology||{}),continuousUnifiedSurface:true,bodySkinnedMeshes:1,independentJointShells:0,independentJointCaps:0,weldedVertices,bodyVertexCount:vertexCount,bodyTriangles:indices.length/3,legacyJointBridgeSleeves:source.boundaryTopology?.sleeveExtensionCount||0,axillaryWebCount:2,shoulderTransitionCount:2,shoulderWebVertices:shoulderWebVertexCount,shoulderWebTriangles:shoulderWebTriangleCount};
+ const boundaryTopology={...(source.boundaryTopology||{}),continuousUnifiedSurface:true,bodySkinnedMeshes:1,independentJointShells:0,independentJointCaps:0,weldedVertices,bodyVertexCount:vertexCount,bodyTriangles:indices.length/3,legacyJointBridgeSleeves:source.boundaryTopology?.sleeveExtensionCount||0,axillaryWebCount:shoulderPatchSpecs.length,shoulderTransitionCount:shoulderPatchSpecs.length,shoulderWebVertices:shoulderWebVertexCount,shoulderWebTriangles:shoulderWebTriangleCount};
  const retainedMeshes=Object.values(sectionCounts).reduce((sum,item)=>sum+item.meshCount,0);
  const retainedVertices=vertexCount+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=object.geometry.getAttribute("position")?.count||0;});return sum+count;},0);
  const retainedTriangles=indices.length/3+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3;});return sum+count;},0);
