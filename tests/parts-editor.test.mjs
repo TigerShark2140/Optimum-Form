@@ -22,7 +22,7 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
   assert.match(html, /Standalone part editor · main model hidden · free 3D placement/);
   assert.doesNotMatch(html, /id="parts-remove-main"|id="parts-skeleton-toggle"/);
   assert.doesNotMatch(html, /id="parts-hide-main"|id="parts-bone-view"/);
-  assert.match(html, /id="parts-joint-angle"/);
+  assert.match(html, /id="parts-joint-angle"/);\n  assert.match(html, /aria-label="Skeleton pose controls"[\\s\\S]*data-widget-id="saved-models"[\\s\\S]*data-widget-id="parts-library"/);
   assert.match(main, /partsHideMain=true/);
   assert.match(main, /selectedPosition:selectedPartMesh/);
   assert.match(html, /id="part-position-x"[^>]*min="-5" max="5"/);
