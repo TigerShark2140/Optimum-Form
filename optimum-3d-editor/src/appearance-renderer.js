@@ -92,7 +92,7 @@ function makeEyes(THREE,group,headCenter,headSize,colour){
  const white=new THREE.MeshPhysicalMaterial({color:0xf1eee8,roughness:.28,clearcoat:.25});
  const iris=new THREE.MeshPhysicalMaterial({color:EYE_COLOURS[colour]??EYE_COLOURS.blue,roughness:.32,metalness:.02});
  const pupil=new THREE.MeshPhysicalMaterial({color:0x10141b,roughness:.2}),basis=headBasis(THREE,group);
- const radius=headSize.x*.078,eyeY=headSize.y*.045,eyeZ=headSize.z*.52;
+ const radius=headSize.x*.078,eyeY=-headSize.y*.16,eyeZ=headSize.z*.42;
  const place=(mesh,x,y,z)=>mesh.position.copy(localPoint(group,headWorldPoint(THREE,group,headCenter,basis,x,y,z)));
  for(const side of [-1,1]){
   const x=side*headSize.x*.205;
@@ -107,9 +107,10 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
  const fabric=new THREE.MeshStandardMaterial({color:CLOTHING_COLOURS[style]??0x34485d,roughness:.88,metalness:0,side:THREE.DoubleSide});
  const top=["training-tank","t-shirt","hoodie","tracksuit"].includes(style);
  const bottom=["boxer-briefs","athletic-shorts","compression-shorts","tracksuit"].includes(style);
- const shirtProfile=[[.70,-.50],[.78,-.34],[.80,-.12],[.88,.06],[1.00,.25],[.94,.40],[.48,.50]];
+ const shirtProfile=[[.70,-.50],[.78,-.34],[.80,-.12],[.88,.06],[1.00,.25],[.94,.40],[.28,.50]];
  if(top){
-  const height=size.y*.94,shirtCenter=center.clone();shirtCenter.y=center.y-size.y*.02;
+  const shirtTop=torsoBounds.max.y,shirtBottom=pelvisBounds.isEmpty()?torsoBounds.min.y:pelvisBounds.min.y+.05;
+  const height=Math.max(shirtTop-shirtBottom,.42),shirtCenter=center.clone();shirtCenter.y=(shirtTop+shirtBottom)*.5;shirtCenter.z+=.006;
   makeLatheGarment(THREE,spine,shirtCenter,new THREE.Vector3(size.x*1.55,height,size.z*1.60),fabric,shirtProfile);
   if(style==="t-shirt"||style==="hoodie"||style==="tracksuit"){
    const sexName=sex==="female"?"Female":"Male";
@@ -119,17 +120,17 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
     const box=new THREE.Box3().setFromObject(arm),armSize=box.getSize(new THREE.Vector3()),armCenter=box.getCenter(new THREE.Vector3());
     const shoulder=root.getObjectByName(sexName+" "+side+" glenohumeral socket")||spine;
     const elbow=root.getObjectByName(sexName+" "+side+" elbow");
+    const shoulderWorld=shoulder.getWorldPosition(new THREE.Vector3()),elbowWorld=elbow?.getWorldPosition(new THREE.Vector3())||armCenter.clone();
+    const armAxis=elbowWorld.clone().sub(shoulderWorld),armLength=Math.max(armAxis.length(),armSize.length()*.35),armWidth=Math.max(armSize.x,armSize.z);
+    const sleeveCenter=shoulderWorld.clone().addScaledVector(armAxis,.30);
     const sleeveRoot=new THREE.Group();sleeveRoot.name=sexName+" "+side+" clothing sleeve";
-    sleeveRoot.position.copy(localPoint(shoulder,armCenter));
-    if(elbow){
-     const shoulderWorld=shoulder.getWorldPosition(new THREE.Vector3()),elbowWorld=elbow.getWorldPosition(new THREE.Vector3());
-     const localShoulder=shoulder.worldToLocal(shoulderWorld.clone()),localElbow=shoulder.worldToLocal(elbowWorld.clone());
-     const axis=localElbow.sub(localShoulder).normalize();
-     if(axis.lengthSq()>.5)sleeveRoot.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
-    }
+    sleeveRoot.position.copy(localPoint(shoulder,sleeveCenter));
+    const localShoulder=shoulder.worldToLocal(shoulderWorld.clone()),localElbow=shoulder.worldToLocal(elbowWorld.clone());
+    const axis=localElbow.sub(localShoulder).normalize();
+    if(axis.lengthSq()>.5)sleeveRoot.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
     shoulder.add(sleeveRoot);clothingRoot.userData.sleeveRoots.push(sleeveRoot);
     const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.88,.80,1,32,1,true),fabric);
-    sleeve.scale.set(armSize.x*.72,armSize.y*.65,armSize.z*.72);
+    sleeve.scale.set(armWidth*.75,armLength*.55,armWidth*.75);
     sleeve.castShadow=true;sleeve.receiveShadow=true;sleeveRoot.add(sleeve);
    }
   }
