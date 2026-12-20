@@ -119,7 +119,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds){
  root.updateMatrixWorld(true);body.bind(skeleton);
  const neutral=source.sections["neutral-pelvis-base"];
  if(neutral)neutral.traverse(object=>{if(object.isSkinnedMesh){object.material=material.clone();object.castShadow=true;object.receiveShadow=true;}});
- const sections={body,...Object.fromEntries([...keep].filter(key=>source.sections[key]).map(key=>[key,source.sections[key]]))};
+ const sections={body:bodySection,...Object.fromEntries([...keep].filter(key=>source.sections[key]).map(key=>[key,source.sections[key]]))};
  const sectionCounts={body:{meshCount:1,visibleTriangles:indices.length/3}};
  const sectionBoneUsage={body:[]};
  const used=new Set();
