@@ -117,7 +117,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.z+=.004;
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
   const radii=new THREE.Vector3(.055,.052,.055).divideScalar(scale);
-  const patch=new THREE.SphereGeometry(1,32,24),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
+  const patch=new THREE.SphereGeometry(1,24,16).toNonIndexed(),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
   const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
   for(let vertex=0;vertex<pp.count;vertex++){
    const unit=new THREE.Vector3(pp.getX(vertex),pp.getY(vertex),pp.getZ(vertex));
@@ -134,9 +134,8 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   patchGeometry.setAttribute("uv",new THREE.Float32BufferAttribute(patchUvs,2));
   patchGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(patchSkinIndices,4));
   patchGeometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(patchSkinWeights,4));
-  patchGeometry.setIndex(patch.index?.array||Array.from({length:pp.count},(_,index)=>index));
   patchGeometry.computeBoundingBox();patchGeometry.computeBoundingSphere();
-  const triangleCount=(patchGeometry.index?.count||0)/3;
+  const triangleCount=pp.count/3;
   shoulderPatchSpecs.push({side,geometry:patchGeometry,vertexCount:pp.count,triangleCount,bones:[torsoBoneIndex,mapping.a]});
   shoulderWebVertexCount+=pp.count;shoulderWebTriangleCount+=triangleCount;patch.dispose();
  };
