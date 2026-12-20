@@ -77,8 +77,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const sourceNormalMatrix=new THREE.Matrix3().getNormalMatrix(original.matrixWorld);
   const batches=new Map();
   for(let i=0;i<position.count;i+=3){
-   const partIndex=readPartIndex(part,i),partId=String(parts[partIndex]).split("~")[0];
-   if(sensitive.has(partId))continue;
+   const partIndex=readPartIndex(part,i),partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
+   if(sensitive.has(partId)||/\bhair\b|hairstyle|hair style/.test(partLabel))continue;
    const sectionKey=sectionForPart(partId),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
