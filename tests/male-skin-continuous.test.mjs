@@ -47,5 +47,5 @@ test('CI checks the unified skin topology and exercises the body mesh in articul
   assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /skinSections\(\)\['body'\]/);
   assert.match(workflow, /skinDeformationProbe/);
-  assert.match(html, /src="\.\/src\/main\.js\?v=329"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=330"/);
 });
