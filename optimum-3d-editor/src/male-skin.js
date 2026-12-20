@@ -811,15 +811,12 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
  const regionDiagnostics=[];let faces=0;
  const makeSkinMaterial=(batch,isGlans)=>{
-  // Use the same lit skin/glans palette as the outer shell. The overlapping
-  // neutral pelvic surface is switched off while this model is visible.
-  const material=new THREE.MeshPhysicalMaterial({
+  // Unlit fallback isolates the recovered geometry from the scene's PBR
+  // lighting while the body-shell overlap is being verified.
+  const material=new THREE.MeshBasicMaterial({
    color:isGlans?0xc98279:0xe0b49a,
-   roughness:isGlans?.58:.68,metalness:0,
-   clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
-   sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
-   specularIntensity:.32,side:THREE.DoubleSide,
-   map:null,vertexColors:false,transparent:false,opacity:1,depthTest:false,depthWrite:false
+   side:THREE.DoubleSide,map:null,vertexColors:false,
+   transparent:false,opacity:1,depthTest:false,depthWrite:false,toneMapped:false
   });
   material.color.setHex(isGlans?0xc98279:0xe0b49a);
   material.needsUpdate=true;
