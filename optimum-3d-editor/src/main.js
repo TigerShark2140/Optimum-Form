@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin.js?v=15";
+import { buildMaleSkin } from "./male-skin.js?v=16";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
