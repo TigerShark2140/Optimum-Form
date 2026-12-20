@@ -429,11 +429,11 @@ jobs:
           await page.locator('#model-save').click();
           if ((await page.locator('#model-saved-list option').count()) !== 3) throw new Error('A second named model was not saved independently.');
           await page.locator('#external-anatomy-preset').selectOption('none');
-          await page.locator('#model-saved-list').selectOption('1');
+          await page.locator('#model-saved-list').selectOption('0');
           await page.locator('#model-load').click();
           let savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (savedAnatomy.preset !== 'none' || savedAnatomy.attached) throw new Error('Loading the neutral saved model did not restore its no-attachment state: ' + JSON.stringify(savedAnatomy));
-          await page.locator('#model-saved-list').selectOption('2');
+          await page.locator('#model-saved-list').selectOption('1');
           await page.locator('#model-load').click();
           savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (savedAnatomy.preset !== 'legacy-1' || !savedAnatomy.attached) throw new Error('Loading the Legacy 1 saved model did not restore its optional attachment: ' + JSON.stringify(savedAnatomy));
