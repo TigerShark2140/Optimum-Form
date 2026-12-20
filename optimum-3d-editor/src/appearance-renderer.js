@@ -84,12 +84,12 @@ function makeEyes(THREE,group,headSize,colour){
  const white=new THREE.MeshPhysicalMaterial({color:0xf1eee8,roughness:.28,clearcoat:.25});
  const iris=new THREE.MeshPhysicalMaterial({color:EYE_COLOURS[colour]??EYE_COLOURS.blue,roughness:.32,metalness:.02});
  const pupil=new THREE.MeshPhysicalMaterial({color:0x10141b,roughness:.2});
- const radius=headSize.x*.068,eyeY=headSize.y*.055,eyeZ=headSize.z*.56;
+ const radius=headSize.x*.085,eyeY=headSize.y*.045,eyeZ=headSize.z*.72;
  for(const side of [-1,1]){
   const x=side*headSize.x*.205;
-  const eye=sphere(THREE,white);eye.position.set(x,eyeY,eyeZ);eye.scale.set(radius*1.28,radius*.86,radius*.76);eye.castShadow=true;group.add(eye);
-  const irisMesh=sphere(THREE,iris);irisMesh.position.set(x,eyeY,eyeZ+radius*.58);irisMesh.scale.set(radius*.52,radius*.52,radius*.22);group.add(irisMesh);
-  const pupilMesh=sphere(THREE,pupil);pupilMesh.position.set(x,eyeY,eyeZ+radius*.74);pupilMesh.scale.set(radius*.23,radius*.23,radius*.11);group.add(pupilMesh);
+  const eye=sphere(THREE,white);eye.position.set(x,eyeY,eyeZ);eye.scale.set(radius*1.28,radius*.86,radius*.82);eye.castShadow=true;group.add(eye);
+  const irisMesh=sphere(THREE,iris);irisMesh.position.set(x,eyeY,eyeZ+radius*.66);irisMesh.scale.set(radius*.52,radius*.52,radius*.22);group.add(irisMesh);
+  const pupilMesh=sphere(THREE,pupil);pupilMesh.position.set(x,eyeY,eyeZ+radius*.82);pupilMesh.scale.set(radius*.23,radius*.23,radius*.11);group.add(pupilMesh);
  }
 }
 function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothingRoot){
@@ -100,7 +100,7 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
  const bottom=["boxer-briefs","athletic-shorts","compression-shorts","tracksuit"].includes(style);
  const shirtProfile=[[.70,-.50],[.78,-.34],[.80,-.12],[.88,.06],[1.00,.25],[.94,.40],[.48,.50]];
  if(top){
-  const height=size.y*.78,shirtCenter=center.clone();shirtCenter.y=center.y-size.y*.015;
+  const height=size.y*.94,shirtCenter=center.clone();shirtCenter.y=center.y-size.y*.02;
   makeLatheGarment(THREE,spine,shirtCenter,new THREE.Vector3(size.x*1.08,height,size.z*1.12),fabric,shirtProfile);
   if(style==="t-shirt"||style==="hoodie"||style==="tracksuit"){
    const sexName=sex==="female"?"Female":"Male";
@@ -120,14 +120,14 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
     }
     shoulder.add(sleeveRoot);clothingRoot.userData.sleeveRoots.push(sleeveRoot);
     const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.88,.80,1,32,1,true),fabric);
-    sleeve.scale.set(armSize.x*.48,armSize.y*.30,armSize.z*.48);
+    sleeve.scale.set(armSize.x*.46,armSize.y*.48,armSize.z*.46);
     sleeve.castShadow=true;sleeve.receiveShadow=true;sleeveRoot.add(sleeve);
    }
   }
   if(style==="hoodie"){
    const hood=sphere(THREE,fabric);
-   hood.position.copy(localPoint(spine,new THREE.Vector3(center.x,torsoBounds.max.y+size.y*.07,torsoBounds.min.z-size.z*.20)));
-   hood.scale.set(size.x*.28,size.y*.20,size.z*.28);spine.add(hood);
+   hood.position.copy(localPoint(spine,new THREE.Vector3(center.x,torsoBounds.max.y+size.y*.10,torsoBounds.min.z-size.z*.25)));
+   hood.scale.set(size.x*.32,size.y*.23,size.z*.32);spine.add(hood);
   }
  }
  if(bottom){
@@ -146,7 +146,7 @@ export function createAppearanceSet(THREE,root,sex){
  const hairRoot=new THREE.Group();hairRoot.name=sex+" appearance · hair";hairRoot.position.copy(localPoint(neck,headCenter));neck.add(hairRoot);
  const eyeRoot=new THREE.Group();eyeRoot.name=sex+" appearance · eyes";eyeRoot.position.copy(localPoint(neck,headCenter));neck.add(eyeRoot);
  const clothingRoot=new THREE.Group();clothingRoot.name=sex+" appearance · clothing";clothingRoot.userData.sleeveRoots=[];spine.add(clothingRoot);
- const torsoBounds=collectBounds(THREE,root,/^(ribs_|sternum|spine_thoracic)/i);
+ const torsoBounds=collectBounds(THREE,root,/^(ribs_|sternum|spine_thoracic|spine_lumbar)/i);
  const pelvisBounds=collectBounds(THREE,root,/^pelvis$/i);
  const state={hair:"none",eyes:null,clothing:"none"};
  function apply(next={}){
