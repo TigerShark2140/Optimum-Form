@@ -174,7 +174,8 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  const sleeves=["t-shirt","hoodie","tracksuit"].includes(style);
  const bottom=["boxer-briefs","athletic-shorts","compression-shorts","tracksuit"].includes(style);
  const skinSections=root.userData.maleSkinSections||root.userData.femaleSkinSections||{};
- const bodyMeshes=(skinSections.body?.children||[]).filter(object=>object.isSkinnedMesh);
+ const torsoSection=skinSections.body||skinSections["torso-head"];
+ const bodyMeshes=(torsoSection?.children||[]).filter(object=>object.isSkinnedMesh);
  if(bodyMeshes.length&&skeleton&&top){
   const center=torsoBounds.getCenter(new THREE.Vector3()),size=torsoBounds.getSize(new THREE.Vector3());
   const shirtBottom=pelvisBounds.isEmpty()?torsoBounds.min.y:pelvisBounds.min.y+.02,shirtTop=torsoBounds.max.y-.035;
@@ -188,7 +189,8 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
     if(!shoulder||!elbow||!arm)continue;
     const a=shoulder.getWorldPosition(new THREE.Vector3()),b=elbow.getWorldPosition(new THREE.Vector3()),axis=b.clone().sub(a),lengthSq=axis.lengthSq();
     const armBox=new THREE.Box3().setFromObject(arm),armSize=armBox.getSize(new THREE.Vector3()),components=[Math.abs(axis.x),Math.abs(axis.y),Math.abs(axis.z)],dims=[armSize.x,armSize.y,armSize.z],axisIndex=components.indexOf(Math.max(...components)),perp=dims.filter((_,i)=>i!==axisIndex),radius=Math.max(Math.max(...perp)*2.0,.055);
-    appendSkinnedClothingRegion(THREE,root,bodyMeshes[0],skeleton,clothingRoot,fabric,sex+" "+side+" skinned sleeve",point=>{
+    const armSectionMeshes=(skinSections["upper-arm-"+side]?.children||[]).filter(object=>object.isSkinnedMesh),sleeveSources=armSectionMeshes.length?armSectionMeshes:bodyMeshes;
+    for(const sourceMesh of sleeveSources)appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot,fabric,sex+" "+side+" skinned sleeve",point=>{
      const t=point.clone().sub(a).dot(axis)/(lengthSq||1),closest=a.clone().addScaledVector(axis,t);
      return t>=.02&&t<=.64&&point.distanceTo(closest)<=radius;
     });
