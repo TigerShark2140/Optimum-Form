@@ -17,7 +17,7 @@ test('male skin is rebuilt as one welded, continuously skinned body surface', ()
   assert.match(skin, /independentJointShells:0/);
   assert.match(skin, /independentJointCaps:0/);
   assert.match(skin, /positionKey\(point\)/);
-  assert.match(skin, /influenceSums/);
+  assert.match(skin, /weightSums/);
   assert.match(skin, /skinWeight/);
 });
 
