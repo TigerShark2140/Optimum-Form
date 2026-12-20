@@ -431,7 +431,8 @@ function selectExternalAnatomy(){
  const preset=externalAnatomySelect.value,option=externalAnatomySelect.selectedOptions[0];
  if(preset==="legacy-1"){
   legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
-  externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
+  externalAnatomyRoot.visible=false;externalAnatomyAttached=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
+  syncLegacyPelvicSurfaceVisibility();
   externalAnatomyStatus.textContent=legacyAnatomyRoot.children.length
    ?option.textContent+" selected. Legacy 1 is now a removable attachment; the neutral pelvic surface remains underneath."
    :"The original Average Size source mesh is still loading. Wait for the male model to finish, then select Legacy 1 again.";
