@@ -708,7 +708,7 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
   const pad=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),jointPadMaterial);
   pad.name="Skin joint transition sleeve · "+suffix;
   pad.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
-  pad.scale.set(radius*(isBroadJoint?.48:.58),radius*(isBroadJoint?.72:1.05),radius*(isBroadJoint?.48:.58));
+  pad.scale.set(radius*(isBroadJoint ? .48 : .58),radius*(isBroadJoint ? .72 : 1.05),radius*(isBroadJoint?.48:.58));
   pad.castShadow=false;pad.receiveShadow=false;pad.renderOrder=3;pad.userData.skinLayer=true;bone.add(pad);
  }
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
