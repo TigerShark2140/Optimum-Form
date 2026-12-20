@@ -132,7 +132,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds){
  }
  const weldedVertices=Math.max(0,sourceTriangleCount*3-vertexCount);
  const boundaryTopology={...(source.boundaryTopology||{}),continuousUnifiedSurface:true,bodySkinnedMeshes:1,independentJointShells:0,independentJointCaps:0,weldedVertices,bodyVertexCount:vertexCount,bodyTriangles:indices.length/3,legacyJointBridgeSleeves:source.boundaryTopology?.sleeveExtensionCount||0};
- const retainedMeshes=1+Object.values(sectionCounts).filter((_,index)=>index>0).reduce((sum,item)=>sum+item.meshCount,0);
+ const retainedMeshes=Object.values(sectionCounts).reduce((sum,item)=>sum+item.meshCount,0);
  const retainedVertices=vertexCount+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=object.geometry.getAttribute("position")?.count||0;});return sum+count;},0);
  const retainedTriangles=indices.length/3+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3;});return sum+count;},0);
  return{sections,sectionCounts,sectionBoneUsage,boundaryTopology,meshCount:retainedMeshes,count:retainedMeshes,skinnedVertices:retainedVertices,visibleTriangles:retainedTriangles,receivesShadow:true,bodySourceVertices:sourceVertexCount};
