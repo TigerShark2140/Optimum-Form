@@ -41,7 +41,7 @@ const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skele
 const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
-const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · integrated male skin-layer anatomy";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
+const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
@@ -336,7 +336,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
    legacyAnatomyRoot.updateMatrixWorld(true);for(const mesh of legacySkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
-   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:true,interchangeable:false,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
+   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:true,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
    root.userData.legacyAverageSource={loaded:legacyMeshes.length>0,meshCount:legacyMeshes.length,...legacyAnatomyRoot.userData};
    if(activeSection==="parts")refreshPartsEditor();
   }catch(error){
@@ -433,7 +433,7 @@ function selectExternalAnatomy(){
   legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
   externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
   externalAnatomyStatus.textContent=legacyAnatomyRoot.children.length
-   ?option.textContent+" selected. Recovered original Average Size source geometry is integrated with the male skin layer; it is not a replaceable attachment."
+   ?option.textContent+" selected. Legacy 1 is now a removable attachment; the neutral pelvic surface remains underneath."
    :"The original Average Size source mesh is still loading. Wait for the male model to finish, then select Legacy 1 again.";
   return;
  }
@@ -799,7 +799,7 @@ resize();animate();loadBothModels();
  const refreshComponentLibrary=()=>{if(!partLibrary)return;const rows=readPartsSaves().filter(x=>x.name&&x.target);partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=row.name+" · "+(row.target==="legacy-1"?"Legacy 1":"External part");partLibrary.append(o);});};
  function captureModelProfile(name){
   const section=activeSection==="female"?"female":"male",set=section==="female"?femalePivots:malePivots;
-  return{version:1,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),optionalAnatomy:section==="male"&&externalAnatomyAttached&&externalAnatomySelect.value!=="legacy-1",preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
+  return{version:2,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),optionalAnatomy:section==="male"&&externalAnatomyAttached,preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
  }
  $("#model-save")?.addEventListener("click",()=>{
   const name=(modelNameInput?.value||"").trim();if(!name){modelStatus.textContent="Enter a name before saving.";modelNameInput?.focus();return;}
@@ -815,17 +815,17 @@ resize();animate();loadBothModels();
   set.all.forEach((p,i)=>{const saved=profile.joints?.[i];p.rotation.fromArray(saved&&saved.name===p.name?saved.rotation:[0,0,0]);});
   activePoses[target]=profile.pose||"neutral";if(target==="male"){
    externalAnatomyAttached=!!profile.optionalAnatomy;
-   if(externalAnatomyAttached){externalAnatomySelect.value=profile.preset||"rest-medium";selectExternalAnatomy();externalAnatomyRoot.position.fromArray(profile.placement?.position||placementBase.toArray());externalAnatomyRoot.rotation.fromArray(profile.placement?.rotation||[0,0,0]);externalAnatomyRoot.scale.fromArray(profile.placement?.scale||[1,1,1]);}
-   else{externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;}
+   if(externalAnatomyAttached){externalAnatomySelect.value=profile.preset||"rest-medium";selectExternalAnatomy();if(externalAnatomySelect.value==="legacy-1"){legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{externalAnatomyRoot.position.fromArray(profile.placement?.position||placementBase.toArray());externalAnatomyRoot.rotation.fromArray(profile.placement?.rotation||[0,0,0]);externalAnatomyRoot.scale.fromArray(profile.placement?.scale||[1,1,1]);}}
+   else{externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;}syncLegacyPelvicSurfaceVisibility();
   }
   (target==="male"?maleRoot:femaleRoot).updateMatrixWorld(true);frameModel(target==="male"?maleRoot:femaleRoot);modelStatus.textContent="Loaded “"+profile.name+"”. Optional anatomy "+(profile.optionalAnatomy?"is enabled.":"is off.");setStatus("Saved model loaded");
  });
  $("#model-part-attach")?.addEventListener("click",()=>{
   const saved=readPartsSaves()[Number(partLibrary?.value)];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
   if(activeSection!=="male"&&activeSection!=="female"){partStatus.textContent="Choose the male or female model screen first.";return;}
-  if(saved.target==="external"){
-   externalAnatomySelect.value=saved.preset||"rest-medium";selectExternalAnatomy();externalAnatomyAttached=true;externalAnatomyRoot.visible=activeSection==="male";partStatus.textContent="Added “"+saved.name+"” to the male model. Fine placement can be adjusted in the editor.";
-  }else{partStatus.textContent="This saved Legacy 1 edit is retained in the parts workspace; it cannot be attached as a separate component because Legacy 1 is integrated into the male skin layer.";}
+  if(saved.target==="external"||saved.target==="legacy-1"){
+   externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The neutral base remains intact underneath.";
+  }else{partStatus.textContent="This saved component type cannot be attached to this model.";}
  });
  refreshProfiles();refreshComponentLibrary();
  const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
