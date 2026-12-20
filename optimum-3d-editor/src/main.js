@@ -1,4 +1,4 @@
-import { buildMaleSkin, buildLegacyAverage } from "./male-skin.js?v=7";
+import { buildMaleSkin } from "./male-skin.js?v=8";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
@@ -303,6 +303,8 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   skinPartBoneMap["FMA10462"]={a:spineBone,shoulders:shoulderSeamCandidates,blendRadius:.24};
   singlePart("FMA22988",spineBone);
   skinPartBoneMap["FMA22984"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
+  skinPartBoneMap["FMA322817"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
+  skinPartBoneMap["FMA54319"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
   skinPartBoneMap["FMA45285"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
   segmentPart("FMA23021",spine,neck);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
   for(const side of ["l","r"]){
@@ -323,16 +325,24 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const skinSkeleton=new THREE.Skeleton(skinBones);skinSkeleton.calculateInverses();skinSkeleton.update();
   const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root,skeleton:skinSkeleton,rootBoneIndex,partBoneMap:skinPartBoneMap});
   try{
-   const legacyAverage=await buildLegacyAverage({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds});
-   legacyAnatomyRoot.add(legacyAverage);
-   legacyAnatomyRoot.userData.integratedSkinLayer=true;
-   const pelvisPivot=jointSet.pelvis?.[0];
-   if(pelvisPivot&&legacyAnatomyRoot.parent!==pelvisPivot){root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);legacyAnatomyRoot.userData.parentedToPelvis=true;}
-   root.userData.legacyAverageSource={loaded:true,...legacyAverage.userData,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot};if(activeSection==="parts")refreshPartsEditor();
+   const legacySectionKeys=["legacy-1-shaft","legacy-1-glans"];
+   const legacySections=legacySectionKeys.map(key=>skin.sections[key]).filter(Boolean);
+   for(const section of legacySections){
+    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(object.userData.skinLayer)object.visible=true;});
+    legacyAnatomyRoot.add(section);
+   }
+   const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
+   const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);
+   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,integratedSkinLayer:true,interchangeable:false,parentedToPelvis:true};
+   root.userData.legacyAverageSource={loaded:legacyMeshes.length>0,meshCount:legacyMeshes.length,...legacyAnatomyRoot.userData};
+   if(activeSection==="parts")refreshPartsEditor();
   }catch(error){
    root.userData.legacyAverageSource={loaded:false,error:error?.message||String(error)};
-   console.error("Legacy Average source mesh could not be recovered:",error);
+   console.error("Legacy 1 skinned source regions could not be assembled:",error);
   }
+  root.userData.maleSkinSections=Object.fromEntries(Object.entries(skin.sections).filter(([key])=>!key.startsWith("legacy-1-")));
+  root.userData.neutralPelvicBase=skin.sections["neutral-pelvis-base"]||null;
+  root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});legacyAnatomyRoot.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
   root.userData.maleSkinMeshCount=skin.count;
   root.userData.maleSkinSections=skin.sections;
   root.userData.neutralPelvicBase=skin.sections["neutral-pelvis-base"]||null;
