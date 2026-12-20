@@ -234,7 +234,7 @@ jobs:
           if (debug.skinSurface.excludedTriangleTotal < 1 || !Object.values(debug.skinSurface.excludedPartCounts || {}).some(count => count > 0)) {
             throw new Error('Male skin did not actually remove sensitive source triangles: ' + JSON.stringify(debug.skinSurface));
           }
-          if (!debug.skinSurface.boneCount || debug.skinSurface.boneCount < 15 || debug.skinSurface.skinnedVertices < 3000 || skinState.skinnedCount !== skinState.count) {
+          if (!debug.skinSurface.boneCount || debug.skinSurface.boneCount < 15 || debug.skinSurface.skinnedVertices < 3000 || skinState.skinnedCount !== debug.skinMeshCount) {
             throw new Error('Male outer skin must be bound to the articulated skin skeleton: ' + JSON.stringify({ surface: debug.skinSurface, layer: skinState }));
           }
           const tposeSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
