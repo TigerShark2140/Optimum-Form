@@ -832,7 +832,7 @@ resize();animate();loadBothModels();
  const refreshComponentLibrary=()=>{if(!partLibrary)return;const rows=readPartsSaves().filter(x=>x.name&&x.target);partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=row.name+" · "+(row.target==="legacy-1"?"Legacy 1":"External part");partLibrary.append(o);});};
  function captureModelProfile(name){
   const section=activeSection==="female"?"female":"male",set=section==="female"?femalePivots:malePivots;
-  return{version:2,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),optionalAnatomy:section==="male"&&externalAnatomyAttached,preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
+  return{version:3,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),appearance:window.__optimumAppearance?.state?.()?.[section]||null,optionalAnatomy:section==="male"&&externalAnatomyAttached,preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
  }
  $("#model-save")?.addEventListener("click",()=>{
   const name=(modelNameInput?.value||"").trim();if(!name){modelStatus.textContent="Enter a name before saving.";modelNameInput?.focus();return;}
@@ -851,6 +851,7 @@ resize();animate();loadBothModels();
    if(externalAnatomyAttached){externalAnatomySelect.value=profile.preset||"rest-medium";selectExternalAnatomy();if(externalAnatomySelect.value==="legacy-1"){legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{externalAnatomyRoot.position.fromArray(profile.placement?.position||placementBase.toArray());externalAnatomyRoot.rotation.fromArray(profile.placement?.rotation||[0,0,0]);externalAnatomyRoot.scale.fromArray(profile.placement?.scale||[1,1,1]);}}
    else{externalAnatomySelect.value="none";externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;}syncLegacyPelvicSurfaceVisibility();
   }
+  if(profile.appearance&&window.__optimumAppearance?.set){for(const kind of ["hair","eyes","genitalia","clothing"]){const value=profile.appearance[kind];if(value!==undefined)window.__optimumAppearance.set(target,kind,value);}}
   (target==="male"?maleRoot:femaleRoot).updateMatrixWorld(true);frameModel(target==="male"?maleRoot:femaleRoot);modelStatus.textContent="Loaded “"+profile.name+"”. Optional anatomy "+(profile.optionalAnatomy?"is enabled.":"is off.");setStatus("Saved model loaded");
  });
  $("#model-part-attach")?.addEventListener("click",()=>{
