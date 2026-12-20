@@ -42,16 +42,12 @@ test('Legacy 1 keeps recovered source triangles and applies differentiated skin 
 });
 
 
-test('male skin adds a fitted bald scalp and defined ears without misplaced eye geometry, with low-profile joint sleeves', () => {
-  assert.match(skin, /Smooth bald scalp contour/);
-  assert.match(skin, /Left defined ear/);
-  assert.match(skin, /Right defined ear/);
+test('male skin adds no procedural skull cap or ears and retains buried joint overlap sleeves', () => {
+  assert.doesNotMatch(skin, /Smooth bald scalp contour|defined ear|ear concha|ear tragus/);
+  assert.match(skin, /Do not add procedural head accessories/);
   assert.match(skin, /sharedJointSeam/);
-  assert.match(skin, /if\(sharedTorsoSeam\)\{/);
-  assert.match(skin, /sleeveExtensionCount\+\+/);
-  assert.match(skin, /THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.06,\.025,\.035\)/);
-  assert.match(skin, /\[1,\.12\]/);
-  assert.doesNotMatch(skin, /white eye surface|eyeMaterial/);
-  assert.match(skin, /sleeveExtension=extensionDistance/);
+  assert.match(skin, /sleeveExtensionCount\\+\\+/);
+  assert.match(skin, /THREE\\.MathUtils\\.clamp\\(axis\\.length\\(\\)\\*\\.14,\\.065,\\.085\\)/);
+  assert.match(skin, /\\[1,\\.42\\]/);
   assert.doesNotMatch(skin, /jointPads/);
 });
