@@ -395,6 +395,7 @@ async function loadBothModels(){
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male");
+  window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.male=maleAppearance.roots;
   const savedMaleAppearance=appearanceSelections?.male||window.__optimumAppearance?.state?.()?.male;
   if(savedMaleAppearance)applyAppearanceSelection("male",savedMaleAppearance);
   maleReady=true;legacyAnatomyRoot.visible=externalAnatomySelect.value==="legacy-1"&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));syncLegacyPelvicSurfaceVisibility();if(activeSection==="male"){maleRoot.visible=true;frameModel(maleRoot);$("#view-label").textContent="MALE SKELETON · ARTICULATED RIG";setStatus("New male skeleton ready");}if(pendingPose?.section==="male"){const queued=pendingPose.name;pendingPose=null;pose(queued,"male");}
@@ -404,6 +405,7 @@ async function loadBothModels(){
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female");
+  window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
   if(savedFemaleAppearance)applyAppearanceSelection("female",savedFemaleAppearance);
   femaleReady=true;if(activeSection==="female"){femaleRoot.visible=true;frameModel(femaleRoot);$("#view-label").textContent="FEMALE SKELETON · ARTICULATED RIG";setStatus("New female skeleton ready");}else if(activeSection==="male"){setStatus("Both new skeletons ready");}
