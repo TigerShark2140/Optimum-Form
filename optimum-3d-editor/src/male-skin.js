@@ -807,7 +807,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   // to black. Legacy 1 uses the authored skin/glans colours below instead.
   const material=new THREE.MeshPhysicalMaterial({
    color:isGlans?0xc98279:0xe0b49a,
-   emissive:isGlans?0x4a1f1c:0x392017,emissiveIntensity:.12,
+   emissive:isGlans?0x6a302a:0x5a3022,emissiveIntensity:.28,
    roughness:isGlans?.58:.68,metalness:0,
    clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
    sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
@@ -841,7 +841,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   geometry.boundingBox=bounds;geometry.boundingSphere=new THREE.Sphere(bounds.getCenter(new THREE.Vector3()),bounds.getSize(new THREE.Vector3()).length()/2);
   const mesh=new THREE.Mesh(geometry,makeSkinMaterial(batch,isGlans));
   mesh.name="Recovered Original Average Size · "+label;
-  mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.castShadow=false;mesh.receiveShadow=false;
   mesh.userData={legacySource:true,sourcePartIds:[...legacyPartIds],sourcePartId:batch.sourcePartId,sourcePartIndex:batch.partIndex,sourcePartLabel:label,glansTone:isGlans,interchangeable:false,integratedSkinLayer:true};
   group.add(mesh);
  };
