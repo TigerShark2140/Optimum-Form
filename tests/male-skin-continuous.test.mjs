@@ -27,6 +27,7 @@ test('male skin retains the complete neutral pelvic cover and optional Legacy 1 
   assert.match(skin, /"legacy-1-glans"/);
   assert.match(source, /FMA322817/);
   assert.match(source, /FMA54319/);
+  assert.match(source, /shoulderRootOverlap \? 0\.10 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.18,\.08,\.10\)/);
 });
 
 test('male skin uses procedural pore, roughness and bump textures with sculpted chest and abdominal relief', () => {
