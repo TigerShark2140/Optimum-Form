@@ -52,16 +52,25 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   return sections.get(key);
  };
  const smooth=t=>{const x=THREE.MathUtils.clamp(t,0,1);return x*x*(3-2*x);};
+ const influenceCache=new WeakMap();
+ const preparedMapping=mapping=>{
+  if(influenceCache.has(mapping))return influenceCache.get(mapping);
+  const prepared={...mapping};
+  if(mapping.start&&mapping.end){prepared.startPoint=new THREE.Vector3(...mapping.start);prepared.endPoint=new THREE.Vector3(...mapping.end);prepared.axis=prepared.endPoint.clone().sub(prepared.startPoint);prepared.axisLengthSq=prepared.axis.lengthSq();}
+  if(Array.isArray(mapping.shoulders))prepared.shoulderCandidates=mapping.shoulders.map(candidate=>({...candidate,point:new THREE.Vector3(...candidate.position)}));
+  influenceCache.set(mapping,prepared);return prepared;
+ };
  const vertexInfluence=(mapping,point)=>{
+  mapping=preparedMapping(mapping);
   const influences=new Map();
   const add=(bone,weight)=>{if(Number.isInteger(bone)&&bone>=0&&bone<skeleton.bones.length&&weight>1e-7)influences.set(bone,(influences.get(bone)||0)+weight);};
   if(Array.isArray(mapping.shoulders)&&mapping.shoulders.length){
    let nearest=mapping.shoulders[0],distance=Infinity;
-   for(const candidate of mapping.shoulders){const d=point.distanceTo(new THREE.Vector3(...candidate.position));if(d<distance){nearest=candidate;distance=d;}}
+   for(const candidate of mapping.shoulderCandidates||[]){const d=point.distanceTo(candidate.point);if(d<distance){nearest=candidate;distance=d;}}
    const t=THREE.MathUtils.clamp(distance/(mapping.blendRadius||.15),0,1),falloff=1-smooth(t);
    add(mapping.a??rootBoneIndex,1-falloff);add(nearest.bone??nearest.b,falloff);
   }else if(mapping.b!==undefined&&mapping.b!==mapping.a&&mapping.start&&mapping.end){
-   const a=new THREE.Vector3(...mapping.start),b=new THREE.Vector3(...mapping.end),axis=b.clone().sub(a),lengthSq=axis.lengthSq();
+   const a=mapping.startPoint,b=mapping.endPoint,axis=mapping.axis,lengthSq=mapping.axisLengthSq;
    const distal=lengthSq>1e-10?THREE.MathUtils.clamp(point.clone().sub(a).dot(axis)/lengthSq,0,1):.5;
    const blend=THREE.MathUtils.clamp(mapping.endpointBlendFraction??.18,.05,.4);
    const startAnchor=1-smooth(distal/blend),endAnchor=1-smooth((1-distal)/blend);
@@ -124,11 +133,11 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const textures=textureSet();
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,map:textures.map,roughness:.68,roughnessMap:textures.roughnessMap,bumpMap:textures.bumpMap,bumpScale:.00028,metalness:0,clearcoat:.055,clearcoatRoughness:.86,sheen:.12,sheenColor:new THREE.Color(0xd59a83),side:THREE.DoubleSide});
  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xd59a91,map:textures.map,roughness:.62,roughnessMap:textures.roughnessMap,bumpMap:textures.bumpMap,bumpScale:.0002,clearcoat:.08,clearcoatRoughness:.82,side:THREE.DoubleSide});
- const makeVertex=(batch,original,geometry,vertex,mapping)=>{
+ const makeVertex=(batch,original,geometry,vertex,mapping,normalMatrix)=>{
   const p=geometry.getAttribute("position"),n=geometry.getAttribute("normal"),uv=geometry.getAttribute("uv");
   const sourcePoint=new THREE.Vector3(p.getX(vertex),p.getY(vertex),p.getZ(vertex)).applyMatrix4(original.matrixWorld);
   const aligned=sourcePoint.clone().multiplyScalar(scale).add(offset);
-  const normal=n?new THREE.Vector3(n.getX(vertex),n.getY(vertex),n.getZ(vertex)).applyMatrix3(new THREE.Matrix3().getNormalMatrix(original.matrixWorld)).normalize():new THREE.Vector3(0,1,0);
+  const normal=n?new THREE.Vector3(n.getX(vertex),n.getY(vertex),n.getZ(vertex)).applyMatrix3(normalMatrix).normalize():new THREE.Vector3(0,1,0);
   const positionKey=pointKey(sourcePoint),key=positionKey+"|"+uvKey(uv,vertex);
   const influence=vertexInfluence(mapping,aligned);
   if(!batch.influenceSums.has(positionKey)){batch.influenceSums.set(positionKey,new Map());batch.influenceCounts.set(positionKey,0);batch.normalSums.set(positionKey,new THREE.Vector3());}
@@ -150,6 +159,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   original.updateWorldMatrix(true,false);
   let geometry=original.geometry.clone();if(geometry.index)geometry=geometry.toNonIndexed();
   const position=geometry.getAttribute("position"),part=geometry.getAttribute("_part");
+  const normalMatrix=new THREE.Matrix3().getNormalMatrix(original.matrixWorld);
   const batches=new Map();
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),entry=String(parts[partIndex]),partId=entry.split("~")[0],partLabel=entry.split("~").slice(1).join(" ").toLowerCase();
@@ -157,7 +167,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const sectionKey=sensitive.has(partId)?(partId==="FMA54319"?"legacy-1-glans":"legacy-1-shaft"):(partId==="FMA22984"&&partLabel==="neutral"?"neutral-pelvis-base":"body");
    if(!batches.has(sectionKey))batches.set(sectionKey,makeBatch(sectionKey));
    const batch=batches.get(sectionKey),mapping=partBoneMap[partId]||{a:rootBoneIndex};
-   const tri=[0,1,2].map(v=>makeVertex(batch,original,geometry,i+v,mapping));
+   const tri=[0,1,2].map(v=>makeVertex(batch,original,geometry,i+v,mapping,normalMatrix));
    batch.indices.push(...tri);batch.triangles++;
   }
   for(const batch of batches.values())batch.sourceMeshes=(batch.sourceMeshes||0)+1;
