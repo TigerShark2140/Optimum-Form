@@ -476,6 +476,7 @@ function selectExternalAnatomy(){
  externalAnatomyAttached=true;externalAnatomyRoot.visible=activeSection==="parts"||activeSection==="male";
  externalAnatomyStatus.textContent=option.textContent+(preset.startsWith("original-")?" selected. This is one of the six legacy Original Naked Skin silhouettes.":" selected. The complete assembly is mounted at the male pelvis and can be exchanged using this selector.");
  applySavedPlacement();
+ if(window.__optimumAppearance?.state?.()?.male?.genitalia!==preset)window.__optimumAppearance?.set?.("male","genitalia",preset);
 }
 externalAnatomySelect.addEventListener("change",selectExternalAnatomy);
 placementInputs.forEach(input=>input.addEventListener("input",()=>{
@@ -834,7 +835,7 @@ resize();animate();loadBothModels();
  const refreshComponentLibrary=()=>{if(!partLibrary)return;const rows=readPartsSaves().filter(x=>x.name&&x.target);partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=row.name+" · "+(row.target==="legacy-1"?"Legacy 1":"External part");partLibrary.append(o);});};
  function captureModelProfile(name){
   const section=activeSection==="female"?"female":"male",set=section==="female"?femalePivots:malePivots;
-  return{version:3,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),appearance:window.__optimumAppearance?.state?.()?.[section]||null,optionalAnatomy:section==="male"&&externalAnatomyAttached,preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
+  return{version:3,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),appearance:(()=>{const saved=window.__optimumAppearance?.state?.()?.[section];return saved?{...saved,genitalia:section==="male"?externalAnatomySelect.value:saved.genitalia}:null;})(),optionalAnatomy:section==="male"&&externalAnatomyAttached,preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
  }
  $("#model-save")?.addEventListener("click",()=>{
   const name=(modelNameInput?.value||"").trim();if(!name){modelStatus.textContent="Enter a name before saving.";modelNameInput?.focus();return;}
