@@ -776,11 +776,16 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   // paths that map resolves as black and multiplies the explicit skin colour
   // to black. Legacy 1 uses the authored skin/glans colours below instead.
   const material=new THREE.MeshPhysicalMaterial({
-   color:isGlans?0xc98279:0xe0b49a,roughness:isGlans?.58:.68,metalness:0,
+   color:isGlans?0xc98279:0xe0b49a,
+   emissive:isGlans?0x4a1f1c:0x392017,emissiveIntensity:.12,
+   roughness:isGlans?.58:.68,metalness:0,
    clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
    sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
-   specularIntensity:.32,side:THREE.DoubleSide
+   specularIntensity:.32,side:THREE.DoubleSide,
+   map:null,vertexColors:false,transparent:false,opacity:1,depthWrite:true
   });
+  material.color.setHex(isGlans?0xc98279:0xe0b49a);
+  material.needsUpdate=true;
   if(typeof document!=="undefined"){
    const detail=document.createElement("canvas");detail.width=128;detail.height=128;
    const ctx=detail.getContext("2d"),pixels=ctx.createImageData(128,128);
