@@ -10,19 +10,20 @@ const workflow = readFileSync(new URL('../.github/workflows/validate.yml', impor
 test('male skin is rebuilt as one welded, continuously skinned body surface', () => {
   assert.match(main, /male-skin-continuous\.js\?v=1/);
   assert.match(skin, /continuousUnifiedSurface:true/);
-  assert.match(skin, /createSection\("body",skinMaterial\)/);
+  assert.match(skin, /new THREE\.SkinnedMesh\(geometry,material\)/);
+  assert.match(skin, /mergeBodySections/);
   assert.match(skin, /bodySkinnedMeshes:1/);
   assert.match(skin, /independentJointShells:0/);
   assert.match(skin, /independentJointCaps:0/);
-  assert.match(skin, /pointKey\(sourcePoint\)/);
+  assert.match(skin, /positionKey\(point\)/);
   assert.match(skin, /influenceSums/);
   assert.match(skin, /skinWeight/);
 });
 
 test('male skin retains the complete neutral pelvic cover and optional Legacy 1 attachment', () => {
-  assert.match(skin, /createSection\("neutral-pelvis-base",skinMaterial\)/);
-  assert.match(skin, /createSection\("legacy-1-shaft",legacyShaftMaterial\)/);
-  assert.match(skin, /createSection\("legacy-1-glans",glansMaterial\)/);
+  assert.match(skin, /"neutral-pelvis-base"/);
+  assert.match(skin, /"legacy-1-shaft"/);
+  assert.match(skin, /"legacy-1-glans"/);
   assert.match(skin, /FMA322817/);
   assert.match(skin, /FMA54319/);
 });
@@ -32,10 +33,10 @@ test('male skin uses procedural pore, roughness and bump textures with sculpted 
   assert.match(skin, /roughnessMap/);
   assert.match(skin, /bumpMap/);
   assert.match(skin, /bumpScale/);
-  assert.match(skin, /const muscleRelief=/);
+  assert.match(skin, /function muscleRelief/);
   assert.match(skin, /pecY/);
   assert.match(skin, /abY/);
-  assert.match(skin, /mesh\.castShadow=true;mesh\.receiveShadow=true/);
+  assert.match(skin, /body\.castShadow=true;body\.receiveShadow=true/);
   assert.match(main, /renderer\.shadowMap\.enabled=true/);
   assert.match(main, /key\.castShadow=true/);
 });
