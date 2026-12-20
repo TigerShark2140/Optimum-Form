@@ -789,4 +789,45 @@ resize();animate();loadBothModels();
  tab.addEventListener("click",activate);
  tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;select(tabs[n]);tabs[n].focus();});
 });
+ // Named model profiles and shared component catalogue (device-local, offline-first).
+ const modelProfilesKey="optimum-3d-editor-model-profiles-v1";
+ const modelNameInput=$("#model-save-name"),modelList=$("#model-saved-list"),modelStatus=$("#model-save-status");
+ const partLibrary=$("#model-part-library"),partStatus=$("#model-part-status");
+ const profileStore=()=>{try{const v=JSON.parse(localStorage.getItem(modelProfilesKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}};
+ const refreshProfiles=()=>{if(!modelList)return;const rows=profileStore();modelList.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved model":"No saved models yet";modelList.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(row.section==="female"?"Female · ":"Male · ")+row.name;modelList.append(o);});};
+ const refreshComponentLibrary=()=>{if(!partLibrary)return;const rows=readPartsSaves().filter(x=>x.name&&x.target);partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=row.name+" · "+(row.target==="legacy-1"?"Legacy 1":"External part");partLibrary.append(o);});};
+ function captureModelProfile(name){
+  const section=activeSection==="female"?"female":"male",set=section==="female"?femalePivots:malePivots;
+  return{version:1,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),optionalAnatomy:section==="male"&&externalAnatomyAttached&&externalAnatomySelect.value!=="legacy-1",preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
+ }
+ $("#model-save")?.addEventListener("click",()=>{
+  const name=(modelNameInput?.value||"").trim();if(!name){modelStatus.textContent="Enter a name before saving.";modelNameInput?.focus();return;}
+  if(activeSection!=="male"&&activeSection!=="female"){modelStatus.textContent="Open the male or female screen before saving a model.";return;}
+  const rows=profileStore(),section=activeSection,found=rows.findIndex(x=>x.name.toLowerCase()===name.toLowerCase()&&x.section===section),payload=captureModelProfile(name);
+  if(found>=0)rows[found]=payload;else rows.push(payload);
+  try{localStorage.setItem(modelProfilesKey,JSON.stringify(rows));refreshProfiles();modelList.value=String(found>=0?found:rows.length-1);modelStatus.textContent="Saved “"+name+"” on this device. The default model remains unchanged.";}catch(error){modelStatus.textContent="Could not save: "+(error?.message||String(error));}
+ });
+ $("#model-load")?.addEventListener("click",()=>{
+  const profile=profileStore()[Number(modelList?.value)];if(!profile)return;
+  const target=profile.section==="female"?"female":"male";if(target!==activeSection){modelStatus.textContent="Open the "+target+" screen to load this model.";return;}
+  const set=target==="female"?femalePivots:malePivots;
+  set.all.forEach((p,i)=>{const saved=profile.joints?.[i];p.rotation.fromArray(saved&&saved.name===p.name?saved.rotation:[0,0,0]);});
+  activePoses[target]=profile.pose||"neutral";if(target==="male"){
+   externalAnatomyAttached=!!profile.optionalAnatomy;
+   if(externalAnatomyAttached){externalAnatomySelect.value=profile.preset||"rest-medium";selectExternalAnatomy();externalAnatomyRoot.position.fromArray(profile.placement?.position||placementBase.toArray());externalAnatomyRoot.rotation.fromArray(profile.placement?.rotation||[0,0,0]);externalAnatomyRoot.scale.fromArray(profile.placement?.scale||[1,1,1]);}
+   else{externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;}
+  }
+  (target==="male"?maleRoot:femaleRoot).updateMatrixWorld(true);frameModel(target==="male"?maleRoot:femaleRoot);modelStatus.textContent="Loaded “"+profile.name+"”. Optional anatomy "+(profile.optionalAnatomy?"is enabled.":"is off.");setStatus("Saved model loaded");
+ });
+ $("#model-part-attach")?.addEventListener("click",()=>{
+  const saved=readPartsSaves()[Number(partLibrary?.value)];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
+  if(activeSection!=="male"&&activeSection!=="female"){partStatus.textContent="Choose the male or female model screen first.";return;}
+  if(saved.target==="external"){
+   externalAnatomySelect.value=saved.preset||"rest-medium";selectExternalAnatomy();externalAnatomyAttached=true;externalAnatomyRoot.visible=activeSection==="male";partStatus.textContent="Added “"+saved.name+"” to the male model. Fine placement can be adjusted in the editor.";
+  }else{partStatus.textContent="This saved Legacy 1 edit is retained in the parts workspace; it cannot be attached as a separate component because Legacy 1 is integrated into the male skin layer.";}
+ });
+ refreshProfiles();refreshComponentLibrary();
+ const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
+ const originalSelectSection=()=>{};
+
 })();
