@@ -161,6 +161,18 @@ jobs:
           console.log('MALE_SKIN_CONTINUOUS_TOPOLOGY', JSON.stringify(topology));
           const bodyBones = debug.skinSurface.sectionBoneUsage?.body || [];
           if (bodyBones.length < 8) throw new Error('Unified male skin surface is not distributed across the articulated rig: ' + JSON.stringify(bodyBones));
+          const sectionToggle = await page.evaluate(() => {
+            const api = window.__optimum3DEditor;
+            const before = api.skinSections()['body'].visible;
+            const hidden = api.setSkinSectionVisible('body', false);
+            const afterHide = api.skinSections()['body'].visible;
+            const shown = api.setSkinSectionVisible('body', true);
+            const afterShow = api.skinSections()['body'].visible;
+            return { before, hidden, afterHide, shown, afterShow };
+          });
+          if (!sectionToggle.before || !sectionToggle.hidden || sectionToggle.afterHide || !sectionToggle.shown || !sectionToggle.afterShow) {
+            throw new Error('Unified male skin body cannot be hidden and restored: ' + JSON.stringify(sectionToggle));
+          }
           if (skinState.names.some(name => /genital|penis|scrotum/i.test(name))) {
             throw new Error('Male skin mesh names must not expose genital anatomy: ' + JSON.stringify(skinState.names));
           }
