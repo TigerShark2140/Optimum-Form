@@ -14,18 +14,6 @@ function disposeChildren(group){
   child.traverse?.(object=>{if(object.geometry)object.geometry.dispose();if(object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material?.dispose?.();}});
  }
 }
-function boundsOf(root,pattern){
- const box=new root.constructor().isObject3D?null:null;
- const result={};
- root.traverse(object=>{
-  if(!object.isMesh||!pattern.test(object.name))return;
-  object.updateWorldMatrix(true,false);
-  const b=new object.geometry.boundingBox?.constructor?.()||null;
-  if(!b)return;
-  b.setFromObject?.(object);
- });
- return box;
-}
 function collectBounds(THREE,root,pattern){
  const box=new THREE.Box3();root.updateMatrixWorld(true);
  root.traverse(object=>{if(object.isMesh&&pattern.test(object.name))box.expandByObject(object);});
@@ -135,7 +123,7 @@ export function createAppearanceSet(THREE,root,sex){
  const clothingRoot=new THREE.Group();clothingRoot.name=sex+" appearance · clothing";spine.add(clothingRoot);
  const torsoBounds=collectBounds(THREE,root,/^(ribs_|sternum|spine_lumbar)/i);
  const pelvisBounds=collectBounds(THREE,root,/^pelvis$/i);
- const state={hair:"none",eyes:"blue",clothing:"none"};
+ const state={hair:"none",eyes:null,clothing:"none"};
  function apply(next={}){
   if(next.hair!==undefined&&next.hair!==state.hair){state.hair=next.hair;disposeChildren(hairRoot);if(state.hair!=="none")makeHair(THREE,hairRoot,headSize,state.hair);}
   if(next.eyes!==undefined&&next.eyes!==state.eyes){state.eyes=next.eyes;disposeChildren(eyeRoot);makeEyes(THREE,eyeRoot,headSize,state.eyes);}
