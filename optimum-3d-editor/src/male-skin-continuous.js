@@ -42,6 +42,7 @@ function muscleRelief(point,normal,bounds){
 const quantize=value=>Math.round(value*100000);
 const positionKey=p=>[p.x,p.y,p.z].map(quantize).join(",");
 const uvKey=(uv,index)=>uv?[quantize(uv.getX(index)),quantize(uv.getY(index))].join(","):"0,0";
+const getComponent=(attribute,index,component)=>component===0?attribute.getX(index):component===1?attribute.getY(index):component===2?attribute.getZ(index):attribute.getW(index);
 function meshTriangles(geometry){
  if(geometry.index)return geometry.index.array;
  return Array.from({length:geometry.getAttribute("position").count},(_,index)=>index);
@@ -69,7 +70,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds){
     normalSums.get(pk).add(normal);weightCounts.set(pk,weightCounts.get(pk)+1);
     const sums=weightSums.get(pk);
     for(let slot=0;slot<4;slot++){
-     const weight=skinWeight.getComponent(vertex,slot),bone=Math.round(skinIndex.getComponent(vertex,slot));
+     const weight=getComponent(skinWeight,vertex,slot),bone=Math.round(getComponent(skinIndex,vertex,slot));
      if(weight>1e-7)sums.set(bone,(sums.get(bone)||0)+weight);
     }
     if(!vertices.has(key)){
