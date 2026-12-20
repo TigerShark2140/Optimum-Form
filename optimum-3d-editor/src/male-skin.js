@@ -631,7 +631,7 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
    const ids=[],fraction=ring/rings;
    for(let i=0;i<segments;i++){
     const angle=Math.PI*2*i/segments;
-    const point=sampleScalp(skullBounds.getCenter(new THREE.Vector3()).x+Math.cos(angle)*headSize.x*.49*fraction,skullBounds.getCenter(new THREE.Vector3()).z+Math.sin(angle)*headSize.z*.49*fraction,fraction);
+    const point=sampleScalp(skullBounds.getCenter(new THREE.Vector3()).x+Math.cos(angle)*headSize.x*.54*fraction,skullBounds.getCenter(new THREE.Vector3()).z+Math.sin(angle)*headSize.z*.60*fraction,fraction);
     ids.push(scalpPositions.length/3);scalpPositions.push(point.x,point.y,point.z);
    }
    scalpRings.push(ids);
@@ -643,15 +643,15 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
   }
   const scalpGeometry=new THREE.BufferGeometry();scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(scalpPositions,3));scalpGeometry.setIndex(scalpIndices);scalpGeometry.computeVertexNormals();scalpGeometry.computeBoundingSphere();
   const scalp=new THREE.Mesh(scalpGeometry,skinDetailMaterial);
-  scalp.name="Smooth bald scalp contour";scalp.userData.skinLayer=true;scalp.castShadow=true;scalp.receiveShadow=false;headGroup.add(scalp);headDetails.baldScalp=true;
+  scalp.name="Smooth bald scalp contour";scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=false;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
   for(const side of [-1,1]){
    const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
    eye.scale.set(headSize.x*.078,headSize.y*.073,headSize.z*.075);
-   eye.position.set(side*headSize.x*.18,headSize.y*.025,headSize.z*.49);
+   eye.position.set(side*headSize.x*.18,-headSize.y*.13,headSize.z*.49);
    eye.userData.skinLayer=true;headGroup.add(eye);headDetails.eyes++;
    const ear=new THREE.Mesh(sphere,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
-   ear.scale.set(headSize.x*.072,headSize.y*.165,headSize.z*.095);
-   ear.position.set(side*headSize.x*.505,-headSize.y*.035,headSize.z*.025);
+   ear.scale.set(headSize.x*.09,headSize.y*.16,headSize.z*.12);
+   ear.position.set(side*headSize.x*.54,-headSize.y*.10,headSize.z*.025);
    ear.userData.skinLayer=true;headGroup.add(ear);headDetails.ears++;
   }
  }
