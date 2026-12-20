@@ -836,6 +836,8 @@ jobs:
           path: |
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
+            /tmp/optimum-editor-male-appearance.png
+            /tmp/optimum-editor-female-appearance.png
             /tmp/optimum-editor-male-skin-neutral.png
             /tmp/optimum-editor-male-skin-elbow-pose.png
             /tmp/optimum-editor-male-skin-knee-pose.png
