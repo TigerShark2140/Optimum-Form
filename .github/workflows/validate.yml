@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=317"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=326"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -142,11 +142,12 @@ jobs:
             ...window.__optimum3DEditor.skinLayerState(),
             state: document.querySelector('#view-label')?.textContent?.trim()
           }));
-          if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count <= skinState.skinnedCount || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
+          if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count <= skinState.skinnedCount || skinState.visible !== skinState.count - (debug.skinSurface?.neutralPelvicBaseMeshes || 0) || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
-          for (const detail of ['Smooth bald scalp contour','Left white eye surface','Right white eye surface','Left defined ear','Right defined ear']) if (!skinState.names.includes(detail)) throw new Error('Male skin head detail is missing: ' + detail);
-          if (!skinState.names.some(name => name.startsWith('Skin joint transition'))) throw new Error('Male skin joint transition pads are missing.');
+          if ((debug.skinSurface?.neutralPelvicBaseMeshes || 0) < 1) throw new Error('The smooth neutral pelvic base is missing beneath Legacy 1.');
+          for (const detail of ['Smooth bald scalp contour','Left defined ear','Right defined ear']) if (!skinState.names.includes(detail)) throw new Error('Male skin head detail is missing: ' + detail);
+          if (debug.skinSurface.boundaryTopology.sleeveExtensionCount < 16 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax <= 0 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax > 0.056) throw new Error('All 16 limb joint ends must be bridged by integrated skinned sleeves: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1 || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
           }
@@ -160,8 +161,8 @@ jobs:
           if (!debug.skinSurface.boundaryTopology.boundaryLoopProximities?.every(pair => pair.section === 'torso-head' ? pair.pairSeparation < 0.15 : pair.pairSeparation < 0.04)) {
             throw new Error('Male skin boundary pairing found contours that are too far apart for their shell or pelvic bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
-          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
-            throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
+          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'overlapping-neutral-base').length !== 1) {
+            throw new Error('The neutral pelvic base must remain one overlapping, removable surface cap: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
           const expectedSharedSeamEndpoints = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'].flatMap(section => [section + ':start', section + ':end']);
           const actualSharedSeamEndpoints = debug.skinSurface.boundaryTopology.sharedJointSeamEndpoints || [];
@@ -415,9 +416,11 @@ jobs:
           await page.locator('#parts-skeleton-toggle').click();
           await page.locator('#parts-joint-angle').evaluate(input => { input.value = '0'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.locator('#external-anatomy-remove').click();
-          if ((await page.evaluate(() => window.__optimumPartsEditor.state().legacyVisible))) throw new Error('Remove Legacy 1 did not hide the retained model.');
+          const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (removedLegacy.legacyVisible || !removedLegacy.neutralBaseVisible) throw new Error('Remove Legacy 1 must reveal the smooth neutral pelvic base: ' + JSON.stringify(removedLegacy));
           await page.locator('#external-anatomy-restore').click();
-          if (!(await page.evaluate(() => window.__optimumPartsEditor.state().legacyVisible))) throw new Error('Restore Legacy 1 did not restore the retained model.');
+          const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restore Legacy 1 must replace the neutral base without overlapping it: ' + JSON.stringify(restoredLegacy));
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
@@ -449,8 +452,9 @@ jobs:
           await page.locator('#parts-target').selectOption('legacy-1');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
           const legacyEditorStart = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!legacyEditorStart.legacySource?.loaded || legacyEditorStart.meshCount < 1) throw new Error('Recovered Legacy 1 source regions did not load into the parts editor: ' + JSON.stringify(legacyEditorStart));
+          if (!legacyEditorStart.legacySource?.loaded || legacyEditorStart.meshCount < 1 || legacyEditorStart.legacySkinnedCount !== legacyEditorStart.meshCount || legacyEditorStart.legacySource.skinnedMeshCount !== legacyEditorStart.meshCount || !legacyEditorStart.legacySource.parentedToPelvis || !legacyEditorStart.legacySource.integratedSkinLayer || legacyEditorStart.legacySource.interchangeable !== false) throw new Error('Legacy 1 source regions are not independently skinned to the male rig: ' + JSON.stringify(legacyEditorStart));
           if (legacyEditorStart.legacySource.glansToneMeshCount < 1) throw new Error('The recovered source mesh did not produce a separately toned glans region: ' + JSON.stringify(legacyEditorStart.legacySource));
+          if (!legacyEditorStart.legacyMaterials?.length || legacyEditorStart.legacyMaterials.some(item => !item.skinned || !item.color || item.color === '000000' || item.type !== 'MeshPhysicalMaterial' || item.hasBaseMap || item.receiveShadow)) throw new Error('Legacy 1 still has a black or self-shadowed material configuration: ' + JSON.stringify(legacyEditorStart.legacyMaterials));
           console.log('LEGACY_1_SOURCE_REGION_DIAGNOSTICS', JSON.stringify(legacyEditorStart.legacySource));
           await page.locator('#part-scale-x').evaluate(input => { input.value = '1.25'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           const scaledRegion = await page.evaluate(() => window.__optimumPartsEditor.state());
@@ -476,7 +480,7 @@ jobs:
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
           const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!legacyOnMaleSkin.legacyVisible) throw new Error('Legacy 1 did not remain available in the male skin layer.');
+          if (!legacyOnMaleSkin.legacyVisible || legacyOnMaleSkin.neutralBaseVisible) throw new Error('Legacy 1 did not replace the neutral base in the male skin layer.');
           await page.locator('#parts-tab').click();
           await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
