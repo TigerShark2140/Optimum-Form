@@ -812,33 +812,15 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
  const regionDiagnostics=[];let faces=0;
  const makeSkinMaterial=(batch,isGlans)=>{
-  // Do not inherit the source GLB's base-colour map: on some mobile WebGL
-  // paths that map resolves as black and multiplies the explicit skin colour
-  // to black. Legacy 1 uses the authored skin/glans colours below instead.
-  const material=new THREE.MeshPhysicalMaterial({
+  // Unlit authored colour isolates geometry visibility from lighting,
+  // shadow maps and mobile PBR shader behaviour.
+  const material=new THREE.MeshBasicMaterial({
    color:isGlans?0xc98279:0xe0b49a,
-   emissive:isGlans?0x6a302a:0x5a3022,emissiveIntensity:.28,
-   roughness:isGlans?.58:.68,metalness:0,
-   clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
-   sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
-   specularIntensity:.32,side:THREE.DoubleSide,
-   map:null,vertexColors:false,transparent:false,opacity:1,depthTest:false,depthWrite:false
+   side:THREE.DoubleSide,map:null,vertexColors:false,
+   transparent:false,opacity:1,depthTest:false,depthWrite:false,toneMapped:false
   });
   material.color.setHex(isGlans?0xc98279:0xe0b49a);
   material.needsUpdate=true;
-  if(typeof document!=="undefined"){
-   const detail=document.createElement("canvas");detail.width=128;detail.height=128;
-   const ctx=detail.getContext("2d"),pixels=ctx.createImageData(128,128);
-   let seed=0x51a7+batch.partIndex*97+(isGlans?701:0);
-   for(let i=0;i<pixels.data.length;i+=4){
-    seed=(seed*1664525+1013904223)>>>0;
-    const v=112+((seed>>>24)&63);pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;pixels.data[i+3]=255;
-   }
-   ctx.putImageData(pixels,0,0);
-   const detailMap=new THREE.CanvasTexture(detail);detailMap.wrapS=detailMap.wrapT=THREE.RepeatWrapping;
-   detailMap.repeat.set(isGlans?4:5,isGlans?4:5);detailMap.colorSpace=THREE.NoColorSpace;
-   material.bumpMap=detailMap;material.bumpScale=isGlans?.00042:.00065;
-  }
   return material;
  };
  const addRegionMesh=(batch,indices,label,isGlans)=>{
