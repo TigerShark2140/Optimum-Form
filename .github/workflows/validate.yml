@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=316"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=317"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -392,7 +392,7 @@ jobs:
           const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
           if (!anatomyCamera || anatomyCamera.distance > 1.5 || Math.abs(anatomyCamera.target[1] - .88) > .02 || anatomyCamera.position[0] < .5 || anatomyCamera.position[2] > .9) throw new Error('Parts & Apparel did not frame the anatomy in a useful three-quarter close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
-          if (apparelWidgets.length !== 4 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
+          if (apparelWidgets.length !== 5 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           const placementWidget = page.locator('#apparel-panel [data-widget-id="apparel-placement"]');
           if (!(await placementWidget.isVisible()) || !(await page.locator('#apparel-transform-mode').isVisible())) throw new Error('The apparel placement editor is not visible.');
           await page.locator('#apparel-transform-mode').selectOption('move');
@@ -439,7 +439,7 @@ jobs:
           await page.locator('#apparel-panel [data-widget-id="interchangeable-assembly"] summary').click();
           await page.locator('#apparel-panel [data-widget-id="model-notes"] summary').click();
           await page.locator('#apparel-panel').evaluate(panel => { panel.scrollTop = 0; });
-          const dragHandle = page.locator('#apparel-panel [data-widget-id="model-notes"] .widget-drag-handle');
+          const dragHandle = page.locator('#apparel-panel [data-widget-id="interchangeable-assembly"] .widget-drag-handle');
           const dragTarget = page.locator('#apparel-panel [data-widget-id="external-anatomy"]');
           await dragHandle.scrollIntoViewIfNeeded();
           await dragTarget.scrollIntoViewIfNeeded();
@@ -480,6 +480,48 @@ jobs:
           if (JSON.stringify(femaleRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Female tab did not retain the shared rig widget order.');
           await page.locator('#parts-tab').click();
           if (await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Rig and pose controls must be hidden in Parts & Apparel.');
+          await page.locator('#parts-target').selectOption('legacy-1');
+          await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
+          const legacyEditorStart = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!legacyEditorStart.legacySource?.loaded || legacyEditorStart.meshCount < 1) throw new Error('Recovered Legacy 1 source regions did not load into the parts editor: ' + JSON.stringify(legacyEditorStart));
+          if (legacyEditorStart.legacySource.glansToneMeshCount < 1) throw new Error('The recovered source mesh did not produce a separately toned glans region: ' + JSON.stringify(legacyEditorStart.legacySource));
+          console.log('LEGACY_1_SOURCE_REGION_DIAGNOSTICS', JSON.stringify(legacyEditorStart.legacySource));
+          await page.locator('#part-scale-x').evaluate(input => { input.value = '1.25'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+          const scaledRegion = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (Math.abs(scaledRegion.selectedScale[0] - 1.25) > .02) throw new Error('Selected source region did not accept independent scale edits: ' + JSON.stringify(scaledRegion));
+          await page.locator('#parts-hide-main').check();
+          let hiddenModel = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0) throw new Error('Hide-main-model control did not clear the model from the editing view: ' + JSON.stringify(hiddenModel));
+          await page.locator('#parts-hide-main').uncheck();
+          await page.locator('#parts-bone-view').check();
+          const boneView = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!boneView.boneView || !boneView.visibleSkeleton.some(name => /^pelvis$/i.test(name)) || boneView.visibleSkeleton.some(name => !/^pelvis$/i.test(name)) || boneView.visibleSkin !== 0 || !boneView.legacySource?.parentedToPelvis) throw new Error('Bone-only view must isolate the articulated pelvis and attach Legacy 1 to its reference pivot: ' + JSON.stringify(boneView));
+          const legacyWorldBefore = boneView.selectedWorldCenter;
+          await page.locator('#parts-joint').selectOption('pelvis');
+          await page.locator('#parts-joint-angle').evaluate(input => { input.value = '18'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+          const pelvisJoint = await page.evaluate(() => window.__optimum3DEditor.jointAngles().pelvis);
+          const legacyWorldAfter = await page.evaluate(() => window.__optimumPartsEditor.state().selectedWorldCenter);
+          if (pelvisJoint.length !== 1 || Math.abs(pelvisJoint[0].x - 18 * Math.PI / 180) > .002 || Math.hypot(...legacyWorldAfter.map((value,index)=>value-legacyWorldBefore[index])) < .0001) throw new Error('The Legacy 1 pelvis articulation did not move its attached source anatomy: ' + JSON.stringify({pelvisJoint,legacyWorldBefore,legacyWorldAfter}));
+          await page.locator('#parts-bone-view').uncheck();
+          await page.locator('#parts-joint-angle').evaluate(input => { input.value = '0'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+          await page.locator('#parts-hide-main').check();
+          await page.locator('#parts-tool').selectOption('erase');
+          const erasePoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
+          if (!erasePoint) throw new Error('Could not find a visible canvas surface point on the selected Legacy 1 region for localized eraser testing.');
+          console.log('LEGACY_1_ERASER_PICK', JSON.stringify(erasePoint));
+          await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), erasePoint);
+          const erasedState = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (erasedState.erasedFaces < 1) throw new Error('Localized eraser did not remove any triangles from the selected region: ' + JSON.stringify(erasedState));
+          await page.locator('#parts-save-name').fill('CI Legacy Sculpt');
+          await page.locator('#parts-save').click();
+          const savedParts = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-named-parts-v2') || '[]'));
+          if (!savedParts.some(item => item.name === 'CI Legacy Sculpt' && item.meshes?.some(mesh => mesh.erased?.length))) throw new Error('Named save did not preserve the edited component and erased triangles.');
+          await page.locator('#parts-saved-list').selectOption('0');
+          await page.locator('#parts-load').click();
+          const restoredParts = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (restoredParts.erasedFaces < 1) throw new Error('Loading a named part version did not restore its localized erasures.');
+          await page.locator('#parts-hide-main').uncheck();
+          await page.locator('#parts-tool').selectOption('select');
           await page.locator('#apparel-panel [data-widget-id="external-anatomy"] summary').click();
           await page.locator('#external-anatomy-preset').waitFor({ state: 'visible' });
           const presets = ['rest-small','rest-medium','rest-large','erect-small','erect-medium','erect-large'];

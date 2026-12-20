@@ -78,8 +78,8 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
 });
 
 test("all editor control groups are collapsible and rearrangeable, with no poses in Apparel", () => {
-  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 7);
-  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 7);
+  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 8);
+  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 8);
   assert.match(editorHtml, /\.panel\[hidden\]\{display:none!important\}/);
   assert.match(editorHtml, /widget-drag-handle/);
   assert.match(editorHtml, /pointermove/);
@@ -124,6 +124,6 @@ test("Legacy 1 verifies the recovered historical Average Size source mesh and in
   assert.match(maleSkinSource, /export async function buildLegacyAverage/);
   assert.match(maleSkinSource, /FMA322817/);
   assert.match(maleSkinSource, /FMA54319/);
-  assert.match(maleSkinSource, /Recovered Original Average Size source geometry/);
+  assert.match(maleSkinSource, /Recovered Original Average Size ·/);
   assert.match(maleSkinSource, /interchangeable:false,integratedSkinLayer:true/);
 });
