@@ -437,6 +437,7 @@ jobs:
             return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().female, bounds: roots.debug };
           });
           console.log('FEMALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(femaleAppearanceCheck.bounds));
+          if (femaleAppearanceCheck.bounds?.clothingSkinnedMeshes < 3) throw new Error('Female hoodie must use bone-weighted torso and sleeve meshes: ' + JSON.stringify(femaleAppearanceCheck.bounds));
           if (!/(head|neck)/i.test(femaleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Female hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(femaleAppearanceCheck.bounds));
           if (femaleAppearanceCheck.selections.some(value => !value) || femaleAppearanceCheck.hair < 1 || femaleAppearanceCheck.eyes < 6 || femaleAppearanceCheck.clothing < 1 || femaleAppearanceCheck.state.hair !== 'long-straight' || femaleAppearanceCheck.state.eyes !== 'hazel' || femaleAppearanceCheck.state.clothing !== 'hoodie') throw new Error('Female appearance choices did not render and persist: ' + JSON.stringify(femaleAppearanceCheck));
           await page.locator('#skin-layer-tab').click();
