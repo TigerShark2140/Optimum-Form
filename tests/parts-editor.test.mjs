@@ -68,3 +68,33 @@ test('Legacy 1 is an optional removable component over a complete neutral pelvic
   assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
   assert.match(skin, /neutral-pelvis-base/);
 });
+
+
+test('Legacy 1 stays visible in the standalone Parts & Apparel viewport while the main model is hidden', () => {
+  assert.match(main, /object\.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved/);
+  assert.doesNotMatch(main, /object\.visible=!partsHideMain&&isLegacy&&legacySelected/);
+});
+
+test('Male and female appearance widgets expose separate hair, eye, anatomy and clothing selectors', () => {
+  for (const sex of ['male','female']) {
+    assert.match(html, new RegExp('data-appearance-panel="'+sex+'"'));
+    for (const kind of ['hair','eyes','genitalia','clothing']) {
+      assert.match(html, new RegExp('data-appearance-kind="'+kind+'" data-appearance-sex="'+sex+'"'));
+    }
+    assert.match(html, new RegExp('data-appearance-summary="'+sex+'"'));
+  }
+  assert.match(html, /value="top-bun"/);
+  assert.match(html, /value="ponytail"/);
+  assert.match(html, /value="ice-blue"/);
+  assert.match(html, /value="legacy-1">Legacy 1/);
+  assert.match(html, /value="tracksuit">Tracksuit/);
+});
+
+test('Appearance selections are stored locally and synchronized between model and Parts & Apparel widgets', () => {
+  const appearance = readFileSync(new URL('../optimum-3d-editor/src/appearance-options.js', import.meta.url), 'utf8');
+  assert.match(html, /src="\.\/src\/appearance-options\.js/);
+  assert.match(appearance, /optimum-3d-editor-appearance-selections-v1/);
+  assert.match(appearance, /localStorage\.setItem/);
+  assert.match(appearance, /data-appearance-summary/);
+  assert.match(appearance, /dispatchEvent\(new Event\("change"/);
+});
