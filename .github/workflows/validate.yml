@@ -142,7 +142,7 @@ jobs:
             ...window.__optimum3DEditor.skinLayerState(),
             state: document.querySelector('#view-label')?.textContent?.trim()
           }));
-          if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count <= skinState.skinnedCount || skinState.visible !== skinState.count || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
+          if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count <= skinState.skinnedCount || skinState.visible !== skinState.count - (debug.skinSurface?.neutralPelvicBaseMeshes || 0) || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
           if ((debug.skinSurface?.neutralPelvicBaseMeshes || 0) < 1) throw new Error('The smooth neutral pelvic base is missing beneath Legacy 1.');
