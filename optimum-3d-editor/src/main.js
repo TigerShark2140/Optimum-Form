@@ -606,7 +606,7 @@ function applyPartsVisibility(){
  if(activeSection!=="parts")return;
  maleRoot.visible=true;
  maleRoot.traverse(object=>{
-  if(object.userData?.skinLayer)object.visible=!partsHideMain&&!partsBoneView;
+  if(object.userData?.skinLayer&&!object.userData?.legacyAnatomyPart)object.visible=!partsHideMain&&!partsBoneView;
   if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
  const legacySelected=partsTargetSelect?.value==="legacy-1";
@@ -760,7 +760,7 @@ resize();animate();loadBothModels();
   // Keep the skeleton visible as the underlying reference. The separate skin
   // groups are ready for independent loading/removal once skin assets exist.
   maleSkinRoot.visible=false;
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=activeSection==="male"&&activeLayer==="skin";if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer&&!o.userData?.legacyAnatomyPart)o.visible=activeSection==="male"&&activeLayer==="skin";if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
   femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
   skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
   if(activeLayer==="skeleton"){label.textContent=(activeSection==="male"?"MALE":"FEMALE")+" SKELETON · ARTICULATED RIG";setStatus("Skeleton layer selected");}
