@@ -536,6 +536,7 @@ const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),part
 const partsStatus=$("#parts-editor-status"),partsBrush=$("#parts-brush"),partsOverallScale=$("#parts-overall-scale");
 const partsSaveName=$("#parts-save-name"),partsSavedSelect=$("#parts-saved-list");
 const partsJointSelect=$("#parts-joint"),partsJointAxis=$("#parts-joint-axis"),partsJointAngle=$("#parts-joint-angle");
+const partsViewToolbar=$("#parts-view-toolbar"),partsRemoveMainButton=$("#parts-remove-main"),partsSkeletonButton=$("#parts-skeleton-toggle");
 const partsTransformInputs=[...document.querySelectorAll("[data-part-transform]")];
 const partsSavesKey="optimum-3d-editor-named-parts-v2";
 function partsMessage(message){if(partsStatus)partsStatus.textContent=message;}
@@ -589,7 +590,7 @@ function applyPartsVisibility(){
  maleRoot.visible=true;
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer)object.visible=!partsHideMain&&!partsBoneView;
-  if(object.userData?.skeletonLayer)object.visible=partsBoneView&&/^pelvis$/i.test(object.name);
+  if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
  const legacySelected=partsTargetSelect?.value==="legacy-1";
  legacyAnatomyRoot.visible=legacySelected&&!partsBoneView;
@@ -678,8 +679,12 @@ partsTransformInputs.forEach(input=>input.addEventListener("input",()=>{
  if(type==="scale")selectedPartMesh.scale[axis]=value;
  const output=$("#"+input.id+"-value");if(output)output.textContent=type==="rotation"?Math.round(value)+"°":value.toFixed(3);
 }));
-$("#parts-hide-main")?.addEventListener("change",event=>{partsHideMain=event.target.checked;applyPartsVisibility();});
-$("#parts-bone-view")?.addEventListener("change",event=>{partsBoneView=event.target.checked;applyPartsVisibility();partsMessage(partsBoneView?"Bone view active. Skin and external surface are hidden; use the joint controls to pose the underlying skeleton.":"Surface view restored.");});
+function syncPartsViewButtons(){
+ if(partsRemoveMainButton){partsRemoveMainButton.setAttribute("aria-pressed",String(partsHideMain));partsRemoveMainButton.textContent=partsHideMain?"Restore main model":"Remove main model";}
+ if(partsSkeletonButton){partsSkeletonButton.setAttribute("aria-pressed",String(partsBoneView));partsSkeletonButton.textContent=partsBoneView?"Hide parts skeleton":"Parts skeleton";}
+}
+partsRemoveMainButton?.addEventListener("click",()=>{partsHideMain=!partsHideMain;applyPartsVisibility();syncPartsViewButtons();partsMessage(partsHideMain?"Main model hidden. Your selected part remains available for editing.":"Main model restored.");});
+partsSkeletonButton?.addEventListener("click",()=>{partsBoneView=!partsBoneView;applyPartsVisibility();syncPartsViewButtons();partsMessage(partsBoneView?"Parts skeleton shown: the pelvis structure is visible and the skin layer is hidden.":"Parts skeleton hidden. Surface editing view restored.");});
 partsJointAngle?.addEventListener("input",()=>{
  const list=maleJoints[partsJointSelect.value]||[],axis=partsJointAxis.value,value=THREE.MathUtils.degToRad(Number(partsJointAngle.value));
  list.forEach(pivot=>pivot.rotation[axis]=value);$("#parts-joint-angle-value").textContent=partsJointAngle.value+"°";
@@ -705,6 +710,7 @@ resize();animate();loadBothModels();
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
+  if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
   maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=parts?( !partsHideMain&&!partsBoneView):(male&&activeLayer==="skin");});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin"));
@@ -712,8 +718,8 @@ resize();animate();loadBothModels();
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
-  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts)refreshPartsEditor();
-  maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView):!(male&&activeLayer==="skin");});
+  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();}
+  maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
