@@ -13,6 +13,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const sensitive=new Set(["FMA322817","FMA54319"]);
  let excludedHairTriangles=0;
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
+ const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xc98279,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.86,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable skinned outer surface";group.visible=true;
  const sectionGroups=new Map();
  const sectionForPart=(partId,partLabel="")=>{
@@ -27,7 +28,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   return"torso-head";
  };
  const getSectionGroup=key=>{
-  if(!sectionGroups.has(key)){const section=new THREE.Group();section.name="Male skin section · "+key;section.userData={skinSection:key,independentlyReplaceable:true,neutralPelvicBase:key==="neutral-pelvis-base"};sectionGroups.set(key,section);group.add(section);}
+  if(!sectionGroups.has(key)){const section=new THREE.Group();section.name="Male skin section · "+key;section.userData={skinSection:key,independentlyReplaceable:true,neutralPelvicBase:key==="neutral-pelvis-base",legacyAnatomyPart:key.startsWith("legacy-1-")};sectionGroups.set(key,section);group.add(section);}
   return sectionGroups.get(key);
  };
  const sourceMeshes=[];
@@ -236,8 +237,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   // The neutral pelvic base is an overlapping surface cap, not a hollow
   // sleeve. Its single perimeter is intentionally covered by the adjacent
   // torso skin and is hidden whenever Legacy 1 is attached.
-  if(sectionKey==="neutral-pelvis-base"){
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:loops.map(loop=>loop.keys.length),center:loops[0]?.center.toArray().map(v=>Number(v.toFixed(4)) )||[0,0,0],pairSeparation:0,closureMode:"overlapping-neutral-base",sleeveExtension:0});
+  if(sectionKey==="neutral-pelvis-base"||sectionKey.startsWith("legacy-1-")){
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:loops.map(loop=>loop.keys.length),center:loops[0]?.center.toArray().map(v=>Number(v.toFixed(4)) )||[0,0,0],pairSeparation:0,closureMode:sectionKey==="neutral-pelvis-base"?"overlapping-neutral-base":"legacy-anatomy-surface",sleeveExtension:0});
    continue;
   }
   // Match the inner and outer contour at the same joint. A valid shell end
@@ -598,7 +599,7 @@ for(const {original,sectionKey,batch,attributes} of pendingBatches){
  filtered.setAttribute("skinWeight",new THREE.Float32BufferAttribute(batch.skinWeights,4));
  if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
  filtered.computeBoundingBox();filtered.computeBoundingSphere();
- const mesh=new THREE.SkinnedMesh(filtered,skinMaterial);
+ const mesh=new THREE.SkinnedMesh(filtered,sectionKey==="legacy-1-glans"?glansMaterial:skinMaterial);
  mesh.name="Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;
  if(sectionKey.startsWith("upper-arm")){mesh.userData.axillaryBridge=true;axillaryBridgeSections.add(sectionKey);}
  mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
