@@ -600,6 +600,46 @@ for(const cap of capMeshes){
 const axillaryWebCount=0,shoulderTransitionCount=0;
 if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
+ // Add fitted, skin-coloured head details to close the eye sockets and define
+ // the ears. The scalp is a smooth bald dome fitted to the underlying skull
+ // bounds rather than a hair-shaped silhouette.
+ const skullMesh=root.getObjectByName("skull"),neckPivot=root.getObjectByName("Male neck");
+ let headDetails={eyes:0,ears:0,baldScalp:false};
+ if(skullMesh&&neckPivot){
+  const skullBounds=new THREE.Box3().setFromObject(skullMesh),headSize=skullBounds.getSize(new THREE.Vector3());
+  const headCenter=neckPivot.worldToLocal(skullBounds.getCenter(new THREE.Vector3()));
+  const headGroup=new THREE.Group();headGroup.name="Male skin head details · bald scalp, ears and white eyes";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
+  const skinDetailMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.72,metalness:0,clearcoat:.04,clearcoatRoughness:.88,side:THREE.DoubleSide});
+  const eyeMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.2,metalness:0,clearcoat:.55,clearcoatRoughness:.18,side:THREE.DoubleSide});
+  const sphere=new THREE.SphereGeometry(1,32,20);
+  const scalp=new THREE.Mesh(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,Math.PI/2),skinDetailMaterial);
+  scalp.name="Smooth bald scalp contour";scalp.scale.set(headSize.x*.535,headSize.y*.43,headSize.z*.535);scalp.position.y=headSize.y*.075;scalp.userData.skinLayer=true;headGroup.add(scalp);headDetails.baldScalp=true;
+  for(const side of [-1,1]){
+   const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
+   eye.scale.set(headSize.x*.078,headSize.y*.073,headSize.z*.075);
+   eye.position.set(side*headSize.x*.18,headSize.y*.025,headSize.z*.49);
+   eye.userData.skinLayer=true;headGroup.add(eye);headDetails.eyes++;
+   const ear=new THREE.Mesh(sphere,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
+   ear.scale.set(headSize.x*.072,headSize.y*.165,headSize.z*.095);
+   ear.position.set(side*headSize.x*.505,-headSize.y*.035,headSize.z*.025);
+   ear.userData.skinLayer=true;headGroup.add(ear);headDetails.ears++;
+  }
+ }
+ // Small overlapping skin pads bridge the visible tears at movable joints.
+ // Each pad follows its own articulated skin-rig bone so it does not become
+ // a static band when the limbs are posed.
+ const jointPads=[
+  ["l shoulders",.043],["r shoulders",.043],["l elbows",.027],["r elbows",.027],
+  ["l wrists",.019],["r wrists",.019],["l hips",.044],["r hips",.044],
+  ["l knees",.031],["r knees",.031],["l ankles",.021],["r ankles",.021]
+ ];
+ for(const [suffix,radius] of jointPads){
+  const bone=skeleton.bones.find(item=>item.name.endsWith(suffix));
+  if(!bone)continue;
+  const pad=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),skinMaterial);
+  pad.name="Skin joint transition · "+suffix;pad.scale.set(radius,radius*.88,radius);
+  pad.castShadow=true;pad.receiveShadow=false;pad.userData.skinLayer=true;bone.add(pad);
+ }
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
  const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
  const sectionBoneUsage=Object.fromEntries([...sectionGroups].map(([key,section])=>{
