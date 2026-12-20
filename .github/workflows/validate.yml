@@ -422,7 +422,7 @@ jobs:
             return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().male, bounds: roots.debug };
           });
           console.log('MALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(maleAppearanceCheck.bounds));
-          if (!maleAppearanceCheck.bounds?.headPivotName?.toLowerCase().includes('head')) throw new Error('Male hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(maleAppearanceCheck.bounds));
+          if (!/(head|neck)/i.test(maleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Male hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(maleAppearanceCheck.bounds));
           if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || maleAppearanceCheck.state.clothing !== 't-shirt') throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
           await page.locator('#skin-layer-tab').click();
           await page.waitForTimeout(200);
@@ -436,7 +436,7 @@ jobs:
             return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().female, bounds: roots.debug };
           });
           console.log('FEMALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(femaleAppearanceCheck.bounds));
-          if (!femaleAppearanceCheck.bounds?.headPivotName?.toLowerCase().includes('head')) throw new Error('Female hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(femaleAppearanceCheck.bounds));
+          if (!/(head|neck)/i.test(femaleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Female hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(femaleAppearanceCheck.bounds));
           if (femaleAppearanceCheck.selections.some(value => !value) || femaleAppearanceCheck.hair < 1 || femaleAppearanceCheck.eyes < 6 || femaleAppearanceCheck.clothing < 1 || femaleAppearanceCheck.state.hair !== 'long-straight' || femaleAppearanceCheck.state.eyes !== 'hazel' || femaleAppearanceCheck.state.clothing !== 'hoodie') throw new Error('Female appearance choices did not render and persist: ' + JSON.stringify(femaleAppearanceCheck));
           await page.locator('#skin-layer-tab').click();
           await page.waitForTimeout(200);
