@@ -11,7 +11,8 @@ const maleSkinSource = readFileSync(new URL("src/male-skin.js", editorRoot), "ut
 test("Parts & Apparel exposes only Legacy 1 while keeping the original preset module isolated", () => {
   const start = editorHtml.indexOf('id="external-anatomy-preset"');
   const selector = editorHtml.slice(start, editorHtml.indexOf("</select>", start));
-  assert.match(selector, /value="legacy-1" selected/);
+  assert.match(selector, /value="none" selected/);
+  assert.match(selector, /value="legacy-1"/);
   assert.doesNotMatch(selector, /value="(?:rest|erect|original)-/);
   assert.match(editorHtml, /<select id="parts-target"><option value="legacy-1" selected>/);
   for (const preset of ["rest-small","rest-medium","rest-large","erect-small","erect-medium","erect-large"]) assert.ok(moduleSource.includes(`"${preset}"`));
@@ -76,8 +77,8 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
 });
 
 test("all editor control groups are collapsible and rearrangeable, with no poses in Apparel", () => {
-  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 8);
-  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 8);
+  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 10);
+  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 10);
   assert.match(editorHtml, /\.panel\[hidden\]\{display:none!important\}/);
   assert.match(editorHtml, /widget-drag-handle/);
   assert.match(editorHtml, /pointermove/);
@@ -119,7 +120,10 @@ test("Legacy 1 reuses the original skinned source regions as independently edita
   assert.match(editorMain, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
   assert.match(editorMain, /legacyAnatomyRoot\.attach\(section\)/);
   assert.match(editorMain, /legacySkinnedMeshes\.every\(mesh=>mesh\.skeleton===skinSkeleton\)/);
-  assert.match(editorMain, /integratedSkinLayer:true,interchangeable:false/);
+  assert.match(editorMain, /integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:true/);
+  assert.match(editorMain, /if\(preset==="none"\)/);
+  assert.match(editorMain, /externalAnatomyAttached=legacyAnatomyRoot\.children\.length>0/);
+  assert.match(editorMain, /syncLegacyPelvicSurfaceVisibility\(\)/);
   assert.match(maleSkinSource, /FMA322817/);
   assert.match(maleSkinSource, /FMA54319/);
   assert.match(maleSkinSource, /legacy-1-glans/);

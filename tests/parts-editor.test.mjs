@@ -18,17 +18,21 @@ test('Parts & Apparel exposes localized sculpting, component transforms and name
   assert.match(main, /optimum-3d-editor-named-parts-v2/);
 });
 
-test('Parts & Apparel exposes viewport model and pelvis-skeleton toggles without the old checkboxes', () => {
-  assert.match(html, /id="parts-remove-main"/);
-  assert.match(html, /id="parts-skeleton-toggle"/);
+test('Parts & Apparel is a standalone workspace with the main model and skeleton references hidden', () => {
+  assert.match(html, /Standalone part editor · main model hidden · free 3D placement/);
+  assert.doesNotMatch(html, /id="parts-remove-main"|id="parts-skeleton-toggle"/);
   assert.doesNotMatch(html, /id="parts-hide-main"|id="parts-bone-view"/);
-  assert.match(main, /partsRemoveMainButton/);
-  assert.match(main, /partsSkeletonButton/);
   assert.match(html, /id="parts-joint-angle"/);
-  assert.match(main, /partsBoneView/);
-  assert.match(main, /partsHideMain/);
+  assert.match(html, /data-widget-id="external-anatomy"/);
+  assert.match(html, /data-widget-id="interchangeable-assembly"/);
+  assert.match(html, /data-widget-id="apparel-placement"/);
+  const rigPanel = html.slice(html.indexOf('aria-label="Skeleton pose controls"'), html.indexOf('</aside>', html.indexOf('aria-label="Skeleton pose controls"')));
+  assert.match(rigPanel, /data-widget-id="saved-models"/);
+  assert.match(rigPanel, /data-widget-id="parts-library"/);
+  assert.match(main, /partsHideMain=true/);
+  assert.match(main, /selectedPosition:selectedPartMesh/);
+  assert.match(html, /id="part-position-x"[^>]*min="-5" max="5"/);
   assert.match(main, /maleJoints\[partsJointSelect\.value\]/);
-  assert.match(main, /Male pelvis articulation/);
   assert.match(html, /value="pelvis"/);
 });
 
@@ -50,4 +54,17 @@ test('male skin adds no procedural skull cap or ears and retains buried joint ov
   assert.match(skin, /THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.14,\.065,\.085\)/);
   assert.match(skin, /\[1,\.42\]/);
   assert.doesNotMatch(skin, /jointPads/);
+});
+
+
+test('Legacy 1 is an optional removable component over a complete neutral pelvic base', () => {
+  assert.match(html, /<option value="none" selected>Neutral anatomy/);
+  assert.match(html, /<option value="legacy-1">Legacy 1/);
+  assert.match(main, /interchangeable:true,neutralBaseFallback:true/);
+  assert.match(main, /if\(preset==="none"\)/);
+  assert.match(main, /externalAnatomyAttached=legacyAnatomyRoot\.children\.length>0/);
+  assert.match(main, /optionalAnatomy:section==="male"&&externalAnatomyAttached/);
+  assert.match(main, /saved\.target==="external"\|\|saved\.target==="legacy-1"/);
+  assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
+  assert.match(skin, /neutral-pelvis-base/);
 });

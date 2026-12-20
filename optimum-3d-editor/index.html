@@ -51,7 +51,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <button class="layer-tab" id="skeleton-layer-tab" role="tab" aria-selected="true" aria-controls="editor-panel" data-layer="skeleton">SKELETON</button>
 <button class="layer-tab" id="skin-layer-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-layer="skin">SKIN</button>
 </nav>
-<div id="parts-view-toolbar" class="parts-view-toolbar" hidden><button class="action" id="parts-remove-main" type="button" aria-pressed="false">Remove main model</button><button class="action" id="parts-skeleton-toggle" type="button" aria-pressed="false">Parts skeleton</button></div>
+<div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span></div>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
 <div class="view-label" id="view-label">MALE SKELETON · ARTICULATED RIG</div><canvas id="model-canvas" aria-label="Rotatable 3D skeleton model"></canvas>
@@ -68,21 +68,22 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <input id="angle-slider" type="range" min="-100" max="100" value="0" step="1"><div class="range-row"><span>-100°</span><strong id="angle-value">0°</strong><span>+100°</span></div>
 </div></details>
 <details class="group group-widget" data-widget-id="skeleton-structure" open><summary class="widget-summary"><span>Skeleton structure</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note">Male source: Open Anatomy 3D anatomy-male.glb. Female source: Open Anatomy 3D anatomy-female.glb. Both are adapted from BodyParts3D (© DBCLS), Human Reference Atlas (HuBMAP) and MakeHuman (CC0), CC BY 4.0; https://github.com/MervinR07/open-anatomy-3d. Both models use articulated shoulder, elbow, wrist, hip, knee, ankle, spine and neck pivots.</p></div></details>
-</aside>
-<aside class="panel" id="apparel-panel" aria-label="Parts and apparel controls" hidden>
-<h3>PARTS &amp; APPAREL</h3>
-<details class="group group-widget" data-widget-id="external-anatomy" open><summary class="widget-summary"><span>External anatomy</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>Legacy 1 · Average Size is the only retained male anatomy model. It is integrated with the male skin layer and can be edited in the Parts editor below.</p>
+
+<details class="group group-widget" data-widget-id="saved-models" open><summary class="widget-summary"><span>Saved models</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><label class="note" for="model-save-name">Model name</label><input id="model-save-name" type="text" maxlength="48" placeholder="Name this model"><button class="action primary" id="model-save" type="button">Save model</button><label class="note" for="model-saved-list">Your saved models</label><select id="model-saved-list"><option value="">No saved models yet</option></select><button class="action" id="model-load" type="button">Load selected model</button><p class="note" id="model-save-status" role="status" aria-live="polite">Default models are neutral and contain no optional genital anatomy.</p></div></details>
+<details class="group group-widget" data-widget-id="parts-library" open><summary class="widget-summary"><span>Parts &amp; Apparel</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><label class="note" for="model-part-library">Saved components</label><select id="model-part-library"><option value="">No saved components yet</option></select><button class="action" id="model-part-attach" type="button">Add to this model</button><p class="note" id="model-part-status" role="status" aria-live="polite">Create and save reusable components in the Parts &amp; Apparel workspace.</p></div></details>
+<details class="group group-widget" data-widget-id="external-anatomy" open><summary class="widget-summary"><span>External anatomy</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>The male model starts with complete neutral anatomy. Legacy 1 is an optional, removable component that fits over the neutral base.</p>
 <label class="note" for="external-anatomy-preset">Anatomy preset</label>
 <select id="external-anatomy-preset">
-<option value="legacy-1" selected>Legacy 1 · Average Size</option>
+<option value="none" selected>Neutral anatomy · no attachment</option>
+<option value="legacy-1">Legacy 1 · Average Size</option>
 </select>
 </div></details>
-<details class="group group-widget" data-widget-id="interchangeable-assembly" open><summary class="widget-summary"><span>Legacy 1 visibility</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Legacy 1 · Average Size selected. The recovered original source mesh is integrated with the male skin layer.</p>
+<details class="group group-widget" data-widget-id="interchangeable-assembly" open><summary class="widget-summary"><span>Optional anatomy attachment</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Neutral anatomy selected. Legacy 1 is optional and can be attached or removed without leaving a hole.</p>
 <button class="action" id="external-anatomy-remove" type="button">Remove Legacy 1</button>
 <button class="action primary" id="external-anatomy-restore" type="button">Restore Legacy 1</button>
 </div></details>
 <details class="group group-widget" data-widget-id="apparel-placement" open><summary class="widget-summary"><span>Apparel placement &amp; orientation</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
-<p class="note">Legacy 1 is integrated with the male skin layer. Use the Parts editor component controls below to move, rotate and scale it. These placement controls remain available for future replaceable apparel items.</p>
+<p class="note">Optional anatomy and apparel components can be moved, rotated and scaled independently of the neutral base model.</p>
 <label class="note" for="apparel-transform-mode">Editing mode</label>
 <select id="apparel-transform-mode"><option value="move">Move · drag on model</option><option value="rotate">Rotate · adjust orientation</option><option value="scale">Scale · adjust size</option></select>
 <div class="placement-grid">
@@ -97,6 +98,12 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <div class="button-row"><button class="action primary" id="apparel-placement-save" type="button">Save placement</button><button class="action" id="apparel-placement-reset" type="button">Reset placement</button></div>
 <p class="note" id="apparel-placement-status" role="status" aria-live="polite">Default placement. Changes are not saved until you press Save.</p>
 </div></details>
+</aside>
+<aside class="panel" id="apparel-panel" aria-label="Parts and apparel controls" hidden>
+<h3>PARTS &amp; APPAREL</h3>
+
+
+
 <details class="group group-widget" data-widget-id="parts-editor-tools" open><summary class="widget-summary"><span>Parts editor · sculpt &amp; save</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
 <p class="note">Edit a copy of the selected assembly. Legacy 1's recovered source remains intact; named edits are stored locally on this device.</p>
 <label class="note" for="parts-target">Editing target</label><select id="parts-target"><option value="legacy-1" selected>Legacy 1 · Average Size</option></select>
@@ -105,9 +112,9 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label class="placement-control">Eraser radius <output id="parts-brush-value">12 mm</output><input id="parts-brush" type="range" min="0.003" max="0.045" step="0.001" value="0.012"></label>
 <label class="placement-control">Overall item size <output id="parts-overall-scale-value">1.00×</output><input id="parts-overall-scale" type="range" min="0.35" max="2.50" step="0.01" value="1"></label>
 <div class="placement-grid">
-<label class="placement-control">Area position X <output id="part-position-x-value">0.000</output><input id="part-position-x" data-part-transform="position" data-axis="x" type="range" min="-0.15" max="0.15" step="0.001" value="0"></label>
-<label class="placement-control">Area position Y <output id="part-position-y-value">0.000</output><input id="part-position-y" data-part-transform="position" data-axis="y" type="range" min="-0.15" max="0.15" step="0.001" value="0"></label>
-<label class="placement-control">Area position Z <output id="part-position-z-value">0.000</output><input id="part-position-z" data-part-transform="position" data-axis="z" type="range" min="-0.15" max="0.15" step="0.001" value="0"></label>
+<label class="placement-control">Area position X <output id="part-position-x-value">0.000</output><input id="part-position-x" data-part-transform="position" data-axis="x" type="range" min="-5" max="5" step="0.001" value="0"></label>
+<label class="placement-control">Area position Y <output id="part-position-y-value">0.000</output><input id="part-position-y" data-part-transform="position" data-axis="y" type="range" min="-5" max="5" step="0.001" value="0"></label>
+<label class="placement-control">Area position Z <output id="part-position-z-value">0.000</output><input id="part-position-z" data-part-transform="position" data-axis="z" type="range" min="-5" max="5" step="0.001" value="0"></label>
 <label class="placement-control">Area rotation X <output id="part-rotation-x-value">0°</output><input id="part-rotation-x" data-part-transform="rotation" data-axis="x" type="range" min="-180" max="180" step="1" value="0"></label>
 <label class="placement-control">Area rotation Y <output id="part-rotation-y-value">0°</output><input id="part-rotation-y" data-part-transform="rotation" data-axis="y" type="range" min="-180" max="180" step="1" value="0"></label>
 <label class="placement-control">Area rotation Z <output id="part-rotation-z-value">0°</output><input id="part-rotation-z" data-part-transform="rotation" data-axis="z" type="range" min="-180" max="180" step="1" value="0"></label>
@@ -128,7 +135,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </main>
 <footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 025 · MODULAR PARTS EDITOR</span></footer>
 </div>
-<script type="module" src="./src/main.js?v=326"></script>
+<script type="module" src="./src/main.js?v=328"></script>
 
 <script>
 (()=>{
