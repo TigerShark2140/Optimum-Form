@@ -383,7 +383,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      }
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const shoulderRootOverlap=sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start";
-     const extensionDistance=shoulderRootOverlap ? 0.055 : THREE.MathUtils.clamp(axis.length()*.06,.025,.035);
+     const extensionDistance=shoulderRootOverlap ? 0.055 : THREE.MathUtils.clamp(axis.length()*.14,.065,.085);
      sleeveExtension=extensionDistance;
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
@@ -419,7 +419,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // Follow the source opening with a short inward taper, then continue
      // through the neighbouring shell and close only at the buried far end.
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     const sleeveTapers=shoulderRootOverlap?[[.10,.94],[.34,.78],[.68,.52],[1,.24]]:[[.10,.90],[.34,.68],[.68,.38],[1,.12]];
+     const sleeveTapers=shoulderRootOverlap?[[.10,.98],[.34,.90],[.68,.72],[1,.42]]:[[.10,.96],[.34,.84],[.68,.62],[1,.34]];
      const endTaper=sleeveTapers[sleeveTapers.length-1][1];
      for(const [fraction,taper] of sleeveTapers){
       const distance=extensionDistance*fraction;
@@ -614,45 +614,11 @@ for(const cap of capMeshes){
 const axillaryWebCount=0,shoulderTransitionCount=0;
 if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
- // Add fitted, skin-coloured head details to close the eye sockets and define
- // the ears. The scalp is a smooth bald dome fitted to the underlying skull
- // bounds rather than a hair-shaped silhouette.
- const skullMesh=root.getObjectByName("skull"),neckPivot=root.getObjectByName("Male neck");
-  let headDetails={eyes:0,ears:0,baldScalp:false};
-  if(skullMesh&&neckPivot){
-   const skullBounds=new THREE.Box3().setFromObject(skullMesh),headSize=skullBounds.getSize(new THREE.Vector3());
-   const headCenter=neckPivot.worldToLocal(skullBounds.getCenter(new THREE.Vector3()));
-   const headGroup=new THREE.Group();headGroup.name="Male skin head details · smooth bald scalp and defined ears";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
-   const skinDetailMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.74,metalness:0,clearcoat:.025,clearcoatRoughness:.92,emissive:0x1b0e09,emissiveIntensity:.035,side:THREE.DoubleSide});
-   const sphere=new THREE.SphereGeometry(1,32,24);
-   const earGeometry=sphere.clone(),earPosition=earGeometry.getAttribute("position");
-   for(let vertex=0;vertex<earPosition.count;vertex++){const y=earPosition.getY(vertex),taper=.42+.58*(1-y*y);earPosition.setX(vertex,earPosition.getX(vertex)*taper);earPosition.setZ(vertex,earPosition.getZ(vertex)*(.76+.24*(1-y*y)));}
-   earGeometry.computeVertexNormals();
-   // A smooth upper cranial dome sits just outside the skull. Its lower edge
-   // is buried by the face shell, avoiding the visible cap seam and covering
-   // the old hair-shaped top geometry.
-   const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,1.58);
-   const scalp=new THREE.Mesh(scalpGeometry,skinDetailMaterial);
-   scalp.name="Smooth bald scalp contour";scalp.scale.set(headSize.x*.56,headSize.y*.53,headSize.z*.58);scalp.position.set(0,headSize.y*.015,0);
-   scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=true;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
-   skullMesh.traverse(object=>{if(object.isMesh){object.userData.skeletonLayer=true;object.userData.skinLayer=false;}});
-   for(const side of [-1,1]){
-    const ear=new THREE.Mesh(earGeometry,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
-    ear.scale.set(headSize.x*.12,headSize.y*.2,headSize.z*.07);
-    ear.position.set(side*headSize.x*.56,-headSize.y*.14,headSize.z*.025);
-    ear.rotation.z=side*.12;ear.rotation.y=side*-.22;ear.renderOrder=5;
-    ear.userData.skinLayer=true;headGroup.add(ear);
-    const concha=new THREE.Mesh(sphere,new THREE.MeshPhysicalMaterial({color:0xc18e7c,roughness:.86,metalness:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
-    concha.name=side<0?"Left ear concha":"Right ear concha";
-    concha.scale.set(headSize.x*.05,headSize.y*.1,headSize.z*.03);
-    concha.position.set(side*headSize.x*.585,-headSize.y*.15,headSize.z*.068);
-    concha.rotation.z=side*.12;concha.renderOrder=6;concha.userData.skinLayer=true;headGroup.add(concha);
-    const tragus=new THREE.Mesh(sphere,skinDetailMaterial);tragus.name=side<0?"Left ear tragus":"Right ear tragus";
-    tragus.scale.set(headSize.x*.03,headSize.y*.045,headSize.z*.025);
-    tragus.position.set(side*headSize.x*.55,-headSize.y*.19,headSize.z*.075);
-    tragus.renderOrder=6;tragus.userData.skinLayer=true;headGroup.add(tragus);headDetails.ears++;
-   }
-  }
+ // Do not add procedural head accessories. The imported head surface must
+ // define the scalp itself; no separate skull cap, ears, or hair-like overlay
+ // is permitted in the male skin layer.
+ const skullMesh=root.getObjectByName("skull");
+ if(skullMesh)skullMesh.traverse(object=>{if(object.isMesh){object.userData.skeletonLayer=true;object.userData.skinLayer=false;}});
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
  const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
  const sectionBoneUsage=Object.fromEntries([...sectionGroups].map(([key,section])=>{

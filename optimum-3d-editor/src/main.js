@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin.js?v=16";
+import { buildMaleSkin } from "./male-skin.js?v=17";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
@@ -346,7 +346,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   root.userData.maleSkinSections=Object.fromEntries(Object.entries(skin.sections).filter(([key])=>!key.startsWith("legacy-1-")));
   root.userData.neutralPelvicBase=skin.sections["neutral-pelvis-base"]||null;
   root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});legacyAnatomyRoot.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
-  root.userData.maleSkinMeshCount=skin.count;
+  root.userData.maleSkinMeshCount=root.userData.maleSkinMeshes.length;
   root.userData.maleSkinSkeleton=skinSkeleton;
   root.userData.maleSkinBoneIndices={spine:spineBone,neck:neckBone,shoulders:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).shoulders)),elbows:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).elbows)),wrists:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).wrists)),hips:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).hips)),knees:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).knees)),ankles:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).ankles))};
   skin.group.visible=true;
