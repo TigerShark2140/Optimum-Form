@@ -636,7 +636,7 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
    const scalp=new THREE.Mesh(scalpGeometry,skinDetailMaterial);
    scalp.name="Smooth bald scalp contour";scalp.scale.set(headSize.x*.56,headSize.y*.53,headSize.z*.58);scalp.position.set(0,headSize.y*.015,0);
    scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=true;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
-   if(skullMesh.isMesh){skullMesh.userData.skeletonLayer=true;skullMesh.userData.skinLayer=false;}
+   skullMesh.traverse(object=>{if(object.isMesh){object.userData.skeletonLayer=true;object.userData.skinLayer=false;}});
    for(const side of [-1,1]){
     const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
     eye.scale.set(headSize.x*.065,headSize.y*.06,headSize.z*.05);
