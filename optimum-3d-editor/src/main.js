@@ -617,7 +617,7 @@ function applyPartsVisibility(){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    object.visible=!partsHideMain&&isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
-  if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
+  if(object.userData?.skeletonLayer)object.visible=partsBoneView&&/^pelvis$/i.test(object.name);
  });
  legacyAnatomyRoot.visible=!partsHideMain&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
  externalAnatomyRoot.visible=!partsHideMain&&!legacySelected&&!partsBoneView;
