@@ -46,8 +46,8 @@ test('male skin adds no procedural skull cap or ears and retains buried joint ov
   assert.doesNotMatch(skin, /Smooth bald scalp contour|defined ear|ear concha|ear tragus/);
   assert.match(skin, /Do not add procedural head accessories/);
   assert.match(skin, /sharedJointSeam/);
-  assert.match(skin, /sleeveExtensionCount\\+\\+/);
-  assert.match(skin, /THREE\\.MathUtils\\.clamp\\(axis\\.length\\(\\)\\*\\.14,\\.065,\\.085\\)/);
-  assert.match(skin, /\\[1,\\.42\\]/);
+  assert.match(skin, /sleeveExtensionCount\+\+/);
+  assert.match(skin, /THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.14,\.065,\.085\)/);
+  assert.match(skin, /\[1,\.42\]/);
   assert.doesNotMatch(skin, /jointPads/);
 });
