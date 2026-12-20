@@ -670,7 +670,12 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
    const ear=new THREE.Mesh(sphere,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
    ear.scale.set(headSize.x*.09,headSize.y*.16,headSize.z*.12);
    ear.position.set(side*headSize.x*.54,-headSize.y*.10,headSize.z*.025);
-   ear.userData.skinLayer=true;headGroup.add(ear);headDetails.ears++;
+   ear.userData.skinLayer=true;headGroup.add(ear);
+   const concha=new THREE.Mesh(sphere,new THREE.MeshPhysicalMaterial({color:0xc18e7c,roughness:.82,metalness:0,side:THREE.DoubleSide}));
+   concha.name=side<0?"Left ear concha":"Right ear concha";
+   concha.scale.set(headSize.x*.036,headSize.y*.074,headSize.z*.025);
+   concha.position.set(side*headSize.x*.555,-headSize.y*.105,headSize.z*.135);
+   concha.userData.skinLayer=true;headGroup.add(concha);headDetails.ears++;
   }
  }
  // Small overlapping skin pads bridge the visible tears at movable joints.
