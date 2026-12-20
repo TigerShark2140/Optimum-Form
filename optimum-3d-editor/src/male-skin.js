@@ -822,7 +822,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
    clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
    sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
    specularIntensity:.32,side:THREE.DoubleSide,
-   map:null,vertexColors:false,transparent:false,opacity:1,depthWrite:true
+   map:null,vertexColors:false,transparent:false,opacity:1,depthTest:false,depthWrite:false
   });
   material.color.setHex(isGlans?0xc98279:0xe0b49a);
   material.needsUpdate=true;
@@ -851,7 +851,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   geometry.boundingBox=bounds;geometry.boundingSphere=new THREE.Sphere(bounds.getCenter(new THREE.Vector3()),bounds.getSize(new THREE.Vector3()).length()/2);
   const mesh=new THREE.Mesh(geometry,makeSkinMaterial(batch,isGlans));
   mesh.name="Recovered Original Average Size · "+label;
-  mesh.castShadow=false;mesh.receiveShadow=false;
+  mesh.castShadow=false;mesh.receiveShadow=false;mesh.renderOrder=10;mesh.frustumCulled=false;
   mesh.userData={legacySource:true,sourcePartIds:[...legacyPartIds],sourcePartId:batch.sourcePartId,sourcePartIndex:batch.partIndex,sourcePartLabel:label,glansTone:isGlans,interchangeable:false,integratedSkinLayer:true};
   group.add(mesh);
  };
