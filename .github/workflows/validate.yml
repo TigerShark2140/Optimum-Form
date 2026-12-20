@@ -161,8 +161,8 @@ jobs:
           if (!debug.skinSurface.boundaryTopology.boundaryLoopProximities?.every(pair => pair.section === 'torso-head' ? pair.pairSeparation < 0.15 : pair.pairSeparation < 0.04)) {
             throw new Error('Male skin boundary pairing found contours that are too far apart for their shell or pelvic bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
-          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'curved-pelvic-base').length !== 1) {
-            throw new Error('The neutral pelvic base must be closed by one curved, weighted surface bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
+          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'overlapping-neutral-base').length !== 1) {
+            throw new Error('The neutral pelvic base must remain one overlapping, removable surface cap: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
           }
           const expectedSharedSeamEndpoints = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'].flatMap(section => [section + ':start', section + ':end']);
           const actualSharedSeamEndpoints = debug.skinSurface.boundaryTopology.sharedJointSeamEndpoints || [];
