@@ -8,15 +8,13 @@ const editorHtml = readFileSync(new URL("index.html", editorRoot), "utf8");
 const editorMain = readFileSync(new URL("src/main.js", editorRoot), "utf8");
 const maleSkinSource = readFileSync(new URL("src/male-skin.js", editorRoot), "utf8");
 
-test("external anatomy offers six interchangeable resting and erect size presets", () => {
-  const ids = [...moduleSource.matchAll(/^  "(rest|erect)-(small|medium|large)":/gm)].map(match => match[0]);
-  assert.equal(ids.length, 6);
-  for (const state of ["rest", "erect"]) {
-    for (const size of ["small", "medium", "large"]) {
-      assert.ok(moduleSource.includes(`"${state}-${size}"`));
-      assert.ok(editorHtml.includes(`value="${state}-${size}"`));
-    }
-  }
+test("Parts & Apparel exposes only Legacy 1 while keeping the original preset module isolated", () => {
+  const start = editorHtml.indexOf('id="external-anatomy-preset"');
+  const selector = editorHtml.slice(start, editorHtml.indexOf("</select>", start));
+  assert.match(selector, /value="legacy-1" selected/);
+  assert.doesNotMatch(selector, /value="(?:rest|erect|original)-/);
+  assert.match(editorHtml, /<select id="parts-target"><option value="legacy-1" selected>/);
+  for (const preset of ["rest-small","rest-medium","rest-large","erect-small","erect-medium","erect-large"]) assert.ok(moduleSource.includes(`"${preset}"`));
 });
 
 test("each preset is a single replaceable assembly with both testes and a shared pelvic socket", () => {
@@ -104,8 +102,8 @@ test("apparel placement supports direct 3D dragging, axis transforms and saved p
 });
 
 
-test("six Original Naked Skin silhouettes are available beside the newer anatomy presets", () => {
-  for (let i=1;i<=6;i++) assert.ok(editorHtml.includes(`value="original-${i}"`));
+test("Original Naked Skin silhouettes are no longer selectable in Parts & Apparel", () => {
+  for (let i=1;i<=6;i++) assert.ok(!editorHtml.includes(`value="original-${i}"`));
   assert.match(moduleSource, /buildOriginalAppearanceAnatomy/);
   assert.match(moduleSource, /Original base/);
   assert.match(moduleSource, /Original shaft/);
@@ -116,7 +114,7 @@ test("six Original Naked Skin silhouettes are available beside the newer anatomy
 
 test("Legacy 1 verifies the recovered historical Average Size source mesh and integrated skin-layer wiring", () => {
   assert.ok(editorHtml.includes('value="legacy-1"'));
-  assert.match(editorHtml, /Legacy 1 · Average Size \(original source mesh\)/);
+  assert.match(editorHtml, /Legacy 1 · Average Size/);
   assert.match(editorMain, /buildMaleSkin, buildLegacyAverage/);
   assert.match(editorMain, /buildLegacyAverage\(\{THREE,loader/);
   assert.ok(editorMain.includes("legacyAnatomyRoot.add(legacyAverage)"));

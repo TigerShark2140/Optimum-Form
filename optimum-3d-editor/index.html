@@ -36,6 +36,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .widget-content>p:first-child{margin-top:0}
 .group-widget.is-dragging{opacity:.45;border:1px dashed var(--blue);border-radius:10px}
 .group-widget.drop-target{outline:1px solid #55a8ff;border-radius:10px}
+ .parts-view-toolbar{position:absolute;left:12px;right:12px;top:38px;z-index:5;display:flex;gap:8px;pointer-events:auto}.parts-view-toolbar[hidden]{display:none}.parts-view-toolbar .action{flex:1;min-width:0;background:#12243aee;border-color:#42658a}.parts-view-toolbar .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}.viewport:has(#parts-view-toolbar:not([hidden])) .view-label{top:12px}
 </style>
 </head>
 <body>
@@ -52,6 +53,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </nav>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
+<div id="parts-view-toolbar" class="parts-view-toolbar" hidden><button class="action" id="parts-remove-main" type="button" aria-pressed="false">Remove main model</button><button class="action" id="parts-skeleton-toggle" type="button" aria-pressed="false">Parts skeleton</button></div>
 <div class="view-label" id="view-label">MALE SKELETON · ARTICULATED RIG</div><canvas id="model-canvas" aria-label="Rotatable 3D skeleton model"></canvas>
 <div class="view-hint" id="view-hint">Drag to orbit · Pinch or scroll to zoom</div><div class="placeholder" id="other-placeholder" hidden><div class="placeholder-mark">O3</div><h2 id="other-title">Female model workspace</h2><p id="other-description">The female skeleton workspace is being prepared.</p></div>
 </section>
@@ -69,32 +71,18 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </aside>
 <aside class="panel" id="apparel-panel" aria-label="Parts and apparel controls" hidden>
 <h3>PARTS &amp; APPAREL</h3>
-<details class="group group-widget" data-widget-id="external-anatomy" open><summary class="widget-summary"><span>External anatomy</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>Select one complete, interchangeable male external-anatomy assembly. Each option includes the shaft, glans, scrotal envelope and both testes as one removable component.</p>
+<details class="group group-widget" data-widget-id="external-anatomy" open><summary class="widget-summary"><span>External anatomy</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>Legacy 1 · Average Size is the only retained male anatomy model. It is integrated with the male skin layer and can be edited in the Parts editor below.</p>
 <label class="note" for="external-anatomy-preset">Anatomy preset</label>
 <select id="external-anatomy-preset">
-<option value="rest-small">Resting · Small</option>
-<option value="rest-medium" selected>Resting · Medium</option>
-<option value="rest-large">Resting · Large</option>
-<option value="erect-small">Erect · Small</option>
-<option value="erect-medium">Erect · Medium</option>
-<option value="erect-large">Erect · Large</option>
-<option value="legacy-1">Legacy 1 · Average Size (original source mesh)</option>
-<optgroup label="Original Versions">
-<option value="original-1">Original 1</option>
-<option value="original-2">Original 2</option>
-<option value="original-3">Original 3</option>
-<option value="original-4">Original 4</option>
-<option value="original-5">Original 5</option>
-<option value="original-6">Original 6</option>
-</optgroup>
+<option value="legacy-1" selected>Legacy 1 · Average Size</option>
 </select>
 </div></details>
-<details class="group group-widget" data-widget-id="interchangeable-assembly" open><summary class="widget-summary"><span>Interchangeable assembly</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Resting · Medium selected. The assembly is attached at the male pelvic socket and can be replaced by choosing another preset.</p>
-<button class="action" id="external-anatomy-remove" type="button">Remove assembly</button>
-<button class="action primary" id="external-anatomy-restore" type="button">Restore selected assembly</button>
+<details class="group group-widget" data-widget-id="interchangeable-assembly" open><summary class="widget-summary"><span>Legacy 1 visibility</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Legacy 1 · Average Size selected. The recovered original source mesh is integrated with the male skin layer.</p>
+<button class="action" id="external-anatomy-remove" type="button">Remove Legacy 1</button>
+<button class="action primary" id="external-anatomy-restore" type="button">Restore Legacy 1</button>
 </div></details>
 <details class="group group-widget" data-widget-id="apparel-placement" open><summary class="widget-summary"><span>Apparel placement &amp; orientation</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
-<p class="note">Position the selected external-anatomy assembly directly on the 3D model. In Move mode, drag the assembly itself; use the controls below for precise placement and orientation. Save stores this preset locally on this device.</p>
+<p class="note">Legacy 1 is integrated with the male skin layer. Use the Parts editor component controls below to move, rotate and scale it. These placement controls remain available for future replaceable apparel items.</p>
 <label class="note" for="apparel-transform-mode">Editing mode</label>
 <select id="apparel-transform-mode"><option value="move">Move · drag on model</option><option value="rotate">Rotate · adjust orientation</option><option value="scale">Scale · adjust size</option></select>
 <div class="placement-grid">
@@ -111,7 +99,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </div></details>
 <details class="group group-widget" data-widget-id="parts-editor-tools" open><summary class="widget-summary"><span>Parts editor · sculpt &amp; save</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
 <p class="note">Edit a copy of the selected assembly. Legacy 1's recovered source remains intact; named edits are stored locally on this device.</p>
-<label class="note" for="parts-target">Editing target</label><select id="parts-target"><option value="external" selected>Selected external anatomy preset</option><option value="legacy-1">Legacy 1 · Average Size</option></select>
+<label class="note" for="parts-target">Editing target</label><select id="parts-target"><option value="legacy-1" selected>Legacy 1 · Average Size</option></select>
 <label class="note" for="parts-tool">Tool</label><select id="parts-tool"><option value="select">Select component</option><option value="erase">Localized eraser</option><option value="move">Move whole item</option></select>
 <label class="note" for="parts-component">Geometric area / component</label><select id="parts-component"></select>
 <label class="placement-control">Eraser radius <output id="parts-brush-value">12 mm</output><input id="parts-brush" type="range" min="0.003" max="0.045" step="0.001" value="0.012"></label>
@@ -127,17 +115,15 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label class="placement-control">Area scale Y <output id="part-scale-y-value">1.000</output><input id="part-scale-y" data-part-transform="scale" data-axis="y" type="range" min="0.2" max="3" step="0.01" value="1"></label>
 <label class="placement-control">Area scale Z <output id="part-scale-z-value">1.000</output><input id="part-scale-z" data-part-transform="scale" data-axis="z" type="range" min="0.2" max="3" step="0.01" value="1"></label>
 </div>
-<label class="note"><input id="parts-hide-main" type="checkbox"> Hide main model while editing</label>
-<label class="note"><input id="parts-bone-view" type="checkbox"> Bone view · hide skin, show pelvis structure</label>
 <label class="note" for="parts-joint">Internal skeleton joint</label><select id="parts-joint"><option value="hips">Hips</option><option value="pelvis">Pelvis</option><option value="spine">Spine</option><option value="shoulders">Shoulders</option><option value="knees">Knees</option><option value="elbows">Elbows</option><option value="neck">Neck</option></select>
 <label class="note" for="parts-joint-axis">Joint axis</label><select id="parts-joint-axis"><option value="x">X · flex / extend</option><option value="y">Y · turn</option><option value="z">Z · side movement</option></select>
 <label class="placement-control">Joint angle <output id="parts-joint-angle-value">0°</output><input id="parts-joint-angle" type="range" min="-100" max="100" value="0" step="1"></label>
 <label class="note" for="parts-save-name">Save edited item under a new name</label><input id="parts-save-name" type="text" maxlength="48" placeholder="Enter a new version name">
 <button class="action primary" id="parts-save" type="button">Save as new version</button>
 <label class="note" for="parts-saved-list">Saved versions on this device</label><select id="parts-saved-list"></select><button class="action" id="parts-load" type="button">Load selected version</button>
-<p class="note" id="parts-editor-status" role="status" aria-live="polite">Select Legacy 1 or an interchangeable preset to begin editing.</p>
+<p class="note" id="parts-editor-status" role="status" aria-live="polite">Select a Legacy 1 component to begin editing.</p>
 </div></details>
-<details class="group group-widget" data-widget-id="model-notes" open><summary class="widget-summary"><span>Model notes</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note">High-detail procedural anatomical surfaces with layered skin texture, a naturally distinct glans tone, a contoured scrotal envelope and paired testes. The six presets are illustrative rather than clinical measurement references. All share the same pelvic attachment socket and remain independently removable from the base skeleton and skin.</p></div></details>
+<details class="group group-widget" data-widget-id="model-notes" open><summary class="widget-summary"><span>Model notes</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note">High-detail procedural anatomical surfaces with layered skin texture, a naturally distinct glans tone, a contoured scrotal envelope and paired testes. Legacy 1 is the only available external-anatomy model. All share the same pelvic attachment socket and remain independently removable from the base skeleton and skin.</p></div></details>
 </aside>
 </main>
 <footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 025 · MODULAR PARTS EDITOR</span></footer>

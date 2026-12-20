@@ -11,6 +11,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  if(meta.formatVersion!==1||meta.layer!=="skin"||!Array.isArray(parts)||!Array.isArray(boxes)||parts.length!==boxes.length)throw new Error("Male skin asset has an unsupported part catalogue.");
  if(!skeleton?.bones?.length||!Number.isInteger(rootBoneIndex)||!partBoneMap)throw new Error("Male skin rig is missing its bone and anatomical mapping.");
  const sensitive=new Set(["FMA322817","FMA54319"]);
+ let excludedHairTriangles=0;
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable skinned outer surface";group.visible=true;
  const sectionGroups=new Map();
@@ -43,8 +44,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i);
    if(partIndex<0||partIndex>=parts.length)throw new Error("Male skin mesh references an unknown anatomical part.");
-   const partId=String(parts[partIndex]).split("~")[0];
+   const partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
    if(sensitive.has(partId)){excludedPartCounts[partId]=(excludedPartCounts[partId]||0)+1;continue;}
+   if(/\bhair\b|hairstyle|hair style/.test(partLabel)){excludedHairTriangles++;continue;}
    for(let v=0;v<3;v++)sourceBounds.expandByPoint(new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
   }
   sourceMeshes.push(original);geometry.dispose();
@@ -76,8 +78,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const sourceNormalMatrix=new THREE.Matrix3().getNormalMatrix(original.matrixWorld);
   const batches=new Map();
   for(let i=0;i<position.count;i+=3){
-   const partIndex=readPartIndex(part,i),partId=String(parts[partIndex]).split("~")[0];
-   if(sensitive.has(partId))continue;
+   const partIndex=readPartIndex(part,i),partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
+   if(sensitive.has(partId)||/\bhair\b|hairstyle|hair style/.test(partLabel))continue;
    const sectionKey=sectionForPart(partId),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
@@ -600,6 +602,74 @@ for(const cap of capMeshes){
 const axillaryWebCount=0,shoulderTransitionCount=0;
 if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Male skin asset did not contain enough skinned surface geometry.");
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
+ // Add fitted, skin-coloured head details to close the eye sockets and define
+ // the ears. The scalp is a smooth bald dome fitted to the underlying skull
+ // bounds rather than a hair-shaped silhouette.
+ const skullMesh=root.getObjectByName("skull"),neckPivot=root.getObjectByName("Male neck");
+ let headDetails={eyes:0,ears:0,baldScalp:false};
+ if(skullMesh&&neckPivot){
+  const skullBounds=new THREE.Box3().setFromObject(skullMesh),headSize=skullBounds.getSize(new THREE.Vector3());
+  const headCenter=neckPivot.worldToLocal(skullBounds.getCenter(new THREE.Vector3()));
+  const headGroup=new THREE.Group();headGroup.name="Male skin head details · bald scalp, ears and white eyes";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
+  const skinDetailMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.72,metalness:0,clearcoat:.04,clearcoatRoughness:.88,side:THREE.DoubleSide});
+  const eyeMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.2,metalness:0,clearcoat:.55,clearcoatRoughness:.18,side:THREE.DoubleSide});
+  const sphere=new THREE.SphereGeometry(1,32,20);
+  const raycaster=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
+  skullMesh.updateWorldMatrix(true,false);headGroup.updateMatrixWorld(true);
+  const scalpPositions=[],scalpIndices=[],segments=64,rings=10;
+  const sampleScalp=(x,z,ring)=>{
+   raycaster.set(new THREE.Vector3(x,skullBounds.max.y+.08,z),down);
+   const hit=raycaster.intersectObject(skullMesh,false)[0];
+   const point=hit?hit.point.clone():new THREE.Vector3(x,skullBounds.max.y-headSize.y*.18*ring*ring,z);
+   point.y+=.0015;
+   return headGroup.worldToLocal(point);
+  };
+  const scalpCenter=sampleScalp(skullBounds.getCenter(new THREE.Vector3()).x,skullBounds.getCenter(new THREE.Vector3()).z,0);
+  scalpPositions.push(scalpCenter.x,scalpCenter.y,scalpCenter.z);
+  const scalpRings=[];
+  for(let ring=1;ring<=rings;ring++){
+   const ids=[],fraction=ring/rings;
+   for(let i=0;i<segments;i++){
+    const angle=Math.PI*2*i/segments;
+    const point=sampleScalp(skullBounds.getCenter(new THREE.Vector3()).x+Math.cos(angle)*headSize.x*.49*fraction,skullBounds.getCenter(new THREE.Vector3()).z+Math.sin(angle)*headSize.z*.49*fraction,fraction);
+    ids.push(scalpPositions.length/3);scalpPositions.push(point.x,point.y,point.z);
+   }
+   scalpRings.push(ids);
+  }
+  for(let i=0;i<segments;i++){const next=(i+1)%segments;scalpIndices.push(0,scalpRings[0][i],scalpRings[0][next]);}
+  for(let ring=1;ring<rings;ring++)for(let i=0;i<segments;i++){
+   const next=(i+1)%segments,inner=scalpRings[ring-1],outer=scalpRings[ring];
+   scalpIndices.push(inner[i],outer[i],outer[next],inner[i],outer[next],inner[next]);
+  }
+  const scalpGeometry=new THREE.BufferGeometry();scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(scalpPositions,3));scalpGeometry.setIndex(scalpIndices);scalpGeometry.computeVertexNormals();scalpGeometry.computeBoundingSphere();
+  const scalp=new THREE.Mesh(scalpGeometry,skinDetailMaterial);
+  scalp.name="Smooth bald scalp contour";scalp.userData.skinLayer=true;scalp.castShadow=true;scalp.receiveShadow=false;headGroup.add(scalp);headDetails.baldScalp=true;
+  for(const side of [-1,1]){
+   const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
+   eye.scale.set(headSize.x*.078,headSize.y*.073,headSize.z*.075);
+   eye.position.set(side*headSize.x*.18,headSize.y*.025,headSize.z*.49);
+   eye.userData.skinLayer=true;headGroup.add(eye);headDetails.eyes++;
+   const ear=new THREE.Mesh(sphere,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
+   ear.scale.set(headSize.x*.072,headSize.y*.165,headSize.z*.095);
+   ear.position.set(side*headSize.x*.505,-headSize.y*.035,headSize.z*.025);
+   ear.userData.skinLayer=true;headGroup.add(ear);headDetails.ears++;
+  }
+ }
+ // Small overlapping skin pads bridge the visible tears at movable joints.
+ // Each pad follows its own articulated skin-rig bone so it does not become
+ // a static band when the limbs are posed.
+ const jointPads=[
+  ["l shoulders",.043],["r shoulders",.043],["l elbows",.027],["r elbows",.027],
+  ["l wrists",.019],["r wrists",.019],["l hips",.044],["r hips",.044],
+  ["l knees",.031],["r knees",.031],["l ankles",.021],["r ankles",.021]
+ ];
+ for(const [suffix,radius] of jointPads){
+  const bone=skeleton.bones.find(item=>item.name.endsWith(suffix));
+  if(!bone)continue;
+  const pad=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),skinMaterial);
+  pad.name="Skin joint transition · "+suffix;pad.scale.set(radius,radius*.88,radius);
+  pad.castShadow=true;pad.receiveShadow=false;pad.userData.skinLayer=true;bone.add(pad);
+ }
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
  const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
  const sectionBoneUsage=Object.fromEntries([...sectionGroups].map(([key,section])=>{
@@ -649,7 +719,7 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sharedJointSeamCount,sharedJointSeamEndpoints:[...sharedJointSeamEndpoints].sort(),sharedTorsoSeamCount,sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sharedJointSeamCount,sharedJointSeamEndpoints:[...sharedJointSeamEndpoints].sort(),sharedTorsoSeamCount,sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,excludedHairTriangles,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
 
 
@@ -736,11 +806,16 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   // paths that map resolves as black and multiplies the explicit skin colour
   // to black. Legacy 1 uses the authored skin/glans colours below instead.
   const material=new THREE.MeshPhysicalMaterial({
-   color:isGlans?0xc98279:0xe0b49a,roughness:isGlans?.58:.68,metalness:0,
+   color:isGlans?0xc98279:0xe0b49a,
+   emissive:isGlans?0x4a1f1c:0x392017,emissiveIntensity:.12,
+   roughness:isGlans?.58:.68,metalness:0,
    clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
    sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
-   specularIntensity:.32,side:THREE.DoubleSide
+   specularIntensity:.32,side:THREE.DoubleSide,
+   map:null,vertexColors:false,transparent:false,opacity:1,depthWrite:true
   });
+  material.color.setHex(isGlans?0xc98279:0xe0b49a);
+  material.needsUpdate=true;
   if(typeof document!=="undefined"){
    const detail=document.createElement("canvas");detail.width=128;detail.height=128;
    const ctx=detail.getContext("2d"),pixels=ctx.createImageData(128,128);

@@ -18,9 +18,12 @@ test('Parts & Apparel exposes localized sculpting, component transforms and name
   assert.match(main, /optimum-3d-editor-named-parts-v2/);
 });
 
-test('Parts & Apparel includes hide-model and articulated bone-only editing', () => {
-  assert.match(html, /id="parts-hide-main"/);
-  assert.match(html, /id="parts-bone-view"/);
+test('Parts & Apparel exposes viewport model and pelvis-skeleton toggles without the old checkboxes', () => {
+  assert.match(html, /id="parts-remove-main"/);
+  assert.match(html, /id="parts-skeleton-toggle"/);
+  assert.doesNotMatch(html, /id="parts-hide-main"|id="parts-bone-view"/);
+  assert.match(main, /partsRemoveMainButton/);
+  assert.match(main, /partsSkeletonButton/);
   assert.match(html, /id="parts-joint-angle"/);
   assert.match(main, /partsBoneView/);
   assert.match(main, /partsHideMain/);
@@ -36,4 +39,15 @@ test('Legacy 1 keeps recovered source triangles and applies differentiated skin 
   assert.match(skin, /isGlans/);
   assert.match(skin, /glansTone/);
   assert.match(skin, /partLabels/);
+});
+
+
+test('male skin adds a fitted bald scalp, white eyes, ears and articulated joint transition pads', () => {
+  assert.match(skin, /Smooth bald scalp contour/);
+  assert.match(skin, /Left white eye surface/);
+  assert.match(skin, /Right white eye surface/);
+  assert.match(skin, /Left defined ear/);
+  assert.match(skin, /Right defined ear/);
+  assert.match(skin, /Skin joint transition/);
+  assert.match(skin, /jointPads/);
 });
