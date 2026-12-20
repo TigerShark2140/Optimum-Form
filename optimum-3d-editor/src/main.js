@@ -329,7 +329,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const legacySections=legacySectionKeys.map(key=>skin.sections[key]).filter(Boolean);
    root.updateMatrixWorld(true);legacyAnatomyRoot.updateMatrixWorld(true);
    for(const section of legacySections){
-    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(object.userData.skinLayer)object.visible=true;});
+    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}if(object.userData.skinLayer)object.visible=true;});
     legacyAnatomyRoot.attach(section);
    }
    const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);}
