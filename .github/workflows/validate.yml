@@ -396,11 +396,11 @@ jobs:
           const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
           if (!anatomyCamera || anatomyCamera.distance > 1.5) throw new Error('Parts & Apparel did not frame the model in a useful close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
-          if (apparelWidgets.length !== 5 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
+          if (apparelWidgets.length !== 7 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
-          if (availableAnatomy.length !== 1 || availableAnatomy[0] !== 'legacy-1') throw new Error('Only Legacy 1 · Average Size should remain selectable: ' + JSON.stringify(availableAnatomy));
+          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['none','legacy-1']) || await page.locator('#external-anatomy-preset').inputValue() !== 'none') throw new Error('Parts workspace must offer neutral default plus optional Legacy 1: ' + JSON.stringify(availableAnatomy));
           await page.locator('#parts-remove-main').click();
           let hiddenModel = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0) throw new Error('Remove main model did not clear the model from the editing view: ' + JSON.stringify(hiddenModel));
@@ -453,7 +453,7 @@ jobs:
           await page.locator('#parts-target').selectOption('legacy-1');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
           const legacyEditorStart = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!legacyEditorStart.legacySource?.loaded || legacyEditorStart.meshCount < 1 || legacyEditorStart.legacySkinnedCount !== legacyEditorStart.meshCount || legacyEditorStart.legacySource.skinnedMeshCount !== legacyEditorStart.meshCount || !legacyEditorStart.legacySource.parentedToPelvis || !legacyEditorStart.legacySource.integratedSkinLayer || legacyEditorStart.legacySource.interchangeable !== false) throw new Error('Legacy 1 source regions are not independently skinned to the male rig: ' + JSON.stringify(legacyEditorStart));
+          if (!legacyEditorStart.legacySource?.loaded || legacyEditorStart.meshCount < 1 || legacyEditorStart.legacySkinnedCount !== legacyEditorStart.meshCount || legacyEditorStart.legacySource.skinnedMeshCount !== legacyEditorStart.meshCount || !legacyEditorStart.legacySource.parentedToPelvis || legacyEditorStart.legacySource.integratedSkinLayer || legacyEditorStart.legacySource.interchangeable !== true) throw new Error('Legacy 1 source regions are not independently skinned to the male rig: ' + JSON.stringify(legacyEditorStart));
           if (legacyEditorStart.legacySource.glansToneMeshCount < 1) throw new Error('The recovered source mesh did not produce a separately toned glans region: ' + JSON.stringify(legacyEditorStart.legacySource));
           if (!legacyEditorStart.legacyMaterials?.length || legacyEditorStart.legacyMaterials.some(item => !item.skinned || !item.color || item.color === '000000' || item.type !== 'MeshPhysicalMaterial' || item.hasBaseMap || item.receiveShadow)) throw new Error('Legacy 1 still has a black or self-shadowed material configuration: ' + JSON.stringify(legacyEditorStart.legacyMaterials));
           console.log('LEGACY_1_SOURCE_REGION_DIAGNOSTICS', JSON.stringify(legacyEditorStart.legacySource));
@@ -477,7 +477,7 @@ jobs:
           if (restoredParts.erasedFaces < 1) throw new Error('Loading a named part version did not restore its localized erasures.');
           await page.locator('#parts-tool').selectOption('select');
           const onlyLegacy = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
-          if (onlyLegacy.length !== 1 || onlyLegacy[0] !== 'legacy-1') throw new Error('The Parts & Apparel selector exposed models other than Legacy 1: ' + JSON.stringify(onlyLegacy));
+          if (JSON.stringify(onlyLegacy) !== JSON.stringify(['none','legacy-1'])) throw new Error('The Parts & Apparel selector must contain only neutral anatomy and Legacy 1: ' + JSON.stringify(onlyLegacy));
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
           const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());
