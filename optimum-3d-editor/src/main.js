@@ -763,7 +763,7 @@ resize();animate();loadBothModels();
   // Keep the skeleton visible as the underlying reference. The separate skin
   // groups are ready for independent loading/removal once skin assets exist.
   maleSkinRoot.visible=false;
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer)o.visible=activeSection==="male"&&activeLayer==="skin";if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.skinSection==="neutral-pelvis-base"){if(activeSection!=="male"||activeLayer!=="skin")o.visible=false;}else o.visible=activeSection==="male"&&activeLayer==="skin";}if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
   femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
   skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
   if(activeLayer==="skeleton"){label.textContent=(activeSection==="male"?"MALE":"FEMALE")+" SKELETON · ARTICULATED RIG";setStatus("Skeleton layer selected");}
