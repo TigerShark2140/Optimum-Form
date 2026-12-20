@@ -155,10 +155,10 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  body.name="Male continuous skin shell · unified welded surface";body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;body.visible=false;
  body.userData={skinLayer:true,skinSection:"body",continuousUnifiedSurface:true};bodySection.add(body);group.add(bodySection);
  const shoulderWebGroup=new THREE.Group();shoulderWebGroup.name="Male skin section · shoulder transitions";shoulderWebGroup.userData={skinSection:"shoulder-web",skinLayer:true};
- const shoulderPatchMaterial=new THREE.MeshBasicMaterial({color:0xe0b49a,side:THREE.DoubleSide});
+ const shoulderPatchMaterial=new THREE.MeshBasicMaterial({color:0xe0b49a,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
  for(const spec of shoulderPatchSpecs){
   const patchMesh=new THREE.SkinnedMesh(spec.geometry,shoulderPatchMaterial);
-  patchMesh.name="Male shoulder skin transition · "+spec.side;patchMesh.castShadow=false;patchMesh.receiveShadow=false;patchMesh.frustumCulled=false;
+  patchMesh.name="Male shoulder skin transition · "+spec.side;patchMesh.castShadow=false;patchMesh.receiveShadow=false;patchMesh.frustumCulled=false;patchMesh.renderOrder=30;
   patchMesh.userData={skinLayer:true,skinSection:"shoulder-web",shoulderTransition:true};shoulderWebGroup.add(patchMesh);
  }
  group.add(shoulderWebGroup);
