@@ -158,6 +158,9 @@ jobs:
           if (!debug.skinSections?.body || debug.skinSections.body.meshCount !== 1 || debug.skinSections.body.vertices < 3000 || !debug.skinSections['neutral-pelvis-base'] || debug.skinSections['neutral-pelvis-base'].meshCount < 1) {
             throw new Error('Unified male skin body and removable neutral pelvic cover are missing: ' + JSON.stringify(debug.skinSections));
           }
+          if (!debug.skinSections?.['shoulder-web'] || debug.skinSections['shoulder-web'].meshCount !== 2 || !debug.skinSections['shoulder-web'].visible) {
+            throw new Error('Weighted shoulder transition meshes are missing or hidden: ' + JSON.stringify(debug.skinSections['shoulder-web']));
+          }
           console.log('MALE_SKIN_CONTINUOUS_TOPOLOGY', JSON.stringify(topology));
           const bodyBones = debug.skinSurface.sectionBoneUsage?.body || [];
           if (bodyBones.length < 8) throw new Error('Unified male skin surface is not distributed across the articulated rig: ' + JSON.stringify(bodyBones));
