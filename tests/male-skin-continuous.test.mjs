@@ -32,7 +32,7 @@ test('male skin uses procedural pore, roughness and bump textures with sculpted 
   assert.match(skin, /roughnessMap/);
   assert.match(skin, /bumpMap/);
   assert.match(skin, /bumpScale/);
-  assert.match(skin, /function muscleRelief/);
+  assert.match(skin, /const muscleRelief=/);
   assert.match(skin, /pecY/);
   assert.match(skin, /abY/);
   assert.match(skin, /mesh\.castShadow=true;mesh\.receiveShadow=true/);
