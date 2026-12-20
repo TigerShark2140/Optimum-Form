@@ -341,7 +341,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    skinPartBoneMap[footId]={a:boneIndexByPivot.get(g.ankles),startJoint:g.ankles.name,endJoint:g.ankles.name};
   }
   root.updateMatrixWorld(true);
-  const skinSkeleton=new THREE.Skeleton(skinBones);skinSkeleton.calculateInverses();skinSkeleton.update();
+  const skinSkeleton=new THREE.Skeleton(skinBones);skinSkeleton.calculateInverses();skinSkeleton.update();root.userData.skinSkeleton=skinSkeleton;
   const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root,skeleton:skinSkeleton,rootBoneIndex,partBoneMap:skinPartBoneMap});
   try{
    const legacySectionKeys=["legacy-1-shaft","legacy-1-glans"];
@@ -394,7 +394,7 @@ async function loadBothModels(){
  try{
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
-  maleAppearance=createAppearanceSet(THREE,maleRoot,"male");
+  maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.male=maleAppearance.roots;
   const savedMaleAppearance=appearanceSelections?.male||window.__optimumAppearance?.state?.()?.male;
   if(savedMaleAppearance)applyAppearanceSelection("male",savedMaleAppearance);
@@ -404,7 +404,7 @@ async function loadBothModels(){
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
-  femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female");
+  femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
   if(savedFemaleAppearance)applyAppearanceSelection("female",savedFemaleAppearance);
