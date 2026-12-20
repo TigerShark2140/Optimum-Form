@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../optimum-3d-editor/src/main.js', import.meta.url), 'utf8');
 const skin = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
+const appearance = readFileSync(new URL('../optimum-3d-editor/src/appearance-renderer.js', import.meta.url), 'utf8');
 
 test('Parts & Apparel exposes localized sculpting, component transforms and named saves', () => {
   for (const id of ['parts-target','parts-tool','parts-component','parts-brush','parts-overall-scale','parts-save-name','parts-save','parts-saved-list','parts-load']) {
@@ -97,4 +98,23 @@ test('Appearance selections are stored locally and synchronized between model an
   assert.match(appearance, /localStorage\.setItem/);
   assert.match(appearance, /data-appearance-summary/);
   assert.match(appearance, /dispatchEvent\(new Event\("change"/);
+});
+
+
+test('appearance selectors render interchangeable hair, eyes and clothing on both model rigs', () => {
+  assert.match(main, /createAppearanceSet/);
+  assert.match(main, /optimum-appearance-change/);
+  assert.match(html, /src="\.\/src\/appearance-options\.js/);
+  for (const style of ['close-crop','crew-cut','side-part','swept-back','textured-quiff','curly-crop','medium-waves','long-straight','ponytail','top-bun']) {
+    assert.match(html, new RegExp('value="'+style+'"'));
+  }
+  for (const colour of ['blue','ice-blue','green','hazel','amber','brown','dark-brown','grey']) {
+    assert.match(html, new RegExp('value="'+colour+'"'));
+  }
+  assert.match(appearance, /createAppearanceSet/);
+  assert.match(appearance, /makeHair/);
+  assert.match(appearance, /makeEyes/);
+  assert.match(appearance, /makeClothing/);
+  assert.match(appearance, /CylinderGeometry/);
+  assert.match(appearance, /SphereGeometry/);
 });
