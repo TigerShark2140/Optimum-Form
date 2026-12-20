@@ -101,7 +101,7 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
  const shirtProfile=[[.70,-.50],[.78,-.34],[.80,-.12],[.88,.06],[1.00,.25],[.94,.40],[.48,.50]];
  if(top){
   const height=size.y*.94,shirtCenter=center.clone();shirtCenter.y=center.y-size.y*.02;
-  makeLatheGarment(THREE,spine,shirtCenter,new THREE.Vector3(size.x*1.08,height,size.z*1.12),fabric,shirtProfile);
+  makeLatheGarment(THREE,spine,shirtCenter,new THREE.Vector3(size.x*1.28,height,size.z*1.30),fabric,shirtProfile);
   if(style==="t-shirt"||style==="hoodie"||style==="tracksuit"){
    const sexName=sex==="female"?"Female":"Male";
    clothingRoot.userData.sleeveRoots=clothingRoot.userData.sleeveRoots||[];
@@ -120,7 +120,7 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
     }
     shoulder.add(sleeveRoot);clothingRoot.userData.sleeveRoots.push(sleeveRoot);
     const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.88,.80,1,32,1,true),fabric);
-    sleeve.scale.set(armSize.x*.46,armSize.y*.48,armSize.z*.46);
+    sleeve.scale.set(armSize.x*.58,armSize.y*.58,armSize.z*.58);
     sleeve.castShadow=true;sleeve.receiveShadow=true;sleeveRoot.add(sleeve);
    }
   }
@@ -135,7 +135,7 @@ function makeClothing(THREE,root,spine,torsoBounds,pelvisBounds,style,sex,clothi
   const height=style==="tracksuit"?ps.y*.9:Math.max(ps.y*.55,.12);
   const shortsCenter=pc.clone();shortsCenter.y=box.min.y+height*.48;
   const bottomProfile=[[.86,-.50],[.94,-.28],[1.00,-.05],[.98,.25],[.88,.50]];
-  makeLatheGarment(THREE,spine,shortsCenter,new THREE.Vector3(ps.x*1.08,height,ps.z*1.10),fabric,bottomProfile);
+  makeLatheGarment(THREE,spine,shortsCenter,new THREE.Vector3(ps.x*1.24,height,ps.z*1.26),fabric,bottomProfile);
  }
 }
 export function createAppearanceSet(THREE,root,sex){
@@ -157,5 +157,6 @@ export function createAppearanceSet(THREE,root,sex){
  }
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
  apply({eyes:"blue"});
- return{ready:true,apply,setVisible,state:()=>({...state}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot}};
+ const boundsInfo=box=>({min:box.min.toArray(),max:box.max.toArray(),size:box.getSize(new THREE.Vector3()).toArray()});
+ return{ready:true,apply,setVisible,state:()=>({...state}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray()}}};
 }
