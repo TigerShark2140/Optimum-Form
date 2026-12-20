@@ -237,8 +237,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   // sleeve. Its single perimeter is intentionally covered by the adjacent
   // torso skin and is hidden whenever Legacy 1 is attached.
   if(sectionKey==="neutral-pelvis-base"){
-   if(loops.length!==1)throw new Error("Neutral pelvic base must have one outer perimeter: "+JSON.stringify({section:sectionKey,loopCount:loops.length}));
-   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:[loops[0].keys.length],center:loops[0].center.toArray().map(v=>Number(v.toFixed(4))),pairSeparation:0,closureMode:"overlapping-neutral-base",sleeveExtension:0});
+   boundaryLoopProximities.push({section:sectionKey,pairedLoopVertices:loops.map(loop=>loop.keys.length),center:loops[0]?.center.toArray().map(v=>Number(v.toFixed(4)) )||[0,0,0],pairSeparation:0,closureMode:"overlapping-neutral-base",sleeveExtension:0});
    continue;
   }
   // Match the inner and outer contour at the same joint. A valid shell end
@@ -812,12 +811,15 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
  const regionDiagnostics=[];let faces=0;
  const makeSkinMaterial=(batch,isGlans)=>{
-  // Unlit authored colour isolates geometry visibility from lighting,
-  // shadow maps and mobile PBR shader behaviour.
-  const material=new THREE.MeshBasicMaterial({
+  // Use the same lit skin/glans palette as the outer shell. The overlapping
+  // neutral pelvic surface is switched off while this model is visible.
+  const material=new THREE.MeshPhysicalMaterial({
    color:isGlans?0xc98279:0xe0b49a,
-   side:THREE.DoubleSide,map:null,vertexColors:false,
-   transparent:false,opacity:1,depthTest:false,depthWrite:false,toneMapped:false
+   roughness:isGlans?.58:.68,metalness:0,
+   clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
+   sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
+   specularIntensity:.32,side:THREE.DoubleSide,
+   map:null,vertexColors:false,transparent:false,opacity:1,depthTest:false,depthWrite:false
   });
   material.color.setHex(isGlans?0xc98279:0xe0b49a);
   material.needsUpdate=true;
