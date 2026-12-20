@@ -344,7 +344,6 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   root.userData.neutralPelvicBase=skin.sections["neutral-pelvis-base"]||null;
   root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});legacyAnatomyRoot.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
   root.userData.maleSkinMeshCount=skin.count;
-  root.userData.maleSkinSections=skin.sections;
   root.userData.neutralPelvicBase=skin.sections["neutral-pelvis-base"]||null;
   root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
   root.userData.maleSkinSkeleton=skinSkeleton;
