@@ -412,6 +412,7 @@ jobs:
           await page.locator('#part-position-x').evaluate(input => { input.value = '1.2'; input.dispatchEvent(new Event('input', { bubbles: true })); });
           const afterFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedPosition);
           if (!beforeFreeMove || !afterFreeMove || Math.abs(afterFreeMove[0] - beforeFreeMove[0]) < 1.0) throw new Error('Standalone part position controls did not allow independent long-range placement: ' + JSON.stringify({beforeFreeMove,afterFreeMove}));
+          await page.locator('#part-position-x').evaluate((input, original) => { input.value = String(original); input.dispatchEvent(new Event('input', { bubbles: true })); }, beforeFreeMove[0]);
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
