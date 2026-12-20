@@ -422,7 +422,10 @@ jobs:
             return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().male };
           });
           if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || maleAppearanceCheck.state.clothing !== 't-shirt') throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
+          await page.locator('#skin-layer-tab').click();
+          await page.waitForTimeout(200);
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-male-appearance.png' });
+          await page.locator('#skeleton-layer-tab').click();
           await page.locator('#female-tab').click();
           const femaleAppearanceCheck = await page.evaluate(() => {
             const set = window.__optimumAppearance.set;
@@ -431,7 +434,10 @@ jobs:
             return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().female };
           });
           if (femaleAppearanceCheck.selections.some(value => !value) || femaleAppearanceCheck.hair < 1 || femaleAppearanceCheck.eyes < 6 || femaleAppearanceCheck.clothing < 1 || femaleAppearanceCheck.state.hair !== 'long-straight' || femaleAppearanceCheck.state.eyes !== 'hazel' || femaleAppearanceCheck.state.clothing !== 'hoodie') throw new Error('Female appearance choices did not render and persist: ' + JSON.stringify(femaleAppearanceCheck));
+          await page.locator('#skin-layer-tab').click();
+          await page.waitForTimeout(200);
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-appearance.png' });
+          await page.locator('#skeleton-layer-tab').click();
           await page.locator('#parts-tab').click();
           const mirroredAppearance = await page.evaluate(() => ({
             male: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="male"]')].map(node => node.textContent).join(' '),
