@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=334"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=335"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -421,6 +421,7 @@ jobs:
             const roots = window.__optimumAppearanceRenderer.male;
             return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().male };
           });
+          console.log('MALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(maleAppearanceCheck.bounds));
           if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || maleAppearanceCheck.state.clothing !== 't-shirt') throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
           await page.locator('#skin-layer-tab').click();
           await page.waitForTimeout(200);
@@ -433,6 +434,7 @@ jobs:
             const roots = window.__optimumAppearanceRenderer.female;
             return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().female };
           });
+          console.log('FEMALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(femaleAppearanceCheck.bounds));
           if (femaleAppearanceCheck.selections.some(value => !value) || femaleAppearanceCheck.hair < 1 || femaleAppearanceCheck.eyes < 6 || femaleAppearanceCheck.clothing < 1 || femaleAppearanceCheck.state.hair !== 'long-straight' || femaleAppearanceCheck.state.eyes !== 'hazel' || femaleAppearanceCheck.state.clothing !== 'hoodie') throw new Error('Female appearance choices did not render and persist: ' + JSON.stringify(femaleAppearanceCheck));
           await page.locator('#skin-layer-tab').click();
           await page.waitForTimeout(200);
