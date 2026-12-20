@@ -114,9 +114,9 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const torsoBoneIndex=Number.isInteger(mapping.startBridgeBone)&&mapping.startBridgeBone>=0?mapping.startBridgeBone:spineBoneIndex;
   if(!Number.isInteger(torsoBoneIndex)||torsoBoneIndex<0)return;
   const sideSign=side==="l"?1:-1;
-  const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.z+=.02;
+  const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.x+=sideSign*.01;centerTarget.y+=.035;centerTarget.z+=.035;
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
-  const radii=new THREE.Vector3(.055,.06,.05).divideScalar(scale);
+  const radii=new THREE.Vector3(.06,.075,.05).divideScalar(scale);
   const patch=new THREE.SphereGeometry(1,24,16).toNonIndexed(),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
   const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
   for(let vertex=0;vertex<pp.count;vertex++){
