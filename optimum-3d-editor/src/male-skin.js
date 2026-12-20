@@ -309,7 +309,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
     }
     return first;
    };
-   if(sharedJointSeam||sharedTorsoSeam){
+   if(sharedTorsoSeam){
     // Close only the thin shell edge at the joint. This annular bridge joins
     // the original inner and outer contours without extending a cuff over the
     // neighboring limb or adding a visible geometric shoulder pad.
@@ -621,96 +621,43 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
   let headDetails={eyes:0,ears:0,baldScalp:false};
   if(skullMesh&&neckPivot){
    const skullBounds=new THREE.Box3().setFromObject(skullMesh),headSize=skullBounds.getSize(new THREE.Vector3());
-   const skullCenter=skullBounds.getCenter(new THREE.Vector3());
-   const headCenter=neckPivot.worldToLocal(skullCenter.clone());
-   const headGroup=new THREE.Group();headGroup.name="Male skin head details · scalp fitted to head surface, inset eyes and shaped ears";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
+   const headCenter=neckPivot.worldToLocal(skullBounds.getCenter(new THREE.Vector3()));
+   const headGroup=new THREE.Group();headGroup.name="Male skin head details · smooth bald scalp, inset white eyes and defined ears";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
    const skinDetailMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.74,metalness:0,clearcoat:.025,clearcoatRoughness:.92,emissive:0x1b0e09,emissiveIntensity:.035,side:THREE.DoubleSide});
    const eyeMaterial=new THREE.MeshPhysicalMaterial({color:0xf7f5ef,roughness:.3,metalness:0,clearcoat:.22,clearcoatRoughness:.32,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
    const sphere=new THREE.SphereGeometry(1,32,24);
    const earGeometry=sphere.clone(),earPosition=earGeometry.getAttribute("position");
-   for(let vertex=0;vertex<earPosition.count;vertex++){const y=earPosition.getY(vertex),taper=.48+.52*(1-y*y);earPosition.setX(vertex,earPosition.getX(vertex)*taper);earPosition.setZ(vertex,earPosition.getZ(vertex)*(.78+.22*(1-y*y)));}
+   for(let vertex=0;vertex<earPosition.count;vertex++){const y=earPosition.getY(vertex),taper=.42+.58*(1-y*y);earPosition.setX(vertex,earPosition.getX(vertex)*taper);earPosition.setZ(vertex,earPosition.getZ(vertex)*(.76+.24*(1-y*y)));}
    earGeometry.computeVertexNormals();
-   const raycaster=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
-   const headSkinSection=sectionGroups.get("torso-head");
-   headSkinSection?.traverse(object=>{if(object.isMesh){object.visible=true;if(object.isSkinnedMesh)object.bind(skeleton);}});
-   group.updateMatrixWorld(true);headSkinSection?.updateMatrixWorld(true);skeleton.update();headGroup.updateMatrixWorld(true);
-   const scalpTarget=headSkinSection||skullMesh;
-   const scalpPositions=[],scalpIndices=[],segments=32,rings=8;
-   const sampleScalp=(x,z,ring)=>{
-    raycaster.set(new THREE.Vector3(x,skullBounds.max.y+headSize.y*.45,z),down);
-    const hit=raycaster.intersectObject(scalpTarget,true)[0];
-    const nx=(x-skullCenter.x)/(headSize.x*.6),nz=(z-skullCenter.z)/(headSize.z*.64);
-    const domeY=skullBounds.max.y-headSize.y*.36*Math.min(1,nx*nx+nz*nz);
-    const point=hit?hit.point.clone():new THREE.Vector3(x,domeY,z);
-    point.y+=.003;
-    return headGroup.worldToLocal(point);
-   };
-   const scalpCenter=sampleScalp(skullCenter.x,skullCenter.z,0);
-   scalpPositions.push(scalpCenter.x,scalpCenter.y,scalpCenter.z);
-   const scalpRings=[];
-   for(let ring=1;ring<=rings;ring++){
-    const ids=[],fraction=ring/rings;
-    for(let i=0;i<segments;i++){
-     const angle=Math.PI*2*i/segments;
-     const point=sampleScalp(skullCenter.x+Math.cos(angle)*headSize.x*.6*fraction,skullCenter.z+Math.sin(angle)*headSize.z*.64*fraction,fraction);
-     ids.push(scalpPositions.length/3);scalpPositions.push(point.x,point.y,point.z);
-    }
-    scalpRings.push(ids);
-   }
-   for(let i=0;i<segments;i++){const next=(i+1)%segments;scalpIndices.push(0,scalpRings[0][i],scalpRings[0][next]);}
-   for(let ring=1;ring<rings;ring++)for(let i=0;i<segments;i++){
-    const next=(i+1)%segments,inner=scalpRings[ring-1],outer=scalpRings[ring];
-    scalpIndices.push(inner[i],outer[i],outer[next],inner[i],outer[next],inner[next]);
-   }
-   const scalpGeometry=new THREE.BufferGeometry();scalpGeometry.setAttribute("position",new THREE.Float32BufferAttribute(scalpPositions,3));scalpGeometry.setIndex(scalpIndices);scalpGeometry.computeVertexNormals();scalpGeometry.computeBoundingSphere();
+   // A smooth upper cranial dome sits just outside the skull. Its lower edge
+   // is buried by the face shell, avoiding the visible cap seam and covering
+   // the old hair-shaped top geometry.
+   const scalpGeometry=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,1.58);
    const scalp=new THREE.Mesh(scalpGeometry,skinDetailMaterial);
-   scalp.name="Smooth bald scalp contour";scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=false;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
+   scalp.name="Smooth bald scalp contour";scalp.scale.set(headSize.x*.56,headSize.y*.53,headSize.z*.58);scalp.position.set(0,headSize.y*.015,0);
+   scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=true;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
+   if(skullMesh.isMesh){skullMesh.userData.skeletonLayer=true;skullMesh.userData.skinLayer=false;}
    for(const side of [-1,1]){
     const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
-    eye.scale.set(headSize.x*.055,headSize.y*.052,headSize.z*.04);
-    eye.position.set(side*headSize.x*.16,-headSize.y*.12,headSize.z*.47);
-    eye.userData.skinLayer=true;eye.renderOrder=6;headGroup.add(eye);headDetails.eyes++;
+    eye.scale.set(headSize.x*.065,headSize.y*.06,headSize.z*.05);
+    eye.position.set(side*headSize.x*.16,-headSize.y*.12,headSize.z*.49);
+    eye.userData.skinLayer=true;eye.renderOrder=7;headGroup.add(eye);headDetails.eyes++;
     const ear=new THREE.Mesh(earGeometry,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
-    ear.scale.set(headSize.x*.11,headSize.y*.18,headSize.z*.065);
-    ear.position.set(side*headSize.x*.56,-headSize.y*.08,headSize.z*.025);
-    ear.rotation.z=side*.10;ear.rotation.y=side*-.18;ear.renderOrder=5;
+    ear.scale.set(headSize.x*.12,headSize.y*.2,headSize.z*.07);
+    ear.position.set(side*headSize.x*.56,-headSize.y*.14,headSize.z*.025);
+    ear.rotation.z=side*.12;ear.rotation.y=side*-.22;ear.renderOrder=5;
     ear.userData.skinLayer=true;headGroup.add(ear);
     const concha=new THREE.Mesh(sphere,new THREE.MeshPhysicalMaterial({color:0xc18e7c,roughness:.86,metalness:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false}));
     concha.name=side<0?"Left ear concha":"Right ear concha";
-    concha.scale.set(headSize.x*.045,headSize.y*.09,headSize.z*.03);
-    concha.position.set(side*headSize.x*.575,-headSize.y*.09,headSize.z*.065);
-    concha.rotation.z=side*.10;concha.renderOrder=6;concha.userData.skinLayer=true;headGroup.add(concha);headDetails.ears++;
+    concha.scale.set(headSize.x*.05,headSize.y*.1,headSize.z*.03);
+    concha.position.set(side*headSize.x*.585,-headSize.y*.15,headSize.z*.068);
+    concha.rotation.z=side*.12;concha.renderOrder=6;concha.userData.skinLayer=true;headGroup.add(concha);
+    const tragus=new THREE.Mesh(sphere,skinDetailMaterial);tragus.name=side<0?"Left ear tragus":"Right ear tragus";
+    tragus.scale.set(headSize.x*.03,headSize.y*.045,headSize.z*.025);
+    tragus.position.set(side*headSize.x*.55,-headSize.y*.19,headSize.z*.075);
+    tragus.renderOrder=6;tragus.userData.skinLayer=true;headGroup.add(tragus);headDetails.ears++;
    }
   }
- // Small overlapping skin pads bridge the visible tears at movable joints.
- // Each pad follows its own articulated skin-rig bone so it does not become
- // a static band when the limbs are posed.
- const jointPads=[
-  ["l shoulders",.043],["r shoulders",.043],["l elbows",.027],["r elbows",.027],
-  ["l wrists",.019],["r wrists",.019],["l hips",.044],["r hips",.044],
-  ["l knees",.031],["r knees",.031],["l ankles",.021],["r ankles",.021]
- ];
- root.updateMatrixWorld(true);skeleton.update();
- const jointPadMaterial=skinMaterial.clone();jointPadMaterial.depthTest=false;jointPadMaterial.depthWrite=false;
- for(const [suffix,radius] of jointPads){
-  const bone=skeleton.bones.find(item=>item.name.endsWith(suffix));
-  if(!bone)continue;
-  const parentBone=bone.parent?.isBone?bone.parent:null,childBone=bone.children.find(item=>item.isBone);
-  let axis=new THREE.Vector3(0,1,0);
-  if(parentBone&&childBone){
-   const parentPoint=bone.worldToLocal(parentBone.getWorldPosition(new THREE.Vector3()));
-   const childPoint=bone.worldToLocal(childBone.getWorldPosition(new THREE.Vector3()));
-   const candidate=childPoint.sub(parentPoint);if(candidate.lengthSq()>.000001)axis=candidate.normalize();
-  }else if(childBone){
-   const candidate=bone.worldToLocal(childBone.getWorldPosition(new THREE.Vector3()));if(candidate.lengthSq()>.000001)axis=candidate.normalize();
-  }
-  const isBroadJoint=suffix.includes("shoulders")||suffix.includes("hips");
-  const pad=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),jointPadMaterial);
-  pad.name="Skin joint transition sleeve · "+suffix;
-  pad.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
-  pad.scale.set(radius*(isBroadJoint ? .48 : .58),radius*(isBroadJoint ? .72 : 1.05),radius*(isBroadJoint?.48:.58));
-  pad.castShadow=false;pad.receiveShadow=false;pad.renderOrder=3;pad.userData.skinLayer=true;bone.add(pad);
- }
  group.traverse(mesh=>{if(mesh.isSkinnedMesh)mesh.bind(skeleton);});
  const sectionCounts=Object.fromEntries([...sectionGroups].map(([key,section])=>[key,{meshCount:section.children.length,visibleTriangles:section.children.reduce((sum,mesh)=>sum+mesh.geometry.getAttribute("position").count/3,0)}]));
  const sectionBoneUsage=Object.fromEntries([...sectionGroups].map(([key,section])=>{
