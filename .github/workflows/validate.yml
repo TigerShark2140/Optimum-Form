@@ -418,6 +418,25 @@ jobs:
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
+          for (const widget of ['saved-models','parts-library']) {
+            if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the male model screen: ' + widget);
+          }
+          await page.locator('#model-save-name').fill('QA Neutral Model');
+          await page.locator('#model-save').click();
+          if ((await page.locator('#model-saved-list option').count()) !== 2) throw new Error('Named model was not added to the saved model list.');
+          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.locator('#model-save-name').fill('QA Legacy 1 Model');
+          await page.locator('#model-save').click();
+          if ((await page.locator('#model-saved-list option').count()) !== 3) throw new Error('A second named model was not saved independently.');
+          await page.locator('#external-anatomy-preset').selectOption('none');
+          await page.locator('#model-saved-list').selectOption('1');
+          await page.locator('#model-load').click();
+          let savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
+          if (savedAnatomy.preset !== 'none' || savedAnatomy.attached) throw new Error('Loading the neutral saved model did not restore its no-attachment state: ' + JSON.stringify(savedAnatomy));
+          await page.locator('#model-saved-list').selectOption('2');
+          await page.locator('#model-load').click();
+          savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
+          if (savedAnatomy.preset !== 'legacy-1' || !savedAnatomy.attached) throw new Error('Loading the Legacy 1 saved model did not restore its optional attachment: ' + JSON.stringify(savedAnatomy));
           if (rigWidgetsBefore.length !== 5 || !(await rigPanel.isVisible())) throw new Error('Male controls are not separated into three visible widgets.');
           const quickPoses = rigPanel.locator('[data-widget-id="quick-poses"]');
           await quickPoses.locator('summary').click();
