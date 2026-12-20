@@ -49,6 +49,7 @@ controls.forEach(control=>control.addEventListener("change",()=>{
  selections[sex][kind]=control.value;
  save();
  syncSex(sex);
+ window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:control.value}}));
  if(kind==="genitalia"&&sex==="male"){
   const external=document.querySelector("#external-anatomy-preset");
   if(external&&[...external.options].some(option=>option.value===control.value)){
@@ -67,6 +68,7 @@ document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>
 const tabObserver=new MutationObserver(updateHosts);
 document.querySelectorAll(".tab").forEach(tab=>tabObserver.observe(tab,{attributes:true,attributeFilter:["aria-selected"]}));
 updateHosts();
+window.dispatchEvent(new CustomEvent("optimum-appearance-ready",{detail:structuredClone(selections)}));
 window.__optimumAppearance={
  state:()=>structuredClone(selections),
  set:(sex,kind,value)=>{
