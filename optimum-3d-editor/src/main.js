@@ -615,12 +615,12 @@ function applyPartsVisibility(){
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
-   object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+   object.visible=!partsHideMain&&isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
   if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
- legacyAnatomyRoot.visible=legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=!legacySelected&&!partsBoneView;
+ legacyAnatomyRoot.visible=!partsHideMain&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+ externalAnatomyRoot.visible=!partsHideMain&&!legacySelected&&!partsBoneView;
  syncLegacyPelvicSurfaceVisibility();
 }
 function erasePartsAt(event){
