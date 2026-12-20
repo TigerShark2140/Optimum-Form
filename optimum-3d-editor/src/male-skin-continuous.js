@@ -118,7 +118,6 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
   const radii=new THREE.Vector3(.055,.052,.055).divideScalar(scale);
   const patch=new THREE.SphereGeometry(1,32,24),pp=patch.getAttribute("position"),pn=patch.getAttribute("normal"),pu=patch.getAttribute("uv"),base=positions.length/3;
-  const normalMatrix=new THREE.Matrix3().getNormalMatrix(new THREE.Matrix4().makeScale(radii.x,radii.y,radii.z));
   for(let vertex=0;vertex<pp.count;vertex++){
    const unit=new THREE.Vector3(pp.getX(vertex),pp.getY(vertex),pp.getZ(vertex));
    const point=centerLocal.clone().add(new THREE.Vector3(unit.x*radii.x,unit.y*radii.y,unit.z*radii.z));
@@ -154,7 +153,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const sectionCounts={body:{meshCount:1,visibleTriangles:indices.length/3}};
  const sectionBoneUsage={body:[]};
  const used=new Set();
- for(let vertex=0;vertex<skinIndices.length/4;vertex++)for(let slot=0;slot<4;slot++)if(skinWeights[vertex*4+slot]>.00001)used.add(skeleton.bones[skinIndices[vertex*4+slot]]?.name||"UNKNOWN");
+ for(let vertex=0;vertex<skinIndexList.length/4;vertex++)for(let slot=0;slot<4;slot++)if(skinWeightList[vertex*4+slot]>.00001)used.add(skeleton.bones[skinIndexList[vertex*4+slot]]?.name||"UNKNOWN");
  sectionBoneUsage.body=[...used].sort();
  for(const key of keep){
   const section=source.sections[key];if(!section)continue;
