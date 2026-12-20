@@ -78,7 +78,7 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
 
 test("all editor control groups are collapsible and rearrangeable, with no poses in Apparel", () => {
   assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 14);
-  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 10);
+  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 14);
   assert.match(editorHtml, /\.panel\[hidden\]\{display:none!important\}/);
   assert.match(editorHtml, /widget-drag-handle/);
   assert.match(editorHtml, /pointermove/);
