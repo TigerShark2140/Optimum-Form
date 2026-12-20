@@ -404,9 +404,11 @@ jobs:
           let hiddenModel = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0 || hiddenModel.legacyVisible) throw new Error('Parts & Apparel must open with the main model and optional attachments hidden: ' + JSON.stringify(hiddenModel));
           await page.locator('#parts-remove-main').click();
+          await page.waitForFunction(() => window.__optimumPartsEditor?.state?.().hideMain === false);
           const restoredMain = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (restoredMain.hideMain || !restoredMain.legacyVisible) throw new Error('Restore main model did not restore the selected part preview: ' + JSON.stringify(restoredMain));
           await page.locator('#parts-remove-main').click();
+          await page.waitForFunction(() => window.__optimumPartsEditor?.state?.().hideMain === true);
           hiddenModel = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0 || hiddenModel.legacyVisible) throw new Error('Remove main model did not clear the model and attachment from the editing view: ' + JSON.stringify(hiddenModel));
           await page.locator('#parts-skeleton-toggle').click();
