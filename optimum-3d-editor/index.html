@@ -73,18 +73,19 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <h3>PARTS &amp; APPAREL</h3>
 <details class="group group-widget" data-widget-id="saved-models" open><summary class="widget-summary"><span>Saved models</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><label class="note" for="model-save-name">Model name</label><input id="model-save-name" type="text" maxlength="48" placeholder="Name this model"><button class="action primary" id="model-save" type="button">Save model</button><label class="note" for="model-saved-list">Your saved models</label><select id="model-saved-list"><option value="">No saved models yet</option></select><button class="action" id="model-load" type="button">Load selected model</button><p class="note" id="model-save-status" role="status" aria-live="polite">Default models are neutral and contain no optional genital anatomy.</p></div></details>
 <details class="group group-widget" data-widget-id="parts-library" open><summary class="widget-summary"><span>Parts &amp; Apparel</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><label class="note" for="model-part-library">Saved components</label><select id="model-part-library"><option value="">No saved components yet</option></select><button class="action" id="model-part-attach" type="button">Add to this model</button><p class="note" id="model-part-status" role="status" aria-live="polite">Create and save reusable components in the Parts &amp; Apparel workspace.</p></div></details>
-<details class="group group-widget" data-widget-id="external-anatomy" open><summary class="widget-summary"><span>External anatomy</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>Legacy 1 · Average Size is the only retained male anatomy model. It is integrated with the male skin layer and can be edited in the Parts editor below.</p>
+<details class="group group-widget" data-widget-id="external-anatomy" open><summary class="widget-summary"><span>External anatomy</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p>The male model starts with complete neutral anatomy. Legacy 1 is an optional, removable component that fits over the neutral base.</p>
 <label class="note" for="external-anatomy-preset">Anatomy preset</label>
 <select id="external-anatomy-preset">
-<option value="legacy-1" selected>Legacy 1 · Average Size</option>
+<option value="none" selected>Neutral anatomy · no attachment</option>
+<option value="legacy-1">Legacy 1 · Average Size</option>
 </select>
 </div></details>
-<details class="group group-widget" data-widget-id="interchangeable-assembly" open><summary class="widget-summary"><span>Legacy 1 visibility</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Legacy 1 · Average Size selected. The recovered original source mesh is integrated with the male skin layer.</p>
+<details class="group group-widget" data-widget-id="interchangeable-assembly" open><summary class="widget-summary"><span>Optional anatomy attachment</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note" id="external-anatomy-status" role="status" aria-live="polite">Neutral anatomy selected. Legacy 1 is optional and can be attached or removed without leaving a hole.</p>
 <button class="action" id="external-anatomy-remove" type="button">Remove Legacy 1</button>
 <button class="action primary" id="external-anatomy-restore" type="button">Restore Legacy 1</button>
 </div></details>
 <details class="group group-widget" data-widget-id="apparel-placement" open><summary class="widget-summary"><span>Apparel placement &amp; orientation</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
-<p class="note">Legacy 1 is integrated with the male skin layer. Use the Parts editor component controls below to move, rotate and scale it. These placement controls remain available for future replaceable apparel items.</p>
+<p class="note">Optional anatomy and apparel components can be moved, rotated and scaled independently of the neutral base model.</p>
 <label class="note" for="apparel-transform-mode">Editing mode</label>
 <select id="apparel-transform-mode"><option value="move">Move · drag on model</option><option value="rotate">Rotate · adjust orientation</option><option value="scale">Scale · adjust size</option></select>
 <div class="placement-grid">
