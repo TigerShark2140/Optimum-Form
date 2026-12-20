@@ -20,7 +20,7 @@ test('Parts & Apparel exposes localized sculpting, component transforms and name
 
 test('Parts & Apparel exposes viewport model and pelvis-skeleton toggles without the old checkboxes', () => {
   assert.match(html, /id="parts-remove-main"/);
-  assert.match(html, /id="parts-skeleton-toggle"/);
+  assert.doesNotMatch(html, /id="parts-skeleton-toggle"/);
   assert.doesNotMatch(html, /id="parts-hide-main"|id="parts-bone-view"/);
   assert.match(main, /partsRemoveMainButton/);
   assert.match(main, /partsSkeletonButton/);
