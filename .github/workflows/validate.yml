@@ -399,7 +399,7 @@ jobs:
           const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
           if (!anatomyCamera || anatomyCamera.distance > 1.5) throw new Error('Parts & Apparel did not frame the model in a useful close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
-          if (apparelWidgets.length !== 2 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
+          if (apparelWidgets.length !== 4 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
@@ -413,6 +413,29 @@ jobs:
           const afterFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedPosition);
           if (!beforeFreeMove || !afterFreeMove || Math.abs(afterFreeMove[0] - beforeFreeMove[0]) < 1.0) throw new Error('Standalone part position controls did not allow independent long-range placement: ' + JSON.stringify({beforeFreeMove,afterFreeMove}));
           await page.locator('#part-position-x').evaluate((input, original) => { input.value = String(original); input.dispatchEvent(new Event('input', { bubbles: true })); }, beforeFreeMove[0]);
+          await page.locator('#male-tab').click();
+          await page.waitForFunction(() => window.__optimumAppearance?.set && window.__optimumAppearanceRenderer?.male?.hair);
+          const maleAppearanceCheck = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const selections = [set('male','hair','ponytail'),set('male','eyes','green'),set('male','clothing','t-shirt')];
+            const roots = window.__optimumAppearanceRenderer.male;
+            return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().male };
+          });
+          if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || maleAppearanceCheck.state.clothing !== 't-shirt') throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
+          await page.locator('#female-tab').click();
+          const femaleAppearanceCheck = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const selections = [set('female','hair','long-straight'),set('female','eyes','hazel'),set('female','clothing','hoodie')];
+            const roots = window.__optimumAppearanceRenderer.female;
+            return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().female };
+          });
+          if (femaleAppearanceCheck.selections.some(value => !value) || femaleAppearanceCheck.hair < 1 || femaleAppearanceCheck.eyes < 6 || femaleAppearanceCheck.clothing < 1 || femaleAppearanceCheck.state.hair !== 'long-straight' || femaleAppearanceCheck.state.eyes !== 'hazel' || femaleAppearanceCheck.state.clothing !== 'hoodie') throw new Error('Female appearance choices did not render and persist: ' + JSON.stringify(femaleAppearanceCheck));
+          await page.locator('#parts-tab').click();
+          const mirroredAppearance = await page.evaluate(() => ({
+            male: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="male"]')].map(node => node.textContent).join(' '),
+            female: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="female"]')].map(node => node.textContent).join(' ')
+          }));
+          if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
