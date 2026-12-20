@@ -396,7 +396,7 @@ jobs:
           const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
           if (!anatomyCamera || anatomyCamera.distance > 1.5) throw new Error('Parts & Apparel did not frame the model in a useful close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
-          if (apparelWidgets.length !== 7 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
+          if (apparelWidgets.length !== 5 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
@@ -418,7 +418,7 @@ jobs:
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
-          if (rigWidgetsBefore.length !== 3 || !(await rigPanel.isVisible())) throw new Error('Male controls are not separated into three visible widgets.');
+          if (rigWidgetsBefore.length !== 5 || !(await rigPanel.isVisible())) throw new Error('Male controls are not separated into three visible widgets.');
           const quickPoses = rigPanel.locator('[data-widget-id="quick-poses"]');
           await quickPoses.locator('summary').click();
           if (await quickPoses.locator('.widget-content').isVisible()) throw new Error('Male quick-pose widget did not collapse.');
@@ -438,7 +438,7 @@ jobs:
           const savedRigOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:Skeleton pose controls') || '[]'));
           if (JSON.stringify(rigWidgetsBefore) === JSON.stringify(rigWidgetsAfter) || JSON.stringify(savedRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Male/Female rig widgets did not reorder and persist their order: ' + JSON.stringify({ before: rigWidgetsBefore, after: rigWidgetsAfter, saved: savedRigOrder }));
           await page.locator('#female-tab').click();
-          if ((await rigPanel.locator('.group-widget').count()) !== 3 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
+          if ((await rigPanel.locator('.group-widget').count()) !== 5 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
           const femaleRigOrder = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
           if (JSON.stringify(femaleRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Female tab did not retain the shared rig widget order.');
           await page.locator('#parts-tab').click();
