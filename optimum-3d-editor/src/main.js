@@ -327,9 +327,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   try{
    const legacySectionKeys=["legacy-1-shaft","legacy-1-glans"];
    const legacySections=legacySectionKeys.map(key=>skin.sections[key]).filter(Boolean);
+   root.updateMatrixWorld(true);legacyAnatomyRoot.updateMatrixWorld(true);
    for(const section of legacySections){
     section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(object.userData.skinLayer)object.visible=true;});
-    legacyAnatomyRoot.add(section);
+    legacyAnatomyRoot.attach(section);
    }
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);
