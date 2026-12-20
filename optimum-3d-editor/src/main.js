@@ -45,7 +45,7 @@ const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · in
 let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
-let partsBoneView=false,partsHideMain=false,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
+let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 const skullMaterial=makeHoneycombMaterial();
 function makeHoneycombMaterial(){
@@ -610,12 +610,12 @@ function applyPartsVisibility(){
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    const isBase=object.userData?.skinSection==="neutral-pelvis-base";
-   object.visible=!partsHideMain&&!partsBoneView&&(isLegacy?(legacySelected&&!partsLegacyRemoved):(isBase?!legacySelected:true));
+   object.visible=false;
   }
   if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
- legacyAnatomyRoot.visible=legacySelected&&!partsHideMain&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=!legacySelected&&!partsHideMain&&!partsBoneView;
+ legacyAnatomyRoot.visible=legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+ externalAnatomyRoot.visible=!legacySelected&&!partsBoneView;
  syncLegacyPelvicSurfaceVisibility();
 }
 function erasePartsAt(event){
@@ -741,6 +741,7 @@ resize();animate();loadBothModels();
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
   maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();}
+  document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
