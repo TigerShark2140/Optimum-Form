@@ -615,8 +615,7 @@ function applyPartsVisibility(){
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
-   const isBase=object.userData?.skinSection==="neutral-pelvis-base";
-   object.visible=false;
+   object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
   if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
