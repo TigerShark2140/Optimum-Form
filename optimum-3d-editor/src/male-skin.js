@@ -383,7 +383,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      }
      sleeveDirection=extensionDirection.toArray().map(value=>Number(value.toFixed(4)));
      const shoulderRootOverlap=sectionKey.startsWith("upper-arm")&&nearestEndpoint==="start";
-     const extensionDistance=shoulderRootOverlap ? 0.16 : THREE.MathUtils.clamp(axis.length()*.14,.065,.08);
+     const extensionDistance=shoulderRootOverlap ? 0.055 : THREE.MathUtils.clamp(axis.length()*.06,.025,.035);
      sleeveExtension=extensionDistance;
      const endpointBone=nearestEndpoint==="start"?mapping.a:mapping.b;
      const sleeveCenter=capSamples.reduce((sum,sample)=>sum.add(sample.point),new THREE.Vector3()).multiplyScalar(1/count);
@@ -419,7 +419,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
      // Follow the source opening with a short inward taper, then continue
      // through the neighbouring shell and close only at the buried far end.
      const outerRings=[appendRing(aligned.first)],innerRings=[appendRing(aligned.second)];
-     const sleeveTapers=shoulderRootOverlap?[[.10,.98],[.34,.92],[.68,.76],[1,.56]]:[[.10,.94],[.34,.84],[.68,.73],[1,.62]];
+     const sleeveTapers=shoulderRootOverlap?[[.10,.94],[.34,.78],[.68,.52],[1,.24]]:[[.10,.90],[.34,.68],[.68,.38],[1,.12]];
      const endTaper=sleeveTapers[sleeveTapers.length-1][1];
      for(const [fraction,taper] of sleeveTapers){
       const distance=extensionDistance*fraction;
@@ -622,9 +622,8 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
   if(skullMesh&&neckPivot){
    const skullBounds=new THREE.Box3().setFromObject(skullMesh),headSize=skullBounds.getSize(new THREE.Vector3());
    const headCenter=neckPivot.worldToLocal(skullBounds.getCenter(new THREE.Vector3()));
-   const headGroup=new THREE.Group();headGroup.name="Male skin head details · smooth bald scalp, inset white eyes and defined ears";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
+   const headGroup=new THREE.Group();headGroup.name="Male skin head details · smooth bald scalp and defined ears";headGroup.position.copy(headCenter);headGroup.userData.skinLayer=true;neckPivot.add(headGroup);
    const skinDetailMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.74,metalness:0,clearcoat:.025,clearcoatRoughness:.92,emissive:0x1b0e09,emissiveIntensity:.035,side:THREE.DoubleSide});
-   const eyeMaterial=new THREE.MeshPhysicalMaterial({color:0xf7f5ef,roughness:.3,metalness:0,clearcoat:.22,clearcoatRoughness:.32,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
    const sphere=new THREE.SphereGeometry(1,32,24);
    const earGeometry=sphere.clone(),earPosition=earGeometry.getAttribute("position");
    for(let vertex=0;vertex<earPosition.count;vertex++){const y=earPosition.getY(vertex),taper=.42+.58*(1-y*y);earPosition.setX(vertex,earPosition.getX(vertex)*taper);earPosition.setZ(vertex,earPosition.getZ(vertex)*(.76+.24*(1-y*y)));}
@@ -638,10 +637,6 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
    scalp.userData.skinLayer=true;scalp.castShadow=false;scalp.receiveShadow=false;scalp.renderOrder=4;scalp.material.depthTest=true;scalp.material.depthWrite=false;headGroup.add(scalp);headDetails.baldScalp=true;
    skullMesh.traverse(object=>{if(object.isMesh){object.userData.skeletonLayer=true;object.userData.skinLayer=false;}});
    for(const side of [-1,1]){
-    const eye=new THREE.Mesh(sphere,eyeMaterial);eye.name=side<0?"Left white eye surface":"Right white eye surface";
-    eye.scale.set(headSize.x*.065,headSize.y*.06,headSize.z*.05);
-    eye.position.set(side*headSize.x*.16,-headSize.y*.12,headSize.z*.49);
-    eye.userData.skinLayer=true;eye.renderOrder=7;headGroup.add(eye);headDetails.eyes++;
     const ear=new THREE.Mesh(earGeometry,skinDetailMaterial);ear.name=side<0?"Left defined ear":"Right defined ear";
     ear.scale.set(headSize.x*.12,headSize.y*.2,headSize.z*.07);
     ear.position.set(side*headSize.x*.56,-headSize.y*.14,headSize.z*.025);
