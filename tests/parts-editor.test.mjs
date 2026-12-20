@@ -115,6 +115,8 @@ test('appearance selectors render interchangeable hair, eyes and clothing on bot
   assert.match(appearance, /makeHair/);
   assert.match(appearance, /makeEyes/);
   assert.match(appearance, /makeClothing/);
+  assert.match(appearance, /appendSkinnedClothingRegion/);
+  assert.match(appearance, /skinnedGarment/);
   assert.match(appearance, /CylinderGeometry/);
   assert.match(appearance, /SphereGeometry/);
 });
