@@ -603,13 +603,17 @@ function syncLegacyPelvicSurfaceVisibility(){
 function applyPartsVisibility(){
  if(activeSection!=="parts")return;
  maleRoot.visible=true;
+ const legacySelected=partsTargetSelect?.value==="legacy-1";
  maleRoot.traverse(object=>{
-  if(object.userData?.skinLayer&&!object.userData?.legacyAnatomyPart&&object.userData?.skinSection!=="neutral-pelvis-base")object.visible=!partsHideMain&&!partsBoneView;
+  if(object.userData?.skinLayer){
+   const isLegacy=object.userData?.legacyAnatomyPart===true;
+   const isBase=object.userData?.skinSection==="neutral-pelvis-base";
+   object.visible=!partsHideMain&&!partsBoneView&&(isLegacy?(legacySelected&&!partsLegacyRemoved):(isBase?!legacySelected:true));
+  }
   if(object.userData?.skeletonLayer)object.visible=!partsHideMain&&partsBoneView&&/^pelvis$/i.test(object.name);
  });
- const legacySelected=partsTargetSelect?.value==="legacy-1";
- legacyAnatomyRoot.visible=legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=!legacySelected&&!partsBoneView;
+ legacyAnatomyRoot.visible=legacySelected&&!partsHideMain&&!partsBoneView&&!partsLegacyRemoved;
+ externalAnatomyRoot.visible=!legacySelected&&!partsHideMain&&!partsBoneView;
 }
 function erasePartsAt(event){
  const root=getPartsRoot();if(!root)return false;
