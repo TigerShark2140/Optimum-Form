@@ -614,6 +614,7 @@ function applyPartsVisibility(){
  });
  legacyAnatomyRoot.visible=legacySelected&&!partsHideMain&&!partsBoneView&&!partsLegacyRemoved;
  externalAnatomyRoot.visible=!legacySelected&&!partsHideMain&&!partsBoneView;
+ syncLegacyPelvicSurfaceVisibility();
 }
 function erasePartsAt(event){
  const root=getPartsRoot();if(!root)return false;
