@@ -116,7 +116,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const sideSign=side==="l"?1:-1;
   const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.x+=sideSign*.005;centerTarget.y+=.025;centerTarget.z+=.03;
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
-  const radii=new THREE.Vector3(.05,.065,.045).divideScalar(scale);
+  const radii=new THREE.Vector3(.05,.07,.06).divideScalar(scale);
   const patch=new THREE.SphereGeometry(1,24,16).toNonIndexed(),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
   const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
   for(let vertex=0;vertex<pp.count;vertex++){
