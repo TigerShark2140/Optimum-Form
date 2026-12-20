@@ -11,6 +11,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  if(meta.formatVersion!==1||meta.layer!=="skin"||!Array.isArray(parts)||!Array.isArray(boxes)||parts.length!==boxes.length)throw new Error("Male skin asset has an unsupported part catalogue.");
  if(!skeleton?.bones?.length||!Number.isInteger(rootBoneIndex)||!partBoneMap)throw new Error("Male skin rig is missing its bone and anatomical mapping.");
  const sensitive=new Set(["FMA322817","FMA54319"]);
+ let excludedHairTriangles=0;
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable skinned outer surface";group.visible=true;
  const sectionGroups=new Map();
@@ -58,7 +59,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const scale=targetSize.y/sourceSize.y;
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
- let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0,excludedHairTriangles=0;
+ let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
  const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),sectionMappings=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
  const recordSectionEdge=(a,b,sectionKey)=>{
