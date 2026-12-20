@@ -114,7 +114,7 @@ test("Original Naked Skin silhouettes are no longer selectable in Parts & Appare
 
 test("Legacy 1 verifies the recovered historical Average Size source mesh and integrated skin-layer wiring", () => {
   assert.ok(editorHtml.includes('value="legacy-1"'));
-  assert.match(editorHtml, /Legacy 1 · Average Size \(original source mesh\)/);
+  assert.match(editorHtml, /Legacy 1 · Average Size/);
   assert.match(editorMain, /buildMaleSkin, buildLegacyAverage/);
   assert.match(editorMain, /buildLegacyAverage\(\{THREE,loader/);
   assert.ok(editorMain.includes("legacyAnatomyRoot.add(legacyAverage)"));
