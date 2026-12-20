@@ -822,7 +822,7 @@ resize();animate();loadBothModels();
   activePoses[target]=profile.pose||"neutral";if(target==="male"){
    externalAnatomyAttached=!!profile.optionalAnatomy;
    if(externalAnatomyAttached){externalAnatomySelect.value=profile.preset||"rest-medium";selectExternalAnatomy();if(externalAnatomySelect.value==="legacy-1"){legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{externalAnatomyRoot.position.fromArray(profile.placement?.position||placementBase.toArray());externalAnatomyRoot.rotation.fromArray(profile.placement?.rotation||[0,0,0]);externalAnatomyRoot.scale.fromArray(profile.placement?.scale||[1,1,1]);}}
-   else{externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;}syncLegacyPelvicSurfaceVisibility();
+   else{externalAnatomySelect.value="none";externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;}syncLegacyPelvicSurfaceVisibility();
   }
   (target==="male"?maleRoot:femaleRoot).updateMatrixWorld(true);frameModel(target==="male"?maleRoot:femaleRoot);modelStatus.textContent="Loaded “"+profile.name+"”. Optional anatomy "+(profile.optionalAnatomy?"is enabled.":"is off.");setStatus("Saved model loaded");
  });
