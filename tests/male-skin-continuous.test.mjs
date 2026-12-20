@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const skin = readFileSync(new URL('../optimum-3d-editor/src/male-skin-continuous.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../optimum-3d-editor/src/main.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta.url), 'utf8');
 const workflow = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
@@ -24,8 +25,8 @@ test('male skin retains the complete neutral pelvic cover and optional Legacy 1 
   assert.match(skin, /"neutral-pelvis-base"/);
   assert.match(skin, /"legacy-1-shaft"/);
   assert.match(skin, /"legacy-1-glans"/);
-  assert.match(skin, /FMA322817/);
-  assert.match(skin, /FMA54319/);
+  assert.match(source, /FMA322817/);
+  assert.match(source, /FMA54319/);
 });
 
 test('male skin uses procedural pore, roughness and bump textures with sculpted chest and abdominal relief', () => {
