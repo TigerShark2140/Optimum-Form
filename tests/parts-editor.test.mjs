@@ -18,17 +18,18 @@ test('Parts & Apparel exposes localized sculpting, component transforms and name
   assert.match(main, /optimum-3d-editor-named-parts-v2/);
 });
 
-test('Parts & Apparel exposes viewport model and pelvis-skeleton toggles without the old checkboxes', () => {
-  assert.match(html, /id="parts-remove-main"/);
-  assert.doesNotMatch(html, /id="parts-skeleton-toggle"/);
+test('Parts & Apparel is a standalone workspace with the main model and skeleton references hidden', () => {
+  assert.match(html, /Standalone part editor · main model hidden · free 3D placement/);
+  assert.doesNotMatch(html, /id="parts-remove-main"|id="parts-skeleton-toggle"/);
   assert.doesNotMatch(html, /id="parts-hide-main"|id="parts-bone-view"/);
-  assert.match(main, /partsRemoveMainButton/);
-  assert.match(main, /partsSkeletonButton/);
+  assert.doesNotMatch(main, /partsRemoveMainButton|partsSkeletonButton/);
   assert.match(html, /id="parts-joint-angle"/);
-  assert.match(main, /partsBoneView/);
-  assert.match(main, /partsHideMain/);
+  assert.match(main, /partsHideMain=true/);
+  assert.match(main, /selectedPosition:selectedPartMesh/);
+  assert.match(html, /id="part-position-x"[^>]*min="-5" max="5"/);
   assert.match(main, /maleJoints\[partsJointSelect\.value\]/);
-  assert.match(main, /Male pelvis articulation/);
+  assert.match(html, /value="pelvis"/);
+});
   assert.match(html, /value="pelvis"/);
 });
 
