@@ -155,7 +155,7 @@ export function createAppearanceSet(THREE,root,sex){
   if(next.clothing!==undefined&&next.clothing!==state.clothing){state.clothing=next.clothing;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[]){sleeveRoot.parent?.remove(sleeveRoot);disposeChildren(sleeveRoot);}clothingRoot.userData.sleeveRoots=[];disposeChildren(clothingRoot);makeClothing(THREE,root,clothingRoot,torsoBounds,pelvisBounds,state.clothing,sex,clothingRoot);}
   return{...state};
  }
- function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;}
+ function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
  apply({eyes:"blue"});
  return{ready:true,apply,setVisible,state:()=>({...state}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot}};
 }
