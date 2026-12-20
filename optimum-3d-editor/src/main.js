@@ -429,6 +429,11 @@ function clearLegacyAnatomy(){
 }
 function selectExternalAnatomy(){
  const preset=externalAnatomySelect.value,option=externalAnatomySelect.selectedOptions[0];
+ if(preset==="none"){
+  legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
+  syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Neutral anatomy selected. No optional component is attached.";
+  return;
+ }
  if(preset==="legacy-1"){
   legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
   externalAnatomyRoot.visible=false;externalAnatomyAttached=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
