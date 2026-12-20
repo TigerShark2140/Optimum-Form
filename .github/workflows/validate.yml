@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=327"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=328"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -405,16 +405,16 @@ jobs:
           if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0 || !hiddenModel.legacyVisible) throw new Error('Parts & Apparel must show only the selected editable part, with the entire main model hidden: ' + JSON.stringify(hiddenModel));
           if (await page.locator('#parts-remove-main,#parts-skeleton-toggle').count()) throw new Error('Standalone Parts workspace must not expose main-model or skeleton-reference toggles.');
           await page.locator('#parts-tool').selectOption('move');
-          const beforeFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedWorldCenter);
-          await page.locator('#part-position-x').evaluate(input => { input.value = '0.12'; input.dispatchEvent(new Event('input', { bubbles: true })); });
-          const afterFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedWorldCenter);
-          if (Math.abs(afterFreeMove[0] - beforeFreeMove[0]) < .05) throw new Error('Standalone part position controls did not move the component independently: ' + JSON.stringify({beforeFreeMove,afterFreeMove}));
+          const beforeFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedPosition);
+          await page.locator('#part-position-x').evaluate(input => { input.value = '1.2'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+          const afterFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedPosition);
+          if (!beforeFreeMove || !afterFreeMove || Math.abs(afterFreeMove[0] - beforeFreeMove[0]) < 1.0) throw new Error('Standalone part position controls did not allow independent long-range placement: ' + JSON.stringify({beforeFreeMove,afterFreeMove}));
           await page.locator('#external-anatomy-remove').click();
           const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (removedLegacy.legacyVisible || !removedLegacy.neutralBaseVisible) throw new Error('Remove Legacy 1 must reveal the smooth neutral pelvic base: ' + JSON.stringify(removedLegacy));
+          if (removedLegacy.legacyVisible || removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 in the standalone Parts workspace must keep the hidden main model and base out of view: ' + JSON.stringify(removedLegacy));
           await page.locator('#external-anatomy-restore').click();
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restore Legacy 1 must replace the neutral base without overlapping it: ' + JSON.stringify(restoredLegacy));
+          if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restore Legacy 1 must show only the standalone component: ' + JSON.stringify(restoredLegacy));
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
