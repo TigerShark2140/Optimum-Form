@@ -49,7 +49,7 @@ test('male skin adds a fitted bald scalp and defined ears without misplaced eye 
   assert.match(skin, /sharedJointSeam/);
   assert.match(skin, /if\(sharedTorsoSeam\)\{/);
   assert.match(skin, /sleeveExtensionCount\+\+/);
-  assert.match(skin, /Math\.clamp\(axis\.length\(\)\*\.06,\.025,\.035\)/);
+  assert.match(skin, /THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.06,\.025,\.035\)/);
   assert.match(skin, /\[1,\.12\]/);
   assert.doesNotMatch(skin, /white eye surface|eyeMaterial/);
   assert.match(skin, /sleeveExtension=extensionDistance/);
