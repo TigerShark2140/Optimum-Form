@@ -21,7 +21,7 @@ test('male skin is rebuilt as one welded, continuously skinned body surface', ()
 
 test('male skin retains the complete neutral pelvic cover and optional Legacy 1 attachment', () => {
   assert.match(skin, /createSection\("neutral-pelvis-base",skinMaterial\)/);
-  assert.match(skin, /createSection\("legacy-1-shaft",skinMaterial\)/);
+  assert.match(skin, /createSection\("legacy-1-shaft",legacyShaftMaterial\)/);
   assert.match(skin, /createSection\("legacy-1-glans",glansMaterial\)/);
   assert.match(skin, /FMA322817/);
   assert.match(skin, /FMA54319/);
