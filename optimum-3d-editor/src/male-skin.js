@@ -732,14 +732,15 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
  const regionDiagnostics=[];let faces=0;
  const makeSkinMaterial=(batch,isGlans)=>{
-  const sourceMaterial=Array.isArray(batch.material)?batch.material[0]:batch.material;
+  // Do not inherit the source GLB's base-colour map: on some mobile WebGL
+  // paths that map resolves as black and multiplies the explicit skin colour
+  // to black. Legacy 1 uses the authored skin/glans colours below instead.
   const material=new THREE.MeshPhysicalMaterial({
    color:isGlans?0xc98279:0xe0b49a,roughness:isGlans?.58:.68,metalness:0,
    clearcoat:isGlans?.2:.12,clearcoatRoughness:.72,sheen:.16,
    sheenColor:isGlans?new THREE.Color(0xd99a91):new THREE.Color(0xc98d78),
    specularIntensity:.32,side:THREE.DoubleSide
   });
-  if(sourceMaterial?.map){material.map=sourceMaterial.map;material.map.colorSpace=THREE.SRGBColorSpace;}
   if(typeof document!=="undefined"){
    const detail=document.createElement("canvas");detail.width=128;detail.height=128;
    const ctx=detail.getContext("2d"),pixels=ctx.createImageData(128,128);
