@@ -224,5 +224,5 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
  apply({eyes:"blue"});
  const boundsInfo=box=>({min:box.min.toArray(),max:box.max.toArray(),size:box.getSize(new THREE.Vector3()).toArray()});
- return{ready:true,apply,setVisible,state:()=>({...state}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,clothingSkinnedMeshes:clothingRoot.children.filter(object=>object.isSkinnedMesh).length,clothingTriangles:clothingRoot.children.reduce((sum,object)=>sum+(object.userData.triangleCount||0),0)}}};
+ return{ready:true,apply,setVisible,state:()=>({...state}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){return clothingRoot.children.filter(object=>object.isSkinnedMesh).length;},get clothingTriangles(){return clothingRoot.children.reduce((sum,object)=>sum+(object.userData.triangleCount||0),0);}}}};
 }
