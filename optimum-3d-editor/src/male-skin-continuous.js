@@ -133,6 +133,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const textures=textureSet();
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,map:textures.map,roughness:.68,roughnessMap:textures.roughnessMap,bumpMap:textures.bumpMap,bumpScale:.00028,metalness:0,clearcoat:.055,clearcoatRoughness:.86,sheen:.12,sheenColor:new THREE.Color(0xd59a83),side:THREE.DoubleSide});
  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xd59a91,map:textures.map,roughness:.62,roughnessMap:textures.roughnessMap,bumpMap:textures.bumpMap,bumpScale:.0002,clearcoat:.08,clearcoatRoughness:.82,side:THREE.DoubleSide});
+ const legacyShaftMaterial=skinMaterial.clone(),legacyGlansMaterial=glansMaterial.clone();
  const makeVertex=(batch,original,geometry,vertex,mapping,normalMatrix)=>{
   const p=geometry.getAttribute("position"),n=geometry.getAttribute("normal"),uv=geometry.getAttribute("uv");
   const sourcePoint=new THREE.Vector3(p.getX(vertex),p.getY(vertex),p.getZ(vertex)).applyMatrix4(original.matrixWorld);
@@ -208,8 +209,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  };
  createSection("body",skinMaterial);
  createSection("neutral-pelvis-base",skinMaterial);
- createSection("legacy-1-shaft",skinMaterial);
- createSection("legacy-1-glans",glansMaterial);
+ createSection("legacy-1-shaft",legacyShaftMaterial);
+ createSection("legacy-1-glans",legacyGlansMaterial);
  if(!sectionGroups.body||!sectionGroups["neutral-pelvis-base"]||!sectionGroups["legacy-1-shaft"]||!sectionGroups["legacy-1-glans"])throw new Error("Continuous male skin rebuild is missing its body, neutral pelvis, or optional Legacy 1 sections.");
  root.add(group);root.updateMatrixWorld(true);skeleton.update();
  group.traverse(object=>{if(object.isSkinnedMesh)object.bind(skeleton);});
