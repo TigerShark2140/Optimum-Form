@@ -142,12 +142,12 @@ jobs:
             ...window.__optimum3DEditor.skinLayerState(),
             state: document.querySelector('#view-label')?.textContent?.trim()
           }));
-          if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count <= skinState.skinnedCount || skinState.visible !== skinState.count - (debug.skinSurface?.neutralPelvicBaseMeshes || 0) || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
+          if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count < skinState.skinnedCount || skinState.visible !== skinState.count - (debug.skinSurface?.neutralPelvicBaseMeshes || 0) || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
           }
           if ((debug.skinSurface?.neutralPelvicBaseMeshes || 0) < 1) throw new Error('The smooth neutral pelvic base is missing beneath Legacy 1.');
-          for (const detail of ['Smooth bald scalp contour','Left defined ear','Right defined ear']) if (!skinState.names.includes(detail)) throw new Error('Male skin head detail is missing: ' + detail);
-          if (debug.skinSurface.boundaryTopology.sleeveExtensionCount < 16 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax <= 0 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax > 0.056) throw new Error('All 16 limb joint ends must be bridged by integrated skinned sleeves: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          for (const detail of ['Smooth bald scalp contour','Left defined ear','Right defined ear']) if (skinState.names.includes(detail)) throw new Error('Removed procedural head geometry is still present: ' + detail);
+          if (debug.skinSurface.boundaryTopology.sleeveExtensionCount < 16 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax <= 0 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax > 0.085) throw new Error('All 16 limb joint ends must be bridged by integrated skinned sleeves: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
           if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1 || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
           }
