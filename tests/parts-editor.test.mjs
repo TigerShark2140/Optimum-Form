@@ -51,3 +51,16 @@ test('male skin adds no procedural skull cap or ears and retains buried joint ov
   assert.match(skin, /\[1,\.42\]/);
   assert.doesNotMatch(skin, /jointPads/);
 });
+
+
+test('Legacy 1 is an optional removable component over a complete neutral pelvic base', () => {
+  assert.match(html, /<option value="none" selected>Neutral anatomy/);
+  assert.match(html, /<option value="legacy-1">Legacy 1/);
+  assert.match(main, /interchangeable:true,neutralBaseFallback:true/);
+  assert.match(main, /if\(preset==="none"\)/);
+  assert.match(main, /externalAnatomyAttached=legacyAnatomyRoot\.children\.length>0/);
+  assert.match(main, /optionalAnatomy:section==="male"&&externalAnatomyAttached/);
+  assert.match(main, /saved\.target==="external"\|\|saved\.target==="legacy-1"/);
+  assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
+  assert.match(skin, /neutral-pelvis-base/);
+});
