@@ -1,6 +1,6 @@
 // Animation-first skin rebuild: preserve the proven source joint bridges, then
 // weld every body region and bridge into one continuous skinned surface.
-import { buildMaleSkin as buildSegmentedSource } from "./male-skin.js?v=20";
+import { buildMaleSkin as buildSegmentedSource } from "./male-skin.js?v=21";
 
 function createSkinTextures(THREE){
  const size=1024,colour=document.createElement("canvas"),rough=document.createElement("canvas"),bump=document.createElement("canvas");
