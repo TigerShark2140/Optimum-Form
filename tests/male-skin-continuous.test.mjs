@@ -31,7 +31,7 @@ test('male skin retains the complete neutral pelvic cover and optional Legacy 1 
   assert.match(skin, /"legacy-1-glans"/);
   assert.match(source, /FMA322817/);
   assert.match(source, /FMA54319/);
-  assert.match(source, /hair\\b\\|hairstyle\\|hair style\\|\\bbeard\\b\\|mustache\\|moustache\\|sideburn\\|stubble\/i/);
+  assert.match(source, /\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i);
   assert.match(source, /shoulderRootOverlap \? 0\.075 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.17,\.08,\.105\)/);
 });
 
