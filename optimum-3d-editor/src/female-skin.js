@@ -1,5 +1,3 @@
-import { MarchingCubes } from "../../assets/vendor/three/examples/jsm/objects/MarchingCubes.js";
-
 // Continuous, pose-following female skin surface.
 // Built from the female rig's own bone bounds; no male skin asset is reused.
 export function buildFemaleSkin(THREE,root){
