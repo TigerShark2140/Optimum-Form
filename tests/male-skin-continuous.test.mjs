@@ -36,7 +36,7 @@ test('male skin retains the complete neutral pelvic cover and optional Legacy 1 
   assert.match(source, /FMA54241/);
   assert.equal((source.match(/scalpHairParts\.has\(partId\)/g) || []).length, 2);
   assert.match(source, /\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i);
-  assert.match(source, /shoulderRootOverlap \? 0\.075 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.17,\.08,\.105\)/);
+  assert.match(source, /shoulderRootOverlap \? 0\.125 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.17,\.08,\.105\)/);
 });
 
 test('male skin uses procedural pore, roughness and bump textures with sculpted chest and abdominal relief', () => {
