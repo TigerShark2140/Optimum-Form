@@ -39,7 +39,8 @@ export function buildFemaleSkin(THREE,root){
  if(!torso||!pelvis||!skull)throw new Error("Female skin build could not resolve torso, pelvis and skull bounds.");
  const ts=size(torso),tc=mid(torso),ps=size(pelvis),pc=mid(pelvis),hs=size(skull),hc=mid(skull);
  // Axial skin follows the spine and pelvis pivots as separate overlapping sections.
- makeSphere("Female skin · torso",pivot("Female spine"),tc,new THREE.Vector3(ts.x*1.34,ts.y*1.12,ts.z*1.38));
+ const torsoProfile=[new THREE.Vector2(0,-.5),new THREE.Vector2(.24,-.49),new THREE.Vector2(.39,-.36),new THREE.Vector2(.31,-.16),new THREE.Vector2(.30,.04),new THREE.Vector2(.39,.28),new THREE.Vector2(.46,.40),new THREE.Vector2(.34,.49),new THREE.Vector2(.18,.5),new THREE.Vector2(0,.5)];
+ const torsoMesh=new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,48),skin);torsoMesh.name="Female skin · contoured torso";torsoMesh.position.copy(pivot("Female spine").worldToLocal(tc.clone()));torsoMesh.scale.set(ts.x,ts.y,ts.z);torsoMesh.castShadow=true;torsoMesh.receiveShadow=false;torsoMesh.userData.femaleSkinLayer=true;pivot("Female spine").add(torsoMesh);
  makeSphere("Female skin · pelvis",root,pc,new THREE.Vector3(ps.x*1.28,ps.y*1.18,ps.z*1.34));
  makeSphere("Female skin · head",pivot("Female neck"),hc,new THREE.Vector3(hs.x*1.22,hs.y*1.18,hs.z*1.25));
  // Ears are independent soft forms attached to the head/neck pivot.
