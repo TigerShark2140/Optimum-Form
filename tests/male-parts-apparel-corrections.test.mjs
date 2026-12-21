@@ -54,5 +54,5 @@ test("embedded source hair meshes stay hidden in the bald default", async () => 
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /Hair\/scalp accessories embedded in a source anatomy export/);
   assert.match(main, /hair\|wig\|toupee\|scalp\.\?cap/);
-  assert.match(main, /sourceHairHidden=true/);
+  assert.match(main, /sourceAppearanceHidden=true/);
 });
