@@ -269,10 +269,10 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           if (!femaleSkinState.ready || femaleSkinState.visible < 10 || femaleSkinState.visibleSkeleton.length !== 0) throw new Error('Female skin must replace, not overlay, the skeleton: ' + JSON.stringify(femaleSkinState));
-          const requiredFemaleSkinParts = ['Female skin · upper arm l','Female skin · upper arm r','Female skin · forearm l','Female skin · forearm r','Female skin · hand l','Female skin · hand r','Female skin · thigh l','Female skin · thigh r','Female skin · lower leg l','Female skin · lower leg r','Female skin · foot l','Female skin · foot r'];
-          if (requiredFemaleSkinParts.some(name => !femaleSkinState.names.includes(name))) throw new Error('Female skin is missing articulated limb coverage: ' + JSON.stringify(femaleSkinState.names));
           const femaleLimbState = await page.evaluate(() => window.__optimum3DFemale.limbState());
           console.log('FEMALE_LIMB_GEOMETRY', JSON.stringify(femaleLimbState));
+          const requiredFemaleSkinParts = ['Female skin · upper arm l','Female skin · upper arm r','Female skin · forearm l','Female skin · forearm r','Female skin · hand l','Female skin · hand r','Female skin · thigh l','Female skin · thigh r','Female skin · lower leg l','Female skin · lower leg r','Female skin · foot l','Female skin · foot r'];
+          if (requiredFemaleSkinParts.some(name => !femaleSkinState.names.includes(name))) throw new Error('Female skin is missing articulated limb coverage: ' + JSON.stringify(femaleSkinState.names));
           const femaleLimbMeshes = femaleLimbState.meshes || [];
           if (femaleLimbMeshes.filter(item => /upper arm|forearm/.test(item.name)).length !== 4 || femaleLimbState.diagnostics?.filter(item => /upper arm|forearm/.test(item.name) && item.length < .06).length) throw new Error('Female articulated arm skin segments are missing or degenerate: ' + JSON.stringify(femaleLimbState));
           await page.locator('#female-breast-size').evaluate(el => { el.value='1.35'; el.dispatchEvent(new Event('input',{bubbles:true})); });
