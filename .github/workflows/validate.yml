@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=347"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=348"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -158,8 +158,8 @@ jobs:
           if (!debug.skinSections?.body || debug.skinSections.body.meshCount !== 1 || debug.skinSections.body.vertices < 3000 || !debug.skinSections['neutral-pelvis-base'] || debug.skinSections['neutral-pelvis-base'].meshCount < 1) {
             throw new Error('Unified male skin body and removable neutral pelvic cover are missing: ' + JSON.stringify(debug.skinSections));
           }
-          if (!debug.skinSections?.['shoulder-web'] || debug.skinSections['shoulder-web'].meshCount !== 2 || !debug.skinSections['shoulder-web'].visible) {
-            throw new Error('Weighted shoulder transition meshes are missing or hidden: ' + JSON.stringify(debug.skinSections['shoulder-web']));
+          if (!debug.skinSections?.['shoulder-web'] || debug.skinSections['shoulder-web'].meshCount !== 0 || !debug.skinSections['shoulder-web'].visible) {
+            throw new Error('Separate shoulder patch meshes must stay absent so the welded body surface carries the shoulder transition: ' + JSON.stringify(debug.skinSections['shoulder-web']));
           }
           console.log('MALE_SKIN_CONTINUOUS_TOPOLOGY', JSON.stringify(topology));
           const bodyBones = debug.skinSurface.sectionBoneUsage?.body || [];
