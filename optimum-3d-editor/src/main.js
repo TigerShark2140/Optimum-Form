@@ -889,7 +889,7 @@ resize();animate();loadBothModels();
   maleSkinRoot.visible=false;
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.skinSection==="neutral-pelvis-base"){if(activeSection!=="male"||activeLayer!=="skin")o.visible=false;}else o.visible=activeSection==="male"&&activeLayer==="skin";}if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
   const shoulderTransitions=maleRoot.userData.maleSkinSections?.["shoulder-web"];if(shoulderTransitions)shoulderTransitions.visible=activeSection==="male"&&activeLayer==="skin";
-  const shoulderTransitions=maleRoot.userData.maleSkinSections?.["shoulder-web"];if(shoulderTransitions)shoulderTransitions.visible=activeSection==="male"&&activeLayer==="skin";
+
   femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(activeSection==="female"&&activeLayer==="skin");
   femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(activeSection==="female"&&activeLayer==="skin");});
   skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
