@@ -144,10 +144,9 @@ export function buildFemaleSkin(THREE,root){
  const hood=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),detail);hood.name="Clitoral hood";hood.position.set(vulvaCenter.x,vulvaCenter.y+ps.y*.13,vulvaCenter.z+ps.z*.05);hood.scale.set(Math.max(.012,ps.x*.035),Math.max(.012,ps.y*.045),Math.max(.006,ps.z*.025));hood.userData.femaleSkinLayer=true;vulvaGroup.add(hood);
  const slit=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),nipple);slit.name="Vaginal slit · distinct natural tone";slit.position.set(vulvaCenter.x,vulvaCenter.y-ps.y*.015,vulvaCenter.z+ps.z*.055);slit.scale.set(Math.max(.004,ps.x*.012),Math.max(.028,ps.y*.11),.004);slit.userData.femaleSkinLayer=true;vulvaGroup.add(slit);
  const meatus=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),nipple);meatus.name="Urethral opening";meatus.position.set(vulvaCenter.x,vulvaCenter.y+ps.y*.07,vulvaCenter.z+ps.z*.055);meatus.scale.set(Math.max(.003,ps.x*.006),Math.max(.003,ps.y*.012),.003);meatus.userData.femaleSkinLayer=true;vulvaGroup.add(meatus);
- // Replace the intersecting primitive body parts with one smooth metaball shell.
- const bodySurface=new MarchingCubes(28,skin,true,false,120000);
- bodySurface.name="Female continuous skin surface";bodySurface.isolation=80;bodySurface.userData.femaleSkinLayer=true;skinRoot.add(bodySurface);
- const localPoint=point=>root.worldToLocal(point.clone());
+ // Build one continuous pose-updated skin shell with a compact marching-tetrahedra surface.
+ const bodySurface=new THREE.Mesh(new THREE.BufferGeometry(),skin);
+ bodySurface.name="Female continuous skin surface";bodySurface.userData.femaleSkinLayer=true;bodySurface.castShadow=true;bodySurface.receiveShadow=true;bodySurface.frustumCulled=false;skinRoot.add(bodySurface);
  function rebuildBodySurface(){
   root.updateMatrixWorld(true);
   const points=[tc,pc,hc,jointPoint("Female neck"),jointPoint("Female spine")];
@@ -155,11 +154,9 @@ export function buildFemaleSkin(THREE,root){
   for(const side of ["l","r"]){if(bodyEndPoints["hand-"+side])points.push(bodyEndPoints["hand-"+side]);if(bodyEndPoints["foot-"+side])points.push(bodyEndPoints["foot-"+side]);}
   const localPoints=points.map(localPoint),bounds=new THREE.Box3().setFromPoints(localPoints),height=bounds.max.y-bounds.min.y;
   bounds.expandByVector(new THREE.Vector3(height*.16,height*.09,height*.14));
-  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z);
-  const toField=point=>{const p=localPoint(point);return new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));};
-  const addBall=(point,radius)=>{const p=toField(point),strength=Math.max(.012,Math.pow(radius/maxDimension,2)*92);bodySurface.addBall(p.x,p.y,p.z,strength,12);};
+  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
+  const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*.86)});};
   const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.25)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
-  bodySurface.reset();bodySurface.isolation=80;
   const spine=jointPoint("Female spine"),neck=jointPoint("Female neck"),shoulders=["l","r"].map(side=>jointPoint("Female "+side+" glenohumeral socket"));
   const waist=new THREE.Vector3(tc.x,tc.y-ts.y*.16,tc.z),chest=new THREE.Vector3(tc.x,tc.y+ts.y*.17,tc.z),shoulderMid=shoulders[0].clone().add(shoulders[1]).multiplyScalar(.5);
   addTube(pc,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);
@@ -173,11 +170,37 @@ export function buildFemaleSkin(THREE,root){
    addBall(hip,.073);addTube(hip,knee,.060);addBall(knee,.052);addTube(knee,ankle,.043);addBall(ankle,.039);
    if(bodyEndPoints["foot-"+side])addTube(ankle,bodyEndPoints["foot-"+side],.04);
   }
-  bodySurface.blur(.65);bodySurface.update();bodySurface.geometry.computeBoundingBox();
-  const geometryBounds=bodySurface.geometry.boundingBox,geometrySize=geometryBounds.getSize(new THREE.Vector3()),geometryCenter=geometryBounds.getCenter(new THREE.Vector3());
-  bodySurface.scale.set(size.x/Math.max(.0001,geometrySize.x),size.y/Math.max(.0001,geometrySize.y),size.z/Math.max(.0001,geometrySize.z));
-  bodySurface.position.set(center.x-geometryCenter.x*bodySurface.scale.x,center.y-geometryCenter.y*bodySurface.scale.y,center.z-geometryCenter.z*bodySurface.scale.z);
-  bodySurface.updateMatrixWorld(true);
+  const resolution=32,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.5;
+  for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
+   const p=new THREE.Vector3(x/resolution,y/resolution,z/resolution);let field=0;
+   for(const ball of balls){const distanceSq=p.distanceToSquared(ball.center);field+=Math.exp(-distanceSq/(2*ball.radius*ball.radius));}
+   values[gridIndex(x,y,z)]=field;
+  }
+  const cubeOffsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+  const tetrahedra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
+  const positions=[],uvs=[];
+  const interpolate=(a,b,pa,pb)=>{const t=THREE.MathUtils.clamp((iso-a)/(b-a||1e-8),0,1);return pa.clone().lerp(pb,t);};
+  const toLocal=p=>new THREE.Vector3(bounds.min.x+p.x*size.x,bounds.min.y+p.y*size.y,bounds.min.z+p.z*size.z);
+  const pushTriangle=(a,b,c)=>{
+   const centroid=a.clone().add(b).add(c).multiplyScalar(1/3);let nearest=balls[0],nearestDistance=Infinity;
+   for(const ball of balls){const d=centroid.distanceToSquared(ball.center);if(d<nearestDistance){nearestDistance=d;nearest=ball;}}
+   const normal=b.clone().sub(a).cross(c.clone().sub(a)),outward=centroid.clone().sub(nearest.center);
+   if(normal.dot(outward)<0){const swap=b;b=c;c=swap;}
+   for(const p of [a,b,c]){const local=toLocal(p);positions.push(local.x,local.y,local.z);uvs.push(Math.atan2(local.z-center.z,local.x-center.x)/(Math.PI*2)+.5,(local.y-bounds.min.y)/size.y);}
+  };
+  for(let z=0;z<resolution;z++)for(let y=0;y<resolution;y++)for(let x=0;x<resolution;x++){
+   const cubePoints=cubeOffsets.map(([dx,dy,dz])=>new THREE.Vector3((x+dx)/resolution,(y+dy)/resolution,(z+dz)/resolution));
+   const cubeValues=cubeOffsets.map(([dx,dy,dz])=>values[gridIndex(x+dx,y+dy,z+dz)]);
+   for(const tetra of tetrahedra){
+    const inside=[],outside=[];for(const index of tetra)(cubeValues[index]>=iso?inside:outside).push(index);
+    if(inside.length===0||inside.length===4)continue;
+    if(inside.length===1){const a=inside[0],p0=interpolate(cubeValues[a],cubeValues[outside[0]],cubePoints[a],cubePoints[outside[0]]),p1=interpolate(cubeValues[a],cubeValues[outside[1]],cubePoints[a],cubePoints[outside[1]]),p2=interpolate(cubeValues[a],cubeValues[outside[2]],cubePoints[a],cubePoints[outside[2]]);pushTriangle(p0,p1,p2);}
+    else if(inside.length===3){const a=outside[0],p0=interpolate(cubeValues[a],cubeValues[inside[0]],cubePoints[a],cubePoints[inside[0]]),p1=interpolate(cubeValues[a],cubeValues[inside[1]],cubePoints[a],cubePoints[inside[1]]),p2=interpolate(cubeValues[a],cubeValues[inside[2]],cubePoints[a],cubePoints[inside[2]]);pushTriangle(p0,p1,p2);}
+    else{const a=inside[0],b=inside[1],c=outside[0],d=outside[1],p00=interpolate(cubeValues[a],cubeValues[c],cubePoints[a],cubePoints[c]),p01=interpolate(cubeValues[a],cubeValues[d],cubePoints[a],cubePoints[d]),p10=interpolate(cubeValues[b],cubeValues[c],cubePoints[b],cubePoints[c]),p11=interpolate(cubeValues[b],cubeValues[d],cubePoints[b],cubePoints[d]);pushTriangle(p00,p01,p11);pushTriangle(p00,p11,p10);}
+   }
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  bodySurface.geometry.dispose();bodySurface.geometry=geometry;bodySurface.updateMatrixWorld(true);
  }
  rebuildBodySurface();
  // The continuous surface now owns the torso, pelvis, head, neck and limbs.
