@@ -14,7 +14,8 @@ test("Parts & Apparel exposes only Legacy 1 while keeping the original preset mo
   assert.match(selector, /value="none" selected/);
   assert.match(selector, /value="legacy-1"/);
   assert.doesNotMatch(selector, /value="(?:rest|erect|original)-/);
-  assert.match(editorHtml, /<select id="parts-target"><option value="external" selected>/);\n  assert.match(editorHtml, /<option value="legacy-1">Legacy 1/);
+  assert.match(editorHtml, /<select id="parts-target"><option value="external" selected>/);
+  assert.match(editorHtml, /<option value="legacy-1">Legacy 1/);
   for (const preset of ["rest-small","rest-medium","rest-large","erect-small","erect-medium","erect-large"]) assert.ok(moduleSource.includes(`"${preset}"`));
 });
 
