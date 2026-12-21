@@ -58,7 +58,7 @@ test('CI checks the unified skin topology and exercises the body mesh in articul
   assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /skinSections\(\)\['body'\]/);
   assert.match(workflow, /skinDeformationProbe/);
-  assert.match(html, /src="\.\/src\/main\.js\?v=403"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=404"/);
 });
 
 
@@ -79,11 +79,11 @@ test('pants and shorts are clipped to the lower-body anatomy envelope', () => {
 
 test('female skin exposes the requested ears, breast details and external anatomy', () => {
   const female = readFileSync(new URL('../optimum-3d-editor/src/female-skin.js', import.meta.url), 'utf8');
-  assert.match(main, /female-skin\.js\?v=19/);
+  assert.match(main, /female-skin\.js\?v=20/);
   for (const detail of ['Female skin · ear ','Areola ','Nipple ','Labia majora ','Labia minora ','Clitoral hood','Vaginal slit · distinct natural tone','Urethral opening']) assert.ok(female.includes(detail), 'Missing female skin detail: ' + detail);
   assert.match(female, /pubic hair/);
   assert.match(female, /userData\.femaleSkinLayer=true/);
-  assert.match(female, /mesh\.scale\.set\(radius,length\*1\.35,radius\*\.95\)/);
+  assert.match(female, /mesh\.scale\.set\(radius,length\*1\.45,radius\*\.98\)/);
   assert.match(female, /neckBottom/);
 });
 
