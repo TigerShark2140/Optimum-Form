@@ -51,7 +51,7 @@ controls.forEach(control=>control.addEventListener("change",()=>{
  selections[sex][kind]=control.multiple?[...control.selectedOptions].map(option=>option.value):control.value;
  save();
  syncSex(sex);
- window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:control.value}}));
+ window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:selections[sex][kind]}}));
  if(kind==="genitalia"&&sex==="male"){
   const external=document.querySelector("#external-anatomy-preset");
   if(external&&[...external.options].some(option=>option.value===control.value)){
