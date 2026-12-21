@@ -145,6 +145,10 @@ jobs:
             ...window.__optimum3DEditor.skinLayerState(),
             state: document.querySelector('#view-label')?.textContent?.trim()
           }));
+          if (process.env.GITHUB_HEAD_REF === 'feature/male-shoulder-cleanup') {
+            const visibleMeshes = await page.evaluate(() => window.__optimum3DEditor.visibleMeshes());
+            console.log('MALE_VISIBLE_MESHES', JSON.stringify(visibleMeshes));
+          }
           const activeSkinSections = await page.evaluate(() => window.__optimum3DEditor.skinSections());
           const optionalSkinCount = skinState.names.filter(name => name.startsWith('Legacy 1')).length;
           if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count < skinState.skinnedCount || skinState.visible !== skinState.count - optionalSkinCount || skinState.visibleOptional !== 0 || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
