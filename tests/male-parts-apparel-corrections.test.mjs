@@ -41,3 +41,18 @@ test("bald skull uses the smooth skull material rather than the patterned crown 
   assert.match(main, /const mesh=new THREE\.Mesh\(geometry,boneMaterial\)/);
   assert.doesNotMatch(main, /if\(isSkull\)applySkullHoneycomb\(geometry\)/);
 });
+
+test("lower-body garments reject triangles weighted to arm bones", async () => {
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  assert.match(renderer, /bonePredicate=null/);
+  assert.match(renderer, /lowerBodyTriangle/);
+  assert.match(renderer, /allowed\/total>=\.82/);
+  assert.match(renderer, /lowerBodyBone=\/skin rig · \(root\|spine\|l hips\|r hips\|l knees\|r knees\|l ankles\|r ankles\)\$\/i/);
+});
+
+test("embedded source hair meshes stay hidden in the bald default", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /Hair\/scalp accessories embedded in a source anatomy export/);
+  assert.match(main, /hair\|wig\|toupee\|scalp\.\?cap/);
+  assert.match(main, /sourceHairHidden=true/);
+});
