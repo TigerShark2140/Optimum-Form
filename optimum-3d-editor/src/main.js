@@ -760,7 +760,11 @@ function savePartsVersion(){
 function loadPartsVersion(){
  const index=Number(partsSavedSelect.value),save=readPartsSaves()[index];if(!save)return;
  if(save.target!==partsTargetSelect.value){partsMessage("Choose the matching edit target before loading this saved version.");return;}
- if(save.target==="external"&&externalAnatomySelect.value!==save.preset){externalAnatomySelect.value=save.preset;selectExternalAnatomy();}
+ if(save.target==="external"){
+  if(externalAnatomySelect.value==="legacy-1"){externalAnatomySelect.value="none";legacyAnatomyRoot.visible=false;externalAnatomyAttached=false;}
+  if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
+  externalAnatomyRoot.visible=true;externalAnatomyAttached=false;
+ }
  const root=getPartsRoot();root.position.fromArray(save.rootPosition||root.position.toArray());root.rotation.fromArray(save.rootRotation||[0,0,0]);root.scale.fromArray(save.rootScale||[1,1,1]);
  const meshes=getPartsMeshes(root);
  (save.meshes||[]).forEach(data=>{
@@ -773,8 +777,15 @@ function loadPartsVersion(){
 }
 externalAnatomySelect.addEventListener("change",()=>{if(partsTargetSelect)partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";if(activeSection==="parts")refreshPartsEditor();});
 partsTargetSelect?.addEventListener("change",()=>{
- if(partsTargetSelect.value==="legacy-1"){externalAnatomySelect.value="legacy-1";selectExternalAnatomy();}
- else{if(externalAnatomySelect.value==="legacy-1")externalAnatomySelect.value="rest-medium";selectExternalAnatomy();}
+ if(partsTargetSelect.value==="legacy-1"){
+  externalAnatomySelect.value="legacy-1";selectExternalAnatomy();
+ }else{
+  if(externalAnatomySelect.value==="legacy-1"){
+   externalAnatomySelect.value="none";legacyAnatomyRoot.visible=false;externalAnatomyAttached=false;
+  }
+  if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
+  externalAnatomyRoot.visible=true;externalAnatomyAttached=false;
+ }
  refreshPartsEditor();
 });
 partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
