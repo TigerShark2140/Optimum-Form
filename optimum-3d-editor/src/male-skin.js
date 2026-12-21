@@ -51,7 +51,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    if(partIndex<0||partIndex>=parts.length)throw new Error("Male skin mesh references an unknown anatomical part.");
    const partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
    if(sensitive.has(partId)){excludedPartCounts[partId]=(excludedPartCounts[partId]||0)+1;continue;}
-   if(/\bhair\b|hairstyle|hair style/.test(partLabel)){excludedHairTriangles++;continue;}
+   if(/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel)){excludedHairTriangles++;continue;}
    for(let v=0;v<3;v++)sourceBounds.expandByPoint(new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
   }
   sourceMeshes.push(original);geometry.dispose();
@@ -84,7 +84,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const batches=new Map();
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
-   if(/\bhair\b|hairstyle|hair style/.test(partLabel))continue;
+   if(/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel))continue;
    const sectionKey=sensitive.has(partId)?(partId==="FMA54319"?"legacy-1-glans":"legacy-1-shaft"):sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
