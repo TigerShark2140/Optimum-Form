@@ -216,8 +216,8 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3()),low=box.min.y-.04,high=box.max.y+(style==="long-pants"?.10:.035);
   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" lower-body garment",point=>point.y>=low&&point.y<=high&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.85,.14));
   if(style==="long-pants"){
-   const legBounds=collectBounds(THREE,root,/^(femur_|lower_leg_)/i);
-   if(!legBounds.isEmpty())for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" articulated long pants",point=>point.y>=legBounds.min.y-.015&&point.y<=box.max.y+.10&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.95,.17));
+   const modelBounds=new THREE.Box3().setFromObject(root),legLow=modelBounds.min.y+.025;
+   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" articulated long pants",point=>point.y>=legLow&&point.y<=box.max.y+.10&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.95,.17));
   }
  }else if(bottom){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
