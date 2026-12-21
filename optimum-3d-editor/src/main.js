@@ -698,7 +698,7 @@ function partsPointerRay(event){
 }
 function handlePartsPointerDown(event){
  if(activeSection!=="parts"||!["select","erase","move"].includes(partsTool))return;
- if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;erasePartsAt(event);return;}
+ if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;canvas.setPointerCapture?.(event.pointerId);erasePartsAt(event);return;}
  const hit=partsPointerRay(event).intersectObjects(getPartsMeshes(),false)[0];
  if(hit){
   event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);
@@ -710,7 +710,9 @@ function handlePartsPointerDown(event){
  }
 }
 function moveSelectedPart(event){
- if(!partsDragState||activeSection!=="parts")return;
+ if(activeSection!=="parts")return;
+ if(eraserStrokeActive){event.preventDefault();event.stopImmediatePropagation();erasePartsAt(event);return;}
+ if(!partsDragState)return;
  event.preventDefault();event.stopImmediatePropagation();
  const point=partsPointerRay(event).ray.intersectPlane(partsDragState.plane,new THREE.Vector3());if(!point)return;
  const worldPosition=point.clone().sub(partsDragState.offset),local=partsDragState.mesh.parent.worldToLocal(worldPosition);
