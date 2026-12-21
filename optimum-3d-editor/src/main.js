@@ -597,12 +597,25 @@ function duplicateSelectedPart(){
 function connectSelectedParts(){
  const root=getPartsRoot(),first=selectedPartMesh,second=getPartsMeshes()[Number(partsCombineSelect?.value)];
  if(!root||!first||!second||first===second){partsMessage("Choose two different pieces to connect.");return;}
- const group=new THREE.Group();group.name="New combined part";group.userData.isCombinedPart=true;
- group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.set(1,1,1);
- // Moving children into an identity group preserves their independent local transforms and rig bindings.
- root.add(group);group.add(first);group.add(second);
- combinedPartGroups.push(group);selectedPartMesh=first;
- populateCombineSelect();partsMessage("Assembly preview created. The pieces remain independently adjustable; this is not a welded mesh yet.");
+ const groupFor=mesh=>combinedPartGroups.find(group=>group===mesh.parent||group===mesh.parent?.parent&&mesh.parent.userData?.isCombinedPart);
+ let firstGroup=groupFor(first),secondGroup=groupFor(second),group=firstGroup||secondGroup;
+ if(firstGroup&&firstGroup===secondGroup){partsMessage("That component is already in this assembly. Select another piece to add.");return;}
+ if(!group){
+  group=new THREE.Group();group.name="New combined part";group.userData.isCombinedPart=true;
+  group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.set(1,1,1);root.add(group);
+  combinedPartGroups.push(group);group.add(first);group.add(second);
+ }else if(firstGroup&&secondGroup&&firstGroup!==secondGroup){
+  // Both assembly roots are identity transforms, so moving the second group's
+  // children into the first preserves each component's local transform.
+  for(const child of [...secondGroup.children])group.add(child);
+  secondGroup.removeFromParent();combinedPartGroups=combinedPartGroups.filter(item=>item!==secondGroup);
+ }else{
+  const addition=firstGroup?second:first;
+  group.add(addition);
+ }
+ selectedPartMesh=first;
+ populateCombineSelect();
+ partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; the assembly is not welded yet.");
 }
 function readCreatedParts(){try{const v=JSON.parse(localStorage.getItem(partsCreatedKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}}
 function populateCreatedParts(){
