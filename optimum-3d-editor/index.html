@@ -121,6 +121,16 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label class="note" for="parts-target">Visible item · show one at a time</label><select id="parts-target"><option value="none" selected>Select an object…</option><option value="external">External anatomy / selected assembly</option><option value="legacy-1">Legacy 1 · Average Size</option></select>
 <label class="note" for="parts-tool">Tool</label><select id="parts-tool"><option value="select">Select component</option><option value="move">Move whole item</option><option value="erase" hidden>Localized eraser compatibility</option></select>
 <label class="note" for="parts-component">Geometric area / component</label><select id="parts-component"></select>
+<div class="divider"></div>
+<p class="note"><strong>Duplicate &amp; combine parts</strong><br>Make independent copies, arrange as many components as needed, then add them one at a time to your assembly preview.</p>
+<button class="action" id="parts-duplicate" type="button">Duplicate selected item</button>
+<label class="note" for="parts-combine-component">Next component to add</label><select id="parts-combine-component"></select>
+<button class="action" id="parts-connect" type="button">Add selected piece to assembly</button>
+<button class="action" id="parts-remove-from-assembly" type="button">Remove selected piece from assembly</button>
+<label class="note" for="parts-new-part-name">Save new part as</label><input id="parts-new-part-name" type="text" maxlength="48" placeholder="Name your new combined part">
+<button class="action primary" id="parts-save-new-part" type="button">Save as new part</button>
+<label class="note" for="parts-created-parts">My created parts · this device</label><select id="parts-created-parts"></select>
+<button class="action" id="parts-load-created-part" type="button">Load created part</button>
 <label class="placement-control">Eraser radius <output id="parts-brush-value">12 mm</output><input id="parts-brush" type="range" min="0.003" max="0.045" step="0.001" value="0.012"></label>
 <label class="placement-control">Overall item size <output id="parts-overall-scale-value">1.00×</output><input id="parts-overall-scale" type="range" min="0.35" max="2.50" step="0.01" value="1"></label>
 <div class="placement-grid">
