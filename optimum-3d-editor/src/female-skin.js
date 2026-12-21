@@ -217,10 +217,13 @@ export function buildFemaleSkin(THREE,root){
   bodySurface.geometry.dispose();bodySurface.geometry=geometry;bodySurface.updateMatrixWorld(true);surfaceUpdateCount++;
  }
  rebuildBodySurface();
- // The continuous surface now owns the torso, pelvis, head, neck and limbs.
- const hiddenBodyPart=/contoured torso|contoured pelvis|Female skin · head|Female skin · neck|upper arm|forearm|thigh|lower leg|Female skin · hand |Female skin · foot |joint|clavicle/i;
- for(const mesh of limbMeshes)if(hiddenBodyPart.test(mesh.name)){mesh.visible=false;mesh.userData.femaleSkinHidden=true;}
- torsoMesh.visible=false;torsoMesh.userData.femaleSkinHidden=true;pelvisMesh.visible=false;pelvisMesh.userData.femaleSkinHidden=true;
+ // Keep the articulated segment shells visible while the low-resolution fused
+ // metaball surface remains a hidden diagnostic. The fused surface was visibly
+ // fragmenting at phone scale, so it must not replace the proven rig-following
+ // torso, pelvis, head, neck and limb pieces until a higher-resolution shell is validated.
+ bodySurface.visible=false;bodySurface.userData.femaleSkinHidden=true;
+ torsoMesh.visible=true;torsoMesh.userData.femaleSkinHidden=false;
+ pelvisMesh.visible=true;pelvisMesh.userData.femaleSkinHidden=false;
  skinRoot.updateMatrixWorld(true);
  return{root:skinRoot,breastGroup,breasts,ready:true,source:"continuous female metaball skin surface",updatePose:rebuildBodySurface,surfaceState:()=>({vertices:bodySurface.geometry.getAttribute("position")?.count||0,triangles:(bodySurface.geometry.getAttribute("position")?.count||0)/3,updates:surfaceUpdateCount}),setVisible:visible=>{root.traverse(object=>{if(object.userData?.femaleSkinLayer)object.visible=!!visible&&!object.userData.femaleSkinHidden;});},limbState:()=>({diagnostics:limbDiagnostics,meshes:limbMeshes.map(mesh=>{mesh.updateWorldMatrix(true,false);const bounds=new THREE.Box3().setFromObject(mesh);return{name:mesh.name,visible:mesh.visible,position:mesh.getWorldPosition(new THREE.Vector3()).toArray(),scale:mesh.scale.toArray(),bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()}};})}),breastState:()=>({scale:breastGroup.scale.toArray(),position:breastGroup.position.toArray(),breastPositions:breasts.map(breast=>breast.position.toArray())}),setBreast:(sizeValue=1,lift=0,separation=1)=>{const factor=THREE.MathUtils.clamp(Number(sizeValue)||1,.65,1.6);breastGroup.scale.set(factor,factor,factor);breastGroup.position.y=THREE.MathUtils.clamp(Number(lift)||0,-.08,.08);breastGroup.position.x=0;for(let i=0;i<breasts.length;i++){const side=i===0?-1:1;breasts[i].position.x=side*breastWidth*.86*THREE.MathUtils.clamp(Number(separation)||1,.65,1.5);const areola=breastGroup.children.find(o=>o.name==="Areola "+(side<0?"L":"R"));const tip=breastGroup.children.find(o=>o.name==="Nipple "+(side<0?"L":"R"));if(areola)areola.position.x=breasts[i].position.x;if(tip)tip.position.x=breasts[i].position.x;} }};
 }
