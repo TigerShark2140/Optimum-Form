@@ -104,10 +104,22 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 
 
 
+<details class="group" open><summary class="widget-summary"><span>Localized eraser</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
+<p class="note">Zoom in, rotate the selected part, then brush over unwanted geometry. Remove permanently or hide temporarily. Changes can be undone before saving.</p>
+<label class="note" for="eraser-mode">Edit mode</label><select id="eraser-mode"><option value="remove">Remove geometry</option><option value="hide">Hide geometry temporarily</option></select>
+<label class="placement-control">Brush size <output id="eraser-brush-value">12 mm</output><input id="eraser-brush" type="range" min="0.003" max="0.060" step="0.001" value="0.012"></label>
+<label class="placement-control"><input id="eraser-symmetry" type="checkbox"> Mirror erase across centre</label>
+<label class="placement-control"><input id="eraser-soft-edges" type="checkbox" checked> Recalculate smooth surface normals</label>
+<label class="placement-control"><input id="eraser-wireframe" type="checkbox"> Show wireframe</label>
+<div class="button-row"><button class="action" id="eraser-zoom-in" type="button">Zoom in +</button><button class="action" id="eraser-zoom-out" type="button">Zoom out −</button></div>
+<div class="button-row"><button class="action" id="eraser-undo" type="button">Undo</button><button class="action" id="eraser-redo" type="button">Redo</button></div>
+<div class="button-row"><button class="action primary" id="eraser-reset" type="button">Reset erased areas</button></div>
+<p class="note" id="eraser-status" role="status" aria-live="polite">Select an item above, choose a mode, then brush directly on the 3D surface.</p>
+</div></details>
 <details class="group group-widget" data-widget-id="parts-editor-tools" open><summary class="widget-summary"><span>Parts editor · sculpt &amp; save</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
 <p class="note">Edit a copy of the selected assembly. Legacy 1's recovered source remains intact; named edits are stored locally on this device.</p>
 <label class="note" for="parts-target">Visible item · show one at a time</label><select id="parts-target"><option value="none" selected>Select an object…</option><option value="external">External anatomy / selected assembly</option><option value="legacy-1">Legacy 1 · Average Size</option></select>
-<label class="note" for="parts-tool">Tool</label><select id="parts-tool"><option value="select">Select component</option><option value="erase">Localized eraser</option><option value="move">Move whole item</option></select>
+<label class="note" for="parts-tool">Tool</label><select id="parts-tool"><option value="select">Select component</option><option value="move">Move whole item</option><option value="erase" hidden>Localized eraser compatibility</option></select>
 <label class="note" for="parts-component">Geometric area / component</label><select id="parts-component"></select>
 <label class="placement-control">Eraser radius <output id="parts-brush-value">12 mm</output><input id="parts-brush" type="range" min="0.003" max="0.045" step="0.001" value="0.012"></label>
 <label class="placement-control">Overall item size <output id="parts-overall-scale-value">1.00×</output><input id="parts-overall-scale" type="range" min="0.35" max="2.50" step="0.01" value="1"></label>
