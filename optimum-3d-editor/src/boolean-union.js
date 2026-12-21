@@ -48,7 +48,7 @@ export function weldAssemblyMeshes(THREE,group){
   geometries.push(geometry);
  }
  let result;
- try{result=CSG.union(geometries);}
+ try{result=CSG.BufferGeometry(CSG.union(geometries));}
  catch(error){return{valid:false,reason:"The offline Boolean union failed: "+(error?.message||String(error))};}
  if(!result||!result.getAttribute("position"))return{valid:false,reason:"The Boolean operation returned an empty surface."};
  result.computeVertexNormals();result.computeBoundingBox();result.computeBoundingSphere();
