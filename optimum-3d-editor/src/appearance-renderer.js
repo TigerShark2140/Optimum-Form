@@ -101,7 +101,7 @@ function makeEyes(THREE,group,headCenter,headSize,colour){
   const pupilMesh=sphere(THREE,pupil);place(pupilMesh,x,eyeY,eyeZ+radius*.82);pupilMesh.scale.set(radius*.23,radius*.23,radius*.11);group.add(pupilMesh);
  }
 }
-function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot,material,name,filter){
+function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot,material,name,filter,bonePredicate=null){
  const geometry=sourceMesh?.geometry,p=geometry?.getAttribute("position"),n=geometry?.getAttribute("normal"),uv=geometry?.getAttribute("uv"),skinIndex=geometry?.getAttribute("skinIndex"),skinWeight=geometry?.getAttribute("skinWeight");
  if(!p||!skinIndex||!skinWeight)return null;
  root.updateMatrixWorld(true);sourceMesh.updateWorldMatrix(true,false);
@@ -111,6 +111,20 @@ function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot
  for(let triangle=0;triangle<triangleCount;triangle++){
   const ids=sourceIndex?[sourceIndex.getX(triangle*3),sourceIndex.getX(triangle*3+1),sourceIndex.getX(triangle*3+2)]:[triangle*3,triangle*3+1,triangle*3+2];
   const worldPoints=ids.map(index=>new THREE.Vector3(p.getX(index),p.getY(index),p.getZ(index)).applyMatrix4(sourceMesh.matrixWorld));
+  if(bonePredicate){
+   const lowerBodyTriangle=ids.every(index=>{
+    let allowed=0,total=0;
+    for(let slot=0;slot<4;slot++){
+     const boneIndex=Math.round(slot===0?skinIndex.getX(index):slot===1?skinIndex.getY(index):slot===2?skinIndex.getZ(index):skinIndex.getW(index));
+     const weight=slot===0?skinWeight.getX(index):slot===1?skinWeight.getY(index):slot===2?skinWeight.getZ(index):skinWeight.getW(index);
+     if(weight<=.001)continue;
+     total+=weight;
+     if(bonePredicate(skeleton?.bones?.[boneIndex],boneIndex))allowed+=weight;
+    }
+    return total>0&&allowed/total>=.82;
+   });
+   if(!lowerBodyTriangle)continue;
+  }
   const centroid=worldPoints[0].clone().add(worldPoints[1]).add(worldPoints[2]).multiplyScalar(1/3);
   if(filter&&!filter(centroid,worldPoints))continue;
   for(const index of ids){
@@ -232,7 +246,8 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   // alone also catches forearms when the model is posed, so each triangle must
   // lie inside an anatomical lower-body region.
   const garmentLabel=style==="long-pants"?sex+" articulated long pants":sex+" lower-body garment";
-  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,garmentLabel,point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point)));
+  const lowerBodyBone=/skin rig · (root|spine|l hips|r hips|l knees|r knees|l ankles|r ankles)$/i;
+  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,garmentLabel,point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point)),bone=>lowerBodyBone.test(bone?.name||""));
  }else if(bottom){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
   const waistY=box.max.y-.025,legHeight=Math.max(.13,ps.y*.62),legRadius=Math.max(.055,ps.x*.22);
