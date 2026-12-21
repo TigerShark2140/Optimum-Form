@@ -795,14 +795,13 @@ partsTargetSelect?.addEventListener("change",()=>{
  if(partsTargetSelect.value==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;selectedPartMesh=null;refreshPartsEditor();return;
  }
+ // The Parts workspace owns its target visibility. Do not mutate the Male
+ // tab's external-anatomy selection or attachment state.
  if(partsTargetSelect.value==="legacy-1"){
-  externalAnatomySelect.value="legacy-1";selectExternalAnatomy();
+  legacyAnatomyRoot.visible=true;
  }else{
-  if(externalAnatomySelect.value==="legacy-1"){
-   externalAnatomySelect.value="none";legacyAnatomyRoot.visible=false;externalAnatomyAttached=false;
-  }
   if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
-  externalAnatomyRoot.visible=true;externalAnatomyAttached=false;
+  externalAnatomyRoot.visible=true;
  }
  refreshPartsEditor();
 });
