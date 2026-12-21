@@ -228,7 +228,9 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  }
  if(bottom&&bodyMeshes.length&&skeleton){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,ps=box.getSize(new THREE.Vector3());
-  const pelvisRegion=box.clone().expandByScalar(Math.max(.025,ps.x*.10));
+  // Extend the pelvis mask through the front crotch seam so shorts and pants
+  // close the exposed skin gap without relying on a world-height slab.
+  const pelvisRegion=box.clone().expandByScalar(Math.max(.055,ps.x*.28));
   const legRegions=[];
   for(const side of ["l","r"]){
    const thigh=root.getObjectByName("femur_"+side),lower=root.getObjectByName("lower_leg_"+side),foot=root.getObjectByName("foot_"+side);
