@@ -68,8 +68,8 @@ export function buildFemaleSkin(THREE,root){
  const neckTop=new THREE.Vector3(hc.x,hc.y-headHeight*.42,hc.z),neckBottom=new THREE.Vector3(tc.x,tc.y+torsoHeight*.42,tc.z);
  makeSegment("Female skin · neck",pivot("Female neck"),neckBottom,neckTop,Math.max(.045,torsoWidth*.18));
  // Face landmarks use the enlarged head shell depth, so they sit on the front surface.
- const faceFront=hc.z+headDepth*.46,lipMaterial=new THREE.MeshPhysicalMaterial({color:0x9f6667,roughness:.72,side:THREE.DoubleSide});
- makeSphere("Female skin · nose bridge",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.015,faceFront),new THREE.Vector3(headWidth*.12,headHeight*.17,headDepth*.13));
+ const faceFront=hc.z+headDepth*.46,eyeWhite=new THREE.MeshPhysicalMaterial({color:0xf2eee8,roughness:.42}),irisMaterial=new THREE.MeshPhysicalMaterial({color:0x526b78,roughness:.38}),pupilMaterial=new THREE.MeshPhysicalMaterial({color:0x171b20,roughness:.3}),lipMaterial=new THREE.MeshPhysicalMaterial({color:0x9f6667,roughness:.72,side:THREE.DoubleSide});
+ for(const side of [-1,1]){const eyeX=hc.x+side*headWidth*.205,eyeY=hc.y+headHeight*.095,eyeZ=faceFront+headDepth*.015;makeSphere("Female skin · eye white "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ),new THREE.Vector3(headWidth*.145,headHeight*.068,headDepth*.045),eyeWhite,32);makeSphere("Female skin · iris "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ+headDepth*.043),new THREE.Vector3(headWidth*.052,headHeight*.055,headDepth*.018),irisMaterial,24);makeSphere("Female skin · pupil "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ+headDepth*.059),new THREE.Vector3(headWidth*.023,headHeight*.032,headDepth*.012),pupilMaterial,20);}\n makeSphere("Female skin · nose bridge",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.015,faceFront),new THREE.Vector3(headWidth*.12,headHeight*.17,headDepth*.13));
  makeSphere("Female skin · nose tip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.12,faceFront+headDepth*.08),new THREE.Vector3(headWidth*.11,headHeight*.07,headDepth*.09));
  makeSphere("Female skin · upper lip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.245,faceFront+headDepth*.07),new THREE.Vector3(headWidth*.22,headHeight*.055,headDepth*.04),lipMaterial,24);
  makeSphere("Female skin · lower lip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.30,faceFront+headDepth*.07),new THREE.Vector3(headWidth*.20,headHeight*.05,headDepth*.04),lipMaterial,24);
@@ -117,7 +117,7 @@ export function buildFemaleSkin(THREE,root){
  // Breast assembly: paired forms with separately toned areola/nipple details.
  const breastGroup=new THREE.Group();breastGroup.name="Female breast adjustment group";breastGroup.userData.femaleSkinLayer=true;pivot("Female spine").add(breastGroup);
  const localChest=pivot("Female spine").worldToLocal(new THREE.Vector3(tc.x,tc.y+ts.y*.18,tc.z+torsoDepth*.29));
- const breastWidth=Math.max(.045,torsoWidth*.132),breastHeight=Math.max(.055,ts.y*.078),breastDepth=Math.max(.032,torsoDepth*.085);
+ const breastWidth=Math.max(.028,torsoWidth*.085),breastHeight=Math.max(.035,ts.y*.052),breastDepth=Math.max(.022,torsoDepth*.052);
  const breasts=[];
  const breastGeometry=new THREE.SphereGeometry(1,48,32),breastPositions=breastGeometry.getAttribute("position");
  for(let vertex=0;vertex<breastPositions.count;vertex++){
