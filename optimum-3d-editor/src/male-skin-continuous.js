@@ -105,15 +105,20 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  let normalFallbackVertices=0;
  const scale=source.scale,offset=new THREE.Vector3(...source.offset);
  for(const [key,index] of vertices){
-  const pk=key.split("|")[0],normal=normalSums.get(pk)?.clone()||new THREE.Vector3();
-  if(normal.lengthSq()<1e-8){normal.copy(fallbackNormals[index]);normalFallbackVertices++;}
+  const pk=key.split("|")[0],normal=normalSums.get(pk)?.clone()||new THREE.Vector3(),sums=weightSums.get(pk)||new Map(),count=weightCounts.get(pk)||1;
+  // Opposing source normals can nearly cancel at welded shoulder/UV seams
+  // without reaching zero. Use the face-derived normal for weak averages.
+  if(normal.length()<Math.max(.25,count*.12)){normal.copy(fallbackNormals[index]);normalFallbackVertices++;}
+  if(normal.length()<Math.max(.05,count*.04)){
+   const center=targetBounds.getCenter(new THREE.Vector3());
+   normal.set(positions[index*3]-center.x,0,positions[index*3+2]-center.z);
+  }
   if(normal.lengthSq()<1e-8)normal.set(0,1,0);
   normal.normalize();
   normals[index*3]=normal.x;normals[index*3+1]=normal.y;normals[index*3+2]=normal.z;
   const aligned=new THREE.Vector3(positions[index*3],positions[index*3+1],positions[index*3+2]).multiplyScalar(scale).add(offset);
   const relief=muscleRelief(THREE,aligned,normal,targetBounds);
   if(relief){positions[index*3]+=normal.x*relief/scale;positions[index*3+1]+=normal.y*relief/scale;positions[index*3+2]+=normal.z*relief/scale;}
-  const sums=weightSums.get(pk)||new Map(),count=weightCounts.get(pk)||1;
   const top=[...sums].map(([bone,value])=>[bone,value/count]).sort((a,b)=>b[1]-a[1]).slice(0,4),total=top.reduce((sum,item)=>sum+item[1],0)||1;
   top.forEach(([bone,value],slot)=>{skinIndices[index*4+slot]=bone;skinWeights[index*4+slot]=value/total;});
  }
