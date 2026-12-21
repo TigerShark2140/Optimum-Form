@@ -137,19 +137,24 @@ function makeGeometryWorldSpace(source){
 function verticalPoint(box,top){const p=centerOf(box);p.y=top?box.max.y:box.min.y;return p;}
 function lateralPoint(box,side,inner){const p=centerOf(box),positive=p.x>=0;const useMin=positive?inner:!inner;p.x=useMin?box.min.x:box.max.x;return p;}
 function farthestBonePoint(named,boneName,origin){
- const items=named.get(boneName)||[],samples=[];
+ const items=named.get(boneName)||[];let maxDistance=0;
  for(const item of items){
   const position=item.geometry.getAttribute("position");
   for(let i=0;i<position.count;i++){
-   const point=new THREE.Vector3(position.getX(i),position.getY(i),position.getZ(i));
-   samples.push({point,distance:point.distanceToSquared(origin)});
+   const dx=position.getX(i)-origin.x,dy=position.getY(i)-origin.y,dz=position.getZ(i)-origin.z;
+   maxDistance=Math.max(maxDistance,dx*dx+dy*dy+dz*dz);
   }
  }
- if(!samples.length)throw new Error("Missing "+boneName+" geometry for distal joint placement.");
- samples.sort((a,b)=>b.distance-a.distance);
- const count=Math.max(8,Math.ceil(samples.length*.06)),result=new THREE.Vector3();
- for(let i=0;i<count;i++)result.add(samples[i].point);
- return result.divideScalar(count);
+ if(!maxDistance)throw new Error("Missing "+boneName+" geometry for distal joint placement.");
+ const threshold=maxDistance*.90,result=new THREE.Vector3();let count=0;
+ for(const item of items){
+  const position=item.geometry.getAttribute("position");
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),y=position.getY(i),z=position.getZ(i),dx=x-origin.x,dy=y-origin.y,dz=z-origin.z;
+   if(dx*dx+dy*dy+dz*dz>=threshold){result.x+=x;result.y+=y;result.z+=z;count++;}
+  }
+ }
+ return count?result.divideScalar(count):origin.clone();
 }
 function humeralSocketPoint(named,side){
  const items=named.get("humerus_"+side)||[];
