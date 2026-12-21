@@ -2,20 +2,33 @@
 // Built from the female rig's own bone bounds; no male skin asset is reused.
 export function buildFemaleSkin(THREE,root){
  const skinRoot=new THREE.Group();skinRoot.name="Female articulated skin layer controls";skinRoot.visible=true;root.add(skinRoot);
- const textureCanvas=document.createElement("canvas");textureCanvas.width=256;textureCanvas.height=256;
- const ctx=textureCanvas.getContext("2d"),image=ctx.createImageData(256,256);
+ const textureSize=512,textureCanvas=document.createElement("canvas"),roughCanvas=document.createElement("canvas"),bumpCanvas=document.createElement("canvas");
+ for(const canvas of [textureCanvas,roughCanvas,bumpCanvas]){canvas.width=textureSize;canvas.height=textureSize;}
+ const ctx=textureCanvas.getContext("2d"),roughCtx=roughCanvas.getContext("2d"),bumpCtx=bumpCanvas.getContext("2d");
+ const image=ctx.createImageData(textureSize,textureSize),roughImage=roughCtx.createImageData(textureSize,textureSize),bumpImage=bumpCtx.createImageData(textureSize,textureSize);
  let seed=9173;const random=()=>{seed=(seed*48271)%2147483647;return seed/2147483647;};
- for(let i=0;i<256*256;i++){const n=(random()-.5)*9;image.data[i*4]=Math.max(0,Math.min(255,224+n));image.data[i*4+1]=Math.max(0,Math.min(255,181+n*.8));image.data[i*4+2]=Math.max(0,Math.min(255,158+n*.7));image.data[i*4+3]=255;}
- ctx.putImageData(image,0,0);
- const map=new THREE.CanvasTexture(textureCanvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
- const skin=new THREE.MeshPhysicalMaterial({color:0xffffff,map,roughness:.72,clearcoat:.08,clearcoatRoughness:.85,side:THREE.DoubleSide});
+ for(let i=0;i<textureSize*textureSize;i++){
+  const grain=(random()-.5)*8,mottle=(random()-.5)*4;
+  image.data[i*4]=Math.max(0,Math.min(255,224+grain+mottle));
+  image.data[i*4+1]=Math.max(0,Math.min(255,181+grain*.8+mottle*.7));
+  image.data[i*4+2]=Math.max(0,Math.min(255,158+grain*.7+mottle*.6));image.data[i*4+3]=255;
+  const rough=182+(random()-.5)*22;roughImage.data[i*4]=roughImage.data[i*4+1]=roughImage.data[i*4+2]=rough;roughImage.data[i*4+3]=255;
+  const pore=random()<.035?-22:random()<.045?11:0,bump=128+pore+(random()-.5)*8;
+  bumpImage.data[i*4]=bumpImage.data[i*4+1]=bumpImage.data[i*4+2]=bump;bumpImage.data[i*4+3]=255;
+ }
+ ctx.putImageData(image,0,0);roughCtx.putImageData(roughImage,0,0);bumpCtx.putImageData(bumpImage,0,0);
+ for(let i=0;i<6500;i++){const x=random()*textureSize,y=random()*textureSize,r=.25+random()*.75;bumpCtx.fillStyle=random()>.5?"rgba(255,255,255,.18)":"rgba(0,0,0,.14)";bumpCtx.beginPath();bumpCtx.arc(x,y,r,0,Math.PI*2);bumpCtx.fill();}
+ const map=new THREE.CanvasTexture(textureCanvas),roughnessMap=new THREE.CanvasTexture(roughCanvas),bumpMap=new THREE.CanvasTexture(bumpCanvas);
+ map.colorSpace=THREE.SRGBColorSpace;
+ for(const texture of [map,roughnessMap,bumpMap]){texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;}
+ const skin=new THREE.MeshPhysicalMaterial({color:0xffffff,map,roughness:.74,roughnessMap,bumpMap,bumpScale:.00032,clearcoat:.055,clearcoatRoughness:.88,side:THREE.DoubleSide});
  const detail=new THREE.MeshPhysicalMaterial({color:0xb97870,roughness:.68,clearcoat:.05,side:THREE.DoubleSide});
  const nipple=new THREE.MeshPhysicalMaterial({color:0x9e625c,roughness:.66,side:THREE.DoubleSide});
  const makeSphere=(name,parent,center,size,material=skin,segments=32)=>{
   const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,segments,24),material);mesh.name=name;
   parent.updateWorldMatrix(true,false);mesh.position.copy(parent.worldToLocal(center.clone()));
   mesh.scale.set(Math.max(.008,size.x*.5),Math.max(.008,size.y*.5),Math.max(.008,size.z*.5));
-  mesh.castShadow=false;mesh.receiveShadow=false;mesh.userData.femaleSkinLayer=true;parent.add(mesh);return mesh;
+  mesh.castShadow=true;mesh.receiveShadow=false;mesh.userData.femaleSkinLayer=true;parent.add(mesh);return mesh;
  };
  const worldBounds=name=>{const mesh=root.getObjectByName(name);if(!mesh)return null;root.updateMatrixWorld(true);return new THREE.Box3().setFromObject(mesh);};
  const pivot=name=>root.getObjectByName(name)||root;
@@ -40,7 +53,7 @@ export function buildFemaleSkin(THREE,root){
  const breastWidth=Math.max(.075,ts.x*.19),breastHeight=Math.max(.09,ts.y*.14),breastDepth=Math.max(.075,ts.z*.17);
  const breasts=[];
  for(const side of [-1,1]){
-  const breast=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),skin);breast.name="Female breast "+(side<0?"L":"R");breast.position.set(side*breastWidth*.78,localChest.y,localChest.z);breast.scale.set(breastWidth,breastHeight,breastDepth);breast.castShadow=false;breast.userData.femaleSkinLayer=true;breastGroup.add(breast);breasts.push(breast);
+  const breast=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),skin);breast.name="Female breast "+(side<0?"L":"R");breast.position.set(side*breastWidth*.78,localChest.y,localChest.z);breast.scale.set(breastWidth,breastHeight,breastDepth);breast.castShadow=true;breast.userData.femaleSkinLayer=true;breastGroup.add(breast);breasts.push(breast);
   const areola=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),detail);areola.name="Areola "+(side<0?"L":"R");areola.position.set(breast.position.x,breast.position.y,breast.position.z+breastDepth*.88);areola.scale.set(breastWidth*.25,breastHeight*.24,.008);breastGroup.add(areola);
   const tip=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),nipple);tip.name="Nipple "+(side<0?"L":"R");tip.position.set(breast.position.x,breast.position.y,breast.position.z+breastDepth*.98);tip.scale.set(breastWidth*.085,breastHeight*.09,.009);breastGroup.add(tip);
  }
