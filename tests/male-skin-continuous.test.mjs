@@ -9,7 +9,7 @@ const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta
 const workflow = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
 
 test('male skin is rebuilt as one welded, continuously skinned body surface', () => {
-  assert.match(main, /male-skin-continuous\.js\?v=23/);
+  assert.match(main, /male-skin-continuous\.js\?v=24/);
   assert.match(skin, /continuousUnifiedSurface:true/);
   assert.match(skin, /new THREE\.SkinnedMesh\(geometry,material\)/);
   assert.match(skin, /mergeBodySections/);
@@ -53,5 +53,20 @@ test('CI checks the unified skin topology and exercises the body mesh in articul
   assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /skinSections\(\)\['body'\]/);
   assert.match(workflow, /skinDeformationProbe/);
-  assert.match(html, /src="\.\/src\/main\.js\?v=383"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=386"/);
+});
+
+
+test('Parts & Apparel stays blank until an object is selected', () => {
+  assert.match(main, /function syncPartsEmptyState\(\)/);
+  assert.match(main, /canvas\.style\.display=empty\?"none":"block"/);
+  assert.match(main, /maleRoot\.visible=!empty/);
+  assert.match(main, /syncPartsEmptyState\(\)/);
+  assert.match(workflow, /model-canvas.*isVisible\(\).*other-placeholder/);
+});
+
+test('pants and shorts are clipped to the lower-body anatomy envelope', () => {
+  const apparel = readFileSync(new URL('../optimum-3d-editor/src/appearance-renderer.js', import.meta.url), 'utf8');
+  assert.match(apparel, /pelvisRegion\.min\.y-=Math\.max\(\.035,ps\.y\*\.16\)/);
+  assert.match(apparel, /\(_centroid,points\)=>points\.every\(point=>pelvisRegion\.containsPoint\(point\)\|\|legRegions\.some\(region=>region\.containsPoint\(point\)\)\)/);
 });
