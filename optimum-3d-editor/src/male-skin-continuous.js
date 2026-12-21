@@ -158,7 +158,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const shoulderPatchMaterial=material;
  for(const spec of shoulderPatchSpecs){
   const patchMesh=new THREE.SkinnedMesh(spec.geometry,shoulderPatchMaterial);
-  patchMesh.name="Male shoulder skin transition · "+spec.side;patchMesh.castShadow=true;patchMesh.receiveShadow=true;patchMesh.frustumCulled=false;
+  patchMesh.name="Male shoulder skin transition · "+spec.side;patchMesh.castShadow=false;patchMesh.receiveShadow=false;patchMesh.frustumCulled=false;
   patchMesh.userData={skinLayer:true,skinSection:"shoulder-web",shoulderTransition:true};shoulderWebGroup.add(patchMesh);
  }
  group.add(shoulderWebGroup);
