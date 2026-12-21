@@ -652,8 +652,8 @@ function applyPartsVisibility(){
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    // Legacy 1 is the selected part being edited, not part of the hidden main model.
-   // Keep its skinned child meshes visible even while the body and skeleton are hidden.
-   object.visible=false;
+   // Keep its skinned child meshes visible while the neutral body and skeleton stay hidden.
+   object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
