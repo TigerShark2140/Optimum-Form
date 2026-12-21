@@ -560,6 +560,7 @@ function ensurePartsBase(mesh){
  if(!mesh.userData.partsBaseGeometry){
   mesh.userData.partsBaseGeometry=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
   mesh.userData.partsErasedFaces=new Set();
+  mesh.userData.partsHiddenFaces=new Set();
   mesh.userData.partsCurrentFaceMap=Array.from({length:mesh.userData.partsBaseGeometry.getAttribute("position").count/3},(_,index)=>index);
  }
 }
@@ -664,50 +665,27 @@ function erasePartsAt(event){
  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);
  const hit=raycaster.intersectObjects(getPartsMeshes(root),false)[0];if(!hit)return false;
  const mesh=hit.object;ensurePartsBase(mesh);
- const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position"),erased=mesh.userData.partsErasedFaces;
- mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),radius=Number(partsBrush.value);
- let removed=0;
- const hitFace=Number.isInteger(hit.faceIndex)?(mesh.userData.partsCurrentFaceMap?.[hit.faceIndex]??hit.faceIndex):-1;
- if(hitFace>=0&&!erased.has(hitFace)){erased.add(hitFace);removed++;}
+ if(!eraserStrokeSnapshot)eraserStrokeSnapshot=captureEraserState(mesh);
+ const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position");
+ const erased=mesh.userData.partsErasedFaces,hidden=mesh.userData.partsHiddenFaces;
+ mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),radius=Number(eraserBrush?.value||partsBrush.value);
+ let changed=0;
+ const mirrored=center.clone();mirrored.x=-mirrored.x;
  for(let face=0;face<position.count/3;face++){
-  if(erased.has(face))continue;
-  const a=new THREE.Vector3(position.getX(face*3),position.getY(face*3),position.getZ(face*3));
-  const b=new THREE.Vector3(position.getX(face*3+1),position.getY(face*3+1),position.getZ(face*3+1));
-  const c=new THREE.Vector3(position.getX(face*3+2),position.getY(face*3+2),position.getZ(face*3+2));
-  const centroid=a.add(b).add(c).multiplyScalar(1/3);mesh.localToWorld(centroid);
-  if(centroid.distanceTo(center)<=radius){erased.add(face);removed++;}
- }
- if(eraserMode==="hide"){
-  mesh.userData.partsHiddenFaces ||= new Set();
-  for(let face=0;face<position.count/3;face++){
-   if(erased.has(face)||mesh.userData.partsHiddenFaces.has(face))continue;
-   const a=new THREE.Vector3(position.getX(face*3),position.getY(face*3),position.getZ(face*3));
-   const b=new THREE.Vector3(position.getX(face*3+1),position.getY(face*3+1),position.getZ(face*3+1));
-   const c=new THREE.Vector3(position.getX(face*3+2),position.getY(face*3+2),position.getZ(face*3+2));
-   const centroid=a.add(b).add(c).multiplyScalar(1/3);mesh.localToWorld(centroid);
-   if(centroid.distanceTo(center)<=radius){mesh.userData.partsHiddenFaces.add(face);removed++;}
-  }
- }else{
-  for(let face=0;face<position.count/3;face++){
-   if(erased.has(face))continue;
-   const a=new THREE.Vector3(position.getX(face*3),position.getY(face*3),position.getZ(face*3));
-   const b=new THREE.Vector3(position.getX(face*3+1),position.getY(face*3+1),position.getZ(face*3+1));
-   const c=new THREE.Vector3(position.getX(face*3+2),position.getY(face*3+2),position.getZ(face*3+2));
-   const centroid=a.add(b).add(c).multiplyScalar(1/3);mesh.localToWorld(centroid);
-   if(centroid.distanceTo(center)<=radius){erased.add(face);removed++;}
+  if(erased.has(face)||hidden.has(face))continue;
+  const centroid=new THREE.Vector3()
+   .fromBufferAttribute(position,face*3)
+   .add(new THREE.Vector3().fromBufferAttribute(position,face*3+1))
+   .add(new THREE.Vector3().fromBufferAttribute(position,face*3+2)).multiplyScalar(1/3);
+  mesh.localToWorld(centroid);
+  const inside=centroid.distanceTo(center)<=radius;
+  const mirrorInside=eraserSymmetry&&centroid.distanceTo(mirrored)<=radius;
+  if(inside||mirrorInside){
+   if(eraserMode==="hide")hidden.add(face);else erased.add(face);
+   changed++;
   }
  }
- if(eraserSymmetry){
-  const mirrorCenter=center.clone();mirrorCenter.x=-mirrorCenter.x;
-  for(let face=0;face<position.count/3;face++){
-   if(erased.has(face)||mesh.userData.partsHiddenFaces?.has(face))continue;
-   const centroid=new THREE.Vector3().fromBufferAttribute(position,face*3).add(new THREE.Vector3().fromBufferAttribute(position,face*3+1)).add(new THREE.Vector3().fromBufferAttribute(position,face*3+2)).multiplyScalar(1/3);mesh.localToWorld(centroid);
-   if(centroid.distanceTo(mirrorCenter)<=radius){
-    if(eraserMode==="hide")mesh.userData.partsHiddenFaces.add(face);else erased.add(face);removed++;
-   }
-  }
- }
- if(removed){rebuildPartsGeometry(mesh);selectPartsMesh(mesh);partsMessage((eraserMode==="hide"?"Temporarily hid ":"Removed ")+removed+" nearby surface triangles from "+(mesh.name||"the selected item")+".");}
+ if(changed){rebuildPartsGeometry(mesh);selectPartsMesh(mesh);partsMessage((eraserMode==="hide"?"Temporarily hid ":"Removed ")+changed+" nearby surface triangles from "+(mesh.name||"the selected item")+".");}
  else partsMessage("No surface triangles fell inside the eraser radius. Increase brush size and try again.");
  return true;
 }
@@ -718,7 +696,7 @@ function partsPointerRay(event){
 }
 function handlePartsPointerDown(event){
  if(activeSection!=="parts"||!["select","erase","move"].includes(partsTool))return;
- if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();const mesh=getPartsMeshes()[0];if(mesh&&!eraserStrokeActive){eraserStrokeActive=true;eraserStrokeSnapshot=captureEraserState(mesh);}erasePartsAt(event);return;}
+ if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;erasePartsAt(event);return;}
  const hit=partsPointerRay(event).intersectObjects(getPartsMeshes(),false)[0];
  if(hit){
   event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);
