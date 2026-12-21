@@ -118,7 +118,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
   // A shallow axillary bridge follows the shoulder contour; a round, deep
   // patch reads as a ball sitting on top of the shoulder in the skin view.
-  const radii=new THREE.Vector3(.044,.057,.031).divideScalar(scale);
+  const radii=new THREE.Vector3(.036,.044,.019).divideScalar(scale);
   const patch=new THREE.SphereGeometry(1,24,16).toNonIndexed(),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
   const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
   for(let vertex=0;vertex<pp.count;vertex++){
