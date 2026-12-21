@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=349"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=356"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -148,7 +148,7 @@ jobs:
           }
           if ((debug.skinSurface?.neutralPelvicBaseMeshes || 0) < 1) throw new Error('The smooth neutral pelvic base is missing beneath Legacy 1.');
           for (const detail of ['Smooth bald scalp contour','Left defined ear','Right defined ear']) if (skinState.names.includes(detail)) throw new Error('Removed procedural head geometry is still present: ' + detail);
-          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.receivesShadow !== true) {
+          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Continuous male skin surface did not validate its anatomical exclusions, triangle inventory and shadow reception: ' + JSON.stringify(debug.skinSurface));
           }
           const topology = debug.skinSurface.boundaryTopology;
@@ -349,9 +349,15 @@ jobs:
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
-          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['legacy-1'])) throw new Error('Parts workspace must offer the independent Legacy 1 component for editing: ' + JSON.stringify(availableAnatomy));
-          const hiddenModel = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!hiddenModel.hideMain || hiddenModel.visibleSkin !== 0 || hiddenModel.visibleSkeleton.length !== 0 || !hiddenModel.legacyVisible) throw new Error('Parts & Apparel must show only the selected editable part, with the entire main model hidden: ' + JSON.stringify(hiddenModel));
+          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['external','legacy-1'])) throw new Error('Parts workspace must offer the external assembly and Legacy 1 as mutually exclusive editable items: ' + JSON.stringify(availableAnatomy));
+          const externalModel = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!externalModel.hideMain || externalModel.visibleSkin !== 0 || externalModel.visibleSkeleton.length !== 0 || externalModel.legacyVisible || !externalModel.externalVisible) throw new Error('Parts & Apparel must show only the selected external assembly, with Legacy 1 and the main model hidden: ' + JSON.stringify(externalModel));
+          await page.locator('#parts-target').selectOption('legacy-1');
+          const legacyModel = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!legacyModel.legacyVisible || legacyModel.externalVisible) throw new Error('Selecting Legacy 1 must hide the external assembly and show only Legacy 1: ' + JSON.stringify(legacyModel));
+          await page.locator('#parts-target').selectOption('external');
+          const restoredExternalModel = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (!restoredExternalModel.externalVisible || restoredExternalModel.legacyVisible) throw new Error('Selecting the external assembly must hide Legacy 1: ' + JSON.stringify(restoredExternalModel));
           if (await page.locator('#parts-remove-main,#parts-skeleton-toggle').count()) throw new Error('Standalone Parts workspace must not expose main-model or skeleton-reference toggles.');
           await page.locator('#parts-tool').selectOption('move');
           const beforeFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedPosition);
@@ -370,7 +376,7 @@ jobs:
           console.log('MALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(maleAppearanceCheck.bounds));
           if (maleAppearanceCheck.bounds?.clothingSkinnedMeshes < 3 || maleAppearanceCheck.bounds?.clothingTriangles < 1000) throw new Error('Male t-shirt must be built from animated skin-weighted garment meshes: ' + JSON.stringify(maleAppearanceCheck.bounds));
           if (!/(head|neck)/i.test(maleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Male hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(maleAppearanceCheck.bounds));
-          if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || maleAppearanceCheck.state.clothing !== 't-shirt') throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
+          if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || (!Array.isArray(maleAppearanceCheck.state.clothing) || !maleAppearanceCheck.state.clothing.includes('t-shirt'))) throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
           await page.locator('#skin-layer-tab').click();
           await page.waitForTimeout(200);
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-male-appearance.png' });
@@ -396,6 +402,16 @@ jobs:
             female: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="female"]')].map(node => node.textContent).join(' ')
           }));
           if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
+          const layeredClothing = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const selected = set('male','clothing',['athletic-shorts','long-pants']);
+            set('male','clothingColor','#e34b4b');
+            const roots = window.__optimumAppearanceRenderer.male;
+            const names = [];
+            roots.clothing.traverse(object => { if (object.isMesh) names.push(object.name); });
+            return { selected, state: window.__optimumAppearance.state().male, itemCount: roots.clothing.children.length, names, colour: roots.clothing.children[0]?.children?.[0]?.material?.color?.getHexString?.() || null };
+          });
+          if (!layeredClothing.selected || layeredClothing.itemCount !== 2 || layeredClothing.state.clothing.length !== 2 || !layeredClothing.state.clothing.includes('long-pants') || !layeredClothing.names.some(name => /long pants/i.test(name)) || layeredClothing.names.some(name => /fitted torso garment|primitive shirt/i.test(name)) || layeredClothing.state.clothingColor !== '#e34b4b') throw new Error('Multiple lower-body garments or clothing colour did not render correctly: ' + JSON.stringify(layeredClothing));
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));

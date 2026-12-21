@@ -141,6 +141,7 @@ function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot
  return garment;
 }
 function makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,skeleton){
+ if(!["training-tank","t-shirt","hoodie","tracksuit"].includes(style))return;
  const size=torsoBounds.getSize(new THREE.Vector3()),center=torsoBounds.getCenter(new THREE.Vector3());
  const shirtTop=torsoBounds.max.y,shirtBottom=pelvisBounds.isEmpty()?torsoBounds.min.y:pelvisBounds.min.y+.02;
  const height=Math.max(shirtTop-shirtBottom,.42),shirtCenter=center.clone();shirtCenter.y=(shirtTop+shirtBottom)*.5;
@@ -183,7 +184,7 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  const fabric=new THREE.MeshStandardMaterial({color:CLOTHING_COLOURS[style]??0x34485d,roughness:.88,metalness:0,side:THREE.DoubleSide});
  const top=["training-tank","t-shirt","hoodie","tracksuit"].includes(style);
  const sleeves=["t-shirt","hoodie","tracksuit"].includes(style);
- const bottom=["boxer-briefs","athletic-shorts","compression-shorts","tracksuit"].includes(style);
+ const bottom=["boxer-briefs","athletic-shorts","compression-shorts","long-pants","tracksuit"].includes(style);
  const skinSections=root.userData.maleSkinSections||root.userData.femaleSkinSections||{};
  const torsoSection=skinSections.body||skinSections["torso-head"];
  const bodyMeshes=(torsoSection?.children||[]).filter(object=>object.isSkinnedMesh);
@@ -212,8 +213,23 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,skeleton);
  }
  if(bottom&&bodyMeshes.length&&skeleton){
-  const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3()),low=box.min.y-.04,high=box.max.y+.24;
+  const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3()),low=box.min.y-.04,high=box.max.y+(style==="long-pants"?.10:.035);
   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" lower-body garment",point=>point.y>=low&&point.y<=high&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.85,.14));
+  if(style==="long-pants"){
+   const modelBounds=new THREE.Box3().setFromObject(root),legLow=modelBounds.min.y+.025;
+   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" articulated long pants",point=>point.y>=legLow&&point.y<=box.max.y+.10&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.95,.17));
+  }
+ }else if(bottom){
+  const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
+  const waistY=box.max.y-.025,legHeight=Math.max(.13,ps.y*.62),legRadius=Math.max(.055,ps.x*.22);
+  const waist=new THREE.Mesh(new THREE.CylinderGeometry(Math.max(.075,ps.x*.48),Math.max(.08,ps.x*.50),Math.max(.055,ps.y*.34),40,1,true),fabric);
+  waist.name=sex+" shorts waistband";waist.position.copy(localPoint(root,new THREE.Vector3(pc.x,waistY,pc.z)));waist.castShadow=true;waist.receiveShadow=true;clothingRoot.add(waist);
+  for(const side of [-1,1]){
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(legRadius*.92,legRadius,legHeight,32,1,true),fabric);
+   leg.name=sex+" shorts leg "+(side<0?"left":"right");
+   leg.position.copy(localPoint(root,new THREE.Vector3(pc.x+side*ps.x*.24,waistY-legHeight*.52,pc.z)));
+   leg.castShadow=true;leg.receiveShadow=true;clothingRoot.add(leg);
+  }
  }
 }
 function createAppearanceSkeleton(THREE,root,sex){
@@ -242,15 +258,29 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  const clothingRoot=new THREE.Group();clothingRoot.name=sex+" appearance · clothing";clothingRoot.userData.sleeveRoots=[];root.add(clothingRoot);
  const torsoBounds=collectBounds(THREE,root,/^(ribs_|sternum|spine_thoracic|spine_lumbar)/i);
  const pelvisBounds=collectBounds(THREE,root,/^pelvis$/i);
- const state={hair:"none",eyes:null,clothing:"none"};
+ const state={hair:"none",eyes:null,clothing:[],clothingColor:"#31445a"};
  function apply(next={}){
   if(next.hair!==undefined&&next.hair!==state.hair){state.hair=next.hair;disposeChildren(hairRoot);if(state.hair!=="none")makeHair(THREE,hairRoot,headCenter,headSize,state.hair);}
   if(next.eyes!==undefined&&next.eyes!==state.eyes){state.eyes=next.eyes;disposeChildren(eyeRoot);makeEyes(THREE,eyeRoot,headCenter,headSize,state.eyes);}
-  if(next.clothing!==undefined&&next.clothing!==state.clothing){state.clothing=next.clothing;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[]){sleeveRoot.parent?.remove(sleeveRoot);disposeChildren(sleeveRoot);}clothingRoot.userData.sleeveRoots=[];disposeChildren(clothingRoot);makeClothing(THREE,root,torsoBounds,pelvisBounds,state.clothing,sex,clothingRoot,appearanceSkeleton);}
-  return{...state};
+  if(next.clothingColor!==undefined)state.clothingColor=next.clothingColor;
+  if(next.clothing!==undefined){
+   const selected=[...new Set((Array.isArray(next.clothing)?next.clothing:[next.clothing]).filter(value=>value&&value!=="none"))];
+   if(JSON.stringify(selected)!==JSON.stringify(state.clothing)){
+    state.clothing=selected;disposeChildren(clothingRoot);
+    for(const style of selected){
+     const itemRoot=new THREE.Group();itemRoot.name=sex+" clothing · "+style;itemRoot.userData.clothingStyle=style;clothingRoot.add(itemRoot);
+     makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,itemRoot,appearanceSkeleton);
+     itemRoot.traverse(object=>{if(object.isMesh&&object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.color?.set(state.clothingColor);}});
+    }
+   }
+  }
+  if(next.clothingColor!==undefined){
+   clothingRoot.traverse(object=>{if(object.isMesh&&object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.color?.set(state.clothingColor);}});
+  }
+  return{...state,clothing:[...state.clothing]};
  }
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
  apply({eyes:"blue"});
  const boundsInfo=box=>({min:box.min.toArray(),max:box.max.toArray(),size:box.getSize(new THREE.Vector3()).toArray()});
- return{ready:true,apply,setVisible,state:()=>({...state}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){return clothingRoot.children.filter(object=>object.isSkinnedMesh).length;},get clothingTriangles(){return clothingRoot.children.reduce((sum,object)=>sum+(object.userData.triangleCount||0),0);}}}};
+ return{ready:true,apply,setVisible,state:()=>({...state,clothing:[...state.clothing]}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){let count=0;clothingRoot.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;},get clothingTriangles(){let count=0;clothingRoot.traverse(object=>{count+=object.userData.triangleCount||0;});return count;}}}};
 }

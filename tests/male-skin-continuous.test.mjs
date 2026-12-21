@@ -9,7 +9,7 @@ const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta
 const workflow = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
 
 test('male skin is rebuilt as one welded, continuously skinned body surface', () => {
-  assert.match(main, /male-skin-continuous\.js\?v=18/);
+  assert.match(main, /male-skin-continuous\.js\?v=20/);
   assert.match(skin, /continuousUnifiedSurface:true/);
   assert.match(skin, /new THREE\.SkinnedMesh\(geometry,material\)/);
   assert.match(skin, /mergeBodySections/);
@@ -31,7 +31,7 @@ test('male skin retains the complete neutral pelvic cover and optional Legacy 1 
   assert.match(skin, /"legacy-1-glans"/);
   assert.match(source, /FMA322817/);
   assert.match(source, /FMA54319/);
-  assert.match(source, /shoulderRootOverlap \? 0\.10 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.18,\.08,\.10\)/);
+  assert.match(source, /shoulderRootOverlap \? 0\.10 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.22,\.11,\.14\)/);
 });
 
 test('male skin uses procedural pore, roughness and bump textures with sculpted chest and abdominal relief', () => {
@@ -42,7 +42,7 @@ test('male skin uses procedural pore, roughness and bump textures with sculpted 
   assert.match(skin, /function muscleRelief/);
   assert.match(skin, /pecY/);
   assert.match(skin, /abY/);
-  assert.match(skin, /body\.castShadow=true;body\.receiveShadow=true/);
+  assert.match(skin, /body\.castShadow=false;body\.receiveShadow=false/);
   assert.match(main, /renderer\.shadowMap\.enabled=true/);
   assert.match(main, /key\.castShadow=true/);
 });
@@ -52,5 +52,5 @@ test('CI checks the unified skin topology and exercises the body mesh in articul
   assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /skinSections\(\)\['body'\]/);
   assert.match(workflow, /skinDeformationProbe/);
-  assert.match(html, /src="\.\/src\/main\.js\?v=349"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=356"/);
 });

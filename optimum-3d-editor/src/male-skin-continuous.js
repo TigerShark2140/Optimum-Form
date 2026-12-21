@@ -1,6 +1,6 @@
 // Animation-first skin rebuild: preserve the proven source joint bridges, then
 // weld every body region and bridge into one continuous skinned surface.
-import { buildMaleSkin as buildSegmentedSource } from "./male-skin.js?v=18";
+import { buildMaleSkin as buildSegmentedSource } from "./male-skin.js?v=19";
 
 function createSkinTextures(THREE){
  const size=1024,colour=document.createElement("canvas"),rough=document.createElement("canvas"),bump=document.createElement("canvas");
@@ -116,7 +116,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const sideSign=side==="l"?1:-1;
   const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.x+=sideSign*.005;centerTarget.y+=.025;centerTarget.z+=.03;
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
-  const radii=new THREE.Vector3(.05,.07,.06).divideScalar(scale);
+  const radii=new THREE.Vector3(.058,.078,.068).divideScalar(scale);
   const patch=new THREE.SphereGeometry(1,24,16).toNonIndexed(),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
   const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
   for(let vertex=0;vertex<pp.count;vertex++){
@@ -152,7 +152,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const material=new THREE.MeshPhysicalMaterial({color:0xffffff,map:textures.map,roughness:.68,roughnessMap:textures.roughnessMap,bumpMap:textures.bumpMap,bumpScale:.00028,metalness:0,clearcoat:.055,clearcoatRoughness:.86,sheen:.12,sheenColor:new THREE.Color(0xd59a83),side:THREE.DoubleSide});
  const bodySection=new THREE.Group();bodySection.name="Male skin section · body";bodySection.userData={skinSection:"body",continuousUnifiedSurface:true,independentlyReplaceable:true};
  const body=new THREE.SkinnedMesh(geometry,material);
- body.name="Male continuous skin shell · unified welded surface";body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;body.visible=false;
+ body.name="Male continuous skin shell · unified welded surface";body.castShadow=false;body.receiveShadow=false;body.frustumCulled=false;body.visible=false;
  body.userData={skinLayer:true,skinSection:"body",continuousUnifiedSurface:true};bodySection.add(body);group.add(bodySection);
  const shoulderWebGroup=new THREE.Group();shoulderWebGroup.name="Male skin section · shoulder transitions";shoulderWebGroup.userData={skinSection:"shoulder-web",skinLayer:true};
  const shoulderPatchMaterial=material;
@@ -182,7 +182,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const retainedMeshes=Object.values(sectionCounts).reduce((sum,item)=>sum+item.meshCount,0);
  const retainedVertices=vertexCount+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=object.geometry.getAttribute("position")?.count||0;});return sum+count;},0);
  const retainedTriangles=indices.length/3+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3;});return sum+count;},0);
- return{sections,sectionCounts,sectionBoneUsage,boundaryTopology,meshCount:retainedMeshes,count:retainedMeshes,skinnedVertices:retainedVertices,visibleTriangles:retainedTriangles,receivesShadow:true,bodySourceVertices:sourceVertexCount};
+ return{sections,sectionCounts,sectionBoneUsage,boundaryTopology,meshCount:retainedMeshes,count:retainedMeshes,skinnedVertices:retainedVertices,visibleTriangles:retainedTriangles,receivesShadow:false,bodySourceVertices:sourceVertexCount};
 }
 export async function buildMaleSkin(args){
  const source=await buildSegmentedSource(args);
