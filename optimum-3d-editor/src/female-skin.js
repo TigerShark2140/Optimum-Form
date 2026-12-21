@@ -148,26 +148,31 @@ export function buildFemaleSkin(THREE,root){
  let surfaceUpdateCount=0;
  function rebuildBodySurface(){
   root.updateMatrixWorld(true);
-  const points=[tc,pc,hc,jointPoint("Female neck"),jointPoint("Female spine")];
-  for(const side of ["l","r"])for(const suffix of ["glenohumeral socket","elbow","wrist","hip","knee","ankle"])points.push(jointPoint("Female "+side+" "+suffix));
-  for(const side of ["l","r"]){if(bodyEndPoints["hand-"+side])points.push(bodyEndPoints["hand-"+side]);if(bodyEndPoints["foot-"+side])points.push(bodyEndPoints["foot-"+side]);}
+  const spine=jointPoint("Female spine"),neck=jointPoint("Female neck"),headCenter=head.getWorldPosition(new THREE.Vector3());
+  const shoulders=["l","r"].map(side=>jointPoint("Female "+side+" glenohumeral socket")),hips=["l","r"].map(side=>jointPoint("Female "+side+" hip"));
+  const shoulderMid=shoulders[0].clone().add(shoulders[1]).multiplyScalar(.5),hipMid=hips[0].clone().add(hips[1]).multiplyScalar(.5);
+  const waist=hipMid.clone().lerp(spine,.42),chest=spine.clone().lerp(shoulderMid,.48),handEnds={},footEnds={};
+  const points=[spine,neck,headCenter,shoulderMid,hipMid,waist,chest];
+  for(const side of ["l","r"]){
+   const elbow=jointPoint("Female "+side+" elbow"),wrist=jointPoint("Female "+side+" wrist"),knee=jointPoint("Female "+side+" knee"),ankle=jointPoint("Female "+side+" ankle");
+   const handDirection=wrist.clone().sub(elbow).normalize(),handEnd=wrist.clone().addScaledVector(handDirection,Math.max(.055,ps.y*.08));
+   const footEnd=ankle.clone().add(new THREE.Vector3(0,-Math.max(.035,ps.y*.025),Math.max(.075,ps.z*.12)));
+   handEnds[side]=handEnd;footEnds[side]=footEnd;
+   points.push(shoulders[side==="l"?0:1],elbow,wrist,hips[side==="l"?0:1],knee,ankle,handEnd,footEnd);
+  }
   const localPoints=points.map(localPoint),bounds=new THREE.Box3().setFromPoints(localPoints),height=bounds.max.y-bounds.min.y;
   bounds.expandByVector(new THREE.Vector3(height*.16,height*.09,height*.14));
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
   const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*.86)});};
   const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.25)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
-  const spine=jointPoint("Female spine"),neck=jointPoint("Female neck"),shoulders=["l","r"].map(side=>jointPoint("Female "+side+" glenohumeral socket"));
-  const waist=new THREE.Vector3(tc.x,tc.y-ts.y*.16,tc.z),chest=new THREE.Vector3(tc.x,tc.y+ts.y*.17,tc.z),shoulderMid=shoulders[0].clone().add(shoulders[1]).multiplyScalar(.5);
-  addTube(pc,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);
-  addBall(pc,.125);addBall(waist,.095);addBall(chest,.115);addBall(shoulderMid,.085);addBall(neck,.055);
-  addBall(hc,.095);addBall(new THREE.Vector3(hc.x,hc.y-headHeight*.24,hc.z),.072);
+  addTube(hipMid,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);
+  addBall(hipMid,.125);addBall(waist,.095);addBall(chest,.115);addBall(shoulderMid,.085);addBall(neck,.055);
+  addBall(headCenter,.095);addBall(new THREE.Vector3(headCenter.x,headCenter.y-headHeight*.24,headCenter.z),.072);
   for(const side of ["l","r"]){
-   const shoulder=jointPoint("Female "+side+" glenohumeral socket"),elbow=jointPoint("Female "+side+" elbow"),wrist=jointPoint("Female "+side+" wrist");
-   const hip=jointPoint("Female "+side+" hip"),knee=jointPoint("Female "+side+" knee"),ankle=jointPoint("Female "+side+" ankle");
-   addBall(shoulder,.052);addTube(shoulder,elbow,.043);addBall(elbow,.043);addTube(elbow,wrist,.034);addBall(wrist,.032);
-   if(bodyEndPoints["hand-"+side])addTube(wrist,bodyEndPoints["hand-"+side],.029);
-   addBall(hip,.073);addTube(hip,knee,.060);addBall(knee,.052);addTube(knee,ankle,.043);addBall(ankle,.039);
-   if(bodyEndPoints["foot-"+side])addTube(ankle,bodyEndPoints["foot-"+side],.04);
+   const shoulder=shoulders[side==="l"?0:1],elbow=jointPoint("Female "+side+" elbow"),wrist=jointPoint("Female "+side+" wrist");
+   const hip=hips[side==="l"?0:1],knee=jointPoint("Female "+side+" knee"),ankle=jointPoint("Female "+side+" ankle");
+   addBall(shoulder,.052);addTube(shoulder,elbow,.043);addBall(elbow,.043);addTube(elbow,wrist,.034);addBall(wrist,.032);addTube(wrist,handEnds[side],.029);
+   addBall(hip,.073);addTube(hip,knee,.060);addBall(knee,.052);addTube(knee,ankle,.043);addBall(ankle,.039);addTube(ankle,footEnds[side],.04);
   }
   const resolution=32,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.5;
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
