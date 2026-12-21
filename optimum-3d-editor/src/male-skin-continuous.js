@@ -105,41 +105,6 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  }
  const shoulderPatchSpecs=[];
  let shoulderWebVertexCount=0,shoulderWebTriangleCount=0;
- const spineBoneIndex=skeleton.bones.findIndex(bone=>/spine/i.test(bone.name));
- const createShoulderWeb=(side)=>{
-  const sectionKey="upper-arm-"+side;
-  const boundary=source.boundaryTopology?.boundaryLoopProximities?.find(item=>item.section===sectionKey&&item.nearestEndpoint==="start");
-  const mapping=partBoneMap?.[side==="l"?"FMA37723":"FMA37722"];
-  if(!boundary?.center||!Number.isInteger(mapping?.a))return;
-  const torsoBoneIndex=Number.isInteger(mapping.startBridgeBone)&&mapping.startBridgeBone>=0?mapping.startBridgeBone:spineBoneIndex;
-  if(!Number.isInteger(torsoBoneIndex)||torsoBoneIndex<0)return;
-  const sideSign=side==="l"?1:-1;
-  const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.x+=sideSign*.005;centerTarget.y+=.025;centerTarget.z+=.03;
-  const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
-  const radii=new THREE.Vector3(.05,.07,.06).divideScalar(scale);
-  const patch=new THREE.SphereGeometry(1,24,16).toNonIndexed(),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
-  const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
-  for(let vertex=0;vertex<pp.count;vertex++){
-   const unit=new THREE.Vector3(pp.getX(vertex),pp.getY(vertex),pp.getZ(vertex));
-   const point=centerLocal.clone().add(new THREE.Vector3(unit.x*radii.x,unit.y*radii.y,unit.z*radii.z));
-   const normal=new THREE.Vector3(unit.x/radii.x,unit.y/radii.y,unit.z/radii.z).normalize();
-   patchPositions.push(point.x,point.y,point.z);patchUvs.push(pu.getX(vertex),pu.getY(vertex));
-   patchNormals.push(normal.x,normal.y,normal.z);
-   const shoulderWeight=THREE.MathUtils.clamp(.48+(unit.x*sideSign)*.22,.24,.76),torsoWeight=1-shoulderWeight;
-   patchSkinIndices.push(torsoBoneIndex,mapping.a,0,0);patchSkinWeights.push(torsoWeight,shoulderWeight,0,0);
-  }
-  const patchGeometry=new THREE.BufferGeometry();
-  patchGeometry.setAttribute("position",new THREE.Float32BufferAttribute(patchPositions,3));
-  patchGeometry.setAttribute("normal",new THREE.Float32BufferAttribute(patchNormals,3));
-  patchGeometry.setAttribute("uv",new THREE.Float32BufferAttribute(patchUvs,2));
-  patchGeometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(patchSkinIndices,4));
-  patchGeometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(patchSkinWeights,4));
-  patchGeometry.computeBoundingBox();patchGeometry.computeBoundingSphere();
-  const triangleCount=pp.count/3;
-  shoulderPatchSpecs.push({side,geometry:patchGeometry,vertexCount:pp.count,triangleCount,bones:[torsoBoneIndex,mapping.a]});
-  shoulderWebVertexCount+=pp.count;shoulderWebTriangleCount+=triangleCount;patch.dispose();
- };
- createShoulderWeb("l");createShoulderWeb("r");
  const vertexCount=baseVertexCount;
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
