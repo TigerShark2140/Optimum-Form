@@ -649,8 +649,8 @@ function applyPartsVisibility(){
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
- legacyAnatomyRoot.visible=legacySelected&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=!legacySelected;
+ legacyAnatomyRoot.visible=legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+ externalAnatomyRoot.visible=!legacySelected&&!partsBoneView;
  syncLegacyPelvicSurfaceVisibility();
 }
 function erasePartsAt(event){
