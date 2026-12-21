@@ -252,7 +252,7 @@ jobs:
           await page.locator('#female-tab').tap();
           await page.waitForFunction(() => document.querySelector('#female-tab')?.getAttribute('aria-selected') === 'true');
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 }).catch(async error => {
-            const diagnostic = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, female: window.__optimum3DFemale || null, appearance: window.__optimumAppearanceRenderer || null, browserErrors: window.__optimumEditorErrors || [] }));
+            const diagnostic = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent || null, hint: document.querySelector('#view-hint')?.textContent || null, female: window.__optimum3DFemale ? { ready: window.__optimum3DFemale.ready, source: window.__optimum3DFemale.source, error: window.__optimum3DFemale.error || null, boneCount: window.__optimum3DFemale.boneCount || null, anatomicalParts: window.__optimum3DFemale.anatomicalParts || null } : null, appearanceReady: !!window.__optimumAppearanceRenderer?.female, appearanceKeys: Object.keys(window.__optimumAppearanceRenderer?.female || {}), browserErrors: (window.__optimumEditorErrors || []).map(error => ({ message: error?.message || String(error), stack: error?.stack || null })) }));
             throw new Error('Female rig/skin initialization did not settle: ' + JSON.stringify(diagnostic) + '; ' + error.message);
           });
           const female = await page.evaluate(() => {
