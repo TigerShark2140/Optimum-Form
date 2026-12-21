@@ -1,4 +1,5 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
+import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildFemaleSkin } from "./female-skin.js?v=31";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=25";
@@ -550,7 +551,7 @@ $("#reset-pose").addEventListener("click",reset);
 const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),partsComponentSelect=$("#parts-component");
 const partsStatus=$("#parts-editor-status"),partsBrush=$("#parts-brush"),partsOverallScale=$("#parts-overall-scale");
 const partsSaveName=$("#parts-save-name"),partsSavedSelect=$("#parts-saved-list");
-const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#parts-new-part-name");
+const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#parts-new-part-name"),partsWeldButton=$("#parts-weld-assembly");
 const partsCreatedKey="optimum-3d-editor-created-parts-v1";
 let combinedPartGroups=[];
 const partsJointSelect=$("#parts-joint"),partsJointAxis=$("#parts-joint-axis"),partsJointAngle=$("#parts-joint-angle");
@@ -626,6 +627,25 @@ function connectSelectedParts(){
  populateCombineSelect();
  partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; the assembly is not welded yet.");
 }
+
+function weldSelectedAssembly(){
+ const root=getPartsRoot(),group=combinedPartGroups.find(item=>item.parent===root);
+ if(!root||!group){partsMessage("Add at least two pieces to an assembly before welding.");return;}
+ if(group.userData.meshUnionComplete){partsMessage("This assembly is already welded into one mesh.");return;}
+ partsMessage("Welding the selected pieces into one solid mesh…");
+ const result=weldAssemblyMeshes(THREE,group);
+ if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
+ const sourceChildren=[...group.children];
+ for(const child of sourceChildren)root.attach(child);
+ const material=Array.isArray(result.material)?result.material[0]:result.material;
+ const welded=new THREE.Mesh(result.geometry,material?.clone?.()||new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72,metalness:0}));
+ welded.name="Welded assembly mesh";welded.castShadow=true;welded.receiveShadow=true;
+ welded.userData={isWeldedPart:true,partsBaseGeometry:result.geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:result.geometry.getAttribute("position").count/3},(_,index)=>index),isIndependentDuplicate:true,partsSourceIndex:-1};
+ group.add(welded);group.userData.meshUnionComplete=true;group.userData.weldedTriangleCount=result.triangleCount;group.userData.weldedSourceCount=result.sourceCount;
+ selectedPartMesh=welded;refreshPartsEditor();populateCombineSelect();
+ partsMessage("Weld complete: one connected, closed mesh from "+result.sourceCount+" pieces ("+result.triangleCount+" triangles). Original pieces were returned unchanged.");
+}
+
 function removeSelectedFromAssembly(){
  const root=getPartsRoot(),mesh=selectedPartMesh;
  if(!root||!mesh){partsMessage("Select a component in the assembly first.");return;}
@@ -646,40 +666,44 @@ function populateCreatedParts(){
 }
 function saveCombinedPart(){
  const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
- if(!root){partsMessage("Select a Parts & Apparel item first.");return;}
- if(!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
- // Never persist a component group as though it were a welded mesh. The real
- // boolean-union step is a release requirement and is not implemented yet.
- if(!group.userData.meshUnionComplete){partsMessage("This is only an assembly preview. Saving is paused until the parts are genuinely welded into one mesh.");return;}
+ if(!root||!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
+ if(!group.userData.meshUnionComplete){partsMessage("Weld the assembly into one solid mesh before saving.");return;}
  if(!name){partsMessage("Enter a name for the new part.");partsNewPartName?.focus();return;}
- const all=getPartsMeshes(root),components=[];
- group.traverse(mesh=>{
-  if(!mesh.isMesh)return;ensurePartsBase(mesh);
-  const sourceIndex=mesh.userData.isIndependentDuplicate?Number(mesh.userData.partsSourceIndex??-1):all.filter(item=>!item.userData.isIndependentDuplicate).indexOf(mesh);
-  components.push({sourceIndex,name:mesh.name,position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray(),erased:[...(mesh.userData.partsErasedFaces||[])],hidden:[...(mesh.userData.partsHiddenFaces||[])]});
- });
- if(components.length<2){partsMessage("The new part needs at least two connected pieces.");return;}
- const parts=readCreatedParts(),record={version:1,name,target:partsTargetSelect.value,components};
- const old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+ const welded=group.children.find(child=>child.isMesh&&child.userData?.isWeldedPart);
+ const position=welded?.geometry?.getAttribute("position");
+ if(!welded||!position){partsMessage("The welded mesh is missing. Weld the assembly again before saving.");return;}
+ if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
+ const record={version:2,name,target:partsTargetSelect.value,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
  if(old>=0)parts[old]=record;else parts.push(record);
- try{localStorage.setItem(partsCreatedKey,JSON.stringify(parts));populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name===name));partsMessage("Saved new part “"+name+"” on this device. The original pieces remain available.");}
+ const serialized=JSON.stringify(parts);
+ if(serialized.length>3500000){partsMessage("This saved part would exceed the safe local storage limit. Reduce the mesh detail before saving.");return;}
+ try{localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name===name));partsMessage("Saved “"+name+"” as one welded mesh on this device. Original library parts remain available.");}
  catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
 }
 function loadCreatedPart(){
  const record=readCreatedParts()[Number(partsCreatedSelect?.value)];
  if(!record||!getPartsRoot()){partsMessage("Select a saved part and an editing target first.");return;}
- if(record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when this part was saved.");return;}
- const root=getPartsRoot(),baseMeshes=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate);
- const group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;
- root.add(group);
- for(const data of record.components){
-  const source=baseMeshes[data.sourceIndex];if(!source)continue;
-  const mesh=source.clone(true);mesh.geometry=source.geometry.clone();mesh.material=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
-  mesh.name=data.name;mesh.position.fromArray(data.position);mesh.rotation.fromArray(data.rotation);mesh.scale.fromArray(data.scale);
-  mesh.userData={...source.userData,partsBaseGeometry:source.geometry.index?source.geometry.toNonIndexed():source.geometry.clone(),partsErasedFaces:new Set(data.erased||[]),partsHiddenFaces:new Set(data.hidden||[]),isIndependentDuplicate:true};
-  group.add(mesh);rebuildPartsGeometry(mesh);
+ if(record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
+ const root=getPartsRoot(),group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
+ if(record.geometry?.positions?.length){
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
+  const material=source?(Array.isArray(source.material)?source.material[0].clone():source.material.clone()):new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
+  const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;
+  mesh.userData={isWeldedPart:true,isIndependentDuplicate:true,partsSourceIndex:-1,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getAttribute("position").count/3},(_,index)=>index)};
+  group.add(mesh);group.userData.meshUnionComplete=true;
+ }else{
+  const baseMeshes=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate);
+  for(const data of record.components||[]){
+   const source=baseMeshes[data.sourceIndex];if(!source)continue;
+   const mesh=source.clone(true);mesh.geometry=source.geometry.clone();mesh.material=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
+   mesh.name=data.name;mesh.position.fromArray(data.position);mesh.rotation.fromArray(data.rotation);mesh.scale.fromArray(data.scale);
+   mesh.userData={...source.userData,partsBaseGeometry:source.geometry.index?source.geometry.toNonIndexed():source.geometry.clone(),partsErasedFaces:new Set(data.erased||[]),partsHiddenFaces:new Set(data.hidden||[]),isIndependentDuplicate:true};
+   group.add(mesh);rebuildPartsGeometry(mesh);
+  }
  }
- combinedPartGroups.push(group);refreshPartsEditor();populateCombineSelect();partsMessage("Loaded “"+record.name+"” as an editable independent assembly.");
+ combinedPartGroups.push(group);refreshPartsEditor();populateCombineSelect();partsMessage(record.geometry?"Loaded “"+record.name+"” as one welded mesh.":"Loaded “"+record.name+"” as an editable legacy assembly preview.");
 }
 function selectPartsMesh(mesh){
  selectedPartMesh=mesh||null;
@@ -948,6 +972,7 @@ $("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
 $("#parts-connect")?.addEventListener("click",connectSelectedParts);
 $("#parts-remove-from-assembly")?.addEventListener("click",removeSelectedFromAssembly);
 $("#parts-save-new-part")?.addEventListener("click",saveCombinedPart);
+partsWeldButton?.addEventListener("click",weldSelectedAssembly);
 $("#parts-load-created-part")?.addEventListener("click",loadCreatedPart);
 partsOverallScale?.addEventListener("input",()=>{const root=getPartsRoot();if(!root)return;root.scale.setScalar(Number(partsOverallScale.value));$("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";});
 partsTransformInputs.forEach(input=>input.addEventListener("input",()=>{
