@@ -442,6 +442,10 @@ jobs:
           });
           console.log('MALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(maleAppearanceCheck.bounds));
           if (maleAppearanceCheck.bounds?.clothingSkinnedMeshes < 3 || maleAppearanceCheck.bounds?.clothingTriangles < 1000) throw new Error('Male t-shirt must be built from animated skin-weighted garment meshes: ' + JSON.stringify(maleAppearanceCheck.bounds));
+          if (process.env.GITHUB_HEAD_REF === 'feature/male-tab-rebuild-rotation') {
+            const garmentParts = maleAppearanceCheck.bounds?.clothingParts || [];
+            if (garmentParts.length < 3 || garmentParts.some(part => !part.skinned || part.clearanceMeters < .008 || part.clearanceMeters > .01 || part.triangles < 1)) throw new Error('Male clothing must use separate skinned garment meshes with a small clearance from the body: ' + JSON.stringify(garmentParts));
+          }
           if (!/(head|neck)/i.test(maleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Male hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(maleAppearanceCheck.bounds));
           if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || (!Array.isArray(maleAppearanceCheck.state.clothing) || !maleAppearanceCheck.state.clothing.includes('t-shirt'))) throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
           await page.locator('#skin-layer-tab').click();
