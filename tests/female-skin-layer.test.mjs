@@ -11,6 +11,7 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(main, /femaleSkinLayer\?\.setVisible\(activeSection==="female"&&activeLayer==="skin"\)/);
   assert.match(skin, /Female articulated skin layer/);
   assert.match(skin, /new THREE\.LatheGeometry\(torsoProfile,64\)/);
+  assert.match(skin, /new THREE\.LatheGeometry\(profile,40\)/);
   assert.match(skin, /roughnessMap/);
   assert.match(skin, /bumpMap/);
   assert.match(skin, /Female skin · ear/);
