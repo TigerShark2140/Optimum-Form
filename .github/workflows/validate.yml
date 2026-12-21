@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=371"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=372"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -271,6 +271,9 @@ jobs:
           if (!femaleSkinState.ready || femaleSkinState.visible < 10 || femaleSkinState.visibleSkeleton.length !== 0) throw new Error('Female skin must replace, not overlay, the skeleton: ' + JSON.stringify(femaleSkinState));
           const requiredFemaleSkinParts = ['Female skin · upper arm l','Female skin · upper arm r','Female skin · forearm l','Female skin · forearm r','Female skin · hand l','Female skin · hand r','Female skin · thigh l','Female skin · thigh r','Female skin · lower leg l','Female skin · lower leg r','Female skin · foot l','Female skin · foot r'];
           if (requiredFemaleSkinParts.some(name => !femaleSkinState.names.includes(name))) throw new Error('Female skin is missing articulated limb coverage: ' + JSON.stringify(femaleSkinState.names));
+          const femaleLimbState = await page.evaluate(() => window.__optimum3DFemale.limbState());
+          console.log('FEMALE_LIMB_GEOMETRY', JSON.stringify(femaleLimbState));
+          if (femaleLimbState.filter(item => /upper arm|forearm/.test(item.name)).length !== 4 || femaleLimbState.some(item => Math.hypot(...item.bounds.max.map((v,i)=>v-item.bounds.min[i])) < .06)) throw new Error('Female articulated arm skin segments are missing or degenerate: ' + JSON.stringify(femaleLimbState));
           await page.locator('#female-breast-size').evaluate(el => { el.value='1.35'; el.dispatchEvent(new Event('input',{bubbles:true})); });
           await page.locator('#female-breast-lift').evaluate(el => { el.value='0.04'; el.dispatchEvent(new Event('input',{bubbles:true})); });
           await page.locator('#female-breast-spacing').evaluate(el => { el.value='1.25'; el.dispatchEvent(new Event('input',{bubbles:true})); });
