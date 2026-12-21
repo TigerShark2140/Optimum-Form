@@ -33,7 +33,7 @@ test("female skin is built from the female articulated rig", () => {
     assert.ok(skin.includes("bounds.expandByVector(new THREE.Vector3(height*.20,height*.09,height*.17))"));
     assert.ok(skin.includes("const resolution=48"));
     assert.ok(skin.includes("const points=[spine,neck,shoulderMid,hipMid,waist,chest,...shoulders,...hips]"));
-    assert.doesNotMatch(skin, /addTube\\(shoulder,elbow/);
+    assert.doesNotMatch(skin, /addTube\(shoulder,elbow/);
   }
   assert.match(skin, /Female continuous skin surface/);
   assert.match(skin, /updatePose:rebuildBodySurface/);
