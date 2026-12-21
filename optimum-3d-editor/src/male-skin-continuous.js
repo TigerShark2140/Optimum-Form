@@ -103,12 +103,16 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   if(faceNormal.lengthSq()>1e-12){fallbackNormals[ia].add(faceNormal);fallbackNormals[ib].add(faceNormal);fallbackNormals[ic].add(faceNormal);}
  }
  let normalFallbackVertices=0;
- const scale=source.scale,offset=new THREE.Vector3(...source.offset);
+ const scale=source.scale,offset=new THREE.Vector3(...source.offset),targetCenter=targetBounds.getCenter(new THREE.Vector3());
  for(const [key,index] of vertices){
   const pk=key.split("|")[0],normal=normalSums.get(pk)?.clone()||new THREE.Vector3();
   if(normal.lengthSq()<1e-8){normal.copy(fallbackNormals[index]);normalFallbackVertices++;}
   if(normal.lengthSq()<1e-8)normal.set(0,1,0);
   normal.normalize();
+  // Normalize every welded vertex normal to face away from the body centre.
+  // Imported upper-arm sleeve bridges can arrive with inverted winding.
+  const outward=new THREE.Vector3(positions[index*3],positions[index*3+1],positions[index*3+2]).multiplyScalar(scale).add(offset).sub(targetCenter);
+  if(outward.lengthSq()>1e-8&&normal.dot(outward)<0)normal.negate();
   normals[index*3]=normal.x;normals[index*3+1]=normal.y;normals[index*3+2]=normal.z;
   const aligned=new THREE.Vector3(positions[index*3],positions[index*3+1],positions[index*3+2]).multiplyScalar(scale).add(offset);
   const relief=muscleRelief(THREE,aligned,normal,targetBounds);
