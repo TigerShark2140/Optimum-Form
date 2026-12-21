@@ -284,11 +284,13 @@ jobs:
           if (requiredFemaleSkinParts.some(name => !femaleSkinState.names.includes(name))) throw new Error('Female skin is missing articulated limb coverage: ' + JSON.stringify(femaleSkinState.names));
           const femaleLimbMeshes = femaleLimbState.meshes || [];
           if (femaleLimbMeshes.filter(item => /upper arm|forearm/.test(item.name)).length !== 4 || femaleLimbState.diagnostics?.filter(item => /upper arm|forearm/.test(item.name) && item.length < .06).length) throw new Error('Female articulated arm skin segments are missing or degenerate: ' + JSON.stringify(femaleLimbState));
+          const breastSpacingBefore = await page.evaluate(() => { const p=window.__optimum3DFemale.breastState().breastPositions; return p[1][0]-p[0][0]; });
           await page.locator('#female-breast-size').evaluate(el => { el.value='1.35'; el.dispatchEvent(new Event('input',{bubbles:true})); });
           await page.locator('#female-breast-lift').evaluate(el => { el.value='0.04'; el.dispatchEvent(new Event('input',{bubbles:true})); });
           await page.locator('#female-breast-spacing').evaluate(el => { el.value='1.25'; el.dispatchEvent(new Event('input',{bubbles:true})); });
           const breastState = await page.evaluate(() => window.__optimum3DFemale.breastState());
-          if (!breastState || Math.abs(breastState.scale[0]-1.35)>.01 || Math.abs(breastState.position[1]-.04)>.003 || breastState.breastPositions[1][0]-breastState.breastPositions[0][0] < .1) throw new Error('Female breast size, vertical position and spacing controls did not apply: '+JSON.stringify(breastState));
+          const breastSpacingAfter = breastState?.breastPositions?.[1]?.[0]-breastState?.breastPositions?.[0]?.[0];
+          if (!breastState || Math.abs(breastState.scale[0]-1.35)>.01 || Math.abs(breastState.position[1]-.04)>.003 || !(breastSpacingAfter > breastSpacingBefore*1.2)) throw new Error('Female breast size, vertical position and spacing controls did not apply: '+JSON.stringify({breastState,breastSpacingBefore,breastSpacingAfter}));
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-skin-neutral.png' });
           const surfaceUpdatesBeforePose = await page.evaluate(() => window.__optimum3DFemale.skinLayerState().surface?.updates || 0);
           await page.locator('[data-pose="tpose"]').click();
