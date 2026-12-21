@@ -154,7 +154,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const body=new THREE.SkinnedMesh(geometry,material);
  body.name="Male continuous skin shell · unified welded surface";body.castShadow=false;body.receiveShadow=false;body.frustumCulled=false;body.visible=false;
  body.userData={skinLayer:true,skinSection:"body",continuousUnifiedSurface:true};bodySection.add(body);group.add(bodySection);
- const shoulderWebGroup=new THREE.Group();shoulderWebGroup.name="Male skin section · shoulder transitions";shoulderWebGroup.userData={skinSection:"shoulder-web",skinLayer:true};
+ const shoulderWebGroup=new THREE.Group();shoulderWebGroup.name="Male skin section · shoulder transitions";shoulderWebGroup.visible=false;shoulderWebGroup.userData={skinSection:"shoulder-web",skinLayer:true};
  const shoulderPatchMaterial=material;
  for(const spec of shoulderPatchSpecs){
   const patchMesh=new THREE.SkinnedMesh(spec.geometry,shoulderPatchMaterial);
