@@ -130,7 +130,7 @@ function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot
   for(const index of ids){
    const point=new THREE.Vector3(p.getX(index),p.getY(index),p.getZ(index)).applyMatrix4(transform);
    const normal=n?new THREE.Vector3(n.getX(index),n.getY(index),n.getZ(index)).applyMatrix3(normalMatrix).normalize():new THREE.Vector3(0,1,0);
-   point.addScaledVector(normal,.006);
+   point.addScaledVector(normal,.009);
    positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);
    uvs.push(uv?uv.getX(index):0,uv?uv.getY(index):0);
    for(let slot=0;slot<4;slot++){
