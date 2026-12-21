@@ -20,6 +20,9 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /marching-tetrahedra/);
   assert.match(skin, /Female continuous skin surface/);
   assert.match(skin, /updatePose:rebuildBodySurface/);
+  assert.match(skin, /head\.getWorldPosition/);
+  assert.match(skin, /handDirection=wrist\.clone\(\)\.sub\(elbow\)/);
+  assert.match(skin, /hipMid\.clone\(\)\.lerp\(spine/);
   assert.match(skin, /headDepth=Math\.max/);
   assert.match(skin, /jaw=y<-.05/);
   assert.match(skin, /faceFront=/);
