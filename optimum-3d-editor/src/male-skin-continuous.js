@@ -92,9 +92,24 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   section.traverse(object=>{if(object.isMesh)object.geometry?.dispose();});
  }
  const baseVertexCount=positions.length/3,normals=new Float32Array(baseVertexCount*3),skinIndices=new Uint16Array(baseVertexCount*4),skinWeights=new Float32Array(baseVertexCount*4);
+ // Some source regions meet with opposite vertex-normal winding. Build a
+ // geometric fallback so those welded seam vertices cannot shade as black.
+ const fallbackNormals=Array.from({length:baseVertexCount},()=>new THREE.Vector3());
+ for(let face=0;face<indices.length;face+=3){
+  const ia=indices[face],ib=indices[face+1],ic=indices[face+2];
+  const a=new THREE.Vector3(positions[ia*3],positions[ia*3+1],positions[ia*3+2]);
+  const b=new THREE.Vector3(positions[ib*3],positions[ib*3+1],positions[ib*3+2]);
+  const c=new THREE.Vector3(positions[ic*3],positions[ic*3+1],positions[ic*3+2]);
+  const faceNormal=b.sub(a).cross(c.sub(a));
+  if(faceNormal.lengthSq()>1e-12){fallbackNormals[ia].add(faceNormal);fallbackNormals[ib].add(faceNormal);fallbackNormals[ic].add(faceNormal);}
+ }
+ let normalFallbackVertices=0;
  const scale=source.scale,offset=new THREE.Vector3(...source.offset);
  for(const [key,index] of vertices){
-  const pk=key.split("|")[0],normal=normalSums.get(pk)?.clone().normalize()||new THREE.Vector3(0,1,0);
+  const pk=key.split("|")[0],normal=normalSums.get(pk)?.clone()||new THREE.Vector3();
+  if(normal.lengthSq()<1e-8){normal.copy(fallbackNormals[index]);normalFallbackVertices++;}
+  if(normal.lengthSq()<1e-8)normal.set(0,1,0);
+  normal.normalize();
   normals[index*3]=normal.x;normals[index*3+1]=normal.y;normals[index*3+2]=normal.z;
   const aligned=new THREE.Vector3(positions[index*3],positions[index*3+1],positions[index*3+2]).multiplyScalar(scale).add(offset);
   const relief=muscleRelief(THREE,aligned,normal,targetBounds);
@@ -180,7 +195,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   sectionBoneUsage[key]=source.sectionBoneUsage?.[key]||[];
  }
  const weldedVertices=Math.max(0,sourceTriangleCount*3-baseVertexCount);
- const boundaryTopology={...(source.boundaryTopology||{}),continuousUnifiedSurface:true,bodySkinnedMeshes:1,independentJointShells:0,independentJointCaps:0,weldedVertices,bodyVertexCount:vertexCount,bodyTriangles:indices.length/3,legacyJointBridgeSleeves:source.boundaryTopology?.sleeveExtensionCount||0,axillaryWebCount:shoulderPatchSpecs.length,shoulderTransitionCount:shoulderPatchSpecs.length,shoulderWebVertices:shoulderWebVertexCount,shoulderWebTriangles:shoulderWebTriangleCount};
+ const boundaryTopology={...(source.boundaryTopology||{}),continuousUnifiedSurface:true,bodySkinnedMeshes:1,independentJointShells:0,independentJointCaps:0,weldedVertices,bodyVertexCount:vertexCount,bodyTriangles:indices.length/3,normalFallbackVertices,legacyJointBridgeSleeves:source.boundaryTopology?.sleeveExtensionCount||0,axillaryWebCount:shoulderPatchSpecs.length,shoulderTransitionCount:shoulderPatchSpecs.length,shoulderWebVertices:shoulderWebVertexCount,shoulderWebTriangles:shoulderWebTriangleCount};
  const retainedMeshes=Object.values(sectionCounts).reduce((sum,item)=>sum+item.meshCount,0);
  const retainedVertices=vertexCount+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=object.geometry.getAttribute("position")?.count||0;});return sum+count;},0);
  const retainedTriangles=indices.length/3+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3;});return sum+count;},0);
