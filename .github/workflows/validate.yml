@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=328"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=344"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -399,7 +399,7 @@ jobs:
           const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
           if (!anatomyCamera || anatomyCamera.distance > 1.5) throw new Error('Parts & Apparel did not frame the model in a useful close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
-          if (apparelWidgets.length !== 2 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
+          if (apparelWidgets.length !== 4 || (await page.locator('#apparel-panel [data-pose]').count()) !== 0 || await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Parts & Apparel must hide the separate rig/pose panel and contain no pose controls: ' + JSON.stringify(apparelWidgets));
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
@@ -413,6 +413,43 @@ jobs:
           const afterFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedPosition);
           if (!beforeFreeMove || !afterFreeMove || Math.abs(afterFreeMove[0] - beforeFreeMove[0]) < 1.0) throw new Error('Standalone part position controls did not allow independent long-range placement: ' + JSON.stringify({beforeFreeMove,afterFreeMove}));
           await page.locator('#part-position-x').evaluate((input, original) => { input.value = String(original); input.dispatchEvent(new Event('input', { bubbles: true })); }, beforeFreeMove[0]);
+          await page.locator('#male-tab').click();
+          await page.waitForFunction(() => window.__optimumAppearance?.set && window.__optimumAppearanceRenderer?.male?.hair);
+          const maleAppearanceCheck = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const selections = [set('male','hair','ponytail'),set('male','eyes','green'),set('male','clothing','t-shirt')];
+            const roots = window.__optimumAppearanceRenderer.male;
+            return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().male, bounds: roots.debug };
+          });
+          console.log('MALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(maleAppearanceCheck.bounds));
+          if (maleAppearanceCheck.bounds?.clothingSkinnedMeshes < 3 || maleAppearanceCheck.bounds?.clothingTriangles < 1000) throw new Error('Male t-shirt must be built from animated skin-weighted garment meshes: ' + JSON.stringify(maleAppearanceCheck.bounds));
+          if (!/(head|neck)/i.test(maleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Male hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(maleAppearanceCheck.bounds));
+          if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || maleAppearanceCheck.state.clothing !== 't-shirt') throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
+          await page.locator('#skin-layer-tab').click();
+          await page.waitForTimeout(200);
+          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-male-appearance.png' });
+          await page.locator('#skeleton-layer-tab').click();
+          await page.locator('#female-tab').click();
+          const femaleAppearanceCheck = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const selections = [set('female','hair','long-straight'),set('female','eyes','hazel'),set('female','clothing','hoodie')];
+            const roots = window.__optimumAppearanceRenderer.female;
+            return { selections, hair: roots.hair.children.length, eyes: roots.eyes.children.length, clothing: roots.clothing.children.length, state: window.__optimumAppearance.state().female, bounds: roots.debug };
+          });
+          console.log('FEMALE_APPEARANCE_FIT_BOUNDS', JSON.stringify(femaleAppearanceCheck.bounds));
+          if (femaleAppearanceCheck.bounds?.clothingSkinnedMeshes < 3) throw new Error('Female hoodie must use bone-weighted torso and sleeve meshes: ' + JSON.stringify(femaleAppearanceCheck.bounds));
+          if (!/(head|neck)/i.test(femaleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Female hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(femaleAppearanceCheck.bounds));
+          if (femaleAppearanceCheck.selections.some(value => !value) || femaleAppearanceCheck.hair < 1 || femaleAppearanceCheck.eyes < 6 || femaleAppearanceCheck.clothing < 1 || femaleAppearanceCheck.state.hair !== 'long-straight' || femaleAppearanceCheck.state.eyes !== 'hazel' || femaleAppearanceCheck.state.clothing !== 'hoodie') throw new Error('Female appearance choices did not render and persist: ' + JSON.stringify(femaleAppearanceCheck));
+          await page.locator('#skin-layer-tab').click();
+          await page.waitForTimeout(200);
+          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-appearance.png' });
+          await page.locator('#skeleton-layer-tab').click();
+          await page.locator('#parts-tab').click();
+          const mirroredAppearance = await page.evaluate(() => ({
+            male: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="male"]')].map(node => node.textContent).join(' '),
+            female: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="female"]')].map(node => node.textContent).join(' ')
+          }));
+          if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
@@ -445,7 +482,7 @@ jobs:
           await page.locator('#external-anatomy-restore').click();
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restoring Legacy 1 must fit over the neutral base without a visible overlap: ' + JSON.stringify(restoredLegacy));
-          if (rigWidgetsBefore.length !== 8 || !(await rigPanel.isVisible())) throw new Error('Male controls are not separated into three visible widgets.');
+          if (rigWidgetsBefore.length !== 10 || !(await rigPanel.isVisible())) throw new Error('Male controls are not separated into three visible widgets.');
           const quickPoses = rigPanel.locator('[data-widget-id="quick-poses"]');
           await quickPoses.locator('summary').click();
           if (await quickPoses.locator('.widget-content').isVisible()) throw new Error('Male quick-pose widget did not collapse.');
@@ -465,7 +502,7 @@ jobs:
           const savedRigOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:Skeleton pose controls') || '[]'));
           if (JSON.stringify(rigWidgetsBefore) === JSON.stringify(rigWidgetsAfter) || JSON.stringify(savedRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Male/Female rig widgets did not reorder and persist their order: ' + JSON.stringify({ before: rigWidgetsBefore, after: rigWidgetsAfter, saved: savedRigOrder }));
           await page.locator('#female-tab').click();
-          if ((await rigPanel.locator('.group-widget').count()) !== 8 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
+          if ((await rigPanel.locator('.group-widget').count()) !== 10 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
           for (const widget of ['saved-models','parts-library']) if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the female model screen: ' + widget);
           for (const widget of ['external-anatomy','interchangeable-assembly','apparel-placement']) if (await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible()) throw new Error('Male-only optional anatomy controls must stay hidden on the female screen: ' + widget);
           const femaleRigOrder = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
@@ -811,6 +848,8 @@ jobs:
           path: |
             /tmp/six-layer-*.png
             /tmp/optimum-editor-*-tpose.png
+            /tmp/optimum-editor-male-appearance.png
+            /tmp/optimum-editor-female-appearance.png
             /tmp/optimum-editor-male-skin-neutral.png
             /tmp/optimum-editor-male-skin-elbow-pose.png
             /tmp/optimum-editor-male-skin-knee-pose.png
