@@ -213,7 +213,7 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,skeleton);
  }
  if(bottom&&bodyMeshes.length&&skeleton){
-  const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3()),low=box.min.y-.04,high=box.max.y+.24;
+  const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3()),low=box.min.y-.04,high=box.max.y+(style==="long-pants"?.10:.035);
   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" lower-body garment",point=>point.y>=low&&point.y<=high&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.85,.14));
   if(style==="long-pants"){
    const legBounds=collectBounds(THREE,root,/^(femur_|lower_leg_)/i);
