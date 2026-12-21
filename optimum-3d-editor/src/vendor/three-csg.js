@@ -1319,4 +1319,5 @@ const CSG$1 = {
     intersect: runOperation.bind(undefined, 'intersect'),
 };
 
+export { CSG$1 as CSG };
 export default CSG$1;
