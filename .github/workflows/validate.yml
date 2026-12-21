@@ -159,8 +159,8 @@ jobs:
           if (!activeSkinSections?.body || activeSkinSections.body.meshCount !== 1 || activeSkinSections.body.vertices < 3000 || !activeSkinSections['neutral-pelvis-base'] || activeSkinSections['neutral-pelvis-base'].meshCount < 1) {
             throw new Error('Unified male skin body and removable neutral pelvic cover are missing: ' + JSON.stringify(debug.skinSections));
           }
-          if (!activeSkinSections?.['shoulder-web'] || activeSkinSections['shoulder-web'].meshCount !== 2 || !activeSkinSections['shoulder-web'].visible || activeSkinSections['shoulder-web'].castsShadow !== 0 || activeSkinSections['shoulder-web'].receivesShadow !== 0) {
-            throw new Error('Two shoulder transition patches must fill the axillary gaps without self-shadowing seams: ' + JSON.stringify(activeSkinSections['shoulder-web']));
+          if (!activeSkinSections?.['shoulder-web'] || activeSkinSections['shoulder-web'].meshCount !== 0 || topology.axillaryBridgeCount < 2 || topology.sleeveExtensionDistanceMax < .125 || !activeSkinSections['shoulder-web'].visible) {
+            throw new Error('Shoulder coverage must come from extended articulated skin sleeves, not protruding shoulder pads: ' + JSON.stringify({shoulderSection:activeSkinSections['shoulder-web'],axillaryBridgeCount:topology.axillaryBridgeCount,sleeveExtensionDistanceMax:topology.sleeveExtensionDistanceMax}));
           }
           console.log('MALE_SKIN_CONTINUOUS_TOPOLOGY', JSON.stringify(topology));
           const bodyBones = debug.skinSurface.sectionBoneUsage?.body || [];
