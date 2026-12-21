@@ -191,17 +191,25 @@ export function buildFemaleSkin(THREE,root){
   // Bucket each metaball only into grid cells inside its influence bounds.
   // This preserves the same scalar field while avoiding a full balls[] scan
   // at every one of the 65^3 grid points (important on mobile devices).
-  const influenceBuckets=Array.from({length:gridSize*gridSize*gridSize},()=>[]);
+  // Use a sparse map: most grid cells are outside every metaball's radius.
+  // This avoids allocating hundreds of thousands of empty arrays on phones.
+  const influenceBuckets=new Map();
   for(const ball of balls){
    const radius=ball.radius;
    const minX=Math.max(0,Math.floor((ball.center.x-radius)*resolution)),maxX=Math.min(resolution,Math.ceil((ball.center.x+radius)*resolution));
    const minY=Math.max(0,Math.floor((ball.center.y-radius)*resolution)),maxY=Math.min(resolution,Math.ceil((ball.center.y+radius)*resolution));
    const minZ=Math.max(0,Math.floor((ball.center.z-radius)*resolution)),maxZ=Math.min(resolution,Math.ceil((ball.center.z+radius)*resolution));
-   for(let z=minZ;z<=maxZ;z++)for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++)influenceBuckets[gridIndex(x,y,z)].push(ball);
+   for(let z=minZ;z<=maxZ;z++)for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+    const index=gridIndex(x,y,z);let bucket=influenceBuckets.get(index);
+    if(!bucket){bucket=[];influenceBuckets.set(index,bucket);}
+    bucket.push(ball);
+   }
   }
+  const samplePoint=new THREE.Vector3();
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
-   const p=new THREE.Vector3(x/resolution,y/resolution,z/resolution);let field=0;
-   for(const ball of influenceBuckets[gridIndex(x,y,z)]){const distanceSq=p.distanceToSquared(ball.center),influence=Math.max(0,1-distanceSq/(ball.radius*ball.radius));field+=influence*influence;}
+   samplePoint.set(x/resolution,y/resolution,z/resolution);let field=0;
+   const bucket=influenceBuckets.get(gridIndex(x,y,z));
+   if(bucket)for(const ball of bucket){const distanceSq=samplePoint.distanceToSquared(ball.center),influence=Math.max(0,1-distanceSq/(ball.radius*ball.radius));field+=influence*influence;}
    values[gridIndex(x,y,z)]=field;
   }
   const cubeOffsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
