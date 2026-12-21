@@ -49,7 +49,7 @@ let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
-let eraserMode="remove",eraserSymmetry=false,eraserSoftEdges=true,eraserStrokeActive=false,eraserUndoStack=[],eraserRedoStack=[],eraserStrokeSnapshot=null,eraserWireframe=false;
+let eraserMode="remove",eraserSymmetry=false,eraserSoftEdges=true,eraserStrokeActive=false,eraserUndoStack=[],eraserRedoStack=[],eraserStrokeSnapshot=null,eraserStrokeMesh=null,eraserWireframe=false;
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 const skullMaterial=makeHoneycombMaterial();
 function makeHoneycombMaterial(){
@@ -665,8 +665,8 @@ function erasePartsAt(event){
  const root=getPartsRoot();if(!root)return false;
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);
- const hit=raycaster.intersectObjects(getPartsMeshes(root),false)[0];if(!hit)return false;
- const mesh=hit.object;ensurePartsBase(mesh);
+ const hit=raycaster.intersectObjects(eraserStrokeMesh?[eraserStrokeMesh]:getPartsMeshes(root),false)[0];if(!hit)return false;
+ const mesh=hit.object;if(eraserStrokeActive&&!eraserStrokeMesh)eraserStrokeMesh=mesh;ensurePartsBase(mesh);
  if(!eraserStrokeSnapshot)eraserStrokeSnapshot=captureEraserState(mesh);
  const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position");
  const erased=mesh.userData.partsErasedFaces,hidden=mesh.userData.partsHiddenFaces;
@@ -698,7 +698,7 @@ function partsPointerRay(event){
 }
 function handlePartsPointerDown(event){
  if(activeSection!=="parts"||!["select","erase","move"].includes(partsTool))return;
- if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;canvas.setPointerCapture?.(event.pointerId);erasePartsAt(event);return;}
+ if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;eraserStrokeMesh=null;canvas.setPointerCapture?.(event.pointerId);erasePartsAt(event);return;}
  const hit=partsPointerRay(event).intersectObjects(getPartsMeshes(),false)[0];
  if(hit){
   event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);
@@ -718,7 +718,7 @@ function moveSelectedPart(event){
  const worldPosition=point.clone().sub(partsDragState.offset),local=partsDragState.mesh.parent.worldToLocal(worldPosition);
  partsDragState.mesh.position.copy(local);syncPartTransformControls();
 }
-function endSelectedPartMove(){if(eraserStrokeActive){eraserStrokeActive=false;pushEraserUndo();}if(partsDragState){partsDragState=null;canvas.style.cursor="grab";}}
+function endSelectedPartMove(){if(eraserStrokeActive){eraserStrokeActive=false;pushEraserUndo();eraserStrokeMesh=null;}if(partsDragState){partsDragState=null;canvas.style.cursor="grab";}}
 canvas.addEventListener("pointerdown",handlePartsPointerDown,true);
 canvas.addEventListener("pointermove",moveSelectedPart,true);
 canvas.addEventListener("pointerup",endSelectedPartMove,true);
