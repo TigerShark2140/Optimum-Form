@@ -231,7 +231,8 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   // Build bottoms only from pelvis/thigh/lower-leg triangles. A vertical slab
   // alone also catches forearms when the model is posed, so each triangle must
   // lie inside an anatomical lower-body region.
-  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" lower-body garment",point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point)));
+  const garmentLabel=style==="long-pants"?sex+" articulated long pants":sex+" lower-body garment";
+  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,garmentLabel,point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point)));
  }else if(bottom){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
   const waistY=box.max.y-.025,legHeight=Math.max(.13,ps.y*.62),legRadius=Math.max(.055,ps.x*.22);
