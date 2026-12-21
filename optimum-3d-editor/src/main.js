@@ -765,6 +765,7 @@ function capturePartsState(name){
  })};
 }
 function savePartsVersion(){
+ if(!getPartsRoot()){partsMessage("Select an object before saving an edited version.");return;}
  const name=partsSaveName.value.trim();if(!name){partsMessage("Enter a name before saving this edited version.");partsSaveName.focus();return;}
  const saves=readPartsSaves(),existing=saves.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===partsTargetSelect.value);
  const payload=capturePartsState(name);if(existing>=0)saves[existing]=payload;else saves.push(payload);
