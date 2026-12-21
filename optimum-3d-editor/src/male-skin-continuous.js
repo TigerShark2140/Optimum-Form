@@ -41,7 +41,6 @@ function muscleRelief(THREE,point,normal,bounds){
 }
 const quantize=value=>Math.round(value*100000);
 const positionKey=p=>[p.x,p.y,p.z].map(quantize).join(",");
-const uvKey=(uv,index)=>uv?[quantize(uv.getX(index)),quantize(uv.getY(index))].join(","):"0,0";
 const getComponent=(attribute,index,component)=>component===0?attribute.getX(index):component===1?attribute.getY(index):component===2?attribute.getZ(index):attribute.getW(index);
 function meshTriangles(geometry){
  if(geometry.index)return geometry.index.array;
