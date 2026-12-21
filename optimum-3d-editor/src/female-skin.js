@@ -41,7 +41,7 @@ export function buildFemaleSkin(THREE,root){
  // Axial skin follows the spine and pelvis pivots as separate overlapping sections.
  const torsoProfile=[new THREE.Vector2(0,-.5),new THREE.Vector2(.24,-.49),new THREE.Vector2(.39,-.36),new THREE.Vector2(.31,-.16),new THREE.Vector2(.30,.04),new THREE.Vector2(.39,.28),new THREE.Vector2(.46,.40),new THREE.Vector2(.34,.49),new THREE.Vector2(.18,.5),new THREE.Vector2(0,.5)];
  const torsoMesh=new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,48),skin);torsoMesh.name="Female skin · contoured torso";torsoMesh.position.copy(pivot("Female spine").worldToLocal(tc.clone()));torsoMesh.scale.set(ts.x,ts.y,ts.z);torsoMesh.castShadow=true;torsoMesh.receiveShadow=false;torsoMesh.userData.femaleSkinLayer=true;pivot("Female spine").add(torsoMesh);
- makeSphere("Female skin · pelvis",root,pc,new THREE.Vector3(ps.x*1.28,ps.y*1.18,ps.z*1.34));
+ makeSphere("Female skin · pelvis",pivot("Female spine"),pc,new THREE.Vector3(ps.x*1.28,ps.y*1.18,ps.z*1.34));
  makeSphere("Female skin · head",pivot("Female neck"),hc,new THREE.Vector3(hs.x*1.22,hs.y*1.18,hs.z*1.25));
  // Ears are independent soft forms attached to the head/neck pivot.
  for(const side of [-1,1])makeSphere("Female skin · ear "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*hs.x*.53,hc.y-hs.y*.02,hc.z),new THREE.Vector3(hs.x*.19,hs.y*.27,hs.z*.30));
@@ -59,8 +59,8 @@ export function buildFemaleSkin(THREE,root){
   const tip=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),nipple);tip.name="Nipple "+(side<0?"L":"R");tip.position.set(breast.position.x,breast.position.y,breast.position.z+breastDepth*.98);tip.scale.set(breastWidth*.085,breastHeight*.09,.009);breastGroup.add(tip);
  }
  // External vulvar surface is a modest anatomical form with no pubic hair.
- const vulvaGroup=new THREE.Group();vulvaGroup.name="Female external anatomy · no pubic hair";vulvaGroup.userData.femaleSkinLayer=true;root.add(vulvaGroup);
- const vulvaCenter=root.worldToLocal(new THREE.Vector3(pc.x,pc.y-ps.y*.04,pelvis.max.z+ps.z*.14));
+ const pelvisParent=pivot("Female spine");const vulvaGroup=new THREE.Group();vulvaGroup.name="Female external anatomy · no pubic hair";vulvaGroup.userData.femaleSkinLayer=true;pelvisParent.add(vulvaGroup);
+ const vulvaCenter=pelvisParent.worldToLocal(new THREE.Vector3(pc.x,pc.y-ps.y*.04,pelvis.max.z+ps.z*.14));
  const outerLabia=[];
  for(const side of [-1,1]){
   const outer=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skin);outer.name="Labia majora "+(side<0?"L":"R");outer.position.set(vulvaCenter.x+side*ps.x*.052,vulvaCenter.y,vulvaCenter.z+ps.z*.02);outer.scale.set(Math.max(.018,ps.x*.062),Math.max(.035,ps.y*.16),Math.max(.01,ps.z*.05));vulvaGroup.add(outer);outerLabia.push(outer);
