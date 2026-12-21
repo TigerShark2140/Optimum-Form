@@ -416,6 +416,7 @@ async function loadBothModels(){
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
   maleAppearance.setVisible(activeSection==="male");
+  maleAppearance.roots.clothing.visible=!(activeSection==="male"&&activeLayer==="skin");
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.male=maleAppearance.roots;
   const savedMaleAppearance=appearanceSelections?.male||window.__optimumAppearance?.state?.()?.male;
   if(savedMaleAppearance)applyAppearanceSelection("male",savedMaleAppearance);
@@ -429,6 +430,7 @@ async function loadBothModels(){
   femaleSkinLayer.setVisible(activeSection==="female"&&activeLayer==="skin");
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
   femaleAppearance.setVisible(activeSection==="female");
+  femaleAppearance.roots.clothing.visible=!(activeSection==="female"&&activeLayer==="skin");
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
   if(savedFemaleAppearance)applyAppearanceSelection("female",savedFemaleAppearance);
@@ -865,6 +867,8 @@ resize();animate();loadBothModels();
   const section=tab.dataset.section;saveSectionCamera(activeSection);activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleAppearance?.setVisible(male);femaleAppearance?.setVisible(female);
+  if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=!(male&&activeLayer==="skin");
+  if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=!(female&&activeLayer==="skin");
   maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(female&&activeLayer==="skin");
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else if(o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?false:(male&&activeLayer==="skin");}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
@@ -905,6 +909,8 @@ resize();animate();loadBothModels();
   const shoulderTransitions=maleRoot.userData.maleSkinSections?.["shoulder-web"];if(shoulderTransitions)shoulderTransitions.visible=activeSection==="male"&&activeLayer==="skin";
 
   femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(activeSection==="female"&&activeLayer==="skin");
+  if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=!(activeSection==="male"&&activeLayer==="skin");
+  if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=!(activeSection==="female"&&activeLayer==="skin");
   femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(activeSection==="female"&&activeLayer==="skin");});
   skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
   skinLayerNotice.textContent=activeSection==="female"?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
