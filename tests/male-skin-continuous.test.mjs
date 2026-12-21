@@ -9,10 +9,10 @@ const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta
 const workflow = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
 
 test('male skin is rebuilt as one welded, continuously skinned body surface', () => {
-  assert.match(main, /male-skin-continuous\.js\?v=30/);
+  assert.match(main, /male-skin-continuous\.js\?v=31/);
   assert.match(skin, /continuousUnifiedSurface:true/);
   assert.match(skin, /new THREE\.SkinnedMesh\(geometry,material\)/);
-  assert.match(skin, /mergeBodySections/);
+  assert.match(skin, /mergeBodySections/);\n  assert.match(skin, /Weld by position alone across UV seams/);
   assert.match(skin, /bodySkinnedMeshes:1/);
   assert.match(skin, /independentJointShells:0/);
   assert.match(skin, /independentJointCaps:0/);
@@ -56,7 +56,7 @@ test('CI checks the unified skin topology and exercises the body mesh in articul
   assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /skinSections\(\)\['body'\]/);
   assert.match(workflow, /skinDeformationProbe/);
-  assert.match(html, /src="\.\/src\/main\.js\?v=397"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=398"/);
 });
 
 
