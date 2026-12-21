@@ -547,6 +547,9 @@ $("#reset-pose").addEventListener("click",reset);
 const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),partsComponentSelect=$("#parts-component");
 const partsStatus=$("#parts-editor-status"),partsBrush=$("#parts-brush"),partsOverallScale=$("#parts-overall-scale");
 const partsSaveName=$("#parts-save-name"),partsSavedSelect=$("#parts-saved-list");
+const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#parts-new-part-name");
+const partsCreatedKey="optimum-3d-editor-created-parts-v1";
+let combinedPartGroups=[];
 const partsJointSelect=$("#parts-joint"),partsJointAxis=$("#parts-joint-axis"),partsJointAngle=$("#parts-joint-angle");
 const partsViewToolbar=$("#parts-view-toolbar"),partsRemoveMainButton=$("#parts-remove-main"),partsSkeletonButton=$("#parts-skeleton-toggle");
 const partsTransformInputs=[...document.querySelectorAll("[data-part-transform]")];
@@ -571,6 +574,74 @@ function rebuildPartsGeometry(mesh){
  const geometry=base.clone();geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
  mesh.userData.partsCurrentFaceMap=faceMap;
  mesh.geometry.dispose();mesh.geometry=geometry;mesh.geometryNeedsUpdate=true;
+}
+function populateCombineSelect(){
+ if(!partsCombineSelect)return;
+ const meshes=getPartsMeshes();partsCombineSelect.innerHTML="";
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose second piece…";partsCombineSelect.append(placeholder);
+ meshes.forEach((mesh,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=mesh.name||("Component "+(index+1));partsCombineSelect.append(option);});
+}
+function duplicateSelectedPart(){
+ const root=getPartsRoot();if(!root||!selectedPartMesh){partsMessage("Select a component to duplicate first.");return;}
+ const source=selectedPartMesh;ensurePartsBase(source);
+ const clone=source.clone(true);clone.name=(source.name||"Part")+" · Copy";
+ clone.geometry=source.geometry.clone();
+ clone.material=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
+ clone.position.copy(source.position);clone.rotation.copy(source.rotation);clone.scale.copy(source.scale);
+ clone.position.x+=.08;
+ clone.userData={...source.userData,partsBaseGeometry:source.userData.partsBaseGeometry.clone(),partsErasedFaces:new Set(source.userData.partsErasedFaces||[]),partsHiddenFaces:new Set(source.userData.partsHiddenFaces||[]),partsCurrentFaceMap:[...(source.userData.partsCurrentFaceMap||[])],isIndependentDuplicate:true,duplicateSourceName:source.name||"Part"};
+ root.add(clone);rebuildPartsGeometry(clone);refreshPartsEditor();selectPartsMesh(clone);populateCombineSelect();
+ partsMessage("Created an independent copy. Changes to this copy will not change the original.");
+}
+function connectSelectedParts(){
+ const root=getPartsRoot(),first=selectedPartMesh,second=getPartsMeshes()[Number(partsCombineSelect?.value)];
+ if(!root||!first||!second||first===second){partsMessage("Choose two different pieces to connect.");return;}
+ const group=new THREE.Group();group.name="New combined part";group.userData.isCombinedPart=true;
+ group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.set(1,1,1);
+ // Moving children into an identity group preserves their independent local transforms and rig bindings.
+ root.add(group);group.add(first);group.add(second);
+ combinedPartGroups.push(group);selectedPartMesh=first;
+ populateCombineSelect();partsMessage("Connected both pieces into one new part assembly. Each piece remains separately adjustable inside the assembly.");
+}
+function readCreatedParts(){try{const v=JSON.parse(localStorage.getItem(partsCreatedKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}}
+function populateCreatedParts(){
+ if(!partsCreatedSelect)return;const parts=readCreatedParts();partsCreatedSelect.innerHTML="";
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=parts.length?"Choose a created part":"No created parts yet";partsCreatedSelect.append(placeholder);
+ parts.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=part.name;partsCreatedSelect.append(option);});
+}
+function saveCombinedPart(){
+ const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
+ if(!root){partsMessage("Select a Parts & Apparel item first.");return;}
+ if(!group){partsMessage("Duplicate and connect two pieces before saving a new part.");return;}
+ if(!name){partsMessage("Enter a name for the new part.");partsNewPartName?.focus();return;}
+ const all=getPartsMeshes(root),components=[];
+ group.traverse(mesh=>{
+  if(!mesh.isMesh)return;ensurePartsBase(mesh);
+  const sourceIndex=all.indexOf(mesh);
+  components.push({sourceIndex,name:mesh.name,position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray(),erased:[...(mesh.userData.partsErasedFaces||[])],hidden:[...(mesh.userData.partsHiddenFaces||[])]});
+ });
+ if(components.length<2){partsMessage("The new part needs at least two connected pieces.");return;}
+ const parts=readCreatedParts(),record={version:1,name,target:partsTargetSelect.value,components};
+ const old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+ if(old>=0)parts[old]=record;else parts.push(record);
+ try{localStorage.setItem(partsCreatedKey,JSON.stringify(parts));populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name===name));partsMessage("Saved new part “"+name+"” on this device. The original pieces remain available.");}
+ catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
+}
+function loadCreatedPart(){
+ const record=readCreatedParts()[Number(partsCreatedSelect?.value)];
+ if(!record||!getPartsRoot()){partsMessage("Select a saved part and an editing target first.");return;}
+ if(record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when this part was saved.");return;}
+ const root=getPartsRoot(),baseMeshes=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate);
+ const group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;
+ root.add(group);
+ for(const data of record.components){
+  const source=baseMeshes[data.sourceIndex];if(!source)continue;
+  const mesh=source.clone(true);mesh.geometry=source.geometry.clone();mesh.material=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
+  mesh.name=data.name;mesh.position.fromArray(data.position);mesh.rotation.fromArray(data.rotation);mesh.scale.fromArray(data.scale);
+  mesh.userData={...source.userData,partsBaseGeometry:source.geometry.index?source.geometry.toNonIndexed():source.geometry.clone(),partsErasedFaces:new Set(data.erased||[]),partsHiddenFaces:new Set(data.hidden||[]),isIndependentDuplicate:true};
+  group.add(mesh);rebuildPartsGeometry(mesh);
+ }
+ combinedPartGroups.push(group);refreshPartsEditor();populateCombineSelect();partsMessage("Loaded “"+record.name+"” as an editable independent assembly.");
 }
 function selectPartsMesh(mesh){
  selectedPartMesh=mesh||null;
@@ -785,6 +856,11 @@ partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes();selectPartsMesh(meshes[Number(partsComponentSelect.value)]||null);});
+populateCombineSelect();populateCreatedParts();
+$("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
+$("#parts-connect")?.addEventListener("click",connectSelectedParts);
+$("#parts-save-new-part")?.addEventListener("click",saveCombinedPart);
+$("#parts-load-created-part")?.addEventListener("click",loadCreatedPart);
 partsOverallScale?.addEventListener("input",()=>{const root=getPartsRoot();if(!root)return;root.scale.setScalar(Number(partsOverallScale.value));$("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";});
 partsTransformInputs.forEach(input=>input.addEventListener("input",()=>{
  if(!selectedPartMesh)return;const type=input.dataset.partTransform,axis=input.dataset.axis,value=Number(input.value);
