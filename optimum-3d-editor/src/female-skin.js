@@ -75,8 +75,8 @@ export function buildFemaleSkin(THREE,root){
  makeSphere("Female skin · upper lip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.245,faceFront+headDepth*.07),new THREE.Vector3(headWidth*.22,headHeight*.055,headDepth*.04),lipMaterial,24);
  makeSphere("Female skin · lower lip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.30,faceFront+headDepth*.07),new THREE.Vector3(headWidth*.20,headHeight*.05,headDepth*.04),lipMaterial,24);
  // Ears are independent soft forms attached to the head/neck pivot.
- for(const side of [-1,1])makeSphere("Female skin · ear "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.49,hc.y-headHeight*.02,hc.z),new THREE.Vector3(headWidth*.20,headHeight*.29,headDepth*.35));
- for(const side of [-1,1])makeSphere("Female ear inner detail "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.51,hc.y-headHeight*.02,hc.z+headDepth*.08),new THREE.Vector3(headWidth*.07,headHeight*.14,headDepth*.12),detail,24);
+ for(const side of [-1,1])makeSphere("Female skin · ear "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.47,hc.y-headHeight*.02,hc.z),new THREE.Vector3(headWidth*.12,headHeight*.22,headDepth*.24));
+ for(const side of [-1,1])makeSphere("Female ear inner detail "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.48,hc.y-headHeight*.02,hc.z+headDepth*.065),new THREE.Vector3(headWidth*.045,headHeight*.11,headDepth*.09),detail,24);
  // Build complete limb shells from the rig pivots, not guessed bone mesh names.
  // Each segment is parented to the joint that drives it, so the skin follows poses.
  for(const side of ["l","r"]){
@@ -161,15 +161,15 @@ export function buildFemaleSkin(THREE,root){
   // forced the torso grid to span the full height of the model.
   const points=[spine,neck,shoulderMid,hipMid,waist,chest,...shoulders,...hips];
   const localPoints=points.map(localPoint),bounds=new THREE.Box3().setFromPoints(localPoints),height=bounds.max.y-bounds.min.y;
-  bounds.expandByVector(new THREE.Vector3(height*.16,height*.09,height*.14));
+  bounds.expandByVector(new THREE.Vector3(height*.20,height*.09,height*.17));
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
   const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*1.35)});};
   const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.6)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
-  addTube(hipMid,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);
+  addTube(hipMid,waist,.14);addTube(waist,chest,.13);addTube(chest,shoulderMid,.12);addTube(shoulderMid,neck,.065);
   // Lateral bridges give the torso shell real shoulder and hip width; the
   // previous centreline-only field collapsed into a narrow vertical strip.
-  addTube(shoulders[0],shoulders[1],.105);addTube(hips[0],hips[1],.12);
-  addBall(hipMid,.125);addBall(waist,.095);addBall(chest,.115);addBall(shoulderMid,.085);addBall(neck,.055);
+  addTube(shoulders[0],shoulders[1],.145);addTube(hips[0],hips[1],.15);
+  addBall(hipMid,.15);addBall(waist,.12);addBall(chest,.14);addBall(shoulderMid,.11);addBall(neck,.065);
   const resolution=48,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
    const p=new THREE.Vector3(x/resolution,y/resolution,z/resolution);let field=0;
