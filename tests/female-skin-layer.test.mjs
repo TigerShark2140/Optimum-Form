@@ -15,6 +15,10 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /bumpMap/);
   assert.match(skin, /Female skin · ear/);
   assert.match(skin, /Female external anatomy · no pubic hair/);
+  assert.match(skin, /Labia majora/);
+  assert.match(skin, /Labia minora/);
+  assert.match(skin, /Vaginal slit · distinct natural tone/);
+  assert.match(skin, /Urethral opening/);
   assert.doesNotMatch(skin, /male-skin-continuous/);
 });
 
