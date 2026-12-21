@@ -78,7 +78,7 @@ test('pants and shorts are clipped to the lower-body anatomy envelope', () => {
 
 test('female skin exposes the requested ears, breast details and external anatomy', () => {
   const female = readFileSync(new URL('../optimum-3d-editor/src/female-skin.js', import.meta.url), 'utf8');
-  assert.match(main, /female-skin\.js\?v=29/);
+  assert.match(main, /female-skin\.js\?v=30/);
   for (const detail of ['Female skin · ear ','Areola ','Nipple ','Labia majora ','Labia minora ','Clitoral hood','Vaginal slit · distinct natural tone','Urethral opening']) assert.ok(female.includes(detail), 'Missing female skin detail: ' + detail);
   assert.match(female, /pubic hair/);
   assert.match(female, /userData\.femaleSkinLayer=true/);
