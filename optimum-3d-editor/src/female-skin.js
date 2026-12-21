@@ -159,13 +159,13 @@ export function buildFemaleSkin(THREE,root){
   // Keep the fused shell torso-only: articulated limb shells and the separate
   // head mesh already cover those regions, so duplicating them made blobs and
   // forced the torso grid to span the full height of the model.
-  const points=[spine,neck,shoulderMid,hipMid,waist,chest];
+  const points=[spine,neck,shoulderMid,hipMid,waist,chest,...shoulders,...hips];
   const localPoints=points.map(localPoint),bounds=new THREE.Box3().setFromPoints(localPoints),height=bounds.max.y-bounds.min.y;
   bounds.expandByVector(new THREE.Vector3(height*.16,height*.09,height*.14));
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
   const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*1.35)});};
   const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.6)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
-  addTube(hipMid,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);
+  addTube(hipMid,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);\n  // Lateral bridges give the torso shell real shoulder and hip width; the\n  // previous centreline-only field collapsed into a narrow vertical strip.\n  addTube(shoulders[0],shoulders[1],.105);addTube(hips[0],hips[1],.12);
   addBall(hipMid,.125);addBall(waist,.095);addBall(chest,.115);addBall(shoulderMid,.085);addBall(neck,.055);
   const resolution=48,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
