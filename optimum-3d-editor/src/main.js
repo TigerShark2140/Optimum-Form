@@ -291,27 +291,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
  root.updateMatrixWorld(true);
- let connectionNode=null;
- if(kind==="Male"){
-  const skullBounds=boundsFor(named,/^skull$/);
-  if(!skullBounds)throw new Error("Male crown connection node could not find the skull geometry.");
-  const skullMesh=neck.getObjectByName("skull");
-  if(!skullMesh)throw new Error("Male crown connection node could not access the assembled skull surface.");
-  const skullWorldGeometry=skullMesh.geometry.clone();
-  skullWorldGeometry.applyMatrix4(skullMesh.matrixWorld);skullWorldGeometry.computeBoundingBox();
-  const nodeRadius=.026,nodeThickness=.001;
-  const contoured=makeContouredCrownGeometry(skullWorldGeometry,skullBounds,nodeRadius,nodeThickness,48,8);
-  skullWorldGeometry.dispose();
-  const nodeMaterial=new THREE.MeshStandardMaterial({color:0x22d477,emissive:0x073b1d,emissiveIntensity:.55,metalness:.28,roughness:.34,side:THREE.DoubleSide});
-  const inverseNeckWorld=new THREE.Matrix4().copy(neck.matrixWorld).invert();
-  contoured.geometry.applyMatrix4(inverseNeckWorld);
-  const nodeMesh=new THREE.Mesh(contoured.geometry,nodeMaterial);
-  nodeMesh.name="Male Connection Node 01 — Skull-Contoured Green Crown Coin";
-  nodeMesh.castShadow=true;nodeMesh.receiveShadow=true;nodeMesh.renderOrder=20;nodeMaterial.depthTest=false;nodeMaterial.depthWrite=false;
-  nodeMesh.userData={nodeId:"male-crown-01",shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",radius:nodeRadius,diameter:nodeRadius*2,thickness:nodeThickness,attachment:"neck pivot / fitted to underside of skull crown",worldPosition:contoured.center.toArray(),skeletonLayer:true};
-  neck.add(nodeMesh);
-  connectionNode={id:"male-crown-01",name:nodeMesh.name,shape:"horizontal-disc",topSurface:"skull-contoured",contourSampleCount:contoured.sampleCount,color:"#22d477",diameter:nodeRadius*2,thickness:nodeThickness,worldPosition:contoured.center.toArray(),parent:"neck"};
- }
+ const connectionNode=null;
  if(kind==="Male"){
   const pelvisMesh=root.getObjectByName("pelvis");
   if(pelvisMesh){
