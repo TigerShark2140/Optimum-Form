@@ -182,7 +182,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const retainedMeshes=Object.values(sectionCounts).reduce((sum,item)=>sum+item.meshCount,0);
  const retainedVertices=vertexCount+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=object.geometry.getAttribute("position")?.count||0;});return sum+count;},0);
  const retainedTriangles=indices.length/3+Object.entries(sections).filter(([key])=>key!=="body").reduce((sum,[,section])=>{let count=0;section.traverse(object=>{if(object.isSkinnedMesh)count+=(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3;});return sum+count;},0);
- return{sections,sectionCounts,sectionBoneUsage,boundaryTopology,meshCount:retainedMeshes,count:retainedMeshes,skinnedVertices:retainedVertices,visibleTriangles:retainedTriangles,receivesShadow:true,bodySourceVertices:sourceVertexCount};
+ return{sections,sectionCounts,sectionBoneUsage,boundaryTopology,meshCount:retainedMeshes,count:retainedMeshes,skinnedVertices:retainedVertices,visibleTriangles:retainedTriangles,receivesShadow:false,bodySourceVertices:sourceVertexCount};
 }
 export async function buildMaleSkin(args){
  const source=await buildSegmentedSource(args);
