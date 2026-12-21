@@ -107,7 +107,7 @@ export function buildFemaleSkin(THREE,root){
    const end=footEnd.clone().addScaledVector(footDirection,toeLength).add(new THREE.Vector3(fan*1.25,0,0));
    makeSegment("Female skin · "+toeNames[toe]+" toe "+side,pivot(ankleName),start,end,Math.max(.008,ps.x*.025));
   }
-  makeSphere("Female skin · shoulder joint "+side,pivot(shoulderName),shoulder,new THREE.Vector3(Math.max(.13,ps.x*.62),Math.max(.13,ps.x*.62),Math.max(.13,ps.x*.62)));
+  // Keep the shoulder contour in the torso/upper-arm shells; a separate sphere creates a visible ball and seam.
   makeSphere("Female skin · elbow joint "+side,pivot(elbowName),elbow,new THREE.Vector3(ps.x*.16,ps.x*.16,ps.x*.16));
   makeSphere("Female skin · wrist joint "+side,pivot(wristName),wrist,new THREE.Vector3(ps.x*.12,ps.x*.12,ps.x*.12));
   makeSphere("Female skin · hip joint "+side,pivot(hipName),hip,new THREE.Vector3(ps.x*.22,ps.x*.20,ps.z*.22));
@@ -116,8 +116,8 @@ export function buildFemaleSkin(THREE,root){
  }
  // Breast assembly: paired forms with separately toned areola/nipple details.
  const breastGroup=new THREE.Group();breastGroup.name="Female breast adjustment group";breastGroup.userData.femaleSkinLayer=true;pivot("Female spine").add(breastGroup);
- const localChest=pivot("Female spine").worldToLocal(new THREE.Vector3(tc.x,tc.y+ts.y*.18,tc.z+torsoDepth*.34));
- const breastWidth=Math.max(.05,torsoWidth*.145),breastHeight=Math.max(.06,ts.y*.085),breastDepth=Math.max(.04,torsoDepth*.11);
+ const localChest=pivot("Female spine").worldToLocal(new THREE.Vector3(tc.x,tc.y+ts.y*.18,tc.z+torsoDepth*.29));
+ const breastWidth=Math.max(.045,torsoWidth*.132),breastHeight=Math.max(.055,ts.y*.078),breastDepth=Math.max(.032,torsoDepth*.085);
  const breasts=[];
  const breastGeometry=new THREE.SphereGeometry(1,48,32),breastPositions=breastGeometry.getAttribute("position");
  for(let vertex=0;vertex<breastPositions.count;vertex++){
