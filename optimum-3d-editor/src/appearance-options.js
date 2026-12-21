@@ -1,26 +1,27 @@
 // Device-local appearance selector state shared by Male, Female and Parts & Apparel.
 const STORAGE_KEY="optimum-3d-editor-appearance-selections-v1";
 const DEFAULTS={
- male:{hair:"none",eyes:"blue",genitalia:"none",clothing:"none"},
- female:{hair:"none",eyes:"blue",genitalia:"none",clothing:"none"}
+ male:{hair:"none",eyes:"blue",genitalia:"none",clothing:[],clothingColor:"#31445a"},
+ female:{hair:"none",eyes:"blue",genitalia:"none",clothing:[],clothingColor:"#31445a"}
 };
 const read=()=>{
  try{
   const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
   if(!saved||typeof saved!=="object")return structuredClone(DEFAULTS);
-  return Object.fromEntries(["male","female"].map(sex=>[sex,{...DEFAULTS[sex],...(saved[sex]||{})}]));
+  return Object.fromEntries(["male","female"].map(sex=>{const row={...DEFAULTS[sex],...(saved[sex]||{})};row.clothing=Array.isArray(row.clothing)?row.clothing:(row.clothing&&row.clothing!=="none"?[row.clothing]:[]);return[sex,row];}));
  }catch{return structuredClone(DEFAULTS);}
 };
 const selections=read();
 const controls=[...document.querySelectorAll("[data-appearance-kind][data-appearance-sex]")];
+const colourControls=[...document.querySelectorAll("[data-appearance-color]")];
 const labelFor=(sex,kind,value)=>{
  const control=controls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind);
- const option=[...(control?.options||[])].find(item=>item.value===value);
- return option?.textContent||value;
+ const values=Array.isArray(value)?value:[value];
+ return values.map(key=>[...(control?.options||[])].find(item=>item.value===key)?.textContent||key).join(", ")||"None";
 };
 function renderSummary(sex){
  const fields=["hair","eyes","genitalia","clothing"];
- const summary=fields.map(kind=>kind==="eyes"?"Eyes: ":""+kind[0].toUpperCase()+kind.slice(1)+": ").map((prefix,index)=>prefix+labelFor(sex,fields[index],selections[sex][fields[index]]));
+ const summary=fields.map(kind=>(kind==="eyes"?"Eyes: ":kind[0].toUpperCase()+kind.slice(1)+": ")+labelFor(sex,kind,selections[sex][kind]));
  document.querySelectorAll('[data-appearance-summary="'+sex+'"]').forEach(node=>{
   node.textContent="Selected — "+summary.join(" · ");
  });
@@ -28,7 +29,8 @@ function renderSummary(sex){
 function syncSex(sex){
  controls.filter(item=>item.dataset.appearanceSex===sex).forEach(item=>{
   const value=selections[sex][item.dataset.appearanceKind];
-  if([...item.options].some(option=>option.value===value))item.value=value;
+  if(item.multiple){const selected=new Set(Array.isArray(value)?value:[]);[...item.options].forEach(option=>option.selected=selected.has(option.value));}
+  else if([...item.options].some(option=>option.value===value))item.value=value;
  });
  renderSummary(sex);
 }
@@ -46,7 +48,7 @@ function updateHosts(){
 }
 controls.forEach(control=>control.addEventListener("change",()=>{
  const sex=control.dataset.appearanceSex,kind=control.dataset.appearanceKind;
- selections[sex][kind]=control.value;
+ selections[sex][kind]=control.multiple?[...control.selectedOptions].map(option=>option.value):control.value;
  save();
  syncSex(sex);
  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:control.value}}));
@@ -63,6 +65,14 @@ controls.forEach(control=>control.addEventListener("change",()=>{
   }
  }
 }));
+colourControls.forEach(control=>{
+ const sex=control.dataset.appearanceColor;control.value=selections[sex].clothingColor||"#31445a";
+ control.addEventListener("input",()=>{
+  selections[sex].clothingColor=control.value;save();
+  colourControls.filter(item=>item.dataset.appearanceColor===sex).forEach(item=>item.value=control.value);
+  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind:"clothingColor",value:control.value}}));
+ });
+});
 for(const sex of ["male","female"])syncSex(sex);
 document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(updateHosts)));
 const tabObserver=new MutationObserver(updateHosts);
@@ -73,7 +83,13 @@ window.__optimumAppearance={
  state:()=>structuredClone(selections),
  set:(sex,kind,value)=>{
   const control=controls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind);
-  if(!control||![...control.options].some(option=>option.value===value))return false;
-  control.value=value;control.dispatchEvent(new Event("change",{bubbles:true}));return true;
+  if(kind==="clothingColor"){
+   selections[sex].clothingColor=value;save();colourControls.filter(item=>item.dataset.appearanceColor===sex).forEach(item=>item.value=value);
+   window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value}}));return true;
+  }
+  if(!control)return false;
+  if(control.multiple){const values=Array.isArray(value)?value:[value];if(values.some(key=>![...control.options].some(option=>option.value===key)))return false;[...control.options].forEach(option=>option.selected=values.includes(option.value));}
+  else{if(![...control.options].some(option=>option.value===value))return false;control.value=value;}
+  control.dispatchEvent(new Event("change",{bubbles:true}));return true;
  }
 };
