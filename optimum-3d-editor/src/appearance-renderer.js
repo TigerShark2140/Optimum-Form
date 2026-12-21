@@ -252,7 +252,7 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   // lie inside an anatomical lower-body region.
   const garmentLabel=style==="long-pants"?sex+" articulated long pants":sex+" lower-body garment";
   const lowerBodyBone=/skin rig · (root|spine|l hips|r hips|l knees|r knees|l ankles|r ankles)$/i;
-  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,garmentLabel,(_centroid,points)=>points.every(point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point)),bone=>lowerBodyBone.test(bone?.name||""));
+  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,garmentLabel,(_centroid,points)=>points.every(point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point))),bone=>lowerBodyBone.test(bone?.name||""));
  }else if(bottom){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
   const waistY=box.max.y-.025,legHeight=Math.max(.13,ps.y*.62),legRadius=Math.max(.055,ps.x*.22);
