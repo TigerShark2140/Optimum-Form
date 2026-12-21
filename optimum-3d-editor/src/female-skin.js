@@ -30,6 +30,13 @@ export function buildFemaleSkin(THREE,root){
   mesh.scale.set(Math.max(.008,size.x*.5),Math.max(.008,size.y*.5),Math.max(.008,size.z*.5));
   mesh.castShadow=true;mesh.receiveShadow=false;mesh.userData.femaleSkinLayer=true;parent.add(mesh);return mesh;
  };
+ const makeSegment=(name,parent,startWorld,endWorld,radius)=>{
+  root.updateMatrixWorld(true);parent.updateWorldMatrix(true,false);
+  const start=parent.worldToLocal(startWorld.clone()),end=parent.worldToLocal(endWorld.clone()),axis=end.clone().sub(start),length=axis.length();
+  if(length<.025)return null;
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),skin);mesh.name=name;mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());mesh.scale.set(radius,length*.62,radius*.9);mesh.castShadow=true;mesh.receiveShadow=false;mesh.userData.femaleSkinLayer=true;parent.add(mesh);return mesh;
+ };
+ const jointPoint=name=>{const joint=pivot(name);joint.updateWorldMatrix(true,false);return joint.getWorldPosition(new THREE.Vector3());};
  const worldBounds=name=>{const mesh=root.getObjectByName(name);if(!mesh)return null;root.updateMatrixWorld(true);return new THREE.Box3().setFromObject(mesh);};
  const pivot=name=>root.getObjectByName(name)||root;
  const boundsFor=(names)=>{const box=new THREE.Box3();for(const name of names){const b=worldBounds(name);if(b)box.union(b);}return box.isEmpty()?null:box;};
@@ -45,9 +52,22 @@ export function buildFemaleSkin(THREE,root){
  makeSphere("Female skin · head",pivot("Female neck"),hc,new THREE.Vector3(hs.x*1.22,hs.y*1.18,hs.z*1.25));
  // Ears are independent soft forms attached to the head/neck pivot.
  for(const side of [-1,1])makeSphere("Female skin · ear "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*hs.x*.53,hc.y-hs.y*.02,hc.z),new THREE.Vector3(hs.x*.19,hs.y*.27,hs.z*.30));
- // Limb shells are aligned to the actual bone segment bounds and parented to the matching articulation pivots.
- const limbSpecs=[["humerus_l","Female l shoulders",1.32],["humerus_r","Female r shoulders",1.32],["forearm_l","Female l elbows",1.30],["forearm_r","Female r elbows",1.30],["hand_l","Female l wrists",1.22],["hand_r","Female r wrists",1.22],["femur_l","Female l hips",1.34],["femur_r","Female r hips",1.34],["lower_leg_l","Female l knees",1.30],["lower_leg_r","Female r knees",1.30],["foot_l","Female l ankles",1.24],["foot_r","Female r ankles",1.24]];
- for(const [boneName,parentName,factor] of limbSpecs){const box=worldBounds(boneName);if(!box)continue;const dimensions=size(box).multiplyScalar(factor);makeSphere("Female skin · "+boneName,pivot(parentName),mid(box),dimensions);}
+ // Build complete limb shells from the rig pivots, not guessed bone mesh names.
+ // Each segment is parented to the joint that drives it, so the skin follows poses.
+ for(const side of ["l","r"]){
+  const shoulderName="Female "+side+" glenohumeral socket",elbowName="Female "+side+" elbow",wristName="Female "+side+" wrist";
+  const shoulder=jointPoint(shoulderName),elbow=jointPoint(elbowName),wrist=jointPoint(wristName);
+  makeSegment("Female skin · upper arm "+side,pivot(shoulderName),shoulder,elbow,Math.max(.028,ts.x*.085));
+  makeSegment("Female skin · forearm "+side,pivot(elbowName),elbow,wrist,Math.max(.024,ts.x*.072));
+  const handDirection=wrist.clone().sub(elbow).normalize(),handEnd=wrist.clone().addScaledVector(handDirection,Math.max(.075,ts.y*.065));
+  makeSegment("Female skin · hand "+side,pivot(wristName),wrist,handEnd,Math.max(.022,ts.x*.06));
+  const hipName="Female "+side+" hip",kneeName="Female "+side+" knee",ankleName="Female "+side+" ankle";
+  const hip=jointPoint(hipName),knee=jointPoint(kneeName),ankle=jointPoint(ankleName);
+  makeSegment("Female skin · thigh "+side,pivot(hipName),hip,knee,Math.max(.045,ts.x*.13));
+  makeSegment("Female skin · lower leg "+side,pivot(kneeName),knee,ankle,Math.max(.032,ts.x*.09));
+  const footEnd=ankle.clone().add(new THREE.Vector3(0,-Math.max(.012,ts.y*.012),Math.max(.07,ts.y*.055)));
+  makeSegment("Female skin · foot "+side,pivot(ankleName),ankle,footEnd,Math.max(.024,ts.x*.075));
+ }
  // Breast assembly: paired forms with separately toned areola/nipple details.
  const breastGroup=new THREE.Group();breastGroup.name="Female breast adjustment group";breastGroup.userData.femaleSkinLayer=true;pivot("Female spine").add(breastGroup);
  const localChest=pivot("Female spine").worldToLocal(new THREE.Vector3(tc.x,tc.y+ts.y*.18,tc.z+ts.z*.34));
