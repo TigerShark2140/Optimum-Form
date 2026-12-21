@@ -402,6 +402,16 @@ jobs:
             female: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="female"]')].map(node => node.textContent).join(' ')
           }));
           if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
+          const layeredClothing = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const selected = set('male','clothing',['athletic-shorts','long-pants']);
+            set('male','clothingColor','#e34b4b');
+            const roots = window.__optimumAppearanceRenderer.male;
+            const names = [];
+            roots.clothing.traverse(object => { if (object.isMesh) names.push(object.name); });
+            return { selected, state: window.__optimumAppearance.state().male, itemCount: roots.clothing.children.length, names, colour: roots.clothing.children[0]?.children?.[0]?.material?.color?.getHexString?.() || null };
+          });
+          if (!layeredClothing.selected || layeredClothing.itemCount !== 2 || layeredClothing.state.clothing.length !== 2 || !layeredClothing.state.clothing.includes('long-pants') || !layeredClothing.names.some(name => /long pants/i.test(name)) || layeredClothing.names.some(name => /fitted torso garment|primitive shirt/i.test(name)) || layeredClothing.state.clothingColor !== '#e34b4b') throw new Error('Multiple lower-body garments or clothing colour did not render correctly: ' + JSON.stringify(layeredClothing));
           await page.locator('#male-tab').click();
           const rigPanel = page.locator('.panel[aria-label="Skeleton pose controls"]');
           const rigWidgetsBefore = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
