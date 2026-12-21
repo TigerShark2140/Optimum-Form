@@ -178,15 +178,18 @@ export function buildFemaleSkin(THREE,root){
   }
   const cubeOffsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
   const tetrahedra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
-  const positions=[],uvs=[];
+  const positions=[],uvs=[],normals=[];
   const interpolate=(a,b,pa,pb)=>{const t=THREE.MathUtils.clamp((iso-a)/(b-a||1e-8),0,1);return pa.clone().lerp(pb,t);};
   const toLocal=p=>new THREE.Vector3(bounds.min.x+p.x*size.x,bounds.min.y+p.y*size.y,bounds.min.z+p.z*size.z);
+  const outwardNormal=p=>{
+   const normal=new THREE.Vector3();
+   for(const ball of balls){const delta=p.clone().sub(ball.center),radiusSq=ball.radius*ball.radius,weight=Math.exp(-delta.lengthSq()/(2*radiusSq))/radiusSq;normal.addScaledVector(delta,weight);}
+   return normal.set(normal.x/size.x,normal.y/size.y,normal.z/size.z).normalize();
+  };
   const pushTriangle=(a,b,c)=>{
-   const centroid=a.clone().add(b).add(c).multiplyScalar(1/3);let nearest=balls[0],nearestDistance=Infinity;
-   for(const ball of balls){const d=centroid.distanceToSquared(ball.center);if(d<nearestDistance){nearestDistance=d;nearest=ball;}}
-   const normal=b.clone().sub(a).cross(c.clone().sub(a)),outward=centroid.clone().sub(nearest.center);
-   if(normal.dot(outward)<0){const swap=b;b=c;c=swap;}
-   for(const p of [a,b,c]){const local=toLocal(p);positions.push(local.x,local.y,local.z);uvs.push(Math.atan2(local.z-center.z,local.x-center.x)/(Math.PI*2)+.5,(local.y-bounds.min.y)/size.y);}
+   const centroid=a.clone().add(b).add(c).multiplyScalar(1/3),normal=b.clone().sub(a).cross(c.clone().sub(a));
+   if(normal.dot(outwardNormal(centroid))<0){const swap=b;b=c;c=swap;}
+   for(const p of [a,b,c]){const local=toLocal(p),n=outwardNormal(p);positions.push(local.x,local.y,local.z);normals.push(n.x,n.y,n.z);uvs.push(Math.atan2(local.z-center.z,local.x-center.x)/(Math.PI*2)+.5,(local.y-bounds.min.y)/size.y);}
   };
   for(let z=0;z<resolution;z++)for(let y=0;y<resolution;y++)for(let x=0;x<resolution;x++){
    const cubePoints=cubeOffsets.map(([dx,dy,dz])=>new THREE.Vector3((x+dx)/resolution,(y+dy)/resolution,(z+dz)/resolution));
@@ -199,7 +202,7 @@ export function buildFemaleSkin(THREE,root){
     else{const a=inside[0],b=inside[1],c=outside[0],d=outside[1],p00=interpolate(cubeValues[a],cubeValues[c],cubePoints[a],cubePoints[c]),p01=interpolate(cubeValues[a],cubeValues[d],cubePoints[a],cubePoints[d]),p10=interpolate(cubeValues[b],cubeValues[c],cubePoints[b],cubePoints[c]),p11=interpolate(cubeValues[b],cubeValues[d],cubePoints[b],cubePoints[d]);pushTriangle(p00,p01,p11);pushTriangle(p00,p11,p10);}
    }
   }
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));geometry.computeBoundingBox();geometry.computeBoundingSphere();
   bodySurface.geometry.dispose();bodySurface.geometry=geometry;bodySurface.updateMatrixWorld(true);
  }
  rebuildBodySurface();
