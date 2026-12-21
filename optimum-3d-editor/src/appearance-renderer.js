@@ -226,6 +226,13 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  }else{
   makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,skeleton);
  }
+ // Some female skin rigs expose skinned helper meshes whose triangles do not
+ // overlap the fitted torso mask. If that produces an empty garment, fall back
+ // to the articulated primitive garment rather than silently showing nothing.
+ if(top&&bodyMeshes.length&&skeleton){
+  let fittedTriangles=0;clothingRoot.traverse(object=>{fittedTriangles+=object.userData.triangleCount||0;});
+  if(fittedTriangles===0){clothingRoot.clear();makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,skeleton);}
+ }
  if(bottom&&bodyMeshes.length&&skeleton){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,ps=box.getSize(new THREE.Vector3());
   // Extend the pelvis mask through the front crotch seam so shorts and pants
@@ -316,5 +323,5 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
  // Eyes remain absent until a colour is explicitly selected.
  const boundsInfo=box=>({min:box.min.toArray(),max:box.max.toArray(),size:box.getSize(new THREE.Vector3()).toArray()});
- return{ready:true,apply,setVisible,state:()=>({...state,clothing:[...state.clothing]}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){let count=0;clothingRoot.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;},get clothingTriangles(){let count=0;clothingRoot.traverse(object=>{count+=object.userData.triangleCount||0;});return count;},get clothingBoneUsage(){const used=new Set();clothingRoot.traverse(object=>{if(!object.isSkinnedMesh||!object.skeleton)return;const indices=object.geometry.getAttribute("skinIndex"),weights=object.geometry.getAttribute("skinWeight");if(!indices||!weights)return;for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++)if(weights.getComponent(vertex,slot)>.05){const bone=object.skeleton.bones[indices.getComponent(vertex,slot)];if(bone?.name)used.add(bone.name);}});return[...used].sort();}}}};
+ return{ready:true,apply,setVisible,state:()=>({...state,clothing:[...state.clothing]}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){let count=0;clothingRoot.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;},get clothingTriangles(){let count=0;clothingRoot.traverse(object=>{count+=object.userData.triangleCount??(object.isMesh?(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3:0);});return count;},get clothingBoneUsage(){const used=new Set();clothingRoot.traverse(object=>{if(!object.isSkinnedMesh||!object.skeleton)return;const indices=object.geometry.getAttribute("skinIndex"),weights=object.geometry.getAttribute("skinWeight");if(!indices||!weights)return;for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++)if(weights.getComponent(vertex,slot)>.05){const bone=object.skeleton.bones[indices.getComponent(vertex,slot)];if(bone?.name)used.add(bone.name);}});return[...used].sort();}}}};
 }
