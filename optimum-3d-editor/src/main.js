@@ -558,6 +558,7 @@ function getPartsMeshes(root=getPartsRoot()){
  const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position)meshes.push(object);});return meshes;
 }
 function ensurePartsBase(mesh){
+ mesh.userData.partsHiddenFaces ||= new Set();
  if(!mesh.userData.partsBaseGeometry){
   mesh.userData.partsBaseGeometry=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
   mesh.userData.partsErasedFaces=new Set();
