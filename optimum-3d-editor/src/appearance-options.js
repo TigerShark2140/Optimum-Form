@@ -2,7 +2,7 @@
 const STORAGE_KEY="optimum-3d-editor-appearance-selections-v1";
 const DEFAULTS={
  male:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a"},
- female:{hair:"none",eyes:"blue",genitalia:"none",clothing:[],clothingColor:"#31445a"}
+ female:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a"}
 };
 const read=()=>{
  try{
