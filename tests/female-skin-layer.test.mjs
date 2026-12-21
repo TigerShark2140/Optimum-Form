@@ -19,7 +19,7 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /Female skin · ear/);
   assert.match(skin, /marching-tetrahedra/);
   assert.match(skin, /resolution=48/);
-  assert.match(skin, /const points=\[spine,neck,shoulderMid,hipMid,waist,chest\]/);
+  assert.match(skin, /const points=\[spine,neck,shoulderMid,hipMid,waist,chest,\.\.\.shoulders,\.\.\.hips\]/);
   assert.doesNotMatch(skin, /addTube\(shoulder,elbow/);
   assert.match(skin, /Female continuous skin surface/);
   assert.match(skin, /updatePose:rebuildBodySurface/);
