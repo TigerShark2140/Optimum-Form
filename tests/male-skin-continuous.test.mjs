@@ -12,7 +12,8 @@ test('male skin is rebuilt as one welded, continuously skinned body surface', ()
   assert.match(main, /male-skin-continuous\.js\?v=31/);
   assert.match(skin, /continuousUnifiedSurface:true/);
   assert.match(skin, /new THREE\.SkinnedMesh\(geometry,material\)/);
-  assert.match(skin, /mergeBodySections/);\n  assert.match(skin, /Weld by position alone across UV seams/);
+  assert.match(skin, /mergeBodySections/);
+  assert.match(skin, /Weld by position alone across UV seams/);
   assert.match(skin, /bodySkinnedMeshes:1/);
   assert.match(skin, /independentJointShells:0/);
   assert.match(skin, /independentJointCaps:0/);
