@@ -1,5 +1,5 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
-import { buildFemaleSkin } from "./female-skin.js?v=30";
+import { buildFemaleSkin } from "./female-skin.js?v=31";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=25";
 import * as THREE from "../../assets/vendor/three/three.module.js";
@@ -372,8 +372,8 @@ async function loadBothModels(){
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
   if(savedFemaleAppearance)applyAppearanceSelection("female",savedFemaleAppearance);
-  femaleReady=true;if(activeSection==="female"){femaleRoot.visible=true;frameModel(femaleRoot);$("#view-label").textContent="FEMALE SKELETON · ARTICULATED RIG";setStatus("New female skeleton ready");}else if(activeSection==="male"){setStatus("Both new skeletons ready");}
-  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,shoulderSockets:female.shoulderSockets,shoulderGirdleBones:female.shoulderGirdleBones,humeriOnSocketPivots:female.humeriOnSocketPivots,connectionNode:null,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(femaleRoot),currentPose:()=>activePoses.female,skinLayerState:()=>{const names=[],visibleNames=[],visibleSkeleton=[];femaleRoot.traverse(o=>{if(o.userData?.femaleSkinLayer){names.push(o.name);if(o.visible)visibleNames.push(o.name);}if(o.userData?.skeletonLayer&&o.visible)visibleSkeleton.push(o.name);});return{ready:!!femaleSkinLayer?.ready,visible:visibleNames.length,names,visibleNames,visibleSkeleton,surface:femaleSkinLayer?.surfaceState?.()||null};},breastState:()=>femaleSkinLayer?.breastState?.()||null,limbState:()=>femaleSkinLayer?.limbState?.()||[],ready:true};
+  femaleReady=true;pose("aPose","female");if(activeSection==="female"){femaleRoot.visible=true;frameModel(femaleRoot);$("#view-label").textContent="FEMALE SKELETON · ARTICULATED RIG";setStatus("New female skeleton ready");}else if(activeSection==="male"){setStatus("Both new skeletons ready");}
+  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,shoulderSockets:female.shoulderSockets,shoulderGirdleBones:female.shoulderGirdleBones,humeriOnSocketPivots:female.humeriOnSocketPivots,connectionNode:null,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(femaleRoot),currentPose:()=>activePoses.female,skinLayerState:()=>{const names=[],visibleNames=[],visibleSkeleton=[];femaleRoot.traverse(o=>{if(o.userData?.femaleSkinLayer){names.push(o.name);if(o.visible)visibleNames.push(o.name);}if(o.userData?.skeletonLayer&&o.visible)visibleSkeleton.push(o.name);});return{ready:!!femaleSkinLayer?.ready,visible:visibleNames.length,names,visibleNames,visibleSkeleton,surface:femaleSkinLayer?.surfaceState?.()||null,surfaceSource:femaleSkinLayer?.source||null,noClothing:!!femaleSkinLayer?.noClothing,underwearMeshCount:femaleSkinLayer?.underwearMeshCount??null,clothingVisible:!!femaleAppearance?.roots?.clothing?.visible};},breastState:()=>femaleSkinLayer?.breastState?.()||null,limbState:()=>femaleSkinLayer?.limbState?.()||[],ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New female skeleton failed:",error);window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",ready:false,error:message};setStatus("Female skeleton failed",true);$("#view-hint").textContent=message;}
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
@@ -531,6 +531,7 @@ function pose(name,section=activeSection){
  if(pendingPose?.section===section)pendingPose=null;
  resetSection(section);
  const set=(key,axis,value,mirror=false)=>(targetJoints[key]||[]).forEach((pivot,i)=>{pivot.rotation[axis]=value*(mirror?(i===0?-1:1):1);});
+ if(name==="aPose")set("shoulders","z",-.74,true);
  if(name==="tpose")set("shoulders","z",-1.48,true);
  if(name==="xpose"){set("shoulders","z",-2.25,true);set("hips","z",-.78,true);}
  if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
