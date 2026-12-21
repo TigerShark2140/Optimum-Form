@@ -24,7 +24,7 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /Female skin · navel/);
   assert.match(skin, /Female skin · shoulder joint/);
   assert.match(skin, /Female skin · knee joint/);
-  assert.match(skin, /length\*1\.35/);
+  assert.match(skin, /length\*1\.45/);
   assert.match(skin, /Female skin · contoured pelvis/);
   assert.match(skin, /Female skin · upper arm/);
   assert.match(skin, /Female skin · forearm/);
