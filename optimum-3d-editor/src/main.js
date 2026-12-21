@@ -617,6 +617,18 @@ function connectSelectedParts(){
  populateCombineSelect();
  partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; the assembly is not welded yet.");
 }
+function removeSelectedFromAssembly(){
+ const root=getPartsRoot(),mesh=selectedPartMesh;
+ if(!root||!mesh){partsMessage("Select a component in the assembly first.");return;}
+ const group=combinedPartGroups.find(item=>item.getObjectById(mesh.id)===mesh);
+ if(!group){partsMessage("The selected component is not part of an assembly.");return;}
+ // Object3D.attach preserves the component's world transform while returning it
+ // to the editable root, so removing it does not visually jump the part.
+ root.attach(mesh);
+ if(group.children.length===0){group.removeFromParent();combinedPartGroups=combinedPartGroups.filter(item=>item!==group);}
+ refreshPartsEditor();selectPartsMesh(mesh);populateCombineSelect();
+ partsMessage("Component removed from the assembly and returned as an independent part. Original library items remain unchanged.");
+}
 function readCreatedParts(){try{const v=JSON.parse(localStorage.getItem(partsCreatedKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}}
 function populateCreatedParts(){
  if(!partsCreatedSelect)return;const parts=readCreatedParts();partsCreatedSelect.innerHTML="";
@@ -876,6 +888,7 @@ partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes
 populateCombineSelect();populateCreatedParts();
 $("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
 $("#parts-connect")?.addEventListener("click",connectSelectedParts);
+$("#parts-remove-from-assembly")?.addEventListener("click",removeSelectedFromAssembly);
 $("#parts-save-new-part")?.addEventListener("click",saveCombinedPart);
 $("#parts-load-created-part")?.addEventListener("click",loadCreatedPart);
 partsOverallScale?.addEventListener("input",()=>{const root=getPartsRoot();if(!root)return;root.scale.setScalar(Number(partsOverallScale.value));$("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";});
