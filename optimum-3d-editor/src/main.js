@@ -671,6 +671,19 @@ function refreshPartsEditor(){
  $("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";
  applyPartsVisibility();
 }
+function syncPartsEmptyState(){
+ if(activeSection!=="parts")return;
+ const empty=!partsTargetSelect||partsTargetSelect.value==="none";
+ const placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
+ canvas.style.display=empty?"none":"block";
+ if(placeholder)placeholder.hidden=!empty;
+ if(title)title.textContent=empty?"Parts & apparel · no object selected":"External anatomy · parts & apparel";
+ if(description)description.textContent=empty?"Choose an object from “Visible item” to display it here. The model stays hidden until you make a selection.":"The selected component is shown by itself. Male-tab clothing and anatomy selections remain separate.";
+ label.style.display=empty?"none":"";
+ hint.style.display=empty?"none":"";
+ maleRoot.visible=!empty;
+ if(empty)setStatus("Select an object to begin editing");
+}
 function syncLegacyPelvicSurfaceVisibility(){
  const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
  const skinMode=activeSection==="male"&&activeLayer==="skin";
@@ -820,7 +833,7 @@ function loadPartsVersion(){
 externalAnatomySelect.addEventListener("change",()=>{if(activeSection==="parts"&&partsTargetSelect){partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";refreshPartsEditor();}});
 partsTargetSelect?.addEventListener("change",()=>{
  if(partsTargetSelect.value==="none"){
-  legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;selectedPartMesh=null;refreshPartsEditor();return;
+  legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;selectedPartMesh=null;refreshPartsEditor();syncPartsEmptyState();return;
  }
  // The Parts workspace owns its target visibility. Do not mutate the Male
  // tab's external-anatomy selection or attachment state.
@@ -830,7 +843,7 @@ partsTargetSelect?.addEventListener("change",()=>{
   if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
   externalAnatomyRoot.visible=true;
  }
- refreshPartsEditor();
+ refreshPartsEditor();syncPartsEmptyState();
 });
 partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
@@ -887,7 +900,7 @@ resize();animate();loadBothModels();
   skinLayerNotice.textContent=female?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
-  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();}
+  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}
   document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   document.querySelectorAll('[data-widget-id="external-anatomy"],[data-widget-id="interchangeable-assembly"],[data-widget-id="apparel-placement"]').forEach(widget=>widget.hidden=!male);
   maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
