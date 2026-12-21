@@ -31,6 +31,7 @@ jobs:
       - name: Run smoke tests
         run: node --test tests/*.test.mjs
       - name: Validate static release artifact (including isolated skeleton-only editor assets)
+        if: always()
         run: |
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
@@ -72,10 +73,12 @@ jobs:
           test -f dist/assets/app-icon.svg
           test -f dist/assets/apple-touch-icon.png
       - name: Prepare Playwright for articulated editor validation
+        if: always()
         run: |
           npm install --prefix /tmp/optimum-form-playwright playwright@latest
           /tmp/optimum-form-playwright/node_modules/.bin/playwright install --with-deps chromium
       - name: Browser smoke test the new male and female articulated skeleton editor
+        if: always()
         run: |
           python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-editor-http.log 2>&1 &
           SERVER_PID=$!
