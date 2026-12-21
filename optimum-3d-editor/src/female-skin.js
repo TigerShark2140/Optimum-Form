@@ -39,8 +39,11 @@ export function buildFemaleSkin(THREE,root){
   const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,40),skin);mesh.name=name;mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());mesh.scale.set(radius,length*1.45,radius*.98);mesh.castShadow=true;mesh.receiveShadow=false;mesh.userData.femaleSkinLayer=true;parent.add(mesh);limbMeshes.push(mesh);limbDiagnostics.push({name,length,parent:parent.name,start:start.toArray(),end:end.toArray()});return mesh;
  };
  const jointPoint=name=>{const joint=pivot(name);joint.updateWorldMatrix(true,false);return joint.getWorldPosition(new THREE.Vector3());};
- const worldBounds=name=>{const mesh=root.getObjectByName(name);if(!mesh)return null;root.updateMatrixWorld(true);return new THREE.Box3().setFromObject(mesh);};
  const pivot=name=>root.getObjectByName(name)||root;
+ // Metaball sampling uses model-root local coordinates. Define the conversion
+ // explicitly so the first female surface rebuild cannot fail at localPoint.
+ const localPoint=point=>{root.updateMatrixWorld(true);return root.worldToLocal(point.clone());};
+ const worldBounds=name=>{const mesh=root.getObjectByName(name);if(!mesh)return null;root.updateMatrixWorld(true);return new THREE.Box3().setFromObject(mesh);};
  const boundsFor=(names)=>{const box=new THREE.Box3();for(const name of names){const b=worldBounds(name);if(b)box.union(b);}return box.isEmpty()?null:box;};
  const mid=(box)=>box.getCenter(new THREE.Vector3()),size=(box)=>box.getSize(new THREE.Vector3());
  const torso=boundsFor(["spine_lumbar","spine_cervical","ribs_l","ribs_r","sternum"]);
