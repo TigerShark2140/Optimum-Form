@@ -18,3 +18,16 @@ The supplied male Innerscene GLB is a rigged glTF 2.0 full-body mesh with 163 jo
 
 ## Safety / release gate
 The existing male model remains the fallback until the replacement passes visual review. This checklist is not a claim that the new mesh has been integrated or deployed.
+
+## Integration audit — 2026-12-21
+
+The live Editor entry point currently imports `./male-skin-continuous.js?v=35`; it does not import `male-skin.js`. The current male loader builds the male skin from `../assets/anatomy/body-skin.glb` and binds it to the existing male skin skeleton. Therefore the clean-mesh replacement must update the active continuous-skin loader/integration path, not only the older `male-skin.js` module.
+
+The main Editor already exposes diagnostic state for skin sections, skinned vertices, bone count, deformation probes, and current pose. Use these existing probes for regression checks after integration.
+
+Release blockers:
+- The supplied clean male GLB is not yet present at a verified repository asset path.
+- No code change has yet switched the active loader to that supplied mesh.
+- No build or visual pose-validation result has yet been produced for the replacement.
+
+Keep the current implementation available as fallback until the replacement passes the release gate above.
