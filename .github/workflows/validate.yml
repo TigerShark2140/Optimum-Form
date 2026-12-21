@@ -390,7 +390,7 @@ jobs:
           if (!externalModel.hideMain || externalModel.visibleSkin !== 0 || externalModel.visibleSkeleton.length !== 0 || externalModel.legacyVisible || !externalModel.externalVisible) throw new Error('Parts & Apparel must show only the selected external assembly, with Legacy 1 and the main model hidden: ' + JSON.stringify(externalModel));
           await page.locator('#parts-target').selectOption('legacy-1');
           const legacyModel = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!legacyModel.legacyVisible || legacyModel.externalVisible) throw new Error('Selecting Legacy 1 must hide the external assembly and show only Legacy 1: ' + JSON.stringify(legacyModel));
+          if (!legacyModel.legacyVisible || !legacyModel.legacyEffectivelyVisible || legacyModel.legacySkinnedCount < 1 || legacyModel.externalVisible) throw new Error('Selecting Legacy 1 must display its skinned surface outside the hidden pelvis rig and hide the external assembly: ' + JSON.stringify(legacyModel));
           await page.locator('#parts-target').selectOption('external');
           const restoredExternalModel = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredExternalModel.externalVisible || restoredExternalModel.legacyVisible) throw new Error('Selecting the external assembly must hide Legacy 1: ' + JSON.stringify(restoredExternalModel));
