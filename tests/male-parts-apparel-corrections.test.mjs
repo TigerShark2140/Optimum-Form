@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("male appearance selectors support multi-item clothing and colour", async () => {
+  const html = await read("../optimum-3d-editor/index.html");
+  const options = await read("../optimum-3d-editor/src/appearance-options.js");
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  assert.match(html, /data-appearance-kind="clothing" data-appearance-sex="male" multiple/);
+  assert.match(html, /data-appearance-color="male"/);
+  assert.match(html, /value="long-pants"/);
+  assert.match(options, /control\.multiple\?\[\.\.\.control\.selectedOptions\]/);
+  assert.match(renderer, /const selected=\[\.\.\.new Set\(/);
+  assert.match(renderer, /state\.clothingColor/);
+});
+
+test("shorts do not fall through to the primitive shirt generator", async () => {
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  assert.match(renderer, /function makePrimitiveClothing[\s\S]*?if\(!\["training-tank","t-shirt","hoodie","tracksuit"\]\.includes\(style\)\)return/);
+  assert.match(renderer, /shorts waistband/);
+  assert.match(renderer, /style==="long-pants"/);
+});
+
+test("male appearance parts and Parts & Apparel support one-at-a-time selection and drag placement", async () => {
+  const html = await read("../optimum-3d-editor/index.html");
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(html, /Visible item · show one at a time/);
+  assert.match(html, /value="external" selected/);
+  assert.match(main, /beginMaleAppearanceDrag/);
+  assert.match(main, /moveMaleAppearanceDrag/);
+  assert.match(main, /partsTool==="move"/);
+  assert.match(main, /object\.visible=false/);
+});
+
+test("bald skull uses the smooth skull material rather than the patterned crown texture", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /const mesh=new THREE\.Mesh\(geometry,boneMaterial\)/);
+  assert.doesNotMatch(main, /if\(isSkull\)applySkullHoneycomb\(geometry\)/);
+});
