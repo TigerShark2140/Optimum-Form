@@ -231,9 +231,16 @@ export function buildFemaleSkin(THREE,root){
    if(normal.dot(outwardNormal(centroid))<0){const swap=b;b=c;c=swap;}
    for(const p of [a,b,c]){const local=toLocal(p),n=outwardNormal(p);positions.push(local.x,local.y,local.z);normals.push(n.x,n.y,n.z);uvs.push(Math.atan2(local.z-center.z,local.x-center.x)/(Math.PI*2)+.5,(local.y-bounds.min.y)/size.y);}
   };
+  // Reuse the eight corner vectors and scalar values for every cell.
+  // Allocating eight new Vector3 objects and two arrays per cell caused
+  // hundreds of thousands of short-lived objects on mobile Safari.
+  const cubePoints=cubeOffsets.map(()=>new THREE.Vector3()),cubeValues=new Float32Array(8);
   for(let z=0;z<resolution;z++)for(let y=0;y<resolution;y++)for(let x=0;x<resolution;x++){
-   const cubePoints=cubeOffsets.map(([dx,dy,dz])=>new THREE.Vector3((x+dx)/resolution,(y+dy)/resolution,(z+dz)/resolution));
-   const cubeValues=cubeOffsets.map(([dx,dy,dz])=>values[gridIndex(x+dx,y+dy,z+dz)]);
+   for(let corner=0;corner<8;corner++){
+    const [dx,dy,dz]=cubeOffsets[corner];
+    cubePoints[corner].set((x+dx)/resolution,(y+dy)/resolution,(z+dz)/resolution);
+    cubeValues[corner]=values[gridIndex(x+dx,y+dy,z+dz)];
+   }
    for(const tetra of tetrahedra){
     const inside=[],outside=[];for(const index of tetra)(cubeValues[index]>=iso?inside:outside).push(index);
     if(inside.length===0||inside.length===4)continue;
