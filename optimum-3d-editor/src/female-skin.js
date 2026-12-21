@@ -74,12 +74,28 @@ export function buildFemaleSkin(THREE,root){
   makeSegment("Female skin · forearm "+side,pivot(elbowName),elbow,wrist,Math.max(.029,ps.x*.11));
   const handDirection=wrist.clone().sub(elbow).normalize(),handEnd=wrist.clone().addScaledVector(handDirection,Math.max(.12,ts.y*.08));
   makeSegment("Female skin · hand "+side,pivot(wristName),wrist,handEnd,Math.max(.03,ps.x*.11));
+  // Five tapered finger forms extend from the hand and follow its wrist pivot.
+  const fingerNames=["little","ring","middle","index","thumb"],fingerLength=Math.max(.045,ts.y*.032);
+  for(let finger=0;finger<5;finger++){
+   const fan=(finger-2)*ps.x*.045,thumbSpread=finger===4?side==="l"?-1:1:0;
+   const lateral=fan+thumbSpread*ps.x*.075;
+   const start=handEnd.clone().addScaledVector(handDirection,-fingerLength*.22).add(new THREE.Vector3(lateral,0,0));
+   const end=handEnd.clone().addScaledVector(handDirection,fingerLength*.72).add(new THREE.Vector3(lateral*1.28,0,0));
+   makeSegment("Female skin · "+fingerNames[finger]+" finger "+side,pivot(wristName),start,end,Math.max(.008,ps.x*.027));
+  }
   const hipName="Female "+side+" hip",kneeName="Female "+side+" knee",ankleName="Female "+side+" ankle";
   const hip=jointPoint(hipName),knee=jointPoint(kneeName),ankle=jointPoint(ankleName);
   makeSegment("Female skin · thigh "+side,pivot(hipName),hip,knee,Math.max(.056,ps.x*.22));
   makeSegment("Female skin · lower leg "+side,pivot(kneeName),knee,ankle,Math.max(.04,ps.x*.16));
   const footEnd=ankle.clone().add(new THREE.Vector3(0,-Math.max(.015,ts.y*.015),Math.max(.12,ts.y*.08)));
   makeSegment("Female skin · foot "+side,pivot(ankleName),ankle,footEnd,Math.max(.04,ps.x*.13));
+  // Short toe forms follow the ankle pivot and fan naturally across the foot.
+  const toeNames=["little","fourth","middle","second","big"],footDirection=footEnd.clone().sub(ankle).normalize(),toeLength=Math.max(.025,ts.y*.018);
+  for(let toe=0;toe<5;toe++){
+   const fan=(toe-2)*ps.x*.04,start=ankle.clone().addScaledVector(footDirection,.055).add(new THREE.Vector3(fan,0,0));
+   const end=footEnd.clone().addScaledVector(footDirection,toeLength).add(new THREE.Vector3(fan*1.25,0,0));
+   makeSegment("Female skin · "+toeNames[toe]+" toe "+side,pivot(ankleName),start,end,Math.max(.008,ps.x*.025));
+  }
   makeSphere("Female skin · shoulder joint "+side,pivot(shoulderName),shoulder,new THREE.Vector3(ps.x*.16,ps.x*.16,ps.x*.16));
   makeSphere("Female skin · elbow joint "+side,pivot(elbowName),elbow,new THREE.Vector3(ps.x*.13,ps.x*.13,ps.x*.13));
   makeSphere("Female skin · wrist joint "+side,pivot(wristName),wrist,new THREE.Vector3(ps.x*.10,ps.x*.10,ps.x*.10));
