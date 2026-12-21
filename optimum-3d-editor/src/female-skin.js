@@ -177,7 +177,7 @@ export function buildFemaleSkin(THREE,root){
    addBall(shoulder,.052);addTube(shoulder,elbow,.043);addBall(elbow,.043);addTube(elbow,wrist,.034);addBall(wrist,.032);addTube(wrist,handEnds[side],.029);
    addBall(hip,.073);addTube(hip,knee,.060);addBall(knee,.052);addTube(knee,ankle,.043);addBall(ankle,.039);addTube(ankle,footEnds[side],.04);
   }
-  const resolution=16,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
+  const resolution=32,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
    const p=new THREE.Vector3(x/resolution,y/resolution,z/resolution);let field=0;
    for(const ball of balls){const distanceSq=p.distanceToSquared(ball.center),influence=Math.max(0,1-distanceSq/(ball.radius*ball.radius));field+=influence*influence;}
@@ -217,13 +217,11 @@ export function buildFemaleSkin(THREE,root){
   bodySurface.geometry.dispose();bodySurface.geometry=geometry;bodySurface.updateMatrixWorld(true);surfaceUpdateCount++;
  }
  rebuildBodySurface();
- // Keep the articulated segment shells visible while the low-resolution fused
- // metaball surface remains a hidden diagnostic. The fused surface was visibly
- // fragmenting at phone scale, so it must not replace the proven rig-following
- // torso, pelvis, head, neck and limb pieces until a higher-resolution shell is validated.
- bodySurface.visible=false;bodySurface.userData.femaleSkinHidden=true;
- torsoMesh.visible=true;torsoMesh.userData.femaleSkinHidden=false;
- pelvisMesh.visible=true;pelvisMesh.userData.femaleSkinHidden=false;
+ // Use the higher-resolution fused shell for the torso-to-pelvis transition.
+ // Keep articulated limb segments and facial/anatomical details as rig-following overlays.
+ bodySurface.visible=true;bodySurface.userData.femaleSkinHidden=false;
+ torsoMesh.visible=false;torsoMesh.userData.femaleSkinHidden=true;
+ pelvisMesh.visible=false;pelvisMesh.userData.femaleSkinHidden=true;
  skinRoot.updateMatrixWorld(true);
  return{root:skinRoot,breastGroup,breasts,ready:true,source:"continuous female metaball skin surface",updatePose:rebuildBodySurface,surfaceState:()=>({vertices:bodySurface.geometry.getAttribute("position")?.count||0,triangles:(bodySurface.geometry.getAttribute("position")?.count||0)/3,updates:surfaceUpdateCount}),setVisible:visible=>{root.traverse(object=>{if(object.userData?.femaleSkinLayer)object.visible=!!visible&&!object.userData.femaleSkinHidden;});},limbState:()=>({diagnostics:limbDiagnostics,meshes:limbMeshes.map(mesh=>{mesh.updateWorldMatrix(true,false);const bounds=new THREE.Box3().setFromObject(mesh);return{name:mesh.name,visible:mesh.visible,position:mesh.getWorldPosition(new THREE.Vector3()).toArray(),scale:mesh.scale.toArray(),bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()}};})}),breastState:()=>({scale:breastGroup.scale.toArray(),position:breastGroup.position.toArray(),breastPositions:breasts.map(breast=>breast.position.toArray())}),setBreast:(sizeValue=1,lift=0,separation=1)=>{const factor=THREE.MathUtils.clamp(Number(sizeValue)||1,.65,1.6);breastGroup.scale.set(factor,factor,factor);breastGroup.position.y=THREE.MathUtils.clamp(Number(lift)||0,-.08,.08);breastGroup.position.x=0;for(let i=0;i<breasts.length;i++){const side=i===0?-1:1;breasts[i].position.x=side*breastWidth*.86*THREE.MathUtils.clamp(Number(separation)||1,.65,1.5);const areola=breastGroup.children.find(o=>o.name==="Areola "+(side<0?"L":"R"));const tip=breastGroup.children.find(o=>o.name==="Nipple "+(side<0?"L":"R"));if(areola)areola.position.x=breasts[i].position.x;if(tip)tip.position.x=breasts[i].position.x;} }};
 }
