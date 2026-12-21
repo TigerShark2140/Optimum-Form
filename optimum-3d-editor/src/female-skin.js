@@ -188,9 +188,20 @@ export function buildFemaleSkin(THREE,root){
    addBall(hips[index],ps.x*.11);addBall(knees[index],ps.x*.09);addBall(ankles[index],ps.x*.09);
   }
   const resolution=64,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
+  // Bucket each metaball only into grid cells inside its influence bounds.
+  // This preserves the same scalar field while avoiding a full balls[] scan
+  // at every one of the 65^3 grid points (important on mobile devices).
+  const influenceBuckets=Array.from({length:gridSize*gridSize*gridSize},()=>[]);
+  for(const ball of balls){
+   const radius=ball.radius;
+   const minX=Math.max(0,Math.floor((ball.center.x-radius)*resolution)),maxX=Math.min(resolution,Math.ceil((ball.center.x+radius)*resolution));
+   const minY=Math.max(0,Math.floor((ball.center.y-radius)*resolution)),maxY=Math.min(resolution,Math.ceil((ball.center.y+radius)*resolution));
+   const minZ=Math.max(0,Math.floor((ball.center.z-radius)*resolution)),maxZ=Math.min(resolution,Math.ceil((ball.center.z+radius)*resolution));
+   for(let z=minZ;z<=maxZ;z++)for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++)influenceBuckets[gridIndex(x,y,z)].push(ball);
+  }
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
    const p=new THREE.Vector3(x/resolution,y/resolution,z/resolution);let field=0;
-   for(const ball of balls){const distanceSq=p.distanceToSquared(ball.center),influence=Math.max(0,1-distanceSq/(ball.radius*ball.radius));field+=influence*influence;}
+   for(const ball of influenceBuckets[gridIndex(x,y,z)]){const distanceSq=p.distanceToSquared(ball.center),influence=Math.max(0,1-distanceSq/(ball.radius*ball.radius));field+=influence*influence;}
    values[gridIndex(x,y,z)]=field;
   }
   const cubeOffsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
