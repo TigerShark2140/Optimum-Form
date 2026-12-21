@@ -31,3 +31,21 @@ Release blockers:
 - No build or visual pose-validation result has yet been produced for the replacement.
 
 Keep the current implementation available as fallback until the replacement passes the release gate above.
+
+
+## Supplied clean mesh inspection — 2026-12-21
+
+The original uploaded GLB files were re-opened from the project Library and their glTF JSON chunks inspected directly.
+
+- Both male and female source files contain a 163-joint skin and the same joint-name ordering.
+- Each file has a 63,750-vertex primary body primitive plus five smaller body/detail primitives (457, 2,210, 639, 1,195 and 3,444 vertices), plus a separate 1,076-vertex high-poly detail mesh.
+- Every listed primitive has POSITION, NORMAL, TEXCOORD_0, JOINTS_0 and WEIGHTS_0 attributes; the base body is already rig-weighted.
+- The source material is a single flat clay-grey PBR material and is not a finished skin texture.
+- The rig includes named anatomical joints such as pelvis.L/R, upperleg01.L/R, lowerleg01.L/R, foot.L/R, spine01–05, clavicle.L/R, upperarm01.L/R, lowerarm01/L.R, wrist.L/R, neck01–03 and head. It also contains detailed hand, facial and toe joints.
+- The source GLBs contain two skinned mesh nodes named base_male_body and base_male_body.high-poly; the high-poly mesh is a separate rigged detail layer, not clothing.
+
+### Integration implication
+
+The source mesh is already skinned to its own 163-bone rig. It should not be rebuilt as static geometry or rebound blindly to the existing Open Anatomy bone order. The correct route is to load the clean GLB as a rigged skin layer, preserve its own bone hierarchy, and explicitly retarget the Editor's shoulder/elbow/wrist/hip/knee/ankle/spine/neck pose controls to named source bones. Keep the current Open Anatomy skeleton view separate and synchronize only the supported pose channels.
+
+The clean GLB files are still Library assets and are not present at a verified repository asset path. The active Editor loader therefore remains unchanged; no integration or deployment is claimed.
