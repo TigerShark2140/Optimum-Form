@@ -50,7 +50,7 @@ export function buildFemaleSkin(THREE,root){
  const pelvis=worldBounds("pelvis"),skull=worldBounds("skull");
  if(!torso||!pelvis||!skull)throw new Error("Female skin build could not resolve torso, pelvis and skull bounds.");
  const ts=size(torso),tc=mid(torso),ps=size(pelvis),pc=mid(pelvis),hs=size(skull),hc=mid(skull);
- const torsoWidth=Math.max(ts.x*1.18,ps.x*.92),torsoDepth=Math.max(ts.z*1.22,ps.z*1.2),torsoHeight=ts.y*1.08;
+ const torsoWidth=Math.max(ts.x*1.34,ps.x*1.12),torsoDepth=Math.max(ts.z*1.28,ps.z*1.24),torsoHeight=ts.y*1.08;
  // Axial skin follows the spine and pelvis pivots as separate overlapping sections.
  const torsoProfile=[new THREE.Vector2(0,-.5),new THREE.Vector2(.22,-.49),new THREE.Vector2(.36,-.44),new THREE.Vector2(.45,-.32),new THREE.Vector2(.40,-.22),new THREE.Vector2(.30,-.12),new THREE.Vector2(.23,-.02),new THREE.Vector2(.24,.08),new THREE.Vector2(.29,.18),new THREE.Vector2(.37,.28),new THREE.Vector2(.44,.36),new THREE.Vector2(.42,.42),new THREE.Vector2(.36,.47),new THREE.Vector2(.25,.5),new THREE.Vector2(0,.5)];
  const torsoMesh=new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,64),skin);torsoMesh.name="Female skin · contoured torso";torsoMesh.position.copy(pivot("Female spine").worldToLocal(tc.clone()));torsoMesh.scale.set(torsoWidth,torsoHeight,torsoDepth);torsoMesh.castShadow=true;torsoMesh.receiveShadow=false;torsoMesh.userData.femaleSkinLayer=true;pivot("Female spine").add(torsoMesh);
@@ -107,7 +107,7 @@ export function buildFemaleSkin(THREE,root){
    const end=footEnd.clone().addScaledVector(footDirection,toeLength).add(new THREE.Vector3(fan*1.25,0,0));
    makeSegment("Female skin · "+toeNames[toe]+" toe "+side,pivot(ankleName),start,end,Math.max(.008,ps.x*.025));
   }
-  makeSphere("Female skin · shoulder joint "+side,pivot(shoulderName),shoulder,new THREE.Vector3(ps.x*.16,ps.x*.16,ps.x*.16));
+  makeSphere("Female skin · shoulder joint "+side,pivot(shoulderName),shoulder,new THREE.Vector3(Math.max(.13,ps.x*.62),Math.max(.13,ps.x*.62),Math.max(.13,ps.x*.62)));
   makeSphere("Female skin · elbow joint "+side,pivot(elbowName),elbow,new THREE.Vector3(ps.x*.16,ps.x*.16,ps.x*.16));
   makeSphere("Female skin · wrist joint "+side,pivot(wristName),wrist,new THREE.Vector3(ps.x*.12,ps.x*.12,ps.x*.12));
   makeSphere("Female skin · hip joint "+side,pivot(hipName),hip,new THREE.Vector3(ps.x*.22,ps.x*.20,ps.z*.22));
