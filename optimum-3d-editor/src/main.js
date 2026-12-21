@@ -1,4 +1,5 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=20";
+import { buildFemaleSkin } from "./female-skin.js?v=1";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=17";
 import * as THREE from "../../assets/vendor/three/three.module.js";
@@ -41,6 +42,7 @@ const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skele
 // the female skin placeholder remains empty until its own surface is ready.
 const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
+let femaleSkinLayer=null;
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
 const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
@@ -404,6 +406,7 @@ async function loadBothModels(){
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
+  femaleSkinLayer=buildFemaleSkin(THREE,femaleRoot);
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
@@ -414,6 +417,9 @@ async function loadBothModels(){
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
 const externalAnatomySelect=$("#external-anatomy-preset"),externalAnatomyStatus=$("#external-anatomy-status");
+const breastSize=$("#female-breast-size"),breastLift=$("#female-breast-lift"),breastSpacing=$("#female-breast-spacing");
+function applyFemaleBreastControls(){femaleSkinLayer?.setBreast(Number(breastSize?.value||1),Number(breastLift?.value||0),Number(breastSpacing?.value||1));}
+[breastSize,breastLift,breastSpacing].filter(Boolean).forEach(input=>input.addEventListener("input",applyFemaleBreastControls));
 const placementBase=new THREE.Vector3(0,.875,.105);
 const placementMode=$("#apparel-transform-mode");
 const placementStatus=$("#apparel-placement-status");
@@ -832,7 +838,7 @@ resize();animate();loadBothModels();
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
-  maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
+  maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(female&&activeLayer==="skin");
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else if(o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?false:(male&&activeLayer==="skin");}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
@@ -843,6 +849,7 @@ resize();animate();loadBothModels();
   document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   document.querySelectorAll('[data-widget-id="external-anatomy"],[data-widget-id="interchangeable-assembly"],[data-widget-id="apparel-placement"]').forEach(widget=>widget.hidden=!male);
   maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
+  femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(female&&activeLayer==="skin");});
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):"FEMALE SKELETON · ARTICULATED RIG";
    if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
@@ -867,7 +874,8 @@ resize();animate();loadBothModels();
   // groups are ready for independent loading/removal once skin assets exist.
   maleSkinRoot.visible=false;
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.skinSection==="neutral-pelvis-base"){if(activeSection!=="male"||activeLayer!=="skin")o.visible=false;}else o.visible=activeSection==="male"&&activeLayer==="skin";}if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
-  femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
+  femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(activeSection==="female"&&activeLayer==="skin");
+  femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(activeSection==="female"&&activeLayer==="skin");});
   skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
   if(activeLayer==="skeleton"){label.textContent=(activeSection==="male"?"MALE":"FEMALE")+" SKELETON · ARTICULATED RIG";setStatus("Skeleton layer selected");}
   else if(activeSection==="male"&&maleReady){label.textContent="MALE SKIN · ARTICULATED OUTER SHELL";setStatus("Male skin shell loaded · articulated sections");}
