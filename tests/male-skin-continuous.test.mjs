@@ -9,7 +9,7 @@ const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta
 const workflow = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
 
 test('male skin is rebuilt as one welded, continuously skinned body surface', () => {
-  assert.match(main, /male-skin-continuous\.js\?v=26/);
+  assert.match(main, /male-skin-continuous\.js\?v=27/);
   assert.match(skin, /continuousUnifiedSurface:true/);
   assert.match(skin, /new THREE\.SkinnedMesh\(geometry,material\)/);
   assert.match(skin, /mergeBodySections/);
@@ -30,7 +30,7 @@ test('male skin retains the complete neutral pelvic cover and optional Legacy 1 
   assert.match(skin, /"legacy-1-shaft"/);
   assert.match(skin, /"legacy-1-glans"/);
   assert.match(source, /FMA322817/);
-  assert.match(source, /FMA54319/);
+  assert.match(source, /FMA54319/);\n  assert.match(source, /FMA54241/);
   assert.match(source, /\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i);
   assert.match(source, /shoulderRootOverlap \? 0\.075 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.17,\.08,\.105\)/);
 });
@@ -53,7 +53,7 @@ test('CI checks the unified skin topology and exercises the body mesh in articul
   assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /skinSections\(\)\['body'\]/);
   assert.match(workflow, /skinDeformationProbe/);
-  assert.match(html, /src="\.\/src\/main\.js\?v=391"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=392"/);
 });
 
 
