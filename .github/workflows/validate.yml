@@ -338,7 +338,7 @@ jobs:
           const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
           console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
           await page.locator('#parts-tab').tap();
-          if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Parts & Apparel workspace did not show its controls and 3D preview.');
+          if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || await page.locator('#model-canvas').isVisible() || !(await page.locator('#other-placeholder').isVisible())) throw new Error('Parts & Apparel must show an empty placeholder, not an unselected model preview.');
           for (const selector of ['#model-save','#model-part-library','#external-anatomy-preset']) if (await page.locator(selector).isVisible()) throw new Error('Model-only control must stay out of the standalone Parts & Apparel workspace: ' + selector);
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
@@ -372,9 +372,10 @@ jobs:
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
           const emptyParts = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (emptyParts.target !== 'none' || emptyParts.meshCount !== 0 || emptyParts.legacyVisible || emptyParts.externalVisible) throw new Error('Parts & Apparel must open with an empty preview until an item is selected: ' + JSON.stringify(emptyParts));
+          if (emptyParts.target !== 'none' || emptyParts.meshCount !== 0 || emptyParts.legacyVisible || emptyParts.externalVisible || await page.locator('#model-canvas').isVisible() || !(await page.locator('#other-placeholder').isVisible())) throw new Error('Parts & Apparel must open with no visible model until an item is selected: ' + JSON.stringify(emptyParts));
           await page.locator('#parts-target').selectOption('external');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
+          if (!(await page.locator('#model-canvas').isVisible()) || await page.locator('#other-placeholder').isVisible()) throw new Error('Selecting an object must restore the 3D viewport and hide the empty placeholder.');
           const anatomyCamera = await page.evaluate(() => window.__optimum3DEditor?.cameraState?.());
           if (!anatomyCamera || anatomyCamera.distance > 1.5) throw new Error('Parts & Apparel did not frame the model in a useful close-up: ' + JSON.stringify(anatomyCamera));
           const apparelWidgets = await page.locator('#apparel-panel .group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
