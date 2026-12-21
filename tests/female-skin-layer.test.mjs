@@ -17,6 +17,9 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /roughnessMap/);
   assert.match(skin, /bumpMap/);
   assert.match(skin, /Female skin · ear/);
+  assert.match(skin, /headDepth=Math\.max/);
+  assert.match(skin, /jaw=y<-.05/);
+  assert.match(skin, /faceFront=/);
   assert.match(skin, /Female skin · neck/);
   assert.match(skin, /Female skin · nose bridge/);
   assert.match(skin, /Female skin · upper lip/);
