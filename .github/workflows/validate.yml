@@ -420,9 +420,12 @@ jobs:
           await page.locator('#parts-tab').click();
           const mirroredAppearance = await page.evaluate(() => ({
             male: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="male"]')].map(node => node.textContent).join(' '),
-            female: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="female"]')].map(node => node.textContent).join(' ')
+            female: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="female"]')].map(node => node.textContent).join(' '),
+            maleClothingVisible: window.__optimumAppearanceRenderer.male.clothing.visible,
+            femaleClothingVisible: window.__optimumAppearanceRenderer.female.clothing.visible
           }));
           if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
+          if (mirroredAppearance.maleClothingVisible || mirroredAppearance.femaleClothingVisible) throw new Error('Male and Female appearance garments must stay out of the independent Parts & Apparel preview: ' + JSON.stringify(mirroredAppearance));
           const layeredClothing = await page.evaluate(() => {
             const set = window.__optimumAppearance.set;
             const selected = set('male','clothing',['athletic-shorts','long-pants']);
