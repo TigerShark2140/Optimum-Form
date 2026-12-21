@@ -679,8 +679,9 @@ function syncPartsEmptyState(){
  if(placeholder)placeholder.hidden=!empty;
  if(title)title.textContent=empty?"Parts & apparel · no object selected":"External anatomy · parts & apparel";
  if(description)description.textContent=empty?"Choose an object from “Visible item” to display it here. The model stays hidden until you make a selection.":"The selected component is shown by itself. Male-tab clothing and anatomy selections remain separate.";
- label.style.display=empty?"none":"";
- hint.style.display=empty?"none":"";
+ const viewLabel=$("#view-label"),viewHint=$("#view-hint");
+ if(viewLabel)viewLabel.style.display=empty?"none":"";
+ if(viewHint)viewHint.style.display=empty?"none":"";
  maleRoot.visible=!empty;
  if(empty)setStatus("Select an object to begin editing");
 }
