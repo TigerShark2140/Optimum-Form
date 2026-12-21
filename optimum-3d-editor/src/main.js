@@ -623,9 +623,10 @@ function connectSelectedParts(){
   const addition=firstGroup?second:first;
   group.add(addition);
  }
+ group.userData.meshUnionComplete=false;delete group.userData.weldedTriangleCount;delete group.userData.weldedSourceCount;
  selectedPartMesh=first;
  populateCombineSelect();
- partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; the assembly is not welded yet.");
+ partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; weld again before saving.");
 }
 
 function weldSelectedAssembly(){
@@ -654,6 +655,7 @@ function removeSelectedFromAssembly(){
  // Object3D.attach preserves the component's world transform while returning it
  // to the editable root, so removing it does not visually jump the part.
  root.attach(mesh);
+ group.userData.meshUnionComplete=false;delete group.userData.weldedTriangleCount;delete group.userData.weldedSourceCount;
  if(group.children.length===0){group.removeFromParent();combinedPartGroups=combinedPartGroups.filter(item=>item!==group);}
  refreshPartsEditor();selectPartsMesh(mesh);populateCombineSelect();
  partsMessage("Component removed from the assembly and returned as an independent part. Original library items remain unchanged.");
