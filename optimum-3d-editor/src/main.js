@@ -706,6 +706,38 @@ canvas.addEventListener("pointerdown",handlePartsPointerDown,true);
 canvas.addEventListener("pointermove",moveSelectedPart,true);
 canvas.addEventListener("pointerup",endSelectedPartMove,true);
 canvas.addEventListener("pointercancel",endSelectedPartMove,true);
+let maleAppearanceDrag=null;
+function beginMaleAppearanceDrag(event){
+ if(activeSection!=="male"||!maleAppearance?.roots)return;
+ const roots=[maleAppearance.roots.hair,maleAppearance.roots.eyes,maleAppearance.roots.clothing,externalAnatomyRoot,legacyAnatomyRoot].filter(root=>root?.visible);
+ const ray=partsPointerRay(event),hit=ray.intersectObjects(roots,true)[0];if(!hit)return;
+ let selected=hit.object;
+ while(selected.parent&&!roots.includes(selected))selected=selected.parent;
+ if(!roots.includes(selected)&&selected.parent===maleAppearance.roots.clothing)selected=selected.parent;
+ if(!roots.includes(selected)&&selected.parent?.parent===maleAppearance.roots.clothing)selected=selected.parent;
+ if(!roots.includes(selected)&&selected.parent!==maleAppearance.roots.clothing)return;
+ if(selected===maleAppearance.roots.clothing){
+  let item=hit.object;while(item.parent&&item.parent!==maleAppearance.roots.clothing)item=item.parent;
+  if(item.parent===maleAppearance.roots.clothing)selected=item;
+ }
+ event.preventDefault();event.stopImmediatePropagation();
+ const point=hit.point.clone(),normal=camera.getWorldDirection(new THREE.Vector3()).normalize();
+ maleAppearanceDrag={object:selected,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,point),offset:point.sub(selected.getWorldPosition(new THREE.Vector3()))};
+ canvas.setPointerCapture?.(event.pointerId);canvas.style.cursor="grabbing";
+ setStatus("Selected "+(selected.name||"male model component")+" · drag to position");
+}
+function moveMaleAppearanceDrag(event){
+ if(!maleAppearanceDrag||activeSection!=="male")return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const point=partsPointerRay(event).ray.intersectPlane(maleAppearanceDrag.plane,new THREE.Vector3());if(!point)return;
+ const world=point.sub(maleAppearanceDrag.offset),local=maleAppearanceDrag.object.parent.worldToLocal(world);
+ maleAppearanceDrag.object.position.copy(local);
+}
+function endMaleAppearanceDrag(){if(maleAppearanceDrag){maleAppearanceDrag=null;canvas.style.cursor="grab";}}
+canvas.addEventListener("pointerdown",beginMaleAppearanceDrag,true);
+canvas.addEventListener("pointermove",moveMaleAppearanceDrag,true);
+canvas.addEventListener("pointerup",endMaleAppearanceDrag,true);
+canvas.addEventListener("pointercancel",endMaleAppearanceDrag,true);
 function readPartsSaves(){try{const value=JSON.parse(localStorage.getItem(partsSavesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}}
 function populatePartsSaves(){
  if(!partsSavedSelect)return;const saves=readPartsSaves();partsSavedSelect.innerHTML="";
