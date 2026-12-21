@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=374"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=375"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -270,6 +270,7 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           if (!femaleSkinState.ready || femaleSkinState.visible < 10 || femaleSkinState.visibleSkeleton.length !== 0) throw new Error('Female skin must replace, not overlay, the skeleton: ' + JSON.stringify(femaleSkinState));
+          if (await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) throw new Error('Female skin layer must display the nude skin base without clothing overlays.');
           const femaleLimbState = await page.evaluate(() => window.__optimum3DFemale.limbState());
           console.log('FEMALE_LIMB_GEOMETRY', JSON.stringify(femaleLimbState));
           const requiredFemaleSkinParts = ['Female skin · upper arm l','Female skin · upper arm r','Female skin · forearm l','Female skin · forearm r','Female skin · hand l','Female skin · hand r','Female skin · thigh l','Female skin · thigh r','Female skin · lower leg l','Female skin · lower leg r','Female skin · foot l','Female skin · foot r'];
@@ -283,6 +284,7 @@ jobs:
           if (!breastState || Math.abs(breastState.scale[0]-1.35)>.01 || Math.abs(breastState.position[1]-.04)>.003 || breastState.breastPositions[1][0]-breastState.breastPositions[0][0] < .1) throw new Error('Female breast size, vertical position and spacing controls did not apply: '+JSON.stringify(breastState));
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
           await page.locator('#skeleton-layer-tab').tap();
+          if (!(await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible))) throw new Error('Female clothing should return when switching away from the nude skin layer.');
           const femaleSkeletonRestored = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           if (femaleSkeletonRestored.visible !== 0 || femaleSkeletonRestored.visibleSkeleton.length < 20) throw new Error('Switching back to Female Skeleton did not hide skin and restore bones: '+JSON.stringify(femaleSkeletonRestored));
           await page.locator('#skin-layer-tab').tap();
