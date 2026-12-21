@@ -27,7 +27,7 @@ export function buildFemaleSkin(THREE,root){
  const ts=size(torso),tc=mid(torso),ps=size(pelvis),pc=mid(pelvis),hs=size(skull),hc=mid(skull);
  // Axial skin follows the spine and pelvis pivots as separate overlapping sections.
  makeSphere("Female skin · torso",pivot("Female spine"),tc,new THREE.Vector3(ts.x*1.34,ts.y*1.12,ts.z*1.38));
- makeSphere("Female skin · pelvis",pivot("Female l hip"),pc,new THREE.Vector3(ps.x*1.28,ps.y*1.18,ps.z*1.34));
+ makeSphere("Female skin · pelvis",root,pc,new THREE.Vector3(ps.x*1.28,ps.y*1.18,ps.z*1.34));
  makeSphere("Female skin · head",pivot("Female neck"),hc,new THREE.Vector3(hs.x*1.22,hs.y*1.18,hs.z*1.25));
  // Ears are independent soft forms attached to the head/neck pivot.
  for(const side of [-1,1])makeSphere("Female skin · ear "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*hs.x*.53,hc.y-hs.y*.02,hc.z),new THREE.Vector3(hs.x*.19,hs.y*.27,hs.z*.30));
@@ -45,8 +45,8 @@ export function buildFemaleSkin(THREE,root){
   const tip=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),nipple);tip.name="Nipple "+(side<0?"L":"R");tip.position.set(breast.position.x,breast.position.y,breast.position.z+breastDepth*.98);tip.scale.set(breastWidth*.085,breastHeight*.09,.009);breastGroup.add(tip);
  }
  // External vulvar surface is a modest anatomical form with no pubic hair.
- const vulvaGroup=new THREE.Group();vulvaGroup.name="Female external anatomy · no pubic hair";vulvaGroup.userData.femaleSkinLayer=true;pivot("Female l hip").add(vulvaGroup);
- const vulvaCenter=pivot("Female l hip").worldToLocal(new THREE.Vector3(pc.x,pc.y-ps.y*.04,pelvis.max.z+ps.z*.48));
+ const vulvaGroup=new THREE.Group();vulvaGroup.name="Female external anatomy · no pubic hair";vulvaGroup.userData.femaleSkinLayer=true;root.add(vulvaGroup);
+ const vulvaCenter=root.worldToLocal(new THREE.Vector3(pc.x,pc.y-ps.y*.04,pelvis.max.z+ps.z*.48));
  const labia=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),detail);labia.name="External vulvar skin";labia.position.copy(vulvaCenter);labia.scale.set(Math.max(.025,ps.x*.12),Math.max(.045,ps.y*.18),Math.max(.012,ps.z*.055));vulvaGroup.add(labia);
  const slit=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),nipple);slit.name="Vulvar midline detail";slit.position.set(vulvaCenter.x,vulvaCenter.y,vulvaCenter.z+Math.max(.012,ps.z*.055));slit.scale.set(Math.max(.004,ps.x*.012),Math.max(.028,ps.y*.10),.004);vulvaGroup.add(slit);
  skinRoot.updateMatrixWorld(true);
