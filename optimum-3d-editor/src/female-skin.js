@@ -163,8 +163,8 @@ export function buildFemaleSkin(THREE,root){
   const localPoints=points.map(localPoint),bounds=new THREE.Box3().setFromPoints(localPoints),height=bounds.max.y-bounds.min.y;
   bounds.expandByVector(new THREE.Vector3(height*.16,height*.09,height*.14));
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
-  const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*1.5)});};
-  const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.5)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
+  const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*1.35)});};
+  const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.6)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
   addTube(hipMid,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);
   addBall(hipMid,.125);addBall(waist,.095);addBall(chest,.115);addBall(shoulderMid,.085);addBall(neck,.055);
   addBall(headCenter,.095);addBall(new THREE.Vector3(headCenter.x,headCenter.y-headHeight*.24,headCenter.z),.072);
@@ -174,7 +174,7 @@ export function buildFemaleSkin(THREE,root){
    addBall(shoulder,.052);addTube(shoulder,elbow,.043);addBall(elbow,.043);addTube(elbow,wrist,.034);addBall(wrist,.032);addTube(wrist,handEnds[side],.029);
    addBall(hip,.073);addTube(hip,knee,.060);addBall(knee,.052);addTube(knee,ankle,.043);addBall(ankle,.039);addTube(ankle,footEnds[side],.04);
   }
-  const resolution=20,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
+  const resolution=16,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
    const p=new THREE.Vector3(x/resolution,y/resolution,z/resolution);let field=0;
    for(const ball of balls){const distanceSq=p.distanceToSquared(ball.center),influence=Math.max(0,1-distanceSq/(ball.radius*ball.radius));field+=influence*influence;}
