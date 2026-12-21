@@ -261,7 +261,7 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  const state={hair:"none",eyes:null,clothing:[],clothingColor:"#31445a"};
  function apply(next={}){
   if(next.hair!==undefined&&next.hair!==state.hair){state.hair=next.hair;disposeChildren(hairRoot);if(state.hair!=="none")makeHair(THREE,hairRoot,headCenter,headSize,state.hair);}
-  if(next.eyes!==undefined&&next.eyes!==state.eyes){state.eyes=next.eyes;disposeChildren(eyeRoot);makeEyes(THREE,eyeRoot,headCenter,headSize,state.eyes);}
+  if(next.eyes!==undefined&&next.eyes!==state.eyes){state.eyes=next.eyes;disposeChildren(eyeRoot);if(state.eyes!=="none")makeEyes(THREE,eyeRoot,headCenter,headSize,state.eyes);}
   if(next.clothingColor!==undefined)state.clothingColor=next.clothingColor;
   if(next.clothing!==undefined){
    const selected=[...new Set((Array.isArray(next.clothing)?next.clothing:[next.clothing]).filter(value=>value&&value!=="none"))];
@@ -280,7 +280,7 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
   return{...state,clothing:[...state.clothing]};
  }
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
- apply({eyes:"blue"});
+ // Eyes remain absent until a colour is explicitly selected.
  const boundsInfo=box=>({min:box.min.toArray(),max:box.max.toArray(),size:box.getSize(new THREE.Vector3()).toArray()});
  return{ready:true,apply,setVisible,state:()=>({...state,clothing:[...state.clothing]}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){let count=0;clothingRoot.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;},get clothingTriangles(){let count=0;clothingRoot.traverse(object=>{count+=object.userData.triangleCount||0;});return count;}}}};
 }
