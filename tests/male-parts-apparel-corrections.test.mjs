@@ -28,7 +28,8 @@ test("male appearance parts and Parts & Apparel support one-at-a-time selection 
   const html = await read("../optimum-3d-editor/index.html");
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(html, /Visible item · show one at a time/);
-  assert.match(html, /value="external" selected/);
+  assert.match(html, /value="none" selected/);
+  assert.match(html, /value="external">External anatomy/);
   assert.match(main, /beginMaleAppearanceDrag/);
   assert.match(main, /moveMaleAppearanceDrag/);
   assert.match(main, /partsTool==="move"/);
