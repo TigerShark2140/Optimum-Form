@@ -213,12 +213,25 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,skeleton);
  }
  if(bottom&&bodyMeshes.length&&skeleton){
-  const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3()),low=box.min.y-.04,high=box.max.y+(style==="long-pants"?.10:.035);
-  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" lower-body garment",point=>point.y>=low&&point.y<=high&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.85,.14));
-  if(style==="long-pants"){
-   const modelBounds=new THREE.Box3().setFromObject(root),legLow=modelBounds.min.y+.025;
-   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" articulated long pants",point=>point.y>=legLow&&point.y<=box.max.y+.10&&Math.abs(point.x-pc.x)<=Math.max(ps.x*.95,.17));
+  const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,ps=box.getSize(new THREE.Vector3());
+  const pelvisRegion=box.clone().expandByScalar(Math.max(.025,ps.x*.10));
+  const legRegions=[];
+  for(const side of ["l","r"]){
+   const thigh=root.getObjectByName("femur_"+side),lower=root.getObjectByName("lower_leg_"+side),foot=root.getObjectByName("foot_"+side);
+   if(thigh){
+    const thighBox=new THREE.Box3().setFromObject(thigh),thighSize=thighBox.getSize(new THREE.Vector3());
+    if(style!=="long-pants")thighBox.min.y=thighBox.max.y-thighSize.y*.58;
+    thighBox.expandByScalar(Math.max(.018,ps.x*.12));legRegions.push(thighBox);
+   }
+   if(style==="long-pants"){
+    if(lower)legRegions.push(new THREE.Box3().setFromObject(lower).expandByScalar(Math.max(.018,ps.x*.10)));
+    if(foot)legRegions.push(new THREE.Box3().setFromObject(foot).expandByScalar(Math.max(.012,ps.x*.06)));
+   }
   }
+  // Build bottoms only from pelvis/thigh/lower-leg triangles. A vertical slab
+  // alone also catches forearms when the model is posed, so each triangle must
+  // lie inside an anatomical lower-body region.
+  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" lower-body garment",point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point)));
  }else if(bottom){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
   const waistY=box.max.y-.025,legHeight=Math.max(.13,ps.y*.62),legRadius=Math.max(.055,ps.x*.22);
