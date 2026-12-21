@@ -259,6 +259,7 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  function apply(next={}){
   if(next.hair!==undefined&&next.hair!==state.hair){state.hair=next.hair;disposeChildren(hairRoot);if(state.hair!=="none")makeHair(THREE,hairRoot,headCenter,headSize,state.hair);}
   if(next.eyes!==undefined&&next.eyes!==state.eyes){state.eyes=next.eyes;disposeChildren(eyeRoot);makeEyes(THREE,eyeRoot,headCenter,headSize,state.eyes);}
+  if(next.clothingColor!==undefined)state.clothingColor=next.clothingColor;
   if(next.clothing!==undefined){
    const selected=[...new Set((Array.isArray(next.clothing)?next.clothing:[next.clothing]).filter(value=>value&&value!=="none"))];
    if(JSON.stringify(selected)!==JSON.stringify(state.clothing)){
@@ -266,11 +267,11 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
     for(const style of selected){
      const itemRoot=new THREE.Group();itemRoot.name=sex+" clothing · "+style;itemRoot.userData.clothingStyle=style;clothingRoot.add(itemRoot);
      makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,itemRoot,appearanceSkeleton);
+     itemRoot.traverse(object=>{if(object.isMesh&&object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.color?.set(state.clothingColor);}});
     }
    }
   }
-  if(next.clothingColor!==undefined&&next.clothingColor!==state.clothingColor){
-   state.clothingColor=next.clothingColor;
+  if(next.clothingColor!==undefined){
    clothingRoot.traverse(object=>{if(object.isMesh&&object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.color?.set(state.clothingColor);}});
   }
   return{...state,clothing:[...state.clothing]};
