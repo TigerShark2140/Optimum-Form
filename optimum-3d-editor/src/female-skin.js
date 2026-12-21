@@ -36,7 +36,7 @@ export function buildFemaleSkin(THREE,root){
   const start=parent.worldToLocal(startWorld.clone()),end=parent.worldToLocal(endWorld.clone()),axis=end.clone().sub(start),length=axis.length();
   if(length<.025){limbDiagnostics.push({name,length,parent:parent.name,start:start.toArray(),end:end.toArray()});return null;}
   const profile=name.includes("upper arm")?[new THREE.Vector2(.52,-.5),new THREE.Vector2(.70,-.47),new THREE.Vector2(.88,-.25),new THREE.Vector2(.96,-.04),new THREE.Vector2(.82,.22),new THREE.Vector2(.62,.44),new THREE.Vector2(.46,.5)]:name.includes("forearm")?[new THREE.Vector2(.42,-.5),new THREE.Vector2(.72,-.47),new THREE.Vector2(.82,-.22),new THREE.Vector2(.70,.04),new THREE.Vector2(.56,.28),new THREE.Vector2(.44,.46),new THREE.Vector2(.34,.5)]:name.includes("thigh")?[new THREE.Vector2(.60,-.5),new THREE.Vector2(.82,-.48),new THREE.Vector2(1,-.24),new THREE.Vector2(.96,-.02),new THREE.Vector2(.82,.22),new THREE.Vector2(.68,.43),new THREE.Vector2(.54,.5)]:name.includes("lower leg")?[new THREE.Vector2(.42,-.5),new THREE.Vector2(.66,-.48),new THREE.Vector2(.82,-.22),new THREE.Vector2(.76,.02),new THREE.Vector2(.58,.27),new THREE.Vector2(.46,.46),new THREE.Vector2(.34,.5)]:name.includes("hand")?[new THREE.Vector2(.42,-.5),new THREE.Vector2(.55,-.46),new THREE.Vector2(.88,-.18),new THREE.Vector2(1,.08),new THREE.Vector2(.76,.32),new THREE.Vector2(.55,.47),new THREE.Vector2(.40,.5)]:[new THREE.Vector2(.40,-.5),new THREE.Vector2(.60,-.46),new THREE.Vector2(.84,-.18),new THREE.Vector2(1,.12),new THREE.Vector2(.82,.35),new THREE.Vector2(.58,.47),new THREE.Vector2(.38,.5)];
-  const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,40),skin);mesh.name=name;mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());mesh.scale.set(radius,length*.82,radius*.9);mesh.castShadow=true;mesh.receiveShadow=false;mesh.userData.femaleSkinLayer=true;parent.add(mesh);limbMeshes.push(mesh);limbDiagnostics.push({name,length,parent:parent.name,start:start.toArray(),end:end.toArray()});return mesh;
+  const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,40),skin);mesh.name=name;mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());mesh.scale.set(radius,length*1.08,radius*.9);mesh.castShadow=true;mesh.receiveShadow=false;mesh.userData.femaleSkinLayer=true;parent.add(mesh);limbMeshes.push(mesh);limbDiagnostics.push({name,length,parent:parent.name,start:start.toArray(),end:end.toArray()});return mesh;
  };
  const jointPoint=name=>{const joint=pivot(name);joint.updateWorldMatrix(true,false);return joint.getWorldPosition(new THREE.Vector3());};
  const worldBounds=name=>{const mesh=root.getObjectByName(name);if(!mesh)return null;root.updateMatrixWorld(true);return new THREE.Box3().setFromObject(mesh);};
@@ -54,8 +54,8 @@ export function buildFemaleSkin(THREE,root){
  const pelvisProfile=[new THREE.Vector2(0,-.5),new THREE.Vector2(.30,-.48),new THREE.Vector2(.43,-.32),new THREE.Vector2(.50,-.08),new THREE.Vector2(.47,.14),new THREE.Vector2(.36,.34),new THREE.Vector2(.22,.48),new THREE.Vector2(0,.5)];
  const pelvisMesh=new THREE.Mesh(new THREE.LatheGeometry(pelvisProfile,56),skin);pelvisMesh.name="Female skin · contoured pelvis";pelvisMesh.position.copy(pivot("Female spine").worldToLocal(pc.clone()));pelvisMesh.scale.set(ps.x*1.45,ps.y*1.18,ps.z*1.34);pelvisMesh.castShadow=true;pelvisMesh.receiveShadow=false;pelvisMesh.userData.femaleSkinLayer=true;pivot("Female spine").add(pelvisMesh);
  makeSphere("Female skin · head",pivot("Female neck"),hc,new THREE.Vector3(hs.x*1.22,hs.y*1.18,hs.z*1.25));
- const neckCenter=new THREE.Vector3(tc.x,hc.y-hs.y*.34,tc.z),neckHeight=Math.max(.08,hs.y*.34);
- makeSphere("Female skin · neck",pivot("Female neck"),neckCenter,new THREE.Vector3(torsoWidth*.18,neckHeight,torsoDepth*.18));
+ const neckTop=new THREE.Vector3(hc.x,hc.y-hs.y*.42,hc.z),neckBottom=new THREE.Vector3(tc.x,tc.y+torsoHeight*.42,tc.z);
+ makeSegment("Female skin · neck",pivot("Female neck"),neckBottom,neckTop,Math.max(.045,torsoWidth*.14));
  // Subtle facial forms sit on the front of the head skin; eyes remain separately selectable.
  makeSphere("Female skin · nose bridge",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-hs.y*.015,hc.z+hs.z*.43),new THREE.Vector3(hs.x*.12,hs.y*.17,hs.z*.15));
  makeSphere("Female skin · nose tip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-hs.y*.12,hc.z+hs.z*.54),new THREE.Vector3(hs.x*.11,hs.y*.07,hs.z*.08));
@@ -96,12 +96,12 @@ export function buildFemaleSkin(THREE,root){
    const end=footEnd.clone().addScaledVector(footDirection,toeLength).add(new THREE.Vector3(fan*1.25,0,0));
    makeSegment("Female skin · "+toeNames[toe]+" toe "+side,pivot(ankleName),start,end,Math.max(.008,ps.x*.025));
   }
-  makeSphere("Female skin · shoulder joint "+side,pivot(shoulderName),shoulder,new THREE.Vector3(ps.x*.16,ps.x*.16,ps.x*.16));
-  makeSphere("Female skin · elbow joint "+side,pivot(elbowName),elbow,new THREE.Vector3(ps.x*.13,ps.x*.13,ps.x*.13));
-  makeSphere("Female skin · wrist joint "+side,pivot(wristName),wrist,new THREE.Vector3(ps.x*.10,ps.x*.10,ps.x*.10));
-  makeSphere("Female skin · hip joint "+side,pivot(hipName),hip,new THREE.Vector3(ps.x*.20,ps.x*.18,ps.z*.20));
-  makeSphere("Female skin · knee joint "+side,pivot(kneeName),knee,new THREE.Vector3(ps.x*.15,ps.x*.15,ps.x*.15));
-  makeSphere("Female skin · ankle joint "+side,pivot(ankleName),ankle,new THREE.Vector3(ps.x*.11,ps.x*.11,ps.x*.11));
+  makeSphere("Female skin · shoulder joint "+side,pivot(shoulderName),shoulder,new THREE.Vector3(ps.x*.23,ps.x*.23,ps.x*.23));
+  makeSphere("Female skin · elbow joint "+side,pivot(elbowName),elbow,new THREE.Vector3(ps.x*.18,ps.x*.18,ps.x*.18));
+  makeSphere("Female skin · wrist joint "+side,pivot(wristName),wrist,new THREE.Vector3(ps.x*.14,ps.x*.14,ps.x*.14));
+  makeSphere("Female skin · hip joint "+side,pivot(hipName),hip,new THREE.Vector3(ps.x*.23,ps.x*.22,ps.z*.24));
+  makeSphere("Female skin · knee joint "+side,pivot(kneeName),knee,new THREE.Vector3(ps.x*.18,ps.x*.18,ps.x*.18));
+  makeSphere("Female skin · ankle joint "+side,pivot(ankleName),ankle,new THREE.Vector3(ps.x*.15,ps.x*.15,ps.x*.15));
  }
  // Breast assembly: paired forms with separately toned areola/nipple details.
  const breastGroup=new THREE.Group();breastGroup.name="Female breast adjustment group";breastGroup.userData.femaleSkinLayer=true;pivot("Female spine").add(breastGroup);
