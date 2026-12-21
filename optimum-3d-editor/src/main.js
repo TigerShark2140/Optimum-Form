@@ -602,7 +602,7 @@ function connectSelectedParts(){
  // Moving children into an identity group preserves their independent local transforms and rig bindings.
  root.add(group);group.add(first);group.add(second);
  combinedPartGroups.push(group);selectedPartMesh=first;
- populateCombineSelect();partsMessage("Connected both pieces into one new part assembly. Each piece remains separately adjustable inside the assembly.");
+ populateCombineSelect();partsMessage("Assembly preview created. The pieces remain independently adjustable; this is not a welded mesh yet.");
 }
 function readCreatedParts(){try{const v=JSON.parse(localStorage.getItem(partsCreatedKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}}
 function populateCreatedParts(){
@@ -613,7 +613,10 @@ function populateCreatedParts(){
 function saveCombinedPart(){
  const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
  if(!root){partsMessage("Select a Parts & Apparel item first.");return;}
- if(!group){partsMessage("Duplicate and connect two pieces before saving a new part.");return;}
+ if(!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
+ // Never persist a component group as though it were a welded mesh. The real
+ // boolean-union step is a release requirement and is not implemented yet.
+ if(!group.userData.meshUnionComplete){partsMessage("This is only an assembly preview. Saving is paused until the parts are genuinely welded into one mesh.");return;}
  if(!name){partsMessage("Enter a name for the new part.");partsNewPartName?.focus();return;}
  const all=getPartsMeshes(root),components=[];
  group.traverse(mesh=>{
