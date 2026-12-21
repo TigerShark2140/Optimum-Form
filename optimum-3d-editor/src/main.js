@@ -397,6 +397,7 @@ async function loadBothModels(){
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
+  maleAppearance.setVisible(activeSection==="male");
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.male=maleAppearance.roots;
   const savedMaleAppearance=appearanceSelections?.male||window.__optimumAppearance?.state?.()?.male;
   if(savedMaleAppearance)applyAppearanceSelection("male",savedMaleAppearance);
@@ -408,6 +409,7 @@ async function loadBothModels(){
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
   femaleSkinLayer=buildFemaleSkin(THREE,femaleRoot);
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
+  femaleAppearance.setVisible(activeSection==="female");
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
   if(savedFemaleAppearance)applyAppearanceSelection("female",savedFemaleAppearance);
@@ -783,7 +785,7 @@ function loadPartsVersion(){
  (save.joints||[]).forEach((data,index)=>{const pivot=malePivots.all[index];if(pivot&&pivot.name===data.name)pivot.rotation.fromArray(data.rotation);});
  selectPartsMesh(meshes[0]||null);refreshPartsEditor();partsMessage("Loaded “"+save.name+"”. You can continue editing and save it under another name.");
 }
-externalAnatomySelect.addEventListener("change",()=>{if(partsTargetSelect)partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";if(activeSection==="parts")refreshPartsEditor();});
+externalAnatomySelect.addEventListener("change",()=>{if(activeSection==="parts"&&partsTargetSelect){partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";refreshPartsEditor();}});
 partsTargetSelect?.addEventListener("change",()=>{
  if(partsTargetSelect.value==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;selectedPartMesh=null;refreshPartsEditor();return;
