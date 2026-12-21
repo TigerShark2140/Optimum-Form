@@ -676,15 +676,36 @@ function erasePartsAt(event){
  else partsMessage("No surface triangles fell inside the eraser radius. Increase brush size and try again.");
  return true;
 }
-function handlePartsPointerDown(event){
- if(activeSection!=="parts"||!["select","erase"].includes(partsTool))return;
- if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();erasePartsAt(event);return;}
+let partsDragState=null;
+function partsPointerRay(event){
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
- const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);
- const hit=raycaster.intersectObjects(getPartsMeshes(),false)[0];
- if(hit){event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);}
+ const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);return raycaster;
 }
+function handlePartsPointerDown(event){
+ if(activeSection!=="parts"||!["select","erase","move"].includes(partsTool))return;
+ if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();erasePartsAt(event);return;}
+ const hit=partsPointerRay(event).intersectObjects(getPartsMeshes(),false)[0];
+ if(hit){
+  event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);
+  if(partsTool==="move"){
+   const normal=camera.getWorldDirection(new THREE.Vector3()).normalize();
+   partsDragState={mesh:hit.object,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(hit.object.getWorldPosition(new THREE.Vector3()))};
+   canvas.setPointerCapture?.(event.pointerId);canvas.style.cursor="grabbing";
+  }
+ }
+}
+function moveSelectedPart(event){
+ if(!partsDragState||activeSection!=="parts")return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const point=partsPointerRay(event).ray.intersectPlane(partsDragState.plane,new THREE.Vector3());if(!point)return;
+ const worldPosition=point.clone().sub(partsDragState.offset),local=partsDragState.mesh.parent.worldToLocal(worldPosition);
+ partsDragState.mesh.position.copy(local);syncPartTransformControls();
+}
+function endSelectedPartMove(){if(partsDragState){partsDragState=null;canvas.style.cursor="grab";}}
 canvas.addEventListener("pointerdown",handlePartsPointerDown,true);
+canvas.addEventListener("pointermove",moveSelectedPart,true);
+canvas.addEventListener("pointerup",endSelectedPartMove,true);
+canvas.addEventListener("pointercancel",endSelectedPartMove,true);
 function readPartsSaves(){try{const value=JSON.parse(localStorage.getItem(partsSavesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}}
 function populatePartsSaves(){
  if(!partsSavedSelect)return;const saves=readPartsSaves();partsSavedSelect.innerHTML="";
