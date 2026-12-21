@@ -285,6 +285,7 @@ jobs:
           await page.locator('#female-breast-spacing').evaluate(el => { el.value='1.25'; el.dispatchEvent(new Event('input',{bubbles:true})); });
           const breastState = await page.evaluate(() => window.__optimum3DFemale.breastState());
           if (!breastState || Math.abs(breastState.scale[0]-1.35)>.01 || Math.abs(breastState.position[1]-.04)>.003 || breastState.breastPositions[1][0]-breastState.breastPositions[0][0] < .1) throw new Error('Female breast size, vertical position and spacing controls did not apply: '+JSON.stringify(breastState));
+          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-skin-neutral.png' });
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
           await page.locator('#skeleton-layer-tab').tap();
           if (!(await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible))) throw new Error('Female clothing should return when switching away from the nude skin layer.');
