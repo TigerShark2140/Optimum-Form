@@ -65,7 +65,10 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
    for(let vertex=0;vertex<p.count;vertex++){
     const point=new THREE.Vector3(p.getX(vertex),p.getY(vertex),p.getZ(vertex)).applyMatrix4(transform);
     const normal=n?new THREE.Vector3(n.getX(vertex),n.getY(vertex),n.getZ(vertex)).applyMatrix3(normalMatrix).normalize():new THREE.Vector3(0,1,0);
-    const pk=positionKey(point),key=pk+"|"+uvKey(uv,vertex);
+    // Weld by position alone across UV seams. The procedural skin texture
+    // uses a continuous cylindrical UV projection, so part boundaries cannot
+    // leave duplicate vertices or dotted gaps in the rendered shell.
+    const pk=positionKey(point),key=pk;
     if(!normalSums.has(pk)){normalSums.set(pk,new THREE.Vector3());weightSums.set(pk,new Map());weightCounts.set(pk,0);}
     normalSums.get(pk).add(normal);weightCounts.set(pk,weightCounts.get(pk)+1);
     const sums=weightSums.get(pk);
@@ -75,12 +78,9 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
     }
     if(!vertices.has(key)){
      vertices.set(key,positions.length/3);positions.push(point.x,point.y,point.z);
-     if(uv)uvs.push(uv.getX(vertex),uv.getY(vertex));
-     else{
-      const aligned=point.clone().multiplyScalar(source.scale).add(new THREE.Vector3(...source.offset));
-      const center=targetBounds.getCenter(new THREE.Vector3()),size=targetBounds.getSize(new THREE.Vector3());
-      uvs.push(Math.atan2(aligned.z-center.z,aligned.x-center.x)/(Math.PI*2)+.5,(aligned.y-targetBounds.min.y)/size.y);
-     }
+     const aligned=point.clone().multiplyScalar(source.scale).add(new THREE.Vector3(...source.offset));
+     const center=targetBounds.getCenter(new THREE.Vector3()),size=targetBounds.getSize(new THREE.Vector3());
+     uvs.push(Math.atan2(aligned.z-center.z,aligned.x-center.x)/(Math.PI*2)+.5,(aligned.y-targetBounds.min.y)/size.y);
     }
     remap[vertex]=vertices.get(key);sourceVertexCount++;
    }
