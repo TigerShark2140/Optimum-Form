@@ -16,7 +16,7 @@ test('male skin is rebuilt as one welded, continuously skinned body surface', ()
   assert.match(skin, /bodySkinnedMeshes:1/);
   assert.match(skin, /independentJointShells:0/);
   assert.match(skin, /independentJointCaps:0/);
-  assert.match(skin, /createShoulderWeb/);
+  assert.doesNotMatch(skin, /createShoulderWeb/);
   assert.match(skin, /axillaryWebCount:shoulderPatchSpecs.length/);
   assert.match(skin, /shoulderWebTriangles/);
   assert.match(skin, /shoulder-web/);
