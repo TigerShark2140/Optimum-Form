@@ -82,7 +82,7 @@ test('female skin exposes the requested ears, breast details and external anatom
   for (const detail of ['Female skin · ear ','Areola ','Nipple ','Labia majora ','Labia minora ','Clitoral hood','Vaginal slit · distinct natural tone','Urethral opening']) assert.ok(female.includes(detail), 'Missing female skin detail: ' + detail);
   assert.match(female, /pubic hair/);
   assert.match(female, /userData\.femaleSkinLayer=true/);
-  assert.match(female, /mesh\.scale\.set\(radius,length\*1\.35,radius\*\.9\)/);
+  assert.match(female, /mesh\.scale\.set\(radius,length\*1\.35,radius\*\.95\)/);
   assert.match(female, /neckBottom/);
 });
 
