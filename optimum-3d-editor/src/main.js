@@ -814,6 +814,8 @@ partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(N
 const eraserBrush=$("#eraser-brush"),eraserModeSelect=$("#eraser-mode");
 eraserBrush?.addEventListener("input",()=>{partsBrush.value=eraserBrush.value;$("#eraser-brush-value").textContent=(Number(eraserBrush.value)*1000).toFixed(0)+" mm";$("#parts-brush-value").textContent=$("#eraser-brush-value").textContent;});
 eraserModeSelect?.addEventListener("change",()=>{eraserMode=eraserModeSelect.value;partsTool="erase";if(partsToolSelect)partsToolSelect.value="erase";canvas.style.cursor="crosshair";$("#eraser-status").textContent=eraserMode==="hide"?"Hide mode: brush strokes temporarily hide surface areas; Reset restores them.":"Remove mode: brush strokes permanently remove triangles from this working copy; Undo can restore them.";});
+// The default Remove option must activate the brush immediately; otherwise users must toggle modes once before the first stroke.
+if(eraserModeSelect){eraserMode=eraserModeSelect.value||"remove";partsTool="erase";canvas.style.cursor="crosshair";$("#eraser-status").textContent=eraserMode==="hide"?"Hide mode: brush strokes temporarily hide surface areas; Reset restores them.":"Remove mode: brush strokes permanently remove triangles from this working copy; Undo can restore them."; }
 $("#eraser-symmetry")?.addEventListener("change",e=>{eraserSymmetry=e.target.checked;});
 $("#eraser-soft-edges")?.addEventListener("change",e=>{eraserSoftEdges=e.target.checked;});
 $("#eraser-wireframe")?.addEventListener("change",e=>{eraserWireframe=e.target.checked;getPartsMeshes().forEach(mesh=>{const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];mats.forEach(mat=>{if(mat)mat.wireframe=eraserWireframe;});});});
