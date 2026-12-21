@@ -411,6 +411,7 @@ async function loadBothModels(){
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
   femaleSkinLayer=buildFemaleSkin(THREE,femaleRoot);
+  femaleSkinLayer.setVisible(activeSection==="female"&&activeLayer==="skin");
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
   femaleAppearance.setVisible(activeSection==="female");
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
