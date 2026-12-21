@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin-continuous.js?v=22";
+import { buildMaleSkin } from "./male-skin-continuous.js?v=23";
 import { buildFemaleSkin } from "./female-skin.js?v=3";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=18";
