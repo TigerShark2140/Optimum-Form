@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import * as THREE from "../assets/vendor/three/three.module.js";
+import * as THREE from "three";
 import { weldAssemblyMeshes } from "../optimum-3d-editor/src/boolean-union.js";
 
 test("offline Boolean weld merges overlapping solids into one closed mesh",()=>{
