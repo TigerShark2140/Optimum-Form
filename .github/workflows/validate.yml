@@ -142,6 +142,7 @@ jobs:
             ...window.__optimum3DEditor.skinLayerState(),
             state: document.querySelector('#view-label')?.textContent?.trim()
           }));
+          const activeSkinSections = await page.evaluate(() => window.__optimum3DEditor.skinSections());
           const optionalSkinCount = skinState.names.filter(name => name.startsWith('Legacy 1')).length;
           if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count < skinState.skinnedCount || skinState.visible !== skinState.count - optionalSkinCount || skinState.visibleOptional !== 0 || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
             throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
@@ -155,11 +156,11 @@ jobs:
           if (!topology?.continuousUnifiedSurface || topology.bodySkinnedMeshes !== 1 || topology.independentJointShells !== 0 || topology.independentJointCaps !== 0 || topology.bodyTriangles < 1000 || topology.weldedVertices < 100) {
             throw new Error('Male skin must use one welded, continuously skinned body surface rather than separate joint shells and caps: ' + JSON.stringify(topology));
           }
-          if (!debug.skinSections?.body || debug.skinSections.body.meshCount !== 1 || debug.skinSections.body.vertices < 3000 || !debug.skinSections['neutral-pelvis-base'] || debug.skinSections['neutral-pelvis-base'].meshCount < 1) {
+          if (!activeSkinSections?.body || activeSkinSections.body.meshCount !== 1 || activeSkinSections.body.vertices < 3000 || !activeSkinSections['neutral-pelvis-base'] || activeSkinSections['neutral-pelvis-base'].meshCount < 1) {
             throw new Error('Unified male skin body and removable neutral pelvic cover are missing: ' + JSON.stringify(debug.skinSections));
           }
-          if (!debug.skinSections?.['shoulder-web'] || debug.skinSections['shoulder-web'].meshCount !== 2 || !debug.skinSections['shoulder-web'].visible || debug.skinSections['shoulder-web'].castsShadow !== 0 || debug.skinSections['shoulder-web'].receivesShadow !== 0) {
-            throw new Error('Two shoulder transition patches must fill the axillary gaps without self-shadowing seams: ' + JSON.stringify(debug.skinSections['shoulder-web']));
+          if (!activeSkinSections?.['shoulder-web'] || activeSkinSections['shoulder-web'].meshCount !== 2 || !activeSkinSections['shoulder-web'].visible || activeSkinSections['shoulder-web'].castsShadow !== 0 || activeSkinSections['shoulder-web'].receivesShadow !== 0) {
+            throw new Error('Two shoulder transition patches must fill the axillary gaps without self-shadowing seams: ' + JSON.stringify(activeSkinSections['shoulder-web']));
           }
           console.log('MALE_SKIN_CONTINUOUS_TOPOLOGY', JSON.stringify(topology));
           const bodyBones = debug.skinSurface.sectionBoneUsage?.body || [];
