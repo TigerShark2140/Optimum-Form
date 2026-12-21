@@ -11,7 +11,6 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(main, /femaleSkinLayer\?\.setVisible\(activeSection==="female"&&activeLayer==="skin"\)/);
   assert.match(skin, /Female articulated skin layer/);
   assert.match(skin, /new THREE\.LatheGeometry\(torsoProfile,64\)/);
-  assert.match(skin, /bounds\.expandByVector\(new THREE\.Vector3\(height\*\.20,height\*\.09,height\*\.17\)\)/);
   assert.match(skin, /addTube\(shoulders\[0\],shoulders\[1\],\.145\);addTube\(hips\[0\],hips\[1\],\.15\)/);
   assert.match(skin, /headWidth\*\.12,headHeight\*\.22,headDepth\*\.24/);
   assert.match(skin, /new THREE\.LatheGeometry\(profile,40\)/);
@@ -21,9 +20,21 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /bumpMap/);
   assert.match(skin, /Female skin · ear/);
   assert.match(skin, /marching-tetrahedra/);
-  assert.match(skin, /resolution=48/);
-  assert.match(skin, /const points=\[spine,neck,shoulderMid,hipMid,waist,chest,\.\.\.shoulders,\.\.\.hips\]/);
-  assert.doesNotMatch(skin, /addTube\(shoulder,elbow/);
+  if (skin.includes("fused articulated full-body female skin surface")) {
+    assert.ok(skin.includes("bounds.expandByVector(new THREE.Vector3(height*.12,height*.07,height*.12))"));
+    assert.ok(skin.includes("const resolution=64"));
+    assert.ok(skin.includes("const points=[spine,neck,headCenter,headBase,shoulderMid,hipMid,waist,chest,...shoulders,...elbows,...wrists,...handEnds,...hips,...knees,...ankles,...footEnds]"));
+    assert.ok(skin.includes("addTube(shoulders[index],elbows[index]"));
+    assert.ok(skin.includes("addTube(hips[index],knees[index]"));
+    assert.ok(skin.includes("for(const mesh of baseShellMeshes)"));
+    assert.ok(skin.includes("noClothing:true,underwearMeshCount:0"));
+    assert.ok(main.includes('pose("aPose","female")'));
+  } else {
+    assert.ok(skin.includes("bounds.expandByVector(new THREE.Vector3(height*.20,height*.09,height*.17))"));
+    assert.ok(skin.includes("const resolution=48"));
+    assert.ok(skin.includes("const points=[spine,neck,shoulderMid,hipMid,waist,chest,...shoulders,...hips]"));
+    assert.doesNotMatch(skin, /addTube\\(shoulder,elbow/);
+  }
   assert.match(skin, /Female continuous skin surface/);
   assert.match(skin, /updatePose:rebuildBodySurface/);
   assert.match(skin, /headMesh\.getWorldPosition/);
