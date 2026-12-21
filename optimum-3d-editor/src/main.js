@@ -136,6 +136,21 @@ function makeGeometryWorldSpace(source){
 }
 function verticalPoint(box,top){const p=centerOf(box);p.y=top?box.max.y:box.min.y;return p;}
 function lateralPoint(box,side,inner){const p=centerOf(box),positive=p.x>=0;const useMin=positive?inner:!inner;p.x=useMin?box.min.x:box.max.x;return p;}
+function farthestBonePoint(named,boneName,origin){
+ const items=named.get(boneName)||[],samples=[];
+ for(const item of items){
+  const position=item.geometry.getAttribute("position");
+  for(let i=0;i<position.count;i++){
+   const point=new THREE.Vector3(position.getX(i),position.getY(i),position.getZ(i));
+   samples.push({point,distance:point.distanceToSquared(origin)});
+  }
+ }
+ if(!samples.length)throw new Error("Missing "+boneName+" geometry for distal joint placement.");
+ samples.sort((a,b)=>b.distance-a.distance);
+ const count=Math.max(8,Math.ceil(samples.length*.06)),result=new THREE.Vector3();
+ for(let i=0;i<count;i++)result.add(samples[i].point);
+ return result.divideScalar(count);
+}
 function humeralSocketPoint(named,side){
  const items=named.get("humerus_"+side)||[];
  if(!items.length)throw new Error("Missing "+side+" humerus geometry for shoulder socket placement.");
@@ -242,7 +257,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const groups=new Map();
  for(const side of ["l","r"]){
   const humerus=boxFor("humerus_"+side),forearm=boxFor("forearm_"+side),femur=boxFor("femur_"+side),lowerLeg=boxFor("lower_leg_"+side);
-  const shoulderWorld=humeralSocketPoint(named,side),elbowWorld=lateralPoint(humerus,side,false),wristWorld=lateralPoint(forearm,side,false);
+  const shoulderWorld=humeralSocketPoint(named,side),elbowWorld=kind==="Female"?farthestBonePoint(named,"humerus_"+side,shoulderWorld):lateralPoint(humerus,side,false),wristWorld=kind==="Female"?farthestBonePoint(named,"forearm_"+side,elbowWorld):lateralPoint(forearm,side,false);
   const hipWorld=verticalPoint(femur,true),kneeWorld=verticalPoint(femur,false),ankleWorld=verticalPoint(lowerLeg,false);
   const shoulder=makePivot(root,shoulderWorld,kind+" "+side+" glenohumeral socket",root,pivotSet);
   const elbow=makePivot(shoulder,elbowWorld,kind+" "+side+" elbow",root,pivotSet);
