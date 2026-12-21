@@ -482,6 +482,7 @@ jobs:
           await page.locator('#external-anatomy-preset').selectOption('none');
           const neutralBeforeSave = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (neutralBeforeSave.preset !== 'none' || neutralBeforeSave.attached) throw new Error('Selecting neutral anatomy must detach Legacy 1 before saving: ' + JSON.stringify(neutralBeforeSave));
+          await page.evaluate(() => localStorage.removeItem('optimum-3d-editor-model-profiles-v1'));
           await page.locator('#model-save-name').fill('QA Neutral Model');
           await page.locator('#model-save').click();
           if ((await page.locator('#model-saved-list option').count()) !== 2) throw new Error('Named model was not added to the saved model list.');
