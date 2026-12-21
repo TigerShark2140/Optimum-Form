@@ -51,7 +51,7 @@ test('male skin adds no procedural skull cap or ears and retains buried joint ov
   assert.match(skin, /Do not add procedural head accessories/);
   assert.match(skin, /sharedJointSeam/);
   assert.match(skin, /sleeveExtensionCount\+\+/);
-  assert.match(skin, /THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.22,\.11,\.14\)/);
+  assert.match(skin, /THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.17,\.08,\.105\)/);
   assert.match(skin, /\[1,\.42\]/);
   assert.doesNotMatch(skin, /jointPads/);
 });
@@ -67,4 +67,9 @@ test('Legacy 1 is an optional removable component over a complete neutral pelvic
   assert.match(main, /saved\.target==="external"\|\|saved\.target==="legacy-1"/);
   assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
   assert.match(skin, /neutral-pelvis-base/);
+});
+
+test('Legacy 1 recovered surface is explicitly enabled before it is attached', () => {
+  assert.match(main, /section\.visible=true;\s*section\.traverse\(object=>\{[\s\S]*?object\.visible=true/);
+  assert.match(main, /legacyAnatomyRoot\.attach\(section\)/);
 });

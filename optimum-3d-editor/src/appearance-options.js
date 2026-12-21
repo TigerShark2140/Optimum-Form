@@ -1,14 +1,15 @@
 // Device-local appearance selector state shared by Male, Female and Parts & Apparel.
 const STORAGE_KEY="optimum-3d-editor-appearance-selections-v1";
 const DEFAULTS={
- male:{hair:"none",eyes:"blue",genitalia:"none",clothing:[],clothingColor:"#31445a"},
- female:{hair:"none",eyes:"blue",genitalia:"none",clothing:[],clothingColor:"#31445a"}
+ male:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a"},
+ female:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a"}
 };
 const read=()=>{
  try{
   const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
   if(!saved||typeof saved!=="object")return structuredClone(DEFAULTS);
-  return Object.fromEntries(["male","female"].map(sex=>{const row={...DEFAULTS[sex],...(saved[sex]||{})};row.clothing=Array.isArray(row.clothing)?row.clothing:(row.clothing&&row.clothing!=="none"?[row.clothing]:[]);return[sex,row];}));
+  const migrateEyes=saved.version!==2;
+  return Object.fromEntries(["male","female"].map(sex=>{const row={...DEFAULTS[sex],...(saved[sex]||{})};if(migrateEyes&&row.eyes==="blue")row.eyes="none";row.clothing=Array.isArray(row.clothing)?row.clothing:(row.clothing&&row.clothing!=="none"?[row.clothing]:[]);return[sex,row];}));
  }catch{return structuredClone(DEFAULTS);}
 };
 const selections=read();
@@ -35,7 +36,7 @@ function syncSex(sex){
  renderSummary(sex);
 }
 function save(){
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(selections));}
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,...selections}));}
  catch(error){console.warn("Could not save appearance selections locally:",error);}
 }
 function updateHosts(){

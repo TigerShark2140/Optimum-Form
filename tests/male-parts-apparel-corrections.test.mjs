@@ -28,7 +28,8 @@ test("male appearance parts and Parts & Apparel support one-at-a-time selection 
   const html = await read("../optimum-3d-editor/index.html");
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(html, /Visible item · show one at a time/);
-  assert.match(html, /value="external" selected/);
+  assert.match(html, /value="none" selected/);
+  assert.match(html, /value="external">External anatomy/);
   assert.match(main, /beginMaleAppearanceDrag/);
   assert.match(main, /moveMaleAppearanceDrag/);
   assert.match(main, /partsTool==="move"/);
@@ -39,4 +40,25 @@ test("bald skull uses the smooth skull material rather than the patterned crown 
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /const mesh=new THREE\.Mesh\(geometry,boneMaterial\)/);
   assert.doesNotMatch(main, /if\(isSkull\)applySkullHoneycomb\(geometry\)/);
+});
+
+test("lower-body garments reject triangles weighted to arm bones", async () => {
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  assert.match(renderer, /bonePredicate=null/);
+  assert.match(renderer, /lowerBodyTriangle/);
+  assert.match(renderer, /allowed\/total>=\.82/);
+  assert.match(renderer, /lowerBodyBone=\/skin rig · \(root\|spine\|l hips\|r hips\|l knees\|r knees\|l ankles\|r ankles\)\$\/i/);
+});
+
+test("embedded source hair meshes stay hidden in the bald default", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /Hair\/scalp accessories embedded in a source anatomy export/);
+  assert.match(main, /hair\|wig\|toupee\|scalp\.\?cap/);
+  assert.match(main, /sourceAppearanceHidden=true/);
+});
+
+test("female appearance selectors mirror multi-item clothing and colour in both workspaces", async () => {
+  const html = await read("../optimum-3d-editor/index.html");
+  assert.equal((html.match(/data-appearance-kind="clothing" data-appearance-sex="female" multiple size="5"/g)||[]).length, 2);
+  assert.equal((html.match(/data-appearance-color="female"/g)||[]).length, 2);
 });

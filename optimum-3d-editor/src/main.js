@@ -1,6 +1,7 @@
-import { buildMaleSkin } from "./male-skin-continuous.js?v=20";
+import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
+import { buildFemaleSkin } from "./female-skin.js?v=30";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
-import { createAppearanceSet } from "./appearance-renderer.js?v=17";
+import { createAppearanceSet } from "./appearance-renderer.js?v=21";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -41,6 +42,7 @@ const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skele
 // the female skin placeholder remains empty until its own surface is ready.
 const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
+let femaleSkinLayer=null;
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
 const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
@@ -69,6 +71,9 @@ const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
 let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male",pendingPose=null;
+const sectionCameraStates=new Map();
+function saveSectionCamera(section){if(!section)return;sectionCameraStates.set(section,{position:camera.position.toArray(),target:controls.target.toArray()});}
+function restoreSectionCamera(section){const saved=sectionCameraStates.get(section);if(!saved)return false;camera.position.fromArray(saved.position);controls.target.fromArray(saved.target);camera.lookAt(controls.target);controls.update();return true;}
 let maleAppearance=null,femaleAppearance=null,appearanceSelections=null;
 const activePoses={male:"neutral",female:"neutral"};
 function applyAppearanceSelection(sex,selection){
@@ -131,6 +136,26 @@ function makeGeometryWorldSpace(source){
 }
 function verticalPoint(box,top){const p=centerOf(box);p.y=top?box.max.y:box.min.y;return p;}
 function lateralPoint(box,side,inner){const p=centerOf(box),positive=p.x>=0;const useMin=positive?inner:!inner;p.x=useMin?box.min.x:box.max.x;return p;}
+function farthestBonePoint(named,boneName,origin){
+ const items=named.get(boneName)||[];let maxDistance=0;
+ for(const item of items){
+  const position=item.geometry.getAttribute("position");
+  for(let i=0;i<position.count;i++){
+   const dx=position.getX(i)-origin.x,dy=position.getY(i)-origin.y,dz=position.getZ(i)-origin.z;
+   maxDistance=Math.max(maxDistance,dx*dx+dy*dy+dz*dz);
+  }
+ }
+ if(!maxDistance)throw new Error("Missing "+boneName+" geometry for distal joint placement.");
+ const threshold=maxDistance*.90,result=new THREE.Vector3();let count=0;
+ for(const item of items){
+  const position=item.geometry.getAttribute("position");
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),y=position.getY(i),z=position.getZ(i),dx=x-origin.x,dy=y-origin.y,dz=z-origin.z;
+   if(dx*dx+dy*dy+dz*dz>=threshold){result.x+=x;result.y+=y;result.z+=z;count++;}
+  }
+ }
+ return count?result.divideScalar(count):origin.clone();
+}
 function humeralSocketPoint(named,side){
  const items=named.get("humerus_"+side)||[];
  if(!items.length)throw new Error("Missing "+side+" humerus geometry for shoulder socket placement.");
@@ -237,7 +262,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const groups=new Map();
  for(const side of ["l","r"]){
   const humerus=boxFor("humerus_"+side),forearm=boxFor("forearm_"+side),femur=boxFor("femur_"+side),lowerLeg=boxFor("lower_leg_"+side);
-  const shoulderWorld=humeralSocketPoint(named,side),elbowWorld=lateralPoint(humerus,side,false),wristWorld=lateralPoint(forearm,side,false);
+  const shoulderWorld=humeralSocketPoint(named,side),elbowWorld=kind==="Female"?farthestBonePoint(named,"humerus_"+side,shoulderWorld):lateralPoint(humerus,side,false),wristWorld=kind==="Female"?farthestBonePoint(named,"forearm_"+side,elbowWorld):lateralPoint(forearm,side,false);
   const hipWorld=verticalPoint(femur,true),kneeWorld=verticalPoint(femur,false),ankleWorld=verticalPoint(lowerLeg,false);
   const shoulder=makePivot(root,shoulderWorld,kind+" "+side+" glenohumeral socket",root,pivotSet);
   const elbow=makePivot(shoulder,elbowWorld,kind+" "+side+" elbow",root,pivotSet);
@@ -258,7 +283,11 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(group==="spine"&&/^(clavicle_|scapula_)/.test(name))shoulderGirdleBones++;if(group==="shoulders"&&/^humerus_/.test(name))humeriOnSocketPivots++;
   const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);
-  const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;parent.add(mesh);attached++;
+  const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;
+  // Hair/scalp accessories embedded in a source anatomy export must not leak
+  // through the bald skin default. Interchangeable hair is rendered separately.
+  if(/hair|wig|toupee|scalp.?cap|eyeball|eye[_ -]?(l|r|left|right)?$/i.test(name)){mesh.visible=false;mesh.userData.sourceAppearanceHidden=true;}
+  parent.add(mesh);attached++;
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
  root.updateMatrixWorld(true);
@@ -348,10 +377,11 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const legacySections=legacySectionKeys.map(key=>skin.sections[key]).filter(Boolean);
    root.updateMatrixWorld(true);legacyAnatomyRoot.updateMatrixWorld(true);
    for(const section of legacySections){
-    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}if(object.userData.skinLayer)object.visible=true;});
+    section.visible=true;
+    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;object.visible=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}});
     legacyAnatomyRoot.attach(section);
    }
-   const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);}
+   const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.userData.legacyPelvicMount=pelvisPivot;root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);}
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
    legacyAnatomyRoot.updateMatrixWorld(true);for(const mesh of legacySkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
@@ -395,6 +425,8 @@ async function loadBothModels(){
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
+  maleAppearance.setVisible(activeSection==="male");
+  maleAppearance.roots.clothing.visible=activeSection==="male"&&activeLayer!=="skin";
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.male=maleAppearance.roots;
   const savedMaleAppearance=appearanceSelections?.male||window.__optimumAppearance?.state?.()?.male;
   if(savedMaleAppearance)applyAppearanceSelection("male",savedMaleAppearance);
@@ -404,16 +436,23 @@ async function loadBothModels(){
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
+  femaleSkinLayer=buildFemaleSkin(THREE,femaleRoot);
+  femaleSkinLayer.setVisible(activeSection==="female"&&activeLayer==="skin");
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
+  femaleAppearance.setVisible(activeSection==="female");
+  femaleAppearance.roots.clothing.visible=activeSection==="female"&&activeLayer!=="skin";
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
   if(savedFemaleAppearance)applyAppearanceSelection("female",savedFemaleAppearance);
   femaleReady=true;if(activeSection==="female"){femaleRoot.visible=true;frameModel(femaleRoot);$("#view-label").textContent="FEMALE SKELETON · ARTICULATED RIG";setStatus("New female skeleton ready");}else if(activeSection==="male"){setStatus("Both new skeletons ready");}
-  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,shoulderSockets:female.shoulderSockets,shoulderGirdleBones:female.shoulderGirdleBones,humeriOnSocketPivots:female.humeriOnSocketPivots,connectionNode:female.connectionNode,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(femaleRoot),currentPose:()=>activePoses.female,ready:true};
+  window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",boneCount:female.attached,anatomicalParts:female.parts,bounds:female.bounds,shoulderSockets:female.shoulderSockets,shoulderGirdleBones:female.shoulderGirdleBones,humeriOnSocketPivots:female.humeriOnSocketPivots,connectionNode:female.connectionNode,missing:[],joints:Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.length])),jointAngles:()=>Object.fromEntries(Object.entries(femaleJoints).map(([k,v])=>[k,v.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))])),legWorldCenters:()=>legWorldCenters(femaleRoot),currentPose:()=>activePoses.female,skinLayerState:()=>{const names=[],visibleNames=[],visibleSkeleton=[];femaleRoot.traverse(o=>{if(o.userData?.femaleSkinLayer){names.push(o.name);if(o.visible)visibleNames.push(o.name);}if(o.userData?.skeletonLayer&&o.visible)visibleSkeleton.push(o.name);});return{ready:!!femaleSkinLayer?.ready,visible:visibleNames.length,names,visibleNames,visibleSkeleton,surface:femaleSkinLayer?.surfaceState?.()||null};},breastState:()=>femaleSkinLayer?.breastState?.()||null,limbState:()=>femaleSkinLayer?.limbState?.()||[],ready:true};
  }catch(error){const message=error?.message||String(error);console.error("New female skeleton failed:",error);window.__optimum3DFemale={source:"Open Anatomy 3D · anatomy-female.glb",ready:false,error:message};setStatus("Female skeleton failed",true);$("#view-hint").textContent=message;}
 }
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
 const externalAnatomySelect=$("#external-anatomy-preset"),externalAnatomyStatus=$("#external-anatomy-status");
+const breastSize=$("#female-breast-size"),breastLift=$("#female-breast-lift"),breastSpacing=$("#female-breast-spacing");
+function applyFemaleBreastControls(){femaleSkinLayer?.setBreast(Number(breastSize?.value||1),Number(breastLift?.value||0),Number(breastSpacing?.value||1));}
+[breastSize,breastLift,breastSpacing].filter(Boolean).forEach(input=>input.addEventListener("input",applyFemaleBreastControls));
 const placementBase=new THREE.Vector3(0,.875,.105);
 const placementMode=$("#apparel-transform-mode");
 const placementStatus=$("#apparel-placement-status");
@@ -546,7 +585,7 @@ canvas.addEventListener("pointercancel",endApparelDrag,true);
 applySavedPlacement();updatePlacementMode();
 $("#external-anatomy-remove").addEventListener("click",()=>{partsLegacyRemoved=true;externalAnatomyAttached=false;externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Legacy 1 hidden from the preview. Choose Restore Legacy 1 to put it back.";});
 $("#external-anatomy-restore").addEventListener("click",()=>{partsLegacyRemoved=false;selectExternalAnatomy();applyPartsVisibility();syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Legacy 1 · Average Size restored.";});
-function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>p.rotation[axis]=value);angleValue.textContent=slider.value+"°";}
+function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>p.rotation[axis]=value);if(activeSection==="female")femaleSkinLayer?.updatePose?.();angleValue.textContent=slider.value+"°";}
 function resetSection(section=activeSection){
  const targetPivots=section==="male"?malePivots:section==="female"?femalePivots:null;
  if(!targetPivots)return;
@@ -568,7 +607,7 @@ function pose(name,section=activeSection){
  if(name==="xpose"){set("shoulders","z",-2.25,true);set("hips","z",-.78,true);}
  if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
  if(name==="squat"){set("hips","x",-.48);set("knees","x",1.02);set("ankles","x",-.32);set("shoulders","x",-.2);}
- activePoses[section]=name;root.updateMatrixWorld(true);
+ activePoses[section]=name;root.updateMatrixWorld(true);if(section==="female")femaleSkinLayer?.updatePose?.();
  window.__optimum3DPoseState={section,name,appliedAt:performance.now(),angles:Object.fromEntries(Object.entries(targetJoints).map(([key,list])=>[key,list.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))]))};
  if(section===activeSection){slider.value=0;angleValue.textContent="0°";document.querySelectorAll("button[data-pose]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.pose===name)));}
  setStatus(name==="xpose"?"X-pose applied to "+section+" skeleton":name==="tpose"?"T-pose applied to "+section+" skeleton":name==="neutral"?"Neutral pose applied":name+" pose applied");
@@ -585,7 +624,7 @@ const partsViewToolbar=$("#parts-view-toolbar"),partsRemoveMainButton=$("#parts-
 const partsTransformInputs=[...document.querySelectorAll("[data-part-transform]")];
 const partsSavesKey="optimum-3d-editor-named-parts-v2";
 function partsMessage(message){if(partsStatus)partsStatus.textContent=message;}
-function getPartsRoot(){return partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;}
+function getPartsRoot(){if(!partsTargetSelect||partsTargetSelect.value==="none")return null;return partsTargetSelect.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;}
 function getPartsMeshes(root=getPartsRoot()){
  const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position)meshes.push(object);});return meshes;
 }
@@ -623,12 +662,28 @@ function syncPartTransformControls(){
 }
 function refreshPartsEditor(){
  if(!partsTargetSelect)return;
- const root=getPartsRoot(),meshes=getPartsMeshes(root);
+ const root=getPartsRoot();
+ if(!root){selectedPartMesh=null;selectPartsMesh(null);applyPartsVisibility();return;}
+ const meshes=getPartsMeshes(root);
  if(selectedPartMesh&&!meshes.includes(selectedPartMesh))selectedPartMesh=null;
  selectPartsMesh(selectedPartMesh||meshes[0]||null);
  partsOverallScale.value=String(THREE.MathUtils.clamp(root.scale.x,.35,2.5));
  $("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";
  applyPartsVisibility();
+}
+function syncPartsEmptyState(){
+ if(activeSection!=="parts")return;
+ const empty=!partsTargetSelect||partsTargetSelect.value==="none";
+ const placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
+ canvas.style.display=empty?"none":"block";
+ if(placeholder)placeholder.hidden=!empty;
+ if(title)title.textContent=empty?"Parts & apparel · no object selected":"External anatomy · parts & apparel";
+ if(description)description.textContent=empty?"Choose an object from “Visible item” to display it here. The model stays hidden until you make a selection.":"The selected component is shown by itself. Male-tab clothing and anatomy selections remain separate.";
+ const viewLabel=$("#view-label"),viewHint=$("#view-hint");
+ if(viewLabel)viewLabel.style.display=empty?"none":"";
+ if(viewHint)viewHint.style.display=empty?"none":"";
+ maleRoot.visible=!empty;
+ if(empty)setStatus("Select an object to begin editing");
 }
 function syncLegacyPelvicSurfaceVisibility(){
  const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
@@ -636,21 +691,28 @@ function syncLegacyPelvicSurfaceVisibility(){
  const partsMode=false;
  const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase;});
 }
+function syncLegacyAttachmentParent(){
+ const mount=maleRoot.userData.legacyPelvicMount;
+ const partsOwnsLegacy=activeSection==="parts"&&partsTargetSelect?.value==="legacy-1";
+ const parent=partsOwnsLegacy?maleRoot:mount;
+ if(parent&&legacyAnatomyRoot.parent!==parent){parent.attach(legacyAnatomyRoot);legacyAnatomyRoot.updateMatrixWorld(true);}
+}
 function applyPartsVisibility(){
  if(activeSection!=="parts")return;
+ syncLegacyAttachmentParent();
  maleRoot.visible=true;
- const legacySelected=partsTargetSelect?.value==="legacy-1";
+ const target=partsTargetSelect?.value||"none",legacySelected=target==="legacy-1";
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    // Legacy 1 is the selected part being edited, not part of the hidden main model.
-   // Keep its skinned child meshes visible even while the body and skeleton are hidden.
-   object.visible=false;
+   // Keep its skinned child meshes visible while the neutral body and skeleton stay hidden.
+   object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
- legacyAnatomyRoot.visible=legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=!legacySelected&&!partsBoneView;
+ legacyAnatomyRoot.visible=target!=="none"&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+ externalAnatomyRoot.visible=target!=="none"&&!legacySelected&&!partsBoneView;
  syncLegacyPelvicSurfaceVisibility();
 }
 function erasePartsAt(event){
@@ -751,6 +813,7 @@ function capturePartsState(name){
  })};
 }
 function savePartsVersion(){
+ if(!getPartsRoot()){partsMessage("Select an object before saving an edited version.");return;}
  const name=partsSaveName.value.trim();if(!name){partsMessage("Enter a name before saving this edited version.");partsSaveName.focus();return;}
  const saves=readPartsSaves(),existing=saves.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===partsTargetSelect.value);
  const payload=capturePartsState(name);if(existing>=0)saves[existing]=payload;else saves.push(payload);
@@ -759,13 +822,13 @@ function savePartsVersion(){
 }
 function loadPartsVersion(){
  const index=Number(partsSavedSelect.value),save=readPartsSaves()[index];if(!save)return;
- if(save.target!==partsTargetSelect.value){partsMessage("Choose the matching edit target before loading this saved version.");return;}
+ if(save.target!==partsTargetSelect.value||partsTargetSelect.value==="none"){partsMessage("Choose the matching edit target before loading this saved version.");return;}
  if(save.target==="external"){
   if(externalAnatomySelect.value==="legacy-1"){externalAnatomySelect.value="none";legacyAnatomyRoot.visible=false;externalAnatomyAttached=false;}
   if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
   externalAnatomyRoot.visible=true;externalAnatomyAttached=false;
  }
- const root=getPartsRoot();root.position.fromArray(save.rootPosition||root.position.toArray());root.rotation.fromArray(save.rootRotation||[0,0,0]);root.scale.fromArray(save.rootScale||[1,1,1]);
+ const root=getPartsRoot();if(!root)return;root.position.fromArray(save.rootPosition||root.position.toArray());root.rotation.fromArray(save.rootRotation||[0,0,0]);root.scale.fromArray(save.rootScale||[1,1,1]);
  const meshes=getPartsMeshes(root);
  (save.meshes||[]).forEach(data=>{
   const mesh=meshes[data.index];if(!mesh)return;ensurePartsBase(mesh);
@@ -775,24 +838,26 @@ function loadPartsVersion(){
  (save.joints||[]).forEach((data,index)=>{const pivot=malePivots.all[index];if(pivot&&pivot.name===data.name)pivot.rotation.fromArray(data.rotation);});
  selectPartsMesh(meshes[0]||null);refreshPartsEditor();partsMessage("Loaded “"+save.name+"”. You can continue editing and save it under another name.");
 }
-externalAnatomySelect.addEventListener("change",()=>{if(partsTargetSelect)partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";if(activeSection==="parts")refreshPartsEditor();});
+externalAnatomySelect.addEventListener("change",()=>{if(activeSection==="parts"&&partsTargetSelect){partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";refreshPartsEditor();}});
 partsTargetSelect?.addEventListener("change",()=>{
- if(partsTargetSelect.value==="legacy-1"){
-  externalAnatomySelect.value="legacy-1";selectExternalAnatomy();
- }else{
-  if(externalAnatomySelect.value==="legacy-1"){
-   externalAnatomySelect.value="none";legacyAnatomyRoot.visible=false;externalAnatomyAttached=false;
-  }
-  if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
-  externalAnatomyRoot.visible=true;externalAnatomyAttached=false;
+ if(partsTargetSelect.value==="none"){
+  legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;selectedPartMesh=null;refreshPartsEditor();syncPartsEmptyState();return;
  }
- refreshPartsEditor();
+ // The Parts workspace owns its target visibility. Do not mutate the Male
+ // tab's external-anatomy selection or attachment state.
+ if(partsTargetSelect.value==="legacy-1"){
+  legacyAnatomyRoot.visible=true;
+ }else{
+  if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
+  externalAnatomyRoot.visible=true;
+ }
+ refreshPartsEditor();syncPartsEmptyState();
 });
 partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes();selectPartsMesh(meshes[Number(partsComponentSelect.value)]||null);});
-partsOverallScale?.addEventListener("input",()=>{const root=getPartsRoot();root.scale.setScalar(Number(partsOverallScale.value));$("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";});
+partsOverallScale?.addEventListener("input",()=>{const root=getPartsRoot();if(!root)return;root.scale.setScalar(Number(partsOverallScale.value));$("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";});
 partsTransformInputs.forEach(input=>input.addEventListener("input",()=>{
  if(!selectedPartMesh)return;const type=input.dataset.partTransform,axis=input.dataset.axis,value=Number(input.value);
  if(type==="position")selectedPartMesh.position[axis]=value;
@@ -816,7 +881,7 @@ $("#parts-save")?.addEventListener("click",savePartsVersion);
 $("#parts-load")?.addEventListener("click",loadPartsVersion);
 populatePartsSaves();
 window.__optimumPartsEditor={
- state:()=>{const root=getPartsRoot(),meshes=getPartsMeshes(root);root.updateWorldMatrix(true,false);return{target:partsTargetSelect?.value||null,tool:partsTool,meshCount:meshes.length,selectedName:selectedPartMesh?.name||null,selectedScale:selectedPartMesh?.scale?.toArray?.()||null,selectedPosition:selectedPartMesh?.position?.toArray?.()||null,erasedFaces:selectedPartMesh?[...(selectedPartMesh.userData.partsErasedFaces||[])].length:0,rootScale:root.scale.toArray(),rootWorldPosition:root.getWorldPosition(new THREE.Vector3()).toArray(),selectedWorldCenter:(()=>{if(!selectedPartMesh)return null;selectedPartMesh.updateWorldMatrix(true,false);return selectedPartMesh.localToWorld(selectedPartMesh.geometry.boundingBox.getCenter(new THREE.Vector3())).toArray();})(),boneView:partsBoneView,hideMain:partsHideMain,neutralBaseVisible:!!maleRoot.userData.neutralPelvicBase?.visible,visibleSkeleton:(()=>{const names=[];maleRoot.traverse(o=>{if(o.userData?.skeletonLayer&&o.visible)names.push(o.name);});return names;})(),visibleSkin:(()=>{let count=0;maleRoot.traverse(o=>{if(o.userData?.skinLayer&&o.visible&&!o.userData?.legacyAnatomyPart)count++;});return count;})(),legacySource:maleRoot.userData.legacyAverageSource||null,legacyVisible:legacyAnatomyRoot.visible,externalVisible:externalAnatomyRoot.visible,legacySkinnedCount:getPartsMeshes(legacyAnatomyRoot).filter(mesh=>mesh.isSkinnedMesh).length,legacyMaterials:getPartsMeshes(legacyAnatomyRoot).map(mesh=>{const material=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;return{name:mesh.name,skinned:mesh.isSkinnedMesh===true,type:material?.type||null,color:material?.color?.getHexString?.()||null,emissive:material?.emissive?.getHexString?.()||null,emissiveIntensity:material?.emissiveIntensity??0,hasBaseMap:!!material?.map,depthTest:material?.depthTest,castShadow:mesh.castShadow,receiveShadow:mesh.receiveShadow};})};},
+ state:()=>{const root=getPartsRoot(),meshes=getPartsMeshes(root);root?.updateWorldMatrix(true,false);return{target:partsTargetSelect?.value||null,tool:partsTool,meshCount:meshes.length,selectedName:selectedPartMesh?.name||null,selectedScale:selectedPartMesh?.scale?.toArray?.()||null,selectedPosition:selectedPartMesh?.position?.toArray?.()||null,erasedFaces:selectedPartMesh?[...(selectedPartMesh.userData.partsErasedFaces||[])].length:0,rootScale:root?.scale?.toArray?.()||null,rootWorldPosition:root?.getWorldPosition?.(new THREE.Vector3()).toArray()||null,selectedWorldCenter:(()=>{if(!selectedPartMesh)return null;selectedPartMesh.updateWorldMatrix(true,false);return selectedPartMesh.localToWorld(selectedPartMesh.geometry.boundingBox.getCenter(new THREE.Vector3())).toArray();})(),boneView:partsBoneView,hideMain:partsHideMain,neutralBaseVisible:!!maleRoot.userData.neutralPelvicBase?.visible,visibleSkeleton:(()=>{const names=[];maleRoot.traverse(o=>{if(o.userData?.skeletonLayer&&o.visible)names.push(o.name);});return names;})(),visibleSkin:(()=>{let count=0;maleRoot.traverse(o=>{if(o.userData?.skinLayer&&o.visible&&!o.userData?.legacyAnatomyPart)count++;});return count;})(),legacySource:maleRoot.userData.legacyAverageSource||null,legacyVisible:legacyAnatomyRoot.visible,legacyEffectivelyVisible:(()=>{for(let node=legacyAnatomyRoot;node;node=node.parent)if(!node.visible)return false;return true;})(),externalVisible:externalAnatomyRoot.visible,legacySkinnedCount:getPartsMeshes(legacyAnatomyRoot).filter(mesh=>mesh.isSkinnedMesh).length,legacyMaterials:getPartsMeshes(legacyAnatomyRoot).map(mesh=>{const material=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;return{name:mesh.name,skinned:mesh.isSkinnedMesh===true,type:material?.type||null,color:material?.color?.getHexString?.()||null,emissive:material?.emissive?.getHexString?.()||null,emissiveIntensity:material?.emissiveIntensity??0,hasBaseMap:!!material?.map,depthTest:material?.depthTest,castShadow:mesh.castShadow,receiveShadow:mesh.receiveShadow};})};},
  pickPoint:()=>{if(!selectedPartMesh)return null;const geometry=selectedPartMesh.geometry,position=geometry.getAttribute("position"),index=geometry.getIndex();selectedPartMesh.updateWorldMatrix(true,false);camera.updateMatrixWorld(true);const rect=canvas.getBoundingClientRect(),raycaster=new THREE.Raycaster(),faceCount=(index?.count||position.count)/3,stride=Math.max(1,Math.floor(faceCount/400));for(let face=0;face<faceCount;face+=stride){const a=index?index.getX(face*3):face*3,b=index?index.getX(face*3+1):face*3+1,c=index?index.getX(face*3+2):face*3+2;const point=new THREE.Vector3(position.getX(a)+position.getX(b)+position.getX(c),position.getY(a)+position.getY(b)+position.getY(c),position.getZ(a)+position.getZ(b)+position.getZ(c)).multiplyScalar(1/3);selectedPartMesh.localToWorld(point);const ndc=point.clone().project(camera),x=rect.left+(ndc.x+1)*rect.width/2,y=rect.top+(1-ndc.y)*rect.height/2;if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)continue;raycaster.setFromCamera(new THREE.Vector2(ndc.x,ndc.y),camera);if(raycaster.intersectObject(selectedPartMesh,false).length)return{x,y,hit:true,face};}return null;}
 };
 
@@ -830,23 +895,28 @@ resize();animate();loadBothModels();
  const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
+  const section=tab.dataset.section;saveSectionCamera(activeSection);activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
-  maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
+  maleAppearance?.setVisible(male);femaleAppearance?.setVisible(female);
+  if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=male&&activeLayer!=="skin";
+  if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=female&&activeLayer!=="skin";
+  maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(female&&activeLayer==="skin");
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else if(o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?false:(male&&activeLayer==="skin");}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
-  skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
+  skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady)||(female&&femaleSkinLayer?.ready);
+  skinLayerNotice.textContent=female?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
-  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();}
+  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}
   document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   document.querySelectorAll('[data-widget-id="external-anatomy"],[data-widget-id="interchangeable-assembly"],[data-widget-id="apparel-placement"]').forEach(widget=>widget.hidden=!male);
   maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
-  if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):"FEMALE SKELETON · ARTICULATED RIG";
-   if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
+  femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(female&&activeLayer==="skin");});
+  if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):(activeLayer==="skin"&&femaleSkinLayer?.ready?"FEMALE SKIN · ARTICULATED OUTER SHELL":"FEMALE SKELETON · ARTICULATED RIG");
+   if(male&&maleReady){if(!restoreSectionCamera("male"))frameModel(maleRoot);}if(female&&femaleReady){if(!restoreSectionCamera("female"))frameModel(femaleRoot);}
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
-  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();setStatus("External anatomy close-up ready");}
+  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
  }
 
  const layerTabs=[...document.querySelectorAll(".layer-tab")];
@@ -867,11 +937,18 @@ resize();animate();loadBothModels();
   // groups are ready for independent loading/removal once skin assets exist.
   maleSkinRoot.visible=false;
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.skinSection==="neutral-pelvis-base"){if(activeSection!=="male"||activeLayer!=="skin")o.visible=false;}else o.visible=activeSection==="male"&&activeLayer==="skin";}if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
-  femaleSkinRoot.visible=activeSection==="female"&&activeLayer==="skin";
-  skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady);
+  const shoulderTransitions=maleRoot.userData.maleSkinSections?.["shoulder-web"];if(shoulderTransitions)shoulderTransitions.visible=activeSection==="male"&&activeLayer==="skin";
+
+  femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(activeSection==="female"&&activeLayer==="skin");
+  if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=activeSection==="male"&&activeLayer!=="skin";
+  if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=activeSection==="female"&&activeLayer!=="skin";
+  femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(activeSection==="female"&&activeLayer==="skin");});
+  skinLayerNotice.hidden=activeLayer!=="skin"||(activeSection==="male"&&maleReady)||(activeSection==="female"&&femaleSkinLayer?.ready);
+  skinLayerNotice.textContent=activeSection==="female"?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   if(activeLayer==="skeleton"){label.textContent=(activeSection==="male"?"MALE":"FEMALE")+" SKELETON · ARTICULATED RIG";setStatus("Skeleton layer selected");}
   else if(activeSection==="male"&&maleReady){label.textContent="MALE SKIN · ARTICULATED OUTER SHELL";setStatus("Male skin shell loaded · articulated sections");}
-  else setStatus(maleReady&&activeSection==="male"?"Male skin shell loaded · articulated sections":"Skin layer workspace · awaiting skin asset");
+  else if(activeSection==="female"&&femaleSkinLayer?.ready){label.textContent="FEMALE SKIN · ARTICULATED OUTER SHELL";setStatus("Female skin shell loaded · articulated sections");}
+  else setStatus("Skin layer workspace · awaiting skin asset");
  }
  layerTabs.forEach(tab=>{
   const activate=()=>selectLayer(tab);
