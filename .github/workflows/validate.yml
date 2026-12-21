@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=344"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=349"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -148,87 +148,33 @@ jobs:
           }
           if ((debug.skinSurface?.neutralPelvicBaseMeshes || 0) < 1) throw new Error('The smooth neutral pelvic base is missing beneath Legacy 1.');
           for (const detail of ['Smooth bald scalp contour','Left defined ear','Right defined ear']) if (skinState.names.includes(detail)) throw new Error('Removed procedural head geometry is still present: ' + detail);
-          if (debug.skinSurface.boundaryTopology.sleeveExtensionCount < 16 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax <= 0 || debug.skinSurface.boundaryTopology.sleeveExtensionDistanceMax > 0.085) throw new Error('All 16 limb joint ends must be bridged by integrated skinned sleeves: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
-          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.anchoredEndpointVertices < 1 || debug.skinSurface.receivesShadow !== false) {
-            throw new Error('Imported male skin surface did not validate its anatomical exclusions and triangle inventory: ' + JSON.stringify(debug.skinSurface));
+          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.receivesShadow !== true) {
+            throw new Error('Continuous male skin surface did not validate its anatomical exclusions, triangle inventory and shadow reception: ' + JSON.stringify(debug.skinSurface));
           }
-          if (!debug.skinSurface.boundaryTopology || debug.skinSurface.boundaryTopology.uniqueEdges < 1000 || !debug.skinSurface.boundaryTopology.sectionPairs || debug.skinSurface.boundaryTopology.sharedSectionEdges < 100 || debug.skinSurface.boundaryTopology.sharedBoundaryVertices < 100 || debug.skinSurface.boundaryTopology.sharedBoundaryNormals < 100 || debug.skinSurface.boundaryTopology.transitionBlendVertices < 100) {
-            throw new Error('Connected male skin sections must reconcile shared joint vertices, normals and bone influences: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          const topology = debug.skinSurface.boundaryTopology;
+          if (!topology?.continuousUnifiedSurface || topology.bodySkinnedMeshes !== 1 || topology.independentJointShells !== 0 || topology.independentJointCaps !== 0 || topology.bodyTriangles < 1000 || topology.weldedVertices < 100) {
+            throw new Error('Male skin must use one welded, continuously skinned body surface rather than separate joint shells and caps: ' + JSON.stringify(topology));
           }
-          console.log('MALE_SKIN_INDEPENDENT_SHELL_TOPOLOGY', JSON.stringify(debug.skinSurface.boundaryTopology));
-          if (debug.skinSurface.boundaryTopology.closedShellBoundaryLoops < 40 || debug.skinSurface.boundaryTopology.pairedBoundaryLoopPairs < 20 || debug.skinSurface.boundaryTopology.closedShellCapTriangles < 1000) {
-            throw new Error('Independent male skin shells must bridge paired inner/outer contours into closed sleeve rims instead of filling each contour with a flat disk: ' + JSON.stringify(debug.skinSurface.boundaryTopology));
+          if (!debug.skinSections?.body || debug.skinSections.body.meshCount !== 1 || debug.skinSections.body.vertices < 3000 || !debug.skinSections['neutral-pelvis-base'] || debug.skinSections['neutral-pelvis-base'].meshCount < 1) {
+            throw new Error('Unified male skin body and removable neutral pelvic cover are missing: ' + JSON.stringify(debug.skinSections));
           }
-          if (!debug.skinSurface.boundaryTopology.boundaryLoopProximities?.every(pair => pair.section === 'torso-head' ? pair.pairSeparation < 0.15 : pair.pairSeparation < 0.04)) {
-            throw new Error('Male skin boundary pairing found contours that are too far apart for their shell or pelvic bridge: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
+          if (!debug.skinSections?.['shoulder-web'] || debug.skinSections['shoulder-web'].meshCount !== 2 || !debug.skinSections['shoulder-web'].visible || debug.skinSections['shoulder-web'].castsShadow !== 0 || debug.skinSections['shoulder-web'].receivesShadow !== 0) {
+            throw new Error('Two shoulder transition patches must fill the axillary gaps without self-shadowing seams: ' + JSON.stringify(debug.skinSections['shoulder-web']));
           }
-          if (debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'overlapping-neutral-base').length !== 1) {
-            throw new Error('The neutral pelvic base must remain one overlapping, removable surface cap: ' + JSON.stringify(debug.skinSurface.boundaryTopology.boundaryLoopProximities));
-          }
-          const expectedSharedSeamEndpoints = ['upper-arm-l','upper-arm-r','forearm-l','forearm-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r'].flatMap(section => [section + ':start', section + ':end']);
-          const actualSharedSeamEndpoints = debug.skinSurface.boundaryTopology.sharedJointSeamEndpoints || [];
-          const sharedSeamPairs = debug.skinSurface.boundaryTopology.boundaryLoopProximities.filter(pair => pair.closureMode === 'shared-joint-seam' && pair.section !== 'torso-head');
-          if (debug.skinSurface.boundaryTopology.sharedJointSeamCount !== 16 || expectedSharedSeamEndpoints.some(endpoint => !actualSharedSeamEndpoints.includes(endpoint)) || sharedSeamPairs.length !== 16) {
-            throw new Error('All 16 limb ends must connect through shared, reconciled skin seams rather than visible caps: ' + JSON.stringify({ expected: expectedSharedSeamEndpoints, actual: actualSharedSeamEndpoints, pairs: sharedSeamPairs }));
-          }
-          const overlapTopology = debug.skinSurface.boundaryTopology;
-          if (overlapTopology.sharedBoundaryVertices < 100 || overlapTopology.sharedBoundaryNormals < 100 || overlapTopology.transitionBlendVertices < 100 || overlapTopology.axillaryBridgeCount !== 2 || overlapTopology.pelvicBridgeOutwardBulge < 0.015 || overlapTopology.neutralPelvicCover !== true) {
-            throw new Error('The torso, shoulders, hips and limb sections must share smooth, weighted skin seams with a continuous pelvic base: ' + JSON.stringify(overlapTopology));
-          }
-          const endpointBonePairs = {
-            'upper-arm-l': ['Male skin rig · l shoulders', 'Male skin rig · l elbows'],
-            'upper-arm-r': ['Male skin rig · r shoulders', 'Male skin rig · r elbows'],
-            'forearm-l': ['Male skin rig · l elbows', 'Male skin rig · l wrists'],
-            'forearm-r': ['Male skin rig · r elbows', 'Male skin rig · r wrists'],
-            'thigh-l': ['Male skin rig · l hips', 'Male skin rig · l knees'],
-            'thigh-r': ['Male skin rig · r hips', 'Male skin rig · r knees'],
-            'lower-leg-l': ['Male skin rig · l knees', 'Male skin rig · l ankles'],
-            'lower-leg-r': ['Male skin rig · r knees', 'Male skin rig · r ankles']
-          };
-          for (const [section, expectedBones] of Object.entries(endpointBonePairs)) {
-            const actualBones = debug.skinSurface.sectionBoneUsage?.[section] || [];
-            if (expectedBones.some(bone => !actualBones.includes(bone))) {
-              throw new Error('Independent male skin segment is not anchored to both of its assigned joints: ' + JSON.stringify({ section, expectedBones, actualBones }));
-            }
-          }
-          if (debug.skinSurface.boundaryTopology.sharedSectionEdges < 1) console.warn('No exact shared edges across skin sections; joint transitions will need geometric overlap sleeves.');
-          const expectedSkinSections = ['torso-head','upper-arm-l','upper-arm-r','forearm-l','forearm-r','hand-l','hand-r','thigh-l','thigh-r','lower-leg-l','lower-leg-r','foot-l','foot-r'];
-          if (!debug.skinSections || expectedSkinSections.some(key => !debug.skinSections[key] || debug.skinSections[key].meshCount < 1 || debug.skinSections[key].vertices < 3)) {
-            throw new Error('Male skin is missing an independently replaceable anatomical section: ' + JSON.stringify(debug.skinSections));
-          }
-          const allowedSkinBones = {
-            'torso-head': ['Male skin rig · root','Male skin rig · spine','Male skin rig · neck','Male skin rig · l shoulders','Male skin rig · r shoulders','Male skin rig · l hips','Male skin rig · r hips'],
-            'upper-arm-l': ['Male skin rig · l shoulders','Male skin rig · l elbows','Male skin rig · spine'],
-            'upper-arm-r': ['Male skin rig · r shoulders','Male skin rig · r elbows','Male skin rig · spine'],
-            'forearm-l': ['Male skin rig · l elbows','Male skin rig · l wrists','Male skin rig · l shoulders','Male skin rig · spine'],
-            'forearm-r': ['Male skin rig · r elbows','Male skin rig · r wrists','Male skin rig · r shoulders','Male skin rig · spine'],
-            'hand-l': ['Male skin rig · l wrists','Male skin rig · l elbows'],
-            'hand-r': ['Male skin rig · r wrists','Male skin rig · r elbows'],
-            'thigh-l': ['Male skin rig · l hips','Male skin rig · l knees','Male skin rig · root'],
-            'thigh-r': ['Male skin rig · r hips','Male skin rig · r knees','Male skin rig · root'],
-            'lower-leg-l': ['Male skin rig · l knees','Male skin rig · l ankles','Male skin rig · l hips','Male skin rig · root'],
-            'lower-leg-r': ['Male skin rig · r knees','Male skin rig · r ankles','Male skin rig · r hips','Male skin rig · root'],
-            'foot-l': ['Male skin rig · l ankles','Male skin rig · l knees'],
-            'foot-r': ['Male skin rig · r ankles','Male skin rig · r knees']
-          };
-          for (const [section, usedBones] of Object.entries(allowedSkinBones)) {
-            const actual = debug.skinSurface.sectionBoneUsage?.[section] || [];
-            if (!actual.length || actual.some(name => !usedBones.includes(name))) {
-              throw new Error('Male skin shell ' + section + ' has an influence outside its assigned bones: ' + JSON.stringify({actual,allowed:usedBones}));
-            }
-          }
-          console.log('MALE_SKIN_SECTION_BONE_USAGE', JSON.stringify(debug.skinSurface.sectionBoneUsage));
+          console.log('MALE_SKIN_CONTINUOUS_TOPOLOGY', JSON.stringify(topology));
+          const bodyBones = debug.skinSurface.sectionBoneUsage?.body || [];
+          if (bodyBones.length < 8) throw new Error('Unified male skin surface is not distributed across the articulated rig: ' + JSON.stringify(bodyBones));
           const sectionToggle = await page.evaluate(() => {
             const api = window.__optimum3DEditor;
-            const before = api.skinSections()['upper-arm-l'].visible;
-            const hidden = api.setSkinSectionVisible('upper-arm-l', false);
-            const afterHide = api.skinSections()['upper-arm-l'].visible;
-            const shown = api.setSkinSectionVisible('upper-arm-l', true);
-            const afterShow = api.skinSections()['upper-arm-l'].visible;
+            const before = api.skinSections()['body'].visible;
+            const hidden = api.setSkinSectionVisible('body', false);
+            const afterHide = api.skinSections()['body'].visible;
+            const shown = api.setSkinSectionVisible('body', true);
+            const afterShow = api.skinSections()['body'].visible;
             return { before, hidden, afterHide, shown, afterShow };
           });
           if (!sectionToggle.before || !sectionToggle.hidden || sectionToggle.afterHide || !sectionToggle.shown || !sectionToggle.afterShow) {
-            throw new Error('Male upper-arm skin section cannot be independently hidden and restored: ' + JSON.stringify(sectionToggle));
+            throw new Error('Unified male skin body cannot be hidden and restored: ' + JSON.stringify(sectionToggle));
           }
           if (skinState.names.some(name => /genital|penis|scrotum/i.test(name))) {
             throw new Error('Male skin mesh names must not expose genital anatomy: ' + JSON.stringify(skinState.names));
