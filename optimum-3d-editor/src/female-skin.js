@@ -148,7 +148,7 @@ export function buildFemaleSkin(THREE,root){
  let surfaceUpdateCount=0;
  function rebuildBodySurface(){
   root.updateMatrixWorld(true);
-  const spine=jointPoint("Female spine"),neck=jointPoint("Female neck"),headCenter=head.getWorldPosition(new THREE.Vector3());
+  const spine=jointPoint("Female spine"),neck=jointPoint("Female neck"),headCenter=headMesh.getWorldPosition(new THREE.Vector3());
   const shoulders=["l","r"].map(side=>jointPoint("Female "+side+" glenohumeral socket")),hips=["l","r"].map(side=>jointPoint("Female "+side+" hip"));
   const shoulderMid=shoulders[0].clone().add(shoulders[1]).multiplyScalar(.5),hipMid=hips[0].clone().add(hips[1]).multiplyScalar(.5);
   const waist=hipMid.clone().lerp(spine,.42),chest=spine.clone().lerp(shoulderMid,.48),handEnds={},footEnds={};
