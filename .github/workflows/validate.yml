@@ -485,7 +485,8 @@ jobs:
           await page.evaluate(() => localStorage.removeItem('optimum-3d-editor-model-profiles-v1'));
           await page.locator('#model-save-name').fill('QA Neutral Model');
           await page.locator('#model-save').click();
-          if ((await page.locator('#model-saved-list option').count()) !== 2) throw new Error('Named model was not added to the saved model list.');
+          const firstSavedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent || null, options: [...document.querySelectorAll('#model-saved-list option')].map(option => ({ value: option.value, text: option.textContent })), rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]'), maleTab: document.querySelector('#male-tab')?.getAttribute('aria-selected'), femaleTab: document.querySelector('#female-tab')?.getAttribute('aria-selected') }));
+          if (firstSavedModel.options.length !== 2 || firstSavedModel.rows.length !== 1 || !firstSavedModel.status?.includes('Saved')) throw new Error('Named model save diagnostic: ' + JSON.stringify(firstSavedModel));
           await page.locator('#external-anatomy-preset').selectOption('legacy-1');
           await page.locator('#model-save-name').fill('QA Legacy 1 Model');
           await page.locator('#model-save').click();
