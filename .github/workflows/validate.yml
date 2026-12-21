@@ -28,6 +28,8 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
+      - name: Install the pinned Three.js module for geometry unit tests
+        run: npm install --no-save three@0.180.0
       - name: Run smoke tests
         run: node --test tests/*.test.mjs
       - name: Validate static release artifact (including isolated skeleton-only editor assets)
