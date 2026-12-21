@@ -163,8 +163,8 @@ export function buildFemaleSkin(THREE,root){
   const localPoints=points.map(localPoint),bounds=new THREE.Box3().setFromPoints(localPoints),height=bounds.max.y-bounds.min.y;
   bounds.expandByVector(new THREE.Vector3(height*.16,height*.09,height*.14));
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
-  const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*.86)});};
-  const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.25)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
+  const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*1.1)});};
+  const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.4)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
   addTube(hipMid,waist,.115);addTube(waist,chest,.105);addTube(chest,shoulderMid,.095);addTube(shoulderMid,neck,.055);
   addBall(hipMid,.125);addBall(waist,.095);addBall(chest,.115);addBall(shoulderMid,.085);addBall(neck,.055);
   addBall(headCenter,.095);addBall(new THREE.Vector3(headCenter.x,headCenter.y-headHeight*.24,headCenter.z),.072);
@@ -174,10 +174,10 @@ export function buildFemaleSkin(THREE,root){
    addBall(shoulder,.052);addTube(shoulder,elbow,.043);addBall(elbow,.043);addTube(elbow,wrist,.034);addBall(wrist,.032);addTube(wrist,handEnds[side],.029);
    addBall(hip,.073);addTube(hip,knee,.060);addBall(knee,.052);addTube(knee,ankle,.043);addBall(ankle,.039);addTube(ankle,footEnds[side],.04);
   }
-  const resolution=32,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.5;
+  const resolution=24,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
   for(let z=0;z<=resolution;z++)for(let y=0;y<=resolution;y++)for(let x=0;x<=resolution;x++){
    const p=new THREE.Vector3(x/resolution,y/resolution,z/resolution);let field=0;
-   for(const ball of balls){const distanceSq=p.distanceToSquared(ball.center);field+=Math.exp(-distanceSq/(2*ball.radius*ball.radius));}
+   for(const ball of balls){const distanceSq=p.distanceToSquared(ball.center),influence=Math.max(0,1-distanceSq/(ball.radius*ball.radius));field+=influence*influence;}
    values[gridIndex(x,y,z)]=field;
   }
   const cubeOffsets=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
@@ -185,10 +185,14 @@ export function buildFemaleSkin(THREE,root){
   const positions=[],uvs=[],normals=[];
   const interpolate=(a,b,pa,pb)=>{const t=THREE.MathUtils.clamp((iso-a)/(b-a||1e-8),0,1);return pa.clone().lerp(pb,t);};
   const toLocal=p=>new THREE.Vector3(bounds.min.x+p.x*size.x,bounds.min.y+p.y*size.y,bounds.min.z+p.z*size.z);
+  const normalCache=new Map();
   const outwardNormal=p=>{
-   const normal=new THREE.Vector3();
-   for(const ball of balls){const delta=p.clone().sub(ball.center),radiusSq=ball.radius*ball.radius,weight=Math.exp(-delta.lengthSq()/(2*radiusSq))/radiusSq;normal.addScaledVector(delta,weight);}
-   return normal.set(normal.x/size.x,normal.y/size.y,normal.z/size.z).normalize();
+   const key=[p.x,p.y,p.z].map(value=>Math.round(value*1e5)).join(":");
+   const cached=normalCache.get(key);if(cached)return cached.clone();
+   let nearest=balls[0],nearestDistance=Infinity;
+   for(const ball of balls){const distance=p.distanceToSquared(ball.center);if(distance<nearestDistance){nearestDistance=distance;nearest=ball;}}
+   const normal=p.clone().sub(nearest.center).set((p.x-nearest.center.x)/size.x,(p.y-nearest.center.y)/size.y,(p.z-nearest.center.z)/size.z).normalize();
+   normalCache.set(key,normal.clone());return normal;
   };
   const pushTriangle=(a,b,c)=>{
    const centroid=a.clone().add(b).add(c).multiplyScalar(1/3),normal=b.clone().sub(a).cross(c.clone().sub(a));
