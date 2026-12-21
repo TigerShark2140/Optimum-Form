@@ -384,6 +384,14 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           const defaultMaleAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (defaultMaleAnatomy.preset !== 'none' || defaultMaleAnatomy.attached) throw new Error('The default male model must start with no optional anatomy: ' + JSON.stringify(defaultMaleAnatomy));
+          await page.locator('#model-save-name').fill('CI Neutral Male');
+          await page.locator('#model-save').click();
+          const savedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent, option: document.querySelector('#model-saved-list option:last-child')?.textContent, rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]') }));
+          if (!savedModel.status?.includes('Saved') || !savedModel.option?.includes('CI Neutral Male') || savedModel.rows.length !== 1 || savedModel.rows[0].optionalAnatomy !== false || savedModel.rows[0].section !== 'male') throw new Error('Named model save must persist a neutral, no-optional-anatomy profile on this device: ' + JSON.stringify(savedModel));
+          await page.locator('[data-pose="xpose"]').click();
+          await page.locator('#model-load').click();
+          const restoredModel = await page.evaluate(() => ({ pose: window.__optimum3DEditor.currentPose(), attached: window.__optimum3DEditor.externalAnatomyState().attached, status: document.querySelector('#model-save-status')?.textContent }));
+          if (restoredModel.pose !== 'neutral' || restoredModel.attached || !restoredModel.status?.includes('Loaded')) throw new Error('Loading a saved model must restore its named neutral pose without optional anatomy: ' + JSON.stringify(restoredModel));
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
           const emptyParts = await page.evaluate(() => window.__optimumPartsEditor.state());
