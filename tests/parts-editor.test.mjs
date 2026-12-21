@@ -68,3 +68,8 @@ test('Legacy 1 is an optional removable component over a complete neutral pelvic
   assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
   assert.match(skin, /neutral-pelvis-base/);
 });
+
+test('Legacy 1 recovered surface is explicitly enabled before it is attached', () => {
+  assert.match(main, /section\.visible=true;\s*section\.traverse\(object=>\{[\s\S]*?object\.visible=true/);
+  assert.match(main, /legacyAnatomyRoot\.attach\(section\)/);
+});
