@@ -265,7 +265,7 @@ jobs:
           const femaleLabel = (await page.locator('#view-label').textContent())?.trim() || '';
           if (!femaleLabel.startsWith('FEMALE SKELETON')) throw new Error('Female tab displayed the wrong model label before posing: ' + femaleLabel);
           console.log('FEMALE_LABEL_BEFORE_POSE ' + femaleLabel);
-          await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').selectOption('none');
+          await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('none');
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
@@ -281,7 +281,7 @@ jobs:
           await page.locator('#female-breast-spacing').evaluate(el => { el.value='1.25'; el.dispatchEvent(new Event('input',{bubbles:true})); });
           const breastState = await page.evaluate(() => window.__optimum3DFemale.breastState());
           if (!breastState || Math.abs(breastState.scale[0]-1.35)>.01 || Math.abs(breastState.position[1]-.04)>.003 || breastState.breastPositions[1][0]-breastState.breastPositions[0][0] < .1) throw new Error('Female breast size, vertical position and spacing controls did not apply: '+JSON.stringify(breastState));
-          await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').selectOption('hoodie');
+          await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
           await page.locator('#skeleton-layer-tab').tap();
           const femaleSkeletonRestored = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           if (femaleSkeletonRestored.visible !== 0 || femaleSkeletonRestored.visibleSkeleton.length < 20) throw new Error('Switching back to Female Skeleton did not hide skin and restore bones: '+JSON.stringify(femaleSkeletonRestored));
