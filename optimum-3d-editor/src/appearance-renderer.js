@@ -254,7 +254,7 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  const clothingRoot=new THREE.Group();clothingRoot.name=sex+" appearance · clothing";clothingRoot.userData.sleeveRoots=[];root.add(clothingRoot);
  const torsoBounds=collectBounds(THREE,root,/^(ribs_|sternum|spine_thoracic|spine_lumbar)/i);
  const pelvisBounds=collectBounds(THREE,root,/^pelvis$/i);
- const state={hair:"none",eyes:null,clothing:[]};
+ const state={hair:"none",eyes:null,clothing:[],clothingColor:"#31445a"};
  function apply(next={}){
   if(next.hair!==undefined&&next.hair!==state.hair){state.hair=next.hair;disposeChildren(hairRoot);if(state.hair!=="none")makeHair(THREE,hairRoot,headCenter,headSize,state.hair);}
   if(next.eyes!==undefined&&next.eyes!==state.eyes){state.eyes=next.eyes;disposeChildren(eyeRoot);makeEyes(THREE,eyeRoot,headCenter,headSize,state.eyes);}
@@ -268,7 +268,11 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
     }
    }
   }
-  return{...state};
+  if(next.clothingColor!==undefined&&next.clothingColor!==state.clothingColor){
+   state.clothingColor=next.clothingColor;
+   clothingRoot.traverse(object=>{if(object.isMesh&&object.material){for(const material of Array.isArray(object.material)?object.material:[object.material])material.color?.set(state.clothingColor);}});
+  }
+  return{...state,clothing:[...state.clothing]};
  }
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
  apply({eyes:"blue"});
