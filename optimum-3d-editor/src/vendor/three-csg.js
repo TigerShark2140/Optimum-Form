@@ -114,7 +114,7 @@ let Polygon = function (vertices, shared, plane) {
         getTag: function () {
             let result = this.tag;
             if (!result) {
-                result = getTag();
+                result = nextTag();
                 this.tag = result;
             }
             return result;
