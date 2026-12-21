@@ -46,7 +46,7 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
-          grep -q 'src="./src/main.js?v=391"' dist/optimum-3d-editor/index.html
+          grep -q 'src="./src/main.js?v=392"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
@@ -149,7 +149,7 @@ jobs:
           }
           if ((debug.skinSurface?.neutralPelvicBaseMeshes || 0) < 1) throw new Error('The smooth neutral pelvic base is missing beneath Legacy 1.');
           for (const detail of ['Smooth bald scalp contour','Left defined ear','Right defined ear']) if (skinState.names.includes(detail)) throw new Error('Removed procedural head geometry is still present: ' + detail);
-          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.receivesShadow !== false) {
+          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.excludedHairTriangles < 1 || debug.skinSurface.receivesShadow !== false) {
             throw new Error('Continuous male skin surface did not validate its anatomical exclusions, triangle inventory and shadow reception: ' + JSON.stringify(debug.skinSurface));
           }
           const topology = debug.skinSurface.boundaryTopology;
