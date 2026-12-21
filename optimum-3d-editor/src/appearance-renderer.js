@@ -130,7 +130,7 @@ function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot
   for(const index of ids){
    const point=new THREE.Vector3(p.getX(index),p.getY(index),p.getZ(index)).applyMatrix4(transform);
    const normal=n?new THREE.Vector3(n.getX(index),n.getY(index),n.getZ(index)).applyMatrix3(normalMatrix).normalize():new THREE.Vector3(0,1,0);
-   point.addScaledVector(normal,.006);
+   point.addScaledVector(normal,.009);
    positions.push(point.x,point.y,point.z);normals.push(normal.x,normal.y,normal.z);
    uvs.push(uv?uv.getX(index):0,uv?uv.getY(index):0);
    for(let slot=0;slot<4;slot++){
@@ -150,7 +150,7 @@ function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot
  garmentGeometry.computeBoundingBox();garmentGeometry.computeBoundingSphere();
  const garment=new THREE.SkinnedMesh(garmentGeometry,material);
  garment.name=name;garment.castShadow=true;garment.receiveShadow=true;garment.frustumCulled=false;
- garment.userData.appearanceLayer=true;garment.userData.skinnedGarment=true;garment.userData.triangleCount=positions.length/9;
+ garment.userData.appearanceLayer=true;garment.userData.skinnedGarment=true;garment.userData.garmentPart=true;garment.userData.surfaceClearanceMeters=.009;garment.userData.triangleCount=positions.length/9;
  clothingRoot.add(garment);root.updateMatrixWorld(true);garment.bind(skeleton);
  return garment;
 }
@@ -323,5 +323,5 @@ export function createAppearanceSet(THREE,root,sex,skeleton){
  function setVisible(visible){hairRoot.visible=eyeRoot.visible=clothingRoot.visible=!!visible;for(const sleeveRoot of clothingRoot.userData.sleeveRoots||[])sleeveRoot.visible=!!visible;}
  // Eyes remain absent until a colour is explicitly selected.
  const boundsInfo=box=>({min:box.min.toArray(),max:box.max.toArray(),size:box.getSize(new THREE.Vector3()).toArray()});
- return{ready:true,apply,setVisible,state:()=>({...state,clothing:[...state.clothing]}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){let count=0;clothingRoot.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;},get clothingTriangles(){let count=0;clothingRoot.traverse(object=>{count+=object.userData.triangleCount??(object.isMesh?(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3:0);});return count;},get clothingBoneUsage(){const used=new Set();clothingRoot.traverse(object=>{if(!object.isSkinnedMesh||!object.skeleton)return;const indices=object.geometry.getAttribute("skinIndex"),weights=object.geometry.getAttribute("skinWeight");if(!indices||!weights)return;for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++)if(weights.getComponent(vertex,slot)>.05){const bone=object.skeleton.bones[indices.getComponent(vertex,slot)];if(bone?.name)used.add(bone.name);}});return[...used].sort();}}}};
+ return{ready:true,apply,setVisible,state:()=>({...state,clothing:[...state.clothing]}),roots:{hair:hairRoot,eyes:eyeRoot,clothing:clothingRoot,debug:{torsoBounds:boundsInfo(torsoBounds),pelvisBounds:boundsInfo(pelvisBounds),headSize:headSize.toArray(),headPivotName:headPivot.name,get clothingSkinnedMeshes(){let count=0;clothingRoot.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;},get clothingTriangles(){let count=0;clothingRoot.traverse(object=>{count+=object.userData.triangleCount??(object.isMesh?(object.geometry.index?.count||object.geometry.getAttribute("position")?.count||0)/3:0);});return count;},get clothingBoneUsage(){const used=new Set();clothingRoot.traverse(object=>{if(!object.isSkinnedMesh||!object.skeleton)return;const indices=object.geometry.getAttribute("skinIndex"),weights=object.geometry.getAttribute("skinWeight");if(!indices||!weights)return;for(let vertex=0;vertex<indices.count;vertex++)for(let slot=0;slot<4;slot++)if(weights.getComponent(vertex,slot)>.05){const bone=object.skeleton.bones[indices.getComponent(vertex,slot)];if(bone?.name)used.add(bone.name);}});return[...used].sort();},get clothingParts(){const parts=[];clothingRoot.traverse(object=>{if(object.userData?.garmentPart)parts.push({name:object.name,skinned:object.isSkinnedMesh===true,clearanceMeters:object.userData.surfaceClearanceMeters,triangles:object.userData.triangleCount||0});});return parts;}}}};
 }
