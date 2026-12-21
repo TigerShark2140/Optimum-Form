@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+const skin = await readFile(new URL("../optimum-3d-editor/src/female-skin.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
+
+test("female skin is built from the female articulated rig", () => {
+  assert.match(main, /buildFemaleSkin\(THREE,femaleRoot\)/);
+  assert.match(main, /femaleSkinLayer\?\.setVisible\(activeSection==="female"&&activeLayer==="skin"\)/);
+  assert.match(skin, /Female articulated skin layer/);
+  assert.match(skin, /Female skin · ear/);
+  assert.match(skin, /Female external anatomy · no pubic hair/);
+  assert.doesNotMatch(skin, /male-skin-continuous/);
+});
+
+test("female skin view hides the female skeleton and exposes breast controls", () => {
+  assert.match(main, /femaleRoot\.traverse\(o=>\{if\(o\.userData\?\.skeletonLayer\)o\.visible=\!\(activeSection==="female"&&activeLayer==="skin"\);\}\)/);
+  assert.match(html, /id="female-breast-size"/);
+  assert.match(html, /id="female-breast-lift"/);
+  assert.match(html, /id="female-breast-spacing"/);
+  assert.match(main, /applyFemaleBreastControls/);
+});
