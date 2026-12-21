@@ -595,7 +595,11 @@ function duplicateSelectedPart(){
  partsMessage("Created an independent copy. Changes to this copy will not change the original.");
 }
 function connectSelectedParts(){
- const root=getPartsRoot(),first=selectedPartMesh,second=getPartsMeshes()[Number(partsCombineSelect?.value)];
+ const root=getPartsRoot(),first=selectedPartMesh;
+ // An empty select value converts to Number("") === 0. Require an explicit
+ // second-piece choice so tapping Add cannot silently grab the first library mesh.
+ if(!partsCombineSelect||partsCombineSelect.value===""){partsMessage("Choose the second piece from the list before adding it to the assembly.");return;}
+ const second=getPartsMeshes()[Number(partsCombineSelect.value)];
  if(!root||!first||!second||first===second){partsMessage("Choose two different pieces to connect.");return;}
  const groupFor=mesh=>combinedPartGroups.find(group=>group===mesh.parent||group===mesh.parent?.parent&&mesh.parent.userData?.isCombinedPart);
  let firstGroup=groupFor(first),secondGroup=groupFor(second),group=firstGroup||secondGroup;
