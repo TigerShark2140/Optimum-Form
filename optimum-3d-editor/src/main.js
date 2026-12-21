@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin-continuous.js?v=18";
+import { buildMaleSkin } from "./male-skin-continuous.js?v=19";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=14";
 import * as THREE from "../../assets/vendor/three/three.module.js";
