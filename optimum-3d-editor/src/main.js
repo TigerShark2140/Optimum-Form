@@ -1,7 +1,7 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
 import { buildFemaleSkin } from "./female-skin.js?v=30";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
-import { createAppearanceSet } from "./appearance-renderer.js?v=23";
+import { createAppearanceSet } from "./appearance-renderer.js?v=24";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
