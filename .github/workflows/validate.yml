@@ -251,7 +251,10 @@ jobs:
           if (xposeLegSpread <= neutralLegSpread + .02) throw new Error('Male X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread, xposeLegSpread, legs: maleXpose.legs }));
           await page.locator('#female-tab').tap();
           await page.waitForFunction(() => document.querySelector('#female-tab')?.getAttribute('aria-selected') === 'true');
-          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, female: window.__optimum3DFemale || null, appearance: window.__optimumAppearanceRenderer || null, browserErrors: window.__optimumEditorErrors || [] }));
+            throw new Error('Female rig/skin initialization did not settle: ' + JSON.stringify(diagnostic) + '; ' + error.message);
+          });
           const female = await page.evaluate(() => {
             const d = window.__optimum3DFemale;
             return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, missing: d.missing, joints: d.joints } : null;
@@ -426,6 +429,7 @@ jobs:
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-male-appearance.png' });
           await page.locator('#skeleton-layer-tab').click();
           await page.locator('#female-tab').click();
+          await page.waitForFunction(() => !!window.__optimumAppearanceRenderer?.female?.hair && !!window.__optimumAppearanceRenderer?.female?.eyes && !!window.__optimumAppearanceRenderer?.female?.clothing, null, { timeout: 90000 });
           const femaleAppearanceCheck = await page.evaluate(() => {
             const set = window.__optimumAppearance.set;
             const selections = [set('female','hair','long-straight'),set('female','eyes','hazel'),set('female','clothing','hoodie')];
