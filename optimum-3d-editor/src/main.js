@@ -73,7 +73,7 @@ let maleAppearance=null,femaleAppearance=null,appearanceSelections=null;
 const activePoses={male:"neutral",female:"neutral"};
 function applyAppearanceSelection(sex,selection){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
- if(appearance)appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing});
+ if(appearance)appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
  if(sex==="male"&&selection?.genitalia&&externalAnatomySelect&&[...externalAnatomySelect.options].some(option=>option.value===selection.genitalia)&&externalAnatomySelect.value!==selection.genitalia){
   externalAnatomySelect.value=selection.genitalia;selectExternalAnatomy();
  }
@@ -257,8 +257,8 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   else if(group!=="base"&&side){parent=groups.get(side)[group];pivotWorld=parent.userData.worldPosition;}
   if(group==="spine"&&/^(clavicle_|scapula_)/.test(name))shoulderGirdleBones++;if(group==="shoulders"&&/^humerus_/.test(name))humeriOnSocketPivots++;
   const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
-  const isSkull=/^(skull|mandible|teeth)$/.test(name);if(isSkull)applySkullHoneycomb(geometry);
-  const mesh=new THREE.Mesh(geometry,isSkull?skullMaterial:boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;parent.add(mesh);attached++;
+  const isSkull=/^(skull|mandible|teeth)$/.test(name);
+  const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;parent.add(mesh);attached++;
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
  root.updateMatrixWorld(true);
@@ -645,7 +645,7 @@ function applyPartsVisibility(){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    // Legacy 1 is the selected part being edited, not part of the hidden main model.
    // Keep its skinned child meshes visible even while the body and skeleton are hidden.
-   object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+   object.visible=false;
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
@@ -769,7 +769,7 @@ resize();animate();loadBothModels();
   const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleSkinRoot.visible=false;femaleSkinRoot.visible=female&&activeLayer==="skin";
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved);else if(o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?false:(male&&activeLayer==="skin");}});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else if(o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?false:(male&&activeLayer==="skin");}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady);
