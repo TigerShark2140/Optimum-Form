@@ -41,7 +41,7 @@ export function weldAssemblyMeshes(THREE,group){
   const source=mesh.geometry,positions=source.getAttribute("position");
   if(!positions||positions.count<3)return{valid:false,reason:"A selected piece has no usable surface geometry."};
   triangleCount+=source.index?source.index.count/3:positions.count/3;
-  if(triangleCount>60000)return{valid:false,reason:"This assembly is too detailed for a safe on-device weld. Reduce the number of pieces or simplify their geometry first."};
+  if(triangleCount>20000)return{valid:false,reason:"This assembly is too detailed for a safe on-device weld (20,000-triangle limit). Reduce the number of pieces or simplify their geometry first."};
   const relative=new THREE.Matrix4().multiplyMatrices(inverseGroup,mesh.matrixWorld),geometry=source.clone();
   geometry.applyMatrix4(relative);
   if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
