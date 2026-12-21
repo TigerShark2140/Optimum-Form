@@ -16,7 +16,10 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /new THREE\.Vector2\(\.46,\.5\)/);
   assert.match(skin, /roughnessMap/);
   assert.match(skin, /bumpMap/);
-  assert.match(skin, /Female skin · ear/);\n  assert.match(skin, /MarchingCubes/);\n  assert.match(skin, /Female continuous skin surface/);\n  assert.match(skin, /updatePose:rebuildBodySurface/);
+  assert.match(skin, /Female skin · ear/);
+  assert.match(skin, /MarchingCubes/);
+  assert.match(skin, /Female continuous skin surface/);
+  assert.match(skin, /updatePose:rebuildBodySurface/);
   assert.match(skin, /headDepth=Math\.max/);
   assert.match(skin, /jaw=y<-.05/);
   assert.match(skin, /faceFront=/);
