@@ -53,7 +53,7 @@ test('CI checks the unified skin topology and exercises the body mesh in articul
   assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /skinSections\(\)\['body'\]/);
   assert.match(workflow, /skinDeformationProbe/);
-  assert.match(html, /src="\.\/src\/main\.js\?v=388"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=389"/);
 });
 
 
@@ -78,4 +78,11 @@ test('female skin exposes the requested ears, breast details and external anatom
   for (const detail of ['Female skin · ear ','Areola ','Nipple ','Labia majora ','Labia minora ','Clitoral hood','Vaginal slit · distinct natural tone','Urethral opening']) assert.ok(female.includes(detail), 'Missing female skin detail: ' + detail);
   assert.match(female, /pubic hair/);
   assert.match(female, /userData\.femaleSkinLayer=true/);
+});
+
+test('Legacy 1 is reparented outside the hidden pelvis skeleton in Parts view', () => {
+  assert.match(main, /root\.userData\.legacyPelvicMount=pelvisPivot/);
+  assert.match(main, /function syncLegacyAttachmentParent\(\)/);
+  assert.match(main, /partsOwnsLegacy\?maleRoot:mount/);
+  assert.match(main, /syncLegacyAttachmentParent\(\)/);
 });
