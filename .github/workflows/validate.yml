@@ -719,7 +719,6 @@ jobs:
           if (!widgetLayout.layersVisible || !widgetLayout.viewsVisible || widgetLayout.controlsTop < widgetLayout.modelBottom - 2 || widgetLayout.duplicateResetButtons !== 1) {
             throw new Error('The original Anatomy controls are not displayed directly below the model: ' + JSON.stringify(widgetLayout));
           }
-          await appPage.screenshot({ path: '/tmp/six-layer-anatomy-centre-window.png', fullPage: true });
           await appPage.evaluate(() => { window.__anatomyCentreFrame = document.querySelector('.anatomy-centre iframe'); });
           for (const tab of ['recovery', 'rehabilitation', 'training', 'atlas', 'more']) {
             await appPage.locator('[data-anatomy-tab="' + tab + '"]').click();
@@ -737,6 +736,8 @@ jobs:
           }, null, { timeout: 90000 });
           const embeddedViewerStatus = await anatomyFrame.locator('#status').textContent();
           if (!embeddedViewerStatus.startsWith('Ready')) throw new Error('The model failed inside the embedded Anatomy Centre: ' + embeddedViewerStatus);
+          // Capture only after the embedded WebGL model has reported Ready.
+          await appPage.screenshot({ path: '/tmp/six-layer-anatomy-centre-window.png', fullPage: true });
           // Exercise the original anatomy controls placed directly on the app page.
           await appPage.locator('[data-view="front"]').click();
           await anatomyFrame.waitForFunction(() => document.querySelector('[data-view="front"]')?.classList.contains('active'));
