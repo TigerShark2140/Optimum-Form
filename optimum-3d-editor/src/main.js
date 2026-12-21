@@ -283,7 +283,11 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(group==="spine"&&/^(clavicle_|scapula_)/.test(name))shoulderGirdleBones++;if(group==="shoulders"&&/^humerus_/.test(name))humeriOnSocketPivots++;
   const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);
-  const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;\n  // Hair/scalp accessories embedded in a source anatomy export must not leak\n  // through the bald skin default. Interchangeable hair is rendered separately.\n  if(/hair|wig|toupee|scalp.?cap/i.test(name)){mesh.visible=false;mesh.userData.sourceHairHidden=true;}\n  parent.add(mesh);attached++;
+  const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;
+  // Hair/scalp accessories embedded in a source anatomy export must not leak
+  // through the bald skin default. Interchangeable hair is rendered separately.
+  if(/hair|wig|toupee|scalp.?cap/i.test(name)){mesh.visible=false;mesh.userData.sourceHairHidden=true;}
+  parent.add(mesh);attached++;
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
  root.updateMatrixWorld(true);
