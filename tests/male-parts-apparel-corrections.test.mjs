@@ -12,6 +12,7 @@ test("male appearance selectors support multi-item clothing and colour", async (
   assert.match(html, /data-appearance-color="male"/);
   assert.match(html, /value="long-pants"/);
   assert.match(options, /control\.multiple\?\[\.\.\.control\.selectedOptions\]/);
+  assert.match(options, /value:selections\[sex\]\[kind\]/);
   assert.match(renderer, /const selected=\[\.\.\.new Set\(/);
   assert.match(renderer, /state\.clothingColor/);
 });
