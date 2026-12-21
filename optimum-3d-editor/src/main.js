@@ -50,6 +50,7 @@ buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
 let eraserMode="remove",eraserSymmetry=false,eraserSoftEdges=true,eraserStrokeActive=false,eraserUndoStack=[],eraserRedoStack=[],eraserStrokeSnapshot=null,eraserStrokeMesh=null,eraserWireframe=false;
+let eraserRotateView=false;
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 const skullMaterial=makeHoneycombMaterial();
 function makeHoneycombMaterial(){
@@ -698,7 +699,7 @@ function partsPointerRay(event){
 }
 function handlePartsPointerDown(event){
  if(activeSection!=="parts"||!["select","erase","move"].includes(partsTool))return;
- if(partsTool==="erase"){event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;eraserStrokeMesh=null;canvas.setPointerCapture?.(event.pointerId);erasePartsAt(event);return;}
+ if(partsTool==="erase"){if(eraserRotateView)return;event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;eraserStrokeMesh=null;canvas.setPointerCapture?.(event.pointerId);erasePartsAt(event);return;}
  const hit=partsPointerRay(event).intersectObjects(getPartsMeshes(),false)[0];
  if(hit){
   event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);
@@ -812,6 +813,17 @@ partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 const eraserBrush=$("#eraser-brush"),eraserModeSelect=$("#eraser-mode");
+const eraserRotateToggle=document.createElement("button");
+eraserRotateToggle.type="button";eraserRotateToggle.className="action";
+eraserRotateToggle.textContent="Rotate view: Off";eraserRotateToggle.setAttribute("aria-pressed","false");
+eraserRotateToggle.addEventListener("click",()=>{
+ eraserRotateView=!eraserRotateView;
+ eraserRotateToggle.textContent=eraserRotateView?"Rotate view: On":"Rotate view: Off";
+ eraserRotateToggle.setAttribute("aria-pressed",String(eraserRotateView));
+ const status=$("#eraser-status");
+ if(status)status.textContent=eraserRotateView?"Rotate view is on. Drag the model to rotate it; turn this off to erase again.":"Eraser active. Drag over the surface to remove nearby geometry.";
+});
+$("#eraser-status")?.before(eraserRotateToggle);
 eraserBrush?.addEventListener("input",()=>{partsBrush.value=eraserBrush.value;$("#eraser-brush-value").textContent=(Number(eraserBrush.value)*1000).toFixed(0)+" mm";$("#parts-brush-value").textContent=$("#eraser-brush-value").textContent;});
 eraserModeSelect?.addEventListener("change",()=>{eraserMode=eraserModeSelect.value;partsTool="erase";if(partsToolSelect)partsToolSelect.value="erase";canvas.style.cursor="crosshair";$("#eraser-status").textContent=eraserMode==="hide"?"Hide mode: brush strokes temporarily hide surface areas; Reset restores them.":"Remove mode: brush strokes permanently remove triangles from this working copy; Undo can restore them.";});
 // The default Remove option must activate the brush immediately; otherwise users must toggle modes once before the first stroke.
