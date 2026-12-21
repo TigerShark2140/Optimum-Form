@@ -71,6 +71,9 @@ const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
 let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male",pendingPose=null;
+const sectionCameraStates=new Map();
+function saveSectionCamera(section){if(!section)return;sectionCameraStates.set(section,{position:camera.position.toArray(),target:controls.target.toArray()});}
+function restoreSectionCamera(section){const saved=sectionCameraStates.get(section);if(!saved)return false;camera.position.fromArray(saved.position);controls.target.fromArray(saved.target);camera.lookAt(controls.target);controls.update();return true;}
 let maleAppearance=null,femaleAppearance=null,appearanceSelections=null;
 const activePoses={male:"neutral",female:"neutral"};
 function applyAppearanceSelection(sex,selection){
@@ -843,7 +846,7 @@ resize();animate();loadBothModels();
  const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
+  const section=tab.dataset.section;saveSectionCamera(activeSection);activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleAppearance?.setVisible(male);femaleAppearance?.setVisible(female);
   maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(female&&activeLayer==="skin");
@@ -859,9 +862,9 @@ resize();animate();loadBothModels();
   maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
   femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(female&&activeLayer==="skin");});
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):(activeLayer==="skin"&&femaleSkinLayer?.ready?"FEMALE SKIN · ARTICULATED OUTER SHELL":"FEMALE SKELETON · ARTICULATED RIG");
-   if(male&&maleReady)frameModel(maleRoot);if(female&&femaleReady)frameModel(femaleRoot);
+   if(male&&maleReady){if(!restoreSectionCamera("male"))frameModel(maleRoot);}if(female&&femaleReady){if(!restoreSectionCamera("female"))frameModel(femaleRoot);}
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
-  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();setStatus("External anatomy close-up ready");}
+  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
  }
 
  const layerTabs=[...document.querySelectorAll(".layer-tab")];
