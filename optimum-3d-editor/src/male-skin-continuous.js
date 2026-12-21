@@ -116,7 +116,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const sideSign=side==="l"?1:-1;
   const centerTarget=new THREE.Vector3(...boundary.center);centerTarget.x+=sideSign*.005;centerTarget.y+=.025;centerTarget.z+=.03;
   const centerLocal=centerTarget.clone().sub(offset).divideScalar(scale);
-  const radii=new THREE.Vector3(.05,.07,.06).divideScalar(scale);
+  const radii=new THREE.Vector3(.058,.078,.068).divideScalar(scale);
   const patch=new THREE.SphereGeometry(1,24,16).toNonIndexed(),pp=patch.getAttribute("position"),pu=patch.getAttribute("uv");
   const patchPositions=[],patchNormals=[],patchUvs=[],patchSkinIndices=[],patchSkinWeights=[];
   for(let vertex=0;vertex<pp.count;vertex++){
@@ -152,7 +152,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  const material=new THREE.MeshPhysicalMaterial({color:0xffffff,map:textures.map,roughness:.68,roughnessMap:textures.roughnessMap,bumpMap:textures.bumpMap,bumpScale:.00028,metalness:0,clearcoat:.055,clearcoatRoughness:.86,sheen:.12,sheenColor:new THREE.Color(0xd59a83),side:THREE.DoubleSide});
  const bodySection=new THREE.Group();bodySection.name="Male skin section · body";bodySection.userData={skinSection:"body",continuousUnifiedSurface:true,independentlyReplaceable:true};
  const body=new THREE.SkinnedMesh(geometry,material);
- body.name="Male continuous skin shell · unified welded surface";body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;body.visible=false;
+ body.name="Male continuous skin shell · unified welded surface";body.castShadow=false;body.receiveShadow=false;body.frustumCulled=false;body.visible=false;
  body.userData={skinLayer:true,skinSection:"body",continuousUnifiedSurface:true};bodySection.add(body);group.add(bodySection);
  const shoulderWebGroup=new THREE.Group();shoulderWebGroup.name="Male skin section · shoulder transitions";shoulderWebGroup.userData={skinSection:"shoulder-web",skinLayer:true};
  const shoulderPatchMaterial=material;
