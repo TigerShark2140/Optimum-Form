@@ -150,7 +150,7 @@ function appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot
  garmentGeometry.computeBoundingBox();garmentGeometry.computeBoundingSphere();
  const garment=new THREE.SkinnedMesh(garmentGeometry,material);
  garment.name=name;garment.castShadow=true;garment.receiveShadow=true;garment.frustumCulled=false;
- garment.userData.appearanceLayer=true;garment.userData.skinnedGarment=true;garment.userData.triangleCount=positions.length/9;
+ garment.userData.appearanceLayer=true;garment.userData.skinnedGarment=true;garment.userData.garmentPart=true;garment.userData.surfaceClearanceMeters=.009;garment.userData.triangleCount=positions.length/9;
  clothingRoot.add(garment);root.updateMatrixWorld(true);garment.bind(skeleton);
  return garment;
 }
