@@ -584,12 +584,13 @@ function populateCombineSelect(){
 function duplicateSelectedPart(){
  const root=getPartsRoot();if(!root||!selectedPartMesh){partsMessage("Select a component to duplicate first.");return;}
  const source=selectedPartMesh;ensurePartsBase(source);
+ const sourceIndex=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate).indexOf(source)>=0?getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate).indexOf(source):Number(source.userData.partsSourceIndex??-1);
  const clone=source.clone(true);clone.name=(source.name||"Part")+" · Copy";
  clone.geometry=source.geometry.clone();
  clone.material=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
  clone.position.copy(source.position);clone.rotation.copy(source.rotation);clone.scale.copy(source.scale);
  clone.position.x+=.08;
- clone.userData={...source.userData,partsBaseGeometry:source.userData.partsBaseGeometry.clone(),partsErasedFaces:new Set(source.userData.partsErasedFaces||[]),partsHiddenFaces:new Set(source.userData.partsHiddenFaces||[]),partsCurrentFaceMap:[...(source.userData.partsCurrentFaceMap||[])],isIndependentDuplicate:true,duplicateSourceName:source.name||"Part"};
+ clone.userData={...source.userData,partsBaseGeometry:source.userData.partsBaseGeometry.clone(),partsErasedFaces:new Set(source.userData.partsErasedFaces||[]),partsHiddenFaces:new Set(source.userData.partsHiddenFaces||[]),partsCurrentFaceMap:[...(source.userData.partsCurrentFaceMap||[])],isIndependentDuplicate:true,partsSourceIndex:sourceIndex,duplicateSourceName:source.name||"Part"};
  root.add(clone);rebuildPartsGeometry(clone);refreshPartsEditor();selectPartsMesh(clone);populateCombineSelect();
  partsMessage("Created an independent copy. Changes to this copy will not change the original.");
 }
@@ -617,7 +618,7 @@ function saveCombinedPart(){
  const all=getPartsMeshes(root),components=[];
  group.traverse(mesh=>{
   if(!mesh.isMesh)return;ensurePartsBase(mesh);
-  const sourceIndex=all.indexOf(mesh);
+  const sourceIndex=mesh.userData.isIndependentDuplicate?Number(mesh.userData.partsSourceIndex??-1):all.filter(item=>!item.userData.isIndependentDuplicate).indexOf(mesh);
   components.push({sourceIndex,name:mesh.name,position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray(),erased:[...(mesh.userData.partsErasedFaces||[])],hidden:[...(mesh.userData.partsHiddenFaces||[])]});
  });
  if(components.length<2){partsMessage("The new part needs at least two connected pieces.");return;}
