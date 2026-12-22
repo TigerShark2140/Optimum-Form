@@ -30,7 +30,11 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/count!==vertexCount/);
  assert.match(main,/indices\[i\]>=vertexCount/);
  assert.match(main,/validateBodyComponentPayload\(record,payloadBytes,constructors\)/);
- assert.match(main,/attributes\[key\]=\{itemSize:attribute\.itemSize/);
+ assert.match(main,/attributes\[key\]=packAttribute\(attribute,key\)/);
+ assert.match(main,/morphAttributes\[key\]=list\.map\(\(attribute,index\)=>packAttribute/);
+ assert.match(main,/geometry\.morphAttributes=\{\}/);
+ assert.match(main,/geometry\.morphTargetsRelative=!!record\.morphTargetsRelative/);
+ assert.match(main,/\(mesh\.parent\|\|getPartsRoot\(\)\)\?\.add\(extracted\)/);
  assert.match(main,/function encodeBodyArray\(array\)/);
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
  assert.match(main,/async function compressBodyBytes\(bytes\)/);
@@ -44,4 +48,14 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/mesh\.userData\.partsBaseGeometry=geometry\.clone\(\)/);
  assert.match(html,/id="parts-body-component-name"/);
  assert.match(html,/id="parts-body-component-list"/);
+});
+
+test("extracted surfaces save and reload as separate articulated parts",()=>{
+ assert.match(main,/rigSourceMeshName:source\.name/);
+ assert.match(main,/extractedSurface:\!\!mesh\.userData\.extractedSurface/);
+ assert.match(main,/groups:geometry\.groups\.map\(group=>\(\{start:group\.start,count:group\.count,materialIndex:group\.materialIndex\}\)\)/);
+ assert.match(main,/const rigSource=meshes\.find\(item=>item\.name===\(record\.rigSourceMeshName\|\|record\.meshName\)/);
+ assert.match(main,/if\(record\.extractedSurface\)\{/);
+ assert.match(main,/const extracted=new THREE\.SkinnedMesh\(geometry,materials\)/);
+ assert.match(main,/\(mesh\.parent\|\|getPartsRoot\(\)\)\?\.add\(extracted\)/);
 });
