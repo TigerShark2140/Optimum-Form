@@ -81,5 +81,6 @@ test("Parts target selection loads and synchronizes the Legacy 1 attachment", as
 
 test("Parts eraser always includes the hit triangle after face-map edits", () => {
   assert.match(main, /const hitCurrentFace=Number\.isInteger\(hit\.faceIndex\)\?hit\.faceIndex:-1,hitBaseFace=hitCurrentFace>=0\?\(mesh\.userData\.partsCurrentFaceMap\?\.\[hitCurrentFace\]\?\?hitCurrentFace\):-1/);
-  assert.match(main, /face===hitBaseFace\|\|centroid\.distanceTo\(center\)<=radius/);
+  assert.match(main, /let effectiveHitFace=hitBaseFace;[\\s\\S]*?if\\(effectiveHitFace<0\\)\\{[\\s\\S]*?effectiveHitFace=face/);
+  assert.match(main, /face===effectiveHitFace\\|\\|centroid\\.distanceTo\\(center\\)<=radius/);
 });
