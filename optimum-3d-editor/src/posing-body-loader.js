@@ -102,6 +102,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   };
   const rigBoneList = [...new Set([...visibleMeshes.flatMap(mesh => mesh.skeleton?.bones || []), ...bones.values()])];
   const rigBones = new Map(rigBoneList.map(bone => [bone.name, bone]));
+  for (const [name, bone] of rigBones) bones.set(name, bone);
   const normalizeBoneName = name => String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
   const breastBones = kind === "female"
     ? ["L", "R"].map(side => findBone(rigBones, ["breast." + side, "breast" + side, "breast_" + side, "breast-" + side])
