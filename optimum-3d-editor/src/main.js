@@ -600,7 +600,16 @@ const modelTransformInputs=[...document.querySelectorAll("[data-model-transform]
 const modelEditComponent=$("#model-edit-component");
 const partsSavesKey="optimum-3d-editor-named-parts-v2";
 function partsMessage(message){if(partsStatus)partsStatus.textContent=message;}
-function getPartsRoot(){if(!partsTargetSelect||partsTargetSelect.value==="none")return null;return partsTargetSelect.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;}
+function isMainBodyPartsTarget(){return partsTargetSelect?.value==="male-body"||partsTargetSelect?.value==="female-body";}
+function getPartsRoot(){
+ if(!partsTargetSelect||partsTargetSelect.value==="none")return null;
+ if(partsTargetSelect.value==="legacy-1")return legacyAnatomyRoot;
+ if(partsTargetSelect.value==="male-body")return malePosingBody?.scene||null;
+ if(partsTargetSelect.value==="female-body"){
+  return femaleBodyModelId==="base-female-v1"?femalePosingBody?.scene||null:femaleStaticModels.get(femaleBodyModelId)?.scene||null;
+ }
+ return externalAnatomyRoot;
+}
 function getPartsMeshes(root=getPartsRoot()){
  const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position)meshes.push(object);});return meshes;
 }
@@ -623,7 +632,10 @@ function makeIndependentEditableCopy(source){
  return copy;
 }
 function getCurrentEditableMeshes(){
- if(activeSection==="parts")return getPartsMeshes();
+ if(activeSection==="parts"){
+  const meshes=getPartsMeshes();
+  return isMainBodyPartsTarget()?meshes.map(makeIndependentEditableCopy):meshes;
+ }
  if(activeLayer!=="skin")return [];
  const sources=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"
   ?(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[])
@@ -794,7 +806,7 @@ function loadCreatedPart(){
 }
 function selectPartsMesh(mesh){
  selectedPartMesh=mesh||null;
- const meshes=getPartsMeshes(),index=meshes.indexOf(selectedPartMesh);
+ const meshes=getCurrentEditableMeshes(),index=meshes.indexOf(selectedPartMesh);
  if(partsComponentSelect){partsComponentSelect.innerHTML="";meshes.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=item.name||("Component "+(i+1));partsComponentSelect.append(option);});partsComponentSelect.disabled=!meshes.length;if(index>=0)partsComponentSelect.value=String(index);}
  if(mesh&&!mesh.userData.modelEditRestTransform)mesh.userData.modelEditRestTransform={position:mesh.position.clone(),rotation:mesh.rotation.clone(),scale:mesh.scale.clone()};
  syncModelEditComponentOptions();syncPartTransformControls();
@@ -819,7 +831,7 @@ function refreshPartsEditor(){
  if(!partsTargetSelect)return;
  const root=getPartsRoot();
  if(!root){selectedPartMesh=null;selectPartsMesh(null);applyPartsVisibility();return;}
- const meshes=getPartsMeshes(root);
+ const meshes=getCurrentEditableMeshes();
  if(selectedPartMesh&&!meshes.includes(selectedPartMesh))selectedPartMesh=null;
  selectPartsMesh(selectedPartMesh||meshes[0]||null);
  partsOverallScale.value=String(THREE.MathUtils.clamp(root.scale.x,.35,2.5));
@@ -828,16 +840,18 @@ function refreshPartsEditor(){
 }
 function syncPartsEmptyState(){
  if(activeSection!=="parts")return;
- const empty=!partsTargetSelect||partsTargetSelect.value==="none";
+ const target=partsTargetSelect?.value||"none",empty=target==="none";
  const placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
  canvas.style.display=empty?"none":"block";
  if(placeholder)placeholder.hidden=!empty;
- if(title)title.textContent=empty?"Parts & apparel · no object selected":"External anatomy · parts & apparel";
- if(description)description.textContent=empty?"Choose an object from “Visible item” to display it here. The model stays hidden until you make a selection.":"The selected component is shown by itself. Male-tab clothing and anatomy selections remain separate.";
+ const bodyTarget=target==="male-body"||target==="female-body";
+ if(title)title.textContent=empty?"Parts & apparel · no object selected":target==="male-body"?"Male body · Parts & apparel":target==="female-body"?"Female body · Parts & apparel":"External anatomy · parts & apparel";
+ if(description)description.textContent=empty?"Choose an object from “Visible item” to display it here. The model stays hidden until you make a selection.":bodyTarget?"Edit a protected copy of the selected body's skin components. The original source mesh and articulated rig are preserved.":"The selected component is shown by itself. Male-tab clothing and anatomy selections remain separate.";
  const viewLabel=$("#view-label"),viewHint=$("#view-hint");
  if(viewLabel)viewLabel.style.display=empty?"none":"";
  if(viewHint)viewHint.style.display=empty?"none":"";
- maleRoot.visible=!empty;
+ maleRoot.visible=!empty&&target!=="female-body";
+ femaleRoot.visible=!empty&&target==="female-body";
  if(empty)setStatus("Select an object to begin editing");
 }
 function syncLegacyPelvicSurfaceVisibility(){
@@ -855,19 +869,24 @@ function syncLegacyAttachmentParent(){
 function applyPartsVisibility(){
  if(activeSection!=="parts")return;
  syncLegacyAttachmentParent();
- maleRoot.visible=true;
- const target=partsTargetSelect?.value||"none",legacySelected=target==="legacy-1";
+ const target=partsTargetSelect?.value||"none",legacySelected=target==="legacy-1",maleBody=target==="male-body",femaleBody=target==="female-body";
+ maleRoot.visible=target!=="none"&&target!=="female-body";
+ femaleRoot.visible=femaleBody;
+ if(malePosingBody?.scene)malePosingBody.scene.visible=maleBody;
+ if(femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&femaleBodyModelId==="base-female-v1";
+ for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId;
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
-   // Legacy 1 is the selected part being edited, not part of the hidden main model.
-   // Keep its skinned child meshes visible while the neutral body and skeleton stay hidden.
    object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
+ femaleRoot.traverse(object=>{if(object.userData?.skeletonLayer)object.visible=false;});
+ if(femaleAppearance){femaleAppearance.setVisible(false);}
+ if(maleAppearance){maleAppearance.setVisible(false);}
  legacyAnatomyRoot.visible=target!=="none"&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=target!=="none"&&!legacySelected&&!partsBoneView;
+ externalAnatomyRoot.visible=target!=="none"&&!legacySelected&&!maleBody&&!femaleBody&&!partsBoneView;
  syncLegacyPelvicSurfaceVisibility();
 }
 function captureEraserState(mesh){
@@ -1023,16 +1042,16 @@ function loadPartsVersion(){
 }
 externalAnatomySelect.addEventListener("change",()=>{if(activeSection==="parts"&&partsTargetSelect){partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";refreshPartsEditor();}});
 partsTargetSelect?.addEventListener("change",()=>{
- if(partsTargetSelect.value==="none"){
-  legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;selectedPartMesh=null;refreshPartsEditor();syncPartsEmptyState();return;
- }
- // The Parts workspace owns its target visibility. Do not mutate the Male
- // tab's external-anatomy selection or attachment state.
- if(partsTargetSelect.value==="legacy-1"){
-  legacyAnatomyRoot.visible=true;
- }else{
+ selectedPartMesh=null;
+ const target=partsTargetSelect.value;
+ if(target==="none"){
+  legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;
+ }else if(target==="external"){
   if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
-  externalAnatomyRoot.visible=true;
+ }else if(target==="male-body"||target==="female-body"){
+  // Main-body editing uses independent mesh/material copies; no source geometry is modified.
+ }else if(target==="legacy-1"){
+  legacyAnatomyRoot.visible=true;
  }
  refreshPartsEditor();syncPartsEmptyState();
 });
