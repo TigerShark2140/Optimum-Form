@@ -13,6 +13,10 @@ header{min-width:0;display:flex;align-items:center;justify-content:space-between
 .brand{display:flex;align-items:center;gap:11px;min-width:0}.mark{width:36px;height:36px;border:1px solid #3976b8;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:800}.brand h1{font-size:clamp(14px,3.4vw,18px);letter-spacing:.09em;margin:0;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.13em;margin-top:3px}
 .state{font-size:10px;letter-spacing:.1em;color:#b9cbe2;border:1px solid #344963;border-radius:30px;padding:7px 10px;white-space:nowrap;pointer-events:none}.state i{display:inline-block;width:6px;height:6px;background:#70d6a1;border-radius:50%;margin-right:6px}
 .tabs{min-width:0;position:relative;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;padding:12px 0;width:100%;min-width:0;overflow:hidden}.tab{position:relative;z-index:1;display:block;width:100%;min-width:0;min-height:48px;overflow:hidden;white-space:normal;line-height:1.25;border:1px solid #2a3d56;border-radius:13px;background:#101a2a;color:#a9bad1;font-weight:700;font-size:12px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
+.body-model-selector{display:flex;align-items:center;gap:10px;width:min(100% - 28px,420px);margin:8px auto 12px;padding:0 2px}
+.body-model-selector[hidden]{display:none}
+.body-model-selector label{flex:0 0 auto;color:#aeb7c8;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.body-model-selector select{flex:1;min-width:0;min-height:36px;padding:7px 10px;border:1px solid #344258;border-radius:9px;background:#151d2a;color:#f1f5fb;font:inherit;font-size:12px}
 .layer-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 12px;max-width:420px;width:100%;margin:0 auto}
 .layer-tab{min-height:38px;border:1px solid #2a3d56;border-radius:11px;background:#0d1725;color:#8fa6c2;font-size:11px;font-weight:750;letter-spacing:.12em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .layer-tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
@@ -51,6 +55,14 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <button class="layer-tab" id="skeleton-layer-tab" role="tab" aria-selected="true" aria-controls="editor-panel" data-layer="skeleton">SKELETON</button>
 <button class="layer-tab" id="skin-layer-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-layer="skin">SKIN</button>
 </nav>
+<div class="body-model-selector" id="male-body-model-selector" hidden>
+<label for="male-body-model">Male body model</label>
+<select id="male-body-model" aria-label="Male body model"><option value="base-male-v1">Base male body · current</option></select>
+</div>
+<div class="body-model-selector" id="female-body-model-selector" hidden>
+<label for="female-body-model">Female body model</label>
+<select id="female-body-model" aria-label="Female body model"><option value="base-female-v1">Base female body · current</option></select>
+</div>
 <div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span><button class="action" id="parts-zoom-in" type="button" aria-label="Zoom closer">Zoom in +</button><button class="action" id="parts-zoom-out" type="button" aria-label="Zoom farther out">Zoom out −</button></div>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
