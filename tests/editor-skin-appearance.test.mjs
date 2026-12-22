@@ -70,3 +70,13 @@ test("Task 8 keeps nipple, vaginal detail and penis-head colours as independent 
   assert.match(loader, /vulva\|vagina\|labia\|vaginal/);
   assert.match(loader, /surfaceDetails\.vaginalSlitMeshes\+\+/);
 });
+
+test("Task 8 painted skin colours and anatomical detail colours persist with named model profiles", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /const encodePaintBytes=/);
+  assert.match(main, /const decodePaintBytes=/);
+  assert.match(main, /bodyMeshPaint:/);
+  assert.match(main, /profile\.bodyMeshPaint\|\|\[\]/);
+  assert.match(main, /new THREE\.Uint8BufferAttribute\(colors,3,true\)/);
+  assert.match(main, /"nippleColor","vaginalSlitColor","penisHeadColor"/);
+});
