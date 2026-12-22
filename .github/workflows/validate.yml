@@ -491,7 +491,7 @@ jobs:
           await page.locator('#external-anatomy-restore').click();
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restoring Legacy 1 must fit over the neutral base without a visible overlap: ' + JSON.stringify(restoredLegacy));
-          if (rigWidgetsBefore.length !== 11 || !(await rigPanel.isVisible()) || await rigPanel.locator('[data-widget-id="female-breast-controls"]').isVisible()) throw new Error('Male controls are not separated into three visible widgets, or Female breast controls leaked into Male: ' + JSON.stringify(rigWidgetsBefore));
+          if (rigWidgetsBefore.length !== 13 || !(await rigPanel.isVisible()) || await rigPanel.locator('[data-widget-id="female-breast-controls"]').isVisible()) throw new Error('Male controls are not separated into three visible widgets, or Female breast controls leaked into Male: ' + JSON.stringify(rigWidgetsBefore));
           const quickPoses = rigPanel.locator('[data-widget-id="quick-poses"]');
           await quickPoses.locator('summary').click();
           if (await quickPoses.locator('.widget-content').isVisible()) throw new Error('Male quick-pose widget did not collapse.');
