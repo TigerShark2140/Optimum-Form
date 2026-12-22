@@ -20,6 +20,7 @@ test("main body targets in Parts & Apparel use protected editable copies", () =>
   assert.ok(main.includes("source.userData.modelEditSourceHidden=true"));
   assert.ok(main.includes("source.visible=false"));
   assert.ok(main.includes("copy.geometry=source.geometry.clone()"));
+  assert.ok(main.includes("copy.geometry.computeBoundingBox();copy.geometry.computeBoundingSphere();"));
 });
 
 test("Parts & Apparel visibility isolates the selected body and preserves its rig scene", () => {
