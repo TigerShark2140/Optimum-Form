@@ -843,6 +843,11 @@ async function decompressBodyBytes(encoded){
  const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
+function readBodyByteRange(payloadBytes,meta,label,Ctor){
+ if(!meta||!Number.isSafeInteger(meta.offset)||!Number.isSafeInteger(meta.byteLength)||meta.offset<0||meta.byteLength<=0||meta.offset+meta.byteLength>payloadBytes.byteLength)throw new Error("Invalid "+label+" byte range in the saved component.");
+ if(meta.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Invalid "+label+" element alignment in the saved component.");
+ return new Ctor(payloadBytes.slice(meta.offset,meta.offset+meta.byteLength).buffer);
+}
 async function saveSelectedBodyComponent(){
  const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim();
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
@@ -891,13 +896,13 @@ async function loadSelectedBodyComponent(){
   for(const [key,data] of Object.entries(sourceAttributes||{})){
    const Ctor=constructors[data.arrayType];if(!Ctor)throw new Error("Invalid "+key+" attribute type.");
    let array;
-   if(record.version>=4){const slice=payloadBytes.slice(data.offset,data.offset+data.byteLength);if(slice.byteLength!==data.byteLength||slice.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Invalid "+key+" binary data.");array=new Ctor(slice.buffer);}
+   if(record.version>=4)array=readBodyByteRange(payloadBytes,data,key,Ctor);
    else array=data.dataBase64?decodeBodyArray(data.dataBase64,Ctor):Array.isArray(data.data)?new Ctor(data.data):null;
    if(!array||array.length%data.itemSize!==0)throw new Error("Invalid "+key+" attribute data.");
    geometry.setAttribute(key,new THREE.BufferAttribute(array,data.itemSize,!!data.normalized));
   }
   const savedIndex=record.version>=4?record.index:payload.index;
-  if(savedIndex){const Ctor=constructors[savedIndex.arrayType];if(!Ctor)throw new Error("Unsupported index format.");let array;if(record.version>=4){const slice=payloadBytes.slice(savedIndex.offset,savedIndex.offset+savedIndex.byteLength);if(slice.byteLength!==savedIndex.byteLength||slice.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Invalid index binary data.");array=new Ctor(slice.buffer);}else array=savedIndex.dataBase64?decodeBodyArray(savedIndex.dataBase64,Ctor):Array.isArray(savedIndex.data)?new Ctor(savedIndex.data):null;if(!array)throw new Error("Invalid index data.");geometry.setIndex(new THREE.BufferAttribute(array,1));}else geometry.setIndex(null);
+  if(savedIndex){const Ctor=constructors[savedIndex.arrayType];if(!Ctor)throw new Error("Unsupported index format.");let array;if(record.version>=4)array=readBodyByteRange(payloadBytes,savedIndex,"index",Ctor);else array=savedIndex.dataBase64?decodeBodyArray(savedIndex.dataBase64,Ctor):Array.isArray(savedIndex.data)?new Ctor(savedIndex.data):null;if(!array)throw new Error("Invalid index data.");geometry.setIndex(new THREE.BufferAttribute(array,1));}else geometry.setIndex(null);
   if(!geometry.getAttribute("position"))throw new Error("Position data is missing.");
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
   mesh.geometry.dispose();mesh.geometry=geometry;
