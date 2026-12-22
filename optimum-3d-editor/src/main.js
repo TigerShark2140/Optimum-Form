@@ -639,8 +639,8 @@ function populateCreatedParts(){
  parts.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=part.name;partsCreatedSelect.append(option);});
 }
 function weldSelectedAssembly(){
- const root=getPartsRoot(),group=combinedPartGroups.find(item=>item.parent===root&&item.userData.isCombinedPart);
- if(!root||!group){partsMessage("Add at least two pieces to an assembly before welding.");return;}
+ const root=getPartsRoot(),group=combinedPartGroups.find(item=>item.parent===root&&item.userData.isCombinedPart&&selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh);
+ if(!root||!group){partsMessage("Select a component in the assembly you want to weld.");return;}
  if(group.userData.meshUnionComplete){partsMessage("This assembly is already welded into one solid mesh.");return;}
  const result=weldAssemblyMeshes(THREE,group);
  if(!result.valid){partsMessage("Weld not accepted: "+result.reason);return;}
@@ -653,7 +653,7 @@ function weldSelectedAssembly(){
  partsMessage("Weld successful: "+result.sourceCount+" pieces became one connected, closed solid ("+result.triangleCount+" triangles). Original library pieces remain unchanged.");
 }
 function saveCombinedPart(){
- const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
+ const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root&&g.userData.isCombinedPart&&selectedPartMesh&&g.getObjectById(selectedPartMesh.id)===selectedPartMesh);
  if(!root){partsMessage("Select a Parts & Apparel item first.");return;}
  if(!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
  // Saving is allowed only after the Boolean union has produced one validated,
