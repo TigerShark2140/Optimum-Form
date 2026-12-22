@@ -485,7 +485,7 @@ jobs:
           const posedExtracted = await page.evaluate(() => window.__optimumPartsEditor.state().extractedMeshes?.find(mesh => mesh.name === 'CI Extracted Shoulder'));
           if (!posedExtracted?.worldSample || posedExtracted.worldSample.length !== beforePoseSamples.length) throw new Error('The extracted part disappeared after the source rig pose changed.');
           const movedVertices = posedExtracted.worldSample.some((point, index) => Math.hypot(point[0]-beforePoseSamples[index][0],point[1]-beforePoseSamples[index][1],point[2]-beforePoseSamples[index][2]) > 0.0001);
-          if (!movedVertices) throw new Error('The restored extracted part did not follow the articulated body when the source rig moved into X-pose.');
+          if (!movedVertices) throw new Error('The restored extracted part did not follow the articulated body when the source rig moved into X-pose: ' + JSON.stringify({ pose: posedExtracted.poseState, before: beforePoseSamples.slice(0, 8), after: posedExtracted.worldSample.slice(0, 8), bones: posedExtracted.boneSample }));
           await page.locator('#parts-tool').selectOption('select');
           await page.locator('#parts-tool').selectOption('erase');
           if ((await page.evaluate(() => window.__optimumPartsEditor.state().tool)) !== 'erase') throw new Error('Surface-removal tool could not be activated for the selected body.');
