@@ -415,6 +415,16 @@ jobs:
           const paintedBody = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (paintedBody.tool !== 'paint' || paintedBody.bodyEditState?.paintedMeshes < 1 || paintedBody.bodyEditState?.paintedVertices < 3) throw new Error('Selected-tone paint brush did not colour editable body vertices: ' + JSON.stringify(paintedBody.bodyEditState));
           await page.locator('#parts-tool').selectOption('select');
+          await page.locator('#male-tab').click();
+          await page.locator('#model-save-name').fill('CI Painted Skin Model');
+          await page.locator('#model-save').click();
+          const paintedProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]').find(row => row.name === 'CI Painted Skin Model'));
+          if (!paintedProfile?.bodyMeshPaint?.length || !paintedProfile.bodyMeshPaint[0]?.colors || !paintedProfile.bodyMeshPaint[0]?.painted) throw new Error('Named model save did not preserve painted skin colours: ' + JSON.stringify(paintedProfile?.bodyMeshPaint));
+          await page.locator('#model-saved-list').selectOption('1');
+          await page.locator('#model-load').click();
+          await page.locator('#parts-tab').click();
+          await page.locator('#parts-target').selectOption('male-body');
+          await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().bodyEditState?.paintedVertices || 0) >= 3, null, { timeout: 15000 });
           await page.locator('#parts-body-component-name').fill('CI Male Shoulder Component');
           await page.locator('#parts-save-body-component').click();
           await page.waitForFunction(() => { const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]'); return rows.length === 1 && rows[0]?.encoding === 'gzip-binary-base64'; }, null, { timeout: 30000 });
