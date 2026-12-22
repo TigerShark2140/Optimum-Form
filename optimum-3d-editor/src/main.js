@@ -1056,6 +1056,7 @@ partsTargetSelect?.addEventListener("change",()=>{
   legacyAnatomyRoot.visible=true;
  }
  refreshPartsEditor();syncPartsEmptyState();
+ if(target==="male-body"||target==="female-body"){const bodyRoot=getPartsRoot();if(bodyRoot)frameModel(bodyRoot);}
 });
 partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
