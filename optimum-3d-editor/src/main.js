@@ -3,6 +3,7 @@ import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildFemaleSkin } from "./female-skin.js?v=31";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=25";
+import { loadPosingBody } from "./posing-body-loader.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -44,6 +45,7 @@ const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skele
 const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin layer";maleRoot.add(maleSkinRoot);
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
 let femaleSkinLayer=null;
+let malePosingBody=null,femalePosingBody=null;
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
 const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
@@ -355,6 +357,8 @@ async function loadBothModels(){
  try{
   setStatus("Loading new male skeleton");
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
+  malePosingBody=await loadPosingBody({THREE,loader,url:new URL("./male-base-mesh-base_male.glb",import.meta.url).href,kind:"male"});
+  maleRoot.add(malePosingBody.scene);malePosingBody.scene.visible=activeSection==="male"&&activeLayer==="skin";
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
   maleAppearance.setVisible(activeSection==="male");
   maleAppearance.roots.clothing.visible=activeSection==="male"&&activeLayer!=="skin";
@@ -367,8 +371,10 @@ async function loadBothModels(){
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
+  femalePosingBody=await loadPosingBody({THREE,loader,url:new URL("./female-base-mesh-base_female.glb",import.meta.url).href,kind:"female"});
+  femaleRoot.add(femalePosingBody.scene);femalePosingBody.scene.visible=activeSection==="female"&&activeLayer==="skin";
   femaleSkinLayer=buildFemaleSkin(THREE,femaleRoot);
-  femaleSkinLayer.setVisible(activeSection==="female"&&activeLayer==="skin");
+  femaleSkinLayer.setVisible(false);
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
   femaleAppearance.setVisible(activeSection==="female");
   femaleAppearance.roots.clothing.visible=activeSection==="female"&&activeLayer!=="skin";
@@ -1019,7 +1025,9 @@ resize();animate();loadBothModels();
   maleAppearance?.setVisible(male);femaleAppearance?.setVisible(female);
   if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=male&&activeLayer!=="skin";
   if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=female&&activeLayer!=="skin";
-  maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(female&&activeLayer==="skin");
+  maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
+  if(malePosingBody)malePosingBody.scene.visible=male&&activeLayer==="skin";
+  if(femalePosingBody)femalePosingBody.scene.visible=female&&activeLayer==="skin";
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else if(o.userData?.skinSection!=="neutral-pelvis-base")o.visible=parts?false:(male&&activeLayer==="skin");}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
@@ -1061,7 +1069,9 @@ resize();animate();loadBothModels();
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.skinSection==="neutral-pelvis-base"){if(activeSection!=="male"||activeLayer!=="skin")o.visible=false;}else o.visible=activeSection==="male"&&activeLayer==="skin";}if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
   const shoulderTransitions=maleRoot.userData.maleSkinSections?.["shoulder-web"];if(shoulderTransitions)shoulderTransitions.visible=activeSection==="male"&&activeLayer==="skin";
 
-  femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(activeSection==="female"&&activeLayer==="skin");
+  femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
+  if(malePosingBody)malePosingBody.scene.visible=activeSection==="male"&&activeLayer==="skin";
+  if(femalePosingBody)femalePosingBody.scene.visible=activeSection==="female"&&activeLayer==="skin";
   if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=activeSection==="male"&&activeLayer!=="skin";
   if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=activeSection==="female"&&activeLayer!=="skin";
   femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(activeSection==="female"&&activeLayer==="skin");});
