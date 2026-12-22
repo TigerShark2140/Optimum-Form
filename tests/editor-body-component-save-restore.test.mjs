@@ -21,13 +21,13 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/attributes\[key\]=\{itemSize:attribute\.itemSize/);
  assert.match(main,/function encodeBodyArray\(array\)/);
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
- assert.match(main,/async function compressBodyPayload\(value\)/);
- assert.match(main,/async function decompressBodyPayload\(encoded\)/);
+ assert.match(main,/async function compressBodyBytes\(bytes\)/);
+ assert.match(main,/async function decompressBodyBytes\(encoded\)/);
  assert.match(main,/encoding:"gzip-binary-base64"/);
- assert.match(main,/await compressBodyPayload\(payload\)/);
- assert.match(main,/await decompressBodyPayload\(record\.payload\)/);
+ assert.match(main,/await compressBodyBytes\(packed\)/);
+ assert.match(main,/await decompressBodyBytes\(record\.payload\)/);
  assert.ok(main.indexOf("function decodeBodyArray(encoded,Ctor)") < main.indexOf("async function loadSelectedBodyComponent()"),"The decoder must be in shared scope for restore.");
- assert.match(main,/dataBase64:encodeBodyArray\(attribute\.array\)/);
+ assert.match(main,/new Uint8Array\(array\.buffer,array\.byteOffset,array\.byteLength\)/);
  assert.match(main,/mesh\.geometry\.dispose\(\);mesh\.geometry=geometry/);
  assert.match(main,/mesh\.userData\.partsBaseGeometry=geometry\.clone\(\)/);
  assert.match(html,/id="parts-body-component-name"/);
