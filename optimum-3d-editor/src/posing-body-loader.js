@@ -163,6 +163,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     skinTexture,
     skinBumpMap,
     surfaceDetails,
+    surfaceMaterials: { skin: skinMaterial, nipple: femaleNippleMaterial },
     visibleMeshes,
     bodyNodes,
     boneCount: bones.size,
