@@ -32,6 +32,9 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/group\.materialIndex>=materialCount/);
  assert.match(main,/The saved component identity is invalid/);
  assert.match(main,/The saved component rig mapping is invalid/);
+ assert.match(main,/record\.boneNames\.length>4096/);
+ assert.match(main,/name\.length>256/);
+ assert.match(main,/new Set\(record\.boneNames\)\.size!==record\.boneNames\.length/);
  assert.match(main,/validVector\(transform\.position,3\)/);
  assert.match(main,/transform\.rotation\.length!==4/);
  assert.match(main,/The saved component transform is invalid/);
