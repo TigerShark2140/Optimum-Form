@@ -53,6 +53,7 @@ let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
+let surfaceSelection={mesh:null,faces:new Set()};
 let eraserMode="remove",eraserSymmetry=false,eraserSoftEdges=true,eraserStrokeActive=false,eraserUndoStack=[],eraserRedoStack=[],eraserStrokeSnapshot=null,eraserStrokeMesh=null,eraserWireframe=false;
 const modelEditCopies=new WeakMap();
 let modelEditTool="select";
@@ -1120,6 +1121,54 @@ function paintPartsAt(event){
  if(changed){color.needsUpdate=true;$("#parts-paint-status").textContent="Painted "+changed+" surface triangles using "+tone+".";selectPartsMesh(mesh);}
  return changed>0;
 }
+function selectSurfaceAt(event){
+ const meshes=getCurrentEditableMeshes();if(!meshes.length)return false;
+ const hit=partsPointerRay(event).intersectObjects(meshes,false)[0];if(!hit)return false;
+ const mesh=hit.object;ensurePartsBase(mesh);
+ if(surfaceSelection.mesh&&surfaceSelection.mesh!==mesh)surfaceSelection={mesh,faces:new Set()};
+ if(!surfaceSelection.mesh)surfaceSelection.mesh=mesh;
+ const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position");
+ const currentFace=Number.isInteger(hit.faceIndex)?hit.faceIndex:-1;
+ const baseFace=currentFace>=0?(mesh.userData.partsCurrentFaceMap?.[currentFace]??currentFace):-1;
+ const radius=Number($("#parts-extract-brush")?.value||.025);
+ const center=hit.point.clone();mesh.updateWorldMatrix(true,false);
+ let added=0;
+ for(let face=0;face<position.count/3;face++){
+  if(mesh.userData.partsErasedFaces?.has(face)||mesh.userData.partsHiddenFaces?.has(face))continue;
+  const centroid=new THREE.Vector3().fromBufferAttribute(position,face*3)
+   .add(new THREE.Vector3().fromBufferAttribute(position,face*3+1))
+   .add(new THREE.Vector3().fromBufferAttribute(position,face*3+2)).multiplyScalar(1/3);
+  mesh.localToWorld(centroid);
+  if(face===baseFace||centroid.distanceTo(center)<=radius){if(!surfaceSelection.faces.has(face)){surfaceSelection.faces.add(face);added++;}}
+ }
+ const status=$("#parts-extract-status");
+ if(status)status.textContent=surfaceSelection.faces.size+" triangles selected on "+(mesh.name||"body surface")+". Brush more areas, then extract.";
+ return added>0;
+}
+function extractSelectedSurface(){
+ const source=surfaceSelection.mesh,faces=[...surfaceSelection.faces].sort((a,b)=>a-b);
+ if(!source||!faces.length){partsMessage("Brush over a body surface first to select the area you want to extract.");return false;}
+ if(!source.isSkinnedMesh||!source.skeleton){partsMessage("This surface is not attached to an articulated skeleton, so it cannot be extracted as a rigged part.");return false;}
+ ensurePartsBase(source);
+ const base=source.userData.partsBaseGeometry,position=base.getAttribute("position"),indices=[];
+ for(const face of faces){if(!Number.isInteger(face)||face<0||face>=position.count/3)throw new Error("The selected surface contains an invalid triangle.");indices.push(face*3,face*3+1,face*3+2);}
+ const geometry=base.clone();geometry.setIndex(indices);geometry.clearGroups();
+ geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ const material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material.clone();
+ const extracted=source.clone(false);extracted.geometry=geometry;extracted.material=material;
+ extracted.name=(source.name||"Body surface")+" · Extracted "+new Date().toISOString().slice(0,10);
+ extracted.bind(source.skeleton,source.bindMatrix);
+ extracted.position.copy(source.position);extracted.quaternion.copy(source.quaternion);extracted.scale.copy(source.scale);
+ extracted.userData={...source.userData,modelEditCopy:true,modelEditSourceHidden:false,extractedSurface:true,
+  partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),
+  partsCurrentFaceMap:Array.from({length:faces.length},(_,index)=>index)};
+ source.parent?.add(extracted);extracted.updateMatrixWorld(true);
+ surfaceSelection={mesh:null,faces:new Set()};
+ selectPartsMesh(extracted);refreshPartsEditor();populateCombineSelect();
+ const status=$("#parts-extract-status");if(status)status.textContent="Extracted "+faces.length+" triangles as a separate articulated part. You can rename and save it below.";
+ partsMessage("Created a separate skinned part with its original rig connection. The source body was left unchanged.");
+ return true;
+}
 function erasePartsAt(event){
  const meshes=getCurrentEditableMeshes();if(!meshes.length)return false;
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
@@ -1159,7 +1208,8 @@ function partsPointerRay(event){
 function handlePartsPointerDown(event){
  const modelMode=(activeSection==="male"||activeSection==="female")&&activeLayer==="skin";
  const tool=activeSection==="parts"?partsTool:modelMode?modelEditTool:"off";
- if(!["select","erase","move","paint"].includes(tool))return;
+ if(!["select","erase","move","paint","extract"].includes(tool))return;
+ if(tool==="extract"){event.preventDefault();event.stopImmediatePropagation();selectSurfaceAt(event);return;}
  if(tool==="paint"){
   if(activeSection!=="parts"||!isMainBodyPartsTarget()){partsMessage("Skin painting is available after selecting the Male or Female body in Parts & Apparel.");return;}
   event.preventDefault();event.stopImmediatePropagation();paintStrokeActive=true;paintStrokeMesh=null;try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}paintPartsAt(event);return;
@@ -1284,7 +1334,8 @@ partsTargetSelect?.addEventListener("change",()=>{
   controls.target.copy(center);camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
  }
 });
-partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
+const extractSurfaceButton=$("#parts-extract-surface");extractSurfaceButton?.addEventListener("click",()=>{try{extractSelectedSurface();}catch(error){partsMessage("Surface extraction stopped safely: "+(error?.message||String(error)));}});
+partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(partsTool!=="extract")surfaceSelection={mesh:null,faces:new Set()};if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 const eraserBrush=$("#eraser-brush"),eraserModeSelect=$("#eraser-mode");
