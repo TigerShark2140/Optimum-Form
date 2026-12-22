@@ -881,7 +881,7 @@ function readBodyByteRange(payloadBytes,meta,label,Ctor){
 function validateBodyComponentPayload(record,payloadBytes,constructors){
  if(!(payloadBytes instanceof Uint8Array)||!Number.isSafeInteger(record.rawByteLength)||record.rawByteLength!==payloadBytes.byteLength||payloadBytes.byteLength>64*1024*1024)throw new Error("The saved component payload size is invalid or exceeds the safe restore limit.");
  if(typeof record.name!=="string"||!record.name.trim()||!["male-body","female-body"].includes(record.target))throw new Error("The saved component identity is invalid.");
- if(!Array.isArray(record.boneNames)||record.boneNames.some(name=>typeof name!=="string"||!name))throw new Error("The saved component rig mapping is invalid.");
+ if(!Array.isArray(record.boneNames)||record.boneNames.length>4096||record.boneNames.some(name=>typeof name!=="string"||!name||name.length>256)||new Set(record.boneNames).size!==record.boneNames.length)throw new Error("The saved component rig mapping is invalid or ambiguous.");
  const transform=record.transform,validVector=(value,length)=>Array.isArray(value)&&value.length===length&&value.every(Number.isFinite);
  if(!transform||!validVector(transform.position,3)||!validVector(transform.scale,3)||!Array.isArray(transform.rotation)||transform.rotation.length!==4||!transform.rotation.slice(0,3).every(Number.isFinite)||!["XYZ","YZX","ZXY","XZY","YXZ","ZYX"].includes(transform.rotation[3]))throw new Error("The saved component transform is invalid.");
  if(!Array.isArray(record.groups)||!Array.isArray(record.materials)||!record.materials.length)throw new Error("The saved component material or group definitions are invalid.");
