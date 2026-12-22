@@ -90,11 +90,18 @@ function applyAppearanceSelection(sex,selection){
  const body=sex==="female"?femalePosingBody:malePosingBody;
  if(selection?.skinTone&&body?.skinMaterial){
   body.skinMaterial.color.set(selection.skinTone);
+  const tone=new THREE.Color(selection.skinTone);
   for(const source of body.visibleMeshes||[]){
    if(source.userData?.surfaceDetail)continue;
    const editable=modelEditCopies.get(source);
-   const materials=editable?(Array.isArray(editable.material)?editable.material:[editable.material]):[];
-   for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
+   if(editable?.userData?.paintMask&&editable.geometry.getAttribute("color")){
+    const attribute=editable.geometry.getAttribute("color"),mask=editable.userData.paintMask,array=attribute.array;
+    for(let i=0;i<mask.length;i++)if(!mask[i]){array[i*3]=Math.round(tone.r*255);array[i*3+1]=Math.round(tone.g*255);array[i*3+2]=Math.round(tone.b*255);}
+    attribute.needsUpdate=true;
+   }else if(editable){
+    const materials=Array.isArray(editable.material)?editable.material:[editable.material];
+    for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
+   }
   }
  }
  if(sex==="male"&&selection?.genitalia&&externalAnatomySelect&&[...externalAnatomySelect.options].some(option=>option.value===selection.genitalia)&&externalAnatomySelect.value!==selection.genitalia){
@@ -1015,6 +1022,40 @@ function pushEraserUndo(){
  eraserUndoStack.push(eraserStrokeSnapshot);if(eraserUndoStack.length>40)eraserUndoStack.shift();
  eraserRedoStack=[];eraserStrokeSnapshot=null;
 }
+function ensurePaintableMesh(mesh,baseTone){
+ let geometry=mesh.geometry;
+ if(!geometry.getAttribute("color")){
+  if(geometry.index){const expanded=geometry.toNonIndexed();geometry.dispose();mesh.geometry=geometry=expanded;}
+  const position=geometry.getAttribute("position"),tone=new THREE.Color(baseTone),colors=new Uint8Array(position.count*3);
+  for(let i=0;i<position.count;i++){colors[i*3]=Math.round(tone.r*255);colors[i*3+1]=Math.round(tone.g*255);colors[i*3+2]=Math.round(tone.b*255);}
+  geometry.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
+  mesh.userData.paintMask=new Uint8Array(position.count);
+  mesh.userData.paintBaseTone=baseTone;
+  const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+  for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}
+ }
+ return geometry;
+}
+let paintStrokeActive=false,paintStrokeMesh=null;
+function paintPartsAt(event){
+ const meshes=getCurrentEditableMeshes();if(!meshes.length)return false;
+ const ray=partsPointerRay(event),hit=ray.intersectObjects(paintStrokeMesh?[paintStrokeMesh]:meshes,false)[0];if(!hit)return false;
+ const mesh=hit.object,sex=partsTargetSelect.value==="female-body"?"female":"male";
+ const tone=window.__optimumAppearance?.state?.()?.[sex]?.skinTone||(sex==="female"?"#d9a18d":"#c9917c");
+ const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;
+ if(paintStrokeActive&&!paintStrokeMesh)paintStrokeMesh=mesh;
+ mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),radius=Number($("#parts-paint-brush")?.value||.012);
+ let changed=0;
+ for(let face=0;face<position.count/3;face++){
+  const first=face*3,centroid=new THREE.Vector3().fromBufferAttribute(position,first).add(new THREE.Vector3().fromBufferAttribute(position,first+1)).add(new THREE.Vector3().fromBufferAttribute(position,first+2)).multiplyScalar(1/3);
+  mesh.localToWorld(centroid);
+  if(centroid.distanceTo(center)>radius)continue;
+  for(let slot=0;slot<3;slot++){const vertex=first+slot;color.array[vertex*3]=Math.round(new THREE.Color(tone).r*255);color.array[vertex*3+1]=Math.round(new THREE.Color(tone).g*255);color.array[vertex*3+2]=Math.round(new THREE.Color(tone).b*255);mask[vertex]=1;}
+  changed++;
+ }
+ if(changed){color.needsUpdate=true;$("#parts-paint-status").textContent="Painted "+changed+" surface triangles using "+tone+".";selectPartsMesh(mesh);}
+ return changed>0;
+}
 function erasePartsAt(event){
  const meshes=getCurrentEditableMeshes();if(!meshes.length)return false;
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
@@ -1054,7 +1095,11 @@ function partsPointerRay(event){
 function handlePartsPointerDown(event){
  const modelMode=(activeSection==="male"||activeSection==="female")&&activeLayer==="skin";
  const tool=activeSection==="parts"?partsTool:modelMode?modelEditTool:"off";
- if(!["select","erase","move"].includes(tool))return;
+ if(!["select","erase","move","paint"].includes(tool))return;
+ if(tool==="paint"){
+  if(activeSection!=="parts"||!isMainBodyPartsTarget()){partsMessage("Skin painting is available after selecting the Male or Female body in Parts & Apparel.");return;}
+  event.preventDefault();event.stopImmediatePropagation();paintStrokeActive=true;paintStrokeMesh=null;canvas.setPointerCapture?.(event.pointerId);paintPartsAt(event);return;
+ }
  if(tool==="erase"){if(eraserRotateView)return;event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;eraserStrokeMesh=null;canvas.setPointerCapture?.(event.pointerId);erasePartsAt(event);return;}
  const hit=partsPointerRay(event).intersectObjects(getCurrentEditableMeshes(),false)[0];
  if(hit){
@@ -1070,13 +1115,14 @@ function moveSelectedPart(event){
  const modelMode=(activeSection==="male"||activeSection==="female")&&activeLayer==="skin";
  if(activeSection!=="parts"&&!modelMode)return;
  if(eraserStrokeActive){event.preventDefault();event.stopImmediatePropagation();erasePartsAt(event);return;}
+ if(paintStrokeActive){event.preventDefault();event.stopImmediatePropagation();paintPartsAt(event);return;}
  if(!partsDragState)return;
  event.preventDefault();event.stopImmediatePropagation();
  const point=partsPointerRay(event).ray.intersectPlane(partsDragState.plane,new THREE.Vector3());if(!point)return;
  const worldPosition=point.clone().sub(partsDragState.offset),local=partsDragState.mesh.parent.worldToLocal(worldPosition);
  partsDragState.mesh.position.copy(local);syncPartTransformControls();
 }
-function endSelectedPartMove(){if(eraserStrokeActive){eraserStrokeActive=false;pushEraserUndo();eraserStrokeMesh=null;}if(partsDragState){partsDragState=null;canvas.style.cursor="grab";}}
+function endSelectedPartMove(){if(eraserStrokeActive){eraserStrokeActive=false;pushEraserUndo();eraserStrokeMesh=null;}if(paintStrokeActive){paintStrokeActive=false;paintStrokeMesh=null;}if(partsDragState){partsDragState=null;canvas.style.cursor="grab";}}
 canvas.addEventListener("pointerdown",handlePartsPointerDown,true);
 canvas.addEventListener("pointermove",moveSelectedPart,true);
 canvas.addEventListener("pointerup",endSelectedPartMove,true);
@@ -1172,7 +1218,7 @@ partsTargetSelect?.addEventListener("change",()=>{
   controls.target.copy(center);camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
  }
 });
-partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
+partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 const eraserBrush=$("#eraser-brush"),eraserModeSelect=$("#eraser-mode");
