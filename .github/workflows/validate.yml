@@ -450,7 +450,7 @@ jobs:
           const bodyRestored = await page.evaluate(() => window.__optimumPartsEditor.state());
           const bodyRestoreStatus = await page.locator('#parts-editor-status').textContent();
           if (!bodyRestoreStatus?.includes('Restored') || bodyRestored.erasedFaces !== 0 || !bodyRestored.bodyEditState?.originalsHidden || !bodyRestored.bodyEditState?.skeletonShared) throw new Error('Restoring a saved body component must restore its geometry while retaining original protection and rig binding: ' + JSON.stringify(bodyRestored));
-          const extractPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
+          const extractPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint('shoulder'));
           if (!extractPoint) throw new Error('Could not find a visible body surface point for extraction.');
           await page.locator('#parts-tool').selectOption('extract');
           await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true })), extractPoint);
