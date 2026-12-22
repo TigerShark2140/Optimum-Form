@@ -763,6 +763,59 @@ function populateCreatedParts(){
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=parts.length?"Choose a created part":"No created parts yet";partsCreatedSelect.append(placeholder);
  parts.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Uncategorized");partsCreatedSelect.append(option);});
 }
+const bodyPartsKey="optimum-3d-editor-body-components-v1";
+const bodyPartName=$("#parts-body-component-name"),bodyPartList=$("#parts-body-component-list");
+function readBodyComponents(){try{const value=JSON.parse(localStorage.getItem(bodyPartsKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}}
+function populateBodyComponents(){
+ if(!bodyPartList)return;const records=readBodyComponents();bodyPartList.innerHTML="";
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=records.length?"Choose a saved body component":"No saved body components";bodyPartList.append(placeholder);
+ records.forEach((record,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=record.name+" · "+record.target.replace("-body","");bodyPartList.append(option);});
+}
+function saveSelectedBodyComponent(){
+ const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim();
+ if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
+ if(!mesh||!mesh.userData?.modelEditCopy){partsMessage("Select an editable body component first.");return;}
+ if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}
+ const geometry=mesh.geometry,attributes={};
+ for(const key of ["position","normal","uv","skinIndex","skinWeight"]){
+  const attribute=geometry.getAttribute(key);if(!attribute)continue;
+  if(attribute.isInterleavedBufferAttribute){partsMessage("This component uses an interleaved vertex format that cannot be saved safely yet.");return;}
+  attributes[key]={itemSize:attribute.itemSize,normalized:attribute.normalized,arrayType:attribute.array.constructor.name,data:Array.from(attribute.array)};
+ }
+ if(!attributes.position){partsMessage("The selected component has no position data.");return;}
+ const index=geometry.getIndex();
+ const record={version:1,name,target,meshName:mesh.name,boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,index:index?{arrayType:index.array.constructor.name,data:Array.from(index.array)}:null,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+ const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
+ if(existing>=0)records[existing]=record;else records.push(record);
+ const serialized=JSON.stringify(records);
+ if(serialized.length>2500000){partsMessage("This component is too large for safe device storage. Reduce its mesh detail and try again.");return;}
+ try{localStorage.setItem(bodyPartsKey,serialized);populateBodyComponents();bodyPartList.value=String(records.findIndex(item=>item.name===name&&item.target===target&&item.meshName===mesh.name));partsMessage("Saved “"+name+"” with its current geometry, skin weights and rig-bone mapping. It can be restored to this same body component.");}
+ catch(error){partsMessage("Could not save this component: "+(error?.message||String(error)));}
+}
+function loadSelectedBodyComponent(){
+ const record=readBodyComponents()[Number(bodyPartList?.value)],target=partsTargetSelect?.value;
+ if(!record){partsMessage("Choose a saved body component first.");return;}
+ if(record.target!==target){partsMessage("Switch to the "+record.target.replace("-body","")+" body used when this component was saved.");return;}
+ const mesh=getCurrentEditableMeshes().find(item=>item.name===record.meshName&&item.userData?.modelEditCopy);
+ if(!mesh){partsMessage("The original body component “"+record.meshName+"” is not available on this model.");return;}
+ const bones=mesh.skeleton?.bones?.map(bone=>bone.name)||[];
+ if(JSON.stringify(bones)!==JSON.stringify(record.boneNames)){partsMessage("The rig mapping does not match this model. Nothing was changed.");return;}
+ const constructors={Float32Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Uint8Array};
+ try{
+  const geometry=mesh.geometry.clone();
+  for(const [key,data] of Object.entries(record.attributes||{})){
+   const Ctor=constructors[data.arrayType];if(!Ctor||!Array.isArray(data.data)||data.data.length%data.itemSize!==0)throw new Error("Invalid "+key+" attribute data.");
+   geometry.setAttribute(key,new THREE.BufferAttribute(new Ctor(data.data),data.itemSize,!!data.normalized));
+  }
+  if(record.index){const Ctor=constructors[record.index.arrayType];if(!Ctor)throw new Error("Unsupported index format.");geometry.setIndex(new THREE.BufferAttribute(new Ctor(record.index.data),1));}else geometry.setIndex(null);
+  if(!geometry.getAttribute("position"))throw new Error("Position data is missing.");
+  geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  mesh.geometry.dispose();mesh.geometry=geometry;
+  mesh.position.fromArray(record.transform.position);mesh.rotation.fromArray(record.transform.rotation);mesh.scale.fromArray(record.transform.scale);
+  mesh.userData.partsBaseGeometry=geometry.clone();mesh.userData.partsErasedFaces=new Set();mesh.userData.partsHiddenFaces=new Set();mesh.userData.partsCurrentFaceMap=Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i);
+  mesh.updateMatrixWorld(true);selectPartsMesh(mesh);partsMessage("Restored “"+record.name+"” to "+target.replace("-body","")+" body editing. The original rig remains attached.");
+ }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
+}
 function saveCombinedPart(){
  const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
  if(!root||!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
@@ -847,6 +900,7 @@ function syncPartsEmptyState(){
  if(placeholder)placeholder.hidden=!empty;
  const bodyTarget=target==="male-body"||target==="female-body";
  const assemblyTools=$("#parts-assembly-tools");if(assemblyTools)assemblyTools.hidden=bodyTarget;
+ const bodyComponentTools=$("#parts-body-component-tools");if(bodyComponentTools)bodyComponentTools.hidden=!bodyTarget;
  if(title)title.textContent=empty?"Parts & apparel · no object selected":target==="male-body"?"Male body · Parts & apparel":target==="female-body"?"Female body · Parts & apparel":"External anatomy · parts & apparel";
  if(description)description.textContent=empty?"Choose an object from “Visible item” to display it here. The model stays hidden until you make a selection.":bodyTarget?"Edit a protected copy of the selected body's skin components. The original source mesh and articulated rig are preserved.":"The selected component is shown by itself. Male-tab clothing and anatomy selections remain separate.";
  const viewLabel=$("#view-label"),viewHint=$("#view-hint");
@@ -1093,13 +1147,15 @@ $("#eraser-redo")?.addEventListener("click",()=>{const state=eraserRedoStack.pop
 $("#eraser-reset")?.addEventListener("click",()=>{const mesh=selectedPartMesh||getPartsMeshes()[0];if(!mesh)return;ensurePartsBase(mesh);eraserUndoStack.push(captureEraserState(mesh));eraserRedoStack=[];mesh.userData.partsErasedFaces.clear();mesh.userData.partsHiddenFaces.clear();rebuildPartsGeometry(mesh);selectPartsMesh(mesh);$("#eraser-status").textContent="All removed and hidden areas restored for this component.";});
 
 partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes();selectPartsMesh(meshes[Number(partsComponentSelect.value)]||null);});
-populateCombineSelect();populateCreatedParts();
+populateCombineSelect();populateCreatedParts();populateBodyComponents();
 $("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
 $("#parts-connect")?.addEventListener("click",connectSelectedParts);
 $("#parts-remove-from-assembly")?.addEventListener("click",removeSelectedFromAssembly);
 $("#parts-save-new-part")?.addEventListener("click",saveCombinedPart);
 partsWeldButton?.addEventListener("click",weldSelectedAssembly);
 $("#parts-load-created-part")?.addEventListener("click",loadCreatedPart);
+$("#parts-save-body-component")?.addEventListener("click",saveSelectedBodyComponent);
+$("#parts-load-body-component")?.addEventListener("click",loadSelectedBodyComponent);
 partsOverallScale?.addEventListener("input",()=>{const root=getPartsRoot();if(!root)return;root.scale.setScalar(Number(partsOverallScale.value));$("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";});
 partsTransformInputs.forEach(input=>input.addEventListener("input",()=>{
  if(!selectedPartMesh)return;const type=input.dataset.partTransform,axis=input.dataset.axis,value=Number(input.value);
