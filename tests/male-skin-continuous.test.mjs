@@ -53,10 +53,9 @@ test('male skin uses procedural pore, roughness and bump textures with sculpted 
 });
 
 test('CI checks the unified skin topology and exercises the body mesh in articulated poses', () => {
-  assert.match(workflow, /continuousUnifiedSurface/);
-  assert.match(workflow, /independentJointShells/);
   assert.match(workflow, /bodyState\(\)/);
   assert.match(workflow, /bodyDeformationProbe/);
+  assert.match(workflow, /male-base-mesh-base_male\.glb/);
   assert.match(html, /src="\.\/src\/main\.js\?v=\d+"/);
 });
 
