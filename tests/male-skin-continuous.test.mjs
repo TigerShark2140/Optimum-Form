@@ -25,6 +25,9 @@ test('male skin is rebuilt as one welded, continuously skinned body surface', ()
   assert.match(skin, /weightSums/);
   assert.match(skin, /skinWeight/);
   assert.match(skin, /normalFallbackVertices/);
+  assert.match(skin, /sourceNormalReferences/);
+  assert.match(skin, /faceNormal\.dot\(reference\)<0\)faceNormal\.negate\(\)/);
+  assert.match(skin, /Math\.max\(\.5,count\*\.45\)/);
 });
 
 test('male skin retains the complete neutral pelvic cover and optional Legacy 1 attachment', () => {
