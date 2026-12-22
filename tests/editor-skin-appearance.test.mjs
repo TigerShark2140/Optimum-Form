@@ -116,10 +116,10 @@ test("Task 8 skin painting retains indexed geometry for compact save/restore", a
 
 test("optional male and female clothing is hidden on the skeleton layer", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  const clothingVisibility = main.split("\\n").filter(line => /roots\\.clothing\\.visible/.test(line));
+  const clothingVisibility = main.split("\n").filter(line => /roots\.clothing\.visible/.test(line));
   assert.ok(clothingVisibility.length >= 6, "Expected clothing visibility to be synchronized during load and layer changes");
   for (const line of clothingVisibility) {
     assert.match(line, /activeLayer==="skin"/, "Clothing should only render with the skin layer: " + line.trim());
-    assert.doesNotMatch(line, /activeLayer!==\\"skin\\"/, "Clothing must not render over the skeleton layer: " + line.trim());
+    assert.doesNotMatch(line, /activeLayer!=="skin"/, "Clothing must not render over the skeleton layer: " + line.trim());
   }
 });
