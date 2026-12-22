@@ -24,6 +24,8 @@ test("female native breast bones drive size, lift and spacing controls", () => {
   assert.match(loader, /rest\.bone\.position\.y \+= rise/);
   assert.match(main, /femalePosingBody\?\.setBreast/);
   assert.match(main, /applyFemaleBreastControls/);
+  assert.match(main, /breastControls:section==="female"/);
+  assert.match(main, /profile\.breastControls/);
 });
 
 test("female skin view hides the skeleton and keeps clothing separate", () => {
