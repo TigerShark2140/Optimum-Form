@@ -912,6 +912,35 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
  }
  return true;
 }
+function captureBodyComponentMaterials(mesh){
+ const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+ return materials.map(material=>({
+  color:material?.color?.getHexString?.()||null,
+  emissive:material?.emissive?.getHexString?.()||null,
+  roughness:Number.isFinite(material?.roughness)?material.roughness:null,
+  metalness:Number.isFinite(material?.metalness)?material.metalness:null,
+  opacity:Number.isFinite(material?.opacity)?material.opacity:null,
+  transparent:typeof material?.transparent==="boolean"?material.transparent:null,
+  side:Number.isInteger(material?.side)?material.side:null,
+  vertexColors:typeof material?.vertexColors==="boolean"?material.vertexColors:null,
+  wireframe:typeof material?.wireframe==="boolean"?material.wireframe:null,
+  flatShading:typeof material?.flatShading==="boolean"?material.flatShading:null
+ }));
+}
+function restoreBodyComponentMaterials(mesh,savedMaterials){
+ if(!Array.isArray(savedMaterials))return;
+ const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+ if(materials.length!==savedMaterials.length)return;
+ materials.forEach((material,index)=>{
+  const saved=savedMaterials[index];if(!material||!saved)return;
+  if(typeof saved.color==="string"&&/^[0-9a-f]{6}$/i.test(saved.color)&&material.color)material.color.set("#"+saved.color);
+  if(typeof saved.emissive==="string"&&/^[0-9a-f]{6}$/i.test(saved.emissive)&&material.emissive)material.emissive.set("#"+saved.emissive);
+  for(const key of ["roughness","metalness","opacity"])if(Number.isFinite(saved[key]))material[key]=THREE.MathUtils.clamp(saved[key],0,1);
+  for(const key of ["transparent","vertexColors","wireframe","flatShading"])if(typeof saved[key]==="boolean")material[key]=saved[key];
+  if(Number.isInteger(saved.side)&&[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide].includes(saved.side))material.side=saved.side;
+  material.needsUpdate=true;
+ });
+}
 async function saveSelectedBodyComponent(){
  const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim();
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
@@ -935,7 +964,7 @@ async function saveSelectedBodyComponent(){
   if(index){const array=index.array,bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength),alignment=array.BYTES_PER_ELEMENT;totalBytes=Math.ceil(totalBytes/alignment)*alignment;indexMeta={arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;}
   const packed=new Uint8Array(totalBytes);for(const segment of segments)packed.set(segment.bytes,segment.offset);
   const compressed=await compressBodyBytes(packed);
-  const record={version:4,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+  const record={version:4,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
@@ -990,6 +1019,7 @@ async function loadSelectedBodyComponent(){
   if(record.extractedSurface){
    const materials=Array.isArray(mesh.material)?mesh.material.map(item=>item.clone()):mesh.material.clone();
    const extracted=new THREE.SkinnedMesh(geometry,materials);
+   restoreBodyComponentMaterials(extracted,record.materials);
    extracted.name=record.name;extracted.bind(mesh.skeleton,mesh.bindMatrix);
    extracted.position.fromArray(record.transform.position);extracted.rotation.fromArray(record.transform.rotation);extracted.scale.fromArray(record.transform.scale);
    const rigSourceName=record.rigSourceMeshName||record.meshName;
@@ -1007,6 +1037,7 @@ async function loadSelectedBodyComponent(){
    parent?.add(extracted);restored=extracted;
   }else{
    mesh.geometry.dispose();mesh.geometry=geometry;
+   restoreBodyComponentMaterials(mesh,record.materials);
    if(geometry.getAttribute("color")){const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}}
    mesh.position.fromArray(record.transform.position);mesh.rotation.fromArray(record.transform.rotation);mesh.scale.fromArray(record.transform.scale);
    mesh.userData.partsBaseGeometry=geometry.clone();mesh.userData.partsErasedFaces=new Set();mesh.userData.partsHiddenFaces=new Set();mesh.userData.partsCurrentFaceMap=Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i);
