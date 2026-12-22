@@ -28,6 +28,8 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/record\.rawByteLength!==payloadBytes\.byteLength/);
  assert.match(main,/payloadBytes\.byteLength>64\*1024\*1024/);
  assert.match(main,/count!==vertexCount/);
+ assert.match(main,/const materialCount=Array\.isArray\(record\.materials\)\?record\.materials\.length:0/);
+ assert.match(main,/group\.materialIndex>=materialCount/);
  assert.match(main,/indices\[i\]>=vertexCount/);
  assert.match(main,/validateBodyComponentPayload\(record,payloadBytes,constructors\)/);
  assert.match(main,/attributes\[key\]=packAttribute\(attribute,key\)/);
