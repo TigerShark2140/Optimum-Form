@@ -117,7 +117,7 @@ export function buildFemaleSkin(THREE,root){
  // Breast assembly: paired forms with separately toned areola/nipple details.
  const breastGroup=new THREE.Group();breastGroup.name="Female breast adjustment group";breastGroup.userData.femaleSkinLayer=true;pivot("Female spine").add(breastGroup);
  const localChest=pivot("Female spine").worldToLocal(new THREE.Vector3(tc.x,tc.y-ts.y*.015,tc.z+torsoDepth*.29));
- const breastWidth=Math.max(.028,torsoWidth*.075),breastHeight=Math.max(.032,ts.y*.048),breastDepth=Math.max(.02,torsoDepth*.05);
+ const breastWidth=Math.max(.032,torsoWidth*.09),breastHeight=Math.max(.036,ts.y*.056),breastDepth=Math.max(.024,torsoDepth*.06);
  const breasts=[];
  const breastGeometry=new THREE.SphereGeometry(1,48,32),breastPositions=breastGeometry.getAttribute("position");
  for(let vertex=0;vertex<breastPositions.count;vertex++){
@@ -127,7 +127,7 @@ export function buildFemaleSkin(THREE,root){
  }
  breastGeometry.computeVertexNormals();
  for(const side of [-1,1]){
-  const breast=new THREE.Mesh(breastGeometry,skin);breast.name="Female breast "+(side<0?"L":"R");breast.position.set(side*breastWidth*.78,localChest.y,localChest.z);breast.scale.set(breastWidth,breastHeight,breastDepth);breast.castShadow=true;breast.userData.femaleSkinLayer=true;breastGroup.add(breast);breasts.push(breast);
+  const breast=new THREE.Mesh(breastGeometry,skin);breast.name="Female breast "+(side<0?"L":"R");breast.position.set(side*breastWidth*.72,localChest.y,localChest.z);breast.scale.set(breastWidth,breastHeight,breastDepth);breast.castShadow=true;breast.userData.femaleSkinLayer=true;breastGroup.add(breast);breasts.push(breast);
   const areola=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),detail);areola.name="Areola "+(side<0?"L":"R");areola.position.set(breast.position.x,breast.position.y,breast.position.z+breastDepth*.88);areola.scale.set(breastWidth*.25,breastHeight*.24,.008);areola.userData.femaleSkinLayer=true;breastGroup.add(areola);
   const tip=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),nipple);tip.name="Nipple "+(side<0?"L":"R");tip.position.set(breast.position.x,breast.position.y,breast.position.z+breastDepth*.98);tip.scale.set(breastWidth*.085,breastHeight*.09,.009);tip.userData.femaleSkinLayer=true;breastGroup.add(tip);
  }
