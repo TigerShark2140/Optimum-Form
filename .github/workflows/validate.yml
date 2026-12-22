@@ -137,6 +137,8 @@ jobs:
           await page.locator('[data-pose="tpose"]').click();
           const tpose = await page.evaluate(() => window.__optimum3DEditor.jointAngles().shoulders.map(a => a.z));
           if (tpose.length !== 2 || Math.abs(tpose[0] + tpose[1]) > 0.002 || Math.abs(Math.abs(tpose[0]) - 1.48) > 0.002) throw new Error('T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(tpose));
+          const maleNativeTPose = await page.evaluate(() => window.__optimum3DEditor.nativeJointDeltas().shoulders);
+          if (maleNativeTPose.length !== 2 || Math.abs(maleNativeTPose[0].z - .52) > .002 || Math.abs(maleNativeTPose[1].z + .52) > .002) throw new Error('Male native GLB T-pose angles are not calibrated to the model A-pose: ' + JSON.stringify(maleNativeTPose));
           await page.waitForTimeout(500);
           await page.screenshot({ path: '/tmp/optimum-editor-male-tpose.png' });
 
@@ -277,6 +279,8 @@ jobs:
           await page.locator('[data-pose="tpose"]').click();
           const femaleTpose = await page.evaluate(() => window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z));
           if (femaleTpose.length !== 2 || Math.abs(femaleTpose[0] + femaleTpose[1]) > 0.002 || Math.abs(Math.abs(femaleTpose[0]) - 1.48) > 0.002) throw new Error('Female T-pose did not articulate both shoulders symmetrically: ' + JSON.stringify(femaleTpose));
+          const femaleNativeTPose = await page.evaluate(() => window.__optimum3DFemale.nativeJointDeltas().shoulders);
+          if (femaleNativeTPose.length !== 2 || Math.abs(femaleNativeTPose[0].z - .52) > .002 || Math.abs(femaleNativeTPose[1].z + .52) > .002) throw new Error('Female native GLB T-pose angles are not calibrated to the model A-pose: ' + JSON.stringify(femaleNativeTPose));
           await page.waitForTimeout(500);
           const femaleLabelAfterPose = (await page.locator('#view-label').textContent())?.trim() || '';
           if (!femaleLabelAfterPose.startsWith('FEMALE SKELETON')) throw new Error('Female label changed after applying T-pose: ' + femaleLabelAfterPose);
