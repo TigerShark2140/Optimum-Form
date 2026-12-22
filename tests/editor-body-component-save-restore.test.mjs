@@ -62,7 +62,7 @@ test("body component save/restore preserves material appearance",()=>{
  assert.match(main,/restoreBodyComponentMaterials\(mesh,record\.materials\)/);
  assert.match(main,/saved\.color==="string"/);
  assert.match(main,/saved\.emissive==="string"/);
- assert.match(main,/saved\.vertexColors==="boolean"/);
+ assert.match(main,/for\(const key of \["transparent","vertexColors","wireframe","flatShading"\]\)if\(typeof saved\[key\]==="boolean"\)material\[key\]=saved\[key\]/);
 });
 
 test("extracted surfaces save and reload as separate articulated parts",()=>{
