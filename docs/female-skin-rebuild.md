@@ -68,3 +68,6 @@ A neutral clay-material front/side/back projection was generated directly from t
 ## Procedural fallback screenshot correction — 2026-12-22
 
 The latest browser artifact exposed obvious round bulges at the shoulders/hips and spherical joint caps in the procedural skin fallback. The next isolated correction densifies torso metaball sampling, reduces the shoulder/hip crossbar radii, removes separate elbow/wrist/hip/knee/ankle spheres (the segment shells already overlap at those pivots), and scales down the oversized eye/ear landmarks. The female module cache is now `v33`. This is a targeted visual correction to the fallback only; it does not replace the clean GLB integration and must be checked in a fresh screenshot before merge.
+
+
+A second refinement lowers the default breast center and reduces the default volume slightly so the chest details do not crowd the shoulder/neck region. The independent size, lift and spacing controls remain intact. Cache version advanced to `v34`; this still awaits a fresh screenshot.
