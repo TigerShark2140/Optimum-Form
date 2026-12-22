@@ -69,7 +69,11 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     color: 0xd19b95, map: skinTexture, bumpMap: skinBumpMap, bumpScale: 0.0022,
     roughness: 0.72, metalness: 0, side: THREE.DoubleSide
   });
-  const surfaceDetails = { nippleMeshes: 0 };
+  const femaleVaginalDetailMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9b5e5b, map: skinTexture, bumpMap: skinBumpMap, bumpScale: 0.0022,
+    roughness: 0.78, metalness: 0, side: THREE.DoubleSide
+  });
+  const surfaceDetails = { nippleMeshes: 0, vaginalSlitMeshes: 0 };
   const visibleMeshes = [];
   scene.traverse(object => {
     if (!object.isSkinnedMesh) return;
@@ -83,6 +87,11 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     object.visible = true;
     object.material = skinMaterial;
     if (kind === "female") {
+      if (/vulva|vagina|labia|vaginal[ _-]*slit/i.test(object.name || "")) {
+        object.material = femaleVaginalDetailMaterial;
+        object.userData.surfaceDetail = "vaginal-slit";
+        surfaceDetails.vaginalSlitMeshes++;
+      }
       object.geometry.computeBoundingBox();
       const bounds = object.geometry.boundingBox;
       if (bounds && bounds.min.y > 1.13 && bounds.max.y < 1.19 && bounds.min.z > 0.12 && bounds.max.z < 0.18) {
@@ -163,7 +172,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     skinTexture,
     skinBumpMap,
     surfaceDetails,
-    surfaceMaterials: { skin: skinMaterial, nipple: femaleNippleMaterial },
+    surfaceMaterials: { skin: skinMaterial, nipple: femaleNippleMaterial, vaginalSlit: femaleVaginalDetailMaterial },
     visibleMeshes,
     bodyNodes,
     boneCount: bones.size,
