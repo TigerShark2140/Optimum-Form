@@ -29,6 +29,7 @@ test("Parts & Apparel visibility isolates the selected body and preserves its ri
   assert.ok(main.includes("for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId"));
   assert.ok(main.includes("object.visible=(maleBody&&isPosingBody&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected"));
   assert.ok(main.includes("assemblyTools.hidden=bodyTarget"));
+  assert.ok(main.includes("bodyEditState=isMainBodyPartsTarget()?"));
 });
 
 test("body target selection refreshes the isolated Parts editor without changing Male-tab anatomy selection", () => {
