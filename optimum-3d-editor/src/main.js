@@ -611,7 +611,7 @@ function getPartsRoot(){
  return externalAnatomyRoot;
 }
 function getPartsMeshes(root=getPartsRoot()){
- const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position)meshes.push(object);});return meshes;
+ const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position&&!object.userData?.modelEditSourceHidden)meshes.push(object);});return meshes;
 }
 function makeIndependentEditableCopy(source){
  if(source.userData?.modelEditCopy)return source;
@@ -878,7 +878,8 @@ function applyPartsVisibility(){
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
-   object.visible=isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
+   const isPosingBody=object.userData?.posingBody===true;
+   object.visible=(maleBody&&isPosingBody&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved);
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
