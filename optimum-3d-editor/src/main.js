@@ -1041,7 +1041,7 @@ function paintPartsAt(event){
  const meshes=getCurrentEditableMeshes();if(!meshes.length)return false;
  const ray=partsPointerRay(event),hit=ray.intersectObjects(paintStrokeMesh?[paintStrokeMesh]:meshes,false)[0];if(!hit)return false;
  const mesh=hit.object,sex=partsTargetSelect.value==="female-body"?"female":"male";
- const tone=window.__optimumAppearance?.state?.()?.[sex]?.skinTone||(sex==="female"?"#d9a18d":"#c9917c");
+ const tone=window.__optimumAppearance?.state?.()?.[sex]?.skinTone||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;
  if(paintStrokeActive&&!paintStrokeMesh)paintStrokeMesh=mesh;
  mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),radius=Number($("#parts-paint-brush")?.value||.012);
@@ -1050,7 +1050,7 @@ function paintPartsAt(event){
   const first=face*3,centroid=new THREE.Vector3().fromBufferAttribute(position,first).add(new THREE.Vector3().fromBufferAttribute(position,first+1)).add(new THREE.Vector3().fromBufferAttribute(position,first+2)).multiplyScalar(1/3);
   mesh.localToWorld(centroid);
   if(centroid.distanceTo(center)>radius)continue;
-  for(let slot=0;slot<3;slot++){const vertex=first+slot;color.array[vertex*3]=Math.round(new THREE.Color(tone).r*255);color.array[vertex*3+1]=Math.round(new THREE.Color(tone).g*255);color.array[vertex*3+2]=Math.round(new THREE.Color(tone).b*255);mask[vertex]=1;}
+  for(let slot=0;slot<3;slot++){const vertex=first+slot;color.array[vertex*3]=Math.round(toneColor.r*255);color.array[vertex*3+1]=Math.round(toneColor.g*255);color.array[vertex*3+2]=Math.round(toneColor.b*255);mask[vertex]=1;}
   changed++;
  }
  if(changed){color.needsUpdate=true;$("#parts-paint-status").textContent="Painted "+changed+" surface triangles using "+tone+".";selectPartsMesh(mesh);}
