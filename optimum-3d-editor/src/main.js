@@ -387,7 +387,7 @@ async function loadBothModels(){
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
   femalePosingBody=await loadPosingBody({THREE,loader,url:new URL("./female-base-mesh-base_female.glb",import.meta.url).href,kind:"female"});
-  femaleRoot.add(femalePosingBody.scene);femalePosingBody.scene.visible=activeSection==="female"&&activeLayer==="skin";
+  femaleRoot.add(femalePosingBody.scene);femalePosingBody.scene.visible=activeSection==="female"&&activeLayer==="skin"&&femaleBodyModelId==="base-female-v1";
 
   // The retired procedural female shell is no longer built or rendered.
   // Keep this small compatibility adapter for existing skin-layer UI hooks;
@@ -1170,7 +1170,7 @@ async function setFemaleBodyModel(id){
    setStatus(articulated?"Articulated female body selected":"Non-articulated female body loaded");
   }
   const model=femaleStaticModels.get(id);
-  if(window.__optimum3DFemale)window.__optimum3DFemale.bodyModelState=()=>({id:femaleBodyModelId,articulated:femaleBodyModelId==="base-female-v1",source:model?.source||"female-base-mesh-base_female.glb",meshCount:model?.visibleMeshes?.length||femalePosingBody?.visibleMeshes?.length||0,hiddenMeshNames:model?.hiddenMeshes||[],height:model?.height||femalePosingBody?.bounds?.max?.[1]||null});
+  if(window.__optimum3DFemale)window.__optimum3DFemale.bodyModelState=()=>({id:femaleBodyModelId,articulated:femaleBodyModelId==="base-female-v1",source:model?.source||"female-base-mesh-base_female.glb",visible:model?.scene?.visible??!!femalePosingBody?.scene?.visible,meshCount:model?.visibleMeshes?.length||femalePosingBody?.visibleMeshes?.length||0,hiddenMeshNames:model?.hiddenMeshes||[],height:model?.height||femalePosingBody?.bounds?.max?.[1]||null});
   return true;
  }catch(error){
   console.error("Female model load failed:",error);if(femaleBodyModelSelect)femaleBodyModelSelect.value=femaleBodyModelId;
