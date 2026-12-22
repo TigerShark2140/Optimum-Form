@@ -895,6 +895,23 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
   if(vertexCount===null)vertexCount=count;else if(count!==vertexCount)throw new Error("The saved "+key+" attribute does not match the position vertex count.");
  }
  if(attributes.position.itemSize!==3||!vertexCount)throw new Error("The saved component position attribute is invalid.");
+ const skinIndexMeta=attributes.skinIndex,skinWeightMeta=attributes.skinWeight;
+ if(!!skinIndexMeta!==!!skinWeightMeta)throw new Error("The saved component skin weights are incomplete.");
+ if(skinIndexMeta){
+  if(skinIndexMeta.itemSize!==4||skinWeightMeta.itemSize!==4||!record.boneNames.length)throw new Error("The saved component skin rig attributes are invalid.");
+  const IndexCtor=constructors[skinIndexMeta.arrayType],WeightCtor=constructors[skinWeightMeta.arrayType];
+  const skinIndices=readBodyByteRange(payloadBytes,skinIndexMeta,"skin index",IndexCtor),skinWeights=readBodyByteRange(payloadBytes,skinWeightMeta,"skin weight",WeightCtor);
+  for(let i=0;i<skinIndices.length;i++)if(!Number.isInteger(skinIndices[i])||skinIndices[i]<0||skinIndices[i]>=record.boneNames.length)throw new Error("The saved component references a bone outside its recorded rig.");
+  for(let vertex=0;vertex<vertexCount;vertex++){
+   let total=0;
+   for(let influence=0;influence<4;influence++){
+    const weight=skinWeights[vertex*4+influence];
+    if(!Number.isFinite(weight)||weight<0)throw new Error("The saved component contains an invalid skin weight.");
+    total+=weight;
+   }
+   if(!(total>0))throw new Error("The saved component contains a vertex with no valid bone influence.");
+  }
+ }
  for(const [key,list] of Object.entries(record.morphAttributes||{})){
   if(!Array.isArray(list))throw new Error("Invalid "+key+" morph attribute list.");
   for(let index=0;index<list.length;index++){
