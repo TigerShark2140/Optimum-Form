@@ -1348,6 +1348,18 @@ function erasePartsAt(event){
  mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),brushInput=activeSection==="parts"?eraserBrush:$("#model-eraser-brush"),radius=Number(brushInput?.value||partsBrush?.value||.012);
  let changed=0;
  const mirrored=center.clone();mirrored.x=-mirrored.x;
+ let effectiveHitFace=hitBaseFace;
+ if(effectiveHitFace<0){
+  let nearestDistance=Infinity;
+  for(let face=0;face<position.count/3;face++){
+   if(erased.has(face)||hidden.has(face))continue;
+   const centroid=new THREE.Vector3().fromBufferAttribute(position,face*3)
+    .add(new THREE.Vector3().fromBufferAttribute(position,face*3+1))
+    .add(new THREE.Vector3().fromBufferAttribute(position,face*3+2)).multiplyScalar(1/3);
+   mesh.localToWorld(centroid);const distance=centroid.distanceToSquared(center);
+   if(distance<nearestDistance){nearestDistance=distance;effectiveHitFace=face;}
+  }
+ }
  for(let face=0;face<position.count/3;face++){
   if(erased.has(face)||hidden.has(face))continue;
   const centroid=new THREE.Vector3()
@@ -1355,7 +1367,7 @@ function erasePartsAt(event){
    .add(new THREE.Vector3().fromBufferAttribute(position,face*3+1))
    .add(new THREE.Vector3().fromBufferAttribute(position,face*3+2)).multiplyScalar(1/3);
   mesh.localToWorld(centroid);
-  const inside=face===hitBaseFace||centroid.distanceTo(center)<=radius;
+  const inside=face===effectiveHitFace||centroid.distanceTo(center)<=radius;
   const mirrorInside=eraserSymmetry&&centroid.distanceTo(mirrored)<=radius;
   if(inside||mirrorInside){
    if(eraserMode==="hide")hidden.add(face);else erased.add(face);
