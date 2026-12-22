@@ -30,6 +30,13 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/count!==vertexCount/);
  assert.match(main,/const materialCount=Array\.isArray\(record\.materials\)\?record\.materials\.length:0/);
  assert.match(main,/group\.materialIndex>=materialCount/);
+ assert.match(main,/The saved component identity is invalid/);
+ assert.match(main,/The saved component rig mapping is invalid/);
+ assert.match(main,/validVector\(transform\.position,3\)/);
+ assert.match(main,/transform\.rotation\.length!==4/);
+ assert.match(main,/The saved component transform is invalid/);
+ assert.match(main,/!Array\.isArray\(record\.groups\)/);
+ assert.match(main,/The saved component index metadata is invalid/);
  assert.match(main,/indices\[i\]>=vertexCount/);
  assert.match(main,/validateBodyComponentPayload\(record,payloadBytes,constructors\)/);
  assert.match(main,/attributes\[key\]=packAttribute\(attribute,key\)/);
