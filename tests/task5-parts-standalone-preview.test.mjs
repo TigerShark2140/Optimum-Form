@@ -16,6 +16,7 @@ test('Parts & Apparel appearance controls keep their own in-memory selections', 
 
 test('Parts preview isolates one selected appearance item without showing the full model', () => {
   assert.match(main, /function updatePartsAppearancePreview\(detail\)/);
+  assert.match(main, /appearance\?\.apply\(\{\[detail\.kind\]:detail\.value\}\)/);
   assert.match(main, /root\.traverse\(object=>\{if\(object\.isMesh\)object\.visible=false;\}\)/);
   assert.match(main, /preview=roots\.hair/);
   assert.match(main, /preview=roots\.eyes/);
