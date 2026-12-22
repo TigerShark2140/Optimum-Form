@@ -33,6 +33,7 @@ jobs:
       - name: Validate static release artifact (including isolated skeleton-only editor assets)
         if: always()
         run: |
+          set -x
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
