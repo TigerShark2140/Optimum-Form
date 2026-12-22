@@ -1283,13 +1283,14 @@ function select(tab){
   if(found>=0)rows[found]=payload;else rows.push(payload);
   try{localStorage.setItem(modelProfilesKey,JSON.stringify(rows));refreshProfiles();modelList.value=String(found>=0?found:rows.length-1);modelStatus.textContent="Saved “"+name+"” on this device. The default model remains unchanged.";}catch(error){modelStatus.textContent="Could not save: "+(error?.message||String(error));}
  });
- $("#model-load")?.addEventListener("click",()=>{
+ $("#model-load")?.addEventListener("click",async()=>{
   const profile=profileStore()[Number(modelList?.value)];if(!profile)return;
   const target=profile.section==="female"?"female":"male";if(target!==activeSection){modelStatus.textContent="Open the "+target+" screen to load this model.";return;}
+  if(target==="female"&&profile.bodyModelId)await setFemaleBodyModel(profile.bodyModelId);
   const set=target==="female"?femalePivots:malePivots;
   set.all.forEach((p,i)=>{const saved=profile.joints?.[i];p.rotation.fromArray(saved&&saved.name===p.name?saved.rotation:[0,0,0]);});
-  const body=target==="female"?femalePosingBody:malePosingBody;for(const saved of profile.bodyMeshTransforms||[]){const mesh=body?.visibleMeshes?.find(item=>item.name===saved.name);if(mesh){mesh.position.fromArray(saved.position||[0,0,0]);mesh.rotation.fromArray(saved.rotation||[0,0,0]);mesh.scale.fromArray(saved.scale||[1,1,1]);mesh.updateMatrixWorld(true);}}for(const bone of body?.all||[]){const saved=profile.bodyJoints?.find(item=>item.name===bone.name),rotation=saved?.rotation||[0,0,0];resetPosingBodyJoint(bone);setPosingBodyJoint(THREE,bone,"x",Number(rotation[0])||0);setPosingBodyJoint(THREE,bone,"y",Number(rotation[1])||0);setPosingBodyJoint(THREE,bone,"z",Number(rotation[2])||0);}
-  if(target==="female"&&profile.bodyModelId){void setFemaleBodyModel(profile.bodyModelId);}if(target==="male"&&profile.bodyModelId==="base-male-v1"){maleBodyModelId=profile.bodyModelId;if(maleBodyModelSelect)maleBodyModelSelect.value=maleBodyModelId;}syncBodyModelSelectors();
+  const body=target==="female"?femalePosingBody:malePosingBody;const bodyMeshes=target==="female"&&femaleBodyModelId!=="base-female-v1"?(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[]):(body?.visibleMeshes||[]);for(const saved of profile.bodyMeshTransforms||[]){const mesh=bodyMeshes.find(item=>item.name===saved.name);if(mesh){mesh.position.fromArray(saved.position||[0,0,0]);mesh.rotation.fromArray(saved.rotation||[0,0,0]);mesh.scale.fromArray(saved.scale||[1,1,1]);mesh.updateMatrixWorld(true);}}for(const bone of body?.all||[]){const saved=profile.bodyJoints?.find(item=>item.name===bone.name),rotation=saved?.rotation||[0,0,0];resetPosingBodyJoint(bone);setPosingBodyJoint(THREE,bone,"x",Number(rotation[0])||0);setPosingBodyJoint(THREE,bone,"y",Number(rotation[1])||0);setPosingBodyJoint(THREE,bone,"z",Number(rotation[2])||0);}
+  if(target==="male"&&profile.bodyModelId==="base-male-v1"){maleBodyModelId=profile.bodyModelId;if(maleBodyModelSelect)maleBodyModelSelect.value=maleBodyModelId;}syncBodyModelSelectors();
   if(target==="female"&&profile.breastControls){breastSize.value=String(profile.breastControls.size??1);breastLift.value=String(profile.breastControls.lift??0);breastSpacing.value=String(profile.breastControls.spacing??1);applyFemaleBreastControls();}
   activePoses[target]=profile.pose||"neutral";if(target==="male"){
    externalAnatomyAttached=!!profile.optionalAnatomy;
