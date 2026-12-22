@@ -992,8 +992,19 @@ async function loadSelectedBodyComponent(){
    const extracted=new THREE.SkinnedMesh(geometry,materials);
    extracted.name=record.name;extracted.bind(mesh.skeleton,mesh.bindMatrix);
    extracted.position.fromArray(record.transform.position);extracted.rotation.fromArray(record.transform.rotation);extracted.scale.fromArray(record.transform.scale);
-   extracted.userData={modelEditCopy:true,extractedSurface:true,rigSourceMeshName:record.rigSourceMeshName||record.meshName,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i)};
-   (mesh.parent||getPartsRoot())?.add(extracted);restored=extracted;
+   const rigSourceName=record.rigSourceMeshName||record.meshName;
+   extracted.userData={modelEditCopy:true,extractedSurface:true,restoredBodyComponentName:record.name,rigSourceMeshName:rigSourceName,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i)};
+   // Loading the same saved component twice replaces its prior restored copy
+   // instead of stacking identical meshes in the viewport.
+   const parent=mesh.parent||getPartsRoot();
+   const previous=getPartsMeshes(parent).find(item=>item!==mesh&&item.userData?.restoredBodyComponentName===record.name&&item.userData?.rigSourceMeshName===rigSourceName);
+   if(previous){
+    previous.removeFromParent();
+    previous.userData.partsBaseGeometry?.dispose();
+    previous.geometry?.dispose();
+    for(const item of (Array.isArray(previous.material)?previous.material:[previous.material]))item?.dispose?.();
+   }
+   parent?.add(extracted);restored=extracted;
   }else{
    mesh.geometry.dispose();mesh.geometry=geometry;
    if(geometry.getAttribute("color")){const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}}
