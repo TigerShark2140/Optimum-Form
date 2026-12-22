@@ -1193,12 +1193,34 @@ function pushEraserUndo(){
 function ensurePaintableMesh(mesh,baseTone){
  const geometry=mesh.geometry,position=geometry.getAttribute("position");
  if(!position)return null;
- if(!geometry.getAttribute("color")){
+ let color=geometry.getAttribute("color");
+ if(!color||color.itemSize<3){
   const tone=new THREE.Color(baseTone),colors=new Uint8Array(position.count*3);
   for(let i=0;i<position.count;i++){colors[i*3]=Math.round(tone.r*255);colors[i*3+1]=Math.round(tone.g*255);colors[i*3+2]=Math.round(tone.b*255);}
-  geometry.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
-  const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-  for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}
+  color=new THREE.Uint8BufferAttribute(colors,3,true);
+  geometry.setAttribute("color",color);
+ }else if(!(color.array instanceof Uint8Array&&color.itemSize===3&&color.normalized)){
+  // Normalize existing vertex colours before the brush writes 8-bit RGB values.
+  // Float attributes are already in 0..1; unnormalized integer attributes use
+  // their storage range. This prevents 0..255 brush values corrupting float data.
+  const source=color,colors=new Uint8Array(position.count*3);
+  const integerScale=ArrayBuffer.isView(source.array)&&!(source.array instanceof Float32Array)&&!(source.array instanceof Float64Array)
+   ?(2**(8*source.array.BYTES_PER_ELEMENT))-1:1;
+  for(let i=0;i<position.count;i++){
+   const values=[source.getX(i),source.getY(i),source.getZ(i)];
+   for(let channel=0;channel<3;channel++){
+    const normalized=source.normalized?values[channel]:values[channel]/integerScale;
+    colors[i*3+channel]=Math.round(THREE.MathUtils.clamp(normalized,0,1)*255);
+   }
+  }
+  color=new THREE.Uint8BufferAttribute(colors,3,true);
+  geometry.setAttribute("color",color);
+ }
+ const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+ for(const material of materials)if(material){
+  material.vertexColors=true;
+  material.color?.set("#ffffff");
+  material.needsUpdate=true;
  }
  if(!mesh.userData.paintMask||mesh.userData.paintMask.length!==position.count)mesh.userData.paintMask=new Uint8Array(position.count);
  mesh.userData.paintBaseTone=mesh.userData.paintBaseTone||baseTone;
