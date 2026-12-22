@@ -845,6 +845,7 @@ function syncPartsEmptyState(){
  canvas.style.display=empty?"none":"block";
  if(placeholder)placeholder.hidden=!empty;
  const bodyTarget=target==="male-body"||target==="female-body";
+ const assemblyTools=$("#parts-assembly-tools");if(assemblyTools)assemblyTools.hidden=bodyTarget;
  if(title)title.textContent=empty?"Parts & apparel · no object selected":target==="male-body"?"Male body · Parts & apparel":target==="female-body"?"Female body · Parts & apparel":"External anatomy · parts & apparel";
  if(description)description.textContent=empty?"Choose an object from “Visible item” to display it here. The model stays hidden until you make a selection.":bodyTarget?"Edit a protected copy of the selected body's skin components. The original source mesh and articulated rig are preserved.":"The selected component is shown by itself. Male-tab clothing and anatomy selections remain separate.";
  const viewLabel=$("#view-label"),viewHint=$("#view-hint");
