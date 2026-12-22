@@ -614,9 +614,10 @@ function connectSelectedParts(){
   const addition=firstGroup?second:first;
   group.add(addition);
  }
+ group.userData.meshUnionComplete=false;delete group.userData.weldedGeometry;
  selectedPartMesh=first;
  populateCombineSelect();
- partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; the assembly is not welded yet.");
+ partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; weld again after the last change.");
 }
 function removeSelectedFromAssembly(){
  const root=getPartsRoot(),mesh=selectedPartMesh;
