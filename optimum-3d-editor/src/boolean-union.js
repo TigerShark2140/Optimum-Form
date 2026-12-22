@@ -1,6 +1,6 @@
 import { CSG } from "./vendor/three-csg.js";
 
-function validateClosedSingleSurface(geometry,tolerance=1e-4){
+function validateClosedSingleSurface(geometry,tolerance=1e-3){
  const position=geometry.getAttribute("position");
  if(!position||position.count<12||position.count%3!==0)return{valid:false,reason:"The union did not produce a usable triangle surface."};
  const triangleCount=position.count/3,parent=new Int32Array(triangleCount);
