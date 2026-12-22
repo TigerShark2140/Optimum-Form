@@ -73,3 +73,8 @@ test('Legacy 1 recovered surface is explicitly enabled before it is attached', (
   assert.match(main, /section\.visible=true;\s*const isGlans=section===skin\.sections\["legacy-1-glans"\];\s*section\.traverse\(object=>\{[\s\S]*?object\.visible=true/);
   assert.match(main, /legacyAnatomyRoot\.attach\(section\)/);
 });
+
+test("Parts target selection loads and synchronizes the Legacy 1 attachment", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /externalAnatomySelect\.value="legacy-1";\s*selectExternalAnatomy\(\)/);
+});
