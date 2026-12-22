@@ -1,8 +1,8 @@
 // Device-local appearance selector state shared by Male, Female and Parts & Apparel.
 const STORAGE_KEY="optimum-3d-editor-appearance-selections-v1";
 const DEFAULTS={
- male:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a"},
- female:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a"}
+ male:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a",skinTone:"#c9917c"},
+ female:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a",skinTone:"#d9a18d"}
 };
 const read=()=>{
  try{
@@ -21,8 +21,8 @@ const labelFor=(sex,kind,value)=>{
  return values.map(key=>[...(control?.options||[])].find(item=>item.value===key)?.textContent||key).join(", ")||"None";
 };
 function renderSummary(sex){
- const fields=["hair","eyes","genitalia","clothing"];
- const summary=fields.map(kind=>(kind==="eyes"?"Eyes: ":kind[0].toUpperCase()+kind.slice(1)+": ")+labelFor(sex,kind,selections[sex][kind]));
+ const fields=["skinTone","hair","eyes","genitalia","clothing"];
+ const summary=fields.map(kind=>(kind==="eyes"?"Eyes: ":kind==="skinTone"?"Skin tone: ":kind[0].toUpperCase()+kind.slice(1)+": ")+labelFor(sex,kind,selections[sex][kind]));
  document.querySelectorAll('[data-appearance-summary="'+sex+'"]').forEach(node=>{
   node.textContent="Selected — "+summary.join(" · ");
  });
