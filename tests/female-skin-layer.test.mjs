@@ -20,21 +20,13 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /bumpMap/);
   assert.match(skin, /Female skin · ear/);
   assert.match(skin, /marching-tetrahedra/);
-  if (skin.includes("fused articulated full-body female skin surface")) {
-    assert.ok(skin.includes("bounds.expandByVector(new THREE.Vector3(height*.12,height*.07,height*.12))"));
-    assert.ok(skin.includes("const resolution=64"));
-    assert.ok(skin.includes("const points=[spine,neck,headCenter,headBase,shoulderMid,hipMid,waist,chest,...shoulders,...elbows,...wrists,...handEnds,...hips,...knees,...ankles,...footEnds]"));
-    assert.ok(skin.includes("addTube(shoulders[index],elbows[index]"));
-    assert.ok(skin.includes("addTube(hips[index],knees[index]"));
-    assert.ok(skin.includes("for(const mesh of baseShellMeshes)"));
-    assert.ok(skin.includes("noClothing:true,underwearMeshCount:0"));
-    assert.ok(main.includes('pose("aPose","female")'));
-  } else {
-    assert.ok(skin.includes("bounds.expandByVector(new THREE.Vector3(height*.20,height*.09,height*.17))"));
-    assert.ok(skin.includes("const resolution=48"));
-    assert.ok(skin.includes("const points=[spine,neck,shoulderMid,hipMid,waist,chest,...shoulders,...hips]"));
-    assert.doesNotMatch(skin, /addTube\(shoulder,elbow/);
-  }
+  assert.ok(skin.includes("bounds.expandByVector(new THREE.Vector3(height*.12,height*.07,height*.12))"));
+  assert.ok(skin.includes("const resolution=64"));
+  assert.ok(skin.includes("const points=[spine,shoulderMid,hipMid,waist,chest,...shoulders,...hips]"));
+  assert.ok(skin.includes("addTube(hipMid,waist,.12);addTube(waist,chest,.11);addTube(chest,shoulderMid,.095)"));
+  assert.ok(skin.includes("for(const mesh of baseShellMeshes)"));
+  assert.ok(skin.includes("noClothing:true,underwearMeshCount:0"));
+  assert.ok(main.includes('pose("aPose","female")'));
   assert.match(skin, /Female continuous skin surface/);
   assert.match(skin, /updatePose:rebuildBodySurface/);
   assert.match(skin, /headMesh\\.geometry=headGeometry/);
