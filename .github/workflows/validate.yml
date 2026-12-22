@@ -147,6 +147,11 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
           const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
+          const editableCopyState = await page.evaluate(() => window.__optimum3DEditor.editableCopyState());
+          if (editableCopyState.sourceMeshes < 1 || editableCopyState.copyMeshes !== editableCopyState.sourceMeshes ||
+              !editableCopyState.geometryIndependent || !editableCopyState.skeletonShared || !editableCopyState.originalsHidden) {
+            throw new Error('Body editing must use independent geometry copies while preserving the original model and shared articulation rig: ' + JSON.stringify(editableCopyState));
+          }
           if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap) {
             throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
           }
