@@ -152,17 +152,12 @@ export function buildFemaleSkin(THREE,root){
  let surfaceUpdateCount=0;
  function rebuildBodySurface(){
   root.updateMatrixWorld(true);
-  const spine=jointPoint("Female spine"),neck=jointPoint("Female neck"),headCenter=headMesh.getWorldPosition(new THREE.Vector3());
+  const spine=jointPoint("Female spine");
   const shoulders=["l","r"].map(side=>jointPoint("Female "+side+" glenohumeral socket")),hips=["l","r"].map(side=>jointPoint("Female "+side+" hip"));
   const shoulderMid=shoulders[0].clone().add(shoulders[1]).multiplyScalar(.5),hipMid=hips[0].clone().add(hips[1]).multiplyScalar(.5);
   const waist=hipMid.clone().lerp(spine,.42),chest=spine.clone().lerp(shoulderMid,.48);
-  // Keep the fused shell torso-only: articulated limb shells and the separate
-  // head mesh already cover those regions, so duplicating them made blobs and
-  // forced the torso grid to span the full height of the model.
-  const elbows=["l","r"].map(side=>jointPoint("Female "+side+" elbow"));
-  const wrists=["l","r"].map(side=>jointPoint("Female "+side+" wrist"));
-  const knees=["l","r"].map(side=>jointPoint("Female "+side+" knee"));
-  const ankles=["l","r"].map(side=>jointPoint("Female "+side+" ankle"));
+  // The fused shell is torso-only. The head, neck and limbs have separate
+  // articulated shells, avoiding duplicated geometry and a full-height grid.
   // Keep the metaball bounds local to the torso. The head and each limb
   // already have their own rig-following shells; including them here stretches
   // the sampling grid over the full body and creates visibly lumpy surfaces.
