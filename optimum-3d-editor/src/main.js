@@ -1245,7 +1245,9 @@ partsTargetSelect?.addEventListener("change",()=>{
  }else if(target==="male-body"||target==="female-body"){
   // Main-body editing uses independent mesh/material copies; no source geometry is modified.
  }else if(target==="legacy-1"){
-  legacyAnatomyRoot.visible=true;
+  externalAnatomySelect.value="legacy-1";
+  selectExternalAnatomy();
+  legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
  }
  refreshPartsEditor();syncPartsEmptyState();
  const selectedRoot=getPartsRoot();
