@@ -40,7 +40,8 @@ test("main-model edits use isolated geometry and materials without cloning the a
   assert.match(main, /function makeIndependentEditableCopy\(source\)/);
   assert.match(main, /copy\.geometry=source\.geometry\.clone\(\)/);
   assert.match(main, /copy\.material=Array\.isArray\(source\.material\)\?source\.material\.map\(item=>item\.clone\(\)\):source\.material\.clone\(\)/);
-  assert.match(main, /copy\.skeleton=source\.skeleton/);
+  assert.match(main, /const copy=source\.clone\(false\)/);
+  assert.match(main, /copy\.bindMatrix\.copy\(source\.bindMatrix\)/);
   assert.match(main, /source\.visible=false/);
   assert.match(main, /modelEditCopies\.set\(source,copy\)/);
 });
