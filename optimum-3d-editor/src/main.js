@@ -2,7 +2,7 @@ import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=25";
-import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=13";
+import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=14";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -87,6 +87,8 @@ const activePoses={male:"neutral",female:"neutral"};
 function applyAppearanceSelection(sex,selection){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
  if(appearance)appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
+ const body=sex==="female"?femalePosingBody:malePosingBody;
+ if(selection?.skinTone&&body?.skinMaterial)body.skinMaterial.color.set(selection.skinTone);
  if(sex==="male"&&selection?.genitalia&&externalAnatomySelect&&[...externalAnatomySelect.options].some(option=>option.value===selection.genitalia)&&externalAnatomySelect.value!==selection.genitalia){
   externalAnatomySelect.value=selection.genitalia;selectExternalAnatomy();
  }
@@ -101,6 +103,17 @@ window.addEventListener("optimum-appearance-change",event=>{
  if(detail.sex&&detail.kind&&detail.kind!=="genitalia")applyAppearanceSelection(detail.sex,{[detail.kind]:detail.value});
 });
 function setStatus(message,error=false){if(graphicsError){message="3D graphics unavailable";error=true;}state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
+const shadowToggle=$("#editor-shadows-toggle");
+function setEditorShadows(enabled){
+ if(renderer){renderer.shadowMap.enabled=Boolean(enabled);renderer.shadowMap.needsUpdate=true;}
+ key.castShadow=Boolean(enabled);
+ try{localStorage.setItem("optimum-3d-editor-shadows-v1",enabled?"on":"off");}catch{}
+ if(shadowToggle)shadowToggle.checked=Boolean(enabled);
+}
+let savedShadowSetting="on";
+try{savedShadowSetting=localStorage.getItem("optimum-3d-editor-shadows-v1")||"on";}catch{}
+setEditorShadows(savedShadowSetting!=="off");
+shadowToggle?.addEventListener("change",()=>setEditorShadows(shadowToggle.checked));
 function frameModel(modelRoot){
  const box=new THREE.Box3().setFromObject(modelRoot),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  controls.target.copy(center);const distance=Math.max(size.y*2.15,2.4);
