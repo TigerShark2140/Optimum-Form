@@ -101,7 +101,6 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
         object.userData.surfaceDetail = "nipple-pigment";
         surfaceDetails.nippleMeshes++;
       }
-    }
     visibleMeshes.push(object);
   });
   if (visibleMeshes.length < 1) {
