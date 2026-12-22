@@ -15,4 +15,12 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/parts-load-body-component/);
  assert.match(html,/id="parts-body-component-tools"/);
  assert.match(html,/Save selected component/);
+
+ assert.match(main,/function saveSelectedBodyComponent\(\)/);
+ assert.match(main,/function loadSelectedBodyComponent\(\)/);
+ assert.match(main,/attributes\[key\]=\{itemSize:attribute\.itemSize/);
+ assert.match(main,/mesh\.geometry\.dispose\(\);mesh\.geometry=geometry/);
+ assert.match(main,/mesh\.userData\.partsBaseGeometry=geometry\.clone\(\)/);
+ assert.match(html,/id="parts-body-component-name"/);
+ assert.match(html,/id="parts-body-component-list"/);
 });
