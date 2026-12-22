@@ -142,6 +142,28 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     scale: bone.scale.clone()
   }));
 
+  const required = ["shoulders", "elbows", "wrists", "hips", "knees", "ankles", "spine", "neck", "pelvis"];
+  const missing = required.filter(key => !joints[key].length);
+  if (missing.length) throw new Error(kind + " body rig is missing control bones: " + missing.join(", "));
+
+  const all = [...new Set(Object.values(joints).flat())];
+  for (const bone of all) {
+    bone.userData.optimumNativeRig = true;
+    bone.userData.optimumRestQuaternion = bone.quaternion.clone();
+    bone.userData.optimumDelta = { x: 0, y: 0, z: 0 };
+  }
+
+  scene.userData.bodyScene = true;
+  scene.userData.bodyKind = kind;
+  scene.userData.bodyBoneCount = bones.size;
+  scene.userData.bodyMeshCount = bodyNodes.length;
+  scene.userData.bodyJoints = joints;
+  scene.userData.bodyBounds = (() => {
+    scene.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(scene);
+    return { min: bounds.min.toArray(), max: bounds.max.toArray() };
+  })();
+
   // The approved female GLB has a continuous pelvic skin surface rather than
   // a separately named vaginal-slit mesh. Add a very fine colourable surface
   // detail, positioned from the actual front-surface vertices and parented to
@@ -200,27 +222,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
       surfaceDetails.vaginalSlitOverlay = false;
     }
   }
-  const required = ["shoulders", "elbows", "wrists", "hips", "knees", "ankles", "spine", "neck", "pelvis"];
-  const missing = required.filter(key => !joints[key].length);
-  if (missing.length) throw new Error(kind + " body rig is missing control bones: " + missing.join(", "));
 
-  const all = [...new Set(Object.values(joints).flat())];
-  for (const bone of all) {
-    bone.userData.optimumNativeRig = true;
-    bone.userData.optimumRestQuaternion = bone.quaternion.clone();
-    bone.userData.optimumDelta = { x: 0, y: 0, z: 0 };
-  }
-
-  scene.userData.bodyScene = true;
-  scene.userData.bodyKind = kind;
-  scene.userData.bodyBoneCount = bones.size;
-  scene.userData.bodyMeshCount = bodyNodes.length;
-  scene.userData.bodyJoints = joints;
-  scene.userData.bodyBounds = (() => {
-    scene.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(scene);
-    return { min: bounds.min.toArray(), max: bounds.max.toArray() };
-  })();
 
   return {
     scene,
