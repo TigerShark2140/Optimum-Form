@@ -63,3 +63,8 @@ The current procedural model remains the fallback until the clean-mesh integrati
 ## Source geometry silhouette audit — 2026-12-22
 
 A neutral clay-material front/side/back projection was generated directly from the supplied GLB's largest skinned body primitive. It confirms a full-body, feminine-proportioned mesh in an A-pose-like rest stance, with no garment silhouette. The base primitive contains 63,750 vertices and 96,224 triangles; the separate high-poly node is a small 1,076-vertex / 2,040-triangle detail layer. The GLB contains only the two skinned body nodes and one rig node—no separate clothing or hair nodes—and no embedded texture maps. This supports the requested unclothed skin foundation, but the final skin material and detailed visual review still need to happen in the Editor renderer.
+
+
+## Procedural fallback screenshot correction — 2026-12-22
+
+The latest browser artifact exposed obvious round bulges at the shoulders/hips and spherical joint caps in the procedural skin fallback. The next isolated correction densifies torso metaball sampling, reduces the shoulder/hip crossbar radii, removes separate elbow/wrist/hip/knee/ankle spheres (the segment shells already overlap at those pivots), and scales down the oversized eye/ear landmarks. The female module cache is now `v33`. This is a targeted visual correction to the fallback only; it does not replace the clean GLB integration and must be checked in a fresh screenshot before merge.
