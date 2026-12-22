@@ -1153,16 +1153,37 @@ function extractSelectedSurface(){
  const base=source.userData.partsBaseGeometry,position=base.getAttribute("position"),indices=[];
  for(const face of faces){if(!Number.isInteger(face)||face<0||face>=position.count/3)throw new Error("The selected surface contains an invalid triangle.");indices.push(face*3,face*3+1,face*3+2);}
  const geometry=new THREE.BufferGeometry();
- for(const [key,attribute] of Object.entries(base.attributes)){
+ const copySelectedAttribute=(attribute)=>{
   const sourceArray=attribute.array,ArrayType=sourceArray.constructor;
   const extractedArray=new ArrayType(faces.length*3*attribute.itemSize);
   let cursor=0;
   for(const face of faces)for(let vertex=0;vertex<3;vertex++){
-   const start=(face*3+vertex)*attribute.itemSize;
-   for(let component=0;component<attribute.itemSize;component++)extractedArray[cursor++]=sourceArray[start+component];
+   const sourceOffset=(face*3+vertex)*attribute.itemSize;
+   for(let component=0;component<attribute.itemSize;component++)extractedArray[cursor++]=sourceArray[sourceOffset+component];
   }
-  geometry.setAttribute(key,new THREE.BufferAttribute(extractedArray,attribute.itemSize,attribute.normalized));
- }
+  return new THREE.BufferAttribute(extractedArray,attribute.itemSize,attribute.normalized);
+ };
+ for(const [key,attribute] of Object.entries(base.attributes))geometry.setAttribute(key,copySelectedAttribute(attribute));
+ // Preserve morph targets as well as skin weights so extracted surfaces remain
+ // compatible with animated/deforming source meshes.
+ geometry.morphTargetsRelative=base.morphTargetsRelative;
+ for(const [key,attributes] of Object.entries(base.morphAttributes||{}))geometry.morphAttributes[key]=attributes.map(copySelectedAttribute);
+ // A skinned source can use several materials. Rebuild contiguous material
+ // groups in the extracted triangle order instead of silently rendering every
+ // selected triangle with material slot zero.
+ geometry.clearGroups();
+ let groupStart=0,groupMaterial=null;
+ faces.forEach((face,outputFace)=>{
+  const sourceOffset=face*3;
+  const sourceGroup=base.groups.find(group=>sourceOffset>=group.start&&sourceOffset<group.start+group.count);
+  const materialIndex=sourceGroup?.materialIndex??0;
+  if(groupMaterial===null)groupMaterial=materialIndex;
+  else if(materialIndex!==groupMaterial){
+   geometry.addGroup(groupStart,outputFace*3-groupStart,groupMaterial);
+   groupStart=outputFace*3;groupMaterial=materialIndex;
+  }
+ });
+ if(faces.length)geometry.addGroup(groupStart,faces.length*3-groupStart,groupMaterial??0);
  geometry.computeBoundingBox();geometry.computeBoundingSphere();
  const material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material.clone();
  const extracted=source.clone(false);extracted.geometry=geometry;extracted.material=material;
