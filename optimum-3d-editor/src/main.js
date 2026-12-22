@@ -470,6 +470,7 @@ function selectExternalAnatomy(){
  if(preset==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
   syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Neutral anatomy selected. No optional component is attached.";
+  if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
   return;
  }
  if(preset==="legacy-1"){
@@ -479,6 +480,7 @@ function selectExternalAnatomy(){
   externalAnatomyStatus.textContent=legacyAnatomyRoot.children.length
    ?option.textContent+" selected. Legacy 1 is now a removable attachment; the neutral pelvic surface remains underneath."
    :"The original Average Size source mesh is still loading. Wait for the male model to finish, then select Legacy 1 again.";
+  if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
   return;
  }
  clearLegacyAnatomy();
