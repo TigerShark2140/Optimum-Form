@@ -104,7 +104,7 @@ function updatePartsAppearancePreview(detail){
  if(kind==="genitalia"){
   const target=partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
   target.visible=target.children.length>0&&!partsLegacyRemoved;
-  if(target.visible){root.visible=true;frameModel(target);setStatus("Selected anatomy · standalone Parts preview");}
+  if(target.visible){target.traverse(object=>{if(object.isMesh)object.visible=true;});root.visible=true;frameModel(target);setStatus("Selected anatomy · standalone Parts preview");}
   else setStatus("Selected anatomy is still loading");
   return;
  }
@@ -485,6 +485,7 @@ function selectExternalAnatomy(){
  externalAnatomyStatus.textContent=option.textContent+(preset.startsWith("original-")?" selected. This is one of the six legacy Original Naked Skin silhouettes.":" selected. The complete assembly is mounted at the male pelvis and can be exchanged using this selector.");
  applySavedPlacement();
  if(window.__optimumAppearance?.state?.()?.male?.genitalia!==preset)window.__optimumAppearance?.set?.("male","genitalia",preset);
+ if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
 }
 externalAnatomySelect.addEventListener("change",selectExternalAnatomy);
 placementInputs.forEach(input=>input.addEventListener("input",()=>{
