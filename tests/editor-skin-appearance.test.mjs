@@ -80,3 +80,12 @@ test("Task 8 painted skin colours and anatomical detail colours persist with nam
   assert.match(main, /new THREE\.Uint8BufferAttribute\(colors,3,true\)/);
   assert.match(main, /"nippleColor","vaginalSlitColor","penisHeadColor"/);
 });
+
+test("Task 8 female vaginal colour detail is a pelvis-attached skin overlay", async () => {
+  const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
+  assert.match(loader, /const pelvisBone = joints\.pelvis\[0\]/);
+  assert.match(loader, /new THREE\.TubeGeometry\(curve, 24, 0\.00125, 6, false\)/);
+  assert.match(loader, /pelvisBone\.add\(slitMesh\)/);
+  assert.match(loader, /visibleMeshes\.push\(slitMesh\)/);
+  assert.match(loader, /surfaceDetails\.vaginalSlitOverlay = true/);
+});
