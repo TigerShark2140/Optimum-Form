@@ -73,3 +73,31 @@ The Editor's current pose hierarchy is built from anatomical pivots rather than 
 | Left/right ankle / foot | `foot.L/R` plus toe joints | Confirm ankle pivot and toe follow |
 
 This is a retargeting plan, not a verified mapping. Before integration, inspect the source node hierarchy and rest transforms, then test neutral, A/T-pose, shoulder abduction, elbow flexion, hip flexion, knee flexion and ankle movement. The Editor's existing Open Anatomy skeleton remains a separate visual layer; the clean skinned mesh must animate on its own source rig.
+
+
+## Verified source-rig hierarchy — 2026-12-22
+
+The supplied female GLB was materialized from the project Library and its actual glTF node-parent hierarchy inspected. The male and female source assets were previously confirmed to share the same 163-joint names and ordering, so these names are the common retargeting contract. The hierarchy below is verified in the female file; the male binary still needs to be restored to this working session for an independent hash/hierarchy check.
+
+- Axial chain: `root → spine05 → spine04 → spine03 → spine02 → spine01 → neck01 → neck02 → neck03 → head`.
+- Left arm: `clavicle.L → shoulder01.L → upperarm01.L → upperarm02.L → lowerarm01.L → lowerarm02.L → wrist.L`.
+- Right arm: matching `.R` chain.
+- Left leg: `pelvis.L → upperleg01.L → upperleg02.L → lowerleg01.L → lowerleg02.L → foot.L`.
+- Right leg: matching `.R` chain.
+- The source also contains `breast.L` and `breast.R`, parented to `spine02`, plus detailed finger and toe chains.
+
+### Control-to-rig mapping to implement
+
+| Editor control | Source rig target |
+|---|---|
+| Torso / spine bend | `spine05–spine01` distributed by segment |
+| Neck bend / head | `neck01–03` / `head` |
+| Shoulder raise / rotate | `clavicle.L/R` + `shoulder01.L/R` |
+| Upper arm | `upperarm01/02.L/R` |
+| Elbow flex | `lowerarm01.L/R` |
+| Forearm twist / wrist | `lowerarm02.L/R` / `wrist.L/R` |
+| Hip / thigh | `pelvis.L/R` / `upperleg01/02.L/R` |
+| Knee flex | `lowerleg01.L/R` |
+| Ankle / foot | `lowerleg02.L/R` / `foot.L/R` |
+
+This mapping is now based on real source node names and parent relationships, but the actual rotation axes and angle signs still require pose-by-pose validation. Do not apply the Editor's Euler values directly until each source joint's rest quaternion and local axis have been accounted for.
