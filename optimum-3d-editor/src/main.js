@@ -109,7 +109,14 @@ function applyAppearanceSelection(sex,selection){
    for(const material of materials)if(material?.color)material.color.set(selection.penisHeadColor);
   });
  }
- if(selection?.skinTone&&body?.skinMaterial){
+ if(selection?.skinTone&&sex==="male"){
+  for(const root of [externalAnatomyRoot,legacyAnatomyRoot])root.traverse(object=>{
+   if(object.userData?.surfaceDetail==="penis-head"||/^Glans/i.test(object.name||""))return;
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
+  });
+ }
+  if(selection?.skinTone&&body?.skinMaterial){
   body.skinMaterial.color.set(selection.skinTone);
   const tone=new THREE.Color(selection.skinTone);
   for(const source of body.visibleMeshes||[]){
