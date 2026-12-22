@@ -1073,12 +1073,12 @@ function paintPartsAt(event){
  const tone=window.__optimumAppearance?.state?.()?.[sex]?.skinTone||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;mesh.userData.lastPaintTone=tone;
  if(paintStrokeActive&&!paintStrokeMesh)paintStrokeMesh=mesh;
- mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),radius=Number($("#parts-paint-brush")?.value||.025),hitFace=Number.isInteger(hit.faceIndex)?hit.faceIndex:-1;
+ mesh.updateWorldMatrix(true,false);const meshWorld=mesh.matrixWorld,center=hit.point.clone(),radius=Number($("#parts-paint-brush")?.value||.025),hitFace=Number.isInteger(hit.faceIndex)?hit.faceIndex:-1;
  let changed=0;
  for(let face=0;face<position.count/3;face++){
   const first=face*3,centroid=new THREE.Vector3();
   for(let slot=0;slot<3;slot++)centroid.add(mesh.getVertexPosition?mesh.getVertexPosition(first+slot,new THREE.Vector3()):new THREE.Vector3().fromBufferAttribute(position,first+slot));
-  centroid.multiplyScalar(1/3);mesh.localToWorld(centroid);
+  centroid.multiplyScalar(1/3).applyMatrix4(meshWorld);
   if(face!==hitFace&&centroid.distanceTo(center)>radius)continue;
   for(let slot=0;slot<3;slot++){const vertex=first+slot;color.array[vertex*3]=Math.round(toneColor.r*255);color.array[vertex*3+1]=Math.round(toneColor.g*255);color.array[vertex*3+2]=Math.round(toneColor.b*255);mask[vertex]=1;}
   changed++;
