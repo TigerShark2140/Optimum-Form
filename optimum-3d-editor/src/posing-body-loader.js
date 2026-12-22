@@ -65,6 +65,15 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     side: THREE.DoubleSide
   });
 
+  const femaleNippleMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd19b95, map: skinTexture, bumpMap: skinBumpMap, bumpScale: 0.0022,
+    roughness: 0.72, metalness: 0, side: THREE.DoubleSide
+  });
+  const femaleBodyDetailMaterial = new THREE.MeshStandardMaterial({
+    color: 0xc48c85, map: skinTexture, bumpMap: skinBumpMap, bumpScale: 0.0022,
+    roughness: 0.72, metalness: 0, side: THREE.DoubleSide
+  });
+  const surfaceDetails = { nippleMeshes: 0, bodySlitMeshes: 0 };
   const visibleMeshes = [];
   scene.traverse(object => {
     if (!object.isSkinnedMesh) return;
@@ -77,6 +86,19 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     // object supplies additional head detail. Both are required for a complete model.
     object.visible = true;
     object.material = skinMaterial;
+    if (kind === "female") {
+      object.geometry.computeBoundingBox();
+      const bounds = object.geometry.boundingBox;
+      if (bounds && bounds.min.y > 1.13 && bounds.max.y < 1.19 && bounds.min.z > 0.12 && bounds.max.z < 0.18) {
+        object.material = femaleNippleMaterial;
+        object.userData.surfaceDetail = "nipple-pigment";
+        surfaceDetails.nippleMeshes++;
+      } else if (bounds && bounds.min.y > 0.82 && bounds.max.y < 0.96 && bounds.min.z > 0.18) {
+        object.material = femaleBodyDetailMaterial;
+        object.userData.surfaceDetail = "body-slit-pigment";
+        surfaceDetails.bodySlitMeshes++;
+      }
+    }
     visibleMeshes.push(object);
   });
   if (visibleMeshes.length < 1) {
@@ -148,6 +170,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     skinMaterial,
     skinTexture,
     skinBumpMap,
+    surfaceDetails,
     visibleMeshes,
     bodyNodes,
     boneCount: bones.size,
