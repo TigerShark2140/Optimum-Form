@@ -222,6 +222,18 @@ jobs:
             throw new Error('Female base body must remain free of underwear and clothing overlays: ' + JSON.stringify(femaleSkinState));
           }
           if (!(await page.locator('#skin-layer-notice').evaluate(el => el.hidden))) throw new Error('The ready Female skin viewport should not be obscured by the setup notice.');
+          const breastDefaults = await page.evaluate(() => ['#female-breast-size','#female-breast-lift','#female-breast-spacing'].map(selector => document.querySelector(selector)?.value));
+          const breastBefore = await page.evaluate(() => window.__optimum3DFemale.breastState());
+          for (const [selector,value] of [['#female-breast-size','1.25'],['#female-breast-lift','0.04'],['#female-breast-spacing','1.2']]) {
+            await page.locator(selector).evaluate((el,value) => { el.value = value; el.dispatchEvent(new Event('input',{bubbles:true})); }, value);
+          }
+          const breastAfter = await page.evaluate(() => window.__optimum3DFemale.breastState());
+          if (!breastBefore?.length || breastAfter.length !== 2 || breastAfter.some(bone => bone.scale.some(value => value < 1.24)) || !(breastAfter[0].position.x > breastBefore[0].position.x) || !(breastAfter[1].position.x < breastBefore[1].position.x) || breastAfter.some((bone,index) => bone.position.y < breastBefore[index].position.y + .039)) {
+            throw new Error('Female size, lift and spacing controls did not update the native breast bones: ' + JSON.stringify({before:breastBefore,after:breastAfter}));
+          }
+          for (let index = 0; index < breastDefaults.length; index++) {
+            await page.locator(['#female-breast-size','#female-breast-lift','#female-breast-spacing'][index]).evaluate((el,value) => { el.value = value; el.dispatchEvent(new Event('input',{bubbles:true})); }, breastDefaults[index]);
+          }
           const femaleBodyBaseline = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
           await page.locator('#joint-select').selectOption('shoulders');
           await page.locator('#axis-select').selectOption('x');
