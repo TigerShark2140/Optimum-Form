@@ -34,6 +34,10 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/morphAttributes\[key\]=list\.map\(\(attribute,index\)=>packAttribute/);
  assert.match(main,/geometry\.morphAttributes=\{\}/);
  assert.match(main,/geometry\.morphTargetsRelative=!!record\.morphTargetsRelative/);
+ assert.match(main,/for\(const \[key,list\] of Object\.entries\(record\.morphAttributes\|\|\{\}\)\)/);
+ assert.match(main,/array\.length\/meta\.itemSize!==vertexCount/);
+ assert.match(main,/const elementCount=indexMeta&&indexCtor\?indexMeta\.byteLength\/indexCtor\.BYTES_PER_ELEMENT:vertexCount/);
+
  assert.match(main,/\(mesh\.parent\|\|getPartsRoot\(\)\)\?\.add\(extracted\)/);
  assert.match(main,/function encodeBodyArray\(array\)/);
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
