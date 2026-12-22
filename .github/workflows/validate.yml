@@ -174,9 +174,10 @@ jobs:
           const reset = await page.evaluate(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!reset) throw new Error('Reset pose did not return every joint to neutral.');
           const neutralLegs = await page.evaluate(() => window.__optimum3DEditor.legWorldCenters());
+          const nativeNeutralLegs = await page.evaluate(() => window.__optimum3DEditor.nativeLegWorldCenters());
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForTimeout(900);
-          const maleXpose = await page.evaluate(() => ({ pose: window.__optimum3DEditor.currentPose(), state: window.__optimum3DPoseState, hips: window.__optimum3DEditor.jointAngles().hips, shoulders: window.__optimum3DEditor.jointAngles().shoulders, legs: window.__optimum3DEditor.legWorldCenters() }));
+          const maleXpose = await page.evaluate(() => ({ pose: window.__optimum3DEditor.currentPose(), state: window.__optimum3DPoseState, hips: window.__optimum3DEditor.jointAngles().hips, shoulders: window.__optimum3DEditor.jointAngles().shoulders, legs: window.__optimum3DEditor.legWorldCenters(), nativeHips: window.__optimum3DEditor.nativeJointDeltas().hips, nativeShoulders: window.__optimum3DEditor.nativeJointDeltas().shoulders, nativeLegs: window.__optimum3DEditor.nativeLegWorldCenters() }));
           if (maleXpose.pose !== 'xpose' || maleXpose.state?.name !== 'xpose' || maleXpose.state?.section !== 'male') throw new Error('Male X-pose click did not persist as the active pose: ' + JSON.stringify(maleXpose));
           if (maleXpose.hips.length !== 2 || maleXpose.hips.some((a,i) => Math.abs(a.z - (i === 0 ? .78 : -.78)) > .002)) throw new Error('Male X-pose hip rotations were reset or not applied: ' + JSON.stringify(maleXpose.hips));
           if (maleXpose.shoulders.length !== 2 || maleXpose.shoulders.some(a => Math.abs(a.z) < 2.2)) throw new Error('Male X-pose shoulder rotations were reset or not applied: ' + JSON.stringify(maleXpose.shoulders));
@@ -184,6 +185,10 @@ jobs:
           const neutralLegSpread = Math.abs(neutralLegs[0].center[0] - neutralLegs[1].center[0]);
           const xposeLegSpread = Math.abs(maleXpose.legs[0].center[0] - maleXpose.legs[1].center[0]);
           if (xposeLegSpread <= neutralLegSpread + .02) throw new Error('Male X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread, xposeLegSpread, legs: maleXpose.legs }));
+          if (maleXpose.nativeHips.length !== 2 || Math.abs(maleXpose.nativeHips[0].z + .78) > .002 || Math.abs(maleXpose.nativeHips[1].z - .78) > .002 || maleXpose.nativeShoulders.length !== 2 || Math.abs(maleXpose.nativeShoulders[0].z - 1.57) > .002 || Math.abs(maleXpose.nativeShoulders[1].z + 1.57) > .002) throw new Error('Male native GLB X-pose joint deltas are incorrect: ' + JSON.stringify({ hips: maleXpose.nativeHips, shoulders: maleXpose.nativeShoulders }));
+          const nativeNeutralSpread = Math.abs(nativeNeutralLegs[0].center[0] - nativeNeutralLegs[1].center[0]);
+          const nativeXposeSpread = Math.abs(maleXpose.nativeLegs[0].center[0] - maleXpose.nativeLegs[1].center[0]);
+          if (nativeXposeSpread <= nativeNeutralSpread + .02) throw new Error('Male native GLB X-pose did not spread the actual body legs outward: ' + JSON.stringify({ nativeNeutralSpread, nativeXposeSpread, neutral: nativeNeutralLegs, xpose: maleXpose.nativeLegs }));
           await page.locator('#female-tab').tap();
           await page.waitForFunction(() => document.querySelector('#female-tab')?.getAttribute('aria-selected') === 'true');
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true || document.querySelector('#app-state')?.textContent?.includes('FEMALE SKELETON FAILED') || window.__optimumEditorErrors?.length > 0, null, { timeout: 90000 }).catch(async error => {
@@ -282,9 +287,10 @@ jobs:
           const femaleReset = await page.evaluate(() => Object.values(window.__optimum3DFemale.jointAngles()).flat().every(a => Math.abs(a.x) < 0.001 && Math.abs(a.y) < 0.001 && Math.abs(a.z) < 0.001));
           if (!femaleReset) throw new Error('Female reset pose did not return every joint to neutral.');
           const femaleNeutralLegs = await page.evaluate(() => window.__optimum3DFemale.legWorldCenters());
+          const femaleNativeNeutralLegs = await page.evaluate(() => window.__optimum3DFemale.nativeLegWorldCenters());
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForTimeout(900);
-          const femaleXpose = await page.evaluate(() => ({ pose: window.__optimum3DFemale.currentPose(), state: window.__optimum3DPoseState, hips: window.__optimum3DFemale.jointAngles().hips, shoulders: window.__optimum3DFemale.jointAngles().shoulders, legs: window.__optimum3DFemale.legWorldCenters() }));
+          const femaleXpose = await page.evaluate(() => ({ pose: window.__optimum3DFemale.currentPose(), state: window.__optimum3DPoseState, hips: window.__optimum3DFemale.jointAngles().hips, shoulders: window.__optimum3DFemale.jointAngles().shoulders, legs: window.__optimum3DFemale.legWorldCenters(), nativeHips: window.__optimum3DFemale.nativeJointDeltas().hips, nativeShoulders: window.__optimum3DFemale.nativeJointDeltas().shoulders, nativeLegs: window.__optimum3DFemale.nativeLegWorldCenters() }));
           if (femaleXpose.pose !== 'xpose' || femaleXpose.state?.name !== 'xpose' || femaleXpose.state?.section !== 'female') throw new Error('Female X-pose click did not persist as the active pose: ' + JSON.stringify(femaleXpose));
           if (femaleXpose.hips.length !== 2 || femaleXpose.hips.some((a,i) => Math.abs(a.z - (i === 0 ? .78 : -.78)) > .002)) throw new Error('Female X-pose hip rotations were reset or not applied: ' + JSON.stringify(femaleXpose.hips));
           if (femaleXpose.shoulders.length !== 2 || femaleXpose.shoulders.some(a => Math.abs(a.z) < 2.2)) throw new Error('Female X-pose shoulder rotations were reset or not applied: ' + JSON.stringify(femaleXpose.shoulders));
@@ -292,6 +298,10 @@ jobs:
           const femaleNeutralLegSpread = Math.abs(femaleNeutralLegs[0].center[0] - femaleNeutralLegs[1].center[0]);
           const femaleXposeLegSpread = Math.abs(femaleXpose.legs[0].center[0] - femaleXpose.legs[1].center[0]);
           if (femaleXposeLegSpread <= femaleNeutralLegSpread + .02) throw new Error('Female X-pose did not visibly spread the upper legs outward: ' + JSON.stringify({ neutralLegSpread: femaleNeutralLegSpread, xposeLegSpread: femaleXposeLegSpread, legs: femaleXpose.legs }));
+          if (femaleXpose.nativeHips.length !== 2 || Math.abs(femaleXpose.nativeHips[0].z + .78) > .002 || Math.abs(femaleXpose.nativeHips[1].z - .78) > .002 || femaleXpose.nativeShoulders.length !== 2 || Math.abs(femaleXpose.nativeShoulders[0].z - 1.57) > .002 || Math.abs(femaleXpose.nativeShoulders[1].z + 1.57) > .002) throw new Error('Female native GLB X-pose joint deltas are incorrect: ' + JSON.stringify({ hips: femaleXpose.nativeHips, shoulders: femaleXpose.nativeShoulders }));
+          const femaleNativeNeutralSpread = Math.abs(femaleNativeNeutralLegs[0].center[0] - femaleNativeNeutralLegs[1].center[0]);
+          const femaleNativeXposeSpread = Math.abs(femaleXpose.nativeLegs[0].center[0] - femaleXpose.nativeLegs[1].center[0]);
+          if (femaleNativeXposeSpread <= femaleNativeNeutralSpread + .02) throw new Error('Female native GLB X-pose did not spread the actual body legs outward: ' + JSON.stringify({ femaleNativeNeutralSpread, femaleNativeXposeSpread, neutral: femaleNativeNeutralLegs, xpose: femaleXpose.nativeLegs }));
           const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
           console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
           await page.locator('#parts-tab').tap();
