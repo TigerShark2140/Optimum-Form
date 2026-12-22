@@ -8,7 +8,7 @@ const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta
 
 test('Parts & Apparel appearance controls keep their own in-memory selections', () => {
   assert.match(options, /const partsSelections=structuredClone\(DEFAULTS\)/);
-  assert.match(options, /const parts=isPartsControl\(control\),store=parts\?partsSelections:selections/);
+  assert.match(options, /parts=isPartsControl\(control\),store=parts\?partsSelections:selections/);
   assert.match(options, /if\(!parts\)save\(\)/);
   assert.match(options, /host:parts\?"parts":"model"/);
   assert.match(options, /syncSex\(sex,"model"\)/);
