@@ -10,6 +10,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/record\.target!==target/);
  assert.match(main,/skinIndex/);
  assert.match(main,/skinWeight/);
+ assert.match(main,/for\(const key of \["position","normal","uv","color","skinIndex","skinWeight"\]\)/);
  assert.match(main,/geometry\.computeBoundingBox\(\);geometry\.computeBoundingSphere\(\)/);
  assert.match(main,/parts-save-body-component/);
  assert.match(main,/parts-load-body-component/);
