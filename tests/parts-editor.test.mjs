@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../optimum-3d-editor/src/main.js', import.meta.url), 'utf8');
 const skin = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('Parts & Apparel exposes localized sculpting, component transforms and named saves', () => {
   for (const id of ['parts-target','parts-tool','parts-component','parts-brush','parts-overall-scale','parts-save-name','parts-save','parts-saved-list','parts-load']) {
