@@ -860,7 +860,7 @@ function erasePartsAt(event){
  if(!eraserStrokeSnapshot)eraserStrokeSnapshot=captureEraserState(mesh);
  const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position");
  const erased=mesh.userData.partsErasedFaces,hidden=mesh.userData.partsHiddenFaces;
- mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),radius=Number(eraserBrush?.value||partsBrush.value);
+ mesh.updateWorldMatrix(true,false);const center=hit.point.clone(),brushInput=activeSection==="parts"?eraserBrush:$("#model-eraser-brush"),radius=Number(brushInput?.value||partsBrush?.value||.012);
  let changed=0;
  const mirrored=center.clone();mirrored.x=-mirrored.x;
  for(let face=0;face<position.count/3;face++){
@@ -1061,7 +1061,7 @@ $("#model-eraser-mode")?.addEventListener("change",event=>{eraserMode=event.targ
 $("#model-eraser-brush")?.addEventListener("input",event=>{const value=Number(event.target.value);$("#model-eraser-brush-value").textContent=(value*1000).toFixed(0)+" mm";});
 $("#model-eraser-symmetry")?.addEventListener("change",event=>{eraserSymmetry=event.target.checked;});
 $("#model-eraser-soft-edges")?.addEventListener("change",event=>{eraserSoftEdges=event.target.checked;});
-$("#model-eraser-activate")?.addEventListener("click",()=>{if(!getCurrentEditableMeshes().length){$("#model-eraser-status").textContent="Choose the Skin layer first. No skin mesh is available to erase.";return;}modelEditTool="erase";eraserBrush=$("#model-eraser-brush");eraserMode=$("#model-eraser-mode").value;eraserSymmetry=$("#model-eraser-symmetry").checked;eraserSoftEdges=$("#model-eraser-soft-edges").checked;canvas.style.cursor="crosshair";$("#model-eraser-status").textContent="Eraser active. Brush over the model surface; switch to Editing to select or move components.";} );
+$("#model-eraser-activate")?.addEventListener("click",()=>{if(!getCurrentEditableMeshes().length){$("#model-eraser-status").textContent="Choose the Skin layer first. No skin mesh is available to erase.";return;}modelEditTool="erase";eraserMode=$("#model-eraser-mode").value;eraserSymmetry=$("#model-eraser-symmetry").checked;eraserSoftEdges=$("#model-eraser-soft-edges").checked;canvas.style.cursor="crosshair";$("#model-eraser-status").textContent="Eraser active. Brush over the model surface; switch to Editing to select or move components.";} );
 $("#model-eraser-deactivate")?.addEventListener("click",()=>{modelEditTool="select";const tool=$("#model-edit-tool");if(tool)tool.value="select";canvas.style.cursor="default";$("#model-eraser-status").textContent="Eraser finished. Your surface changes remain in the current model preview.";} );
 $("#model-eraser-undo")?.addEventListener("click",()=>{const state=eraserUndoStack.pop();if(!state)return;eraserRedoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#model-eraser-status").textContent="Last surface stroke undone.";} );
 $("#model-eraser-redo")?.addEventListener("click",()=>{const state=eraserRedoStack.pop();if(!state)return;eraserUndoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#model-eraser-status").textContent="Surface stroke restored.";} );
