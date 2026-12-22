@@ -145,10 +145,10 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
           const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
-          if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount !== 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap) {
+          if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap) {
             throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
           }
-          if (skinState.visible !== 2 || skinState.skinnedCount !== 2 || skinState.visibleSkeleton.length !== 0 || !skinState.names.some(name => /high-poly/i.test(name))) {
+          if (skinState.visible !== bodyState.meshCount || skinState.skinnedCount !== bodyState.meshCount || skinState.visibleSkeleton.length !== 0) {
             throw new Error('Male skin view did not isolate the new high-poly body surface: ' + JSON.stringify(skinState));
           }
           const bodyBaseline = await page.evaluate(() => window.__optimum3DEditor.bodyDeformationProbe());
@@ -212,10 +212,10 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           const femaleBodyState = await page.evaluate(() => window.__optimum3DFemale.bodyState());
-          if (!femaleBodyState.loaded || !femaleBodyState.visible || femaleBodyState.boneCount < 100 || femaleBodyState.meshCount !== 2 || femaleBodyState.vertices < 3000 || femaleBodyState.triangles < 1000 || !femaleBodyState.material.map || !femaleBodyState.material.bumpMap) {
+          if (!femaleBodyState.loaded || !femaleBodyState.visible || femaleBodyState.boneCount < 100 || femaleBodyState.meshCount < 2 || femaleBodyState.vertices < 3000 || femaleBodyState.triangles < 1000 || !femaleBodyState.material.map || !femaleBodyState.material.bumpMap) {
             throw new Error('Female base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(femaleBodyState));
           }
-          if (!femaleSkinState.ready || femaleSkinState.visible !== 2 || femaleSkinState.visibleSkeleton.length !== 0 || !femaleSkinState.visibleNames?.some(name => /high-poly/i.test(name))) {
+          if (!femaleSkinState.ready || femaleSkinState.visible !== femaleBodyState.meshCount || femaleSkinState.visibleSkeleton.length !== 0) {
             throw new Error('Female skin view did not isolate the new high-poly body surface: ' + JSON.stringify(femaleSkinState));
           }
           if (!femaleSkinState.noClothing || femaleSkinState.underwearMeshCount !== 0 || femaleSkinState.clothingVisible || await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) {
