@@ -231,9 +231,9 @@ export function buildFemaleSkin(THREE,root){
  rebuildBodySurface();
  // The fused surface covers the torso only. Head, neck and limb shells follow
  // their own pivots; fine facial, breast, finger/toe and anatomy details remain separate.
- bodySurface.visible=true;bodySurface.userData.femaleSkinHidden=false;
- torsoMesh.visible=false;torsoMesh.userData.femaleSkinHidden=true;
- pelvisMesh.visible=false;pelvisMesh.userData.femaleSkinHidden=true;
+ bodySurface.visible=false;bodySurface.userData.femaleSkinHidden=true;
+ torsoMesh.visible=true;torsoMesh.userData.femaleSkinHidden=false;
+ pelvisMesh.visible=true;pelvisMesh.userData.femaleSkinHidden=false;
  for(const mesh of baseShellMeshes){mesh.visible=true;mesh.userData.femaleSkinHidden=false;}
  skinRoot.updateMatrixWorld(true);
  return{root:skinRoot,breastGroup,breasts,ready:true,noClothing:true,underwearMeshCount:0,source:"torso-fused articulated female skin shells",updatePose:rebuildBodySurface,surfaceState:()=>({vertices:bodySurface.geometry.getAttribute("position")?.count||0,triangles:(bodySurface.geometry.getAttribute("position")?.count||0)/3,updates:surfaceUpdateCount}),setVisible:visible=>{root.traverse(object=>{if(object.userData?.femaleSkinLayer)object.visible=!!visible&&!object.userData.femaleSkinHidden;});},limbState:()=>({diagnostics:limbDiagnostics,meshes:limbMeshes.map(mesh=>{mesh.updateWorldMatrix(true,false);const bounds=new THREE.Box3().setFromObject(mesh);return{name:mesh.name,visible:mesh.visible,position:mesh.getWorldPosition(new THREE.Vector3()).toArray(),scale:mesh.scale.toArray(),bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()}};})}),breastState:()=>({scale:breastGroup.scale.toArray(),position:breastGroup.position.toArray(),breastPositions:breasts.map(breast=>breast.position.toArray())}),setBreast:(sizeValue=1,lift=0,separation=1)=>{const factor=THREE.MathUtils.clamp(Number(sizeValue)||1,.65,1.6);breastGroup.scale.set(factor,factor,factor);breastGroup.position.y=THREE.MathUtils.clamp(Number(lift)||0,-.08,.08);breastGroup.position.x=0;for(let i=0;i<breasts.length;i++){const side=i===0?-1:1;breasts[i].position.x=side*breastWidth*.86*THREE.MathUtils.clamp(Number(separation)||1,.65,1.5);const areola=breastGroup.children.find(o=>o.name==="Areola "+(side<0?"L":"R"));const tip=breastGroup.children.find(o=>o.name==="Nipple "+(side<0?"L":"R"));if(areola)areola.position.x=breasts[i].position.x;if(tip)tip.position.x=breasts[i].position.x;} }};
