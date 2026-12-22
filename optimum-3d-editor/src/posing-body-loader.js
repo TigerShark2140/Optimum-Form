@@ -100,10 +100,12 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     neck: [findBone(bones, ["neck01"])].filter(Boolean),
     pelvis: [findBone(bones, ["root"])].filter(Boolean)
   };
-  const rigBones = new Map((visibleMeshes[0]?.skeleton?.bones || [...bones.values()]).map(bone => [bone.name, bone]));
+  const rigBoneList = [...new Set([...visibleMeshes.flatMap(mesh => mesh.skeleton?.bones || []), ...bones.values()])];
+  const rigBones = new Map(rigBoneList.map(bone => [bone.name, bone]));
+  const normalizeBoneName = name => String(name).toLowerCase().replace(/[^a-z0-9]/g, "");
   const breastBones = kind === "female"
     ? ["L", "R"].map(side => findBone(rigBones, ["breast." + side, "breast" + side, "breast_" + side, "breast-" + side])
-      || [...rigBones.values()].find(bone => /breast/i.test(bone.name) && bone.name.toUpperCase().endsWith(side)))
+      || rigBoneList.find(bone => normalizeBoneName(bone.name).includes("breast" + side.toLowerCase())))
       .filter(Boolean)
     : [];
   if (kind === "female" && breastBones.length !== 2) {
