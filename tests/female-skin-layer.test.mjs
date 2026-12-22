@@ -17,7 +17,7 @@ test("female skin uses the native rigged GLB body instead of the retired procedu
 
 test("female native breast bones drive size, lift and spacing controls", () => {
   assert.match(loader, /const breastBones = kind === "female"/);
-  assert.match(loader, /findBone\(bones, \["breast\." \+ side, "breast" \+ side, "breast_" \+ side\]\)/);
+  assert.match(loader, /findBone\(bones, \["breast\." \+ side, "breast" \+ side, "breast_" \+ side, "breast-" \+ side\]\)/);
   assert.match(loader, /setBreast\(sizeValue = 1, lift = 0, separation = 1\)/);
   assert.match(loader, /rest\.bone\.scale\.copy\(rest\.scale\)\.multiplyScalar\(size\)/);
   assert.match(loader, /rest\.bone\.position\.x \+= rest\.side \* \(spread - 1\) \* \.035/);
