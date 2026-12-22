@@ -69,14 +69,14 @@ export function buildFemaleSkin(THREE,root){
  makeSegment("Female skin · neck",pivot("Female neck"),neckBottom,neckTop,Math.max(.045,torsoWidth*.18));
  // Face landmarks use the enlarged head shell depth, so they sit on the front surface.
  const faceFront=hc.z+headDepth*.46,eyeWhite=new THREE.MeshPhysicalMaterial({color:0xf2eee8,roughness:.42}),irisMaterial=new THREE.MeshPhysicalMaterial({color:0x526b78,roughness:.38}),pupilMaterial=new THREE.MeshPhysicalMaterial({color:0x171b20,roughness:.3}),lipMaterial=new THREE.MeshPhysicalMaterial({color:0x9f6667,roughness:.72,side:THREE.DoubleSide});
- for(const side of [-1,1]){const eyeX=hc.x+side*headWidth*.205,eyeY=hc.y+headHeight*.095,eyeZ=faceFront+headDepth*.015;makeSphere("Female skin · eye white "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ),new THREE.Vector3(headWidth*.145,headHeight*.068,headDepth*.045),eyeWhite,32);makeSphere("Female skin · iris "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ+headDepth*.043),new THREE.Vector3(headWidth*.052,headHeight*.055,headDepth*.018),irisMaterial,24);makeSphere("Female skin · pupil "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ+headDepth*.059),new THREE.Vector3(headWidth*.023,headHeight*.032,headDepth*.012),pupilMaterial,20);}
+ for(const side of [-1,1]){const eyeX=hc.x+side*headWidth*.205,eyeY=hc.y+headHeight*.095,eyeZ=faceFront+headDepth*.015;makeSphere("Female skin · eye white "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ),new THREE.Vector3(headWidth*.11,headHeight*.055,headDepth*.035),eyeWhite,32);makeSphere("Female skin · iris "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ+headDepth*.043),new THREE.Vector3(headWidth*.042,headHeight*.045,headDepth*.015),irisMaterial,24);makeSphere("Female skin · pupil "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(eyeX,eyeY,eyeZ+headDepth*.059),new THREE.Vector3(headWidth*.019,headHeight*.026,headDepth*.01),pupilMaterial,20);}
  makeSphere("Female skin · nose bridge",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.015,faceFront),new THREE.Vector3(headWidth*.12,headHeight*.17,headDepth*.13));
  makeSphere("Female skin · nose tip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.12,faceFront+headDepth*.08),new THREE.Vector3(headWidth*.11,headHeight*.07,headDepth*.09));
  makeSphere("Female skin · upper lip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.245,faceFront+headDepth*.07),new THREE.Vector3(headWidth*.22,headHeight*.055,headDepth*.04),lipMaterial,24);
  makeSphere("Female skin · lower lip",pivot("Female neck"),new THREE.Vector3(hc.x,hc.y-headHeight*.30,faceFront+headDepth*.07),new THREE.Vector3(headWidth*.20,headHeight*.05,headDepth*.04),lipMaterial,24);
  // Ears are independent soft forms attached to the head/neck pivot.
- for(const side of [-1,1])makeSphere("Female skin · ear "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.47,hc.y-headHeight*.02,hc.z),new THREE.Vector3(headWidth*.12,headHeight*.22,headDepth*.24));
- for(const side of [-1,1])makeSphere("Female ear inner detail "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.48,hc.y-headHeight*.02,hc.z+headDepth*.065),new THREE.Vector3(headWidth*.045,headHeight*.11,headDepth*.09),detail,24);
+ for(const side of [-1,1])makeSphere("Female skin · ear "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.47,hc.y-headHeight*.02,hc.z),new THREE.Vector3(headWidth*.085,headHeight*.17,headDepth*.16));
+ for(const side of [-1,1])makeSphere("Female ear inner detail "+(side<0?"L":"R"),pivot("Female neck"),new THREE.Vector3(hc.x+side*headWidth*.48,hc.y-headHeight*.02,hc.z+headDepth*.065),new THREE.Vector3(headWidth*.032,headHeight*.08,headDepth*.06),detail,24);
  // Build complete limb shells from the rig pivots, not guessed bone mesh names.
  // Each segment is parented to the joint that drives it, so the skin follows poses.
  for(const side of ["l","r"]){
@@ -108,12 +108,8 @@ export function buildFemaleSkin(THREE,root){
    const end=footEnd.clone().addScaledVector(footDirection,toeLength).add(new THREE.Vector3(fan*1.25,0,0));
    makeSegment("Female skin · "+toeNames[toe]+" toe "+side,pivot(ankleName),start,end,Math.max(.008,ps.x*.025),false);
   }
-  // Keep the shoulder contour in the torso/upper-arm shells; a separate sphere creates a visible ball and seam.
-  makeSphere("Female skin · elbow joint "+side,pivot(elbowName),elbow,new THREE.Vector3(ps.x*.16,ps.x*.16,ps.x*.16),skin,32,true);
-  makeSphere("Female skin · wrist joint "+side,pivot(wristName),wrist,new THREE.Vector3(ps.x*.12,ps.x*.12,ps.x*.12),skin,32,true);
-  makeSphere("Female skin · hip joint "+side,pivot(hipName),hip,new THREE.Vector3(ps.x*.22,ps.x*.20,ps.z*.22),skin,32,true);
-  makeSphere("Female skin · knee joint "+side,pivot(kneeName),knee,new THREE.Vector3(ps.x*.18,ps.x*.18,ps.x*.18),skin,32,true);
-  makeSphere("Female skin · ankle joint "+side,pivot(ankleName),ankle,new THREE.Vector3(ps.x*.18,ps.x*.18,ps.x*.18),skin,32,true);
+  // The articulated segment shells overlap at the pivots. Do not add spherical
+  // joint caps: they create obvious ball-shaped elbows, hips and knees.
  }
  // Breast assembly: paired forms with separately toned areola/nipple details.
  const breastGroup=new THREE.Group();breastGroup.name="Female breast adjustment group";breastGroup.userData.femaleSkinLayer=true;pivot("Female spine").add(breastGroup);
@@ -166,13 +162,13 @@ export function buildFemaleSkin(THREE,root){
   bounds.expandByVector(new THREE.Vector3(height*.12,height*.07,height*.12));
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
   const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*1.35)});};
-  const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.6)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
+  const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*.8)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
   // The fused metaball shell is deliberately torso-only. The separate
   // head, neck, arm and leg meshes follow their own pivots and keep their
   // silhouettes smooth at the current mobile-friendly grid resolution.
-  addTube(hipMid,waist,.14);addTube(waist,chest,.13);addTube(chest,shoulderMid,.12);
-  addTube(shoulders[0],shoulders[1],.105);addTube(hips[0],hips[1],.12);
-  addBall(hipMid,.12);addBall(waist,.10);addBall(chest,.11);addBall(shoulderMid,.085);
+  addTube(hipMid,waist,.12);addTube(waist,chest,.11);addTube(chest,shoulderMid,.095);
+  addTube(shoulders[0],shoulders[1],.07);addTube(hips[0],hips[1],.085);
+  addBall(hipMid,.095);addBall(waist,.085);addBall(chest,.09);addBall(shoulderMid,.065);
   const resolution=64,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
   // Bucket each metaball only into grid cells inside its influence bounds.
   // This preserves the same scalar field while avoiding a full balls[] scan
