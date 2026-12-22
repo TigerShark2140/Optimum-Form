@@ -167,15 +167,16 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
       }
       return best;
     };
-    const surfacePoints = [-0.012, -0.006, 0, 0.006, 0.012]
-      .map(offset => findFrontPoint(centerY + offset))
-      .filter(Boolean);
-    if (surfacePoints.length >= 3) {
+    const lowerPoint = findFrontPoint(centerY - 0.03);
+    const centerPoint = findFrontPoint(centerY);
+    const upperPoint = findFrontPoint(centerY + 0.03);
+    if (lowerPoint && centerPoint && upperPoint) {
       scene.updateMatrixWorld(true);
       pelvisBone.updateMatrixWorld(true);
-      const localPoints = surfacePoints.map(point => {
-        point.z += 0.0008;
-        return pelvisBone.worldToLocal(scene.localToWorld(point.clone()));
+      const slope = (upperPoint.z - lowerPoint.z) / Math.max(0.001, upperPoint.y - lowerPoint.y);
+      const localPoints = [-0.012, -0.006, 0, 0.006, 0.012].map(offset => {
+        const point = new THREE.Vector3(centerPoint.x, centerPoint.y + offset, centerPoint.z + slope * offset + 0.0008);
+        return pelvisBone.worldToLocal(scene.localToWorld(point));
       });
       const curve = new THREE.CatmullRomCurve3(localPoints);
       const slitGeometry = new THREE.TubeGeometry(curve, 24, 0.00125, 6, false);
