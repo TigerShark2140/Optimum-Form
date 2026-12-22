@@ -69,7 +69,7 @@ test("Task 8 keeps nipple, vaginal detail and penis-head colours as independent 
   assert.match(main, /surfaceMaterials\?\.nipple/);
   assert.match(main, /surfaceMaterials\?\.vaginalSlit/);
   assert.match(main, /surfaceDetail!=="penis-head"/);
-  assert.match(loader, /vulva\|vagina\|labia\|vaginal/);
+  assert.match(loader, /vulva|vagina|labia|vaginal/);
   assert.match(loader, /surfaceDetails\.vaginalSlitMeshes\+\+/);
 });
 
