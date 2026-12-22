@@ -1100,7 +1100,7 @@ function erasePartsAt(event){
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);
  const hit=raycaster.intersectObjects(eraserStrokeMesh?[eraserStrokeMesh]:meshes,false)[0];if(!hit)return false;
- const mesh=hit.object;if(eraserStrokeActive&&!eraserStrokeMesh)eraserStrokeMesh=mesh;ensurePartsBase(mesh);
+ const mesh=hit.object;if(eraserStrokeActive&&!eraserStrokeMesh)eraserStrokeMesh=mesh;ensurePartsBase(mesh);const hitCurrentFace=Number.isInteger(hit.faceIndex)?hit.faceIndex:-1,hitBaseFace=hitCurrentFace>=0?(mesh.userData.partsCurrentFaceMap?.[hitCurrentFace]??hitCurrentFace):-1;
  if(!eraserStrokeSnapshot)eraserStrokeSnapshot=captureEraserState(mesh);
  const base=mesh.userData.partsBaseGeometry,position=base.getAttribute("position");
  const erased=mesh.userData.partsErasedFaces,hidden=mesh.userData.partsHiddenFaces;
@@ -1114,7 +1114,7 @@ function erasePartsAt(event){
    .add(new THREE.Vector3().fromBufferAttribute(position,face*3+1))
    .add(new THREE.Vector3().fromBufferAttribute(position,face*3+2)).multiplyScalar(1/3);
   mesh.localToWorld(centroid);
-  const inside=centroid.distanceTo(center)<=radius;
+  const inside=face===hitBaseFace||centroid.distanceTo(center)<=radius;
   const mirrorInside=eraserSymmetry&&centroid.distanceTo(mirrored)<=radius;
   if(inside||mirrorInside){
    if(eraserMode==="hide")hidden.add(face);else erased.add(face);
