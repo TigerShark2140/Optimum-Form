@@ -26,7 +26,7 @@ test("female body selector keeps the articulated base and labels static models e
   assert.match(main, /articulated:false/);
   assert.match(main, /function syncFemaleBodyVisibility\(\)/);
   assert.match(main, /function syncFemaleRigControls\(\)/);
-  assert.match(main, /pubic\\[\\s_-\\]\\*hair\\|underwear\\|panty\\|panties\\|bra\\|lingerie\\|clothing\\|garment\\|shorts\\|hair/);
+  assert.match(main, /pubic\[\\s_-\]\*hair\|underwear\|panty\|panties\|bra\|lingerie\|clothing\|garment\|shorts\|hair/);
   assert.match(main, /FEMALE SKIN · NON-ARTICULATED MODEL/);
 });
 
