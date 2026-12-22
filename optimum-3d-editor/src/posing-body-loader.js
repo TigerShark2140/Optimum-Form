@@ -150,15 +150,18 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     const pelvisBone = joints.pelvis[0];
     const bounds = scene.userData.bodyBounds;
     const centerY = bounds.min[1] + (bounds.max[1] - bounds.min[1]) * 0.54;
+    scene.updateMatrixWorld(true);
+    const sceneInverse = scene.matrixWorld.clone().invert();
+    const surfaceSources = visibleMeshes.filter(mesh => mesh.isSkinnedMesh).map(mesh => {
+      mesh.updateWorldMatrix(true, false);
+      mesh.skeleton?.update();
+      return { mesh, position: mesh.geometry.getAttribute("position"), toScene: sceneInverse.clone().multiply(mesh.matrixWorld) };
+    });
     const findFrontPoint = targetY => {
       let best = null, bestScore = Infinity;
-      for (const mesh of visibleMeshes) {
-        if (!mesh.isSkinnedMesh) continue;
-        const position = mesh.geometry.getAttribute("position");
-        for (let index = 0; index < position.count; index++) {
-          const point = mesh.getVertexPosition(index, new THREE.Vector3());
-          mesh.localToWorld(point);
-          scene.worldToLocal(point);
+      for (const source of surfaceSources) {
+        for (let index = 0; index < source.position.count; index++) {
+          const point = source.mesh.getVertexPosition(index, new THREE.Vector3()).applyMatrix4(source.toScene);
           const dx = Math.abs(point.x), dy = Math.abs(point.y - targetY);
           if (point.z <= 0 || dx > 0.035 || dy > 0.022) continue;
           const score = dx * 1.5 + dy * 3 - point.z * 0.001;
