@@ -71,3 +71,16 @@ The latest browser artifact exposed obvious round bulges at the shoulders/hips a
 
 
 A second refinement lowers the default breast center and reduces the default volume slightly so the chest details do not crowd the shoulder/neck region. The independent size, lift and spacing controls remain intact. Cache version advanced to `v34`; this still awaits a fresh screenshot.
+
+
+## Latest screenshot review and v35 geometry refinement — 2026-12-22
+
+The successful browser artifact for the preceding v34 build still showed a visibly segmented/lumpy silhouette: sharp LatheGeometry profile transitions around the arms and legs, an over-wide hip shell, and facial landmarks that read as oversized protrusions. The A-pose/T-pose browser checks and the overall validation workflow completed successfully, but visual quality did not meet the user's target and the change was not considered ready to merge.
+
+The v35 refinement now:
+- Interpolates the torso, pelvis, and limb cross-section profiles with THREE.SplineCurve before creating LatheGeometry, reducing hard profile bands.
+- Narrows the pelvis shell and reduces limb radii to bring the silhouette closer to average proportions.
+- Lowers the default breast group slightly to separate it from the shoulder/neck region.
+- Reduces eye, nose, and ear landmark sizes to limit protruding facial details.
+
+A new browser validation run is queued for the v35 code and cache refresh. The previous successful workflow was for v34 and does not validate these latest changes. Do not merge or deploy until fresh front/side/back and articulated-pose screenshots are reviewed; no underwear or clothing geometry is permitted in Skin view.
