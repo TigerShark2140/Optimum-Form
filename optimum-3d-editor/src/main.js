@@ -45,6 +45,8 @@ const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin la
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
 let femaleSkinLayer=null;
 let malePosingBody=null,femalePosingBody=null;
+let femaleBodyModelId="base-female-v1";
+const femaleStaticModels=new Map();
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
 const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
@@ -604,6 +606,7 @@ function getPartsMeshes(root=getPartsRoot()){
 function getCurrentEditableMeshes(){
  if(activeSection==="parts")return getPartsMeshes();
  if(activeLayer!=="skin")return [];
+ if(activeSection==="female"&&femaleBodyModelId!=="base-female-v1")return femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[];
  const body=activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null;
  return body?.visibleMeshes||[];
 }
@@ -1094,7 +1097,7 @@ resize();animate();loadBothModels();
 (()=>{
  const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
  const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
- let maleBodyModelId="base-male-v1",femaleBodyModelId="base-female-v1";
+ let maleBodyModelId="base-male-v1";
 const maleBodyModelSelect=document.getElementById("male-body-model");
 const femaleBodyModelSelect=document.getElementById("female-body-model");
 function syncBodyModelSelectors(){
