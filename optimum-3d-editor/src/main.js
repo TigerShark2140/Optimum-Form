@@ -589,7 +589,7 @@ $("#reset-pose").addEventListener("click",reset);
 const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),partsComponentSelect=$("#parts-component");
 const partsStatus=$("#parts-editor-status"),partsBrush=$("#parts-brush"),partsOverallScale=$("#parts-overall-scale");
 const partsSaveName=$("#parts-save-name"),partsSavedSelect=$("#parts-saved-list");
-const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#parts-new-part-name"),partsWeldButton=$("#parts-weld-assembly");
+const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#parts-new-part-name"),partsNewPartCategory=$("#parts-new-part-category"),partsWeldButton=$("#parts-weld-assembly");
 const partsCreatedKey="optimum-3d-editor-created-parts-v1";
 let combinedPartGroups=[];
 const partsJointSelect=$("#parts-joint"),partsJointAxis=$("#parts-joint-axis"),partsJointAngle=$("#parts-joint-angle");
@@ -718,7 +718,7 @@ function readCreatedParts(){try{const v=JSON.parse(localStorage.getItem(partsCre
 function populateCreatedParts(){
  if(!partsCreatedSelect)return;const parts=readCreatedParts();partsCreatedSelect.innerHTML="";
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=parts.length?"Choose a created part":"No created parts yet";partsCreatedSelect.append(placeholder);
- parts.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=part.name;partsCreatedSelect.append(option);});
+ parts.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Uncategorized");partsCreatedSelect.append(option);});
 }
 function saveCombinedPart(){
  const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
@@ -729,12 +729,13 @@ function saveCombinedPart(){
  const position=welded?.geometry?.getAttribute("position");
  if(!welded||!position){partsMessage("The welded mesh is missing. Weld the assembly again before saving.");return;}
  if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
- const record={version:2,name,target:partsTargetSelect.value,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
- const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+ const category=partsNewPartCategory?.value||"body-parts";
+ const record={version:3,name,category,target:partsTargetSelect.value,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category);
  if(old>=0)parts[old]=record;else parts.push(record);
  const serialized=JSON.stringify(parts);
  if(serialized.length>3500000){partsMessage("This saved part would exceed the safe local storage limit. Reduce the mesh detail before saving.");return;}
- try{localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name===name));partsMessage("Saved “"+name+"” as one welded mesh on this device. Original library parts remain available.");}
+ try{localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name===name));partsMessage("Saved “"+name+"” under "+category.replace(/-/g," ")+" on this device. Original library parts remain available.");}
  catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
 }
 function loadCreatedPart(){
