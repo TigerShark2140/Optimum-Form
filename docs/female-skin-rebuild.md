@@ -58,3 +58,8 @@ The current active builder in `src/female-skin.js` is still procedural (generate
 8. Review desktop and iPhone-sized screenshots before merge/deployment.
 
 The current procedural model remains the fallback until the clean-mesh integration passes this release gate. No merge or deployment is claimed.
+
+
+## Source geometry silhouette audit — 2026-12-22
+
+A neutral clay-material front/side/back projection was generated directly from the supplied GLB's largest skinned body primitive. It confirms a full-body, feminine-proportioned mesh in an A-pose-like rest stance, with no garment silhouette. The base primitive contains 63,750 vertices and 96,224 triangles; the separate high-poly node is a small 1,076-vertex / 2,040-triangle detail layer. The GLB contains only the two skinned body nodes and one rig node—no separate clothing or hair nodes—and no embedded texture maps. This supports the requested unclothed skin foundation, but the final skin material and detailed visual review still need to happen in the Editor renderer.
