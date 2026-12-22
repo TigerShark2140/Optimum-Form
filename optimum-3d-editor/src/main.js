@@ -2,7 +2,7 @@ import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=25";
-import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=14";
+import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=15";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -88,6 +88,15 @@ function applyAppearanceSelection(sex,selection){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
  if(appearance&&["hair","eyes","clothing","clothingColor"].some(kind=>selection?.[kind]!==undefined))appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
  const body=sex==="female"?femalePosingBody:malePosingBody;
+ if(selection?.nippleColor&&sex==="female"&&body?.surfaceMaterials?.nipple)body.surfaceMaterials.nipple.color.set(selection.nippleColor);
+ if(selection?.vaginalSlitColor&&sex==="female"&&body?.surfaceMaterials?.vaginalSlit)body.surfaceMaterials.vaginalSlit.color.set(selection.vaginalSlitColor);
+ if(selection?.penisHeadColor&&sex==="male"){
+  for(const root of [externalAnatomyRoot,legacyAnatomyRoot])root.traverse(object=>{
+   if(object.userData?.surfaceDetail!=="penis-head"&&!/^Glans/i.test(object.name||""))return;
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   for(const material of materials)if(material?.color)material.color.set(selection.penisHeadColor);
+  });
+ }
  if(selection?.skinTone&&body?.skinMaterial){
   body.skinMaterial.color.set(selection.skinTone);
   const tone=new THREE.Color(selection.skinTone);
@@ -342,7 +351,8 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    root.updateMatrixWorld(true);legacyAnatomyRoot.updateMatrixWorld(true);
    for(const section of legacySections){
     section.visible=true;
-    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;object.visible=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}});
+    const isGlans=section===skin.sections["legacy-1-glans"];
+    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(isGlans){object.userData.surfaceDetail="penis-head";if(object.isMesh)object.material=Array.isArray(object.material)?object.material.map(item=>item?.clone?.()||item):object.material?.clone?.()||object.material;}object.visible=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}});
     legacyAnatomyRoot.attach(section);
    }
    const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.userData.legacyPelvicMount=pelvisPivot;root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);}
