@@ -404,6 +404,8 @@ jobs:
           if (await page.locator('#parts-body-component-tools').isHidden()) throw new Error('Male body component save controls must be visible for the selected male body.');
           await page.locator('#parts-body-component-name').fill('CI Male Shoulder Component');
           await page.locator('#parts-save-body-component').click();
+          await page.waitForFunction(() => { const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]'); return rows.length === 1 && rows[0]?.encoding === 'gzip-base64'; }, null, { timeout: 30000 });
+          await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Saved'), null, { timeout: 30000 });
           const savedBodyComponent = await page.evaluate(() => {
             const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]');
             const row = rows[0];
@@ -418,6 +420,7 @@ jobs:
           if (bodyErased.erasedFaces < 1) throw new Error('Body component erase test did not remove any triangles before restoration: ' + JSON.stringify(bodyErased));
           await page.locator('#parts-body-component-list').selectOption('0');
           await page.locator('#parts-load-body-component').click();
+          await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Restored'), null, { timeout: 30000 });
           const bodyRestored = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!document.querySelector('#parts-editor-status')?.textContent.includes('Restored') || bodyRestored.erasedFaces !== 0 || !bodyRestored.bodyEditState?.originalsHidden || !bodyRestored.bodyEditState?.skeletonShared) throw new Error('Restoring a saved body component must restore its geometry while retaining original protection and rig binding: ' + JSON.stringify(bodyRestored));
           await page.locator('#parts-tool').selectOption('select');
