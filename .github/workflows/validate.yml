@@ -416,7 +416,7 @@ jobs:
             canvas.dispatchEvent(new PointerEvent('pointerup', { clientX:x, clientY:y, pointerId:1, bubbles:true, cancelable:true }));
           }, selectedPaintPoint);
           const paintedBody = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (paintedBody.tool !== 'paint' || paintedBody.bodyEditState?.paintedMeshes < 1 || paintedBody.bodyEditState?.paintedVertices < 3) throw new Error('Selected-tone paint brush did not colour editable body vertices: ' + JSON.stringify(paintedBody.bodyEditState));
+          if (paintedBody.tool !== 'paint' || paintedBody.bodyEditState?.paintedMeshes < 1 || paintedBody.bodyEditState?.paintedVertices < 3 || paintedBody.bodyEditState?.paintTone !== '#b77a5a') throw new Error('Selected-tone paint brush did not colour editable body vertices: ' + JSON.stringify(paintedBody.bodyEditState));
           await page.locator('#parts-tool').selectOption('select');
           await page.locator('#male-tab').click();
           await page.locator('#model-save-name').fill('CI Painted Skin Model');
