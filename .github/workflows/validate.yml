@@ -230,7 +230,7 @@ jobs:
           }
           const femaleBodyState = await page.evaluate(() => window.__optimum3DFemale.bodyState());
           console.log('FEMALE_SURFACE_DETAIL_DIAGNOSTICS', JSON.stringify(femaleBodyState.surfaceDetails));
-          if (!femaleBodyState.loaded || !femaleBodyState.visible || femaleBodyState.boneCount < 100 || femaleBodyState.meshCount < 2 || femaleBodyState.vertices < 3000 || femaleBodyState.triangles < 1000 || !femaleBodyState.material.map || !femaleBodyState.material.bumpMap || !(femaleBodyState.surfaceDetails?.nippleMeshes >= 1)) {
+          if (!femaleBodyState.loaded || !femaleBodyState.visible || femaleBodyState.boneCount < 100 || femaleBodyState.meshCount < 2 || femaleBodyState.vertices < 3000 || femaleBodyState.triangles < 1000 || !femaleBodyState.material.map || !femaleBodyState.material.bumpMap || !(femaleBodyState.surfaceDetails?.nippleMeshes >= 1) || !(femaleBodyState.surfaceDetails?.vaginalSlitMeshes >= 1)) {
             throw new Error('Female base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(femaleBodyState));
           }
           if (!femaleSkinState.ready || femaleSkinState.visible < 1 || femaleSkinState.visible !== femaleSkinState.names.length || femaleSkinState.skinnedCount !== femaleSkinState.names.length || femaleSkinState.visibleSkeleton.length !== 0) {
