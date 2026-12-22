@@ -88,7 +88,7 @@ function applyAppearanceSelection(sex,selection){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
  if(appearance&&["hair","eyes","clothing","clothingColor"].some(kind=>selection?.[kind]!==undefined))appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
  const body=sex==="female"?femalePosingBody:malePosingBody;
- if(selection?.nippleColor&&sex==="female"&&body?.surfaceMaterials?.nipple){
+ if(selection?.nippleColor&&body?.surfaceMaterials?.nipple){
   body.surfaceMaterials.nipple.color.set(selection.nippleColor);
   for(const source of body.visibleMeshes||[])if(source.userData?.surfaceDetail==="nipple-pigment"){
    const editable=modelEditCopies.get(source),materials=editable?(Array.isArray(editable.material)?editable.material:[editable.material]):[];
