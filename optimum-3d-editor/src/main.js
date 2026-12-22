@@ -3,7 +3,7 @@ import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildFemaleSkin } from "./female-skin.js?v=31";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=25";
-import { loadPosingBody } from "./posing-body-loader.js?v=1";
+import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -359,6 +359,7 @@ async function loadBothModels(){
   const male=await loadAnatomyModel({kind:"Male",url:new URL("anatomy-male.glb",base).href,root:maleRoot,jointSet:maleJoints,pivotSet:malePivots});
   malePosingBody=await loadPosingBody({THREE,loader,url:new URL("./male-base-mesh-base_male.glb",import.meta.url).href,kind:"male"});
   maleRoot.add(malePosingBody.scene);malePosingBody.scene.visible=activeSection==="male"&&activeLayer==="skin";
+  for(const key of jointKeys)maleJoints[key].push(...(malePosingBody.joints[key]||[]));malePivots.all.push(...malePosingBody.all);
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
   maleAppearance.setVisible(activeSection==="male");
   maleAppearance.roots.clothing.visible=activeSection==="male"&&activeLayer!=="skin";
@@ -373,6 +374,7 @@ async function loadBothModels(){
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
   femalePosingBody=await loadPosingBody({THREE,loader,url:new URL("./female-base-mesh-base_female.glb",import.meta.url).href,kind:"female"});
   femaleRoot.add(femalePosingBody.scene);femalePosingBody.scene.visible=activeSection==="female"&&activeLayer==="skin";
+  for(const key of jointKeys)femaleJoints[key].push(...(femalePosingBody.joints[key]||[]));femalePivots.all.push(...femalePosingBody.all);
   femaleSkinLayer=buildFemaleSkin(THREE,femaleRoot);
   femaleSkinLayer.setVisible(false);
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
@@ -522,11 +524,13 @@ canvas.addEventListener("pointercancel",endApparelDrag,true);
 applySavedPlacement();updatePlacementMode();
 $("#external-anatomy-remove").addEventListener("click",()=>{partsLegacyRemoved=true;externalAnatomyAttached=false;externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Legacy 1 hidden from the preview. Choose Restore Legacy 1 to put it back.";});
 $("#external-anatomy-restore").addEventListener("click",()=>{partsLegacyRemoved=false;selectExternalAnatomy();applyPartsVisibility();syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Legacy 1 · Average Size restored.";});
-function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>p.rotation[axis]=value);if(activeSection==="female")femaleSkinLayer?.updatePose?.();angleValue.textContent=slider.value+"°";}
+function setJointAxis(pivot,axis,value){if(pivot?.userData?.optimumNativeRig)setPosingBodyJoint(THREE,pivot,axis,value);else if(pivot?.rotation)pivot.rotation[axis]=value;}
+function resetJoint(pivot){if(pivot?.userData?.optimumNativeRig)resetPosingBodyJoint(pivot);else pivot?.rotation?.set(0,0,0);}
+function applyJoint(){const list=joints[jointSelect.value]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;list.forEach(p=>setJointAxis(p,axis,value));if(activeSection==="female")femaleSkinLayer?.updatePose?.();angleValue.textContent=slider.value+"°";}
 function resetSection(section=activeSection){
  const targetPivots=section==="male"?malePivots:section==="female"?femalePivots:null;
  if(!targetPivots)return;
- for(const pivot of targetPivots.all)pivot.rotation.set(0,0,0);
+ for(const pivot of targetPivots.all)resetJoint(pivot);
  if(section===activeSection){slider.value=0;angleValue.textContent="0°";}
  const root=section==="male"?maleRoot:femaleRoot;root.updateMatrixWorld(true);
 }
@@ -539,7 +543,7 @@ function pose(name,section=activeSection){
  if(!ready){pendingPose={section,name};setStatus("Pose queued · loading skeleton");return;}
  if(pendingPose?.section===section)pendingPose=null;
  resetSection(section);
- const set=(key,axis,value,mirror=false)=>(targetJoints[key]||[]).forEach((pivot,i)=>{pivot.rotation[axis]=value*(mirror?(i===0?-1:1):1);});
+ const set=(key,axis,value,mirror=false)=>(targetJoints[key]||[]).forEach((pivot,i)=>{setJointAxis(pivot,axis,value*(mirror?(i===0?-1:1):1));});
  if(name==="aPose")set("shoulders","z",-.74,true);
  if(name==="tpose")set("shoulders","z",-1.48,true);
  if(name==="xpose"){set("shoulders","z",-2.25,true);set("hips","z",-.78,true);}
@@ -1108,7 +1112,7 @@ resize();animate();loadBothModels();
  const refreshComponentLibrary=()=>{if(!partLibrary)return;const rows=readPartsSaves().filter(x=>x.name&&x.target);partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=row.name+" · "+(row.target==="legacy-1"?"Legacy 1":"External part");partLibrary.append(o);});};
  function captureModelProfile(name){
   const section=activeSection==="female"?"female":"male",set=section==="female"?femalePivots:malePivots;
-  return{version:3,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),appearance:(()=>{const saved=window.__optimumAppearance?.state?.()?.[section];return saved?{...saved,genitalia:section==="male"?externalAnatomySelect.value:saved.genitalia}:null;})(),appearancePlacement:(()=>{const roots=section==="male"?maleAppearance?.roots:femaleAppearance?.roots;if(!roots)return null;return{hair:{position:roots.hair.position.toArray(),rotation:roots.hair.rotation.toArray(),scale:roots.hair.scale.toArray()},eyes:{position:roots.eyes.position.toArray(),rotation:roots.eyes.rotation.toArray(),scale:roots.eyes.scale.toArray()},clothing:roots.clothing.children.map(item=>({style:item.userData.clothingStyle,position:item.position.toArray(),rotation:item.rotation.toArray(),scale:item.scale.toArray()}))};})(),optionalAnatomy:section==="male"&&externalAnatomyAttached,preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
+  return{version:3,name,section,pose:activePoses[section]||"neutral",joints:set.all.map(p=>({name:p.name,native:!!p.userData?.optimumNativeRig,rotation:p.userData?.optimumNativeRig?[p.userData.optimumDelta.x,p.userData.optimumDelta.y,p.userData.optimumDelta.z]:p.rotation.toArray()})),appearance:(()=>{const saved=window.__optimumAppearance?.state?.()?.[section];return saved?{...saved,genitalia:section==="male"?externalAnatomySelect.value:saved.genitalia}:null;})(),appearancePlacement:(()=>{const roots=section==="male"?maleAppearance?.roots:femaleAppearance?.roots;if(!roots)return null;return{hair:{position:roots.hair.position.toArray(),rotation:roots.hair.rotation.toArray(),scale:roots.hair.scale.toArray()},eyes:{position:roots.eyes.position.toArray(),rotation:roots.eyes.rotation.toArray(),scale:roots.eyes.scale.toArray()},clothing:roots.clothing.children.map(item=>({style:item.userData.clothingStyle,position:item.position.toArray(),rotation:item.rotation.toArray(),scale:item.scale.toArray()}))};})(),optionalAnatomy:section==="male"&&externalAnatomyAttached,preset:externalAnatomySelect.value,placement:{position:externalAnatomyRoot.position.toArray(),rotation:externalAnatomyRoot.rotation.toArray(),scale:externalAnatomyRoot.scale.toArray()},savedAt:new Date().toISOString()};
  }
  $("#model-save")?.addEventListener("click",()=>{
   const name=(modelNameInput?.value||"").trim();if(!name){modelStatus.textContent="Enter a name before saving.";modelNameInput?.focus();return;}
@@ -1121,7 +1125,7 @@ resize();animate();loadBothModels();
   const profile=profileStore()[Number(modelList?.value)];if(!profile)return;
   const target=profile.section==="female"?"female":"male";if(target!==activeSection){modelStatus.textContent="Open the "+target+" screen to load this model.";return;}
   const set=target==="female"?femalePivots:malePivots;
-  set.all.forEach((p,i)=>{const saved=profile.joints?.[i];p.rotation.fromArray(saved&&saved.name===p.name?saved.rotation:[0,0,0]);});
+  set.all.forEach((p,i)=>{const saved=profile.joints?.[i],rotation=saved&&saved.name===p.name?saved.rotation:[0,0,0];if(p.userData?.optimumNativeRig){resetPosingBodyJoint(p);if(saved?.native){setPosingBodyJoint(THREE,p,"x",Number(rotation[0])||0);setPosingBodyJoint(THREE,p,"y",Number(rotation[1])||0);setPosingBodyJoint(THREE,p,"z",Number(rotation[2])||0);}}else p.rotation.fromArray(rotation);});
   activePoses[target]=profile.pose||"neutral";if(target==="male"){
    externalAnatomyAttached=!!profile.optionalAnatomy;
    if(externalAnatomyAttached){externalAnatomySelect.value=profile.preset||"rest-medium";selectExternalAnatomy();if(externalAnatomySelect.value==="legacy-1"){legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{externalAnatomyRoot.position.fromArray(profile.placement?.position||placementBase.toArray());externalAnatomyRoot.rotation.fromArray(profile.placement?.rotation||[0,0,0]);externalAnatomyRoot.scale.fromArray(profile.placement?.scale||[1,1,1]);}}
