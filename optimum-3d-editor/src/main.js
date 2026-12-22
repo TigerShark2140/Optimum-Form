@@ -235,7 +235,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;
   // Hair/scalp accessories embedded in a source anatomy export must not leak
   // through the bald skin default. Interchangeable hair is rendered separately.
-  if(/hair|wig|toupee|scalp.?cap|eyeball|eye[_ -]?(l|r|left|right)?$/i.test(name)){mesh.visible=false;mesh.userData.sourceAppearanceHidden=true;}
+  if(/hair|wig|toupee|scalp.?cap|eyeball|ocular|iris|pupil|eye/i.test(name)){mesh.visible=false;mesh.userData.sourceAppearanceHidden=true;}
   parent.add(mesh);attached++;
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
