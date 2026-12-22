@@ -396,7 +396,16 @@ jobs:
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
-          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['none','external','legacy-1'])) throw new Error('Parts workspace must offer the external assembly and Legacy 1 as mutually exclusive editable items: ' + JSON.stringify(availableAnatomy));
+          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['none','male-body','female-body','external','legacy-1'])) throw new Error('Parts workspace must offer both existing body models, the external assembly and Legacy 1 as mutually exclusive editable items: ' + JSON.stringify(availableAnatomy));
+          await page.locator('#parts-target').selectOption('male-body');
+          await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
+          const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (maleBodyTarget.target !== 'male-body' || maleBodyTarget.meshCount < 1 || maleBodyTarget.visibleSkin < 1 || maleBodyTarget.visibleSkeleton.length !== 0 || maleBodyTarget.externalVisible || maleBodyTarget.legacyVisible) throw new Error('Selecting the male body in Parts & Apparel must show only its editable skin copies and hide the original skeleton/anatomy: ' + JSON.stringify(maleBodyTarget));
+          await page.locator('#parts-target').selectOption('female-body');
+          await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
+          const femaleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (femaleBodyTarget.target !== 'female-body' || femaleBodyTarget.meshCount < 1 || femaleBodyTarget.legacyVisible || femaleBodyTarget.externalVisible || maleBodyTarget.visibleSkin < 1) throw new Error('Selecting the female body in Parts & Apparel must load its own editable surface without showing male anatomy: ' + JSON.stringify(femaleBodyTarget));
+          await page.locator('#parts-target').selectOption('external');
           const externalModel = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!externalModel.hideMain || externalModel.visibleSkin !== 0 || externalModel.visibleSkeleton.length !== 0 || externalModel.legacyVisible || !externalModel.externalVisible) throw new Error('Parts & Apparel must show only the selected external assembly, with Legacy 1 and the main model hidden: ' + JSON.stringify(externalModel));
           await page.locator('#parts-target').selectOption('legacy-1');
