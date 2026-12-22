@@ -101,3 +101,8 @@ The supplied female GLB was materialized from the project Library and its actual
 | Ankle / foot | `lowerleg02.L/R` / `foot.L/R` |
 
 This mapping is now based on real source node names and parent relationships, but the actual rotation axes and angle signs still require pose-by-pose validation. Do not apply the Editor's Euler values directly until each source joint's rest quaternion and local axis have been accounted for.
+
+
+## Latest editor screenshot check — 2026-12-22
+
+A fresh browser artifact from the latest male branch validation includes neutral, T-pose, elbow-pose and knee-pose skin views. The male body reads smoothly and the bald head is preserved; a small dark shoulder/axilla transition remains visible and is still a review item. The same run passed JavaScript syntax, smoke tests, and the articulated male/female editor browser checks. The separate static release-artifact validation step failed in the broader anatomy release validation, so the workflow as a whole is not green. No clean male GLB integration or deployment is claimed.
