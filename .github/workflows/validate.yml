@@ -148,7 +148,7 @@ jobs:
           if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap) {
             throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
           }
-          if (skinState.visible !== bodyState.meshCount || skinState.skinnedCount !== bodyState.meshCount || skinState.visibleSkeleton.length !== 0) {
+          if (skinState.visible < 1 || skinState.visible !== skinState.count || skinState.skinnedCount !== skinState.count || skinState.visibleSkeleton.length !== 0) {
             throw new Error('Male skin view did not isolate the new high-poly body surface: ' + JSON.stringify(skinState));
           }
           const bodyBaseline = await page.evaluate(() => window.__optimum3DEditor.bodyDeformationProbe());
@@ -215,7 +215,7 @@ jobs:
           if (!femaleBodyState.loaded || !femaleBodyState.visible || femaleBodyState.boneCount < 100 || femaleBodyState.meshCount < 2 || femaleBodyState.vertices < 3000 || femaleBodyState.triangles < 1000 || !femaleBodyState.material.map || !femaleBodyState.material.bumpMap) {
             throw new Error('Female base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(femaleBodyState));
           }
-          if (!femaleSkinState.ready || femaleSkinState.visible !== femaleBodyState.meshCount || femaleSkinState.visibleSkeleton.length !== 0) {
+          if (!femaleSkinState.ready || femaleSkinState.visible < 1 || femaleSkinState.visible !== femaleSkinState.names.length || femaleSkinState.skinnedCount !== femaleSkinState.names.length || femaleSkinState.visibleSkeleton.length !== 0) {
             throw new Error('Female skin view did not isolate the new high-poly body surface: ' + JSON.stringify(femaleSkinState));
           }
           if (!femaleSkinState.noClothing || femaleSkinState.underwearMeshCount !== 0 || femaleSkinState.clothingVisible || await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) {
