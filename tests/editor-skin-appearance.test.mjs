@@ -50,3 +50,23 @@ test("Task 8 Parts workspace exposes a brush that paints editable body surfaces 
   assert.match(main, /paintPartsAt\(event\)/);
   assert.match(main, /paintMask/);
 });
+
+test("Task 8 keeps nipple, vaginal detail and penis-head colours as independent settings", async () => {
+  const html = await read("../optimum-3d-editor/index.html");
+  const options = await read("../optimum-3d-editor/src/appearance-options.js");
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
+  for (const kind of ["nippleColor", "vaginalSlitColor"]) {
+    assert.match(html, new RegExp('data-appearance-detail-kind="' + kind + '" data-appearance-sex="female"'));
+    assert.match(options, new RegExp(kind + ':"#[0-9a-f]{6}"'));
+  }
+  assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
+  assert.match(options, /penisHeadColor:"#d98f87"/);
+  assert.match(options, /detailControls\.forEach/);
+  assert.match(options, /version:3/);
+  assert.match(main, /surfaceMaterials\?\.nipple/);
+  assert.match(main, /surfaceMaterials\?\.vaginalSlit/);
+  assert.match(main, /surfaceDetail!=="penis-head"/);
+  assert.match(loader, /vulva\|vagina\|labia\|vaginal/);
+  assert.match(loader, /surfaceDetails\.vaginalSlitMeshes\+\+/);
+});
