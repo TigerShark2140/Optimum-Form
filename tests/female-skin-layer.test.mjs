@@ -9,7 +9,7 @@ const html = await readFile(new URL("../optimum-3d-editor/index.html", import.me
 test("female skin uses the native rigged GLB body instead of the retired procedural shell", () => {
   assert.match(main, /female-base-mesh-base_female\.glb/);
   assert.doesNotMatch(main, /buildFemaleSkin|from "\.\/female-skin\.js/);
-  assert.match(main, /femalePosingBody\.scene\.visible=activeSection==="female"&&activeLayer==="skin"/);
+  assert.match(main, /syncFemaleBodyVisibility\(\)/);
   assert.match(main, /pose\("aPose","female"\)/);
   assert.match(main, /noClothing:true/);
   assert.match(main, /underwearMeshCount:0/);
