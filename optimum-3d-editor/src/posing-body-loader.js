@@ -65,7 +65,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     side: THREE.DoubleSide
   });
 
-  const femaleNippleMaterial = new THREE.MeshStandardMaterial({
+  const nippleMaterial = new THREE.MeshStandardMaterial({
     color: 0xd19b95, map: skinTexture, bumpMap: skinBumpMap, bumpScale: 0.0022,
     roughness: 0.72, metalness: 0, side: THREE.DoubleSide
   });
@@ -86,16 +86,18 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     // object supplies additional head detail. Both are required for a complete model.
     object.visible = true;
     object.material = skinMaterial;
-    if (kind === "female") {
-      if (/vulva|vagina|labia|vaginal[ _-]*slit/i.test(object.name || "")) {
+    if (kind === "female" && /vulva|vagina|labia|vaginal[ _-]*slit/i.test(object.name || "")) {
         object.material = femaleVaginalDetailMaterial;
         object.userData.surfaceDetail = "vaginal-slit";
         surfaceDetails.vaginalSlitMeshes++;
       }
-      object.geometry.computeBoundingBox();
-      const bounds = object.geometry.boundingBox;
-      if (!object.userData.surfaceDetail && bounds && bounds.min.y > 1.13 && bounds.max.y < 1.19 && bounds.min.z > 0.12 && bounds.max.z < 0.18) {
-        object.material = femaleNippleMaterial;
+    object.geometry.computeBoundingBox();
+    const bounds = object.geometry.boundingBox;
+    const nippleBoundsMatch = kind === "female"
+      ? bounds && bounds.min.y > 1.13 && bounds.max.y < 1.19 && bounds.min.z > 0.12 && bounds.max.z < 0.18
+      : bounds && bounds.min.y > 1.29 && bounds.max.y < 1.33 && bounds.min.z > 0.13 && bounds.max.z < 0.16;
+    if (!object.userData.surfaceDetail && nippleBoundsMatch) {
+        object.material = nippleMaterial;
         object.userData.surfaceDetail = "nipple-pigment";
         surfaceDetails.nippleMeshes++;
       }
@@ -233,7 +235,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     skinTexture,
     skinBumpMap,
     surfaceDetails,
-    surfaceMaterials: { skin: skinMaterial, nipple: femaleNippleMaterial, vaginalSlit: femaleVaginalDetailMaterial },
+    surfaceMaterials: { skin: skinMaterial, nipple: nippleMaterial, vaginalSlit: femaleVaginalDetailMaterial },
     visibleMeshes,
     bodyNodes,
     boneCount: bones.size,
