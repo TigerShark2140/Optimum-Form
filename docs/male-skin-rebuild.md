@@ -106,3 +106,8 @@ This mapping is now based on real source node names and parent relationships, bu
 ## Latest editor screenshot check — 2026-12-22
 
 A fresh browser artifact from the latest male branch validation includes neutral, T-pose, elbow-pose and knee-pose skin views. The male body reads smoothly and the bald head is preserved; a small dark shoulder/axilla transition remains visible and is still a review item. The same run passed JavaScript syntax, smoke tests, and the articulated male/female editor browser checks. The separate static release-artifact validation step failed in the broader anatomy release validation, so the workflow as a whole is not green. No clean male GLB integration or deployment is claimed.
+
+
+## Recovered male source asset verification — 2026-12-22
+
+The original `male-base-mesh-base_male.glb` has been located again in the project Library and materialized for binary inspection. The recovered file is 4,498,248 bytes (SHA-256 `86c7cdfa989924b45e2e5110c131a4a4e6251ceb4e71246be68e468f3a32ca86`), with 166 nodes, one 163-joint skin, and the two expected skinned body nodes (`base_male_body` and `base_male_body.high-poly`). Its ordered joint-name hash exactly matches the inspected female source asset, with zero joint-order mismatches. This removes the missing-source-file blocker for further local inspection. The binary is not yet committed at a repository asset path, and the active loader has not yet been switched; no clean-mesh integration or deployment is claimed.
