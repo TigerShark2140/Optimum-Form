@@ -627,6 +627,7 @@ function removeSelectedFromAssembly(){
  // Object3D.attach preserves the component's world transform while returning it
  // to the editable root, so removing it does not visually jump the part.
  root.attach(mesh);
+ group.userData.meshUnionComplete=false;delete group.userData.weldedGeometry;
  if(group.children.length===0){group.removeFromParent();combinedPartGroups=combinedPartGroups.filter(item=>item!==group);}
  refreshPartsEditor();selectPartsMesh(mesh);populateCombineSelect();
  partsMessage("Component removed from the assembly and returned as an independent part. Original library items remain unchanged.");
@@ -655,9 +656,9 @@ function saveCombinedPart(){
  const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
  if(!root){partsMessage("Select a Parts & Apparel item first.");return;}
  if(!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
- // Never persist a component group as though it were a welded mesh. The real
- // boolean-union step is a release requirement and is not implemented yet.
- if(!group.userData.meshUnionComplete){partsMessage("This is only an assembly preview. Saving is paused until the parts are genuinely welded into one mesh.");return;}
+ // Saving is allowed only after the Boolean union has produced one validated,
+ // connected, closed mesh. Assembly previews are never stored as finished parts.
+ if(!group.userData.meshUnionComplete){partsMessage("This is only an assembly preview. Weld the connected pieces into one solid before saving.");return;}
  if(!name){partsMessage("Enter a name for the new part.");partsNewPartName?.focus();return;}
  const weldedMesh=group.children.length===1&&group.children[0].isMesh&&group.children[0].userData.isWeldedPart?group.children[0]:null;
  if(!weldedMesh||!group.userData.meshUnionComplete){partsMessage("Weld the assembly into one solid mesh before saving.");return;}
