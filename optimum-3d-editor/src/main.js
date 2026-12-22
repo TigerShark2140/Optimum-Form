@@ -88,7 +88,15 @@ function applyAppearanceSelection(sex,selection){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
  if(appearance&&["hair","eyes","clothing","clothingColor"].some(kind=>selection?.[kind]!==undefined))appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
  const body=sex==="female"?femalePosingBody:malePosingBody;
- if(selection?.skinTone&&body?.skinMaterial)body.skinMaterial.color.set(selection.skinTone);
+ if(selection?.skinTone&&body?.skinMaterial){
+  body.skinMaterial.color.set(selection.skinTone);
+  for(const source of body.visibleMeshes||[]){
+   if(source.userData?.surfaceDetail)continue;
+   const editable=modelEditCopies.get(source);
+   const materials=editable?(Array.isArray(editable.material)?editable.material:[editable.material]):[];
+   for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
+  }
+ }
  if(sex==="male"&&selection?.genitalia&&externalAnatomySelect&&[...externalAnatomySelect.options].some(option=>option.value===selection.genitalia)&&externalAnatomySelect.value!==selection.genitalia){
   externalAnatomySelect.value=selection.genitalia;selectExternalAnatomy();
  }
