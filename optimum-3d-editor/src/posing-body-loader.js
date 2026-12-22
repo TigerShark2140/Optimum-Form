@@ -101,14 +101,18 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     pelvis: [findBone(bones, ["root"])].filter(Boolean)
   };
   const breastBones = kind === "female"
-    ? ["L", "R"].map(side => findBone(bones, ["breast." + side, "breast" + side, "breast_" + side])).filter(Boolean)
+    ? ["L", "R"].map(side => findBone(bones, ["breast." + side, "breast" + side, "breast_" + side, "breast-" + side])
+      || scene.getObjectByName("breast." + side)
+      || scene.getObjectByName("breast_" + side)
+      || [...bones.values()].find(bone => /breast/i.test(bone.name) && bone.name.toUpperCase().endsWith(side)))
+      .filter(Boolean)
     : [];
   if (kind === "female" && breastBones.length !== 2) {
     throw new Error("Female body rig must expose both breast bones; found " + breastBones.length + ".");
   }
-  const breastRest = breastBones.map(bone => ({
+  const breastRest = breastBones.map((bone, index) => ({
     bone,
-    side: bone.name.endsWith(".L") ? 1 : -1,
+    side: index === 0 ? 1 : -1,
     position: bone.position.clone(),
     scale: bone.scale.clone()
   }));
