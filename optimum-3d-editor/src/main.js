@@ -909,7 +909,7 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
     if(!Number.isFinite(weight)||weight<0||weight>1.0001)throw new Error("The saved component contains an invalid skin weight.");
     total+=weight;
    }
-   if(!Number.isFinite(total)||!(total>0))throw new Error("The saved component contains a vertex with no valid bone influence.");
+   if(!Number.isFinite(total)||Math.abs(total-1)>0.02)throw new Error("The saved component contains skin weights that are not normalized.");
   }
  }
  for(const [key,list] of Object.entries(record.morphAttributes||{})){
