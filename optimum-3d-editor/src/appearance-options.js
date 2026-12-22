@@ -27,13 +27,16 @@ function renderSummary(sex){
   node.textContent="Selected — "+summary.join(" · ");
  });
 }
-function syncSex(sex){
- controls.filter(item=>item.dataset.appearanceSex===sex).forEach(item=>{
-  const value=selections[sex][item.dataset.appearanceKind];
+const partsSelections=structuredClone(DEFAULTS);
+function isPartsControl(control){return control.closest('[data-appearance-host="parts"]')!==null;}
+function syncSex(sex,host=null){
+ controls.filter(item=>item.dataset.appearanceSex===sex&&(host===null||(host==="parts")===isPartsControl(item))).forEach(item=>{
+  const source=host==="parts"?partsSelections:selections;
+  const value=source[sex][item.dataset.appearanceKind];
   if(item.multiple){const selected=new Set(Array.isArray(value)?value:[]);[...item.options].forEach(option=>option.selected=selected.has(option.value));}
   else if([...item.options].some(option=>option.value===value))item.value=value;
  });
- renderSummary(sex);
+ if(host!=="parts")renderSummary(sex);
 }
 function save(){
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,...selections}));}
@@ -48,11 +51,11 @@ function updateHosts(){
  document.querySelectorAll('[data-appearance-host="parts"]').forEach(node=>{node.hidden=!partsSelected;});
 }
 controls.forEach(control=>control.addEventListener("change",()=>{
- const sex=control.dataset.appearanceSex,kind=control.dataset.appearanceKind;
- selections[sex][kind]=control.multiple?[...control.selectedOptions].map(option=>option.value):control.value;
- save();
- syncSex(sex);
- window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:selections[sex][kind]}}));
+ const sex=control.dataset.appearanceSex,kind=control.dataset.appearanceKind,parts=isPartsControl(control),store=parts?partsSelections:selections;
+ store[sex][kind]=control.multiple?[...control.selectedOptions].map(option=>option.value):control.value;
+ if(!parts)save();
+ syncSex(sex,parts?"parts":"model");
+ window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:store[sex][kind],host:parts?"parts":"model"}}));
  if(kind==="genitalia"&&sex==="male"){
   const external=document.querySelector("#external-anatomy-preset");
   if(external&&[...external.options].some(option=>option.value===control.value)){
@@ -60,21 +63,22 @@ controls.forEach(control=>control.addEventListener("change",()=>{
    external.dispatchEvent(new Event("change",{bubbles:true}));
   }
   const target=document.querySelector("#parts-target");
-  if(target&&document.querySelector("#parts-tab")?.getAttribute("aria-selected")==="true"){
+  if(parts&&target){
    target.value=control.value==="legacy-1"?"legacy-1":"external";
    target.dispatchEvent(new Event("change",{bubbles:true}));
   }
  }
 }));
 colourControls.forEach(control=>{
- const sex=control.dataset.appearanceColor;control.value=selections[sex].clothingColor||"#31445a";
+ const sex=control.dataset.appearanceColor,parts=control.closest('[data-appearance-host="parts"]')!==null;
+ control.value=(parts?partsSelections:selections)[sex].clothingColor||"#31445a";
  control.addEventListener("input",()=>{
-  selections[sex].clothingColor=control.value;save();
-  colourControls.filter(item=>item.dataset.appearanceColor===sex).forEach(item=>item.value=control.value);
-  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind:"clothingColor",value:control.value}}));
+  const store=parts?partsSelections:selections;store[sex].clothingColor=control.value;if(!parts)save();
+  colourControls.filter(item=>item.dataset.appearanceColor===sex&&(parts?item.closest('[data-appearance-host="parts"]')!==null:item.closest('[data-appearance-host="model"]')!==null)).forEach(item=>item.value=control.value);
+  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind:"clothingColor",value:control.value,host:parts?"parts":"model"}}));
  });
 });
-for(const sex of ["male","female"])syncSex(sex);
+for(const sex of ["male","female"]){syncSex(sex,"model");syncSex(sex,"parts");}
 document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(updateHosts)));
 const tabObserver=new MutationObserver(updateHosts);
 document.querySelectorAll(".tab").forEach(tab=>tabObserver.observe(tab,{attributes:true,attributeFilter:["aria-selected"]}));
