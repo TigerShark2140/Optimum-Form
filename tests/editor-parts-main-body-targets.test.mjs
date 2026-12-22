@@ -8,6 +8,8 @@ const html = await readFile(new URL("../optimum-3d-editor/index.html", import.me
 test("Parts & Apparel can target existing male and female body models without replacing them", () => {
   assert.match(html, /option value="male-body">Male body · skin components/);
   assert.match(html, /option value="female-body">Female body · skin components/);
+  assert.match(html, /option value="erase">Remove surface triangles/);
+  assert.match(html, /id="parts-assembly-tools"/);
   assert.match(main, /function isMainBodyPartsTarget\(\)/);
   assert.match(main, /partsTargetSelect\.value==="male-body"\)return malePosingBody\?\.scene/);
   assert.match(main, /partsTargetSelect\.value==="female-body"/);
@@ -24,7 +26,8 @@ test("Parts & Apparel visibility isolates the selected body and preserves its ri
   assert.match(main, /malePosingBody\?\.scene\)malePosingBody\.scene\.visible=maleBody/);
   assert.match(main, /femalePosingBody\?\.scene\)femalePosingBody\.scene\.visible=femaleBody&&femaleBodyModelId==="base-female-v1"/);
   assert.match(main, /for\(const \[id,model\] of femaleStaticModels\)model\.scene\.visible=femaleBody&&id===femaleBodyModelId/);
-  assert.match(main, /object\.visible=isLegacy&&legacySelected/);
+  assert.match(main, /object\.visible=\(maleBody&&isPosingBody&&!object\.userData\?\.modelEditSourceHidden\)\|\|\(isLegacy&&legacySelected/);
+  assert.match(main, /assemblyTools\.hidden=bodyTarget/);
 });
 
 test("body target selection refreshes the isolated Parts editor without changing Male-tab anatomy selection", () => {
