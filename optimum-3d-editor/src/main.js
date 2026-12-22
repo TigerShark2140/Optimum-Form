@@ -1106,8 +1106,78 @@ function syncBodyModelSelectors(){
  if(male)male.hidden=!(activeSection==="male"&&activeLayer==="skin");
  if(female)female.hidden=!(activeSection==="female"&&activeLayer==="skin");
 }
+
 maleBodyModelSelect?.addEventListener("change",()=>{maleBodyModelId=maleBodyModelSelect.value;});
-femaleBodyModelSelect?.addEventListener("change",()=>{femaleBodyModelId=femaleBodyModelSelect.value;});
+const femaleStaticModelSources={
+ "free-base-female-v1":{file:"free_base_body_female_nude.glb",label:"Free Base Body Female"},
+ "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"}
+};
+async function loadStaticFemaleModel(id){
+ if(femaleStaticModels.has(id))return femaleStaticModels.get(id);
+ const source=femaleStaticModelSources[id];if(!source)throw new Error("Unknown female model option.");
+ const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
+ const root=gltf.scene;root.name=source.label+" · Non-articulated";root.userData.nonArticulated=true;
+ const visibleMeshes=[],hiddenMeshes=[];
+ const excluded=/pubic|underwear|panty|panties|bra|lingerie|clothing|garment|shorts|hair/i;
+ root.traverse(object=>{
+  if(!object.isMesh)return;
+  const materials=Array.isArray(object.material)?object.material:[object.material];
+  const labels=[object.name,...materials.map(material=>material?.name||"")].join(" ");
+  if(excluded.test(labels)){object.visible=false;hiddenMeshes.push(object.name||"unnamed mesh");return;}
+  object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;
+  materials.forEach(material=>{if(material){material.roughness=.74;material.metalness=0;material.side=THREE.DoubleSide;}});
+  if(!materials.length||!materials.some(material=>material?.map||material?.color)){
+   object.material=new THREE.MeshStandardMaterial({color:0xd9a18d,roughness:.74,side:THREE.DoubleSide});
+  }
+  object.userData.skinLayer=true;object.userData.nonArticulated=true;visibleMeshes.push(object);
+ });
+ if(!visibleMeshes.length)throw new Error(source.label+" did not contain a usable body surface after excluding clothing and hair meshes.");
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions.");
+ const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.updateMatrixWorld(true);root.visible=false;
+ femaleRoot.add(root);
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},height:size.y,articulated:false};
+ femaleStaticModels.set(id,result);return result;
+}
+function syncFemaleBodyVisibility(){
+ const skinVisible=activeSection==="female"&&activeLayer==="skin";
+ if(femalePosingBody)femalePosingBody.scene.visible=skinVisible&&femaleBodyModelId==="base-female-v1";
+ for(const [id,model] of femaleStaticModels)model.scene.visible=skinVisible&&id===femaleBodyModelId;
+ if(femaleAppearance){
+  const accessoryVisible=femaleBodyModelId==="base-female-v1";
+  femaleAppearance.roots.hair.visible=activeSection==="female"&&accessoryVisible;
+  femaleAppearance.roots.eyes.visible=activeSection==="female"&&accessoryVisible;
+  femaleAppearance.roots.clothing.visible=activeSection==="female"&&accessoryVisible&&activeLayer!=="skin";
+ }
+}
+function syncFemaleRigControls(){
+ const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1";
+ document.querySelectorAll('[data-pose],#joint-select,#axis-select,#angle-slider,#reset-pose,#female-breast-size,#female-breast-lift,#female-breast-spacing').forEach(control=>{control.disabled=disabled;});
+ const note=$("#female-model-articulation-note");
+ if(note)note.textContent=disabled?"Non-articulated model selected. Pose, joint and breast controls apply only to the articulated base female model.":"The selected model title identifies whether it can be posed.";
+}
+async function setFemaleBodyModel(id){
+ if(id!=="base-female-v1"&&!femaleStaticModelSources[id])return false;
+ try{
+  if(id!=="base-female-v1")await loadStaticFemaleModel(id);
+  femaleBodyModelId=id;if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;
+  syncFemaleBodyVisibility();syncFemaleRigControls();
+  selectedPartMesh=null;syncModelEditComponentOptions();
+  const articulated=id==="base-female-v1";
+  if(activeSection==="female"&&activeLayer==="skin"){
+   $("#view-label").textContent=articulated?"FEMALE SKIN · ARTICULATED OUTER SHELL":"FEMALE SKIN · NON-ARTICULATED MODEL";
+   setStatus(articulated?"Articulated female body selected":"Non-articulated female body loaded");
+  }
+  const model=femaleStaticModels.get(id);
+  if(window.__optimum3DFemale)window.__optimum3DFemale.bodyModelState=()=>({id:femaleBodyModelId,articulated:femaleBodyModelId==="base-female-v1",source:model?.source||"female-base-mesh-base_female.glb",meshCount:model?.visibleMeshes?.length||femalePosingBody?.visibleMeshes?.length||0,hiddenMeshNames:model?.hiddenMeshes||[],height:model?.height||femalePosingBody?.bounds?.max?.[1]||null});
+  return true;
+ }catch(error){
+  console.error("Female model load failed:",error);if(femaleBodyModelSelect)femaleBodyModelSelect.value=femaleBodyModelId;
+  setStatus("Female model failed to load",true);$("#female-model-articulation-note").textContent=error?.message||String(error);return false;
+ }
+}
+femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(femaleBodyModelSelect.value);});
 function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const section=tab.dataset.section;saveSectionCamera(activeSection);activeSection=section;syncBodyModelSelectors();const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();controls.minDistance=parts ? 0.08 : 0.65;
