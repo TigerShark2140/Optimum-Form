@@ -182,8 +182,11 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     });
     const findFrontPoint = targetY => {
       let best = null, bestScore = Infinity;
+      const rawPoint = new THREE.Vector3();
       for (const source of surfaceSources) {
         for (let index = 0; index < source.position.count; index++) {
+          const approximate = rawPoint.fromBufferAttribute(source.position, index).applyMatrix4(source.toScene);
+          if (approximate.z <= 0 || Math.abs(approximate.x) > 0.035 || Math.abs(approximate.y - targetY) > 0.022) continue;
           const point = source.mesh.getVertexPosition(index, new THREE.Vector3()).applyMatrix4(source.toScene);
           const dx = Math.abs(point.x), dy = Math.abs(point.y - targetY);
           if (point.z <= 0 || dx > 0.035 || dy > 0.022) continue;
