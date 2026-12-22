@@ -37,3 +37,16 @@ test("Task 8 shadow switch persists and toggles renderer shadow maps", async () 
   assert.match(main, /key\.castShadow=Boolean\(enabled\)/);
   assert.match(main, /optimum-3d-editor-shadows-v1/);
 });
+
+test("Task 8 Parts workspace exposes a brush that paints editable body surfaces with the selected tone", async () => {
+  const html = await read("../optimum-3d-editor/index.html");
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(html, /<option value="paint">Paint skin with selected tone<\/option>/);
+  assert.match(html, /id="parts-paint-brush"/);
+  assert.match(main, /function ensurePaintableMesh\(mesh,baseTone\)/);
+  assert.match(main, /new THREE\.Uint8BufferAttribute\(colors,3,true\)/);
+  assert.match(main, /function paintPartsAt\(event\)/);
+  assert.match(main, /paintStrokeActive/);
+  assert.match(main, /paintPartsAt\(event\)/);
+  assert.match(main, /paintMask/);
+});
