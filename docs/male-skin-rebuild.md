@@ -55,3 +55,21 @@ The clean GLB files are still Library assets and are not present at a verified r
 The latest automated editor preview shows the current male skin in neutral and T-pose. The scalp reads as bald and the main body silhouette is substantially smoother than the earlier broken-shell state. Dark shading remains at the shoulder/axilla transitions in the T-pose and must be reviewed against the replacement mesh before approval.
 
 This screenshot is from the existing body-skin.glb-based active loader, not the supplied clean male GLB. It is evidence for the current fallback only; it does not satisfy the clean-mesh rebuild. The replacement remains blocked until the supplied binary is added at a verified repository asset path and the loader is retargeted to its 163-joint rig.
+
+
+## Retargeting design — 2026-12-22
+
+The Editor's current pose hierarchy is built from anatomical pivots rather than the supplied GLB's bone names. The replacement must retain the source GLB's own 163-bone hierarchy and retarget these control groups by verified source-bone names:
+
+| Editor control group | Candidate source rig chain | Validation required |
+|---|---|---|
+| Axial spine / torso | `spine01–05` | Confirm segment order and neutral orientation |
+| Neck / head | `neck01–03`, `head` | Confirm head pivot and neck bend axis |
+| Left/right shoulder | `clavicle.L/R`, `upperarm01.L/R` | Confirm shoulder rotation and clavicle follow |
+| Left/right elbow | `lowerarm01.L/R` | Confirm elbow flexion axis |
+| Left/right wrist / hand | `wrist.L/R` plus hand/finger joints | Confirm wrist rotation and finger articulation |
+| Left/right hip | `pelvis.L/R`, `upperleg01.L/R` | Confirm hip pivot and leg swing |
+| Left/right knee | `lowerleg01.L/R` | Confirm knee flexion axis |
+| Left/right ankle / foot | `foot.L/R` plus toe joints | Confirm ankle pivot and toe follow |
+
+This is a retargeting plan, not a verified mapping. Before integration, inspect the source node hierarchy and rest transforms, then test neutral, A/T-pose, shoulder abduction, elbow flexion, hip flexion, knee flexion and ankle movement. The Editor's existing Open Anatomy skeleton remains a separate visual layer; the clean skinned mesh must animate on its own source rig.
