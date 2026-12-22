@@ -771,14 +771,14 @@ function populateBodyComponents(){
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=records.length?"Choose a saved body component":"No saved body components";bodyPartList.append(placeholder);
  records.forEach((record,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=record.name+" · "+record.target.replace("-body","");bodyPartList.append(option);});
 }
+function encodeBodyArray(array){const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));return btoa(binary);}
+function decodeBodyArray(encoded,Ctor){const binary=atob(encoded),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);if(bytes.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Saved binary attribute has an invalid byte length.");return new Ctor(bytes.buffer);}
 function saveSelectedBodyComponent(){
  const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim();
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
  if(!mesh||!mesh.userData?.modelEditCopy){partsMessage("Select an editable body component first.");return;}
  if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}
- function encodeBodyArray(array){const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));return btoa(binary);}
-function decodeBodyArray(encoded,Ctor){const binary=atob(encoded),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);if(bytes.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Saved binary attribute has an invalid byte length.");return new Ctor(bytes.buffer);}
-const geometry=mesh.geometry,attributes={};
+ const geometry=mesh.geometry,attributes={};
  for(const key of ["position","normal","uv","skinIndex","skinWeight"]){
   const attribute=geometry.getAttribute(key);if(!attribute)continue;
   if(attribute.isInterleavedBufferAttribute){partsMessage("This component uses an interleaved vertex format that cannot be saved safely yet.");return;}
