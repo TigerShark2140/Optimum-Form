@@ -32,6 +32,16 @@ test("female native breast bones drive size, lift and spacing controls", () => {
   assert.match(main, /profile\.breastControls/);
 });
 
+test("male and female skin views expose separate body model selectors", () => {
+  assert.match(html, /id="male-body-model-selector"/);
+  assert.match(html, /id="female-body-model-selector"/);
+  assert.match(html, /value="base-male-v1"/);
+  assert.match(html, /value="base-female-v1"/);
+  assert.match(main, /function syncBodyModelSelectors\(\)/);
+  assert.match(main, /bodyModelId:section==="female"/);
+  assert.match(main, /profile\.bodyModelId/);
+});
+
 test("female skin view hides the skeleton and keeps clothing separate", () => {
   assert.match(main, /femaleRoot\.traverse\(o=>\{if\(o\.userData\?\.skeletonLayer\)o\.visible=\!\(activeSection==="female"&&activeLayer==="skin"\);\}\)/);
   assert.match(html, /id="female-breast-size"/);
