@@ -558,8 +558,8 @@ function pose(name,section=activeSection){
  const body=section==="female"?femalePosingBody:malePosingBody;
  const set=(key,axis,value,mirror=false,nativeValue=value)=>{const list=targetJoints[key]||[],native=body?.joints?.[key]||[];list.forEach((pivot,i)=>setJointAxis(pivot,axis,value*(mirror?(i%2===0?-1:1):1)));native.forEach((pivot,i)=>setJointAxis(pivot,axis,nativeValue*(mirror?(i%2===0?-1:1):1)));};
  if(name==="aPose")set("shoulders","z",-.74,true,0);
- if(name==="tpose")set("shoulders","z",-1.48,true,-.74);
- if(name==="xpose"){set("shoulders","z",-2.25,true,-1.57);set("hips","z",-.78,true);}
+ if(name==="tpose")set("shoulders","z",-1.48,true,-.52);
+ if(name==="xpose"){set("shoulders","z",-2.25,true,-1.57);set("hips","z",-.78,true,.78);}
  if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
  if(name==="squat"){set("hips","x",-.48);set("knees","x",1.02);set("ankles","x",-.32);set("shoulders","x",-.2);}
  activePoses[section]=name;root.updateMatrixWorld(true);if(section==="female")femaleSkinLayer?.updatePose?.();
