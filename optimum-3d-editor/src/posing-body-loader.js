@@ -1,26 +1,41 @@
 // Loads the approved rigged male/female base-body GLBs as the editor's skin surface.
-function makeSkinTexture(THREE) {
+function makeSkinTextures(THREE, kind) {
+  const size = 512;
   const canvas = document.createElement("canvas");
-  canvas.width = 256; canvas.height = 256;
+  const bumpCanvas = document.createElement("canvas");
+  canvas.width = canvas.height = bumpCanvas.width = bumpCanvas.height = size;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const image = ctx.createImageData(canvas.width, canvas.height);
-  let seed = 731;
-  for (let i = 0; i < image.data.length; i += 4) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const noise = ((seed >>> 24) & 255) - 128;
-    const value = 244 + Math.round(noise * 0.035);
-    image.data[i] = value;
-    image.data[i + 1] = value;
-    image.data[i + 2] = value;
+  const bumpCtx = bumpCanvas.getContext("2d", { willReadFrequently: true });
+  const image = ctx.createImageData(size, size);
+  const bump = bumpCtx.createImageData(size, size);
+  let seed = kind === "female" ? 9173 : 731;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const broad = new Float32Array(size);
+  for (let y = 0; y < size; y++) broad[y] = (random() - .5) * 2.4;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = (y * size + x) * 4;
+    const grain = (random() - .5) * 5.5;
+    const pore = random() < .028 ? -8 : random() < .035 ? 4 : 0;
+    const tone = 244 + broad[y] + grain;
+    image.data[i] = Math.max(0, Math.min(255, tone + pore * .18));
+    image.data[i + 1] = Math.max(0, Math.min(255, tone + pore * .16));
+    image.data[i + 2] = Math.max(0, Math.min(255, tone + pore * .14));
     image.data[i + 3] = 255;
+    const relief = 128 + (random() - .5) * 10 + pore * .55;
+    bump.data[i] = bump.data[i + 1] = bump.data[i + 2] = Math.max(0, Math.min(255, relief));
+    bump.data[i + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+  bumpCtx.putImageData(bump, 0, 0);
+  const map = new THREE.CanvasTexture(canvas);
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  for (const texture of [map, bumpMap]) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2.4, 2.4);
+    texture.anisotropy = 8;
+  }
+  return { map, bumpMap };
 }
 
 function findBone(bones, names) {
@@ -39,12 +54,12 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   });
   if (bones.size < 100) throw new Error(kind + " body rig is incomplete (" + bones.size + " bones).");
 
-  const skinTexture = makeSkinTexture(THREE);
+  const { map: skinTexture, bumpMap: skinBumpMap } = makeSkinTextures(THREE, kind);
   const skinMaterial = new THREE.MeshStandardMaterial({
     color: kind === "female" ? 0xd9a18d : 0xc9917c,
     map: skinTexture,
-    bumpMap: skinTexture,
-    bumpScale: 0.006,
+    bumpMap: skinBumpMap,
+    bumpScale: 0.0022,
     roughness: 0.72,
     metalness: 0,
     side: THREE.DoubleSide
@@ -114,6 +129,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     all,
     skinMaterial,
     skinTexture,
+    skinBumpMap,
     visibleMeshes,
     bodyNodes,
     boneCount: bones.size,
