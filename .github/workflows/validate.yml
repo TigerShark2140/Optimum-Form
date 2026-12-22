@@ -506,11 +506,25 @@ jobs:
           if (femaleAppearanceCheck.bounds?.clothingSkinnedMeshes < 3) throw new Error('Female hoodie must use bone-weighted torso and sleeve meshes: ' + JSON.stringify(femaleAppearanceCheck.bounds));
           if (!/(head|neck)/i.test(femaleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Female hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(femaleAppearanceCheck.bounds));
           if (femaleAppearanceCheck.selections.some(value => !value) || femaleAppearanceCheck.hair < 1 || femaleAppearanceCheck.eyes < 6 || femaleAppearanceCheck.clothing < 1 || femaleAppearanceCheck.state.hair !== 'long-straight' || femaleAppearanceCheck.state.eyes !== 'hazel' || (!Array.isArray(femaleAppearanceCheck.state.clothing) || !femaleAppearanceCheck.state.clothing.includes('hoodie'))) throw new Error('Female appearance choices did not render and persist: ' + JSON.stringify(femaleAppearanceCheck));
+          const femaleColourSettings = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const results = [set('female','skinTone','#5c392d'),set('female','nippleColor','#b36b75'),set('female','vaginalSlitColor','#7f4549')];
+            const state = window.__optimumAppearance.state().female;
+            const stored = JSON.parse(localStorage.getItem('optimum-3d-editor-appearance-selections-v1') || 'null')?.female;
+            return { results, state, stored };
+          });
+          if (femaleColourSettings.results.some(value => !value) || femaleColourSettings.state.skinTone !== '#5c392d' || femaleColourSettings.state.nippleColor !== '#b36b75' || femaleColourSettings.state.vaginalSlitColor !== '#7f4549' || femaleColourSettings.stored?.skinTone !== '#5c392d' || femaleColourSettings.stored?.nippleColor !== '#b36b75' || femaleColourSettings.stored?.vaginalSlitColor !== '#7f4549') throw new Error('Female skin and anatomical detail colours must be independently selectable and persist locally: ' + JSON.stringify(femaleColourSettings));
           await page.locator('#skin-layer-tab').click();
           await page.waitForTimeout(200);
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-appearance.png' });
           await page.locator('#skeleton-layer-tab').click();
           await page.locator('#parts-tab').click();
+          const shadowControl = page.locator('#editor-shadows-toggle');
+          await shadowControl.uncheck();
+          const shadowsOff = await page.evaluate(() => localStorage.getItem('optimum-3d-editor-shadows-v1'));
+          await shadowControl.check();
+          const shadowsOn = await page.evaluate(() => localStorage.getItem('optimum-3d-editor-shadows-v1'));
+          if (shadowsOff !== 'off' || shadowsOn !== 'on') throw new Error('The model shadow switch must persist both off and on states: ' + JSON.stringify({ shadowsOff, shadowsOn }));
           const mirroredAppearance = await page.evaluate(() => ({
             male: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="male"]')].map(node => node.textContent).join(' '),
             female: [...document.querySelectorAll('#apparel-panel [data-appearance-summary="female"]')].map(node => node.textContent).join(' '),
