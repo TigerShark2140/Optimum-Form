@@ -402,6 +402,19 @@ jobs:
           const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (maleBodyTarget.target !== 'male-body' || maleBodyTarget.meshCount < 1 || maleBodyTarget.visibleSkin < 1 || maleBodyTarget.visibleSkeleton.length !== 0 || maleBodyTarget.externalVisible || maleBodyTarget.legacyVisible || !await page.locator('#parts-assembly-tools').isHidden() || !maleBodyTarget.bodyEditState?.geometryIndependent || !maleBodyTarget.bodyEditState?.skeletonShared || !maleBodyTarget.bodyEditState?.originalsHidden || maleBodyTarget.bodyEditState?.copyMeshes !== maleBodyTarget.bodyEditState?.sourceMeshes) throw new Error('Selecting the male body in Parts & Apparel must show only its editable skin copies, hide the original skeleton/anatomy, and hide the separate assembly builder: ' + JSON.stringify(maleBodyTarget));
           if (await page.locator('#parts-body-component-tools').isHidden()) throw new Error('Male body component save controls must be visible for the selected male body.');
+          const maleToneControl = page.locator('#apparel-panel [data-appearance-kind="skinTone"][data-appearance-sex="male"]').last();
+          await maleToneControl.selectOption('#b77a5a');
+          const selectedPaintPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
+          if (!selectedPaintPoint) throw new Error('Could not find a visible body surface for skin painting.');
+          await page.locator('#parts-tool').selectOption('paint');
+          await page.evaluate(({x,y}) => {
+            const canvas = document.querySelector('#model-canvas');
+            canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:1, bubbles:true, cancelable:true }));
+            canvas.dispatchEvent(new PointerEvent('pointerup', { clientX:x, clientY:y, pointerId:1, bubbles:true, cancelable:true }));
+          }, selectedPaintPoint);
+          const paintedBody = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (paintedBody.tool !== 'paint' || paintedBody.bodyEditState?.paintedMeshes < 1 || paintedBody.bodyEditState?.paintedVertices < 3) throw new Error('Selected-tone paint brush did not colour editable body vertices: ' + JSON.stringify(paintedBody.bodyEditState));
+          await page.locator('#parts-tool').selectOption('select');
           await page.locator('#parts-body-component-name').fill('CI Male Shoulder Component');
           await page.locator('#parts-save-body-component').click();
           await page.waitForFunction(() => { const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]'); return rows.length === 1 && rows[0]?.encoding === 'gzip-binary-base64'; }, null, { timeout: 30000 });
