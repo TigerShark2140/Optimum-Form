@@ -21,6 +21,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/attributes\[key\]=\{itemSize:attribute\.itemSize/);
  assert.match(main,/function encodeBodyArray\(array\)/);
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
+ assert.ok(main.indexOf("function decodeBodyArray(encoded,Ctor)") < main.indexOf("function loadSelectedBodyComponent()"),"The decoder must be in shared scope for restore.");
  assert.match(main,/dataBase64:encodeBodyArray\(attribute\.array\)/);
  assert.match(main,/mesh\.geometry\.dispose\(\);mesh\.geometry=geometry/);
  assert.match(main,/mesh\.userData\.partsBaseGeometry=geometry\.clone\(\)/);
