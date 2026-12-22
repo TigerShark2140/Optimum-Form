@@ -1149,7 +1149,8 @@ async function loadStaticFemaleModel(id){
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
  const root=gltf.scene;root.name=source.label+" · Non-articulated";root.userData.nonArticulated=true;
  const visibleMeshes=[],hiddenMeshes=[];
- const excluded=/pubic|underwear|panty|panties|bra|lingerie|clothing|garment|shorts|hair/i;
+ // Exclude hair and garments, but do not hide the pubic skin surface itself.
+ const excluded=/pubic[\s_-]*hair|underwear|panty|panties|bra|lingerie|clothing|garment|shorts|hair/i;
  root.traverse(object=>{
   if(!object.isMesh)return;
   const materials=Array.isArray(object.material)?object.material:[object.material];
