@@ -1052,17 +1052,17 @@ function pushEraserUndo(){
  eraserRedoStack=[];eraserStrokeSnapshot=null;
 }
 function ensurePaintableMesh(mesh,baseTone){
- let geometry=mesh.geometry;
+ const geometry=mesh.geometry,position=geometry.getAttribute("position");
+ if(!position)return null;
  if(!geometry.getAttribute("color")){
-  if(geometry.index){const expanded=geometry.toNonIndexed();geometry.dispose();mesh.geometry=geometry=expanded;}
-  const position=geometry.getAttribute("position"),tone=new THREE.Color(baseTone),colors=new Uint8Array(position.count*3);
+  const tone=new THREE.Color(baseTone),colors=new Uint8Array(position.count*3);
   for(let i=0;i<position.count;i++){colors[i*3]=Math.round(tone.r*255);colors[i*3+1]=Math.round(tone.g*255);colors[i*3+2]=Math.round(tone.b*255);}
   geometry.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
-  mesh.userData.paintMask=new Uint8Array(position.count);
-  mesh.userData.paintBaseTone=baseTone;
   const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
   for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}
  }
+ if(!mesh.userData.paintMask||mesh.userData.paintMask.length!==position.count)mesh.userData.paintMask=new Uint8Array(position.count);
+ mesh.userData.paintBaseTone=mesh.userData.paintBaseTone||baseTone;
  return geometry;
 }
 let paintStrokeActive=false,paintStrokeMesh=null;
@@ -1074,15 +1074,16 @@ function paintPartsAt(event){
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;mesh.userData.lastPaintTone=tone;
  if(paintStrokeActive&&!paintStrokeMesh)paintStrokeMesh=mesh;
  mesh.updateWorldMatrix(true,false);const meshWorld=mesh.matrixWorld,center=hit.point.clone(),radius=Number($("#parts-paint-brush")?.value||.025),hitFace=Number.isInteger(hit.faceIndex)?hit.faceIndex:-1;
+ const index=geometry.getIndex(),faceCount=index?index.count/3:position.count/3;
+ const faceVertices=face=>{const first=face*3;return index?[index.getX(first),index.getX(first+1),index.getX(first+2)]:[first,first+1,first+2];};
  let changed=0,nearestFace=-1,nearestDistance=Infinity;
  const paintFace=face=>{
-  const first=face*3;
-  for(let slot=0;slot<3;slot++){const vertex=first+slot;color.array[vertex*3]=Math.round(toneColor.r*255);color.array[vertex*3+1]=Math.round(toneColor.g*255);color.array[vertex*3+2]=Math.round(toneColor.b*255);mask[vertex]=1;}
+  for(const vertex of faceVertices(face)){color.array[vertex*3]=Math.round(toneColor.r*255);color.array[vertex*3+1]=Math.round(toneColor.g*255);color.array[vertex*3+2]=Math.round(toneColor.b*255);mask[vertex]=1;}
   changed++;mesh.userData.lastPaintFace=face;
  };
- for(let face=0;face<position.count/3;face++){
-  const first=face*3,centroid=new THREE.Vector3();
-  for(let slot=0;slot<3;slot++)centroid.add(mesh.getVertexPosition?mesh.getVertexPosition(first+slot,new THREE.Vector3()):new THREE.Vector3().fromBufferAttribute(position,first+slot));
+ for(let face=0;face<faceCount;face++){
+  const vertices=faceVertices(face),centroid=new THREE.Vector3();
+  for(const vertex of vertices)centroid.add(mesh.getVertexPosition?mesh.getVertexPosition(vertex,new THREE.Vector3()):new THREE.Vector3().fromBufferAttribute(position,vertex));
   centroid.multiplyScalar(1/3).applyMatrix4(meshWorld);
   const distance=centroid.distanceTo(center);
   if(distance<nearestDistance){nearestDistance=distance;nearestFace=face;}
