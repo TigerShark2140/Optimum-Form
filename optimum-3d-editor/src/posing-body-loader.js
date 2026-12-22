@@ -100,15 +100,14 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     neck: [findBone(bones, ["neck01"])].filter(Boolean),
     pelvis: [findBone(bones, ["root"])].filter(Boolean)
   };
+  const rigBones = new Map((visibleMeshes[0]?.skeleton?.bones || [...bones.values()]).map(bone => [bone.name, bone]));
   const breastBones = kind === "female"
-    ? ["L", "R"].map(side => findBone(bones, ["breast." + side, "breast" + side, "breast_" + side, "breast-" + side])
-      || scene.getObjectByName("breast." + side)
-      || scene.getObjectByName("breast_" + side)
-      || [...bones.values()].find(bone => /breast/i.test(bone.name) && bone.name.toUpperCase().endsWith(side)))
+    ? ["L", "R"].map(side => findBone(rigBones, ["breast." + side, "breast" + side, "breast_" + side, "breast-" + side])
+      || [...rigBones.values()].find(bone => /breast/i.test(bone.name) && bone.name.toUpperCase().endsWith(side)))
       .filter(Boolean)
     : [];
   if (kind === "female" && breastBones.length !== 2) {
-    throw new Error("Female body rig must expose both breast bones; found " + breastBones.length + ".");
+    throw new Error("Female body rig must expose both breast bones; found " + breastBones.length + " (candidates: " + [...rigBones.keys()].filter(name => /breast/i.test(name)).join(", ") + ").");
   }
   const breastRest = breastBones.map((bone, index) => ({
     bone,
