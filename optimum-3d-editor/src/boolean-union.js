@@ -7,16 +7,24 @@ function validateClosedSingleSurface(geometry,tolerance=1e-5){
  for(let i=0;i<triangleCount;i++)parent[i]=i;
  const find=x=>{while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;};
  const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a;};
- const edgeMap=new Map();
+ const edgeMap=new Map(),vertexOwners=new Map();
  const keyFor=i=>[position.getX(i),position.getY(i),position.getZ(i)].map(v=>Math.round(v/tolerance)).join(",");
  let degenerateTriangles=0;
  for(let triangle=0;triangle<triangleCount;triangle++){
   const i=triangle*3,keys=[keyFor(i),keyFor(i+1),keyFor(i+2)];
   if(new Set(keys).size!==3)degenerateTriangles++;
+  // CSG triangulation can leave T-junctions along coplanar faces. Use
+  // shared geometric vertices for component connectivity, then separately
+  // require every geometric edge to have exactly two incident faces.
+  for(const key of keys){
+   const owner=vertexOwners.get(key);
+   if(owner===undefined)vertexOwners.set(key,triangle);
+   else join(triangle,owner);
+  }
   for(const [a,b] of [[keys[0],keys[1]],[keys[1],keys[2]],[keys[2],keys[0]]]){
    const edge=a<b?a+"|"+b:b+"|"+a,previous=edgeMap.get(edge);
-   if(previous){previous.count++;join(triangle,previous.triangle);}
-   else edgeMap.set(edge,{count:1,triangle});
+   if(previous)previous.count++;
+   else edgeMap.set(edge,{count:1});
   }
  }
  const components=new Set();
