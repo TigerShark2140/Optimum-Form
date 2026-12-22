@@ -466,7 +466,10 @@ jobs:
           await page.waitForFunction(() => JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]').some(row => row.name === 'CI Extracted Shoulder' && row.extractedSurface === true), null, { timeout: 30000 });
           const extractedRecord = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]').find(row => row.name === 'CI Extracted Shoulder'));
           if (!extractedRecord?.boneNames?.length || !extractedRecord?.attributes?.skinWeight || extractedRecord.encoding !== 'gzip-binary-base64') throw new Error('The extracted articulated part was not saved with compressed geometry and skin weights: ' + JSON.stringify(extractedRecord));
-          await page.locator('#parts-body-component-list').selectOption(String(await page.locator('#parts-body-component-list option').count() - 1));
+          await page.waitForFunction(() => [...document.querySelectorAll('#parts-body-component-list option')].some(option => option.textContent?.startsWith('CI Extracted Shoulder')), null, { timeout: 15000 });
+          const extractedOptionValue = await page.locator('#parts-body-component-list option').evaluateAll(options => options.find(option => option.textContent?.startsWith('CI Extracted Shoulder'))?.value || '');
+          if (!extractedOptionValue) throw new Error('Saved extracted part did not appear in the body-component picker.');
+          await page.locator('#parts-body-component-list').selectOption(extractedOptionValue);
           await page.locator('#parts-load-body-component').click();
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Restored “CI Extracted Shoulder”'), null, { timeout: 30000 });
           const extractedRestored = await page.evaluate(() => window.__optimumPartsEditor.state());
