@@ -211,42 +211,33 @@ jobs:
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
-          if (!femaleSkinState.ready || femaleSkinState.visible < 10 || femaleSkinState.visibleSkeleton.length !== 0) throw new Error('Female skin must replace, not overlay, the skeleton: ' + JSON.stringify(femaleSkinState));
-          if (!femaleSkinState.visibleNames?.includes('Female continuous skin surface') || !femaleSkinState.surface || femaleSkinState.surface.vertices < 1000) throw new Error('Female skin must render the higher-resolution fused body shell: ' + JSON.stringify(femaleSkinState));
-          for (const detail of ['Female skin · ear L','Female skin · ear R','Female skin · little finger l','Female skin · ring finger l','Female skin · middle finger l','Female skin · index finger l','Female skin · thumb finger l','Female skin · little toe l','Female skin · fourth toe l','Female skin · middle toe l','Female skin · second toe l','Female skin · big toe l','Areola L','Areola R','Nipple L','Nipple R','Labia majora L','Labia majora R','Labia minora L','Labia minora R','Clitoral hood','Vaginal slit · distinct natural tone','Urethral opening']) if (!femaleSkinState.names.includes(detail)) throw new Error('Female skin is missing a required anatomical detail: ' + detail + ' ' + JSON.stringify(femaleSkinState.names));
-          if (femaleSkinState.names.some(name => /pubic hair/i.test(name) && !/no pubic hair/i.test(name))) throw new Error('Female skin must not include pubic hair geometry.');
+          const femaleBodyState = await page.evaluate(() => window.__optimum3DFemale.bodyState());
+          if (!femaleBodyState.loaded || !femaleBodyState.visible || femaleBodyState.boneCount < 100 || femaleBodyState.meshCount !== 1 || femaleBodyState.vertices < 3000 || femaleBodyState.triangles < 1000 || !femaleBodyState.material.map || !femaleBodyState.material.bumpMap) {
+            throw new Error('Female base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(femaleBodyState));
+          }
+          if (!femaleSkinState.ready || femaleSkinState.visible !== 1 || femaleSkinState.visibleSkeleton.length !== 0 || !femaleSkinState.visibleNames?.some(name => /high-poly/i.test(name))) {
+            throw new Error('Female skin view did not isolate the new high-poly body surface: ' + JSON.stringify(femaleSkinState));
+          }
+          if (!femaleSkinState.noClothing || femaleSkinState.underwearMeshCount !== 0 || femaleSkinState.clothingVisible || await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) {
+            throw new Error('Female base body must remain free of underwear and clothing overlays: ' + JSON.stringify(femaleSkinState));
+          }
           if (!(await page.locator('#skin-layer-notice').evaluate(el => el.hidden))) throw new Error('The ready Female skin viewport should not be obscured by the setup notice.');
-          if (await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) throw new Error('Female skin layer must display the nude skin base without clothing overlays.');
-          if (process.env.GITHUB_HEAD_REF === 'feature/female-skin-rebuild' && (!femaleSkinState.noClothing || femaleSkinState.underwearMeshCount !== 0 || femaleSkinState.clothingVisible)) throw new Error('Female skin detail must contain no underwear or clothing geometry: ' + JSON.stringify(femaleSkinState));
-          const femaleLimbState = await page.evaluate(() => window.__optimum3DFemale.limbState());
-          console.log('FEMALE_LIMB_GEOMETRY', JSON.stringify(femaleLimbState));
-          const requiredFemaleSkinParts = ['Female skin · upper arm l','Female skin · upper arm r','Female skin · forearm l','Female skin · forearm r','Female skin · hand l','Female skin · hand r','Female skin · thigh l','Female skin · thigh r','Female skin · lower leg l','Female skin · lower leg r','Female skin · foot l','Female skin · foot r'];
-          if (requiredFemaleSkinParts.some(name => !femaleSkinState.names.includes(name))) throw new Error('Female skin is missing articulated limb coverage: ' + JSON.stringify(femaleSkinState.names));
-          const femaleLimbMeshes = femaleLimbState.meshes || [];
-          if (femaleLimbMeshes.filter(item => /upper arm|forearm/.test(item.name)).length !== 4 || femaleLimbState.diagnostics?.filter(item => /upper arm|forearm/.test(item.name) && item.length < .06).length) throw new Error('Female articulated arm skin segments are missing or degenerate: ' + JSON.stringify(femaleLimbState));
-          const breastSpacingBefore = await page.evaluate(() => { const p=window.__optimum3DFemale.breastState().breastPositions; return p[1][0]-p[0][0]; });
-          await page.locator('#female-breast-size').evaluate(el => { el.value='1.35'; el.dispatchEvent(new Event('input',{bubbles:true})); });
-          await page.locator('#female-breast-lift').evaluate(el => { el.value='0.04'; el.dispatchEvent(new Event('input',{bubbles:true})); });
-          await page.locator('#female-breast-spacing').evaluate(el => { el.value='1.25'; el.dispatchEvent(new Event('input',{bubbles:true})); });
-          const breastState = await page.evaluate(() => window.__optimum3DFemale.breastState());
-          const breastSpacingAfter = breastState?.breastPositions?.[1]?.[0]-breastState?.breastPositions?.[0]?.[0];
-          if (!breastState || Math.abs(breastState.scale[0]-1.35)>.01 || Math.abs(breastState.position[1]-.04)>.003 || !(breastSpacingAfter > breastSpacingBefore*1.2)) throw new Error('Female breast size, vertical position and spacing controls did not apply: '+JSON.stringify({breastState,breastSpacingBefore,breastSpacingAfter}));
-          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-skin-neutral.png' });
-          const surfaceUpdatesBeforePose = await page.evaluate(() => window.__optimum3DFemale.skinLayerState().surface?.updates || 0);
-          await page.locator('[data-pose="tpose"]').click();
-          await page.waitForFunction(previous => (window.__optimum3DFemale.skinLayerState().surface?.updates || 0) > previous, surfaceUpdatesBeforePose, { timeout: 15000 });
-          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-skin-tpose.png' });
-          await page.locator('[data-pose="neutral"]').click();
+          const femaleBodyBaseline = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
+          await page.locator('#joint-select').selectOption('shoulders');
+          await page.locator('#axis-select').selectOption('x');
+          await page.locator('#angle-slider').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          await page.waitForTimeout(100);
+          const femaleBodyMoved = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
+          const femaleBodyDelta = Math.max(0, ...femaleBodyBaseline.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (femaleBodyMoved.points[index]?.[axis] ?? value)))));
+          if (femaleBodyBaseline.vertices < 3000 || femaleBodyBaseline.boneCount < 100 || femaleBodyDelta < 0.001) {
+            throw new Error('Female native body rig did not deform its skinned surface from the editor joint control: ' + JSON.stringify({ baseline: femaleBodyBaseline.vertices, bones: femaleBodyBaseline.boneCount, delta: femaleBodyDelta }));
+          }
+          await page.locator('#reset-pose').click();
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
           await page.locator('#skeleton-layer-tab').tap();
-          if (!(await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible))) throw new Error('Female clothing should return when switching away from the nude skin layer.');
+          if (!(await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible))) throw new Error('Female clothing should return when switching away from the skin layer.');
           const femaleSkeletonRestored = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
-          if (femaleSkeletonRestored.visible !== 0 || femaleSkeletonRestored.visibleSkeleton.length < 20) throw new Error('Switching back to Female Skeleton did not hide skin and restore bones: '+JSON.stringify(femaleSkeletonRestored));
-          await page.locator('#skin-layer-tab').tap();
-          await page.locator('#female-breast-size').evaluate(el => { el.value='1'; el.dispatchEvent(new Event('input',{bubbles:true})); });
-          await page.locator('#female-breast-lift').evaluate(el => { el.value='0'; el.dispatchEvent(new Event('input',{bubbles:true})); });
-          await page.locator('#female-breast-spacing').evaluate(el => { el.value='1'; el.dispatchEvent(new Event('input',{bubbles:true})); });
-          await page.locator('#skeleton-layer-tab').tap();
+          if (femaleSkeletonRestored.visible !== 0 || femaleSkeletonRestored.visibleSkeleton.length < 20) throw new Error('Switching back to Female Skeleton did not hide the new body and restore bones: ' + JSON.stringify(femaleSkeletonRestored));
           // Wait for the WebGL renderer to paint the newly framed female model before capturing.
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           await page.waitForTimeout(350);
