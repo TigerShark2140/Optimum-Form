@@ -636,6 +636,7 @@ function resetIndependentEditableCopy(source){
  copy.geometry.dispose();copy.geometry=source.geometry.clone();
  delete copy.userData.partsBaseGeometry;delete copy.userData.partsErasedFaces;delete copy.userData.partsHiddenFaces;delete copy.userData.partsCurrentFaceMap;
  copy.position.copy(source.position);copy.rotation.copy(source.rotation);copy.scale.copy(source.scale);
+ copy.visible=true;source.visible=false;
  copy.updateMatrixWorld(true);
  return copy;
 }
