@@ -906,10 +906,10 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
    let total=0;
    for(let influence=0;influence<4;influence++){
     const weight=skinWeights[vertex*4+influence];
-    if(!Number.isFinite(weight)||weight<0)throw new Error("The saved component contains an invalid skin weight.");
+    if(!Number.isFinite(weight)||weight<0||weight>1.0001)throw new Error("The saved component contains an invalid skin weight.");
     total+=weight;
    }
-   if(!(total>0))throw new Error("The saved component contains a vertex with no valid bone influence.");
+   if(!Number.isFinite(total)||!(total>0))throw new Error("The saved component contains a vertex with no valid bone influence.");
   }
  }
  for(const [key,list] of Object.entries(record.morphAttributes||{})){
