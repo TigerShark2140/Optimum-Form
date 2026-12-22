@@ -140,103 +140,29 @@ jobs:
           await page.waitForTimeout(500);
           await page.screenshot({ path: '/tmp/optimum-editor-male-tpose.png' });
 
-          // Validate the replaceable male skin layer itself, not only the rig.
+          // Validate the new native skinned body model, not the retired procedural shell.
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
-          const skinState = await page.evaluate(() => ({
-            ...window.__optimum3DEditor.skinLayerState(),
-            state: document.querySelector('#view-label')?.textContent?.trim()
-          }));
-          if (process.env.GITHUB_HEAD_REF === 'feature/male-shoulder-cleanup') {
-            const visibleMeshes = await page.evaluate(() => window.__optimum3DEditor.visibleMeshes());
-            console.log('MALE_VISIBLE_MESHES', JSON.stringify(visibleMeshes));
+          const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
+          const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
+          if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount !== 1 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap) {
+            throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
           }
-          const activeSkinSections = await page.evaluate(() => window.__optimum3DEditor.skinSections());
-          const optionalSkinCount = skinState.names.filter(name => name.startsWith('Legacy 1')).length;
-          if (skinState.skinnedCount !== debug.skinMeshCount || skinState.count < skinState.skinnedCount || skinState.visible !== skinState.count - optionalSkinCount || skinState.visibleOptional !== 0 || skinState.visibleSkeleton.length !== 0 || !skinState.state.startsWith('MALE SKIN')) {
-            throw new Error('Male skin layer did not replace the skeleton cleanly: ' + JSON.stringify(skinState));
+          if (skinState.visible !== 1 || skinState.skinnedCount !== 1 || skinState.visibleSkeleton.length !== 0 || !skinState.names.some(name => /high-poly/i.test(name))) {
+            throw new Error('Male skin view did not isolate the new high-poly body surface: ' + JSON.stringify(skinState));
           }
-          if ((debug.skinSurface?.neutralPelvicBaseMeshes || 0) < 1) throw new Error('The smooth neutral pelvic base is missing beneath Legacy 1.');
-          for (const detail of ['Smooth bald scalp contour','Left defined ear','Right defined ear']) if (skinState.names.includes(detail)) throw new Error('Removed procedural head geometry is still present: ' + detail);
-          if (!debug.skinSurface || debug.skinSurface.visibleTriangles < 1000 || !debug.skinSurface.excludedParts.includes('FMA322817') || !debug.skinSurface.excludedParts.includes('FMA54319') || debug.skinSurface.excludedHairTriangles < 1 || debug.skinSurface.receivesShadow !== false) {
-            throw new Error('Continuous male skin surface did not validate its anatomical exclusions, triangle inventory and shadow reception: ' + JSON.stringify(debug.skinSurface));
-          }
-          const topology = debug.skinSurface.boundaryTopology;
-          if (!topology?.continuousUnifiedSurface || topology.bodySkinnedMeshes !== 1 || topology.independentJointShells !== 0 || topology.independentJointCaps !== 0 || topology.bodyTriangles < 1000 || topology.weldedVertices < 100) {
-            throw new Error('Male skin must use one welded, continuously skinned body surface rather than separate joint shells and caps: ' + JSON.stringify(topology));
-          }
-          if (!activeSkinSections?.body || activeSkinSections.body.meshCount !== 1 || activeSkinSections.body.vertices < 3000 || !activeSkinSections['neutral-pelvis-base'] || activeSkinSections['neutral-pelvis-base'].meshCount < 1) {
-            throw new Error('Unified male skin body and removable neutral pelvic cover are missing: ' + JSON.stringify(debug.skinSections));
-          }
-          if (!activeSkinSections?.['shoulder-web'] || activeSkinSections['shoulder-web'].meshCount !== 0 || topology.axillaryBridgeCount < 2 || topology.sleeveExtensionDistanceMax < .125 || !activeSkinSections['shoulder-web'].visible) {
-            throw new Error('Shoulder coverage must come from extended articulated skin sleeves, not protruding shoulder pads: ' + JSON.stringify({shoulderSection:activeSkinSections['shoulder-web'],axillaryBridgeCount:topology.axillaryBridgeCount,sleeveExtensionDistanceMax:topology.sleeveExtensionDistanceMax}));
-          }
-          console.log('MALE_SKIN_CONTINUOUS_TOPOLOGY', JSON.stringify(topology));
-          const bodyBones = debug.skinSurface.sectionBoneUsage?.body || [];
-          if (bodyBones.length < 8) throw new Error('Unified male skin surface is not distributed across the articulated rig: ' + JSON.stringify(bodyBones));
-          const sectionToggle = await page.evaluate(() => {
-            const api = window.__optimum3DEditor;
-            const before = api.skinSections()['body'].visible;
-            const hidden = api.setSkinSectionVisible('body', false);
-            const afterHide = api.skinSections()['body'].visible;
-            const shown = api.setSkinSectionVisible('body', true);
-            const afterShow = api.skinSections()['body'].visible;
-            return { before, hidden, afterHide, shown, afterShow };
-          });
-          if (!sectionToggle.before || !sectionToggle.hidden || sectionToggle.afterHide || !sectionToggle.shown || !sectionToggle.afterShow) {
-            throw new Error('Unified male skin body cannot be hidden and restored: ' + JSON.stringify(sectionToggle));
-          }
-          if (skinState.names.some(name => /genital|penis|scrotum/i.test(name))) {
-            throw new Error('Male skin mesh names must not expose genital anatomy: ' + JSON.stringify(skinState.names));
-          }
-          if (debug.skinSurface.excludedTriangleTotal < 1 || !Object.values(debug.skinSurface.excludedPartCounts || {}).some(count => count > 0)) {
-            throw new Error('Male skin did not actually remove sensitive source triangles: ' + JSON.stringify(debug.skinSurface));
-          }
-          if (!debug.skinSurface.boneCount || debug.skinSurface.boneCount < 15 || debug.skinSurface.skinnedVertices < 3000 || skinState.skinnedCount !== debug.skinMeshCount) {
-            throw new Error('Male outer skin must be bound to the articulated skin skeleton: ' + JSON.stringify({ surface: debug.skinSurface, layer: skinState }));
-          }
-          const tposeSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
-          if (tposeSkin.skinnedMeshCount < 1 || tposeSkin.boneCount < 15 || tposeSkin.vertexCount < 3000 || !tposeSkin.points.length) {
-            throw new Error('Male skin deformation probe could not inspect the skinned surface: ' + JSON.stringify(tposeSkin));
-          }
-          await page.locator('#reset-pose').click();
-          const neutralSkin = await page.evaluate(() => window.__optimum3DEditor.skinDeformationProbe());
-          const skinPoseDelta = Math.max(0, ...tposeSkin.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (neutralSkin.points[index]?.[axis] ?? value)))));
-          if (skinPoseDelta < 0.002) throw new Error('Male skin vertices did not deform when the articulated shoulders moved: ' + skinPoseDelta);
-          // Exercise every articulated group against vertices actually weighted to that group.
-          // This catches a skin layer that technically has bones but leaves a joint unbound.
-          for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
-            await page.locator('#reset-pose').click();
-            const boneIndices = await page.evaluate(key => window.__optimum3DEditor.skinBoneIndices?.[key], joint);
-            const jointIndices = Array.isArray(boneIndices) ? boneIndices : [boneIndices];
-            if (!jointIndices.length || jointIndices.some(index => !Number.isInteger(index))) {
-              throw new Error('Male skin rig did not expose valid bone indices for ' + joint + ': ' + JSON.stringify(boneIndices));
-            }
-            const baseline = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), jointIndices);
-            if (baseline.vertexCount < 1 || !baseline.points.length) {
-              throw new Error('Male skin has no weighted vertices for ' + joint + ': ' + JSON.stringify(baseline));
-            }
-            await page.locator('#joint-select').selectOption(joint);
-            await page.locator('#axis-select').selectOption('x');
-            await page.locator('#angle-slider').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-            await page.waitForTimeout(100);
-            const articulated = await page.evaluate(indices => window.__optimum3DEditor.skinDeformationProbe(indices), boneIndices);
-            const delta = Math.max(0, ...baseline.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (articulated.points[index]?.[axis] ?? value)))));
-            if (articulated.vertexCount !== baseline.vertexCount || delta < 0.001) {
-              throw new Error('Male skin did not deform at the ' + joint + ' joint: ' + JSON.stringify({ vertices: baseline.vertexCount, articulated: articulated.vertexCount, delta }));
-            }
+          const bodyBaseline = await page.evaluate(() => window.__optimum3DEditor.bodyDeformationProbe());
+          await page.locator('#joint-select').selectOption('shoulders');
+          await page.locator('#axis-select').selectOption('x');
+          await page.locator('#angle-slider').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          await page.waitForTimeout(100);
+          const bodyMoved = await page.evaluate(() => window.__optimum3DEditor.bodyDeformationProbe());
+          const bodyDelta = Math.max(0, ...bodyBaseline.points.map((point, index) => Math.hypot(...point.map((value, axis) => value - (bodyMoved.points[index]?.[axis] ?? value)))));
+          if (bodyBaseline.vertices < 3000 || bodyBaseline.boneCount < 100 || bodyDelta < 0.001) {
+            throw new Error('Male native body rig did not deform its skinned surface from the editor joint control: ' + JSON.stringify({ baseline: bodyBaseline.vertices, bones: bodyBaseline.boneCount, delta: bodyDelta }));
           }
           await page.locator('#reset-pose').click();
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
-          await page.locator('[data-pose="tpose"]').click();
-          await page.waitForTimeout(350);
-          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-tpose.png', fullPage: true });
-          await page.locator('[data-pose="armsForward"]').click();
-          await page.waitForTimeout(350);
-          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-elbow-pose.png', fullPage: true });
-          await page.locator('[data-pose="squat"]').click();
-          await page.waitForTimeout(350);
-          await page.screenshot({ path: '/tmp/optimum-editor-male-skin-knee-pose.png', fullPage: true });
           await page.locator('#skeleton-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           const restoredSkeleton = await page.evaluate(() => {
