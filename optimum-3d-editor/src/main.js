@@ -1523,7 +1523,7 @@ function select(tab){
    if(externalAnatomyAttached){externalAnatomySelect.value=profile.preset||"rest-medium";selectExternalAnatomy();if(externalAnatomySelect.value==="legacy-1"){legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{externalAnatomyRoot.position.fromArray(profile.placement?.position||placementBase.toArray());externalAnatomyRoot.rotation.fromArray(profile.placement?.rotation||[0,0,0]);externalAnatomyRoot.scale.fromArray(profile.placement?.scale||[1,1,1]);}}
    else{externalAnatomySelect.value="none";externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;}syncLegacyPelvicSurfaceVisibility();
   }
-  if(profile.appearance&&window.__optimumAppearance?.set){for(const kind of ["hair","eyes","genitalia","clothing","clothingColor","skinTone"]){const value=profile.appearance[kind];if(value!==undefined)window.__optimumAppearance.set(target,kind,value);}}
+  if(profile.appearance&&window.__optimumAppearance?.set){for(const kind of ["hair","eyes","genitalia","clothing","clothingColor","skinTone","nippleColor","vaginalSlitColor","penisHeadColor"]){const value=profile.appearance[kind];if(value!==undefined)window.__optimumAppearance.set(target,kind,value);}}
   const appearanceRoots=target==="male"?maleAppearance?.roots:femaleAppearance?.roots;
   if(appearanceRoots&&profile.appearancePlacement){
    for(const kind of ["hair","eyes"]){const saved=profile.appearancePlacement[kind],root=appearanceRoots[kind];if(saved){root.position.fromArray(saved.position||root.position.toArray());root.rotation.fromArray(saved.rotation||root.rotation.toArray());root.scale.fromArray(saved.scale||root.scale.toArray());}}
