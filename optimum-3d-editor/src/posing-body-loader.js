@@ -141,6 +141,61 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     position: bone.position.clone(),
     scale: bone.scale.clone()
   }));
+
+  // The approved female GLB has a continuous pelvic skin surface rather than
+  // a separately named vaginal-slit mesh. Add a very fine colourable surface
+  // detail, positioned from the actual front-surface vertices and parented to
+  // the pelvis/root bone so it follows articulation.
+  if (kind === "female" && surfaceDetails.vaginalSlitMeshes === 0) {
+    const pelvisBone = joints.pelvis[0];
+    const bounds = scene.userData.bodyBounds;
+    const centerY = bounds.min[1] + (bounds.max[1] - bounds.min[1]) * 0.54;
+    const findFrontPoint = targetY => {
+      let best = null, bestScore = Infinity;
+      for (const mesh of visibleMeshes) {
+        if (!mesh.isSkinnedMesh) continue;
+        const position = mesh.geometry.getAttribute("position");
+        for (let index = 0; index < position.count; index++) {
+          const point = mesh.getVertexPosition(index, new THREE.Vector3());
+          mesh.localToWorld(point);
+          scene.worldToLocal(point);
+          const dx = Math.abs(point.x), dy = Math.abs(point.y - targetY);
+          if (point.z <= 0 || dx > 0.035 || dy > 0.022) continue;
+          const score = dx * 1.5 + dy * 3 - point.z * 0.001;
+          if (score < bestScore) { bestScore = score; best = point.clone(); }
+        }
+      }
+      return best;
+    };
+    const surfacePoints = [-0.012, -0.006, 0, 0.006, 0.012]
+      .map(offset => findFrontPoint(centerY + offset))
+      .filter(Boolean);
+    if (surfacePoints.length >= 3) {
+      scene.updateMatrixWorld(true);
+      pelvisBone.updateMatrixWorld(true);
+      const localPoints = surfacePoints.map(point => {
+        point.z += 0.0008;
+        return pelvisBone.worldToLocal(scene.localToWorld(point.clone()));
+      });
+      const curve = new THREE.CatmullRomCurve3(localPoints);
+      const slitGeometry = new THREE.TubeGeometry(curve, 24, 0.00125, 6, false);
+      const slitMesh = new THREE.Mesh(slitGeometry, femaleVaginalDetailMaterial);
+      slitMesh.name = "Vaginal slit colour detail";
+      slitMesh.userData.surfaceDetail = "vaginal-slit";
+      slitMesh.userData.skinLayer = true;
+      slitMesh.userData.posingBody = true;
+      slitMesh.castShadow = false;
+      slitMesh.receiveShadow = false;
+      slitMesh.frustumCulled = false;
+      pelvisBone.add(slitMesh);
+      visibleMeshes.push(slitMesh);
+      surfaceDetails.vaginalSlitMeshes = 1;
+      surfaceDetails.vaginalSlitOverlay = true;
+      scene.updateMatrixWorld(true);
+    } else {
+      surfaceDetails.vaginalSlitOverlay = false;
+    }
+  }
   const required = ["shoulders", "elbows", "wrists", "hips", "knees", "ankles", "spine", "neck", "pelvis"];
   const missing = required.filter(key => !joints[key].length);
   if (missing.length) throw new Error(kind + " body rig is missing control bones: " + missing.join(", "));
