@@ -901,6 +901,7 @@ async function loadSelectedBodyComponent(){
   if(!geometry.getAttribute("position"))throw new Error("Position data is missing.");
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
   mesh.geometry.dispose();mesh.geometry=geometry;
+  if(geometry.getAttribute("color")){const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}}
   mesh.position.fromArray(record.transform.position);mesh.rotation.fromArray(record.transform.rotation);mesh.scale.fromArray(record.transform.scale);
   mesh.userData.partsBaseGeometry=geometry.clone();mesh.userData.partsErasedFaces=new Set();mesh.userData.partsHiddenFaces=new Set();mesh.userData.partsCurrentFaceMap=Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i);
   mesh.updateMatrixWorld(true);selectPartsMesh(mesh);partsMessage("Restored “"+record.name+"” to "+target.replace("-body","")+" body editing. The original rig remains attached.");
