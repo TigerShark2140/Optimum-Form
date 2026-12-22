@@ -1056,7 +1056,12 @@ partsTargetSelect?.addEventListener("change",()=>{
   legacyAnatomyRoot.visible=true;
  }
  refreshPartsEditor();syncPartsEmptyState();
- if(target==="male-body"||target==="female-body"){const bodyRoot=getPartsRoot();if(bodyRoot)frameModel(bodyRoot);}
+ const selectedRoot=getPartsRoot();
+ if(selectedRoot){
+  const bounds=new THREE.Box3().setFromObject(selectedRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const distance=target==="male-body"||target==="female-body"?Math.max(size.y*2.15,2.4):Math.max(size.y*2.15,.72);
+  controls.target.copy(center);camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
+ }
 });
 partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
