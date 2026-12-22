@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects]
+    branches: [feature/male-skin-rebuild, feature/female-skin-rebuild, development, main, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -35,6 +35,7 @@ jobs:
       - name: Validate static release artifact (including isolated skeleton-only editor assets)
         if: always()
         run: |
+          set -x
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
