@@ -848,6 +848,26 @@ function readBodyByteRange(payloadBytes,meta,label,Ctor){
  if(meta.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Invalid "+label+" element alignment in the saved component.");
  return new Ctor(payloadBytes.slice(meta.offset,meta.offset+meta.byteLength).buffer);
 }
+function validateBodyComponentPayload(record,payloadBytes,constructors){
+ if(!(payloadBytes instanceof Uint8Array)||!Number.isSafeInteger(record.rawByteLength)||record.rawByteLength!==payloadBytes.byteLength||payloadBytes.byteLength>64*1024*1024)throw new Error("The saved component payload size is invalid or exceeds the safe restore limit.");
+ const attributes=record.attributes;if(!attributes||typeof attributes!=="object"||!attributes.position)throw new Error("The saved component has no valid position attribute.");
+ let vertexCount=null;
+ for(const [key,meta] of Object.entries(attributes)){
+  const Ctor=constructors[meta?.arrayType];if(!Ctor||!Number.isInteger(meta.itemSize)||meta.itemSize<1)throw new Error("Invalid "+key+" attribute metadata.");
+  const array=readBodyByteRange(payloadBytes,meta,key,Ctor);
+  if(array.length%meta.itemSize!==0)throw new Error("Invalid "+key+" vertex count.");
+  const count=array.length/meta.itemSize;
+  if(vertexCount===null)vertexCount=count;else if(count!==vertexCount)throw new Error("The saved "+key+" attribute does not match the position vertex count.");
+ }
+ if(attributes.position.itemSize!==3||!vertexCount)throw new Error("The saved component position attribute is invalid.");
+ if(record.index){
+  const Ctor=constructors[record.index.arrayType];if(!Ctor)throw new Error("Unsupported saved index type.");
+  const indices=readBodyByteRange(payloadBytes,record.index,"index",Ctor);
+  if(indices.length%3!==0)throw new Error("The saved component index does not contain complete triangles.");
+  for(let i=0;i<indices.length;i++)if(indices[i]>=vertexCount)throw new Error("The saved component index references a missing vertex.");
+ }
+ return true;
+}
 async function saveSelectedBodyComponent(){
  const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim();
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
@@ -890,7 +910,7 @@ async function loadSelectedBodyComponent(){
  try{
   partsMessage("Restoring saved body component…");
   const geometry=mesh.geometry.clone();let payloadBytes=null,payload=null;
-  if(record.version>=4)payloadBytes=await decompressBodyBytes(record.payload);
+  if(record.version>=4){payloadBytes=await decompressBodyBytes(record.payload);validateBodyComponentPayload(record,payloadBytes,constructors);}
   else payload=record.version>=3?await (async()=>{const binary=atob(record.payload),packed=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)packed[i]=binary.charCodeAt(i);const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));return JSON.parse(await new Response(stream).text());})():{attributes:record.attributes,index:record.index};
   const sourceAttributes=record.version>=4?record.attributes:payload.attributes;
   for(const [key,data] of Object.entries(sourceAttributes||{})){
