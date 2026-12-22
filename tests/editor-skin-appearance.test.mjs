@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Task 8 skin-tone palette is available for Male and Female in model and Parts workspaces", async () => {
+  const html = await read("../optimum-3d-editor/index.html");
+  const options = await read("../optimum-3d-editor/src/appearance-options.js");
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
+  for (const [widget, sex] of [
+    ["appearance-male-model", "male"], ["appearance-female-model", "female"],
+    ["appearance-male-parts", "male"], ["appearance-female-parts", "female"]
+  ]) {
+    const start = html.indexOf('data-widget-id="' + widget + '"');
+    assert.notEqual(start, -1, "Missing appearance widget " + widget);
+    const end = html.indexOf("</details>", start);
+    const block = html.slice(start, end);
+    assert.match(block, new RegExp('data-appearance-kind="skinTone" data-appearance-sex="' + sex + '"'));
+    assert.equal((block.match(/<option value="#[0-9a-f]{6}">/gi) || []).length >= 8, true);
+  }
+  assert.match(options, /skinTone:"#c9917c"/);
+  assert.match(options, /skinTone:"#d9a18d"/);
+  assert.match(options, /optimum-appearance-change/);
+  assert.match(main, /body\.skinMaterial\.color\.set\(selection\.skinTone\)/);
+  assert.match(main, /modelEditCopies\.get\(source\)/);
+  assert.match(main, /"skinTone"\]\)/);
+  assert.match(loader, /surfaceMaterials: \{ skin: skinMaterial, nipple: femaleNippleMaterial \}/);
+});
+
+test("Task 8 shadow switch persists and toggles renderer shadow maps", async () => {
+  const html = await read("../optimum-3d-editor/index.html");
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(html, /id="editor-shadows-toggle"/);
+  assert.match(main, /renderer\.shadowMap\.enabled=Boolean\(enabled\)/);
+  assert.match(main, /key\.castShadow=Boolean\(enabled\)/);
+  assert.match(main, /optimum-3d-editor-shadows-v1/);
+});
