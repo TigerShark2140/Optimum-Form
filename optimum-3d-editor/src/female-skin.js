@@ -163,30 +163,21 @@ export function buildFemaleSkin(THREE,root){
   const wrists=["l","r"].map(side=>jointPoint("Female "+side+" wrist"));
   const knees=["l","r"].map(side=>jointPoint("Female "+side+" knee"));
   const ankles=["l","r"].map(side=>jointPoint("Female "+side+" ankle"));
-  const handEnds=wrists.map((wrist,index)=>wrist.clone().addScaledVector(wrist.clone().sub(elbows[index]).normalize(),Math.max(.12,ts.y*.08)));
-  const footEnds=["l","r"].map(side=>pivot("Female "+side+" ankle").localToWorld(new THREE.Vector3(0,-Math.max(.015,ts.y*.015),Math.max(.12,ts.y*.08))));
-  const headBase=headCenter.clone();headBase.y-=headHeight*.42;
-  const points=[spine,neck,headCenter,headBase,shoulderMid,hipMid,waist,chest,...shoulders,...elbows,...wrists,...handEnds,...hips,...knees,...ankles,...footEnds];
+  // Keep the metaball bounds local to the torso. The head and each limb
+  // already have their own rig-following shells; including them here stretches
+  // the sampling grid over the full body and creates visibly lumpy surfaces.
+  const points=[spine,shoulderMid,hipMid,waist,chest,...shoulders,...hips];
   const localPoints=points.map(localPoint),bounds=new THREE.Box3().setFromPoints(localPoints),height=bounds.max.y-bounds.min.y;
   bounds.expandByVector(new THREE.Vector3(height*.12,height*.07,height*.12));
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDimension=Math.max(size.x,size.y,size.z),balls=[];
   const addBall=(worldPoint,radius)=>{const p=localPoint(worldPoint),normalized=new THREE.Vector3(THREE.MathUtils.clamp((p.x-bounds.min.x)/size.x,.01,.99),THREE.MathUtils.clamp((p.y-bounds.min.y)/size.y,.01,.99),THREE.MathUtils.clamp((p.z-bounds.min.z)/size.z,.01,.99));balls.push({center:normalized,radius:Math.max(.006,radius/maxDimension*1.35)});};
   const addTube=(a,b,radius)=>{const distance=a.distanceTo(b),steps=Math.max(2,Math.ceil(distance/(radius*1.6)));for(let step=0;step<=steps;step++)addBall(a.clone().lerp(b,step/steps),radius);};
-  // A single fused surface now spans the torso, pelvis, neck, head, arms and
-  // legs. The small finger/toe forms remain as separate articulated details.
-  addTube(hipMid,waist,.14);addTube(waist,chest,.13);addTube(chest,shoulderMid,.12);addTube(shoulderMid,neck,.065);addTube(neck,headBase,Math.max(.045,torsoWidth*.18));
-  addTube(shoulders[0],shoulders[1],.145);addTube(hips[0],hips[1],.15);addBall(headCenter,Math.max(.06,headHeight*.43));
-  addBall(hipMid,.15);addBall(waist,.12);addBall(chest,.14);addBall(shoulderMid,.11);addBall(neck,.065);
-  for(let index=0;index<2;index++){
-   addTube(shoulders[index],elbows[index],Math.max(.048,ps.x*.25));
-   addTube(elbows[index],wrists[index],Math.max(.04,ps.x*.20));
-   addTube(wrists[index],handEnds[index],Math.max(.04,ps.x*.17));
-   addTube(hips[index],knees[index],Math.max(.07,ps.x*.30));
-   addTube(knees[index],ankles[index],Math.max(.055,ps.x*.24));
-   addTube(ankles[index],footEnds[index],Math.max(.052,ps.x*.18));
-   addBall(elbows[index],ps.x*.08);addBall(wrists[index],ps.x*.06);
-   addBall(hips[index],ps.x*.11);addBall(knees[index],ps.x*.09);addBall(ankles[index],ps.x*.09);
-  }
+  // The fused metaball shell is deliberately torso-only. The separate
+  // head, neck, arm and leg meshes follow their own pivots and keep their
+  // silhouettes smooth at the current mobile-friendly grid resolution.
+  addTube(hipMid,waist,.14);addTube(waist,chest,.13);addTube(chest,shoulderMid,.12);
+  addTube(shoulders[0],shoulders[1],.105);addTube(hips[0],hips[1],.12);
+  addBall(hipMid,.12);addBall(waist,.10);addBall(chest,.11);addBall(shoulderMid,.085);
   const resolution=64,gridSize=resolution+1,values=new Float32Array(gridSize*gridSize*gridSize),gridIndex=(x,y,z)=>(z*gridSize+y)*gridSize+x,iso=.25;
   // Bucket each metaball only into grid cells inside its influence bounds.
   // This preserves the same scalar field while avoiding a full balls[] scan
@@ -251,7 +242,7 @@ export function buildFemaleSkin(THREE,root){
  bodySurface.visible=true;bodySurface.userData.femaleSkinHidden=false;
  torsoMesh.visible=false;torsoMesh.userData.femaleSkinHidden=true;
  pelvisMesh.visible=false;pelvisMesh.userData.femaleSkinHidden=true;
- for(const mesh of baseShellMeshes){mesh.visible=false;mesh.userData.femaleSkinHidden=true;}
+ for(const mesh of baseShellMeshes){mesh.visible=true;mesh.userData.femaleSkinHidden=false;}
  skinRoot.updateMatrixWorld(true);
  return{root:skinRoot,breastGroup,breasts,ready:true,noClothing:true,underwearMeshCount:0,source:"fused articulated full-body female skin surface",updatePose:rebuildBodySurface,surfaceState:()=>({vertices:bodySurface.geometry.getAttribute("position")?.count||0,triangles:(bodySurface.geometry.getAttribute("position")?.count||0)/3,updates:surfaceUpdateCount}),setVisible:visible=>{root.traverse(object=>{if(object.userData?.femaleSkinLayer)object.visible=!!visible&&!object.userData.femaleSkinHidden;});},limbState:()=>({diagnostics:limbDiagnostics,meshes:limbMeshes.map(mesh=>{mesh.updateWorldMatrix(true,false);const bounds=new THREE.Box3().setFromObject(mesh);return{name:mesh.name,visible:mesh.visible,position:mesh.getWorldPosition(new THREE.Vector3()).toArray(),scale:mesh.scale.toArray(),bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()}};})}),breastState:()=>({scale:breastGroup.scale.toArray(),position:breastGroup.position.toArray(),breastPositions:breasts.map(breast=>breast.position.toArray())}),setBreast:(sizeValue=1,lift=0,separation=1)=>{const factor=THREE.MathUtils.clamp(Number(sizeValue)||1,.65,1.6);breastGroup.scale.set(factor,factor,factor);breastGroup.position.y=THREE.MathUtils.clamp(Number(lift)||0,-.08,.08);breastGroup.position.x=0;for(let i=0;i<breasts.length;i++){const side=i===0?-1:1;breasts[i].position.x=side*breastWidth*.86*THREE.MathUtils.clamp(Number(separation)||1,.65,1.5);const areola=breastGroup.children.find(o=>o.name==="Areola "+(side<0?"L":"R"));const tip=breastGroup.children.find(o=>o.name==="Nipple "+(side<0?"L":"R"));if(areola)areola.position.x=breasts[i].position.x;if(tip)tip.position.x=breasts[i].position.x;} }};
 }
