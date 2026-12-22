@@ -75,6 +75,5 @@ test('Legacy 1 recovered surface is explicitly enabled before it is attached', (
 });
 
 test("Parts target selection loads and synchronizes the Legacy 1 attachment", async () => {
-  const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /externalAnatomySelect\.value="legacy-1";\s*selectExternalAnatomy\(\)/);
 });
