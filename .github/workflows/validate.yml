@@ -228,7 +228,7 @@ jobs:
             await page.locator(selector).evaluate((el,value) => { el.value = value; el.dispatchEvent(new Event('input',{bubbles:true})); }, value);
           }
           const breastAfter = await page.evaluate(() => window.__optimum3DFemale.breastState());
-          if (!breastBefore?.length || breastAfter.length !== 2 || breastAfter.some(bone => bone.scale.some(value => value < 1.24)) || !(breastAfter[0].position.x > breastBefore[0].position.x) || !(breastAfter[1].position.x < breastBefore[1].position.x) || breastAfter.some((bone,index) => bone.position.y < breastBefore[index].position.y + .039)) {
+          if (!breastBefore?.length || breastAfter.length !== 2 || breastAfter.some(bone => bone.scale.some(value => value < 1.24)) || !(breastAfter[0].position[0] > breastBefore[0].position[0]) || !(breastAfter[1].position[0] < breastBefore[1].position[0]) || breastAfter.some((bone,index) => bone.position[1] < breastBefore[index].position[1] + .039)) {
             throw new Error('Female size, lift and spacing controls did not update the native breast bones: ' + JSON.stringify({before:breastBefore,after:breastAfter}));
           }
           for (let index = 0; index < breastDefaults.length; index++) {
