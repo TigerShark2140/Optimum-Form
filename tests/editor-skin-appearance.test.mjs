@@ -98,3 +98,12 @@ test("Task 8 Parts appearance controls follow the selected Male or Female body t
   assert.match(options, /node\.dataset\.appearancePanel!==partsSex/);
   assert.match(options, /querySelector\("#parts-target"\)\?\.addEventListener\("change",updateHosts\)/);
 });
+
+test("Task 8 skin painting retains indexed geometry for compact save/restore", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const start = main.indexOf("function ensurePaintableMesh");
+  const end = main.indexOf("let paintStrokeActive", start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(main.slice(start, end), /toNonIndexed/);
+  assert.match(main, /const index=geometry\.getIndex\(\),faceCount=index\?index\.count\/3:position\.count\/3/);
+});
