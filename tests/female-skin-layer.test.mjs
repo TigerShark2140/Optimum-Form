@@ -10,10 +10,10 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(main, /buildFemaleSkin\(THREE,femaleRoot\)/);
   assert.match(main, /femaleSkinLayer\?\.setVisible\(activeSection==="female"&&activeLayer==="skin"\)/);
   assert.match(skin, /Female articulated skin layer/);
-  assert.match(skin, /new THREE\.LatheGeometry\(torsoProfile,64\)/);
-  assert.match(skin, /addTube\(shoulders\[0\],shoulders\[1\],\.145\);addTube\(hips\[0\],hips\[1\],\.15\)/);
-  assert.match(skin, /headWidth\*\.12,headHeight\*\.22,headDepth\*\.24/);
-  assert.match(skin, /new THREE\.LatheGeometry\(profile,40\)/);
+  assert.match(skin, /new THREE\\.LatheGeometry\\(smoothProfile\\(torsoProfile\\),64\\)/);
+  assert.match(skin, /addTube\\(shoulders\\[0\\],shoulders\\[1\\],\\.07\\);addTube\\(hips\\[0\\],hips\\[1\\],\\.085\\)/);
+  assert.match(skin, /headWidth\\*\\.075,headHeight\\*\\.042,headDepth\\*\\.025/);
+  assert.match(skin, /new THREE\\.LatheGeometry\\(smoothProfile\\(profile\\),48\\)/);
   assert.match(skin, /new THREE\.Vector2\(\.52,-\.5\)/);
   assert.match(skin, /new THREE\.Vector2\(\.46,\.5\)/);
   assert.match(skin, /roughnessMap/);
@@ -37,7 +37,7 @@ test("female skin is built from the female articulated rig", () => {
   }
   assert.match(skin, /Female continuous skin surface/);
   assert.match(skin, /updatePose:rebuildBodySurface/);
-  assert.match(skin, /headMesh\.getWorldPosition/);
+  assert.match(skin, /headMesh\\.geometry=headGeometry/);
   assert.match(skin, /handDirection=wrist\.clone\(\)\.sub\(elbow\)/);
   assert.match(skin, /hipMid\.clone\(\)\.lerp\(spine/);
   assert.match(skin, /headDepth=Math\.max/);
@@ -48,12 +48,12 @@ test("female skin is built from the female articulated rig", () => {
   assert.match(skin, /Female skin · eye white /);
   assert.match(skin, /Female skin · iris /);
   assert.match(skin, /Female skin · pupil /);
-  assert.match(skin, /torsoWidth\*\.085/);
+  assert.match(skin, /breastWidth\\*\\.085/);
   assert.match(skin, /Female skin · upper lip/);
   assert.match(skin, /Female skin · clavicle/);
   assert.match(skin, /Female skin · navel/);
   assert.doesNotMatch(skin, /Female skin · shoulder joint/); // Avoid detached spherical shoulder caps.
-  assert.match(skin, /Female skin · knee joint/);
+  assert.doesNotMatch(skin, /Female skin · knee joint/);
   assert.match(skin, /length\*1\.45/);
   assert.match(skin, /Female skin · contoured pelvis/);
   assert.match(skin, /Female skin · upper arm/);
