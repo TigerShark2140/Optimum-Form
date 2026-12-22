@@ -48,6 +48,9 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/weight>1\.0001/);
  assert.match(main,/!Number\.isFinite\(total\)/);
  assert.match(main,/Math\.abs\(total-1\)>0\.02/);
+ assert.match(main,/skinWeightMeta\.normalized===true/);
+ assert.match(main,/WeightCtor===Uint8Array\?255/);
+ assert.match(main,/storedWeight\/normalizedWeightMaximum/);
  assert.match(main,/The saved component contains skin weights that are not normalized/);
  assert.match(main,/validateBodyComponentPayload\(record,payloadBytes,constructors\)/);
  assert.match(main,/attributes\[key\]=packAttribute\(attribute,key\)/);
