@@ -100,6 +100,15 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     neck: [findBone(bones, ["neck01"])].filter(Boolean),
     pelvis: [findBone(bones, ["root"])].filter(Boolean)
   };
+  const breastBones = kind === "female"
+    ? ["L", "R"].map(side => findBone(bones, ["breast." + side])).filter(Boolean)
+    : [];
+  const breastRest = breastBones.map(bone => ({
+    bone,
+    side: bone.name.endsWith(".L") ? 1 : -1,
+    position: bone.position.clone(),
+    scale: bone.scale.clone()
+  }));
   const required = ["shoulders", "elbows", "wrists", "hips", "knees", "ankles", "spine", "neck", "pelvis"];
   const missing = required.filter(key => !joints[key].length);
   if (missing.length) throw new Error(kind + " body rig is missing control bones: " + missing.join(", "));
@@ -133,7 +142,29 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     visibleMeshes,
     bodyNodes,
     boneCount: bones.size,
-    bounds: scene.userData.bodyBounds
+    bounds: scene.userData.bodyBounds,
+    breastBones,
+    setBreast(sizeValue = 1, lift = 0, separation = 1) {
+      if (kind !== "female") return false;
+      const size = THREE.MathUtils.clamp(Number(sizeValue) || 1, .65, 1.6);
+      const rise = THREE.MathUtils.clamp(Number(lift) || 0, -.08, .08);
+      const spread = THREE.MathUtils.clamp(Number(separation) || 1, .65, 1.5);
+      for (const rest of breastRest) {
+        rest.bone.scale.copy(rest.scale).multiplyScalar(size);
+        rest.bone.position.copy(rest.position);
+        rest.bone.position.x += rest.side * (spread - 1) * .035;
+        rest.bone.position.y += rise;
+      }
+      scene.updateMatrixWorld(true);
+      return true;
+    },
+    breastState() {
+      return breastRest.map(rest => ({
+        name: rest.bone.name,
+        position: rest.bone.position.toArray(),
+        scale: rest.bone.scale.toArray()
+      }));
+    }
   };
 }
 
