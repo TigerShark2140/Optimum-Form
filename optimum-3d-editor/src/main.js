@@ -1,6 +1,5 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
 import { weldAssemblyMeshes } from "./boolean-union.js";
-import { buildFemaleSkin } from "./female-skin.js?v=31";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=25";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=5";
@@ -375,8 +374,20 @@ async function loadBothModels(){
   femalePosingBody=await loadPosingBody({THREE,loader,url:new URL("./female-base-mesh-base_female.glb",import.meta.url).href,kind:"female"});
   femaleRoot.add(femalePosingBody.scene);femalePosingBody.scene.visible=activeSection==="female"&&activeLayer==="skin";
 
-  femaleSkinLayer=buildFemaleSkin(THREE,femaleRoot);
-  femaleSkinLayer.setVisible(false);
+  // The retired procedural female shell is no longer built or rendered.
+  // Keep this small compatibility adapter for existing skin-layer UI hooks;
+  // all breast controls now operate on the native female GLB breast bones.
+  femaleSkinLayer={
+    ready:true,
+    noClothing:true,
+    underwearMeshCount:0,
+    setVisible:()=>false,
+    updatePose:()=>{},
+    setBreast:(size,lift,separation)=>femalePosingBody?.setBreast(size,lift,separation)??false,
+    breastState:()=>femalePosingBody?.breastState?.()||[],
+    limbState:()=>[]
+  };
+  applyFemaleBreastControls();
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
   femaleAppearance.setVisible(activeSection==="female");
   femaleAppearance.roots.clothing.visible=activeSection==="female"&&activeLayer!=="skin";
@@ -390,7 +401,7 @@ async function loadBothModels(){
 const jointSelect=$("#joint-select"),axisSelect=$("#axis-select"),slider=$("#angle-slider"),angleValue=$("#angle-value");
 const externalAnatomySelect=$("#external-anatomy-preset"),externalAnatomyStatus=$("#external-anatomy-status");
 const breastSize=$("#female-breast-size"),breastLift=$("#female-breast-lift"),breastSpacing=$("#female-breast-spacing");
-function applyFemaleBreastControls(){femaleSkinLayer?.setBreast(Number(breastSize?.value||1),Number(breastLift?.value||0),Number(breastSpacing?.value||1));}
+function applyFemaleBreastControls(){femalePosingBody?.setBreast(Number(breastSize?.value||1),Number(breastLift?.value||0),Number(breastSpacing?.value||1));}
 [breastSize,breastLift,breastSpacing].filter(Boolean).forEach(input=>input.addEventListener("input",applyFemaleBreastControls));
 const placementBase=new THREE.Vector3(0,.875,.105);
 const placementMode=$("#apparel-transform-mode");
