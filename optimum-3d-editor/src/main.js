@@ -773,38 +773,41 @@ function populateBodyComponents(){
 }
 function encodeBodyArray(array){const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));return btoa(binary);}
 function decodeBodyArray(encoded,Ctor){const binary=atob(encoded),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);if(bytes.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Saved binary attribute has an invalid byte length.");return new Ctor(bytes.buffer);}
-async function compressBodyPayload(value){
+async function compressBodyBytes(bytes){
  if(typeof CompressionStream==="undefined")throw new Error("This browser does not support compressed local body-component storage yet.");
- const stream=new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream("gzip"));
- const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
- let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+ const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+ const packed=new Uint8Array(await new Response(stream).arrayBuffer());
+ let binary="";for(let offset=0;offset<packed.length;offset+=0x8000)binary+=String.fromCharCode(...packed.subarray(offset,Math.min(offset+0x8000,packed.length)));
  return btoa(binary);
 }
-async function decompressBodyPayload(encoded){
+async function decompressBodyBytes(encoded){
  if(typeof DecompressionStream==="undefined")throw new Error("This browser cannot restore compressed body components.");
- const binary=atob(encoded),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
- const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
- return JSON.parse(await new Response(stream).text());
+ const binary=atob(encoded),packed=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)packed[i]=binary.charCodeAt(i);
+ const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 async function saveSelectedBodyComponent(){
  const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim();
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
  if(!mesh||!mesh.userData?.modelEditCopy){partsMessage("Select an editable body component first.");return;}
  if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}
- partsMessage("Compressing the selected body component…");
+ partsMessage("Packing and compressing the selected body component…");
  try{
-  const geometry=mesh.geometry,payload={attributes:{},index:null};
+  const geometry=mesh.geometry,segments=[],attributes={};let totalBytes=0;
   for(const key of ["position","normal","uv","skinIndex","skinWeight"]){
    const attribute=geometry.getAttribute(key);if(!attribute)continue;
    if(attribute.isInterleavedBufferAttribute)throw new Error("This component uses an interleaved vertex format that cannot be saved safely yet.");
-   payload.attributes[key]={itemSize:attribute.itemSize,normalized:attribute.normalized,arrayType:attribute.array.constructor.name,dataBase64:encodeBodyArray(attribute.array)};
+   const array=attribute.array,bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength),alignment=array.BYTES_PER_ELEMENT;
+   totalBytes=Math.ceil(totalBytes/alignment)*alignment;
+   attributes[key]={itemSize:attribute.itemSize,normalized:attribute.normalized,arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};
+   segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;
   }
-  if(!payload.attributes.position)throw new Error("The selected component has no position data.");
-  const index=geometry.getIndex();
-  if(index)payload.index={arrayType:index.array.constructor.name,dataBase64:encodeBodyArray(index.array)};
-  const packed=await compressBodyPayload(payload);
-  const attributes=Object.fromEntries(Object.entries(payload.attributes).map(([key,value])=>[key,{itemSize:value.itemSize,normalized:value.normalized,arrayType:value.arrayType,byteLength:atob(value.dataBase64).length}]));
-  const record={version:3,encoding:"gzip-base64",payload:packed,name,target,meshName:mesh.name,boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,index:!!payload.index,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+  if(!attributes.position)throw new Error("The selected component has no position data.");
+  const index=geometry.getIndex();let indexMeta=null;
+  if(index){const array=index.array,bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength),alignment=array.BYTES_PER_ELEMENT;totalBytes=Math.ceil(totalBytes/alignment)*alignment;indexMeta={arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;}
+  const packed=new Uint8Array(totalBytes);for(const segment of segments)packed.set(segment.bytes,segment.offset);
+  const compressed=await compressBodyBytes(packed);
+  const record={version:4,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,index:indexMeta,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
@@ -824,14 +827,20 @@ async function loadSelectedBodyComponent(){
  const constructors={Float32Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Uint8Array};
  try{
   partsMessage("Restoring saved body component…");
-  const payload=record.version>=3?await decompressBodyPayload(record.payload):{attributes:record.attributes,index:record.index};
-  const geometry=mesh.geometry.clone();
-  for(const [key,data] of Object.entries(payload.attributes||{})){
+  const geometry=mesh.geometry.clone();let payloadBytes=null,payload=null;
+  if(record.version>=4)payloadBytes=await decompressBodyBytes(record.payload);
+  else payload=record.version>=3?await (async()=>{const binary=atob(record.payload),packed=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)packed[i]=binary.charCodeAt(i);const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));return JSON.parse(await new Response(stream).text());})():{attributes:record.attributes,index:record.index};
+  const sourceAttributes=record.version>=4?record.attributes:payload.attributes;
+  for(const [key,data] of Object.entries(sourceAttributes||{})){
    const Ctor=constructors[data.arrayType];if(!Ctor)throw new Error("Invalid "+key+" attribute type.");
-   const array=data.dataBase64?decodeBodyArray(data.dataBase64,Ctor):Array.isArray(data.data)?new Ctor(data.data):null;if(!array||array.length%data.itemSize!==0)throw new Error("Invalid "+key+" attribute data.");
+   let array;
+   if(record.version>=4){const slice=payloadBytes.slice(data.offset,data.offset+data.byteLength);if(slice.byteLength!==data.byteLength||slice.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Invalid "+key+" binary data.");array=new Ctor(slice.buffer);}
+   else array=data.dataBase64?decodeBodyArray(data.dataBase64,Ctor):Array.isArray(data.data)?new Ctor(data.data):null;
+   if(!array||array.length%data.itemSize!==0)throw new Error("Invalid "+key+" attribute data.");
    geometry.setAttribute(key,new THREE.BufferAttribute(array,data.itemSize,!!data.normalized));
   }
-  if(payload.index){const Ctor=constructors[payload.index.arrayType];if(!Ctor)throw new Error("Unsupported index format.");const array=payload.index.dataBase64?decodeBodyArray(payload.index.dataBase64,Ctor):Array.isArray(payload.index.data)?new Ctor(payload.index.data):null;if(!array)throw new Error("Invalid index data.");geometry.setIndex(new THREE.BufferAttribute(array,1));}else geometry.setIndex(null);
+  const savedIndex=record.version>=4?record.index:payload.index;
+  if(savedIndex){const Ctor=constructors[savedIndex.arrayType];if(!Ctor)throw new Error("Unsupported index format.");let array;if(record.version>=4){const slice=payloadBytes.slice(savedIndex.offset,savedIndex.offset+savedIndex.byteLength);if(slice.byteLength!==savedIndex.byteLength||slice.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Invalid index binary data.");array=new Ctor(slice.buffer);}else array=savedIndex.dataBase64?decodeBodyArray(savedIndex.dataBase64,Ctor):Array.isArray(savedIndex.data)?new Ctor(savedIndex.data):null;if(!array)throw new Error("Invalid index data.");geometry.setIndex(new THREE.BufferAttribute(array,1));}else geometry.setIndex(null);
   if(!geometry.getAttribute("position"))throw new Error("Position data is missing.");
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
   mesh.geometry.dispose();mesh.geometry=geometry;
