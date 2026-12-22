@@ -7,7 +7,7 @@ test("offline Boolean weld merges overlapping solids into one closed mesh",()=>{
  const group=new THREE.Group();
  const a=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
  const b=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
- b.position.x=.5;group.add(a,b);group.updateMatrixWorld(true);
+ b.position.set(.5,.25,.15);group.add(a,b);group.updateMatrixWorld(true);
  const result=weldAssemblyMeshes(THREE,group);
  assert.equal(result.valid,true,result.reason);
  assert.equal(result.componentCount,1);
