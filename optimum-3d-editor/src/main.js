@@ -124,6 +124,10 @@ function updatePartsAppearancePreview(detail){
  }
  if(preview){
   preview.visible=true;
+  // The standalone preview first hides every model mesh. Re-enable the
+  // selected item's own descendants as well as its group, otherwise the
+  // parent-level visibility flag leaves every generated mesh invisible.
+  preview.traverse(object=>{if(object.isMesh)object.visible=true;});
   const bounds=new THREE.Box3().setFromObject(preview);
   if(!bounds.isEmpty())frameModel(preview);
   setStatus("Selected "+kind+" · standalone Parts preview");
