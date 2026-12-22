@@ -60,7 +60,9 @@ test("Task 8 keeps nipple, vaginal detail and penis-head colours as independent 
     assert.match(html, new RegExp('data-appearance-detail-kind="' + kind + '" data-appearance-sex="female"'));
     assert.match(options, new RegExp(kind + ':"#[0-9a-f]{6}"'));
   }
+  assert.match(html, /data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
   assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
+  assert.match(options, /nippleColor:"#c88d82"/);
   assert.match(options, /penisHeadColor:"#d98f87"/);
   assert.match(options, /detailControls\.forEach/);
   assert.match(options, /version:3/);
