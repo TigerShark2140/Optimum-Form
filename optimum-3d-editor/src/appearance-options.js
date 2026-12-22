@@ -1,7 +1,7 @@
 // Device-local appearance selector state shared by Male, Female and Parts & Apparel.
 const STORAGE_KEY="optimum-3d-editor-appearance-selections-v1";
 const DEFAULTS={
- male:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a",skinTone:"#c9917c",penisHeadColor:"#d98f87"},
+ male:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a",skinTone:"#c9917c",nippleColor:"#c88d82",penisHeadColor:"#d98f87"},
  female:{hair:"none",eyes:"none",genitalia:"none",clothing:[],clothingColor:"#31445a",skinTone:"#d9a18d",nippleColor:"#d19b95",vaginalSlitColor:"#9b5e5b"}
 };
 const read=()=>{
