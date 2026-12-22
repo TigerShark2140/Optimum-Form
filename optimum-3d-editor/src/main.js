@@ -603,12 +603,31 @@ function getPartsRoot(){if(!partsTargetSelect||partsTargetSelect.value==="none")
 function getPartsMeshes(root=getPartsRoot()){
  const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position)meshes.push(object);});return meshes;
 }
+function makeIndependentEditableCopy(source){
+ if(source.userData?.modelEditCopy)return source;
+ if(source.userData?.modelEditCopyRef)return source.userData.modelEditCopyRef;
+ // SkinnedMesh.clone(false) preserves the source skeleton/bind matrices while
+ // geometry and materials are copied below. The live source remains untouched.
+ const copy=source.clone(false);
+ copy.name=source.name;
+ copy.geometry=source.geometry.clone();
+ copy.material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material.clone();
+ copy.userData={...source.userData,modelEditCopy:true,modelEditSource:source,modelEditSourceHidden:false};
+ copy.visible=true;
+ source.userData.modelEditSourceHidden=true;
+ source.userData.modelEditCopyRef=copy;
+ source.visible=false;
+ source.parent?.add(copy);
+ copy.updateMatrixWorld(true);
+ return copy;
+}
 function getCurrentEditableMeshes(){
  if(activeSection==="parts")return getPartsMeshes();
  if(activeLayer!=="skin")return [];
- if(activeSection==="female"&&femaleBodyModelId!=="base-female-v1")return femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[];
- const body=activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null;
- return body?.visibleMeshes||[];
+ const sources=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"
+  ?(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[])
+  :(activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null)?.visibleMeshes||[];
+ return sources.map(makeIndependentEditableCopy);
 }
 function syncModelEditComponentOptions(){
  const select=$("#model-edit-component");if(!select)return;
@@ -1191,7 +1210,7 @@ function select(tab){
   maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
   if(malePosingBody)malePosingBody.scene.visible=male&&activeLayer==="skin";
   syncFemaleBodyVisibility();syncFemaleRigControls();
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else o.visible=!parts&&!!o.userData?.posingBody&&male&&activeLayer==="skin";}});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else o.visible=!parts&&!!o.userData?.posingBody&&!o.userData?.modelEditSourceHidden&&male&&activeLayer==="skin";}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer!=="skin"||parts||(male&&maleReady)||(female&&femaleSkinLayer?.ready);
@@ -1233,7 +1252,7 @@ function select(tab){
   // Keep the skeleton visible as the underlying reference. The separate skin
   // groups are ready for independent loading/removal once skin assets exist.
   maleSkinRoot.visible=false;
-  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=activeSection==="male"&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1"&&!partsLegacyRemoved;else o.visible=!!o.userData?.posingBody&&activeSection==="male"&&activeLayer==="skin";}if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
+  maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=activeSection==="male"&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1"&&!partsLegacyRemoved;else o.visible=!!o.userData?.posingBody&&!o.userData?.modelEditSourceHidden&&activeSection==="male"&&activeLayer==="skin";}if(o.userData?.skeletonLayer)o.visible=!(activeSection==="male"&&activeLayer==="skin");});
   const shoulderTransitions=maleRoot.userData.maleSkinSections?.["shoulder-web"];if(shoulderTransitions)shoulderTransitions.visible=activeSection==="male"&&activeLayer==="skin";
 
   femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
