@@ -58,15 +58,14 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     object.receiveShadow = true;
     object.userData.skinLayer = true;
     object.userData.posingBody = true;
-    // The high-poly surface is the display surface. The six lower-poly
-    // material sections are retained in the GLB only as alternate source data.
-    const highPoly = /high-poly/i.test(object.name);
-    object.visible = highPoly;
+    // The base object contains the full body and the separate high-poly
+    // object supplies additional head detail. Both are required for a complete model.
+    object.visible = true;
     object.material = skinMaterial;
-    if (highPoly) visibleMeshes.push(object);
+    visibleMeshes.push(object);
   });
-  if (visibleMeshes.length !== 1) {
-    throw new Error(kind + " body must contain exactly one high-poly skinned surface; found " + visibleMeshes.length + ".");
+  if (visibleMeshes.length < 2) {
+    throw new Error(kind + " body must contain both the base body and its head-detail skinned mesh; found " + visibleMeshes.length + ".");
   }
 
   const choose = (stem, side) => findBone(bones, [stem + "." + side, stem + side, stem + "_" + side]);
