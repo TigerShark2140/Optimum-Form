@@ -38,6 +38,11 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/!Array\.isArray\(record\.groups\)/);
  assert.match(main,/The saved component index metadata is invalid/);
  assert.match(main,/indices\[i\]>=vertexCount/);
+ assert.match(main,/The saved component skin weights are incomplete/);
+ assert.match(main,/skinIndexMeta\.itemSize!==4\|\|skinWeightMeta\.itemSize!==4/);
+ assert.match(main,/skinIndices\[i\]>=record\.boneNames\.length/);
+ assert.match(main,/!Number\.isFinite\(weight\)\|\|weight<0/);
+ assert.match(main,/The saved component contains a vertex with no valid bone influence/);
  assert.match(main,/validateBodyComponentPayload\(record,payloadBytes,constructors\)/);
  assert.match(main,/attributes\[key\]=packAttribute\(attribute,key\)/);
  assert.match(main,/morphAttributes\[key\]=list\.map\(\(attribute,index\)=>packAttribute/);
