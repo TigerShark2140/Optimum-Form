@@ -890,6 +890,18 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
   if(vertexCount===null)vertexCount=count;else if(count!==vertexCount)throw new Error("The saved "+key+" attribute does not match the position vertex count.");
  }
  if(attributes.position.itemSize!==3||!vertexCount)throw new Error("The saved component position attribute is invalid.");
+ for(const [key,list] of Object.entries(record.morphAttributes||{})){
+  if(!Array.isArray(list))throw new Error("Invalid "+key+" morph attribute list.");
+  for(let index=0;index<list.length;index++){
+   const meta=list[index],Ctor=constructors[meta?.arrayType];
+   if(!Ctor||!Number.isInteger(meta.itemSize)||meta.itemSize<1)throw new Error("Invalid "+key+" morph attribute metadata.");
+   const array=readBodyByteRange(payloadBytes,meta,key+" morph "+index,Ctor);
+   if(array.length%meta.itemSize!==0||array.length/meta.itemSize!==vertexCount)throw new Error("The saved "+key+" morph attribute does not match the component vertex count.");
+  }
+ }
+ for(const group of record.groups||[]){
+  if(!Number.isInteger(group.start)||!Number.isInteger(group.count)||!Number.isInteger(group.materialIndex)||group.start<0||group.count<0||group.start+group.count>(record.index?.byteLength||0)/4&&group.start+group.count>vertexCount)throw new Error("The saved material group is invalid.");
+ }
  if(record.index){
   const Ctor=constructors[record.index.arrayType];if(!Ctor)throw new Error("Unsupported saved index type.");
   const indices=readBodyByteRange(payloadBytes,record.index,"index",Ctor);
