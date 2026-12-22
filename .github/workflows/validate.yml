@@ -490,6 +490,14 @@ jobs:
           }
           if (!/(head|neck)/i.test(maleAppearanceCheck.bounds?.headPivotName||'')) throw new Error('Male hair and eyes are not attached to the animated head pivot: ' + JSON.stringify(maleAppearanceCheck.bounds));
           if (maleAppearanceCheck.selections.some(value => !value) || maleAppearanceCheck.hair < 1 || maleAppearanceCheck.eyes < 6 || maleAppearanceCheck.clothing < 1 || maleAppearanceCheck.state.hair !== 'ponytail' || maleAppearanceCheck.state.eyes !== 'green' || (!Array.isArray(maleAppearanceCheck.state.clothing) || !maleAppearanceCheck.state.clothing.includes('t-shirt'))) throw new Error('Male appearance choices did not render and persist: ' + JSON.stringify(maleAppearanceCheck));
+          const maleColourSettings = await page.evaluate(() => {
+            const set = window.__optimumAppearance.set;
+            const results = [set('male','skinTone','#8f5c43'),set('male','nippleColor','#a96862'),set('male','penisHeadColor','#bd7771')];
+            const state = window.__optimumAppearance.state().male;
+            const stored = JSON.parse(localStorage.getItem('optimum-3d-editor-appearance-selections-v1') || 'null')?.male;
+            return { results, state, stored };
+          });
+          if (maleColourSettings.results.some(value => !value) || maleColourSettings.state.skinTone !== '#8f5c43' || maleColourSettings.state.nippleColor !== '#a96862' || maleColourSettings.state.penisHeadColor !== '#bd7771' || maleColourSettings.stored?.skinTone !== '#8f5c43' || maleColourSettings.stored?.nippleColor !== '#a96862' || maleColourSettings.stored?.penisHeadColor !== '#bd7771') throw new Error('Male skin and anatomical detail colours must be independently selectable and persist locally: ' + JSON.stringify(maleColourSettings));
           await page.locator('#skin-layer-tab').click();
           await page.waitForTimeout(200);
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-male-appearance.png' });
