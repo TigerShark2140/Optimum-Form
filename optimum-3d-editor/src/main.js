@@ -357,8 +357,9 @@ function posingBodyJointDeltas(body){
 function posingBodyLegWorldCenters(body){
  if(!body?.scene)return[];
  body.scene.updateMatrixWorld(true);
+ const allBones=[...(body.bones?.values()||[])],normalize=name=>String(name).toLowerCase().replace(/[^a-z0-9]/g,"");
  return ["upperleg02.L","upperleg02.R"].map(name=>{
-  const bone=body.bones?.get(name);
+  const bone=body.bones?.get(name)||allBones.find(item=>normalize(item.name)===normalize(name));
   return{name,center:bone?bone.getWorldPosition(new THREE.Vector3()).toArray():null};
  });
 }
