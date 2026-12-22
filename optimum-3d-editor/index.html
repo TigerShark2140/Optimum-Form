@@ -36,7 +36,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .widget-content>p:first-child{margin-top:0}
 .group-widget.is-dragging{opacity:.45;border:1px dashed var(--blue);border-radius:10px}
 .group-widget.drop-target{outline:1px solid #55a8ff;border-radius:10px}
- .parts-view-toolbar{position:relative;z-index:5;display:flex;gap:8px;margin:0 0 10px;pointer-events:auto}.parts-view-toolbar[hidden]{display:none}.parts-view-toolbar .action{flex:1;min-width:0;background:#12243aee;border-color:#42658a}.parts-view-toolbar .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}
+ .parts-view-toolbar{position:relative;z-index:5;display:flex;gap:8px;margin:0 0 10px;pointer-events:auto}.parts-view-toolbar[hidden]{display:none}.parts-view-toolbar .action{flex:1;min-width:0;background:#12243aee;border-color:#42658a}.parts-view-toolbar .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}.parts-view-toolbar>span{align-self:center;flex:1;min-width:120px}.parts-view-toolbar .action{flex:0 0 auto;min-width:88px}@media(max-width:480px){.parts-view-toolbar{flex-wrap:wrap}.parts-view-toolbar>span{flex-basis:100%}.parts-view-toolbar .action{flex:1}}
 </style>
 </head>
 <body>
@@ -51,7 +51,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <button class="layer-tab" id="skeleton-layer-tab" role="tab" aria-selected="true" aria-controls="editor-panel" data-layer="skeleton">SKELETON</button>
 <button class="layer-tab" id="skin-layer-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-layer="skin">SKIN</button>
 </nav>
-<div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span></div>
+<div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span><button class="action" id="parts-zoom-in" type="button" aria-label="Zoom closer">Zoom in +</button><button class="action" id="parts-zoom-out" type="button" aria-label="Zoom farther out">Zoom out −</button></div>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
 <div class="view-label" id="view-label">MALE SKELETON · ARTICULATED RIG</div><canvas id="model-canvas" aria-label="Rotatable 3D skeleton model"></canvas>
@@ -157,7 +157,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </main>
 <footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 041 · FULL SLEEVE APPAREL</span></footer>
 </div>
-<script type="module" src="./src/main.js?v=412"></script>
+<script type="module" src="./src/main.js?v=413"></script>
 <script type="module" src="./src/appearance-options.js?v=4"></script>
 
 <script>
