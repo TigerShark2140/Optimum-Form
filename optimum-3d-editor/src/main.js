@@ -86,7 +86,7 @@ let maleAppearance=null,femaleAppearance=null,appearanceSelections=null;
 const activePoses={male:"neutral",female:"neutral"};
 function applyAppearanceSelection(sex,selection){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
- if(appearance)appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
+ if(appearance&&["hair","eyes","clothing","clothingColor"].some(kind=>selection?.[kind]!==undefined))appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
  const body=sex==="female"?femalePosingBody:malePosingBody;
  if(selection?.skinTone&&body?.skinMaterial)body.skinMaterial.color.set(selection.skinTone);
  if(sex==="male"&&selection?.genitalia&&externalAnatomySelect&&[...externalAnatomySelect.options].some(option=>option.value===selection.genitalia)&&externalAnatomySelect.value!==selection.genitalia){
