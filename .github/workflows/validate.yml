@@ -511,7 +511,7 @@ jobs:
           const savedRigOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:Skeleton pose controls') || '[]'));
           if (JSON.stringify(rigWidgetsBefore) === JSON.stringify(rigWidgetsAfter) || JSON.stringify(savedRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Male/Female rig widgets did not reorder and persist their order: ' + JSON.stringify({ before: rigWidgetsBefore, after: rigWidgetsAfter, saved: savedRigOrder }));
           await page.locator('#female-tab').click();
-          if ((await rigPanel.locator('.group-widget').count()) !== 11 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
+          if ((await rigPanel.locator('.group-widget').count()) !== 13 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
           for (const widget of ['saved-models','parts-library']) if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the female model screen: ' + widget);
           for (const widget of ['external-anatomy','interchangeable-assembly','apparel-placement']) if (await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible()) throw new Error('Male-only optional anatomy controls must stay hidden on the female screen: ' + widget);
           const femaleRigOrder = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
