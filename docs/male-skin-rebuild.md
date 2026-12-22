@@ -111,3 +111,10 @@ A fresh browser artifact from the latest male branch validation includes neutral
 ## Recovered male source asset verification — 2026-12-22
 
 The original `male-base-mesh-base_male.glb` has been located again in the project Library and materialized for binary inspection. The recovered file is 4,498,248 bytes (SHA-256 `86c7cdfa989924b45e2e5110c131a4a4e6251ceb4e71246be68e468f3a32ca86`), with 166 nodes, one 163-joint skin, and the two expected skinned body nodes (`base_male_body` and `base_male_body.high-poly`). Its ordered joint-name hash exactly matches the inspected female source asset, with zero joint-order mismatches. This removes the missing-source-file blocker for further local inspection. The binary is not yet committed at a repository asset path, and the active loader has not yet been switched; no clean-mesh integration or deployment is claimed.
+
+
+## Latest complete browser validation — 2026-12-22
+
+The latest male-branch workflow (run 50943992851) completed successfully. JavaScript module syntax, smoke tests, static release-artifact validation, articulated male/female editor browser checks, Parts & Apparel browser checks, and the phone-sized six-layer anatomy browser checks all passed. The workflow uploaded fresh male neutral, elbow-pose and knee-pose screenshots.
+
+Visual review of those screenshots confirms the bald scalp and overall body silhouette remain intact, and the elbow/knee pose checks complete without a browser failure. The remaining visible defect is dark geometry/shading at the shoulder/axilla transition; it is still not acceptable to call the male skin visually finished. The clean supplied male GLB is still not integrated at a repository asset path or wired into the active loader, so this successful workflow validates the current editor/fallback path—not the clean-mesh rebuild. Keep PR #195 draft and do not merge/deploy as the completed replacement.
