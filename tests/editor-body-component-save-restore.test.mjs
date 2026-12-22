@@ -19,6 +19,11 @@ test("body component save/restore preserves rig mapping and is limited to the so
 
  assert.match(main,/async function saveSelectedBodyComponent\(\)/);
  assert.match(main,/async function loadSelectedBodyComponent\(\)/);
+ assert.match(main,/function readBodyByteRange\(payloadBytes,meta,label,Ctor\)/);
+ assert.match(main,/Number\.isSafeInteger\(meta\.offset\)/);
+ assert.match(main,/meta\.offset\+meta\.byteLength>payloadBytes\.byteLength/);
+ assert.match(main,/readBodyByteRange\(payloadBytes,data,key,Ctor\)/);
+ assert.match(main,/readBodyByteRange\(payloadBytes,savedIndex,"index",Ctor\)/);
  assert.match(main,/attributes\[key\]=\{itemSize:attribute\.itemSize/);
  assert.match(main,/function encodeBodyArray\(array\)/);
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
