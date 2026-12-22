@@ -88,8 +88,20 @@ function applyAppearanceSelection(sex,selection){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
  if(appearance&&["hair","eyes","clothing","clothingColor"].some(kind=>selection?.[kind]!==undefined))appearance.apply({hair:selection?.hair,eyes:selection?.eyes,clothing:selection?.clothing,clothingColor:selection?.clothingColor});
  const body=sex==="female"?femalePosingBody:malePosingBody;
- if(selection?.nippleColor&&sex==="female"&&body?.surfaceMaterials?.nipple)body.surfaceMaterials.nipple.color.set(selection.nippleColor);
- if(selection?.vaginalSlitColor&&sex==="female"&&body?.surfaceMaterials?.vaginalSlit)body.surfaceMaterials.vaginalSlit.color.set(selection.vaginalSlitColor);
+ if(selection?.nippleColor&&sex==="female"&&body?.surfaceMaterials?.nipple){
+  body.surfaceMaterials.nipple.color.set(selection.nippleColor);
+  for(const source of body.visibleMeshes||[])if(source.userData?.surfaceDetail==="nipple-pigment"){
+   const editable=modelEditCopies.get(source),materials=editable?(Array.isArray(editable.material)?editable.material:[editable.material]):[];
+   for(const material of materials)if(material?.color)material.color.set(selection.nippleColor);
+  }
+ }
+ if(selection?.vaginalSlitColor&&sex==="female"&&body?.surfaceMaterials?.vaginalSlit){
+  body.surfaceMaterials.vaginalSlit.color.set(selection.vaginalSlitColor);
+  for(const source of body.visibleMeshes||[])if(source.userData?.surfaceDetail==="vaginal-slit"){
+   const editable=modelEditCopies.get(source),materials=editable?(Array.isArray(editable.material)?editable.material:[editable.material]):[];
+   for(const material of materials)if(material?.color)material.color.set(selection.vaginalSlitColor);
+  }
+ }
  if(selection?.penisHeadColor&&sex==="male"){
   for(const root of [externalAnatomyRoot,legacyAnatomyRoot])root.traverse(object=>{
    if(object.userData?.surfaceDetail!=="penis-head"&&!/^Glans/i.test(object.name||""))return;
