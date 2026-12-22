@@ -78,3 +78,8 @@ test('Legacy 1 recovered surface is explicitly enabled before it is attached', (
 test("Parts target selection loads and synchronizes the Legacy 1 attachment", async () => {
   assert.match(main, /externalAnatomySelect\.value="legacy-1";\s*selectExternalAnatomy\(\)/);
 });
+
+test("Parts eraser always includes the hit triangle after face-map edits", () => {
+  assert.match(main, /const hitCurrentFace=Number\.isInteger\(hit\.faceIndex\)\?hit\.faceIndex:-1,hitBaseFace=hitCurrentFace>=0\?\(mesh\.userData\.partsCurrentFaceMap\?\.\[hitCurrentFace\]\?\?hitCurrentFace\):-1/);
+  assert.match(main, /face===hitBaseFace\|\|centroid\.distanceTo\(center\)<=radius/);
+});
