@@ -400,7 +400,10 @@ jobs:
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
           const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (maleBodyTarget.target !== 'male-body' || maleBodyTarget.meshCount < 1 || maleBodyTarget.visibleSkin < 1 || maleBodyTarget.visibleSkeleton.length !== 0 || maleBodyTarget.externalVisible || maleBodyTarget.legacyVisible) throw new Error('Selecting the male body in Parts & Apparel must show only its editable skin copies and hide the original skeleton/anatomy: ' + JSON.stringify(maleBodyTarget));
+          if (maleBodyTarget.target !== 'male-body' || maleBodyTarget.meshCount < 1 || maleBodyTarget.visibleSkin < 1 || maleBodyTarget.visibleSkeleton.length !== 0 || maleBodyTarget.externalVisible || maleBodyTarget.legacyVisible || !await page.locator('#parts-assembly-tools').isHidden()) throw new Error('Selecting the male body in Parts & Apparel must show only its editable skin copies, hide the original skeleton/anatomy, and hide the separate assembly builder: ' + JSON.stringify(maleBodyTarget));
+          await page.locator('#parts-tool').selectOption('erase');
+          if ((await page.evaluate(() => window.__optimumPartsEditor.state().tool)) !== 'erase') throw new Error('Surface-removal tool could not be activated for the selected body.');
+          await page.locator('#parts-tool').selectOption('select');
           await page.locator('#parts-target').selectOption('female-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
           const femaleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
