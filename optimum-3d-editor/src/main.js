@@ -1204,8 +1204,9 @@ function ensurePaintableMesh(mesh,baseTone){
   // Float attributes are already in 0..1; unnormalized integer attributes use
   // their storage range. This prevents 0..255 brush values corrupting float data.
   const source=color,colors=new Uint8Array(position.count*3);
+  const signedInteger=source.array instanceof Int8Array||source.array instanceof Int16Array||source.array instanceof Int32Array;
   const integerScale=ArrayBuffer.isView(source.array)&&!(source.array instanceof Float32Array)&&!(source.array instanceof Float64Array)
-   ?(2**(8*source.array.BYTES_PER_ELEMENT))-1:1;
+   ?(signedInteger?(2**(8*source.array.BYTES_PER_ELEMENT-1))-1:(2**(8*source.array.BYTES_PER_ELEMENT))-1):1;
   for(let i=0;i<position.count;i++){
    const values=[source.getX(i),source.getY(i),source.getZ(i)];
    for(let channel=0;channel<3;channel++){
