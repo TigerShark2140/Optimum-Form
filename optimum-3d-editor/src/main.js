@@ -1069,7 +1069,7 @@ resize();animate();loadBothModels();
   skinLayerNotice.textContent=female?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
-  maleRoot.visible=male||parts&&partsPreviewSelection.sex==="male";femaleRoot.visible=female||parts&&partsPreviewSelection.sex==="female";if(parts){if(partsPreviewSelection.kind&&partsPreviewSelection.kind!=="genitalia")updatePartsAppearancePreview(partsPreviewSelection);refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}
+  maleRoot.visible=male||parts&&(!partsPreviewSelection.sex||partsPreviewSelection.sex==="male");femaleRoot.visible=female||parts&&partsPreviewSelection.sex==="female";if(parts){if(partsPreviewSelection.kind&&partsPreviewSelection.kind!=="genitalia")updatePartsAppearancePreview(partsPreviewSelection);refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}
   document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   document.querySelectorAll('[data-widget-id="external-anatomy"],[data-widget-id="interchangeable-assembly"],[data-widget-id="apparel-placement"]').forEach(widget=>widget.hidden=!male);
   maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
