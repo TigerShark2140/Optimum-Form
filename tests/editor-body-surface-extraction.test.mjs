@@ -16,6 +16,7 @@ test("selected body surface extracts to an independent articulated mesh",()=>{
  assert.match(main,/extractedSurface:true/);
  assert.match(main,/source\.parent\?\.add\(extracted\)/);
  assert.match(main,/The source body was left unchanged/);
+ assert.match(main,/extractedMeshes:meshes\.filter\(mesh=>mesh\.userData\?\.extractedSurface\|\|mesh\.userData\?\.restoredBodyComponentName\)/);
  assert.match(main,/surfaceSelectStrokeActive/);
  assert.match(html,/id="parts-extract-brush"/);
  assert.match(html,/id="parts-extract-surface"/);
