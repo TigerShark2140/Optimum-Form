@@ -987,7 +987,7 @@ resize();animate();loadBothModels();
  const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;saveSectionCamera(activeSection);activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();
+  const section=tab.dataset.section;saveSectionCamera(activeSection);activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();controls.minDistance=parts ? 0.08 : 0.65;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
   maleAppearance?.setVisible(male);femaleAppearance?.setVisible(female);
   if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=male&&activeLayer!=="skin";
@@ -1011,6 +1011,9 @@ resize();animate();loadBothModels();
   }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
  }
 
+ const zoomParts=(factor)=>{if(activeSection!=="parts")return;controls.minDistance=0.08;const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(factor);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();};
+ $("#parts-zoom-in")?.addEventListener("click",()=>zoomParts(.68));
+ $("#parts-zoom-out")?.addEventListener("click",()=>zoomParts(1.35));
  const layerTabs=[...document.querySelectorAll(".layer-tab")];
  const skinLayerNotice=(()=>{
   const notice=document.createElement("div");
