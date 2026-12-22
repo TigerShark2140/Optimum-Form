@@ -20,9 +20,8 @@ test("female native breast bones drive size, lift and spacing controls", () => {
   assert.match(loader, /findBone\(rigBones, \["breast\." \+ side, "breast" \+ side, "breast_" \+ side, "breast-" \+ side\]\)/);
   assert.match(loader, /setBreast\(sizeValue = 1, lift = 0, separation = 1\)/);
   assert.match(loader, /femaleNippleMaterial/);
-  assert.match(loader, /femaleBodyDetailMaterial/);
   assert.match(loader, /nipple-pigment/);
-  assert.match(loader, /body-slit-pigment/);
+  assert.doesNotMatch(loader, /femaleBodyDetailMaterial|body-slit-pigment/);
   assert.match(loader, /rest\.bone\.scale\.copy\(rest\.scale\)\.multiplyScalar\(size\)/);
   assert.match(loader, /rest\.bone\.position\.x \+= rest\.side \* \(spread - 1\) \* \.035/);
   assert.match(loader, /rest\.bone\.position\.y \+= rise/);
