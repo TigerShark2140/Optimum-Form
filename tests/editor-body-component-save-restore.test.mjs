@@ -38,7 +38,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/array\.length\/meta\.itemSize!==vertexCount/);
  assert.match(main,/const elementCount=indexMeta&&indexCtor\?indexMeta\.byteLength\/indexCtor\.BYTES_PER_ELEMENT:vertexCount/);
 
- assert.match(main,/\(mesh\.parent\|\|getPartsRoot\(\)\)\?\.add\(extracted\)/);
+ assert.match(main,/const parent=mesh\.parent\|\|getPartsRoot\(\)/);
  assert.match(main,/function encodeBodyArray\(array\)/);
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
  assert.match(main,/async function compressBodyBytes\(bytes\)/);
@@ -61,5 +61,8 @@ test("extracted surfaces save and reload as separate articulated parts",()=>{
  assert.match(main,/const rigSource=meshes\.find\(item=>item\.name===\(record\.rigSourceMeshName\|\|record\.meshName\)/);
  assert.match(main,/if\(record\.extractedSurface\)\{/);
  assert.match(main,/const extracted=new THREE\.SkinnedMesh\(geometry,materials\)/);
- assert.match(main,/\(mesh\.parent\|\|getPartsRoot\(\)\)\?\.add\(extracted\)/);
+ assert.match(main,/restoredBodyComponentName:record\.name/);
+ assert.match(main,/const previous=getPartsMeshes\(parent\)\.find\(item=>item!==mesh&&item\.userData\?\.restoredBodyComponentName===record\.name/);
+ assert.match(main,/previous\.removeFromParent\(\)/);
+ assert.match(main,/parent\?\.add\(extracted\)/);
 });
