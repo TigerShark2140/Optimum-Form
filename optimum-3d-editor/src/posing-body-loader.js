@@ -94,7 +94,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
       }
       object.geometry.computeBoundingBox();
       const bounds = object.geometry.boundingBox;
-      if (bounds && bounds.min.y > 1.13 && bounds.max.y < 1.19 && bounds.min.z > 0.12 && bounds.max.z < 0.18) {
+      if (!object.userData.surfaceDetail && bounds && bounds.min.y > 1.13 && bounds.max.y < 1.19 && bounds.min.z > 0.12 && bounds.max.z < 0.18) {
         object.material = femaleNippleMaterial;
         object.userData.surfaceDetail = "nipple-pigment";
         surfaceDetails.nippleMeshes++;
