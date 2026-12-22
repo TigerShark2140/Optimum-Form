@@ -91,8 +91,46 @@ window.addEventListener("optimum-appearance-ready",event=>{
  if(appearanceSelections?.male)applyAppearanceSelection("male",appearanceSelections.male);
  if(appearanceSelections?.female)applyAppearanceSelection("female",appearanceSelections.female);
 });
+let partsPreviewSelection={sex:null,kind:null,value:null};
+function isWithinGroup(object,group){for(let node=object;node;node=node.parent)if(node===group)return true;return false;}
+function updatePartsAppearancePreview(detail){
+ const sex=detail.sex||"male",kind=detail.kind==="clothingColor"?(partsPreviewSelection.kind||"clothing"):detail.kind;
+ partsPreviewSelection={sex,kind,value:detail.value};
+ const root=sex==="female"?femaleRoot:maleRoot,appearance=sex==="female"?femaleAppearance:maleAppearance;
+ maleRoot.visible=sex==="male";femaleRoot.visible=sex==="female";
+ maleAppearance?.setVisible(sex==="male");femaleAppearance?.setVisible(sex==="female");
+ root.traverse(object=>{if(object.isMesh)object.visible=false;});
+ externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;
+ if(kind==="genitalia"){
+  const target=partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
+  target.visible=target.children.length>0&&!partsLegacyRemoved;
+  if(target.visible){root.visible=true;frameModel(target);setStatus("Selected anatomy · standalone Parts preview");}
+  else setStatus("Selected anatomy is still loading");
+  return;
+ }
+ const roots=appearance?.roots;
+ if(!roots){setStatus("Appearance preview is loading");return;}
+ let preview=null;
+ if(kind==="hair")preview=roots.hair;
+ else if(kind==="eyes")preview=roots.eyes;
+ else if(kind==="clothing"){
+  const selected=Array.isArray(detail.value)?detail.value:[detail.value];
+  const style=[...selected].reverse().find(value=>value&&value!=="none");
+  preview=style?roots.clothing.children.find(item=>item.userData?.clothingStyle===style)||null:null;
+ }
+ if(preview){
+  preview.visible=true;
+  const bounds=new THREE.Box3().setFromObject(preview);
+  if(!bounds.isEmpty())frameModel(preview);
+  setStatus("Selected "+kind+" · standalone Parts preview");
+ }else setStatus("No "+kind+" selected · Parts preview is empty");
+}
 window.addEventListener("optimum-appearance-change",event=>{
  const detail=event.detail||{};
+ if(detail.host==="parts"){
+  if(detail.kind==="genitalia"){partsPreviewSelection={sex:detail.sex,kind:"genitalia",value:detail.value};return;}
+  updatePartsAppearancePreview(detail);return;
+ }
  if(detail.sex&&detail.kind&&detail.kind!=="genitalia")applyAppearanceSelection(detail.sex,{[detail.kind]:detail.value});
 });
 function setStatus(message,error=false){if(graphicsError){message="3D graphics unavailable";error=true;}state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
@@ -1014,9 +1052,9 @@ resize();animate();loadBothModels();
  const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
  function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;saveSectionCamera(activeSection);activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();controls.minDistance=parts ? 0.08 : 0.65;
+  const section=tab.dataset.section;saveSectionCamera(activeSection);if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();controls.minDistance=parts ? 0.08 : 0.65;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
-  maleAppearance?.setVisible(male);femaleAppearance?.setVisible(female);
+  maleAppearance?.setVisible(male||parts&&partsPreviewSelection.sex==="male");femaleAppearance?.setVisible(female||parts&&partsPreviewSelection.sex==="female");
   if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=male&&activeLayer!=="skin";
   if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=female&&activeLayer!=="skin";
   maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(female&&activeLayer==="skin");
@@ -1027,7 +1065,7 @@ resize();animate();loadBothModels();
   skinLayerNotice.textContent=female?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   canvas.style.display="block";label.style.display="";hint.style.display="";
   placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
-  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}
+  maleRoot.visible=male||parts&&partsPreviewSelection.sex==="male";femaleRoot.visible=female||parts&&partsPreviewSelection.sex==="female";if(parts){if(partsPreviewSelection.kind&&partsPreviewSelection.kind!=="genitalia")updatePartsAppearancePreview(partsPreviewSelection);refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}
   document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   document.querySelectorAll('[data-widget-id="external-anatomy"],[data-widget-id="interchangeable-assembly"],[data-widget-id="apparel-placement"]').forEach(widget=>widget.hidden=!male);
   maleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=parts?(!partsHideMain&&partsBoneView&&/^pelvis$/i.test(o.name)):!(male&&activeLayer==="skin");});
