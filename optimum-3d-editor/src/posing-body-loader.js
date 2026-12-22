@@ -96,7 +96,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     bone.userData.optimumDelta = { x: 0, y: 0, z: 0 };
   }
 
-  scene.userData.posingBody = true;
+  scene.userData.bodyScene = true;
   scene.userData.bodyKind = kind;
   scene.userData.bodyBoneCount = bones.size;
   scene.userData.bodyMeshCount = bodyNodes.length;
