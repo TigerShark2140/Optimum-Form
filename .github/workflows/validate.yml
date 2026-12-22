@@ -867,8 +867,10 @@ jobs:
           }, null, { timeout: 10000 });
           if (!(await appPage.locator('#rehab-selected-anatomy').count())) throw new Error('Rehabilitation tab is missing its selected-anatomy context panel.');
 
-          // Verify the embedded error bridge and that retry remounts a fresh working viewer.
+          // A bridge-level error can occur while the embedded viewer remains healthy.
+          // Retry should restore the parent status without needlessly re-downloading all anatomy layers.
           anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
+          const originalViewerFrame = await appPage.locator('.anatomy-centre iframe[title="Shared interactive male anatomy model"]').elementHandle();
           await anatomyFrame.evaluate(() => window.parent.postMessage({
             type: 'optimum-anatomy-error',
             error: 'Embedded retry regression check'
@@ -878,21 +880,13 @@ jobs:
           await appPage.getByRole('button', { name: 'Try loading again', exact: true }).click();
           await appPage.waitForFunction(() => {
             const iframe = document.querySelector('.anatomy-centre iframe[title="Shared interactive male anatomy model"]');
-            if (!iframe) return false;
-            try { return iframe.contentWindow.location.href.includes('/anatomy-lab-v2/index.html'); }
-            catch { return false; }
+            const button = document.querySelector('#muscle-model-load');
+            try {
+              return iframe?.contentWindow?.document?.querySelector('#status')?.textContent?.startsWith('Ready') &&
+                button?.textContent === '3D anatomy ready' && button.disabled;
+            } catch { return false; }
           }, null, { timeout: 30000 });
-          await appPage.waitForFunction(() => Array.from(document.querySelector('.anatomy-centre iframe')?.contentWindow ? [document.querySelector('.anatomy-centre iframe').contentWindow] : []).some(frame => {
-            try { return !!frame.document.querySelector('#status'); } catch { return false; }
-          }), null, { timeout: 30000 });
-          anatomyFrame = appPage.frames().find(frame => frame.url().includes('/anatomy-lab-v2/index.html'));
-          if (!anatomyFrame) throw new Error('Retry iframe navigation did not complete within 30 seconds.');
-          await anatomyFrame.waitForFunction(() => {
-            const text = document.querySelector('#status')?.textContent || '';
-            return text.startsWith('Ready') || text.startsWith('Model failed');
-          }, null, { timeout: 90000 });
-          const retryStatus = await anatomyFrame.locator('#status').textContent();
-          if (!retryStatus.startsWith('Ready')) throw new Error('Embedded anatomy retry did not recover: ' + retryStatus);
+          if (!(await originalViewerFrame.evaluate(frame => frame.isConnected))) throw new Error('Retry unnecessarily replaced a healthy anatomy viewer instead of restoring its ready state.');
           await appPage.close();
           await browser.close();
           NODE
