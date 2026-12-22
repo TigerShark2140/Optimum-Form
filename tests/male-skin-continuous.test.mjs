@@ -75,14 +75,14 @@ test('pants and shorts are clipped to the lower-body anatomy envelope', () => {
 });
 
 
-test('female skin exposes the requested ears, breast details and external anatomy', () => {
-  const female = readFileSync(new URL('../optimum-3d-editor/src/female-skin.js', import.meta.url), 'utf8');
-  assert.match(main, /female-skin\.js\?v=3[01]/);
-  for (const detail of ['Female skin · ear ','Areola ','Nipple ','Labia majora ','Labia minora ','Clitoral hood','Vaginal slit · distinct natural tone','Urethral opening']) assert.ok(female.includes(detail), 'Missing female skin detail: ' + detail);
-  assert.match(female, /pubic hair/);
-  assert.match(female, /userData\.femaleSkinLayer=true/);
-  assert.match(female, /mesh\.scale\.set\(radius,length\*1\.45,radius\*\.98\)/);
-  assert.match(female, /neckBottom/);
+test('female base body uses the native female GLB with separate breast controls', () => {
+  const loader = readFileSync(new URL('../optimum-3d-editor/src/posing-body-loader.js', import.meta.url), 'utf8');
+  assert.match(main, /female-base-mesh-base_female\.glb/);
+  assert.doesNotMatch(main, /buildFemaleSkin|from "\.\/female-skin\.js/);
+  assert.match(loader, /breastBones = kind === "female"/);
+  assert.match(loader, /setBreast\(sizeValue = 1, lift = 0, separation = 1\)/);
+  assert.match(main, /underwearMeshCount:0/);
+  assert.match(main, /pose\("aPose","female"\)/);
 });
 
 test('Legacy 1 is reparented outside the hidden pelvis skeleton in Parts view', () => {
