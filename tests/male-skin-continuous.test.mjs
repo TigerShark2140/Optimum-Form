@@ -16,7 +16,8 @@ test('male and female body models use their native articulated GLB skin surfaces
   assert.match(loader, /setPosingBodyJoint/);
   assert.match(loader, /optimumRestQuaternion/);
   assert.match(main, /malePosingBody\.scene\.visible=male&&activeLayer==="skin"/);
-  assert.match(main, /femalePosingBody\.scene\.visible=female&&activeLayer==="skin"/);
+  assert.match(main, /function syncFemaleBodyVisibility\(\)/);
+  assert.match(main, /femalePosingBody\.scene\.visible=skinVisible&&femaleBodyModelId==="base-female-v1"/);
 });
 
 test('optional Legacy 1 remains separate from the new male base body', () => {
