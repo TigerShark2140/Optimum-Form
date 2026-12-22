@@ -169,7 +169,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     breastState() {
       return breastRest.map(rest => ({
         name: rest.bone.name,
-        position: rest.bone.position.toArray(),
+        position: { x: rest.bone.position.x, y: rest.bone.position.y, z: rest.bone.position.z },
         scale: rest.bone.scale.toArray()
       }));
     }
