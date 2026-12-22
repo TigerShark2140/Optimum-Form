@@ -621,6 +621,7 @@ function makeIndependentEditableCopy(source){
  const copy=source.clone(false);
  copy.name=source.name;
  copy.geometry=source.geometry.clone();
+ copy.geometry.computeBoundingBox();copy.geometry.computeBoundingSphere();
  copy.material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material.clone();
  copy.userData={...source.userData,modelEditCopy:true,modelEditSourceHidden:false};
  copy.visible=true;
