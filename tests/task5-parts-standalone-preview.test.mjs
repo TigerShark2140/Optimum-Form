@@ -19,6 +19,7 @@ test('Parts preview isolates one selected appearance item without showing the fu
   assert.match(main, /appearance\?\.apply\(\{\[detail\.kind\]:detail\.value\}\)/);
   assert.match(main, /root\.traverse\(object=>\{if\(object\.isMesh\)object\.visible=false;\}\)/);
   assert.match(main, /preview=roots\.hair/);
+  assert.match(main, /preview\.traverse\(object=>\{if\(object\.isMesh\)object\.visible=true;\}\)/);
   assert.match(main, /preview=roots\.eyes/);
   assert.match(main, /item\.userData\?\.clothingStyle===style/);
   assert.match(main, /Selected .*standalone Parts preview/);
