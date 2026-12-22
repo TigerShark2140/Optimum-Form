@@ -474,6 +474,18 @@ jobs:
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Restored “CI Extracted Shoulder”'), null, { timeout: 30000 });
           const extractedRestored = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!extractedRestored.extractedMeshes?.some(mesh => mesh.name === 'CI Extracted Shoulder' && mesh.skinned && mesh.boneCount >= 20)) throw new Error('Reloading an extracted part must restore it as a separate articulated mesh: ' + JSON.stringify(extractedRestored.extractedMeshes));
+          const beforePoseSamples = extractedRestored.extractedMeshes.find(mesh => mesh.name === 'CI Extracted Shoulder')?.worldSample || [];
+          if (beforePoseSamples.length < 2) throw new Error('The restored extracted part did not expose enough world-space vertices for articulation validation.');
+          await page.locator('#male-tab').tap();
+          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('[data-pose="xpose"]').click();
+          await page.waitForTimeout(900);
+          await page.locator('#parts-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body', null, { timeout: 15000 });
+          const posedExtracted = await page.evaluate(() => window.__optimumPartsEditor.state().extractedMeshes?.find(mesh => mesh.name === 'CI Extracted Shoulder'));
+          if (!posedExtracted?.worldSample || posedExtracted.worldSample.length !== beforePoseSamples.length) throw new Error('The extracted part disappeared after the source rig pose changed.');
+          const movedVertices = posedExtracted.worldSample.some((point, index) => Math.hypot(point[0]-beforePoseSamples[index][0],point[1]-beforePoseSamples[index][1],point[2]-beforePoseSamples[index][2]) > 0.0001);
+          if (!movedVertices) throw new Error('The restored extracted part did not follow the articulated body when the source rig moved into X-pose.');
           await page.locator('#parts-tool').selectOption('select');
           await page.locator('#parts-tool').selectOption('erase');
           if ((await page.evaluate(() => window.__optimumPartsEditor.state().tool)) !== 'erase') throw new Error('Surface-removal tool could not be activated for the selected body.');
