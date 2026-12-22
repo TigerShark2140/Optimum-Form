@@ -880,6 +880,11 @@ function readBodyByteRange(payloadBytes,meta,label,Ctor){
 }
 function validateBodyComponentPayload(record,payloadBytes,constructors){
  if(!(payloadBytes instanceof Uint8Array)||!Number.isSafeInteger(record.rawByteLength)||record.rawByteLength!==payloadBytes.byteLength||payloadBytes.byteLength>64*1024*1024)throw new Error("The saved component payload size is invalid or exceeds the safe restore limit.");
+ if(typeof record.name!=="string"||!record.name.trim()||!["male-body","female-body"].includes(record.target))throw new Error("The saved component identity is invalid.");
+ if(!Array.isArray(record.boneNames)||record.boneNames.some(name=>typeof name!=="string"||!name))throw new Error("The saved component rig mapping is invalid.");
+ const transform=record.transform,validVector=(value,length)=>Array.isArray(value)&&value.length===length&&value.every(Number.isFinite);
+ if(!transform||!validVector(transform.position,3)||!validVector(transform.scale,3)||!Array.isArray(transform.rotation)||transform.rotation.length!==4||!transform.rotation.slice(0,3).every(Number.isFinite)||!["XYZ","YZX","ZXY","XZY","YXZ","ZYX"].includes(transform.rotation[3]))throw new Error("The saved component transform is invalid.");
+ if(!Array.isArray(record.groups)||!Array.isArray(record.materials)||!record.materials.length)throw new Error("The saved component material or group definitions are invalid.");
  const attributes=record.attributes;if(!attributes||typeof attributes!=="object"||!attributes.position)throw new Error("The saved component has no valid position attribute.");
  let vertexCount=null;
  for(const [key,meta] of Object.entries(attributes)){
@@ -900,9 +905,9 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
   }
  }
  const indexMeta=record.index,indexCtor=indexMeta?constructors[indexMeta.arrayType]:null;
- const elementCount=indexMeta&&indexCtor?indexMeta.byteLength/indexCtor.BYTES_PER_ELEMENT:vertexCount;
- const materialCount=Array.isArray(record.materials)?record.materials.length:0;
- if(!materialCount)throw new Error("The saved component has no valid material definitions.");
+ if(indexMeta&&(!indexCtor||!Number.isSafeInteger(indexMeta.offset)||!Number.isSafeInteger(indexMeta.byteLength)||indexMeta.offset<0||indexMeta.byteLength<=0||indexMeta.byteLength%indexCtor.BYTES_PER_ELEMENT!==0||indexMeta.offset+indexMeta.byteLength>payloadBytes.byteLength))throw new Error("The saved component index metadata is invalid.");
+ const elementCount=indexMeta?indexMeta.byteLength/indexCtor.BYTES_PER_ELEMENT:vertexCount;
+ const materialCount=record.materials.length;
  for(const group of record.groups||[]){
   if(!Number.isInteger(group.start)||!Number.isInteger(group.count)||!Number.isInteger(group.materialIndex)||group.start<0||group.count<0||group.materialIndex<0||group.materialIndex>=materialCount||group.start%3!==0||group.count%3!==0||group.start+group.count>elementCount)throw new Error("The saved material group is invalid.");
  }
