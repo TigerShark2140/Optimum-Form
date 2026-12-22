@@ -906,20 +906,22 @@ async function saveSelectedBodyComponent(){
  partsMessage("Packing and compressing the selected body component…");
  try{
   const geometry=mesh.geometry,segments=[],attributes={};let totalBytes=0;
-  for(const key of ["position","normal","uv","color","skinIndex","skinWeight"]){
-   const attribute=geometry.getAttribute(key);if(!attribute)continue;
-   if(attribute.isInterleavedBufferAttribute)throw new Error("This component uses an interleaved vertex format that cannot be saved safely yet.");
+  const packAttribute=(attribute,label)=>{
+   if(attribute.isInterleavedBufferAttribute)throw new Error("The "+label+" attribute uses an interleaved format that cannot be saved safely yet.");
    const array=attribute.array,bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength),alignment=array.BYTES_PER_ELEMENT;
    totalBytes=Math.ceil(totalBytes/alignment)*alignment;
-   attributes[key]={itemSize:attribute.itemSize,normalized:attribute.normalized,arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};
-   segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;
-  }
+   const meta={itemSize:attribute.itemSize,normalized:attribute.normalized,arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};
+   segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;return meta;
+  };
+  for(const key of ["position","normal","uv","color","skinIndex","skinWeight"]){const attribute=geometry.getAttribute(key);if(attribute)attributes[key]=packAttribute(attribute,key);}
+  const morphAttributes={};
+  for(const [key,list] of Object.entries(geometry.morphAttributes||{}))morphAttributes[key]=list.map((attribute,index)=>packAttribute(attribute,key+" morph "+index));
   if(!attributes.position)throw new Error("The selected component has no position data.");
   const index=geometry.getIndex();let indexMeta=null;
   if(index){const array=index.array,bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength),alignment=array.BYTES_PER_ELEMENT;totalBytes=Math.ceil(totalBytes/alignment)*alignment;indexMeta={arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;}
   const packed=new Uint8Array(totalBytes);for(const segment of segments)packed.set(segment.bytes,segment.offset);
   const compressed=await compressBodyBytes(packed);
-  const record={version:4,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,index:indexMeta,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+  const record={version:4,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
@@ -957,6 +959,16 @@ async function loadSelectedBodyComponent(){
   const savedIndex=record.version>=4?record.index:payload.index;
   if(savedIndex){const Ctor=constructors[savedIndex.arrayType];if(!Ctor)throw new Error("Unsupported index format.");let array;if(record.version>=4)array=readBodyByteRange(payloadBytes,savedIndex,"index",Ctor);else array=savedIndex.dataBase64?decodeBodyArray(savedIndex.dataBase64,Ctor):Array.isArray(savedIndex.data)?new Ctor(savedIndex.data):null;if(!array)throw new Error("Invalid index data.");geometry.setIndex(new THREE.BufferAttribute(array,1));}else geometry.setIndex(null);
   if(!geometry.getAttribute("position"))throw new Error("Position data is missing.");
+  geometry.morphAttributes={};
+  for(const [key,list] of Object.entries(record.morphAttributes||{})){
+   geometry.morphAttributes[key]=list.map((data,index)=>{
+    const Ctor=constructors[data.arrayType];if(!Ctor)throw new Error("Invalid "+key+" morph attribute type.");
+    const array=readBodyByteRange(payloadBytes,data,key+" morph "+index,Ctor);
+    if(array.length%data.itemSize!==0)throw new Error("Invalid "+key+" morph attribute data.");
+    return new THREE.BufferAttribute(array,data.itemSize,!!data.normalized);
+   });
+  }
+  geometry.morphTargetsRelative=!!record.morphTargetsRelative;
   geometry.clearGroups();
   for(const group of record.groups||[])geometry.addGroup(group.start,group.count,group.materialIndex);
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
@@ -967,7 +979,7 @@ async function loadSelectedBodyComponent(){
    extracted.name=record.name;extracted.bind(mesh.skeleton,mesh.bindMatrix);
    extracted.position.fromArray(record.transform.position);extracted.rotation.fromArray(record.transform.rotation);extracted.scale.fromArray(record.transform.scale);
    extracted.userData={modelEditCopy:true,extractedSurface:true,rigSourceMeshName:record.rigSourceMeshName||record.meshName,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i)};
-   getPartsRoot()?.add(extracted);restored=extracted;
+   (mesh.parent||getPartsRoot())?.add(extracted);restored=extracted;
   }else{
    mesh.geometry.dispose();mesh.geometry=geometry;
    if(geometry.getAttribute("color")){const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}}
