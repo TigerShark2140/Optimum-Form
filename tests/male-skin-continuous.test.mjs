@@ -2,60 +2,49 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const skin = readFileSync(new URL('../optimum-3d-editor/src/male-skin-continuous.js', import.meta.url), 'utf8');
-const source = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
+const loader = readFileSync(new URL('../optimum-3d-editor/src/posing-body-loader.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../optimum-3d-editor/src/main.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta.url), 'utf8');
 const workflow = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
 
-test('male skin is rebuilt as one welded, continuously skinned body surface', () => {
-  assert.match(main, /male-skin-continuous\.js\?v=35/);
-  assert.match(skin, /continuousUnifiedSurface:true/);
-  assert.match(skin, /new THREE\.SkinnedMesh\(geometry,material\)/);
-  assert.match(skin, /mergeBodySections/);
-  assert.match(skin, /Weld by position alone across UV seams/);
-  assert.match(skin, /bodySkinnedMeshes:1/);
-  assert.match(skin, /independentJointShells:0/);
-  assert.match(skin, /independentJointCaps:0/);
-  assert.match(skin, /const createShoulderWeb=\(\)=>\{\}/);
-  assert.match(skin, /axillaryWebCount:shoulderPatchSpecs.length/);
-  assert.match(skin, /shoulderWebTriangles/);
-  assert.match(skin, /shoulder-web/);
-  assert.match(skin, /positionKey\(point\)/);
-  assert.match(skin, /weightSums/);
-  assert.match(skin, /skinWeight/);
-  assert.match(skin, /normalFallbackVertices/);
+test('male and female body models use their native articulated GLB skin surfaces', () => {
+  assert.match(main, /male-base-mesh-base_male\.glb/);
+  assert.match(main, /female-base-mesh-base_female\.glb/);
+  assert.match(main, /loadPosingBody\(/);
+  assert.match(loader, /object\.isSkinnedMesh/);
+  assert.match(loader, /bodyNodes/);
+  assert.match(loader, /setPosingBodyJoint/);
+  assert.match(loader, /optimumRestQuaternion/);
+  assert.match(main, /malePosingBody\.scene\.visible=male&&activeLayer==="skin"/);
+  assert.match(main, /femalePosingBody\.scene\.visible=female&&activeLayer==="skin"/);
 });
 
-test('male skin retains the complete neutral pelvic cover and optional Legacy 1 attachment', () => {
-  assert.match(skin, /"neutral-pelvis-base"/);
-  assert.match(skin, /"legacy-1-shaft"/);
-  assert.match(skin, /"legacy-1-glans"/);
-  assert.match(source, /FMA322817/);
-  assert.match(source, /FMA54319/);
-  assert.match(source, /FMA54241/);
-  assert.equal((source.match(/scalpHairParts\.has\(partId\)/g) || []).length, 2);
-  assert.match(source, /\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i);
-  assert.match(source, /shoulderRootOverlap \? 0\.125 : THREE\.MathUtils\.clamp\(axis\.length\(\)\*\.17,\.08,\.105\)/);
+test('optional Legacy 1 remains separate from the new male base body', () => {
+  assert.match(main, /legacyAnatomyRoot/);
+  assert.match(main, /legacyAnatomyPart/);
+  assert.match(main, /malePosingBody\.scene\.visible/);
+  assert.match(main, /legacyAnatomyRoot\.visible=/);
+  assert.match(main, /externalAnatomyRoot\.visible=/);
 });
 
-test('male skin uses procedural pore, roughness and bump textures with sculpted chest and abdominal relief', () => {
-  assert.match(skin, /new THREE\.CanvasTexture\(colour\)/);
-  assert.match(skin, /roughnessMap/);
-  assert.match(skin, /bumpMap/);
-  assert.match(skin, /bumpScale/);
-  assert.match(skin, /function muscleRelief/);
-  assert.match(skin, /pecY/);
-  assert.match(skin, /abY/);
-  assert.match(skin, /body\.castShadow=false;body\.receiveShadow=false/);
+test('native body models use skin colour, pore relief and shadow receiving materials', () => {
+  assert.match(loader, /function makeSkinTextures/);
+  assert.match(loader, /new THREE\.CanvasTexture\(canvas\)/);
+  assert.match(loader, /new THREE\.CanvasTexture\(bumpCanvas\)/);
+  assert.match(loader, /bumpMap: skinBumpMap/);
+  assert.match(loader, /bumpScale: 0\.0022/);
+  assert.match(loader, /roughness: 0\.72/);
+  assert.match(loader, /object\.castShadow = true/);
+  assert.match(loader, /object\.receiveShadow = true/);
   assert.match(main, /renderer\.shadowMap\.enabled=true/);
-  assert.match(main, /key\.castShadow=true/);
 });
 
-test('CI checks the unified skin topology and exercises the body mesh in articulated poses', () => {
+test('CI checks the native base-body surfaces and exercises their articulated rigs', () => {
   assert.match(workflow, /bodyState\(\)/);
   assert.match(workflow, /bodyDeformationProbe/);
+  assert.match(workflow, /native breast bones/);
   assert.match(main, /male-base-mesh-base_male\.glb/);
+  assert.match(main, /female-base-mesh-base_female\.glb/);
   assert.match(html, /src="\.\/src\/main\.js\?v=\d+"/);
 });
 
