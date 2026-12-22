@@ -919,7 +919,7 @@ async function saveSelectedBodyComponent(){
   if(index){const array=index.array,bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength),alignment=array.BYTES_PER_ELEMENT;totalBytes=Math.ceil(totalBytes/alignment)*alignment;indexMeta={arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;}
   const packed=new Uint8Array(totalBytes);for(const segment of segments)packed.set(segment.bytes,segment.offset);
   const compressed=await compressBodyBytes(packed);
-  const record={version:4,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,index:indexMeta,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+  const record={version:4,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],attributes,index:indexMeta,transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
@@ -932,8 +932,11 @@ async function loadSelectedBodyComponent(){
  const record=readBodyComponents()[Number(bodyPartList?.value)],target=partsTargetSelect?.value;
  if(!record){partsMessage("Choose a saved body component first.");return;}
  if(record.target!==target){partsMessage("Switch to the "+record.target.replace("-body","")+" body used when this component was saved.");return;}
- const mesh=getCurrentEditableMeshes().find(item=>item.name===record.meshName&&item.userData?.modelEditCopy);
- if(!mesh){partsMessage("The original body component “"+record.meshName+"” is not available on this model.");return;}
+ const meshes=getCurrentEditableMeshes();
+ const rigSource=meshes.find(item=>item.name===(record.rigSourceMeshName||record.meshName)&&item.userData?.modelEditCopy);
+ const existing=record.extractedSurface?null:meshes.find(item=>item.name===record.meshName&&item.userData?.modelEditCopy);
+ const mesh=record.extractedSurface?rigSource:existing;
+ if(!mesh){partsMessage("The original body rig component “"+(record.rigSourceMeshName||record.meshName)+"” is not available on this model.");return;}
  const bones=mesh.skeleton?.bones?.map(bone=>bone.name)||[];
  if(JSON.stringify(bones)!==JSON.stringify(record.boneNames)){partsMessage("The rig mapping does not match this model. Nothing was changed.");return;}
  const constructors={Float32Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Uint8Array};
@@ -954,12 +957,24 @@ async function loadSelectedBodyComponent(){
   const savedIndex=record.version>=4?record.index:payload.index;
   if(savedIndex){const Ctor=constructors[savedIndex.arrayType];if(!Ctor)throw new Error("Unsupported index format.");let array;if(record.version>=4)array=readBodyByteRange(payloadBytes,savedIndex,"index",Ctor);else array=savedIndex.dataBase64?decodeBodyArray(savedIndex.dataBase64,Ctor):Array.isArray(savedIndex.data)?new Ctor(savedIndex.data):null;if(!array)throw new Error("Invalid index data.");geometry.setIndex(new THREE.BufferAttribute(array,1));}else geometry.setIndex(null);
   if(!geometry.getAttribute("position"))throw new Error("Position data is missing.");
+  geometry.clearGroups();
+  for(const group of record.groups||[])geometry.addGroup(group.start,group.count,group.materialIndex);
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
-  mesh.geometry.dispose();mesh.geometry=geometry;
-  if(geometry.getAttribute("color")){const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}}
-  mesh.position.fromArray(record.transform.position);mesh.rotation.fromArray(record.transform.rotation);mesh.scale.fromArray(record.transform.scale);
-  mesh.userData.partsBaseGeometry=geometry.clone();mesh.userData.partsErasedFaces=new Set();mesh.userData.partsHiddenFaces=new Set();mesh.userData.partsCurrentFaceMap=Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i);
-  mesh.updateMatrixWorld(true);selectPartsMesh(mesh);partsMessage("Restored “"+record.name+"” to "+target.replace("-body","")+" body editing. The original rig remains attached.");
+  let restored=mesh;
+  if(record.extractedSurface){
+   const materials=Array.isArray(mesh.material)?mesh.material.map(item=>item.clone()):mesh.material.clone();
+   const extracted=new THREE.SkinnedMesh(geometry,materials);
+   extracted.name=record.name;extracted.bind(mesh.skeleton,mesh.bindMatrix);
+   extracted.position.fromArray(record.transform.position);extracted.rotation.fromArray(record.transform.rotation);extracted.scale.fromArray(record.transform.scale);
+   extracted.userData={modelEditCopy:true,extractedSurface:true,rigSourceMeshName:record.rigSourceMeshName||record.meshName,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i)};
+   getPartsRoot()?.add(extracted);restored=extracted;
+  }else{
+   mesh.geometry.dispose();mesh.geometry=geometry;
+   if(geometry.getAttribute("color")){const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}}
+   mesh.position.fromArray(record.transform.position);mesh.rotation.fromArray(record.transform.rotation);mesh.scale.fromArray(record.transform.scale);
+   mesh.userData.partsBaseGeometry=geometry.clone();mesh.userData.partsErasedFaces=new Set();mesh.userData.partsHiddenFaces=new Set();mesh.userData.partsCurrentFaceMap=Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i);
+  }
+  restored.updateMatrixWorld(true);selectPartsMesh(restored);populateCombineSelect();partsMessage("Restored “"+record.name+"” as a separate "+(record.extractedSurface?"articulated part":"body component")+" on the "+target.replace("-body","")+" rig.");
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
 function saveCombinedPart(){
@@ -1220,7 +1235,7 @@ function extractSelectedSurface(){
  extracted.name=(source.name||"Body surface")+" · Extracted "+new Date().toISOString().slice(0,10);
  extracted.bind(source.skeleton,source.bindMatrix);
  extracted.position.copy(source.position);extracted.quaternion.copy(source.quaternion);extracted.scale.copy(source.scale);
- extracted.userData={...source.userData,modelEditCopy:true,modelEditSourceHidden:false,extractedSurface:true,
+ extracted.userData={...source.userData,modelEditCopy:true,modelEditSourceHidden:false,extractedSurface:true,rigSourceMeshName:source.name,
   partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),
   partsCurrentFaceMap:Array.from({length:faces.length},(_,index)=>index)};
  source.parent?.add(extracted);extracted.updateMatrixWorld(true);
