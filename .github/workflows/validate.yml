@@ -533,6 +533,19 @@ jobs:
           }));
           if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
           if (mirroredAppearance.maleClothingVisible || mirroredAppearance.femaleClothingVisible) throw new Error('Male and Female appearance garments must stay out of the independent Parts & Apparel preview: ' + JSON.stringify(mirroredAppearance));
+          await page.locator('#parts-target').selectOption('female-body');
+          await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
+          const femalePaintPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
+          if (!femalePaintPoint) throw new Error('Could not find a visible female body surface for skin painting.');
+          await page.locator('#parts-tool').selectOption('paint');
+          await page.evaluate(({x,y}) => {
+            const canvas = document.querySelector('#model-canvas');
+            canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true }));
+            canvas.dispatchEvent(new PointerEvent('pointerup', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true }));
+          }, femalePaintPoint);
+          const femalePaintedBody = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (femalePaintedBody.target !== 'female-body' || femalePaintedBody.tool !== 'paint' || femalePaintedBody.bodyEditState?.paintedMeshes < 1 || femalePaintedBody.bodyEditState?.paintedVertices < 3 || femalePaintedBody.bodyEditState?.paintTone !== '#5c392d') throw new Error('The selected skin tone must paint editable female body vertices too: ' + JSON.stringify(femalePaintedBody));
+          await page.locator('#parts-tool').selectOption('select');
           const layeredClothing = await page.evaluate(() => {
             const set = window.__optimumAppearance.set;
             const selected = set('male','clothing',['athletic-shorts','long-pants']);
