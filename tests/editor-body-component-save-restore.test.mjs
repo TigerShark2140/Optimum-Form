@@ -28,7 +28,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/record\.rawByteLength!==payloadBytes\.byteLength/);
  assert.match(main,/payloadBytes\.byteLength>64\*1024\*1024/);
  assert.match(main,/count!==vertexCount/);
- assert.match(main,/const materialCount=Array\.isArray\(record\.materials\)\?record\.materials\.length:0/);
+ assert.match(main,/const materialCount=record\.materials\.length/);
  assert.match(main,/group\.materialIndex>=materialCount/);
  assert.match(main,/The saved component identity is invalid/);
  assert.match(main,/The saved component rig mapping is invalid/);
@@ -45,7 +45,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/geometry\.morphTargetsRelative=!!record\.morphTargetsRelative/);
  assert.match(main,/for\(const \[key,list\] of Object\.entries\(record\.morphAttributes\|\|\{\}\)\)/);
  assert.match(main,/array\.length\/meta\.itemSize!==vertexCount/);
- assert.match(main,/const elementCount=indexMeta&&indexCtor\?indexMeta\.byteLength\/indexCtor\.BYTES_PER_ELEMENT:vertexCount/);
+ assert.match(main,/const elementCount=indexMeta\?indexMeta\.byteLength\/indexCtor\.BYTES_PER_ELEMENT:vertexCount/);
 
  assert.match(main,/const parent=mesh\.parent\|\|getPartsRoot\(\)/);
  assert.match(main,/function encodeBodyArray\(array\)/);
