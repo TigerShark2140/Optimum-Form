@@ -67,12 +67,10 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   if (visibleMeshes.length < 1) {
     throw new Error(kind + " body GLB did not expose any skinned surface meshes.");
   }
-  const bodyNodes = [
-    scene.getObjectByName("base_" + kind + "_body"),
-    scene.getObjectByName("base_" + kind + "_body.high-poly")
-  ].filter(Boolean);
+  const sourceNodes = gltf.parser?.json?.nodes || [];
+  const bodyNodes = sourceNodes.filter(node => node.mesh !== undefined && node.skin !== undefined);
   if (bodyNodes.length !== 2) {
-    throw new Error(kind + " body GLB is missing its base-body or head-detail node.");
+    throw new Error(kind + " body GLB must contain exactly two skinned source nodes; found " + bodyNodes.length + ".");
   }
 
   const choose = (stem, side) => findBone(bones, [stem + "." + side, stem + side, stem + "_" + side]);
