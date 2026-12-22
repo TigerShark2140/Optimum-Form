@@ -477,8 +477,11 @@ jobs:
           const beforePoseSamples = extractedRestored.extractedMeshes.find(mesh => mesh.name === 'CI Extracted Shoulder')?.worldSample || [];
           if (beforePoseSamples.length < 2) throw new Error('The restored extracted part did not expose enough world-space vertices for articulation validation.');
           await page.locator('#male-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
           await page.locator('#skeleton-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
           await page.locator('[data-pose="xpose"]').click();
+          await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'male' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
           await page.waitForTimeout(900);
           await page.locator('#parts-tab').tap();
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body', null, { timeout: 15000 });
