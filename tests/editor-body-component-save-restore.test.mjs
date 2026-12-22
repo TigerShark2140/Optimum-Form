@@ -47,6 +47,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/!Number\.isFinite\(weight\)\|\|weight<0/);
  assert.match(main,/weight>1\.0001/);
  assert.match(main,/!Number\.isFinite\(total\)/);
+ assert.match(main,/Math\.abs\(total-1\)>0\.02/);
  assert.match(main,/The saved component contains a vertex with no valid bone influence/);
  assert.match(main,/validateBodyComponentPayload\(record,payloadBytes,constructors\)/);
  assert.match(main,/attributes\[key\]=packAttribute\(attribute,key\)/);
