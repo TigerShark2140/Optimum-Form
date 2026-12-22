@@ -49,3 +49,9 @@ The original uploaded GLB files were re-opened from the project Library and thei
 The source mesh is already skinned to its own 163-bone rig. It should not be rebuilt as static geometry or rebound blindly to the existing Open Anatomy bone order. The correct route is to load the clean GLB as a rigged skin layer, preserve its own bone hierarchy, and explicitly retarget the Editor's shoulder/elbow/wrist/hip/knee/ankle/spine/neck pose controls to named source bones. Keep the current Open Anatomy skeleton view separate and synchronize only the supported pose channels.
 
 The clean GLB files are still Library assets and are not present at a verified repository asset path. The active Editor loader therefore remains unchanged; no integration or deployment is claimed.
+
+## Browser screenshot audit — 2026-12-22
+
+The latest automated editor preview shows the current male skin in neutral and T-pose. The scalp reads as bald and the main body silhouette is substantially smoother than the earlier broken-shell state. Dark shading remains at the shoulder/axilla transitions in the T-pose and must be reviewed against the replacement mesh before approval.
+
+This screenshot is from the existing body-skin.glb-based active loader, not the supplied clean male GLB. It is evidence for the current fallback only; it does not satisfy the clean-mesh rebuild. The replacement remains blocked until the supplied binary is added at a verified repository asset path and the loader is retargeted to its 163-joint rig.
