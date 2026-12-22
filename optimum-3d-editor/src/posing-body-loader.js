@@ -64,8 +64,15 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     object.material = skinMaterial;
     visibleMeshes.push(object);
   });
-  if (visibleMeshes.length < 2) {
-    throw new Error(kind + " body must contain both the base body and its head-detail skinned mesh; found " + visibleMeshes.length + ".");
+  if (visibleMeshes.length < 1) {
+    throw new Error(kind + " body GLB did not expose any skinned surface meshes.");
+  }
+  const bodyNodes = [
+    scene.getObjectByName("base_" + kind + "_body"),
+    scene.getObjectByName("base_" + kind + "_body.high-poly")
+  ].filter(Boolean);
+  if (bodyNodes.length !== 2) {
+    throw new Error(kind + " body GLB is missing its base-body or head-detail node.");
   }
 
   const choose = (stem, side) => findBone(bones, [stem + "." + side, stem + side, stem + "_" + side]);
@@ -94,7 +101,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   scene.userData.posingBody = true;
   scene.userData.bodyKind = kind;
   scene.userData.bodyBoneCount = bones.size;
-  scene.userData.bodyMeshCount = visibleMeshes.length;
+  scene.userData.bodyMeshCount = bodyNodes.length;
   scene.userData.bodyJoints = joints;
   scene.userData.bodyBounds = (() => {
     scene.updateMatrixWorld(true);
@@ -110,6 +117,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     skinMaterial,
     skinTexture,
     visibleMeshes,
+    bodyNodes,
     boneCount: bones.size,
     bounds: scene.userData.bodyBounds
   };
