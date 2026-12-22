@@ -101,7 +101,8 @@ export function weldAssemblyMeshes(THREE,group){
  catch(error){return{valid:false,reason:"The offline Boolean union failed: "+(error?.message||String(error))};}
  if(!result||!result.getAttribute("position"))return{valid:false,reason:"The Boolean operation returned an empty surface."};
  result.computeVertexNormals();result.computeBoundingBox();result.computeBoundingSphere();
- result=conformTJunctions(THREE,result);\n const validation=validateClosedSingleSurface(result);
+ result=conformTJunctions(THREE,result);
+ const validation=validateClosedSingleSurface(result);
  if(!validation.valid)return{...validation,valid:false};
  return{valid:true,geometry:result,triangleCount:validation.triangles,componentCount:validation.components,sourceCount:meshes.length,material:meshes[0].material};
 }
