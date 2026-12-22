@@ -436,6 +436,19 @@ jobs:
           const afterFreeMove = await page.evaluate(() => window.__optimumPartsEditor.state().selectedPosition);
           if (!beforeFreeMove || !afterFreeMove || Math.abs(afterFreeMove[0] - beforeFreeMove[0]) < 1.0) throw new Error('Standalone part position controls did not allow independent long-range placement: ' + JSON.stringify({beforeFreeMove,afterFreeMove}));
           await page.locator('#part-position-x').evaluate((input, original) => { input.value = String(original); input.dispatchEvent(new Event('input', { bubbles: true })); }, beforeFreeMove[0]);
+          const savedAppearanceBeforeParts = await page.evaluate(() => window.__optimumAppearance.state());
+          await page.locator('[data-appearance-host="parts"][data-appearance-sex="male"][data-appearance-kind="hair"]').selectOption('top-bun');
+          const partsHairPreview = await page.evaluate(() => window.__optimum3DEditor.partsPreviewState());
+          if (partsHairPreview.activeSection !== 'parts' || partsHairPreview.selection.kind !== 'hair' || partsHairPreview.visibleAppearanceRoots.join(',') !== 'hair' || !partsHairPreview.visibleMeshes.length || JSON.stringify(partsHairPreview.savedAppearance) !== JSON.stringify(savedAppearanceBeforeParts)) throw new Error('Parts hair must preview alone without changing the saved Male/Female appearance: ' + JSON.stringify(partsHairPreview));
+          await page.locator('[data-appearance-host="parts"][data-appearance-sex="male"][data-appearance-kind="eyes"]').selectOption('amber');
+          const partsEyesPreview = await page.evaluate(() => window.__optimum3DEditor.partsPreviewState());
+          if (partsEyesPreview.activeSection !== 'parts' || partsEyesPreview.selection.kind !== 'eyes' || partsEyesPreview.visibleAppearanceRoots.join(',') !== 'eyes' || !partsEyesPreview.visibleMeshes.length || JSON.stringify(partsEyesPreview.savedAppearance) !== JSON.stringify(savedAppearanceBeforeParts)) throw new Error('Parts eyes must preview alone without changing saved appearance settings: ' + JSON.stringify(partsEyesPreview));
+          await page.locator('[data-appearance-host="parts"][data-appearance-sex="male"][data-appearance-kind="clothing"]').selectOption('hoodie');
+          const partsClothingPreview = await page.evaluate(() => window.__optimum3DEditor.partsPreviewState());
+          if (partsClothingPreview.activeSection !== 'parts' || partsClothingPreview.selection.kind !== 'clothing' || partsClothingPreview.visibleAppearanceRoots.join(',') !== 'clothing' || !partsClothingPreview.visibleMeshes.length || JSON.stringify(partsClothingPreview.savedAppearance) !== JSON.stringify(savedAppearanceBeforeParts)) throw new Error('Parts clothing must preview alone without changing saved appearance settings: ' + JSON.stringify(partsClothingPreview));
+          await page.locator('[data-appearance-host="parts"][data-appearance-sex="female"][data-appearance-kind="hair"]').selectOption('long-straight');
+          const partsFemalePreview = await page.evaluate(() => window.__optimum3DEditor.partsPreviewState());
+          if (partsFemalePreview.activeSection !== 'parts' || partsFemalePreview.selection.sex !== 'female' || partsFemalePreview.visibleAppearanceRoots.join(',') !== 'hair' || !partsFemalePreview.visibleMeshes.length || JSON.stringify(partsFemalePreview.savedAppearance) !== JSON.stringify(savedAppearanceBeforeParts)) throw new Error('Parts female appearance preview must remain isolated from saved Female settings: ' + JSON.stringify(partsFemalePreview));
           await page.locator('#male-tab').click();
           await page.waitForFunction(() => window.__optimumAppearance?.set && window.__optimumAppearanceRenderer?.male?.hair);
           const maleAppearanceCheck = await page.evaluate(() => {
