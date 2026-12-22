@@ -545,7 +545,7 @@ function pose(name,section=activeSection){
  if(pendingPose?.section===section)pendingPose=null;
  resetSection(section);
  const body=section==="female"?femalePosingBody:malePosingBody;
- const set=(key,axis,value,mirror=false)=>{const list=targetJoints[key]||[],native=body?.joints?.[key]||[];[...list,...native].forEach((pivot,i)=>{setJointAxis(pivot,axis,value*(mirror?(i===0?-1:1):1));});};
+ const set=(key,axis,value,mirror=false)=>{const list=targetJoints[key]||[],native=body?.joints?.[key]||[];[...list,...native].forEach((pivot,i)=>{setJointAxis(pivot,axis,value*(mirror?(i%2===0?-1:1):1));});};
  if(name==="aPose")set("shoulders","z",-.74,true);
  if(name==="tpose")set("shoulders","z",-1.48,true);
  if(name==="xpose"){set("shoulders","z",-2.25,true);set("hips","z",-.78,true);}
