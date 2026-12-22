@@ -94,9 +94,12 @@ window.addEventListener("optimum-appearance-ready",event=>{
 let partsPreviewSelection={sex:null,kind:null,value:null};
 function isWithinGroup(object,group){for(let node=object;node;node=node.parent)if(node===group)return true;return false;}
 function updatePartsAppearancePreview(detail){
- const sex=detail.sex||"male",kind=detail.kind==="clothingColor"?(partsPreviewSelection.kind||"clothing"):detail.kind;
- partsPreviewSelection={sex,kind,value:detail.value};
- const root=sex==="female"?femaleRoot:maleRoot,appearance=sex==="female"?femaleAppearance:maleAppearance;
+ const sex=detail.sex||"male",appearance=sex==="female"?femaleAppearance:maleAppearance;
+ const kind=detail.kind==="clothingColor"?(partsPreviewSelection.kind||"clothing"):detail.kind;
+ const value=detail.kind==="clothingColor"?partsPreviewSelection.value:detail.value;
+ partsPreviewSelection={sex,kind,value};
+ if(detail.kind!=="genitalia")appearance?.apply({[detail.kind]:detail.value});
+ const root=sex==="female"?femaleRoot:maleRoot;
  maleRoot.visible=sex==="male";femaleRoot.visible=sex==="female";
  maleAppearance?.setVisible(sex==="male");femaleAppearance?.setVisible(sex==="female");
  root.traverse(object=>{if(object.isMesh)object.visible=false;});
@@ -114,7 +117,7 @@ function updatePartsAppearancePreview(detail){
  if(kind==="hair")preview=roots.hair;
  else if(kind==="eyes")preview=roots.eyes;
  else if(kind==="clothing"){
-  const selected=Array.isArray(detail.value)?detail.value:[detail.value];
+  const selected=Array.isArray(value)?value:[value];
   const style=[...selected].reverse().find(value=>value&&value!=="none");
   preview=style?roots.clothing.children.find(item=>item.userData?.clothingStyle===style)||null:null;
  }
