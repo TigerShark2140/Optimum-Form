@@ -448,7 +448,8 @@ jobs:
           await page.locator('#parts-load-body-component').click();
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Restored'), null, { timeout: 30000 });
           const bodyRestored = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!document.querySelector('#parts-editor-status')?.textContent.includes('Restored') || bodyRestored.erasedFaces !== 0 || !bodyRestored.bodyEditState?.originalsHidden || !bodyRestored.bodyEditState?.skeletonShared) throw new Error('Restoring a saved body component must restore its geometry while retaining original protection and rig binding: ' + JSON.stringify(bodyRestored));
+          const bodyRestoreStatus = await page.locator('#parts-editor-status').textContent();
+          if (!bodyRestoreStatus?.includes('Restored') || bodyRestored.erasedFaces !== 0 || !bodyRestored.bodyEditState?.originalsHidden || !bodyRestored.bodyEditState?.skeletonShared) throw new Error('Restoring a saved body component must restore its geometry while retaining original protection and rig binding: ' + JSON.stringify(bodyRestored));
           await page.locator('#parts-tool').selectOption('select');
           await page.locator('#parts-tool').selectOption('erase');
           if ((await page.evaluate(() => window.__optimumPartsEditor.state().tool)) !== 'erase') throw new Error('Surface-removal tool could not be activated for the selected body.');
