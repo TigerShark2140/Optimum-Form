@@ -152,7 +152,7 @@ jobs:
               !editableCopyState.geometryIndependent || !editableCopyState.skeletonShared || !editableCopyState.originalsHidden) {
             throw new Error('Body editing must use independent geometry copies while preserving the original model and shared articulation rig: ' + JSON.stringify(editableCopyState));
           }
-          if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap) {
+          if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap || !(bodyState.surfaceDetails?.nippleMeshes >= 1)) {
             throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
           }
           if (skinState.visible < 1 || skinState.visible !== skinState.count || skinState.skinnedCount !== skinState.count || skinState.visibleSkeleton.length !== 0) {
