@@ -45,6 +45,10 @@ test("Task 8 Parts workspace exposes a brush that paints editable body surfaces 
   assert.match(html, /id="parts-paint-brush"/);
   assert.match(main, /function ensurePaintableMesh\(mesh,baseTone\)/);
   assert.match(main, /new THREE\.Uint8BufferAttribute\(colors,3,true\)/);
+  assert.match(main, /color\.array instanceof Uint8Array&&color\.itemSize===3&&color\.normalized/);
+  assert.match(main, /const integerScale=/);
+  assert.match(main, /material\.vertexColors=true/);
+  assert.match(main, /material\.color\?\.set\("#ffffff"\)/);
   assert.match(main, /function paintPartsAt\(event\)/);
   assert.match(main, /paintStrokeActive/);
   assert.match(main, /paintPartsAt\(event\)/);
