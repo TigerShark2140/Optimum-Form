@@ -54,6 +54,17 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(html,/id="parts-body-component-list"/);
 });
 
+test("body component save/restore preserves material appearance",()=>{
+ assert.match(main,/function captureBodyComponentMaterials\(mesh\)/);
+ assert.match(main,/materials:captureBodyComponentMaterials\(mesh\)/);
+ assert.match(main,/function restoreBodyComponentMaterials\(mesh,savedMaterials\)/);
+ assert.match(main,/restoreBodyComponentMaterials\(extracted,record\.materials\)/);
+ assert.match(main,/restoreBodyComponentMaterials\(mesh,record\.materials\)/);
+ assert.match(main,/saved\.color==="string"/);
+ assert.match(main,/saved\.emissive==="string"/);
+ assert.match(main,/saved\.vertexColors==="boolean"/);
+});
+
 test("extracted surfaces save and reload as separate articulated parts",()=>{
  assert.match(main,/rigSourceMeshName:source\.name/);
  assert.match(main,/extractedSurface:\!\!mesh\.userData\.extractedSurface/);
