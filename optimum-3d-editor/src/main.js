@@ -901,8 +901,10 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
  }
  const indexMeta=record.index,indexCtor=indexMeta?constructors[indexMeta.arrayType]:null;
  const elementCount=indexMeta&&indexCtor?indexMeta.byteLength/indexCtor.BYTES_PER_ELEMENT:vertexCount;
+ const materialCount=Array.isArray(record.materials)?record.materials.length:0;
+ if(!materialCount)throw new Error("The saved component has no valid material definitions.");
  for(const group of record.groups||[]){
-  if(!Number.isInteger(group.start)||!Number.isInteger(group.count)||!Number.isInteger(group.materialIndex)||group.start<0||group.count<0||group.materialIndex<0||group.start%3!==0||group.count%3!==0||group.start+group.count>elementCount)throw new Error("The saved material group is invalid.");
+  if(!Number.isInteger(group.start)||!Number.isInteger(group.count)||!Number.isInteger(group.materialIndex)||group.start<0||group.count<0||group.materialIndex<0||group.materialIndex>=materialCount||group.start%3!==0||group.count%3!==0||group.start+group.count>elementCount)throw new Error("The saved material group is invalid.");
  }
  if(record.index){
   const Ctor=constructors[record.index.arrayType];if(!Ctor)throw new Error("Unsupported saved index type.");
