@@ -1014,9 +1014,21 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
  for(let vertex=0;vertex<position.count;vertex++)for(let slot=0;slot<4;slot++){
   if(component(skinWeight,vertex,slot)>1e-7)usedBoneIndices.add(Math.round(component(skinIndex,vertex,slot)));
  }
+ const targetIndexByName=new Map(),ambiguousTargetNames=new Set();
+ targetBones.forEach((bone,index)=>{
+  if(targetIndexByName.has(bone.name))ambiguousTargetNames.add(bone.name);
+  else targetIndexByName.set(bone.name,index);
+ });
  const retargetPlan=buildBodyRigRetargetPlan(record.boneNames,targetBones.map(bone=>bone.name),[...usedBoneIndices]);
- if(!retargetPlan.compatible){
-  const missing=retargetPlan.unsupported.map(item=>item.name+" ("+item.reason+")").join(", ");
+ const sourceToTarget={...retargetPlan.sourceToTarget};
+ const unsupported=[];
+ for(const item of retargetPlan.unsupported){
+  const exactIndex=targetIndexByName.get(item.name);
+  if(item.reason==="no approved semantic mapping"&&Number.isInteger(exactIndex)&&!ambiguousTargetNames.has(item.name))sourceToTarget[item.index]=exactIndex;
+  else unsupported.push(item);
+ }
+ if(unsupported.length){
+  const missing=unsupported.map(item=>item.name+" ("+item.reason+")").join(", ");
   throw new Error("The target rig cannot safely represent this component: "+missing);
  }
  const targetBindWorld=targetInverses.map(matrix=>matrix.clone().invert());
@@ -1032,7 +1044,7 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
   for(let slot=0;slot<4;slot++){
    const weight=component(skinWeight,vertex,slot);
    if(weight<=1e-7)continue;
-   const sourceIndex=Math.round(component(skinIndex,vertex,slot)),sourceName=record.boneNames[sourceIndex],targetIndex=retargetPlan.sourceToTarget[sourceIndex];
+   const sourceIndex=Math.round(component(skinIndex,vertex,slot)),sourceName=record.boneNames[sourceIndex],targetIndex=sourceToTarget[sourceIndex];
    if(!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=sourceBoneInverses.length||!Number.isInteger(targetIndex))throw new Error("The target rig is missing a safe semantic mapping for used source bone: "+String(sourceName));
    const boneLocal=sourceWorld.clone().applyMatrix4(sourceBoneInverses[sourceIndex]);
    const targetWorld=boneLocal.applyMatrix4(targetBindWorld[targetIndex]);
