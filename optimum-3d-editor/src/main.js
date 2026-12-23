@@ -101,6 +101,26 @@ let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skeleton";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
+let rotateObjectMode=false,rotateObjectDrag=null;
+canvas.addEventListener("pointerdown",event=>{
+ if(!rotateObjectMode)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(!selectedPartMesh){const status=$("#control-centre-status");if(status)status.textContent="Select a component in the viewer or component list first.";return;}
+ rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,rotation:selectedPartMesh.rotation.clone()};
+ controls.enabled=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
+},true);
+canvas.addEventListener("pointermove",event=>{
+ if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId||!selectedPartMesh)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ selectedPartMesh.rotation.set(rotateObjectDrag.rotation.x+(event.clientY-rotateObjectDrag.y)*.01,rotateObjectDrag.rotation.y+(event.clientX-rotateObjectDrag.x)*.01,rotateObjectDrag.rotation.z);
+ selectedPartMesh.updateMatrixWorld(true);syncPartTransformControls();
+},true);
+const finishObjectRotation=event=>{
+ if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
+ event.preventDefault();event.stopImmediatePropagation();rotateObjectDrag=null;controls.enabled=true;
+};
+canvas.addEventListener("pointerup",finishObjectRotation,true);
+canvas.addEventListener("pointercancel",finishObjectRotation,true);
 let surfaceSelection={mesh:null,faces:new Set()},surfaceSelectStrokeActive=false,surfaceSelectionOverlay=null;
 function clearSurfaceSelectionOverlay(){
  if(!surfaceSelectionOverlay)return;
@@ -1871,24 +1891,49 @@ partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 const eraserBrush=$("#eraser-brush"),eraserModeSelect=$("#eraser-mode");
-const eraserRotateToggle=document.createElement("button");
-eraserRotateToggle.type="button";eraserRotateToggle.className="action";
-eraserRotateToggle.textContent="Rotate view: Off";eraserRotateToggle.setAttribute("aria-pressed","false");
-eraserRotateToggle.addEventListener("click",()=>{
- eraserRotateView=!eraserRotateView;
- eraserRotateToggle.textContent=eraserRotateView?"Rotate view: On":"Rotate view: Off";
- eraserRotateToggle.setAttribute("aria-pressed",String(eraserRotateView));
- const status=$("#eraser-status");
- if(status)status.textContent=eraserRotateView?"Rotate view is on. Drag the model to rotate it; turn this off to erase again.":"Eraser active. Drag over the surface to remove nearby geometry.";
-});
-$("#viewport-bottom-controls")?.append(eraserRotateToggle);
 function zoomView(factor){
  controls.minDistance=.035;
  const offset=camera.position.clone().sub(controls.target).multiplyScalar(factor);
  camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();
 }
-$("#viewport-zoom-in")?.addEventListener("click",()=>zoomView(.58));
-$("#viewport-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
+$("#control-zoom-in")?.addEventListener("click",()=>zoomView(.58));
+$("#control-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
+const rotateViewButton=$("#control-rotate-view"),rotateObjectButton=$("#control-rotate-object");
+rotateViewButton?.addEventListener("click",()=>{
+ eraserRotateView=!eraserRotateView;
+ rotateViewButton.textContent=eraserRotateView?"Rotate View: On":"Rotate View: Off";
+ rotateViewButton.setAttribute("aria-pressed",String(eraserRotateView));
+ const status=$("#control-centre-status");
+ if(status)status.textContent=eraserRotateView?"Camera rotation is enabled while using the surface eraser.":"Camera rotation returns to normal outside active erasing.";
+});
+rotateObjectButton?.addEventListener("click",()=>{
+ rotateObjectMode=!rotateObjectMode;
+ rotateObjectButton.setAttribute("aria-pressed",String(rotateObjectMode));
+ rotateObjectButton.textContent=rotateObjectMode?"Rotate Object: On":"Rotate Object";
+ const status=$("#control-centre-status");
+ if(status)status.textContent=rotateObjectMode?"Drag the selected component in the viewer to rotate only that object.":"Object rotation mode is off.";
+});
+function controlCentreUndo(){
+ const state=eraserUndoStack.pop();if(!state)return;
+ eraserRedoStack.push(captureEraserState(state.mesh));restoreEraserState(state);
+ const status=$("#control-centre-status");if(status)status.textContent="Last erased-area change undone.";
+}
+function controlCentreRedo(){
+ const state=eraserRedoStack.pop();if(!state)return;
+ eraserUndoStack.push(captureEraserState(state.mesh));restoreEraserState(state);
+ const status=$("#control-centre-status");if(status)status.textContent="Erased-area change restored.";
+}
+function controlCentreReset(){
+ const mesh=selectedPartMesh||getCurrentEditableMeshes()[0];
+ if(!mesh){const status=$("#control-centre-status");if(status)status.textContent="Select a model or component before resetting erased areas.";return;}
+ ensurePartsBase(mesh);eraserUndoStack.push(captureEraserState(mesh));eraserRedoStack=[];
+ mesh.userData.partsErasedFaces.clear();mesh.userData.partsHiddenFaces.clear();
+ rebuildPartsGeometry(mesh);selectPartsMesh(mesh);
+ const status=$("#control-centre-status");if(status)status.textContent="All erased and hidden areas restored for the selected component.";
+}
+$("#control-undo")?.addEventListener("click",controlCentreUndo);
+$("#control-redo")?.addEventListener("click",controlCentreRedo);
+$("#control-reset-erased")?.addEventListener("click",controlCentreReset);
 eraserBrush?.addEventListener("input",()=>{partsBrush.value=eraserBrush.value;$("#eraser-brush-value").textContent=(Number(eraserBrush.value)*1000).toFixed(0)+" mm";$("#parts-brush-value").textContent=$("#eraser-brush-value").textContent;});
 eraserModeSelect?.addEventListener("change",()=>{eraserMode=eraserModeSelect.value;partsTool="erase";if(partsToolSelect)partsToolSelect.value="erase";canvas.style.cursor="crosshair";$("#eraser-status").textContent=eraserMode==="hide"?"Hide mode: brush strokes temporarily hide surface areas; Reset restores them.":"Remove mode: brush strokes permanently remove triangles from this working copy; Undo can restore them.";});
 // The default Remove option must activate the brush immediately; otherwise users must toggle modes once before the first stroke.
@@ -1896,8 +1941,7 @@ if(eraserModeSelect){eraserMode=eraserModeSelect.value||"remove";partsTool="eras
 $("#eraser-symmetry")?.addEventListener("change",e=>{eraserSymmetry=e.target.checked;});
 $("#eraser-soft-edges")?.addEventListener("change",e=>{eraserSoftEdges=e.target.checked;});
 $("#eraser-wireframe")?.addEventListener("change",e=>{eraserWireframe=e.target.checked;getPartsMeshes().forEach(mesh=>{const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];mats.forEach(mat=>{if(mat)mat.wireframe=eraserWireframe;});});});
-$("#eraser-zoom-in")?.addEventListener("click",()=>{camera.position.sub(controls.target).multiplyScalar(.82).add(controls.target);controls.update();});
-$("#eraser-zoom-out")?.addEventListener("click",()=>{camera.position.sub(controls.target).multiplyScalar(1.22).add(controls.target);controls.update();});
+
 $("#eraser-undo")?.addEventListener("click",()=>{const state=eraserUndoStack.pop();if(!state)return;eraserRedoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#eraser-status").textContent="Last brush stroke undone.";});
 $("#eraser-redo")?.addEventListener("click",()=>{const state=eraserRedoStack.pop();if(!state)return;eraserUndoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#eraser-status").textContent="Brush stroke restored.";});
 $("#eraser-reset")?.addEventListener("click",()=>{const mesh=selectedPartMesh||getPartsMeshes()[0];if(!mesh)return;ensurePartsBase(mesh);eraserUndoStack.push(captureEraserState(mesh));eraserRedoStack=[];mesh.userData.partsErasedFaces.clear();mesh.userData.partsHiddenFaces.clear();rebuildPartsGeometry(mesh);selectPartsMesh(mesh);$("#eraser-status").textContent="All removed and hidden areas restored for this component.";});
@@ -2343,9 +2387,7 @@ function select(tab){
   }else if(staging){label.textContent="STAGING · MULTI-MODEL SCENE";hint.textContent="Touch a model to select it, then drag to reposition · Orbit with empty-space drag";if(!stageItems.length){controls.target.set(0,.85,0);camera.position.set(0,1.2,3.5);controls.update();}setStatus("Scene staging ready");}else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
  }
 
- const zoomParts=(factor)=>{if(activeSection!=="parts")return;controls.minDistance=.035;const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(factor);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();};
- $("#parts-zoom-in")?.addEventListener("click",()=>zoomParts(.68));
- $("#parts-zoom-out")?.addEventListener("click",()=>zoomParts(1.35));
+ 
  const layerTabs=[...document.querySelectorAll(".layer-tab")];
  const skinLayerNotice=(()=>{
   const notice=document.createElement("div");
