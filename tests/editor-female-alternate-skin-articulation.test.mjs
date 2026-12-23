@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const main=await readFile(new URL("../optimum-3d-editor/src/main.js",import.meta.url),"utf8");
+
+test("both alternate female skins transfer weights to the approved master skeleton",()=>{
+ assert.match(main,/import \{ createSkinWeightTransferIndex \} from "\.\/female-skin-weight-transfer\.js\?v=2"/);
+ assert.match(main,/function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
+ assert.match(main,/femalePosingBody\.visibleMeshes\.filter\(mesh=>mesh\.isSkinnedMesh&&mesh\.skeleton\)/);
+ assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
+ assert.match(main,/const transferWeights=createSkinWeightTransferIndex/);
+ assert.match(main,/const transfer=transferWeights\(targetPositions\)/);
+ assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,femalePosingBody\.skinMaterial\)/);
+ assert.match(main,/skinned\.bind\(skeleton\)/);
+ assert.match(main,/articulated:true,rigTransfer/);
+ assert.match(main,/"free-base-female-v1":\{file:"free_base_body_female_nude\.glb"/);
+ assert.match(main,/"realistic-female-v1":\{file:"realistic_female_body\.glb"/);
+});
+
+test("alternate female model selection keeps pose controls enabled after successful rig transfer",()=>{
+ assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.articulated/);
+ assert.match(main,/const articulated=id==="base-female-v1"\|\|!!femaleStaticModels\.get\(id\)\?\.articulated/);
+ assert.match(main,/Pose, joint and breast controls operate on the selected articulated female model/);
+});
