@@ -107,7 +107,7 @@ canvas.addEventListener("pointerdown",event=>{
  event.preventDefault();event.stopImmediatePropagation();
  if(!selectedPartMesh){const status=$("#control-centre-status");if(status)status.textContent="Select a component in the viewer or component list first.";return;}
  rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,rotation:selectedPartMesh.rotation.clone()};
- controls.enabled=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
+ controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
 canvas.addEventListener("pointermove",event=>{
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId||!selectedPartMesh)return;
@@ -117,7 +117,7 @@ canvas.addEventListener("pointermove",event=>{
 },true);
 const finishObjectRotation=event=>{
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
- event.preventDefault();event.stopImmediatePropagation();rotateObjectDrag=null;controls.enabled=true;
+ event.preventDefault();event.stopImmediatePropagation();rotateObjectDrag=null;controls.enableRotate=eraserRotateView;
 };
 canvas.addEventListener("pointerup",finishObjectRotation,true);
 canvas.addEventListener("pointercancel",finishObjectRotation,true);
@@ -154,7 +154,7 @@ function refreshSurfaceSelectionOverlay(){
 let eraserMode="remove",eraserSymmetry=false,eraserSoftEdges=true,eraserStrokeActive=false,eraserUndoStack=[],eraserRedoStack=[],eraserStrokeSnapshot=null,eraserStrokeMesh=null,eraserWireframe=false;
 const modelEditCopies=new WeakMap();
 let modelEditTool="select";
-let eraserRotateView=false;
+let eraserRotateView=true;controls.enableRotate=true;
 const boneMaterial=new THREE.MeshStandardMaterial({color:0xe1dfd2,roughness:.78,metalness:0,side:THREE.DoubleSide});
 const skullMaterial=makeHoneycombMaterial();
 function makeHoneycombMaterial(){
@@ -1904,10 +1904,12 @@ rotateViewButton?.addEventListener("click",()=>{
  rotateViewButton.textContent=eraserRotateView?"Rotate View: On":"Rotate View: Off";
  rotateViewButton.setAttribute("aria-pressed",String(eraserRotateView));
  const status=$("#control-centre-status");
- if(status)status.textContent=eraserRotateView?"Camera rotation is enabled while using the surface eraser.":"Camera rotation returns to normal outside active erasing.";
+ controls.enableRotate=eraserRotateView&&!rotateObjectMode;
+ if(status)status.textContent=eraserRotateView?"Camera rotation is on. Turn it off to work on a surface without orbiting the view.":"Camera rotation is off; zoom controls remain available.";
 });
 rotateObjectButton?.addEventListener("click",()=>{
  rotateObjectMode=!rotateObjectMode;
+ controls.enableRotate=eraserRotateView&&!rotateObjectMode;
  rotateObjectButton.setAttribute("aria-pressed",String(rotateObjectMode));
  rotateObjectButton.textContent=rotateObjectMode?"Rotate Object: On":"Rotate Object";
  const status=$("#control-centre-status");
