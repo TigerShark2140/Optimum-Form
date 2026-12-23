@@ -699,7 +699,7 @@ async function loadSTLIntoPartsWorkspace(item){
  externalAnatomyRoot.clear();
  const url=new URL("./male-parts/"+encodeURIComponent(item.file),import.meta.url).href;
  const mesh=await loadSTLPart(THREE,url,item.label);
- externalAnatomyRoot.add(mesh);externalAnatomyRoot.visible=true;externalAnatomyAttached=true;
+ externalAnatomyRoot.add(mesh);externalAnatomyRoot.visible=true;externalAnatomyAttached=false;
  externalAnatomyRoot.position.set(0,0,0);externalAnatomyRoot.rotation.set(0,0,0);externalAnatomyRoot.scale.setScalar(1);
  return mesh;
 }
