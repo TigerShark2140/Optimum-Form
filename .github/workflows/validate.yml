@@ -483,6 +483,7 @@ jobs:
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'male' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
           await page.waitForTimeout(900);
+          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-cross-retargeted-shoulder-female-xpose.png' });
           await page.locator('#parts-tab').tap();
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body', null, { timeout: 15000 });
           const posedExtracted = await page.evaluate(() => window.__optimumPartsEditor.state().extractedMeshes?.find(mesh => mesh.name === 'CI Extracted Shoulder'));
@@ -502,6 +503,7 @@ jobs:
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Retargeted “CI Extracted Shoulder”'), null, { timeout: 30000 });
           const crossTargetRetarget = await page.evaluate(() => window.__optimumPartsEditor.state());
           const retargetedShoulder = crossTargetRetarget.extractedMeshes?.find(mesh => mesh.name === 'CI Extracted Shoulder');
+           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-cross-retargeted-shoulder-female.png' });
           if (crossTargetRetarget.target !== 'female-body' || !retargetedShoulder?.skinned || retargetedShoulder.boneCount < 100 || retargetedShoulder.vertices < 3 || retargetedShoulder.worldSample?.some(point => point.some(value => !Number.isFinite(value)))) throw new Error('A saved Male shoulder component did not retarget safely onto the Female rig: ' + JSON.stringify({ target: crossTargetRetarget.target, retargetedShoulder }));
           const beforeFemaleRetargetPose = retargetedShoulder.worldSample;
           await page.locator('#female-tab').tap();
@@ -1020,6 +1022,8 @@ jobs:
             /tmp/optimum-editor-female-appearance.png
             /tmp/optimum-editor-male-skin-neutral.png
             /tmp/optimum-editor-female-skin-no-clothing.png
+            /tmp/optimum-editor-cross-retargeted-shoulder-female.png
+            /tmp/optimum-editor-cross-retargeted-shoulder-female-xpose.png
             /tmp/optimum-editor-male-skin-elbow-pose.png
             /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
