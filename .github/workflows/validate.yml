@@ -836,6 +836,53 @@ jobs:
           console.log('TASK_10_FOURTH_STL_PART', JSON.stringify(fourthPart));
           await browser.close();
           NODE
+      - name: Independently validate all five male STL parts
+        if: always()
+        run: |
+          npm install --prefix /tmp/optimum-form-playwright playwright@latest
+          /tmp/optimum-form-playwright/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-stl-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-stl-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#parts-tab').click();
+          const items = [
+            ['stl-male-148876', 70329, '148876'],
+            ['stl-male-200102-solid', 195628, '200102'],
+            ['stl-male-200102-surface', 37798, '200102'],
+            ['stl-male-506910-surface', 61860, '506910'],
+            ['stl-male-507391-surface', 57201, '507391']
+          ];
+          for (const [id, triangles, label] of items) {
+            await page.locator('#parts-target').selectOption(id);
+            await page.waitForFunction(({ id, triangles }) => {
+              const state = window.__optimumPartsEditor?.stlPartState?.();
+              return state?.loaded && state.target === id && state.triangleCount === triangles;
+            }, { id, triangles }, { timeout: 30000 });
+            const result = await page.evaluate(() => ({ stl: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+            if (!result.stl.visible || result.stl.sourceFormat !== 'binary-stl' || result.editor.meshCount !== 1 || !result.editor.selectedName?.includes(label)) {
+              throw new Error('STL did not load as one independently editable part: ' + id + ' ' + JSON.stringify(result));
+            }
+            console.log('TASK_10_STL_PART', JSON.stringify({ id, triangles, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
+          }
+          if (errors.length) throw new Error('Browser errors during independent STL validation: ' + errors.join(' | '));
+          await browser.close();
+          NODE
       - name: Browser smoke test the six-layer anatomy on a phone-sized viewport
         if: always()
         run: |
