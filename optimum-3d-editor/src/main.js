@@ -2029,8 +2029,15 @@ resize();animate();loadBothModels();
    const source=stageCurrentRoot(sex),ready=sex==="female"?femaleReady:maleReady;
    if(!ready){stageStatus.textContent="The "+sex+" model is still loading. Wait until it is ready, then add it.";return;}
    if(profile&&profile.bodyModelId&&profile.bodyModelId!==stageCurrentId(sex)){stageStatus.textContent="This saved model uses a different body skin. Load that skin on the "+sex+" tab first, then return to Staging and add it.";return;}
-   const {root,map}=stageMapClone(source);root.visible=true;root.position.set((stageItems.length%2===0?-.48:.48),0,Math.floor(stageItems.length/2)*.08);root.userData.stageModel=true;scene.add(root);
-   const item={root,map,sex,name:profile?.name||((sex==="female"?"Female":"Male")+" model"),modelId:stageCurrentId(sex),profileName:profile?.name||null};
+   const {root,map}=stageMapClone(source);root.visible=true;
+    const posingBody=sex==="female"?femalePosingBody:malePosingBody,posingScene=posingBody?.scene,posingClone=posingScene?map.get(posingScene):null;if(posingClone)posingClone.visible=true;
+    const staticModel=(sex==="female"?femaleStaticModels:maleStaticModels).get(stageCurrentId(sex)),staticClone=staticModel?.scene?map.get(staticModel.scene):null;if(staticClone)staticClone.visible=true;
+    root.traverse(node=>{if(node.userData?.skinLayer&&!node.userData?.modelEditSourceHidden)node.visible=true;if(node.userData?.skeletonLayer)node.visible=false;});
+    const appearance=sex==="female"?femaleAppearance:maleAppearance;if(appearance?.roots){for(const key of ["hair","eyes","clothing"]){const appearanceClone=map.get(appearance.roots[key]);if(appearanceClone)appearanceClone.visible=true;}}
+    root.position.set((stageItems.length%2===0?-.48:.48),0,Math.floor(stageItems.length/2)*.08);root.userData.stageModel=true;scene.add(root);
+   const neutralRotations=new Map();stagePivots(sex).all.forEach(pivot=>{const target=map.get(pivot);if(target)neutralRotations.set(pivot,target.rotation.clone());});
+    const neutralBones=new Map();root.traverse(node=>{if(node.isBone)neutralBones.set(node,node.rotation.clone());});
+    const item={root,map,sex,name:profile?.name||((sex==="female"?"Female":"Male")+" model"),modelId:stageCurrentId(sex),profileName:profile?.name||null,neutralRotations,neutralBones};
    stageItems.push(item);if(profile)stageApplyProfile(item,profile);stageSelectItem(item);stageFrame();stageStatus.textContent="Added "+item.name+". Touch and drag it to position it; pose controls affect only the selected copy.";
   };
   const stageFrame=()=>{
@@ -2049,7 +2056,7 @@ resize();animate();loadBothModels();
   document.getElementById("stage-angle").addEventListener("input",stageApplyJoint);
   document.getElementById("stage-joint").addEventListener("change",()=>{document.getElementById("stage-angle").value=0;stageApplyJoint();});
   document.getElementById("stage-axis").addEventListener("change",()=>{document.getElementById("stage-angle").value=0;stageApplyJoint();});
-  document.getElementById("stage-neutral-pose").addEventListener("click",()=>{if(!stageSelected)return;stagePivots(stageSelected.sex).all.forEach(source=>{const target=stageSelected.map.get(source);if(target)target.rotation.copy(source.userData.stageNeutralRotation||new THREE.Euler());});stageSelected.root.traverse(node=>{if(node.isBone&&node.userData.stageNeutralRotation)node.rotation.copy(node.userData.stageNeutralRotation);});document.getElementById("stage-angle").value=0;stageApplyJoint();});
+  document.getElementById("stage-neutral-pose").addEventListener("click",()=>{if(!stageSelected)return;stagePivots(stageSelected.sex).all.forEach(source=>{const target=stageSelected.map.get(source),rotation=stageSelected.neutralRotations.get(source);if(target&&rotation)target.rotation.copy(rotation);});stageSelected.neutralBones.forEach((rotation,node)=>node.rotation.copy(rotation));document.getElementById("stage-angle").value=0;stageApplyJoint();});
   document.getElementById("stage-copy-pose").addEventListener("click",()=>{if(!stageSelected)return;const source=stagePivots(stageSelected.sex);source.all.forEach(pivot=>{const target=stageSelected.map.get(pivot);if(target)target.rotation.copy(pivot.rotation);});stageStatus.textContent="Copied the current "+stageSelected.sex+" editor pose into this staged model only.";});
   const stageSceneList=document.getElementById("stage-scene-list");
   const stageRefreshScenes=()=>{const rows=stageScenes();stageSceneList.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved scene":"No saved scenes yet";stageSceneList.append(empty);rows.forEach((row,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=row.name;stageSceneList.append(option);});};
