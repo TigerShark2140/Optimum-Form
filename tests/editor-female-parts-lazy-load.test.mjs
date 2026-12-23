@@ -22,3 +22,14 @@ test("alternate female skins remain individually selectable and independent", ()
   assert.match(main, /femaleStaticModels\.set\(id,result\)/);
   assert.match(main, /femaleRoot\.add\(root\)/);
 });
+
+
+test("all tabs allow close inspection and keep rotate-view control fixed in the viewport footer", () => {
+  assert.match(main, /controls\.minDistance=\.035/);
+  assert.match(main, /controls\.minDistance=parts \? 0\.08 : 0\.65/);
+  assert.match(main, /\$\("#viewport-bottom-controls"\)\?\.append\(eraserRotateToggle\)/);
+  assert.match(main, /\$\("#viewport-zoom-in"\)\?\.addEventListener/);
+  assert.match(main, /\$\("#viewport-zoom-out"\)\?\.addEventListener/);
+  assert.match(html, /id="viewport-bottom-controls"/);
+  assert.match(html, /\.viewport-bottom-controls\{position:absolute;left:50%;bottom:10px/);
+});
