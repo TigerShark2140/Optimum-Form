@@ -1815,11 +1815,11 @@ const femaleStaticModelSources={
  "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"}
 };
 function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
- if(!masterBody)throw new Error("The approved female master rig is not ready.");
+ if(!masterBody)throw new Error("The approved "+kind+" master rig is not ready.");
  const sourceMeshes=masterBody.visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
  if(!sourceMeshes.length)throw new Error("The approved body skin has no skinned source meshes.");
  const skeleton=sourceMeshes[0].skeleton;
- if(!skeleton?.bones?.length||skeleton.bones.length<100)throw new Error("The approved female master skeleton is incomplete.");
+ if(!skeleton?.bones?.length||skeleton.bones.length<100)throw new Error("The approved "+kind+" master skeleton is incomplete.");
  for(const mesh of sourceMeshes)if(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index]))throw new Error("The approved body skin meshes do not share one compatible skeleton.");
  const savedPose=masterBody.all.map(bone=>({bone,delta:{...(bone.userData.optimumDelta||{x:0,y:0,z:0})}}));
  const sourcePositions=[],sourceIndices=[],sourceWeights=[];
@@ -1948,6 +1948,7 @@ function select(tab){
   syncMaleBodyVisibility();
   syncFemaleBodyVisibility();syncFemaleRigControls();
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else o.visible=!parts&&!!o.userData?.posingBody&&!o.userData?.modelEditSourceHidden&&male&&activeLayer==="skin";}});
+  syncMaleBodyVisibility();
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value!=="legacy-1"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer==="skin"||parts||(male&&maleReady)||(female&&femaleSkinLayer?.ready);
@@ -1993,7 +1994,7 @@ function select(tab){
   const shoulderTransitions=maleRoot.userData.maleSkinSections?.["shoulder-web"];if(shoulderTransitions)shoulderTransitions.visible=activeSection==="male"&&activeLayer==="skin";
 
   femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
-  if(malePosingBody)malePosingBody.scene.visible=activeSection==="male"&&activeLayer==="skin";
+  syncMaleBodyVisibility();
   syncFemaleBodyVisibility();syncFemaleRigControls();
   maleAppearance?.setClothingVisible?.(activeSection==="male"&&activeLayer==="skin");
   femaleAppearance?.setClothingVisible?.(activeSection==="female"&&activeLayer==="skin");
