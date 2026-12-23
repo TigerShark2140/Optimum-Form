@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("four uploaded female STL files have separate Female Parts & Apparel catalogue entries", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const files = [
+    "We_Are_Beautiful_–_191644-VUNN-1_–_solid.stl",
+    "We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_289574-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_591522-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_746625-VLNP-1_–_surface.stl",
+    "We_Are_Beautiful_–_746625-VLNX-1_–_surface.stl",
+    "We_Are_Beautiful_–_746625-VLRN-1_–_surface.stl",
+    "We_Are_Beautiful_–_883440-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_883440-VLSN-1_–_surface.stl"
+  ];
+  assert.match(main, /const femaleSTLPartCatalog=\[/);
+  assert.match(main, /femaleSTLPartOptionsGroup\.label="Female STL parts/);
+  for (const file of files) assert.ok(main.includes(file), "Missing female STL catalogue file: " + file);
+  assert.match(main, /folder:"female-parts"/);
+  assert.match(main, /sex:"female"/);
+});
+
+test("female STL preview uses its own scene root and never displays the Male model", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /const femalePartsRoot=new THREE\.Group\(\)/);
+  assert.match(main, /scene\.add\(femalePartsRoot\)/);
+  assert.match(main, /startsWith\("stl-female-"\)\)return femalePartsRoot/);
+  assert.match(main, /maleRoot\.visible=target!=="none"&&target!=="female-body"&&!femaleSTL/);
+  assert.match(main, /femalePartsRoot\.visible=femaleSTL&&!partsBoneView/);
+  assert.match(main, /const partRoot=item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot/);
+});
+
+test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
+  assert.match(main, /new URL\("\.\/"+folder\+"\/"+encodeURIComponent\(item\.file\)/);
+  assert.match(main, /stlPartState:\(\)=>\{const target=partsTargetSelect\?\.value\|\|null,root=target\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
+});
