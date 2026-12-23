@@ -47,41 +47,44 @@ function nearest(tree,points,x,y,z,count){
  visit(tree);
  return best;
 }
-export function transferSkinWeights({sourcePositions,sourceIndices,sourceWeights,targetPositions,influenceCount=4}){
- const arrays=[sourcePositions,sourceIndices,sourceWeights,targetPositions];
+export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,influenceCount=4}){
+ const arrays=[sourcePositions,sourceIndices,sourceWeights];
  if(arrays.some(value=>!value||typeof value.length!=="number"))throw new TypeError("Skin weight transfer requires source and target vertex arrays.");
- if(sourcePositions.length%3||targetPositions.length%3||sourceIndices.length%4||sourceWeights.length!==sourceIndices.length||sourceIndices.length/4!==sourcePositions.length/3)throw new Error("Skin weight transfer arrays have incompatible vertex counts.");
+ if(sourcePositions.length%3||sourceIndices.length%4||sourceWeights.length!==sourceIndices.length||sourceIndices.length/4!==sourcePositions.length/3)throw new Error("Skin weight transfer arrays have incompatible vertex counts.");
  if(!sourcePositions.length)throw new Error("Skin weight transfer requires source vertices.");
  if(!Number.isInteger(influenceCount)||influenceCount<1||influenceCount>4)throw new RangeError("Influence count must be between one and four.");
- const sourceCount=sourcePositions.length/3,targetCount=targetPositions.length/3;
  for(let i=0;i<sourcePositions.length;i++)if(!Number.isFinite(sourcePositions[i]))throw new Error("Source skin coordinates must be finite.");
- for(let i=0;i<targetPositions.length;i++)if(!Number.isFinite(targetPositions[i]))throw new Error("Target skin coordinates must be finite.");
- const tree=buildTree(sourcePositions),skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4);
  for(let i=0;i<sourceIndices.length;i++)if(!Number.isInteger(Number(sourceIndices[i]))||Number(sourceIndices[i])<0||Number(sourceIndices[i])>65535)throw new Error("Source rig contains a bone index outside the supported range.");
- for(let vertex=0;vertex<targetCount;vertex++){
-  const found=nearest(tree,sourcePositions,targetPositions[vertex*3],targetPositions[vertex*3+1],targetPositions[vertex*3+2],4);
-  const totals=new Map();
-  for(const match of found){
-   const blend=1/Math.max(match.distance,1e-10);
-   for(let slot=0;slot<4;slot++){
-    const weight=Number(sourceWeights[match.index*4+slot]);
-    if(!(weight>0))continue;
-    const bone=Number(sourceIndices[match.index*4+slot]);
-    if(!Number.isInteger(bone)||bone<0||bone>65535)continue;
-    totals.set(bone,(totals.get(bone)||0)+weight*blend);
+ const sourceCount=sourcePositions.length/3,tree=buildTree(sourcePositions);
+ return function transfer(targetPositions){
+  if(!targetPositions||targetPositions.length%3)throw new Error("Target skin coordinates must contain complete xyz vertices.");
+  const targetCount=targetPositions.length/3,skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4);
+  let maxDistance=0,totalDistance=0;
+  for(let i=0;i<targetPositions.length;i++)if(!Number.isFinite(targetPositions[i]))throw new Error("Target skin coordinates must be finite.");
+  for(let vertex=0;vertex<targetCount;vertex++){
+   const found=nearest(tree,sourcePositions,targetPositions[vertex*3],targetPositions[vertex*3+1],targetPositions[vertex*3+2],4);
+   const totals=new Map(),distance=Math.sqrt(found[0]?.distance??0);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
+   for(const match of found){
+    const blend=1/Math.max(match.distance,1e-10);
+    for(let slot=0;slot<4;slot++){
+     const weight=Number(sourceWeights[match.index*4+slot]);if(!(weight>0))continue;
+     const bone=Number(sourceIndices[match.index*4+slot]);totals.set(bone,(totals.get(bone)||0)+weight*blend);
+    }
    }
+   const strongest=[...totals].sort((a,b)=>b[1]-a[1]).slice(0,influenceCount);
+   let sum=strongest.reduce((total,item)=>total+item[1],0);
+   if(!(sum>0)){
+    const fallback=found[0]?.index??0;
+    for(let slot=0;slot<4;slot++){skinIndex[vertex*4+slot]=Number(sourceIndices[fallback*4+slot])||0;skinWeight[vertex*4+slot]=Math.max(0,Number(sourceWeights[fallback*4+slot])||0);}
+    sum=skinWeight[vertex*4]+skinWeight[vertex*4+1]+skinWeight[vertex*4+2]+skinWeight[vertex*4+3];
+    if(!(sum>0)){skinIndex[vertex*4]=0;skinWeight[vertex*4]=1;sum=1;}
+   }else strongest.forEach(([bone,weight],slot)=>{skinIndex[vertex*4+slot]=bone;skinWeight[vertex*4+slot]=weight;});
+   for(let slot=0;slot<4;slot++)skinWeight[vertex*4+slot]/=sum;
   }
-  const strongest=[...totals].sort((a,b)=>b[1]-a[1]).slice(0,influenceCount);
-  let sum=strongest.reduce((total,item)=>total+item[1],0);
-  if(!(sum>0)){
-   const fallback=found[0]?.index??0;
-   for(let slot=0;slot<4;slot++){skinIndex[vertex*4+slot]=Number(sourceIndices[fallback*4+slot])||0;skinWeight[vertex*4+slot]=Math.max(0,Number(sourceWeights[fallback*4+slot])||0);}
-   sum=skinWeight[vertex*4]+skinWeight[vertex*4+1]+skinWeight[vertex*4+2]+skinWeight[vertex*4+3];
-   if(!(sum>0)){skinIndex[vertex*4]=0;skinWeight[vertex*4]=1;sum=1;}
-  }else{
-   strongest.forEach(([bone,weight],slot)=>{skinIndex[vertex*4+slot]=bone;skinWeight[vertex*4+slot]=weight;});
-  }
-  for(let slot=0;slot<4;slot++)skinWeight[vertex*4+slot]/=sum;
- }
- return{skinIndex,skinWeight,sourceVertexCount:sourceCount,targetVertexCount:targetCount,influenceCount};
+  return{skinIndex,skinWeight,sourceVertexCount:sourceCount,targetVertexCount:targetCount,influenceCount,maxDistance,averageDistance:targetCount?totalDistance/targetCount:0};
+ };
+}
+export function transferSkinWeights(options){
+ const transfer=createSkinWeightTransferIndex(options);
+ return transfer(options.targetPositions);
 }
