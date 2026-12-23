@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories]
+    branches: [development, main, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
