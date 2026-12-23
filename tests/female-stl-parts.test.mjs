@@ -11,6 +11,7 @@ test("four uploaded female STL files have separate Female Parts & Apparel catalo
     "We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",
     "We_Are_Beautiful_–_289574-VLAN-1_–_surface.stl",
     "We_Are_Beautiful_–_591522-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_681382-VLAP-1_–_surface.stl",
     "We_Are_Beautiful_–_746625-VLNP-1_–_surface.stl",
     "We_Are_Beautiful_–_746625-VLNX-1_–_surface.stl",
     "We_Are_Beautiful_–_746625-VLRN-1_–_surface.stl",
