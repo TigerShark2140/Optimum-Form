@@ -105,15 +105,18 @@ let rotateObjectMode=false,rotateObjectDrag=null;
 canvas.addEventListener("pointerdown",event=>{
  if(!rotateObjectMode)return;
  event.preventDefault();event.stopImmediatePropagation();
- if(!selectedPartMesh){const status=$("#control-centre-status");if(status)status.textContent="Select a component in the viewer or component list first.";return;}
- rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,rotation:selectedPartMesh.rotation.clone()};
+ const target=activeSection==="staging"?window.__optimum3DStaging?.selectedRoot?.():selectedPartMesh;
+ if(!target){const status=$("#control-centre-status");if(status)status.textContent="Select a component or staged model first.";return;}
+ rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,object:target,rotation:target.rotation.clone()};
  controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
 canvas.addEventListener("pointermove",event=>{
- if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId||!selectedPartMesh)return;
+ if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();
- selectedPartMesh.rotation.set(rotateObjectDrag.rotation.x+(event.clientY-rotateObjectDrag.y)*.01,rotateObjectDrag.rotation.y+(event.clientX-rotateObjectDrag.x)*.01,rotateObjectDrag.rotation.z);
- selectedPartMesh.updateMatrixWorld(true);syncPartTransformControls();
+ const object=rotateObjectDrag.object;
+ object.rotation.set(rotateObjectDrag.rotation.x+(event.clientY-rotateObjectDrag.y)*.01,rotateObjectDrag.rotation.y+(event.clientX-rotateObjectDrag.x)*.01,rotateObjectDrag.rotation.z);
+ object.updateMatrixWorld(true);
+ if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();else syncPartTransformControls();
 },true);
 const finishObjectRotation=event=>{
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
@@ -2115,7 +2118,7 @@ resize();animate();loadBothModels();
   canvas.addEventListener("pointerdown",event=>{if(activeSection!=="staging"||!stageItems.length)return;const rect=canvas.getBoundingClientRect();stagePointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);camera.updateMatrixWorld(true);stageRaycaster.setFromCamera(stagePointer,camera);const hits=stageRaycaster.intersectObjects(stageItems.map(item=>item.root),true);if(!hits.length)return;const item=stageItems.find(entry=>entry.root===hits[0].object||entry.root.getObjectById(hits[0].object.id));if(!item)return;stageSelectItem(item);if(stageRaycaster.ray.intersectPlane(stageFloor,stageHit)){stageDrag={item,offset:item.root.position.clone().sub(stageHit),pointerId:event.pointerId};controls.enabled=false;canvas.setPointerCapture?.(event.pointerId);event.preventDefault();}}, {passive:false});
   canvas.addEventListener("pointermove",event=>{if(!stageDrag||activeSection!=="staging")return;const rect=canvas.getBoundingClientRect();stagePointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);stageRaycaster.setFromCamera(stagePointer,camera);if(stageRaycaster.ray.intersectPlane(stageFloor,stageHit)){stageDrag.item.root.position.x=stageHit.x+stageDrag.offset.x;stageDrag.item.root.position.z=stageHit.z+stageDrag.offset.z;stageSyncControls();if(stageBox)stageBox.update();}event.preventDefault();},{passive:false});
   const stageEndDrag=()=>{if(stageDrag){stageDrag=null;controls.enabled=true;}};canvas.addEventListener("pointerup",stageEndDrag);canvas.addEventListener("pointercancel",stageEndDrag);
-  window.__optimum3DStaging={state:()=>{const models=stageItems.map(item=>{const bones=new Set();let skinnedMeshes=0;item.root.traverse(node=>{if(node.isSkinnedMesh&&node.skeleton){skinnedMeshes++;node.skeleton.bones.forEach(bone=>bones.add(bone));}});return{sex:item.sex,name:item.name,modelId:item.modelId,skinnedMeshes,bones};});let independentRigs=true;for(let a=0;a<models.length;a++)for(let b=a+1;b<models.length;b++)for(const bone of models[a].bones)if(models[b].bones.has(bone))independentRigs=false;return{count:stageItems.length,independentRigs,models:models.map(({bones,...model})=>model)};}};
+  window.__optimum3DStaging={selectedRoot:()=>stageSelected?.root||null,refresh:()=>{if(stageBox)stageBox.update();stageSyncControls();},state:()=>{const models=stageItems.map(item=>{const bones=new Set();let skinnedMeshes=0;item.root.traverse(node=>{if(node.isSkinnedMesh&&node.skeleton){skinnedMeshes++;node.skeleton.bones.forEach(bone=>bones.add(bone));}});return{sex:item.sex,name:item.name,modelId:item.modelId,skinnedMeshes,bones};});let independentRigs=true;for(let a=0;a<models.length;a++)for(let b=a+1;b<models.length;b++)for(const bone of models[a].bones)if(models[b].bones.has(bone))independentRigs=false;return{count:stageItems.length,independentRigs,models:models.map(({bones,...model})=>model)};}};
 
  const maleBodyModelSelect=document.getElementById("male-body-model");
 const femaleBodyModelSelect=document.getElementById("female-body-model");
