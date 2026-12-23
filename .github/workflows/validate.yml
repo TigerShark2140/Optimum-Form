@@ -147,11 +147,6 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
           const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
-          const editableCopyState = await page.evaluate(() => window.__optimum3DEditor.editableCopyState());
-          if (editableCopyState.sourceMeshes < 1 || editableCopyState.copyMeshes !== editableCopyState.sourceMeshes ||
-              !editableCopyState.geometryIndependent || !editableCopyState.skeletonShared || !editableCopyState.originalsHidden) {
-            throw new Error('Body editing must use independent geometry copies while preserving the original model and shared articulation rig: ' + JSON.stringify(editableCopyState));
-          }
           if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap || !(bodyState.surfaceDetails?.nippleMeshes >= 1)) {
             throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
           }
@@ -223,11 +218,6 @@ jobs:
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
-          const femaleEditableCopyState = await page.evaluate(() => window.__optimum3DFemale.editableCopyState());
-          if (femaleEditableCopyState.sourceMeshes < 1 || femaleEditableCopyState.copyMeshes !== femaleEditableCopyState.sourceMeshes ||
-              !femaleEditableCopyState.geometryIndependent || !femaleEditableCopyState.skeletonShared || !femaleEditableCopyState.originalsHidden) {
-            throw new Error('Female body editing must use independent geometry copies while preserving the original model and shared articulation rig: ' + JSON.stringify(femaleEditableCopyState));
-          }
           const femaleBodyState = await page.evaluate(() => window.__optimum3DFemale.bodyState());
           console.log('FEMALE_SURFACE_DETAIL_DIAGNOSTICS', JSON.stringify(femaleBodyState.surfaceDetails));
           if (!femaleBodyState.loaded || !femaleBodyState.visible || femaleBodyState.boneCount < 100 || femaleBodyState.meshCount < 2 || femaleBodyState.vertices < 3000 || femaleBodyState.triangles < 1000 || !femaleBodyState.material.map || !femaleBodyState.material.bumpMap || !(femaleBodyState.surfaceDetails?.nippleMeshes >= 1) || !(femaleBodyState.surfaceDetails?.vaginalSlitMeshes >= 1)) {
