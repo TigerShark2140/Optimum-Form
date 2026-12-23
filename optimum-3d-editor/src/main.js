@@ -790,6 +790,7 @@ const femaleSTLPartCatalog=[
  {id:"stl-female-224629-vlan",file:"We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",label:"224629 · VLAN surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-289574-vlan",file:"We_Are_Beautiful_–_289574-VLAN-1_–_surface.stl",label:"289574 · VLAN surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-591522-vlan",file:"We_Are_Beautiful_–_591522-VLAN-1_–_surface.stl",label:"591522 · VLAN surface",sex:"female",folder:"female-parts"},
+ {id:"stl-female-482357-vsnn",file:"We_Are_Beautiful_–_482357-VSNN-1_–_surface.stl",label:"482357 · VSNN surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-681382-vlap",file:"We_Are_Beautiful_–_681382-VLAP-1_–_surface.stl",label:"681382 · VLAP surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-755536-vlnn-solid",file:"We_Are_Beautiful_–_755536-VLNN-1_–_solid.stl",label:"755536 · VLNN solid",sex:"female",folder:"female-parts"},
  {id:"stl-female-755536-vlnn-surface",file:"We_Are_Beautiful_–_755536-VLNN-1_–_surface.stl",label:"755536 · VLNN surface",sex:"female",folder:"female-parts"},
