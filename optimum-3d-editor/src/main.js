@@ -1838,7 +1838,18 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
  const sourcePositions=[],sourceIndices=[],sourceWeights=[];
  try{
   savedPose.forEach(({bone})=>resetPosingBodyJoint(bone));
-  masterRoot.updateWorldMatrix(true,true);masterBody.scene.updateWorldMatrix(true,true);
+  masterRoot.updateWorldMatrix(true,true);masterBody.scene.updateWorldMatrix(true,true);root.updateWorldMatrix(true,true);
+  const boundsInRigSpace=object=>{
+   const worldBounds=new THREE.Box3().setFromObject(object),points=[];
+   for(const x of [worldBounds.min.x,worldBounds.max.x])for(const y of [worldBounds.min.y,worldBounds.max.y])for(const z of [worldBounds.min.z,worldBounds.max.z])points.push(masterRoot.worldToLocal(new THREE.Vector3(x,y,z)));
+   return new THREE.Box3().setFromPoints(points);
+  };
+  const masterBounds=boundsInRigSpace(masterBody.scene),alternateBounds=boundsInRigSpace(root);
+  const masterCenter=masterBounds.getCenter(new THREE.Vector3()),alternateCenter=alternateBounds.getCenter(new THREE.Vector3());
+  // Match horizontal centre and floor height to the approved rig before
+  // nearest-surface weight transfer; downloaded GLBs often use a different origin.
+  root.position.add(new THREE.Vector3(masterCenter.x-alternateCenter.x,masterBounds.min.y-alternateBounds.min.y,masterCenter.z-alternateCenter.z));
+  root.updateWorldMatrix(true,true);
   for(const mesh of sourceMeshes){
    const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
    if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved body skin is missing four-influence vertex weights.");
