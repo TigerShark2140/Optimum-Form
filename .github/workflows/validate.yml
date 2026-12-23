@@ -769,6 +769,8 @@ jobs:
               hint: document.querySelector('#view-hint')?.textContent || null,
               label: document.querySelector('#view-label')?.textContent || null,
               male: window.__optimum3DMale?.bodyModelState?.() || null,
+              loadError: window.__optimum3DMale?.lastLoadError || null,
+              loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null,
               browserErrors: window.__optimumEditorErrors || []
             }));
             throw new Error('Alternate male skin did not load or rig-transfer: ' + JSON.stringify(diagnostic) + ' | ' + error.message);
