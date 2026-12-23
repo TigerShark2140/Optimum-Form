@@ -23,3 +23,19 @@ test("selected body surface extracts to an independent articulated mesh",()=>{
  assert.match(html,/id="parts-extract-status"/);
  assert.match(html,/value="extract">Select surface to extract/);
 });
+
+test("indexed source meshes are normalized before extraction and keep all rig data",()=>{
+ assert.match(main,/mesh\.geometry\.index\?mesh\.geometry\.toNonIndexed\(\):mesh\.geometry\.clone\(\)/);
+ assert.match(main,/const base=source\.userData\.partsBaseGeometry,position=base\.getAttribute\("position"\),indices=\[\]/);
+ assert.match(main,/for\(const \[key,attribute\] of Object\.entries\(base\.attributes\)\)geometry\.setAttribute\(key,copySelectedAttribute\(attribute\)\)/);
+ assert.match(main,/geometry\.morphTargetsRelative=base\.morphTargetsRelative/);
+ assert.match(main,/for\(const \[key,attributes\] of Object\.entries\(base\.morphAttributes\|\|\{\}\)\)geometry\.morphAttributes\[key\]=attributes\.map\(copySelectedAttribute\)/);
+ assert.match(main,/const sourceGroup=base\.groups\.find\(group=>sourceOffset>=group\.start&&sourceOffset<group\.start\+group\.count\)/);
+ assert.match(main,/geometry\.addGroup\(groupStart,faces\.length\*3-groupStart,groupMaterial\?\?0\)/);
+ const start=main.indexOf("function extractSelectedSurface()");
+ const end=main.indexOf("function erasePartsAt",start);
+ assert.ok(start>=0&&end>start,"The extraction function must remain independently inspectable.");
+ const extraction=main.slice(start,end);
+ assert.doesNotMatch(extraction,/source\.geometry\s*=|source\.geometry\.dispose\s*\(/,"Extracting a component must not replace or dispose the original body geometry.");
+ assert.match(extraction,/extracted\.bind\(source\.skeleton,source\.bindMatrix\)/);
+});
