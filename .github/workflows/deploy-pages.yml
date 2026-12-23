@@ -37,7 +37,11 @@ jobs:
           bash scripts/download-anatomy-assets.sh dist
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
           rm -rf dist/optimum-model-studio dist/optimum-model-studio-preview
+          mkdir -p editor-source/optimum-3d-editor/src/female-parts
+          cp -R optimum-3d-editor/src/female-parts/. editor-source/optimum-3d-editor/src/female-parts/
           cp -R editor-source/optimum-3d-editor dist/optimum-3d-editor
+          test -d dist/optimum-3d-editor/src/female-parts
+          find dist/optimum-3d-editor/src/female-parts -maxdepth 1 -name '*.stl' -print -quit | grep -q .
           npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
           node editor-source/optimum-3d-editor/scripts/strip-skeleton-assets.mjs dist/assets/anatomy dist/optimum-3d-editor/assets/anatomy
           cp dist/assets/anatomy/body-skin.glb dist/optimum-3d-editor/assets/anatomy/body-skin.glb

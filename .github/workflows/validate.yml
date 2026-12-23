@@ -38,6 +38,8 @@ jobs:
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
+          mkdir -p editor-source/optimum-3d-editor/src/female-parts
+          cp -R optimum-3d-editor/src/female-parts/. editor-source/optimum-3d-editor/src/female-parts/
           cp -R editor-source/optimum-3d-editor dist/optimum-3d-editor
           bash scripts/download-anatomy-assets.sh dist
           npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
@@ -411,7 +413,8 @@ jobs:
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
-          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['none','male-body','female-body','external','legacy-1','stl-male-148876','stl-male-200102-solid','stl-male-200102-surface','stl-male-506910-surface','stl-male-507391-surface','stl-male-616723-surface','stl-male-689147-solid','stl-male-700018-solid','stl-male-700018-surface','stl-male-700018-plrn-solid'])) throw new Error('Parts workspace must offer both existing body models, the external assembly and Legacy 1 as mutually exclusive editable items: ' + JSON.stringify(availableAnatomy));
+          const expectedPartTargets = ['none','male-body','female-body','external','legacy-1','stl-male-148876','stl-male-200102-solid','stl-male-200102-surface','stl-male-506910-surface','stl-male-507391-surface','stl-male-616723-surface','stl-male-689147-solid','stl-male-700018-solid','stl-male-700018-surface','stl-male-700018-plrn-solid','stl-female-191644-vunn','stl-female-224629-vlan','stl-female-238112-vlnn','stl-female-289574-vlan','stl-female-320912-vlnn-solid','stl-female-426060-vlnp','stl-female-591522-vlan','stl-female-560271-vlnn-solid','stl-female-482357-vlnn-solid','stl-female-482357-vsnn','stl-female-489561-vlrn','stl-female-681382-vlap','stl-female-755536-vlnn-solid','stl-female-757038-vsnn-solid','stl-female-755536-vlnn-surface','stl-female-746625-vlnp','stl-female-746625-vlnx','stl-female-746625-vlrn','stl-female-883440-vlan','stl-female-883440-vlsn'];
+          if (JSON.stringify(availableAnatomy) !== JSON.stringify(expectedPartTargets)) throw new Error('Parts workspace must offer the Male and Female STL parts as separate mutually exclusive editable items: ' + JSON.stringify(availableAnatomy));
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
           const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
@@ -836,7 +839,7 @@ jobs:
           console.log('TASK_10_FOURTH_STL_PART', JSON.stringify(fourthPart));
           await browser.close();
           NODE
-      - name: Independently validate all ten male STL parts
+      - name: Independently validate male and female STL parts
         if: always()
         run: |
           npm install --prefix /tmp/optimum-form-playwright playwright@latest
@@ -884,6 +887,40 @@ jobs:
               throw new Error('STL did not load as one independently editable part: ' + id + ' ' + JSON.stringify(result));
             }
             console.log('TASK_10_STL_PART', JSON.stringify({ id, triangles, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
+          }
+          const femaleItems = [
+            ['stl-female-191644-vunn', '191644'],
+            ['stl-female-224629-vlan', '224629'],
+            ['stl-female-238112-vlnn', '238112'],
+            ['stl-female-289574-vlan', '289574'],
+            ['stl-female-320912-vlnn-solid', '320912'],
+            ['stl-female-426060-vlnp', '426060'],
+            ['stl-female-591522-vlan', '591522'],
+            ['stl-female-560271-vlnn-solid', '560271'],
+            ['stl-female-482357-vlnn-solid', '482357'],
+            ['stl-female-482357-vsnn', '482357'],
+            ['stl-female-489561-vlrn', '489561'],
+            ['stl-female-681382-vlap', '681382'],
+            ['stl-female-755536-vlnn-solid', '755536'],
+            ['stl-female-757038-vsnn-solid', '757038'],
+            ['stl-female-755536-vlnn-surface', '755536'],
+            ['stl-female-746625-vlnp', '746625'],
+            ['stl-female-746625-vlnx', '746625'],
+            ['stl-female-746625-vlrn', '746625'],
+            ['stl-female-883440-vlan', '883440'],
+            ['stl-female-883440-vlsn', '883440']
+          ];
+          for (const [id, label] of femaleItems) {
+            await page.locator('#parts-target').selectOption(id);
+            await page.waitForFunction(({ id }) => {
+              const state = window.__optimumPartsEditor?.stlPartState?.();
+              return state?.loaded && state.target === id && state.sex === 'female' && state.folder === 'female-parts' && state.triangleCount > 0;
+            }, { id }, { timeout: 30000 });
+            const result = await page.evaluate(() => ({ stl: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+            if (!result.stl.visible || !['binary-stl','ascii-stl'].includes(result.stl.sourceFormat) || result.editor.meshCount !== 1 || !result.editor.selectedName?.includes(label) || result.editor.maleModelVisible || result.editor.femaleModelVisible || !result.editor.femalePartsRootVisible) {
+              throw new Error('Female STL did not load as one independently editable female part: ' + id + ' ' + JSON.stringify(result));
+            }
+            console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
           }
           if (errors.length) throw new Error('Browser errors during independent STL validation: ' + errors.join(' | '));
           await browser.close();
