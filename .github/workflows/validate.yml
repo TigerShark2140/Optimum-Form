@@ -758,11 +758,32 @@ jobs:
           await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#skin-layer-tab').click();
-          await page.locator('#male-body-model').selectOption('free-rigged-male-v1');
-          await page.waitForFunction(() => {
-            const state = window.__optimum3DMale?.bodyModelState?.();
-            return state?.id === 'free-rigged-male-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 100 && state.rigTransfer?.vertexCount > 1000;
-          }, null, { timeout: 45000 }).catch(async error => {
+          let alternate = null;
+          let maleRigError = null;
+          try {
+            await page.locator('#male-body-model').selectOption('free-rigged-male-v1');
+            await page.waitForFunction(() => {
+              const state = window.__optimum3DMale?.bodyModelState?.();
+              return state?.id === 'free-rigged-male-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 100 && state.rigTransfer?.vertexCount > 1000;
+            }, null, { timeout: 45000 });
+            alternate = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+            if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not transfer onto the approved articulated rig: ' + JSON.stringify(alternate));
+            const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+            await page.locator('[data-pose="tpose"]').click();
+            await page.waitForTimeout(700);
+            const after = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+            const moved = before.points.some((point, index) => after.points[index] && Math.hypot(point[0]-after.points[index][0], point[1]-after.points[index][1], point[2]-after.points[index][2]) > 0.0001);
+            if (!moved) throw new Error('Alternate male skin did not deform with the master rig in T-pose: ' + JSON.stringify({ before: before.points.slice(0,3), after: after.points.slice(0,3), alternate }));
+            await page.locator('#parts-tab').click();
+            await page.locator('#parts-target').selectOption('male-body');
+            await page.waitForFunction(() => {
+              const state = window.__optimumPartsEditor?.state?.();
+              return state?.target === 'male-body' && state.bodyEditState?.sourceMeshes > 0 && state.bodyEditState.copyMeshes === state.bodyEditState.sourceMeshes;
+            }, null, { timeout: 20000 });
+            const maleBodyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
+            if (!maleBodyEdit.geometryIndependent || !maleBodyEdit.skeletonShared || !maleBodyEdit.originalsHidden) throw new Error('Alternate male skin did not open as independent, articulated editable copies: ' + JSON.stringify(maleBodyEdit));
+            console.log('TASK_9_MALE_BODY_PARTS_EDIT', JSON.stringify(maleBodyEdit));
+          } catch (error) {
             const diagnostic = await page.evaluate(() => ({
               selectedModel: document.querySelector('#male-body-model')?.value || null,
               status: document.querySelector('#app-state')?.textContent || null,
@@ -773,32 +794,20 @@ jobs:
               loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null,
               browserErrors: window.__optimumEditorErrors || []
             }));
-            throw new Error('Alternate male skin did not load or rig-transfer: ' + JSON.stringify(diagnostic) + ' | ' + error.message);
-          });
-          const alternate = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
-          if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not transfer onto the approved articulated rig: ' + JSON.stringify(alternate));
-          const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
-          await page.locator('[data-pose="tpose"]').click();
-          await page.waitForTimeout(700);
-          const after = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
-          const moved = before.points.some((point, index) => after.points[index] && Math.hypot(point[0]-after.points[index][0], point[1]-after.points[index][1], point[2]-after.points[index][2]) > 0.0001);
-          if (!moved) throw new Error('Alternate male skin did not deform with the master rig in T-pose: ' + JSON.stringify({ before: before.points.slice(0,3), after: after.points.slice(0,3), alternate }));
+            maleRigError = 'Alternate male skin validation failed: ' + JSON.stringify(diagnostic) + ' | ' + error.message;
+            await page.locator('#male-tab').click();
+            await page.locator('#skin-layer-tab').click();
+            await page.locator('#male-body-model').selectOption('base-male-v1');
+          }
           await page.locator('#parts-tab').click();
-          await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'none', null, { timeout: 10000 });
-          await page.locator('#parts-target').selectOption('male-body');
-          await page.waitForFunction(() => {
-            const state = window.__optimumPartsEditor?.state?.();
-            return state?.target === 'male-body' && state.bodyEditState?.sourceMeshes > 0 && state.bodyEditState.copyMeshes === state.bodyEditState.sourceMeshes;
-          }, null, { timeout: 20000 });
-          const maleBodyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
-          if (!maleBodyEdit.geometryIndependent || !maleBodyEdit.skeletonShared || !maleBodyEdit.originalsHidden) throw new Error('Alternate male skin did not open as independent, articulated editable copies: ' + JSON.stringify(maleBodyEdit));
-          console.log('TASK_9_MALE_BODY_PARTS_EDIT', JSON.stringify(maleBodyEdit));
+          await page.locator('#parts-target').selectOption('none');
           await page.locator('#parts-target').selectOption('stl-male-148876');
           await page.waitForFunction(() => window.__optimumPartsEditor?.stlPartState?.().loaded === true, null, { timeout: 30000 });
           const part = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
           if (part.state.target !== 'stl-male-148876' || !part.state.visible || part.state.sourceFormat !== 'binary-stl' || part.state.triangleCount !== 70329 || part.editor.meshCount !== 1 || !part.editor.selectedName?.includes('148876')) throw new Error('First male STL did not become a single editable Parts & Apparel mesh: ' + JSON.stringify(part));
           if (!(await page.locator('#model-canvas').isVisible()) || await page.locator('#other-placeholder').isVisible()) throw new Error('Converted STL part did not open in the standalone Parts & Apparel viewport.');
           if (errors.length) throw new Error('Browser errors during Task 9/10 validation: ' + errors.join(' | '));
+          if (maleRigError) throw new Error(maleRigError);
           console.log('TASK_9_ALTERNATE_MALE_SKIN', JSON.stringify(alternate));
           console.log('TASK_10_FIRST_STL_PART', JSON.stringify(part));
           await page.locator('#parts-target').selectOption('stl-male-200102-solid');
