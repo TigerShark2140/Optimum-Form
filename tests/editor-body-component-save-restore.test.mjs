@@ -116,6 +116,8 @@ test("cross-model body component retargeting uses approved semantic bone mapping
  const retarget=main.slice(start,end);
  assert.match(retarget,/buildBodyRigRetargetPlan\(record\.boneNames,targetBones\.map\(bone=>bone\.name\),\[\.\.\.usedBoneIndices\]\)/);
  assert.match(retarget,/if\(!retargetPlan\.compatible\)/);
- assert.match(retarget,/retargetPlan\.sourceToTarget\[sourceIndex\]/);
+ assert.match(retarget,/sourceToTarget\[sourceIndex\]/);
+ assert.match(retarget,/item\.reason==="no approved semantic mapping"/);
+ assert.match(retarget,/!ambiguousTargetNames\.has\(item\.name\)/);
  assert.doesNotMatch(retarget,/targetIndexByName\.get\(sourceName\)/,"Cross-model retargeting must not require identical bone names across the two rigs.");
 });
