@@ -12,10 +12,10 @@ test("Male and Female tabs retain editing tools while history controls live in t
   for (const id of ["control-undo", "control-redo", "control-reset-erased", "control-rotate-object", "control-rotate-view"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(main, /function getCurrentEditableMeshes\\(\\)/);
-  assert.match(main, /activeSection==="female"\\?femalePosingBody:activeSection==="male"\\?malePosingBody:null/);
-  assert.match(main, /const modelMode=\\(activeSection==="male"\\|\\|activeSection==="female"\\)&&activeLayer==="skin"/);
-  assert.match(main, /function erasePartsAt\\(event\\)/);
+  assert.ok(main.includes("function getCurrentEditableMeshes()"));
+  assert.ok(main.includes('activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null'));
+  assert.ok(main.includes('const modelMode=(activeSection==="male"||activeSection==="female")&&activeLayer==="skin"'));
+  assert.ok(main.includes("function erasePartsAt(event)"));
   assert.match(main, /modelEditTool="erase"/);
   assert.match(main, /model-eraser-activate/);
 });
