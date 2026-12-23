@@ -1010,8 +1010,15 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
  const sourceMeshWorld=new THREE.Matrix4().fromArray(record.sourceMeshWorldMatrix);
  const targetSkeleton=targetMesh.skeleton,targetBones=targetSkeleton?.bones||[],targetInverses=targetSkeleton?.boneInverses||[];
  if(!targetSkeleton||!targetBones.length||targetInverses.length!==targetBones.length)throw new Error("The target body does not expose a complete bind-pose skeleton.");
- const targetIndexByName=new Map();
- targetBones.forEach((bone,index)=>{if(targetIndexByName.has(bone.name))throw new Error("The target rig contains an ambiguous duplicate bone name: "+bone.name);targetIndexByName.set(bone.name,index);});
+ const usedBoneIndices=new Set();
+ for(let vertex=0;vertex<position.count;vertex++)for(let slot=0;slot<4;slot++){
+  if(component(skinWeight,vertex,slot)>1e-7)usedBoneIndices.add(Math.round(component(skinIndex,vertex,slot)));
+ }
+ const retargetPlan=buildBodyRigRetargetPlan(record.boneNames,targetBones.map(bone=>bone.name),[...usedBoneIndices]);
+ if(!retargetPlan.compatible){
+  const missing=retargetPlan.unsupported.map(item=>item.name+" ("+item.reason+")").join(", ");
+  throw new Error("The target rig cannot safely represent this component: "+missing);
+ }
  const targetBindWorld=targetInverses.map(matrix=>matrix.clone().invert());
  const parent=targetMesh.parent||getPartsRoot();
  if(!parent)throw new Error("The target body root is unavailable.");
@@ -1025,8 +1032,8 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
   for(let slot=0;slot<4;slot++){
    const weight=component(skinWeight,vertex,slot);
    if(weight<=1e-7)continue;
-   const sourceIndex=Math.round(component(skinIndex,vertex,slot)),sourceName=record.boneNames[sourceIndex],targetIndex=targetIndexByName.get(sourceName);
-   if(!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=sourceBoneInverses.length||!Number.isInteger(targetIndex))throw new Error("The target rig is missing a used source bone: "+String(sourceName));
+   const sourceIndex=Math.round(component(skinIndex,vertex,slot)),sourceName=record.boneNames[sourceIndex],targetIndex=retargetPlan.sourceToTarget[sourceIndex];
+   if(!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=sourceBoneInverses.length||!Number.isInteger(targetIndex))throw new Error("The target rig is missing a safe semantic mapping for used source bone: "+String(sourceName));
    const boneLocal=sourceWorld.clone().applyMatrix4(sourceBoneInverses[sourceIndex]);
    const targetWorld=boneLocal.applyMatrix4(targetBindWorld[targetIndex]);
    targetLocal.addScaledVector(targetWorld.applyMatrix4(targetRootInverse),weight);
