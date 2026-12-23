@@ -47,6 +47,13 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
  .parts-view-toolbar{position:relative;z-index:5;display:flex;gap:8px;margin:0 0 10px;pointer-events:auto}.parts-view-toolbar[hidden]{display:none}.parts-view-toolbar .action{flex:1;min-width:0;background:#12243aee;border-color:#42658a}.parts-view-toolbar .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}.parts-view-toolbar>span{align-self:center;flex:1;min-width:120px}.parts-view-toolbar .action{flex:0 0 auto;min-width:88px}@media(max-width:480px){.parts-view-toolbar{flex-wrap:wrap}.parts-view-toolbar>span{flex-basis:100%}.parts-view-toolbar .action{flex:1}}
 
 #staging-panel[hidden]{display:none!important}#staging-panel{min-width:0}#staging-panel .group{padding-bottom:12px}#staging-panel input[type=text]{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}#staging-panel .stage-status{font-size:10px;line-height:1.5;color:#9bb0ca;min-height:30px;margin-top:8px}@media(max-width:760px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tab{font-size:9px;padding:4px 1px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto auto}#staging-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px}#staging-panel>h3{grid-column:1/-1}#staging-panel .group:last-child{grid-column:1/-1}}@media(max-width:390px){#staging-panel{grid-template-columns:1fr}#staging-panel .group:last-child{grid-column:auto}}
+.control-centre{grid-column:1;min-width:0;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#111d2e,#0c1420);padding:10px 11px;display:flex;flex-direction:column;gap:7px;align-self:start}
+.control-centre h3{font-size:10px;letter-spacing:.15em;color:#9fb5d2;margin:0 0 1px}
+.control-centre-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.control-centre .action{min-height:31px;padding:6px 8px;font-size:9px;line-height:1.15;flex:1 1 auto;min-width:0;white-space:nowrap}
+.control-centre .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}
+.control-centre .note{margin:0;font-size:9px}
+@media(max-width:760px){.control-centre{grid-column:1;gap:6px;padding:9px}.control-centre-row{gap:4px}.control-centre .action{padding:7px 5px;font-size:9px}}
 </style>
 </head>
 <body>
@@ -70,11 +77,26 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label for="female-body-model">Female body model</label>
 <select id="female-body-model" aria-label="Female body model"><option value="base-female-v1">Base female body · Articulated</option><option value="free-base-female-v1">Free Base Body Female · Articulated</option><option value="realistic-female-v1">Realistic Female Body · Articulated</option></select><p class="note" id="female-model-articulation-note">The selected model title identifies whether it can be posed.</p>
 </div>
-<div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span><button class="action" id="parts-zoom-in" type="button" aria-label="Zoom closer">Zoom in +</button><button class="action" id="parts-zoom-out" type="button" aria-label="Zoom farther out">Zoom out −</button></div>
+<div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span></div>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
 <div class="view-label" id="view-label">MALE SKELETON · ARTICULATED RIG</div><canvas id="model-canvas" aria-label="Rotatable 3D skeleton model"></canvas>
-<div class="view-hint" id="view-hint">Drag to orbit · Pinch or scroll to zoom</div><div class="viewport-bottom-controls" id="viewport-bottom-controls" aria-label="3D view controls"><button class="action" id="viewport-zoom-in" type="button" aria-label="Zoom closer">Zoom +</button><button class="action" id="viewport-zoom-out" type="button" aria-label="Zoom farther out">Zoom −</button></div><div class="placeholder" id="other-placeholder" hidden><div class="placeholder-mark">O3</div><h2 id="other-title">Female model workspace</h2><p id="other-description">The female skeleton workspace is being prepared.</p></div>
+<div class="view-hint" id="view-hint">Drag to orbit · Pinch or scroll to zoom</div><div class="placeholder" id="other-placeholder" hidden><div class="placeholder-mark">O3</div><h2 id="other-title">Female model workspace</h2><p id="other-description">The female skeleton workspace is being prepared.</p></div>
+</section>
+<section class="control-centre" id="control-centre" aria-label="Control Centre">
+ <h3>CONTROL CENTRE</h3>
+ <div class="control-centre-row" aria-label="View controls">
+  <button class="action" id="control-zoom-in" type="button" aria-label="Zoom in">＋ Zoom</button>
+  <button class="action" id="control-zoom-out" type="button" aria-label="Zoom out">－ Zoom</button>
+  <button class="action" id="control-rotate-view" type="button" aria-pressed="false">Rotate View: Off</button>
+  <button class="action" id="control-rotate-object" type="button" aria-pressed="false">Rotate Object</button>
+ </div>
+ <div class="control-centre-row" aria-label="Editing history controls">
+  <button class="action" id="control-undo" type="button">Undo</button>
+  <button class="action" id="control-redo" type="button">Redo</button>
+  <button class="action primary" id="control-reset-erased" type="button">Reset Erased Area</button>
+ </div>
+ <p class="note" id="control-centre-status" role="status" aria-live="polite">Select a component to rotate it independently. Erase history applies to the current editing session.</p>
 </section>
 <aside class="panel" aria-label="Skeleton pose controls">
 <h3>RIG &amp; POSE CONTROLS</h3>
@@ -146,8 +168,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label class="placement-control"><input id="model-eraser-symmetry" type="checkbox"> Mirror erase across centre</label>
 <label class="placement-control"><input id="model-eraser-soft-edges" type="checkbox" checked> Smooth surface normals</label>
 <div class="button-row"><button class="action primary" id="model-eraser-activate" type="button">Activate eraser</button><button class="action" id="model-eraser-deactivate" type="button">Finish editing</button></div>
-<div class="button-row"><button class="action" id="model-eraser-undo" type="button">Undo</button><button class="action" id="model-eraser-redo" type="button">Redo</button></div>
-<div class="button-row"><button class="action" id="model-eraser-reset" type="button">Reset erased areas</button></div>
+
 <p class="note" id="model-eraser-status" role="status" aria-live="polite">Activate the eraser, then brush over the skin surface.</p>
 </div></details>
 </aside>
@@ -163,9 +184,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label class="placement-control"><input id="eraser-symmetry" type="checkbox"> Mirror erase across centre</label>
 <label class="placement-control"><input id="eraser-soft-edges" type="checkbox" checked> Recalculate smooth surface normals</label>
 <label class="placement-control"><input id="eraser-wireframe" type="checkbox"> Show wireframe</label>
-<div class="button-row"><button class="action" id="eraser-zoom-in" type="button">Zoom in +</button><button class="action" id="eraser-zoom-out" type="button">Zoom out −</button></div>
-<div class="button-row"><button class="action" id="eraser-undo" type="button">Undo</button><button class="action" id="eraser-redo" type="button">Redo</button></div>
-<div class="button-row"><button class="action primary" id="eraser-reset" type="button">Reset erased areas</button></div>
+
 <p class="note" id="eraser-status" role="status" aria-live="polite">Select an item above, choose a mode, then brush directly on the 3D surface.</p>
 </div></details>
 <details class="group group-widget" data-widget-id="parts-editor-tools" open><summary class="widget-summary"><span>Parts editor · sculpt &amp; save</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content">
