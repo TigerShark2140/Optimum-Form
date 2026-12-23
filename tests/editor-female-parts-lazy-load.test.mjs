@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 
 test("Parts & Apparel lazily loads the selected alternate female skin before refreshing its target", () => {
   const start = main.indexOf('partsTargetSelect?.addEventListener("change",async()=>{');
@@ -26,7 +27,7 @@ test("alternate female skins remain individually selectable and independent", ()
 
 test("all tabs allow close inspection and keep rotate-view control fixed in the viewport footer", () => {
   assert.match(main, /controls\.minDistance=\.035/);
-  assert.match(main, /controls\.minDistance=parts \? 0\.08 : 0\.65/);
+  assert.match(main, /controls\.minDistance=\.035/);
   assert.match(main, /\$\("#viewport-bottom-controls"\)\?\.append\(eraserRotateToggle\)/);
   assert.match(main, /\$\("#viewport-zoom-in"\)\?\.addEventListener/);
   assert.match(main, /\$\("#viewport-zoom-out"\)\?\.addEventListener/);
