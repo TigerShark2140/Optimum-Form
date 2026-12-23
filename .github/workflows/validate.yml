@@ -922,6 +922,18 @@ jobs:
             }
             console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
           }
+          await page.locator('#female-tab').click();
+          const femaleGenitalia = page.locator('[data-appearance-kind="genitalia"][data-appearance-sex="female"]');
+          await femaleGenitalia.selectOption('stl-female-191644-vunn');
+          await page.waitForFunction(() => {
+            const state = window.__optimum3DEditor?.femaleSTLBindingState?.();
+            return state?.loaded && state.skinBound && state.sharesApprovedRig;
+          }, null, { timeout: 90000 });
+          const binding = await page.evaluate(() => window.__optimum3DEditor.femaleSTLBindingState());
+          if (!binding.loaded || !binding.skinBound || !binding.sharesApprovedRig || binding.boneCount < 20 || binding.vertexCount < 1 || binding.skinIndexCount !== binding.vertexCount || !binding.transfer || !Number.isFinite(binding.transfer.maxDistance)) {
+            throw new Error('Female genitalia STL did not bind to the articulated skin rig: ' + JSON.stringify(binding));
+          }
+          console.log('TASK_11_FEMALE_STL_SKIN_BINDING', JSON.stringify(binding));
           if (errors.length) throw new Error('Browser errors during independent STL validation: ' + errors.join(' | '));
           await browser.close();
           NODE
