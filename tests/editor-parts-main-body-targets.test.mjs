@@ -40,8 +40,8 @@ test("body target selection refreshes the isolated Parts editor without changing
 
 
 test("Male and Female skin tabs expose their loaded skin meshes to model editing", () => {
-  assert.doesNotMatch(main, /if\(activeLayer===\"skin\"\)return \\[\\]/);
-  assert.match(main, /const sources=activeSection===\"female\"&&femaleBodyModelId!==\"base-female-v1\"/);
-  assert.match(main, /femaleStaticModels\\.get\\(femaleBodyModelId\\)\\?\\.visibleMeshes/);
-  assert.match(main, /return sources\\.map\\(makeIndependentEditableCopy\\)/);
+  assert.doesNotMatch(main, /if\(activeLayer==="skin"\)return \[\]/);
+  assert.match(main, /const sources=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"/);
+  assert.match(main, /femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
+  assert.match(main, /return sources\.map\(makeIndependentEditableCopy\)/);
 });
