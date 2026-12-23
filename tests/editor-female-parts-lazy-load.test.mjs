@@ -22,3 +22,16 @@ test("alternate female skins remain individually selectable and independent", ()
   assert.match(main, /femaleStaticModels\.set\(id,result\)/);
   assert.match(main, /femaleRoot\.add\(root\)/);
 });
+
+
+test("all twenty female STL files populate the Female Genitalia selector and can be placed on the Female skin tab", () => {
+  const catalog = main.match(/const femaleSTLPartCatalog=\[([\s\S]*?)\n\];/);
+  assert.ok(catalog, "female STL catalogue must exist");
+  const entries = [...catalog[1].matchAll(/id:"(stl-female-[^"]+)",file:"([^"]+)",label:"([^"]+)",sex:"female",folder:"female-parts"/g)];
+  assert.equal(entries.length, 20);
+  assert.match(main, /femaleGenitaliaSelect\?\.append\(appearanceOption\)/);
+  assert.match(main, /async function selectFemaleAnatomy\(/);
+  assert.match(main, /femalePartsRoot\.visible=activeSection==="female"&&activeLayer==="skin"/);
+  assert.match(main, /function getPlacementRoot\(\)\{return activeSection==="female"\?femalePartsRoot:externalAnatomyRoot;\}/);
+  assert.match(main, /const femaleMode=activeSection==="female"/);
+});
