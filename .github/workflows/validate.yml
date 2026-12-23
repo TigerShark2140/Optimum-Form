@@ -916,7 +916,7 @@ jobs:
               return state?.loaded && state.target === id && state.sex === 'female' && state.folder === 'female-parts' && state.triangleCount > 0;
             }, { id }, { timeout: 30000 });
             const result = await page.evaluate(() => ({ stl: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
-            if (!result.stl.visible || !['binary-stl','ascii-stl'].includes(result.stl.sourceFormat) || result.editor.meshCount !== 1 || !result.editor.selectedName?.includes(label)) {
+            if (!result.stl.visible || !['binary-stl','ascii-stl'].includes(result.stl.sourceFormat) || result.editor.meshCount !== 1 || !result.editor.selectedName?.includes(label) || result.editor.maleModelVisible || result.editor.femaleModelVisible || !result.editor.femalePartsRootVisible) {
               throw new Error('Female STL did not load as one independently editable female part: ' + id + ' ' + JSON.stringify(result));
             }
             console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
