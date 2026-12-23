@@ -5,6 +5,7 @@ import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=26";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=21";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=2";
+import { loadSTLPart } from "./stl-part-loader.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -677,6 +678,30 @@ document.querySelectorAll("button[data-pose]").forEach(button=>{button.addEventL
 $("#reset-pose").addEventListener("click",reset);
 
 const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),partsComponentSelect=$("#parts-component");
+const maleSTLPartCatalog=[
+ {id:"stl-male-148876",file:"We_Are_Beautiful_–_148876-PLRN-1_–_surface.stl",label:"148876 · PLRN surface"}
+];
+const stlPartOptionsGroup=document.createElement("optgroup");
+stlPartOptionsGroup.label="Male STL parts · converted on selection";
+maleSTLPartCatalog.forEach(item=>{
+ const option=document.createElement("option");option.value=item.id;option.textContent=item.label;stlPartOptionsGroup.append(option);
+});
+partsTargetSelect?.append(stlPartOptionsGroup);
+async function loadSTLIntoPartsWorkspace(item){
+ if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
+ externalAnatomyRoot.traverse(object=>{
+  if(object.geometry)object.geometry.dispose();
+  const materials=Array.isArray(object.material)?object.material:[object.material];
+  materials.forEach(material=>material?.dispose?.());
+ });
+ externalAnatomyRoot.clear();
+ const url=new URL("./male-parts/"+encodeURIComponent(item.file),import.meta.url).href;
+ const mesh=await loadSTLPart(THREE,url,item.label);
+ externalAnatomyRoot.add(mesh);externalAnatomyRoot.visible=true;externalAnatomyAttached=true;
+ externalAnatomyRoot.position.set(0,0,0);externalAnatomyRoot.rotation.set(0,0,0);externalAnatomyRoot.scale.setScalar(1);
+ return mesh;
+}
+
 const partsStatus=$("#parts-editor-status"),partsBrush=$("#parts-brush"),partsOverallScale=$("#parts-overall-scale");
 const partsSaveName=$("#parts-save-name"),partsSavedSelect=$("#parts-saved-list");
 const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#parts-new-part-name"),partsNewPartCategory=$("#parts-new-part-category"),partsWeldButton=$("#parts-weld-assembly");
@@ -1597,9 +1622,15 @@ partsTargetSelect?.addEventListener("change",async()=>{
  if(target==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;
  }else if(target==="external"){
-  if(!externalAnatomyRoot.children.length)buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
+  if(!externalAnatomyRoot.children.length||externalAnatomyRoot.children.every(child=>child.userData?.stlPart)){
+   externalAnatomyRoot.clear();buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
+  }
  }else if(target==="male-body"||target==="female-body"){
   // Main-body editing uses independent mesh/material copies; no source geometry is modified.
+ }else if(target.startsWith("stl-")){
+  const item=maleSTLPartCatalog.find(entry=>entry.id===target);
+  try{await loadSTLIntoPartsWorkspace(item);}
+  catch(error){partsTargetSelect.value="none";externalAnatomyRoot.visible=false;refreshPartsEditor();syncPartsEmptyState();partsMessage("STL conversion stopped safely: "+(error?.message||String(error)));return;}
  }else if(target==="legacy-1"){
   externalAnatomySelect.value="legacy-1";
   selectExternalAnatomy();
