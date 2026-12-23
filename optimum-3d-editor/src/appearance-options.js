@@ -13,7 +13,8 @@ const read=()=>{
  }catch{return structuredClone(DEFAULTS);}
 };
 const selections=read();
-const partsSelections=structuredClone(DEFAULTS);
+const partsSelections=structuredClone(selections);
+const partsOverrides={male:{},female:{}};
 function isPartsControl(control){return control.closest('[data-appearance-host="parts"]')!==null;}
 const controls=[...document.querySelectorAll("[data-appearance-kind][data-appearance-sex]")];
 const colourControls=[...document.querySelectorAll("[data-appearance-color]")];
@@ -62,6 +63,7 @@ function updateHosts(){
 controls.forEach(control=>control.addEventListener("change",()=>{
  const sex=control.dataset.appearanceSex,kind=control.dataset.appearanceKind,parts=isPartsControl(control),store=parts?partsSelections:selections;
  store[sex][kind]=control.multiple?[...control.selectedOptions].map(option=>option.value):control.value;
+ if(parts)partsOverrides[sex][kind]=true;else if(!partsOverrides[sex][kind])partsSelections[sex][kind]=store[sex][kind];
  if(!parts)save();
  syncSex(sex,parts?"parts":"model");
  const detail=parts?{sex,kind,value:store[sex][kind],host:"parts"}:{sex,kind,value:selections[sex][kind],host:"model"};
@@ -84,7 +86,7 @@ detailControls.forEach(control=>{
  const sex=control.dataset.appearanceSex,kind=control.dataset.appearanceDetailKind,parts=isPartsControl(control),store=parts?partsSelections:selections;
  control.value=store[sex][kind]||control.value;
  control.addEventListener("input",()=>{
-  store[sex][kind]=control.value;if(!parts)save();
+  store[sex][kind]=control.value;if(parts)partsOverrides[sex][kind]=true;else if(!partsOverrides[sex][kind])partsSelections[sex][kind]=store[sex][kind];if(!parts)save();
   detailControls.filter(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceDetailKind===kind&&(parts?isPartsControl(item):!isPartsControl(item))).forEach(item=>item.value=control.value);
   window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:control.value,host:parts?"parts":"model"}}));
  });
@@ -93,7 +95,7 @@ colourControls.forEach(control=>{
  const sex=control.dataset.appearanceColor,parts=control.closest('[data-appearance-host="parts"]')!==null,store=parts?partsSelections:selections;
  control.value=store[sex].clothingColor||"#31445a";
  control.addEventListener("input",()=>{
-  store[sex].clothingColor=control.value;if(!parts)save();
+  store[sex].clothingColor=control.value;if(parts)partsOverrides[sex].clothingColor=true;else if(!partsOverrides[sex].clothingColor)partsSelections[sex].clothingColor=control.value;if(!parts)save();
   colourControls.filter(item=>item.dataset.appearanceColor===sex&&(parts?isPartsControl(item):!isPartsControl(item))).forEach(item=>item.value=control.value);
   window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind:"clothingColor",value:control.value,host:parts?"parts":"model"}}));
  });
