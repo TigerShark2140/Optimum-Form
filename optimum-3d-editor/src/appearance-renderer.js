@@ -201,23 +201,30 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  const bottom=["boxer-briefs","athletic-shorts","compression-shorts","long-pants","tracksuit"].includes(style);
  const skinSections=root.userData.maleSkinSections||root.userData.femaleSkinSections||{};
  const torsoSection=skinSections.body||skinSections["torso-head"];
- const bodyMeshes=(torsoSection?.children||[]).filter(object=>object.isSkinnedMesh);
- if(bodyMeshes.length&&skeleton&&top){
+ const configuredBodyMeshes=(torsoSection?.children||[]).filter(object=>object.isSkinnedMesh);
+ const nativeBodyMeshes=[];
+ root.traverse(object=>{if(object.isSkinnedMesh&&object.userData?.posingBody)nativeBodyMeshes.push(object);});
+ // Female base skin is supplied by its native rigged GLB rather than the
+ // retired procedural skin sections. Build garments from that exact surface
+ // and bind them to the same skeleton so the fabric follows the body weights.
+ const bodyMeshes=configuredBodyMeshes.length?configuredBodyMeshes:nativeBodyMeshes;
+ const garmentSkeleton=bodyMeshes[0]?.skeleton||skeleton;
+ if(bodyMeshes.length&&garmentSkeleton&&top){
   const center=torsoBounds.getCenter(new THREE.Vector3()),size=torsoBounds.getSize(new THREE.Vector3());
   const shirtBottom=pelvisBounds.isEmpty()?torsoBounds.min.y:pelvisBounds.min.y+.02,shirtTop=torsoBounds.max.y-.035;
   const halfX=Math.max(size.x*.95,.16),halfZ=Math.max(size.z*1.1,.12);
-  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,sex+" fitted torso garment",point=>point.y>=shirtBottom&&point.y<=shirtTop&&Math.abs(point.x-center.x)<=halfX&&Math.abs(point.z-center.z)<=halfZ);
-  for(const patch of (skinSections["shoulder-web"]?.children||[]).filter(object=>object.isSkinnedMesh))appendSkinnedClothingRegion(THREE,root,patch,skeleton,clothingRoot,fabric,sex+" shoulder garment bridge",()=>true);
+  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,garmentSkeleton,clothingRoot,fabric,sex+" fitted torso garment",point=>point.y>=shirtBottom&&point.y<=shirtTop&&Math.abs(point.x-center.x)<=halfX&&Math.abs(point.z-center.z)<=halfZ);
+  for(const patch of (skinSections["shoulder-web"]?.children||[]).filter(object=>object.isSkinnedMesh))appendSkinnedClothingRegion(THREE,root,patch,garmentSkeleton,clothingRoot,fabric,sex+" shoulder garment bridge",()=>true);
   if(sleeves){
    const sexName=sex==="female"?"Female":"Male";
    for(const side of ["l","r"]){
     const shoulder=root.getObjectByName(sexName+" "+side+" glenohumeral socket"),elbow=root.getObjectByName(sexName+" "+side+" elbow"),arm=root.getObjectByName("humerus_"+side);
     if(!shoulder||!elbow||!arm)continue;
     const a=shoulder.getWorldPosition(new THREE.Vector3()),b=elbow.getWorldPosition(new THREE.Vector3()),axis=b.clone().sub(a),lengthSq=axis.lengthSq();
-    const armBox=new THREE.Box3().setFromObject(arm),armSize=armBox.getSize(new THREE.Vector3()),components=[Math.abs(axis.x),Math.abs(axis.y),Math.abs(axis.z)],dims=[armSize.x,armSize.y,armSize.z],axisIndex=components.indexOf(Math.max(...components)),perp=dims.filter((_,i)=>i!==axisIndex),radius=Math.max(Math.max(...perp)*2.0,.055);
+    const armBox=new THREE.Box3().setFromObject(arm),armSize=armBox.getSize(new THREE.Vector3()),components=[Math.abs(axis.x),Math.abs(axis.y),Math.abs(axis.z)],dims=[armSize.x,armSize.y,armSize.z],axisIndex=components.indexOf(Math.max(...components)),perp=dims.filter((_,i)=>i!==axisIndex),radius=Math.max(Math.max(...perp)*.85,.025);
     const armSectionMeshes=(skinSections["upper-arm-"+side]?.children||[]).filter(object=>object.isSkinnedMesh);
-    if(armSectionMeshes.length){for(const sourceMesh of armSectionMeshes)appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot,fabric,sex+" "+side+" skinned sleeve",()=>true);}
-    else for(const sourceMesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,sourceMesh,skeleton,clothingRoot,fabric,sex+" "+side+" skinned sleeve",point=>{
+    if(armSectionMeshes.length){for(const sourceMesh of armSectionMeshes)appendSkinnedClothingRegion(THREE,root,sourceMesh,garmentSkeleton,clothingRoot,fabric,sex+" "+side+" skinned sleeve",()=>true);}
+    else for(const sourceMesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,sourceMesh,garmentSkeleton,clothingRoot,fabric,sex+" "+side+" skinned sleeve",point=>{
      const t=point.clone().sub(a).dot(axis)/(lengthSq||1),closest=a.clone().addScaledVector(axis,t);
      return t>=-.05&&t<=1.05&&point.distanceTo(closest)<=radius;
     });
@@ -229,11 +236,11 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  // Some female skin rigs expose skinned helper meshes whose triangles do not
  // overlap the fitted torso mask. If that produces an empty garment, fall back
  // to the articulated primitive garment rather than silently showing nothing.
- if(top&&bodyMeshes.length&&skeleton){
+ if(top&&bodyMeshes.length&&garmentSkeleton){
   let fittedTriangles=0;clothingRoot.traverse(object=>{fittedTriangles+=object.userData.triangleCount||0;});
-  if(fittedTriangles===0){clothingRoot.clear();makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,skeleton);}
+  if(fittedTriangles===0){clothingRoot.clear();makePrimitiveClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot,fabric,garmentSkeleton);}
  }
- if(bottom&&bodyMeshes.length&&skeleton){
+ if(bottom&&bodyMeshes.length&&garmentSkeleton){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,ps=box.getSize(new THREE.Vector3());
   // Extend the pelvis mask through the front crotch seam so shorts and pants
   // close the exposed skin gap without relying on a world-height slab.
@@ -258,8 +265,8 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   // alone also catches forearms when the model is posed, so each triangle must
   // lie inside an anatomical lower-body region.
   const garmentLabel=style==="long-pants"?sex+" articulated long pants":sex+" lower-body garment";
-  const lowerBodyBone=/skin rig · (root|spine|l hips|r hips|l knees|r knees|l ankles|r ankles)$/i;
-  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,skeleton,clothingRoot,fabric,garmentLabel,(_centroid,points)=>points.every(point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point))),bone=>lowerBodyBone.test(bone?.name||""));
+  const lowerBodyBone=/(?:skin rig · (?:root|spine|l hips|r hips|l knees|r knees|l ankles|r ankles)|^(?:root|pelvis|spine\d*|upperleg\d*\.[lr]|lowerleg\d*\.[lr]|foot\.[lr]|toe.*)$)/i;
+  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,garmentSkeleton,clothingRoot,fabric,garmentLabel,(_centroid,points)=>points.every(point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point))),bone=>lowerBodyBone.test(bone?.name||""));
  }else if(bottom){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
   const waistY=box.max.y-.025,legHeight=Math.max(.13,ps.y*.62),legRadius=Math.max(.055,ps.x*.22);

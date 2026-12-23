@@ -47,7 +47,8 @@ test("lower-body garments reject triangles weighted to arm bones", async () => {
   assert.match(renderer, /bonePredicate=null/);
   assert.match(renderer, /lowerBodyTriangle/);
   assert.match(renderer, /allowed\/total>=\.82/);
-  assert.match(renderer, /lowerBodyBone=\/skin rig · \(root\|spine\|l hips\|r hips\|l knees\|r knees\|l ankles\|r ankles\)\$\/i/);
+  assert.match(renderer, /const lowerBodyBone=/);
+  assert.match(renderer, /upperleg\\d\*\\\.\[lr\]/);
 });
 
 test("embedded source hair meshes stay hidden in the bald default", async () => {
