@@ -1001,6 +1001,47 @@ async function saveSelectedBodyComponent(){
   partsMessage("Saved “"+name+"” with compressed geometry, skin weights and rig-bone mapping on this device.");
  }catch(error){partsMessage("Could not save this component safely: "+(error?.message||String(error)));}
 }
+function retargetBodyComponentGeometry(geometry,record,targetMesh){
+ const position=geometry.getAttribute("position"),skinIndex=geometry.getAttribute("skinIndex"),skinWeight=geometry.getAttribute("skinWeight");
+ if(!position||!skinIndex||!skinWeight||skinIndex.itemSize!==4||skinWeight.itemSize!==4)throw new Error("Cross-model attachment requires a skinned source component with four valid bone influences.");
+ if(Object.values(geometry.morphAttributes||{}).some(list=>Array.isArray(list)&&list.length))throw new Error("Cross-model attachment of morph-target components is not supported yet; nothing was changed.");
+ const sourceBoneInverses=record.boneInverses.map(matrix=>new THREE.Matrix4().fromArray(matrix));
+ const sourceMeshWorld=new THREE.Matrix4().fromArray(record.sourceMeshWorldMatrix);
+ const targetSkeleton=targetMesh.skeleton,targetBones=targetSkeleton?.bones||[],targetInverses=targetSkeleton?.boneInverses||[];
+ if(!targetSkeleton||!targetBones.length||targetInverses.length!==targetBones.length)throw new Error("The target body does not expose a complete bind-pose skeleton.");
+ const targetIndexByName=new Map();
+ targetBones.forEach((bone,index)=>{if(targetIndexByName.has(bone.name))throw new Error("The target rig contains an ambiguous duplicate bone name: "+bone.name);targetIndexByName.set(bone.name,index);});
+ const targetBindWorld=targetInverses.map(matrix=>matrix.clone().invert());
+ const parent=targetMesh.parent||getPartsRoot();
+ if(!parent)throw new Error("The target body root is unavailable.");
+ parent.updateMatrixWorld(true);
+ const targetRootInverse=parent.matrixWorld.clone().invert();
+ const count=position.count,outPositions=new Float32Array(count*3),outIndices=new Uint16Array(count*4),outWeights=new Float32Array(count*4);
+ const component=(attribute,vertex,slot)=>slot===0?attribute.getX(vertex):slot===1?attribute.getY(vertex):slot===2?attribute.getZ(vertex):attribute.getW(vertex);
+ for(let vertex=0;vertex<count;vertex++){
+  const sourceWorld=new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)).applyMatrix4(sourceMeshWorld);
+  const targetLocal=new THREE.Vector3();let totalWeight=0;
+  for(let slot=0;slot<4;slot++){
+   const weight=component(skinWeight,vertex,slot);
+   if(weight<=1e-7)continue;
+   const sourceIndex=Math.round(component(skinIndex,vertex,slot)),sourceName=record.boneNames[sourceIndex],targetIndex=targetIndexByName.get(sourceName);
+   if(!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=sourceBoneInverses.length||!Number.isInteger(targetIndex))throw new Error("The target rig is missing a used source bone: "+String(sourceName));
+   const boneLocal=sourceWorld.clone().applyMatrix4(sourceBoneInverses[sourceIndex]);
+   const targetWorld=boneLocal.applyMatrix4(targetBindWorld[targetIndex]);
+   targetLocal.addScaledVector(targetWorld.applyMatrix4(targetRootInverse),weight);
+   outIndices[vertex*4+slot]=targetIndex;outWeights[vertex*4+slot]=weight;totalWeight+=weight;
+  }
+  if(totalWeight<.98||totalWeight>1.02)throw new Error("A retargeted vertex has invalid or incomplete skin weights.");
+  targetLocal.multiplyScalar(1/totalWeight);
+  outPositions[vertex*3]=targetLocal.x;outPositions[vertex*3+1]=targetLocal.y;outPositions[vertex*3+2]=targetLocal.z;
+  for(let slot=0;slot<4;slot++)outWeights[vertex*4+slot]/=totalWeight;
+ }
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(outPositions,3));
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(outIndices,4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(outWeights,4));
+ geometry.deleteAttribute("normal");geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ return{parent,targetSkeleton,rigSourceMeshName:targetMesh.name};
+}
 async function loadSelectedBodyComponent(){
  const record=readBodyComponents()[Number(bodyPartList?.value)],target=partsTargetSelect?.value;
  if(!record){partsMessage("Choose a saved body component first.");return;}
