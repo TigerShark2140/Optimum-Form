@@ -260,7 +260,8 @@ window.addEventListener("optimum-appearance-change",event=>{
  const detail=event.detail||{};
  if(detail.host==="parts"){
   if(detail.sex&&detail.kind==="genitalia"){partsPreviewSelection={sex:detail.sex,kind:"genitalia",value:detail.value};return;}
-  if(detail.sex&&detail.kind)updatePartsAppearancePreview(detail);
+  if(detail.sex&&["hair","eyes","clothing","clothingColor"].includes(detail.kind))updatePartsAppearancePreview(detail);
+  else if(detail.kind)setStatus("Selected Parts setting · model appearance remains unchanged");
   return;
  }
  if(detail.sex&&detail.kind&&detail.kind!=="genitalia")applyAppearanceSelection(detail.sex,{[detail.kind]:detail.value});
