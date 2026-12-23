@@ -773,6 +773,14 @@ jobs:
           if (!moved) throw new Error('Alternate male skin did not deform with the master rig in T-pose: ' + JSON.stringify({ before: before.points.slice(0,3), after: after.points.slice(0,3), alternate }));
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'none', null, { timeout: 10000 });
+          await page.locator('#parts-target').selectOption('male-body');
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.state?.();
+            return state?.target === 'male-body' && state.bodyEditState?.sourceMeshes > 0 && state.bodyEditState.copyMeshes === state.bodyEditState.sourceMeshes;
+          }, null, { timeout: 20000 });
+          const maleBodyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
+          if (!maleBodyEdit.geometryIndependent || !maleBodyEdit.skeletonShared || !maleBodyEdit.originalsHidden) throw new Error('Alternate male skin did not open as independent, articulated editable copies: ' + JSON.stringify(maleBodyEdit));
+          console.log('TASK_9_MALE_BODY_PARTS_EDIT', JSON.stringify(maleBodyEdit));
           await page.locator('#parts-target').selectOption('stl-male-148876');
           await page.waitForFunction(() => window.__optimumPartsEditor?.stlPartState?.().loaded === true, null, { timeout: 30000 });
           const part = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
