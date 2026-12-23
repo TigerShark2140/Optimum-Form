@@ -1762,7 +1762,7 @@ async function loadStaticMaleModel(id){
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
  const root=gltf.scene;root.name=source.label+" · Rig transfer pending";
  const visibleMeshes=[],hiddenMeshes=[];
- const excluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\\s_-]*hair|scalp[\\s_-]*hair/i;
+ const excluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\s_-]*hair|scalp[\s_-]*hair/i;
  root.traverse(object=>{
   if(!object.isMesh)return;
   const materials=Array.isArray(object.material)?object.material:[object.material];
