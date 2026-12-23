@@ -49,7 +49,9 @@ const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable s
 let femaleSkinLayer=null;
 let malePosingBody=null,femalePosingBody=null;
 let femaleBodyModelId="base-female-v1";
+let maleBodyModelId="base-male-v1";
 const femaleStaticModels=new Map();
+const maleStaticModels=new Map();
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
 const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
@@ -718,7 +720,7 @@ function isMainBodyPartsTarget(){return partsTargetSelect?.value==="male-body"||
 function getPartsRoot(){
  if(!partsTargetSelect||partsTargetSelect.value==="none")return null;
  if(partsTargetSelect.value==="legacy-1")return legacyAnatomyRoot;
- if(partsTargetSelect.value==="male-body")return malePosingBody?.scene||null;
+ if(partsTargetSelect.value==="male-body")return maleBodyModelId==="base-male-v1"?malePosingBody?.scene||null:maleStaticModels.get(maleBodyModelId)?.scene||null;
  if(partsTargetSelect.value==="female-body"){
   return femaleBodyModelId==="base-female-v1"?femalePosingBody?.scene||null:femaleStaticModels.get(femaleBodyModelId)?.scene||null;
  }
@@ -753,7 +755,9 @@ function getCurrentEditableMeshes(){
  }
  const sources=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"
   ?(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[])
-  :(activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null)?.visibleMeshes||[];
+  :activeSection==="male"&&maleBodyModelId!=="base-male-v1"
+   ?(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[])
+   :(activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null)?.visibleMeshes||[];
  return sources.map(makeIndependentEditableCopy);
 }
 function resetIndependentEditableCopy(source){
@@ -1739,8 +1743,7 @@ resize();animate();loadBothModels();
 (()=>{
  const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
  const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
- let maleBodyModelId="base-male-v1";
-const maleBodyModelSelect=document.getElementById("male-body-model");
+ const maleBodyModelSelect=document.getElementById("male-body-model");
 const femaleBodyModelSelect=document.getElementById("female-body-model");
 function syncBodyModelSelectors(){
  const male=document.getElementById("male-body-model-selector");
@@ -1749,27 +1752,84 @@ function syncBodyModelSelectors(){
  if(female)female.hidden=!(activeSection==="female"&&activeLayer==="skin");
 }
 
-maleBodyModelSelect?.addEventListener("change",()=>{maleBodyModelId=maleBodyModelSelect.value;});
+maleBodyModelSelect?.addEventListener("change",()=>{void setMaleBodyModel(maleBodyModelSelect.value);});
+const maleStaticModelSources={
+ "free-rigged-male-v1":{file:"free_rigged_male_basemesh.glb",label:"Free Rigged Male Base Mesh"}
+};
+async function loadStaticMaleModel(id){
+ if(maleStaticModels.has(id))return maleStaticModels.get(id);
+ const source=maleStaticModelSources[id];if(!source)throw new Error("Unknown male model option.");
+ const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
+ const root=gltf.scene;root.name=source.label+" · Rig transfer pending";
+ const visibleMeshes=[],hiddenMeshes=[];
+ const excluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\\s_-]*hair|scalp[\\s_-]*hair/i;
+ root.traverse(object=>{
+  if(!object.isMesh)return;
+  const materials=Array.isArray(object.material)?object.material:[object.material];
+  const labels=[object.name,...materials.map(material=>material?.name||"")].join(" ");
+  if(excluded.test(labels)){object.visible=false;hiddenMeshes.push(object.name||"unnamed mesh");return;}
+  object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;
+  materials.forEach(material=>{if(material){material.roughness=.72;material.metalness=0;material.side=THREE.DoubleSide;}});
+  if(!materials.length||!materials.some(material=>material?.map||material?.color)){
+   object.material=new THREE.MeshStandardMaterial({color:0xc9917c,roughness:.72,side:THREE.DoubleSide});
+  }
+  object.userData.skinLayer=true;object.userData.posingBody=true;visibleMeshes.push(object);
+ });
+ if(!visibleMeshes.length)throw new Error(source.label+" contains no usable skin meshes.");
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions.");
+ const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ root.visible=false;maleRoot.add(root);root.updateMatrixWorld(true);
+ let rigTransfer;
+ try{rigTransfer=bindAlternateMaleSkin(root,visibleMeshes);root.name=source.label+" · Articulated";root.userData.nonArticulated=false;}
+ catch(error){maleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved male rig: "+(error?.message||String(error)));}
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y,articulated:true,rigTransfer};
+ maleStaticModels.set(id,result);return result;
+}
+function syncMaleBodyVisibility(){
+ const skinVisible=activeSection==="male"&&activeLayer==="skin";
+ if(malePosingBody)malePosingBody.scene.visible=skinVisible&&maleBodyModelId==="base-male-v1";
+ for(const [id,model] of maleStaticModels)model.scene.visible=skinVisible&&id===maleBodyModelId;
+}
+async function setMaleBodyModel(id){
+ if(id!=="base-male-v1"&&!maleStaticModelSources[id])return false;
+ try{
+  if(id!=="base-male-v1")await loadStaticMaleModel(id);
+  maleBodyModelId=id;if(maleBodyModelSelect)maleBodyModelSelect.value=id;
+  syncMaleBodyVisibility();selectedPartMesh=null;syncModelEditComponentOptions();
+  if(activeSection==="male"&&activeLayer==="skin"){
+   $("#view-label").textContent="MALE SKIN · ARTICULATED OUTER SHELL";
+   setStatus("Articulated male body selected");
+  }
+  const model=maleStaticModels.get(id);
+  window.__optimum3DMale=window.__optimum3DMale||{};
+  window.__optimum3DMale.bodyModelState=()=>({id:maleBodyModelId,articulated:true,source:model?.source||"male-base-mesh-base_male.glb",visible:model?.scene?.visible??!!malePosingBody?.scene?.visible,meshCount:model?.visibleMeshes?.length||malePosingBody?.visibleMeshes?.length||0,rigTransfer:model?.rigTransfer||null,hiddenMeshNames:model?.hiddenMeshes||[],visibleMeshNames:model?.visibleMeshes?.map(mesh=>mesh.name)||malePosingBody?.visibleMeshes?.map(mesh=>mesh.name)||[],height:model?.height||malePosingBody?.bounds?.max?.[1]||null});
+  return true;
+ }catch(error){
+  console.error("Male model load failed:",error);if(maleBodyModelSelect)maleBodyModelSelect.value=maleBodyModelId;
+  setStatus("Male model failed to load",true);$("#view-hint").textContent=error?.message||String(error);return false;
+ }
+}
 const femaleStaticModelSources={
  "free-base-female-v1":{file:"free_base_body_female_nude.glb",label:"Free Base Body Female"},
  "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"}
 };
-function bindAlternateFemaleSkin(root,visibleMeshes){
- if(!femalePosingBody)throw new Error("The approved female master rig is not ready.");
- const sourceMeshes=femalePosingBody.visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
- if(!sourceMeshes.length)throw new Error("The approved female skin has no skinned source meshes.");
+function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
+ if(!masterBody)throw new Error("The approved female master rig is not ready.");
+ const sourceMeshes=masterBody.visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
+ if(!sourceMeshes.length)throw new Error("The approved body skin has no skinned source meshes.");
  const skeleton=sourceMeshes[0].skeleton;
  if(!skeleton?.bones?.length||skeleton.bones.length<100)throw new Error("The approved female master skeleton is incomplete.");
- for(const mesh of sourceMeshes)if(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index]))throw new Error("The approved female skin meshes do not share one compatible skeleton.");
- const savedPose=femalePosingBody.all.map(bone=>({bone,delta:{...(bone.userData.optimumDelta||{x:0,y:0,z:0})}}));
+ for(const mesh of sourceMeshes)if(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index]))throw new Error("The approved body skin meshes do not share one compatible skeleton.");
+ const savedPose=masterBody.all.map(bone=>({bone,delta:{...(bone.userData.optimumDelta||{x:0,y:0,z:0})}}));
  const sourcePositions=[],sourceIndices=[],sourceWeights=[];
  try{
   savedPose.forEach(({bone})=>resetPosingBodyJoint(bone));
-  femaleRoot.updateWorldMatrix(true,true);femalePosingBody.scene.updateWorldMatrix(true,true);
+  masterRoot.updateWorldMatrix(true,true);masterBody.scene.updateWorldMatrix(true,true);
   for(const mesh of sourceMeshes){
    const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
-   if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved female skin is missing four-influence vertex weights.");
-   mesh.updateWorldMatrix(true,false);mesh.skeleton.update();const toRoot=femaleRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
+   if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved body skin is missing four-influence vertex weights.");
+   mesh.updateWorldMatrix(true,false);mesh.skeleton.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){
     mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot);
     sourcePositions.push(point.x,point.y,point.z);
@@ -1778,18 +1838,18 @@ function bindAlternateFemaleSkin(root,visibleMeshes){
   }
   if(!sourcePositions.length)throw new Error("No source vertices were available for skin weight transfer.");
   const transferWeights=createSkinWeightTransferIndex({sourcePositions:Float32Array.from(sourcePositions),sourceIndices:Uint16Array.from(sourceIndices),sourceWeights:Float32Array.from(sourceWeights)});
-  root.updateWorldMatrix(true,true);femaleRoot.updateWorldMatrix(true,true);
+  root.updateWorldMatrix(true,true);masterRoot.updateWorldMatrix(true,true);
   let transferredVertices=0,convertedMeshes=0;
   for(let meshIndex=0;meshIndex<visibleMeshes.length;meshIndex++){
    const mesh=visibleMeshes[meshIndex],position=mesh.geometry.getAttribute("position");
-   if(!position)throw new Error("An alternate female body mesh has no position data.");
-   mesh.updateWorldMatrix(true,false);const toRoot=femaleRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
+   if(!position)throw new Error("An alternate body mesh has no position data.");
+   mesh.updateWorldMatrix(true,false);const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){point.fromBufferAttribute(position,vertex).applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
    const transfer=transferWeights(targetPositions);if(transfer.maxDistance>.3)throw new Error("Alternate body surface is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
-   const parent=mesh.parent;if(!parent)throw new Error("An alternate female body mesh is detached from its model.");
-   const skinned=new THREE.SkinnedMesh(mesh.geometry,femalePosingBody.skinMaterial);
+   const parent=mesh.parent;if(!parent)throw new Error("An alternate body mesh is detached from its model.");
+   const skinned=new THREE.SkinnedMesh(mesh.geometry,masterBody.skinMaterial);
    skinned.name=mesh.name;skinned.position.copy(mesh.position);skinned.quaternion.copy(mesh.quaternion);skinned.scale.copy(mesh.scale);
    skinned.matrix.copy(mesh.matrix);skinned.matrixAutoUpdate=mesh.matrixAutoUpdate;skinned.userData={...mesh.userData,skinLayer:true,posingBody:true,nonArticulated:false,transferredSkinWeights:true};
    skinned.castShadow=true;skinned.receiveShadow=true;skinned.frustumCulled=false;
@@ -1797,12 +1857,15 @@ function bindAlternateFemaleSkin(root,visibleMeshes){
    visibleMeshes[meshIndex]=skinned;transferredVertices+=position.count;convertedMeshes++;
   }
   root.updateWorldMatrix(true,true);
-  return{articulated:true,meshCount:convertedMeshes,vertexCount:transferredVertices,boneCount:skeleton.bones.length};
+  return{articulated:true,meshCount:convertedMeshes,vertexCount:transferredVertices,boneCount:skeleton.bones.length,sourceRig:kind};
  }finally{
   for(const {bone,delta} of savedPose){resetPosingBodyJoint(bone);setPosingBodyJoint(THREE,bone,"x",delta.x||0);setPosingBodyJoint(THREE,bone,"y",delta.y||0);setPosingBodyJoint(THREE,bone,"z",delta.z||0);}
-  femalePosingBody.scene.updateWorldMatrix(true,true);
+  masterBody.scene.updateWorldMatrix(true,true);
  }
 }
+function bindAlternateFemaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,femaleRoot,femalePosingBody,"female");}
+function bindAlternateMaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,maleRoot,malePosingBody,"male");}
+
 async function loadStaticFemaleModel(id){
  if(femaleStaticModels.has(id))return femaleStaticModels.get(id);
  const source=femaleStaticModelSources[id];if(!source)throw new Error("Unknown female model option.");
@@ -1882,7 +1945,7 @@ function select(tab){
   maleAppearance?.setClothingVisible?.(male&&activeLayer==="skin");
   femaleAppearance?.setClothingVisible?.(female&&activeLayer==="skin");
   maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
-  if(malePosingBody)malePosingBody.scene.visible=male&&activeLayer==="skin";
+  syncMaleBodyVisibility();
   syncFemaleBodyVisibility();syncFemaleRigControls();
   maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else o.visible=!parts&&!!o.userData?.posingBody&&!o.userData?.modelEditSourceHidden&&male&&activeLayer==="skin";}});
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
