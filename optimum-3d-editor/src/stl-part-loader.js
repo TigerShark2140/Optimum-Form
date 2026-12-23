@@ -32,7 +32,7 @@ export function parseSTLGeometry(THREE, buffer) {
   } else {
     const text = new TextDecoder("utf-8").decode(bytes);
     const values = [];
-    const vertexPattern = /\\bvertex\\s+([-+0-9.eE]+)\\s+([-+0-9.eE]+)\\s+([-+0-9.eE]+)/gi;
+    const vertexPattern = /\bvertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/gi;
     let match;
     while ((match = vertexPattern.exec(text)) !== null) {
       values.push(Number(match[1]), Number(match[2]), Number(match[3]));
