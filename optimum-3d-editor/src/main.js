@@ -1033,6 +1033,7 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
   }
   if(totalWeight<.98||totalWeight>1.02)throw new Error("A retargeted vertex has invalid or incomplete skin weights.");
   targetLocal.multiplyScalar(1/totalWeight);
+  if(!Number.isFinite(targetLocal.x)||!Number.isFinite(targetLocal.y)||!Number.isFinite(targetLocal.z))throw new Error("Cross-model retargeting produced a non-finite vertex position.");
   outPositions[vertex*3]=targetLocal.x;outPositions[vertex*3+1]=targetLocal.y;outPositions[vertex*3+2]=targetLocal.z;
   for(let slot=0;slot<4;slot++)outWeights[vertex*4+slot]/=totalWeight;
  }
@@ -1050,7 +1051,7 @@ async function loadSelectedBodyComponent(){
  const meshes=getCurrentEditableMeshes();
  const rigSource=meshes.find(item=>item.name===(record.rigSourceMeshName||record.meshName)&&item.userData?.modelEditCopy);
  const existing=record.extractedSurface?null:meshes.find(item=>item.name===record.meshName&&item.userData?.modelEditCopy);
- const mesh=crossTarget?meshes.find(item=>item.userData?.modelEditCopy&&item.skeleton):record.extractedSurface?rigSource:existing;
+ const mesh=crossTarget?meshes.find(item=>item.userData?.modelEditCopy&&!item.userData?.extractedSurface&&item.skeleton):record.extractedSurface?rigSource:existing;
  if(!mesh){partsMessage("The target body rig is not available for this component.");return;}
  const bones=mesh.skeleton?.bones?.map(bone=>bone.name)||[];
  if(!crossTarget&&JSON.stringify(bones)!==JSON.stringify(record.boneNames)){partsMessage("The rig mapping does not match this model. Nothing was changed.");return;}
@@ -1061,6 +1062,7 @@ async function loadSelectedBodyComponent(){
   if(record.version>=4){payloadBytes=await decompressBodyBytes(record.payload);validateBodyComponentPayload(record,payloadBytes,constructors);}
   else payload=record.version>=3?await (async()=>{const binary=atob(record.payload),packed=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)packed[i]=binary.charCodeAt(i);const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));return JSON.parse(await new Response(stream).text());})():{attributes:record.attributes,index:record.index};
   const sourceAttributes=record.version>=4?record.attributes:payload.attributes;
+  if(record.version>=4)for(const key of Object.keys(geometry.attributes))geometry.deleteAttribute(key);
   for(const [key,data] of Object.entries(sourceAttributes||{})){
    const Ctor=constructors[data.arrayType];if(!Ctor)throw new Error("Invalid "+key+" attribute type.");
    let array;
