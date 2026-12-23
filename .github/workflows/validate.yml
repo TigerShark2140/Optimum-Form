@@ -368,6 +368,56 @@ jobs:
           console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
           await browser.close();
           NODE
+      - name: Browser test multi-model Staging scene composer
+        if: always()
+        run: |
+          python3 -m http.server 8766 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-staging-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-staging-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true && window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
+          await page.locator('#staging-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#staging-tab')?.getAttribute('aria-selected') === 'true');
+          if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#staging-panel').isVisible()) || await page.locator('.layer-tabs').isVisible()) throw new Error('Staging did not open its own scene workspace.');
+          await page.locator('#stage-add-model').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 2, null, { timeout: 15000 });
+          await page.locator('#stage-model-choice').selectOption('female');
+          await page.locator('#stage-add-model').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 3, null, { timeout: 15000 });
+          if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isEnabled())) throw new Error('Selected staged model did not enable movement and pose controls.');
+          await page.locator('#stage-x').evaluate(el => { el.value = '0.55'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          if ((await page.locator('#stage-x-value').textContent()).trim() !== '0.55') throw new Error('Staging movement control did not update its position readout.');
+          await page.locator('#stage-joint').selectOption('shoulders');
+          await page.locator('#stage-angle').evaluate(el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          if ((await page.locator('#stage-angle-value').textContent()).trim() !== '25°') throw new Error('Staging pose control did not update its joint angle.');
+          await page.locator('#stage-scene-name').fill('CI staging scene');
+          await page.locator('#stage-save-scene').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-scene-list option').length === 2);
+          await page.locator('#stage-remove-model').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 2);
+          await page.locator('#stage-load-scene').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 3, null, { timeout: 30000 });
+          await page.screenshot({ path: '/tmp/optimum-editor-staging-scene.png', fullPage: true });
+          await page.locator('#male-tab').tap();
+          if (!(await page.locator('#male-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Returning from Staging did not restore the Male editor.');
+          if (errors.length) throw new Error('Staging browser errors: ' + errors.join(' | '));
+          console.log('OPTIMUM_STAGING_SCENE_TEST ' + JSON.stringify({ stagedModels: 2, sceneSavedAndReloaded: true, movementControl: true, jointPoseControl: true }));
+          await browser.close();
+          NODE
       - name: Browser smoke test interchangeable Parts & Apparel anatomy
         if: always()
         run: |
