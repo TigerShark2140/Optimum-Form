@@ -225,7 +225,7 @@ function updatePartsAppearancePreview(detail){
  partsPreviewSelection={sex,kind,value};
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
  if(["hair","eyes","clothing","clothingColor"].includes(detail.kind))appearance?.apply({[detail.kind]:detail.value});
- const root=sex==="female"?femaleRoot:maleRoot,other=sex==="female"?maleRoot:femaleRoot;
+ const root=sex==="female"?femaleRoot:maleRoot;
  maleRoot.visible=sex==="male";femaleRoot.visible=sex==="female";
  maleAppearance?.setVisible(sex==="male");femaleAppearance?.setVisible(sex==="female");
  for(const modelRoot of [maleRoot,femaleRoot])modelRoot.traverse(object=>{if(object.isMesh)object.visible=false;});
@@ -241,7 +241,7 @@ function updatePartsAppearancePreview(detail){
  }
  const roots=appearance?.roots;
  if(!roots){setStatus("Appearance preview is loading");return;}
- roots.hair.visible=kind==="hair";roots.eyes.visible=kind==="eyes";roots.clothing.visible=kind==="clothing";
+ roots.hair.visible=kind==="hair";roots.eyes.visible=kind==="eyes";appearance?.setClothingVisible?.(kind==="clothing");
  let preview=null;
  if(kind==="hair")preview=roots.hair;
  else if(kind==="eyes")preview=roots.eyes;
