@@ -4,7 +4,7 @@ import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=26";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=21";
-import { transferSkinWeights } from "./female-skin-weight-transfer.js?v=1";
+import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=2";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -1723,10 +1723,11 @@ function bindAlternateFemaleSkin(root,visibleMeshes){
    for(let vertex=0;vertex<position.count;vertex++){
     mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot);
     sourcePositions.push(point.x,point.y,point.z);
-    for(let slot=0;slot<4;slot++){sourceIndices.push(indices.getComponent(vertex,slot));sourceWeights.push(weights.getComponent(vertex,slot));}
+    for(let slot=0;slot<4;slot++){const read=slot===0?"getX":slot===1?"getY":slot===2?"getZ":"getW";sourceIndices.push(indices[read](vertex));sourceWeights.push(weights[read](vertex));}
    }
   }
   if(!sourcePositions.length)throw new Error("No source vertices were available for skin weight transfer.");
+  const transferWeights=createSkinWeightTransferIndex({sourcePositions:Float32Array.from(sourcePositions),sourceIndices:Uint16Array.from(sourceIndices),sourceWeights:Float32Array.from(sourceWeights)});
   root.updateWorldMatrix(true,true);femaleRoot.updateWorldMatrix(true,true);
   let transferredVertices=0,convertedMeshes=0;
   for(let meshIndex=0;meshIndex<visibleMeshes.length;meshIndex++){
@@ -1734,7 +1735,7 @@ function bindAlternateFemaleSkin(root,visibleMeshes){
    if(!position)throw new Error("An alternate female body mesh has no position data.");
    mesh.updateWorldMatrix(true,false);const toRoot=femaleRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){point.fromBufferAttribute(position,vertex).applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
-   const transfer=transferSkinWeights({sourcePositions:Float32Array.from(sourcePositions),sourceIndices:Uint16Array.from(sourceIndices),sourceWeights:Float32Array.from(sourceWeights),targetPositions});
+   const transfer=transferWeights(targetPositions);if(transfer.maxDistance>.3)throw new Error("Alternate body surface is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
    const parent=mesh.parent;if(!parent)throw new Error("An alternate female body mesh is detached from its model.");
