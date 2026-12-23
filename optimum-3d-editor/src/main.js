@@ -753,7 +753,7 @@ $("#external-anatomy-remove").addEventListener("click",()=>{partsLegacyRemoved=t
 $("#external-anatomy-restore").addEventListener("click",()=>{partsLegacyRemoved=false;selectExternalAnatomy();applyPartsVisibility();syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Legacy 1 · Average Size restored.";});
 function setJointAxis(pivot,axis,value){if(pivot?.userData?.optimumNativeRig)setPosingBodyJoint(THREE,pivot,axis,value);else if(pivot?.rotation)pivot.rotation[axis]=value;}
 function resetJoint(pivot){if(pivot?.userData?.optimumNativeRig)resetPosingBodyJoint(pivot);else pivot?.rotation?.set(0,0,0);}
-function applyJoint(){const key=jointSelect.value,list=joints[key]||[],body=activeSection==="female"?femalePosingBody:malePosingBody,bodyList=body?.joints?.[key]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;[...list,...bodyList].forEach(p=>setJointAxis(p,axis,value));if(activeSection==="male"&&maleBodyModelId!=="base-male-v1")setAlternateMaleJoint(key,axis,value);if(activeSection==="female")femaleSkinLayer?.updatePose?.();angleValue.textContent=slider.value+"°";}
+function applyJoint(){const key=jointSelect.value,list=joints[key]||[],body=activeSection==="female"?femalePosingBody:malePosingBody,bodyList=body?.joints?.[key]||[],axis=axisSelect.value,value=Number(slider.value)*Math.PI/180;[...list,...bodyList].forEach(p=>setJointAxis(p,axis,value));if(activeSection==="male"&&maleStaticModels.get(maleBodyModelId)?.poseRig)setAlternateMaleJoint(key,axis,value);if(activeSection==="female")femaleSkinLayer?.updatePose?.();angleValue.textContent=slider.value+"°";}
 function resetSection(section=activeSection){
  const targetPivots=section==="male"?malePivots:section==="female"?femalePivots:null;
  if(!targetPivots)return;
@@ -778,7 +778,7 @@ function pose(name,section=activeSection){
  if(name==="xpose"){set("shoulders","z",-2.25,true,-1.57);set("hips","z",-.78,true,.78);}
  if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
  if(name==="squat"){set("hips","x",-.48);set("knees","x",1.02);set("ankles","x",-.32);set("shoulders","x",-.2);}
- if(section==="male")applyAlternateMalePose(name);activePoses[section]=name;root.updateMatrixWorld(true);if(section==="female")femaleSkinLayer?.updatePose?.();
+ if(section==="male"&&maleStaticModels.get(maleBodyModelId)?.poseRig)applyAlternateMalePose(name);activePoses[section]=name;root.updateMatrixWorld(true);if(section==="female")femaleSkinLayer?.updatePose?.();
  window.__optimum3DPoseState={section,name,appliedAt:performance.now(),angles:Object.fromEntries(Object.entries(targetJoints).map(([key,list])=>[key,list.map(p=>({x:p.rotation.x,y:p.rotation.y,z:p.rotation.z}))]))};
  if(section===activeSection){slider.value=0;angleValue.textContent="0°";document.querySelectorAll("button[data-pose]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.pose===name)));}
  setStatus(name==="xpose"?"X-pose applied to "+section+" skeleton":name==="tpose"?"T-pose applied to "+section+" skeleton":name==="neutral"?"Neutral pose applied":name+" pose applied");
@@ -1941,7 +1941,8 @@ function syncBodyModelSelectors(){
 
 maleBodyModelSelect?.addEventListener("change",()=>{void setMaleBodyModel(maleBodyModelSelect.value);});
 const maleStaticModelSources={
- "free-rigged-male-v1":{file:"free_rigged_male_basemesh.glb",label:"Free Rigged Male Base Mesh"}
+ "free-rigged-male-v1":{file:"free_rigged_male_basemesh.glb",label:"Free Rigged Male Base Mesh"},
+ "male-figure-study-v1":{file:"male_figure_study__base_mesh.glb",label:"Male Figure Study"}
 };
 async function loadStaticMaleModel(id){
  if(maleStaticModels.has(id))return maleStaticModels.get(id);
@@ -1968,16 +1969,21 @@ async function loadStaticMaleModel(id){
  const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  root.visible=false;maleRoot.add(root);root.updateMatrixWorld(true);
  const poseRig=createAlternateMalePoseRig(root,visibleMeshes);
- if(!poseRig.bones.length||!poseRig.joints.shoulders.length||!visibleMeshes.some(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)){
-  const skinnedCount=visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton).length;
-  maleRoot.remove(root);throw new Error(source.label+" does not contain a usable native articulated skin rig (bones "+poseRig.bones.length+", shoulder controls "+poseRig.joints.shoulders.length+", skinned meshes "+skinnedCount+").");
+ const nativeRig=!!poseRig.bones.length&&!!poseRig.joints.shoulders.length&&visibleMeshes.some(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
+ let rigTransfer;
+ if(nativeRig){
+  // Preserve a supplied native rig when the asset already has one.
+  rigTransfer={articulated:true,meshCount:visibleMeshes.length,vertexCount:visibleMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0),boneCount:poseRig.bones.length,sourceRig:"native-mixamo",transferMode:"preserved-source-skin-weights"};
+  root.name=source.label+" · Native Rig Articulated";
+ }else{
+  // Unrigged body studies reuse the approved Male skeleton, matching the
+  // same safe skin-weight transfer path used by the alternate Female models.
+  try{rigTransfer=bindAlternateMaleSkin(root,visibleMeshes);}
+  catch(error){maleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved Male rig: "+(error?.message||String(error)));}
+  root.name=source.label+" · Shared Male Rig Articulated";
  }
- // Preserve the GLB's own skin weights and bind skeleton. Its Mixamo rig is
- // controlled directly by the editor pose controls; no lossy nearest-surface
- // weight transfer is performed.
- const rigTransfer={articulated:true,meshCount:visibleMeshes.length,vertexCount:visibleMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0),boneCount:poseRig.bones.length,sourceRig:"native-mixamo",transferMode:"preserved-source-skin-weights"};
- root.name=source.label+" · Native Rig Articulated";root.userData.nonArticulated=false;
- const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y,articulated:true,rigTransfer,poseRig};
+ root.userData.nonArticulated=false;
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig};
  maleStaticModels.set(id,result);return result;
 }
 function syncMaleBodyVisibility(){
@@ -1993,7 +1999,7 @@ async function setMaleBodyModel(id){
  try{
   if(id!=="base-male-v1")await loadStaticMaleModel(id);
   maleBodyModelId=id;if(maleBodyModelSelect)maleBodyModelSelect.value=id;
-  if(id!=="base-male-v1")applyAlternateMalePose(activePoses.male);
+  if(maleStaticModels.get(id)?.poseRig)applyAlternateMalePose(activePoses.male);
   syncMaleBodyVisibility();selectedPartMesh=null;syncModelEditComponentOptions();
   if(activeSection==="male"&&activeLayer==="skin"){
    $("#view-label").textContent="MALE SKIN · ARTICULATED OUTER SHELL";
@@ -2082,7 +2088,7 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
    const parent=mesh.parent;if(!parent)throw new Error("An alternate body mesh is detached from its model.");
-   const skinned=new THREE.SkinnedMesh(mesh.geometry,masterBody.skinMaterial);
+   const skinned=new THREE.SkinnedMesh(mesh.geometry,kind==="male"?mesh.material:masterBody.skinMaterial);
    skinned.name=mesh.name;skinned.position.copy(mesh.position);skinned.quaternion.copy(mesh.quaternion);skinned.scale.copy(mesh.scale);
    skinned.matrix.copy(mesh.matrix);skinned.matrixAutoUpdate=mesh.matrixAutoUpdate;skinned.userData={...mesh.userData,skinLayer:true,posingBody:true,nonArticulated:false,transferredSkinWeights:true};
    skinned.castShadow=true;skinned.receiveShadow=true;skinned.frustumCulled=false;
