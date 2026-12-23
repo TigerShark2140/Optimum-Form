@@ -1852,13 +1852,13 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
   if(!sourcePositions.length)throw new Error("No source vertices were available for skin weight transfer.");
   const transferWeights=createSkinWeightTransferIndex({sourcePositions:Float32Array.from(sourcePositions),sourceIndices:Uint16Array.from(sourceIndices),sourceWeights:Float32Array.from(sourceWeights)});
   root.updateWorldMatrix(true,true);masterRoot.updateWorldMatrix(true,true);
-  let transferredVertices=0,convertedMeshes=0;
+  let transferredVertices=0,convertedMeshes=0,maxTransferDistance=0,totalTransferDistance=0;
   for(let meshIndex=0;meshIndex<visibleMeshes.length;meshIndex++){
    const mesh=visibleMeshes[meshIndex],position=mesh.geometry.getAttribute("position");
    if(!position)throw new Error("An alternate body mesh has no position data.");
-   mesh.updateWorldMatrix(true,false);const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
+   mesh.updateWorldMatrix(true,false);mesh.skeleton?.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(vertex,point);else point.fromBufferAttribute(position,vertex);point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
-   const transfer=transferWeights(targetPositions);if(transfer.maxDistance>.3)throw new Error("Alternate body surface is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
+   const transfer=transferWeights(targetPositions);maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*position.count;if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m; average "+transfer.averageDistance.toFixed(3)+" m).");
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
    const parent=mesh.parent;if(!parent)throw new Error("An alternate body mesh is detached from its model.");
@@ -1870,7 +1870,7 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
    visibleMeshes[meshIndex]=skinned;transferredVertices+=position.count;convertedMeshes++;
   }
   root.updateWorldMatrix(true,true);
-  return{articulated:true,meshCount:convertedMeshes,vertexCount:transferredVertices,boneCount:skeleton.bones.length,sourceRig:kind};
+  return{articulated:true,meshCount:convertedMeshes,vertexCount:transferredVertices,boneCount:skeleton.bones.length,sourceRig:kind,maxTransferDistance,averageTransferDistance:transferredVertices?totalTransferDistance/transferredVertices:0};
  }finally{
   for(const {bone,delta} of savedPose){resetPosingBodyJoint(bone);setPosingBodyJoint(THREE,bone,"x",delta.x||0);setPosingBodyJoint(THREE,bone,"y",delta.y||0);setPosingBodyJoint(THREE,bone,"z",delta.z||0);}
   masterBody.scene.updateWorldMatrix(true,true);
