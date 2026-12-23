@@ -33,7 +33,7 @@ test("Parts & Apparel visibility isolates the selected body and preserves its ri
 });
 
 test("body target selection refreshes the isolated Parts editor without changing Male-tab anatomy selection", () => {
-  assert.ok(main.includes('partsTargetSelect?.addEventListener("change",()=>{'));
+  assert.ok(main.includes('partsTargetSelect?.addEventListener("change",async()=>{'));
   assert.ok(main.includes('target==="male-body"||target==="female-body"'));
   assert.ok(main.includes("refreshPartsEditor();syncPartsEmptyState();"));
 });
