@@ -826,6 +826,14 @@ jobs:
           const thirdPart = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
           if (thirdPart.editor.meshCount !== 1 || !thirdPart.editor.selectedName?.includes('200102')) throw new Error('Third male STL did not load as one independently editable part: ' + JSON.stringify(thirdPart));
           console.log('TASK_10_THIRD_STL_PART', JSON.stringify(thirdPart));
+          await page.locator('#parts-target').selectOption('stl-male-506910-surface');
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.stlPartState?.();
+            return state?.loaded && state.target === 'stl-male-506910-surface' && state.triangleCount === 61860;
+          }, null, { timeout: 30000 });
+          const fourthPart = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+          if (fourthPart.editor.meshCount !== 1 || !fourthPart.editor.selectedName?.includes('506910')) throw new Error('Fourth male STL did not load as one independently editable part: ' + JSON.stringify(fourthPart));
+          console.log('TASK_10_FOURTH_STL_PART', JSON.stringify(fourthPart));
           await browser.close();
           NODE
       - name: Browser smoke test the six-layer anatomy on a phone-sized viewport
