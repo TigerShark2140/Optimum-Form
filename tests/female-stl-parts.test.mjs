@@ -4,13 +4,14 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("twelve uploaded female STL files have separate Female Parts & Apparel catalogue entries", async () => {
+test("thirteen uploaded female STL files have separate Female Parts & Apparel catalogue entries", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   const files = [
     "We_Are_Beautiful_–_191644-VUNN-1_–_solid.stl",
     "We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",
     "We_Are_Beautiful_–_289574-VLAN-1_–_surface.stl",
     "We_Are_Beautiful_–_591522-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_482357-VSNN-1_–_surface.stl",
     "We_Are_Beautiful_–_681382-VLAP-1_–_surface.stl",
     "We_Are_Beautiful_–_755536-VLNN-1_–_solid.stl",
     "We_Are_Beautiful_–_755536-VLNN-1_–_surface.stl",
