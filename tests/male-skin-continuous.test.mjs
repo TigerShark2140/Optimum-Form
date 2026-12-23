@@ -37,7 +37,8 @@ test('native body models use skin colour, pore relief and shadow receiving mater
   assert.match(loader, /roughness: 0\.72/);
   assert.match(loader, /object\.castShadow = true/);
   assert.match(loader, /object\.receiveShadow = true/);
-  assert.match(main, /renderer\.shadowMap\.enabled=true/);
+  assert.match(main, /renderer\.shadowMap\.enabled=Boolean\(enabled\)/);
+  assert.match(main, /setEditorShadows\(savedShadowSetting!=="off"\)/);
 });
 
 test('CI checks the native base-body surfaces and exercises their articulated rigs', () => {

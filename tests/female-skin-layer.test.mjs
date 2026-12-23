@@ -19,7 +19,7 @@ test("female native breast bones drive size, lift and spacing controls", () => {
   assert.match(loader, /const breastBones = kind === "female"/);
   assert.match(loader, /findBone\(rigBones, \["breast\." \+ side, "breast" \+ side, "breast_" \+ side, "breast-" \+ side\]\)/);
   assert.match(loader, /setBreast\(sizeValue = 1, lift = 0, separation = 1\)/);
-  assert.match(loader, /femaleNippleMaterial/);
+  assert.match(loader, /nippleMaterial/);
   assert.match(loader, /nipple-pigment/);
   assert.doesNotMatch(loader, /femaleBodyDetailMaterial|body-slit-pigment/);
   assert.match(loader, /rest\.bone\.scale\.copy\(rest\.scale\)\.multiplyScalar\(size\)/);
@@ -46,5 +46,5 @@ test("female skin view hides the skeleton and keeps clothing separate", () => {
   assert.match(html, /id="female-breast-size"/);
   assert.match(html, /id="female-breast-lift"/);
   assert.match(html, /id="female-breast-spacing"/);
-  assert.match(main, /femaleAppearance\.roots\.clothing\.visible=activeSection==="female"&&activeLayer!=="skin"/);
+  assert.match(main, /femaleAppearance\.setClothingVisible\(activeSection==="female"&&activeLayer==="skin"\)/);
 });

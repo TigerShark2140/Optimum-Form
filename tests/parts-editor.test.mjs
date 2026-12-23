@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../optimum-3d-editor/src/main.js', import.meta.url), 'utf8');
 const skin = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('Parts & Apparel exposes localized sculpting, component transforms and named saves', () => {
   for (const id of ['parts-target','parts-tool','parts-component','parts-brush','parts-overall-scale','parts-save-name','parts-save','parts-saved-list','parts-load']) {
@@ -70,6 +71,16 @@ test('Legacy 1 is an optional removable component over a complete neutral pelvic
 });
 
 test('Legacy 1 recovered surface is explicitly enabled before it is attached', () => {
-  assert.match(main, /section\.visible=true;\s*section\.traverse\(object=>\{[\s\S]*?object\.visible=true/);
+  assert.match(main, /section\.visible=true;\s*const isGlans=section===skin\.sections\["legacy-1-glans"\];\s*section\.traverse\(object=>\{[\s\S]*?object\.visible=true/);
   assert.match(main, /legacyAnatomyRoot\.attach\(section\)/);
+});
+
+test("Parts target selection loads and synchronizes the Legacy 1 attachment", async () => {
+  assert.match(main, /externalAnatomySelect\.value="legacy-1";\s*selectExternalAnatomy\(\)/);
+});
+
+test("Parts eraser always includes the hit triangle after face-map edits", () => {
+  assert.match(main, /const hitCurrentFace=Number\.isInteger\(hit\.faceIndex\)\?hit\.faceIndex:-1,hitBaseFace=hitCurrentFace>=0\?\(mesh\.userData\.partsCurrentFaceMap\?\.\[hitCurrentFace\]\?\?hitCurrentFace\):-1/);
+  assert.match(main, /let effectiveHitFace=hitBaseFace;[\s\S]*?if\(effectiveHitFace<0\)\{[\s\S]*?effectiveHitFace=face/);
+  assert.match(main, /face===effectiveHitFace\|\|centroid\.distanceTo\(center\)<=radius/);
 });

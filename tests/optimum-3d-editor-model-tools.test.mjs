@@ -26,7 +26,7 @@ test("female body selector keeps the articulated base and labels static models e
   assert.match(main, /articulated:false/);
   assert.match(main, /function syncFemaleBodyVisibility\(\)/);
   assert.match(main, /function syncFemaleRigControls\(\)/);
-  assert.match(main, /pubic\|underwear\|panty\|panties\|bra\|lingerie\|clothing\|garment\|shorts\|hair/);
+  assert.match(main, /pubic\[\\s_-\]\*hair\|underwear\|panty\|panties\|bra\|lingerie\|clothing\|garment\|shorts\|hair/);
   assert.match(main, /FEMALE SKIN · NON-ARTICULATED MODEL/);
 });
 
@@ -35,3 +35,30 @@ test("non-articulated female models are excluded from pose controls", () => {
   assert.match(main, /control\.disabled=disabled/);
   assert.match(main, /void setFemaleBodyModel\(femaleBodyModelSelect\.value\)/);
 });
+
+test("main-model edits use isolated geometry and materials without cloning the articulation rig", () => {
+  assert.match(main, /function makeIndependentEditableCopy\(source\)/);
+  assert.match(main, /copy\.geometry=source\.geometry\.clone\(\)/);
+  assert.match(main, /copy\.material=Array\.isArray\(source\.material\)\?source\.material\.map\(item=>item\.clone\(\)\):source\.material\.clone\(\)/);
+  assert.match(main, /const copy=source\.clone\(false\)/);
+  assert.match(main, /source\.visible=false/);
+  assert.match(main, /modelEditCopies\.set\(source,copy\)/);
+});
+
+test("saved model profiles retain transforms and removed body faces, then reset before restore", () => {
+  assert.match(main, /bodyMeshTransforms:/);
+  assert.match(main, /bodyMeshEdits:/);
+  assert.match(main, /erased:\[\.\.\.\(editable\.userData\.partsErasedFaces\|\|\[\]\)\]/);
+  assert.match(main, /hidden:\[\.\.\.\(editable\.userData\.partsHiddenFaces\|\|\[\]\)\]/);
+  assert.match(main, /const mesh=resetIndependentEditableCopy\(source\),saved=savedTransforms\.get\(source\.name\)/);
+  assert.match(main, /mesh\.userData\.partsErasedFaces=new Set\(saved\.erased\|\|\[\]\)/);
+  assert.match(main, /rebuildPartsGeometry\(mesh\)/);
+});
+
+test("custom body components are not attached until their coordinate and rig mapping is supported", () => {
+  assert.match(main, /This saved component type cannot be attached to this model\./);
+  assert.match(main, /if\(saved\.target==="external"\|\|saved\.target==="legacy-1"\)/);
+  assert.match(main, /if\(activeSection!=="male"\)/);
+  assert.match(main, /This saved anatomy component is mounted to the male model only\./);
+});
+

@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
+
+test("Parts & Apparel can target existing male and female body models without replacing them", () => {
+  assert.ok(html.includes('option value="male-body">Male body · skin components'));
+  assert.ok(html.includes('option value="female-body">Female body · skin components'));
+  assert.ok(html.includes('option value="erase">Remove surface triangles'));
+  assert.ok(html.includes('id="parts-assembly-tools"'));
+  assert.ok(main.includes("function isMainBodyPartsTarget()"));
+  assert.ok(main.includes('if(partsTargetSelect.value==="male-body")return malePosingBody?.scene||null;'));
+  assert.ok(main.includes('if(partsTargetSelect.value==="female-body")'));
+});
+
+test("main body targets in Parts & Apparel use protected editable copies", () => {
+  assert.ok(main.includes('if(activeSection==="parts"){\n  const meshes=getPartsMeshes();\n  return isMainBodyPartsTarget()?meshes.map(makeIndependentEditableCopy):meshes;'));
+  assert.ok(main.includes("source.userData.modelEditSourceHidden=true"));
+  assert.ok(main.includes("source.visible=false"));
+  assert.ok(main.includes("copy.geometry=source.geometry.clone()"));
+  assert.ok(main.includes("copy.geometry.computeBoundingBox();copy.geometry.computeBoundingSphere();"));
+});
+
+test("Parts & Apparel visibility isolates the selected body and preserves its rig scene", () => {
+  assert.ok(main.includes("malePosingBody?.scene)malePosingBody.scene.visible=maleBody"));
+  assert.ok(main.includes('femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&femaleBodyModelId==="base-female-v1"'));
+  assert.ok(main.includes("for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId"));
+  assert.ok(main.includes("object.visible=(maleBody&&isPosingBody&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected"));
+  assert.ok(main.includes("assemblyTools.hidden=bodyTarget"));
+  assert.ok(main.includes("bodyEditState=isMainBodyPartsTarget()?"));
+});
+
+test("body target selection refreshes the isolated Parts editor without changing Male-tab anatomy selection", () => {
+  assert.ok(main.includes('partsTargetSelect?.addEventListener("change",()=>{'));
+  assert.ok(main.includes('target==="male-body"||target==="female-body"'));
+  assert.ok(main.includes("refreshPartsEditor();syncPartsEmptyState();"));
+});
+
+
+test("Male and Female skin tabs expose their loaded skin meshes to model editing", () => {
+  assert.doesNotMatch(main, /if\(activeLayer==="skin"\)return \[\]/);
+  assert.match(main, /const sources=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"/);
+  assert.match(main, /femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
+  assert.match(main, /return sources\.map\(makeIndependentEditableCopy\)/);
+});

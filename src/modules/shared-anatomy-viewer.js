@@ -10,6 +10,7 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
 
   let frame = null;
   let disposed = false;
+  let messageListening = false;
   const receive = event => {
     if (disposed || event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
     const message = event.data;
@@ -71,10 +72,26 @@ export async function mountSharedAnatomyViewer(root, onSelect, onReady, options 
       if (status) status.textContent = "Anatomy viewer opened. Waiting for the model to finish loading…";
     }, { once: true });
     host.replaceChildren(frame);
-    window.addEventListener("message", receive);
+    if (!messageListening) {
+      window.addEventListener("message", receive);
+      messageListening = true;
+    }
   };
   const handleLoad = () => {
     if (frame && loadButton.textContent === "Try loading again") {
+      // The parent can report a recoverable bridge error even when the embedded
+      // model itself is still healthy. Do not tear down and download the six
+      // anatomy layers again in that case; reserve a full remount for a viewer
+      // that actually failed before reaching its Ready state.
+      try {
+        const viewerStatus = frame.contentDocument?.getElementById("status")?.textContent || "";
+        if (viewerStatus.startsWith("Ready")) {
+          loadButton.textContent = "3D anatomy ready";
+          loadButton.disabled = true;
+          if (status) status.textContent = "Shared Interactive Anatomy Atlas ready. Choose a layer, then tap an individual structure.";
+          return;
+        }
+      } catch { /* A failed or inaccessible frame must be remounted below. */ }
       frame.remove();
       frame = null;
     }
