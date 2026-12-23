@@ -1045,14 +1045,15 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
 async function loadSelectedBodyComponent(){
  const record=readBodyComponents()[Number(bodyPartList?.value)],target=partsTargetSelect?.value;
  if(!record){partsMessage("Choose a saved body component first.");return;}
- if(record.target!==target){partsMessage("Switch to the "+record.target.replace("-body","")+" body used when this component was saved.");return;}
+ const crossTarget=record.target!==target;
+ if(crossTarget&&record.version<5){partsMessage("This older component has no saved bind-pose data for safe cross-model attachment. Restore it to its original body first.");return;}
  const meshes=getCurrentEditableMeshes();
  const rigSource=meshes.find(item=>item.name===(record.rigSourceMeshName||record.meshName)&&item.userData?.modelEditCopy);
  const existing=record.extractedSurface?null:meshes.find(item=>item.name===record.meshName&&item.userData?.modelEditCopy);
- const mesh=record.extractedSurface?rigSource:existing;
- if(!mesh){partsMessage("The original body rig component “"+(record.rigSourceMeshName||record.meshName)+"” is not available on this model.");return;}
+ const mesh=crossTarget?meshes.find(item=>item.userData?.modelEditCopy&&item.skeleton):record.extractedSurface?rigSource:existing;
+ if(!mesh){partsMessage("The target body rig is not available for this component.");return;}
  const bones=mesh.skeleton?.bones?.map(bone=>bone.name)||[];
- if(JSON.stringify(bones)!==JSON.stringify(record.boneNames)){partsMessage("The rig mapping does not match this model. Nothing was changed.");return;}
+ if(!crossTarget&&JSON.stringify(bones)!==JSON.stringify(record.boneNames)){partsMessage("The rig mapping does not match this model. Nothing was changed.");return;}
  const constructors={Float32Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Uint8Array};
  try{
   partsMessage("Restoring saved body component…");
@@ -1084,18 +1085,21 @@ async function loadSelectedBodyComponent(){
   geometry.clearGroups();
   for(const group of record.groups||[])geometry.addGroup(group.start,group.count,group.materialIndex);
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
+  const retargeted=crossTarget?retargetBodyComponentGeometry(geometry,record,mesh):null;
   let restored=mesh;
-  if(record.extractedSurface){
+  if(record.extractedSurface||crossTarget){
    const materials=Array.isArray(mesh.material)?mesh.material.map(item=>item.clone()):mesh.material.clone();
    const extracted=new THREE.SkinnedMesh(geometry,materials);
    restoreBodyComponentMaterials(extracted,record.materials);
-   extracted.name=record.name;extracted.bind(mesh.skeleton,mesh.bindMatrix);
-   extracted.position.fromArray(record.transform.position);extracted.rotation.fromArray(record.transform.rotation);extracted.scale.fromArray(record.transform.scale);
-   const rigSourceName=record.rigSourceMeshName||record.meshName;
+   extracted.name=record.name;
+   const parent=retargeted?.parent||mesh.parent||getPartsRoot();
+   extracted.bind(retargeted?.targetSkeleton||mesh.skeleton,retargeted?parent.matrixWorld:mesh.bindMatrix);
+   if(crossTarget){extracted.position.set(0,0,0);extracted.rotation.set(0,0,0);extracted.scale.set(1,1,1);}
+   else{extracted.position.fromArray(record.transform.position);extracted.rotation.fromArray(record.transform.rotation);extracted.scale.fromArray(record.transform.scale);}
+   const rigSourceName=retargeted?.rigSourceMeshName||record.rigSourceMeshName||record.meshName;
    extracted.userData={modelEditCopy:true,extractedSurface:true,restoredBodyComponentName:record.name,rigSourceMeshName:rigSourceName,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i)};
    // Loading the same saved component twice replaces its prior restored copy
    // instead of stacking identical meshes in the viewport.
-   const parent=mesh.parent||getPartsRoot();
    const previous=getPartsMeshes(parent).find(item=>item!==mesh&&item.userData?.restoredBodyComponentName===record.name&&item.userData?.rigSourceMeshName===rigSourceName);
    if(previous){
     previous.removeFromParent();
@@ -1111,7 +1115,7 @@ async function loadSelectedBodyComponent(){
    mesh.position.fromArray(record.transform.position);mesh.rotation.fromArray(record.transform.rotation);mesh.scale.fromArray(record.transform.scale);
    mesh.userData.partsBaseGeometry=geometry.clone();mesh.userData.partsErasedFaces=new Set();mesh.userData.partsHiddenFaces=new Set();mesh.userData.partsCurrentFaceMap=Array.from({length:geometry.getIndex()?.count/3||geometry.getAttribute("position").count/3},(_,i)=>i);
   }
-  restored.updateMatrixWorld(true);selectPartsMesh(restored);populateCombineSelect();partsMessage("Restored “"+record.name+"” as a separate "+(record.extractedSurface?"articulated part":"body component")+" on the "+target.replace("-body","")+" rig.");
+  restored.updateMatrixWorld(true);selectPartsMesh(restored);populateCombineSelect();partsMessage((crossTarget?"Retargeted ":"Restored ")+ "“"+record.name+"” as a separate "+(crossTarget||record.extractedSurface?"articulated part":"body component")+" on the "+target.replace("-body","")+" rig.");
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
 function saveCombinedPart(){
