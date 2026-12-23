@@ -1006,6 +1006,7 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
  const position=geometry.getAttribute("position"),skinIndex=geometry.getAttribute("skinIndex"),skinWeight=geometry.getAttribute("skinWeight");
  if(!position||!skinIndex||!skinWeight||skinIndex.itemSize!==4||skinWeight.itemSize!==4)throw new Error("Cross-model attachment requires a skinned source component with four valid bone influences.");
  if(Object.values(geometry.morphAttributes||{}).some(list=>Array.isArray(list)&&list.length))throw new Error("Cross-model attachment of morph-target components is not supported yet; nothing was changed.");
+ const component=(attribute,vertex,slot)=>slot===0?attribute.getX(vertex):slot===1?attribute.getY(vertex):slot===2?attribute.getZ(vertex):attribute.getW(vertex);
  const sourceBoneInverses=record.boneInverses.map(matrix=>new THREE.Matrix4().fromArray(matrix));
  const sourceMeshWorld=new THREE.Matrix4().fromArray(record.sourceMeshWorldMatrix);
  const targetSkeleton=targetMesh.skeleton,targetBones=targetSkeleton?.bones||[],targetInverses=targetSkeleton?.boneInverses||[];
@@ -1037,7 +1038,6 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
  parent.updateMatrixWorld(true);
  const targetRootInverse=parent.matrixWorld.clone().invert();
  const count=position.count,outPositions=new Float32Array(count*3),outIndices=new Uint16Array(count*4),outWeights=new Float32Array(count*4);
- const component=(attribute,vertex,slot)=>slot===0?attribute.getX(vertex):slot===1?attribute.getY(vertex):slot===2?attribute.getZ(vertex):attribute.getW(vertex);
  for(let vertex=0;vertex<count;vertex++){
   const sourceWorld=new THREE.Vector3(position.getX(vertex),position.getY(vertex),position.getZ(vertex)).applyMatrix4(sourceMeshWorld);
   const targetLocal=new THREE.Vector3();let totalWeight=0;
