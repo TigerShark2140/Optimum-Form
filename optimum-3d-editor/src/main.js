@@ -1919,12 +1919,12 @@ rotateObjectButton?.addEventListener("click",()=>{
  if(status)status.textContent=rotateObjectMode?"Drag the selected component in the viewer to rotate only that object.":"Object rotation mode is off.";
 });
 function controlCentreUndo(){
- const state=eraserUndoStack.pop();if(!state)return;
+ const state=eraserUndoStack.pop();if(!state){const status=$("#control-centre-status");if(status)status.textContent="There are no erased-area changes to undo.";return;}
  eraserRedoStack.push(captureEraserState(state.mesh));restoreEraserState(state);
  const status=$("#control-centre-status");if(status)status.textContent="Last erased-area change undone.";
 }
 function controlCentreRedo(){
- const state=eraserRedoStack.pop();if(!state)return;
+ const state=eraserRedoStack.pop();if(!state){const status=$("#control-centre-status");if(status)status.textContent="There are no erased-area changes to redo.";return;}
  eraserUndoStack.push(captureEraserState(state.mesh));restoreEraserState(state);
  const status=$("#control-centre-status");if(status)status.textContent="Erased-area change restored.";
 }
@@ -1947,9 +1947,6 @@ $("#eraser-symmetry")?.addEventListener("change",e=>{eraserSymmetry=e.target.che
 $("#eraser-soft-edges")?.addEventListener("change",e=>{eraserSoftEdges=e.target.checked;});
 $("#eraser-wireframe")?.addEventListener("change",e=>{eraserWireframe=e.target.checked;getPartsMeshes().forEach(mesh=>{const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];mats.forEach(mat=>{if(mat)mat.wireframe=eraserWireframe;});});});
 
-$("#eraser-undo")?.addEventListener("click",()=>{const state=eraserUndoStack.pop();if(!state)return;eraserRedoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#eraser-status").textContent="Last brush stroke undone.";});
-$("#eraser-redo")?.addEventListener("click",()=>{const state=eraserRedoStack.pop();if(!state)return;eraserUndoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#eraser-status").textContent="Brush stroke restored.";});
-$("#eraser-reset")?.addEventListener("click",()=>{const mesh=selectedPartMesh||getPartsMeshes()[0];if(!mesh)return;ensurePartsBase(mesh);eraserUndoStack.push(captureEraserState(mesh));eraserRedoStack=[];mesh.userData.partsErasedFaces.clear();mesh.userData.partsHiddenFaces.clear();rebuildPartsGeometry(mesh);selectPartsMesh(mesh);$("#eraser-status").textContent="All removed and hidden areas restored for this component.";});
 
 partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes();selectPartsMesh(meshes[Number(partsComponentSelect.value)]||null);});
 populateCombineSelect();populateCreatedParts();populateBodyComponents();
@@ -1986,9 +1983,6 @@ $("#model-eraser-symmetry")?.addEventListener("change",event=>{eraserSymmetry=ev
 $("#model-eraser-soft-edges")?.addEventListener("change",event=>{eraserSoftEdges=event.target.checked;});
 $("#model-eraser-activate")?.addEventListener("click",()=>{if(!getCurrentEditableMeshes().length){$("#model-eraser-status").textContent="Choose the Skin layer first. No skin mesh is available to erase.";return;}modelEditTool="erase";eraserMode=$("#model-eraser-mode").value;eraserSymmetry=$("#model-eraser-symmetry").checked;eraserSoftEdges=$("#model-eraser-soft-edges").checked;canvas.style.cursor="crosshair";$("#model-eraser-status").textContent="Eraser active. Brush over the model surface; switch to Editing to select or move components.";} );
 $("#model-eraser-deactivate")?.addEventListener("click",()=>{modelEditTool="select";const tool=$("#model-edit-tool");if(tool)tool.value="select";canvas.style.cursor="default";$("#model-eraser-status").textContent="Eraser finished. Your surface changes remain in the current model preview.";} );
-$("#model-eraser-undo")?.addEventListener("click",()=>{const state=eraserUndoStack.pop();if(!state)return;eraserRedoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#model-eraser-status").textContent="Last surface stroke undone.";} );
-$("#model-eraser-redo")?.addEventListener("click",()=>{const state=eraserRedoStack.pop();if(!state)return;eraserUndoStack.push(captureEraserState(state.mesh));restoreEraserState(state);$("#model-eraser-status").textContent="Surface stroke restored.";} );
-$("#model-eraser-reset")?.addEventListener("click",()=>{const mesh=selectedPartMesh||getCurrentEditableMeshes()[0];if(!mesh)return;ensurePartsBase(mesh);eraserUndoStack.push(captureEraserState(mesh));eraserRedoStack=[];mesh.userData.partsErasedFaces.clear();mesh.userData.partsHiddenFaces.clear();rebuildPartsGeometry(mesh);selectPartsMesh(mesh);$("#model-eraser-status").textContent="All removed and hidden areas restored for this component.";} );
 function syncPartsViewButtons(){
  if(partsRemoveMainButton){partsRemoveMainButton.setAttribute("aria-pressed",String(partsHideMain));partsRemoveMainButton.textContent=partsHideMain?"Restore main model":"Remove main model";}
  if(partsSkeletonButton){partsSkeletonButton.setAttribute("aria-pressed",String(partsBoneView));partsSkeletonButton.textContent=partsBoneView?"Hide parts skeleton":"Parts skeleton";}
