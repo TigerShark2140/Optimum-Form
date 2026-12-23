@@ -14,6 +14,7 @@ test("Parts & Apparel exposes resting and erect anatomy presets while keeping th
   assert.match(selector, /value="none" selected/);
   assert.match(selector, /value="rest-medium"/);
   assert.match(selector, /value="erect-medium"/);
+  assert.deepEqual([...selector.matchAll(/value="([^"]+)"/g)].map(match=>match[1]), ["none","rest-medium","erect-medium","legacy-1"]);
   assert.match(selector, /value="legacy-1"/);
   assert.match(editorHtml, /<select id="parts-target"><option value="none" selected><\/option>|<select id="parts-target"><option value="none" selected>/);
   assert.match(editorHtml, /<option value="external">External anatomy/);
