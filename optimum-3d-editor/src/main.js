@@ -464,7 +464,7 @@ async function loadBothModels(){
 
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
   maleAppearance.setVisible(activeSection==="male");
-  maleAppearance.roots.clothing.visible=activeSection==="male"&&activeLayer==="skin";
+  maleAppearance.setClothingVisible(activeSection==="male"&&activeLayer==="skin");
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.male=maleAppearance.roots;
   const savedMaleAppearance=appearanceSelections?.male||window.__optimumAppearance?.state?.()?.male;
   if(savedMaleAppearance)applyAppearanceSelection("male",savedMaleAppearance);
@@ -493,7 +493,7 @@ async function loadBothModels(){
   applyFemaleBreastControls();
   femaleAppearance=createAppearanceSet(THREE,femaleRoot,"female",femaleRoot.userData.skinSkeleton);
   femaleAppearance.setVisible(activeSection==="female");
-  femaleAppearance.roots.clothing.visible=activeSection==="female"&&activeLayer==="skin";
+  femaleAppearance.setClothingVisible(activeSection==="female"&&activeLayer==="skin");
   window.__optimumAppearanceRenderer=window.__optimumAppearanceRenderer||{};window.__optimumAppearanceRenderer.female=femaleAppearance.roots;
   const savedFemaleAppearance=appearanceSelections?.female||window.__optimumAppearance?.state?.()?.female;
   if(savedFemaleAppearance)applyAppearanceSelection("female",savedFemaleAppearance);
@@ -1687,7 +1687,7 @@ function syncFemaleBodyVisibility(){
   const accessoryVisible=femaleBodyModelId==="base-female-v1";
   femaleAppearance.roots.hair.visible=activeSection==="female"&&accessoryVisible;
   femaleAppearance.roots.eyes.visible=activeSection==="female"&&accessoryVisible;
-  femaleAppearance.roots.clothing.visible=activeSection==="female"&&accessoryVisible&&activeLayer==="skin";
+  femaleAppearance.setClothingVisible(activeSection==="female"&&accessoryVisible&&activeLayer==="skin");
  }
 }
 function syncFemaleRigControls(){
@@ -1724,8 +1724,8 @@ function select(tab){
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";
   maleAppearance?.setVisible(male);femaleAppearance?.setVisible(female);
-  if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=male&&activeLayer==="skin";
-  if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=female&&activeLayer==="skin";
+  maleAppearance?.setClothingVisible?.(male&&activeLayer==="skin");
+  femaleAppearance?.setClothingVisible?.(female&&activeLayer==="skin");
   maleSkinRoot.visible=false;femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
   if(malePosingBody)malePosingBody.scene.visible=male&&activeLayer==="skin";
   syncFemaleBodyVisibility();syncFemaleRigControls();
@@ -1777,8 +1777,8 @@ function select(tab){
   femaleSkinRoot.visible=false;femaleSkinLayer?.setVisible(false);
   if(malePosingBody)malePosingBody.scene.visible=activeSection==="male"&&activeLayer==="skin";
   syncFemaleBodyVisibility();syncFemaleRigControls();
-  if(maleAppearance?.roots?.clothing)maleAppearance.roots.clothing.visible=activeSection==="male"&&activeLayer==="skin";
-  if(femaleAppearance?.roots?.clothing)femaleAppearance.roots.clothing.visible=activeSection==="female"&&activeLayer==="skin";
+  maleAppearance?.setClothingVisible?.(activeSection==="male"&&activeLayer==="skin");
+  femaleAppearance?.setClothingVisible?.(activeSection==="female"&&activeLayer==="skin");
   femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(activeSection==="female"&&activeLayer==="skin");});
   skinLayerNotice.hidden=activeLayer==="skin"||(activeSection==="male"&&maleReady)||(activeSection==="female"&&femaleSkinLayer?.ready);
   skinLayerNotice.textContent=activeSection==="female"?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
