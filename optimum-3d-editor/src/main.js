@@ -681,7 +681,8 @@ $("#reset-pose").addEventListener("click",reset);
 
 const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),partsComponentSelect=$("#parts-component");
 const maleSTLPartCatalog=[
- {id:"stl-male-148876",file:"We_Are_Beautiful_–_148876-PLRN-1_–_surface.stl",label:"148876 · PLRN surface"}
+ {id:"stl-male-148876",file:"We_Are_Beautiful_–_148876-PLRN-1_–_surface.stl",label:"148876 · PLRN surface"},
+ {id:"stl-male-200102-solid",file:"We_Are_Beautiful_–_200102-PLNN-1_–_solid.stl",label:"200102 · PLNN solid"}
 ];
 const stlPartOptionsGroup=document.createElement("optgroup");
 stlPartOptionsGroup.label="Male STL parts · converted on selection";
