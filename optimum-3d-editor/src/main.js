@@ -1454,7 +1454,8 @@ function paintPartsAt(event){
  const meshes=getCurrentEditableMeshes();if(!meshes.length)return false;
  const ray=partsPointerRay(event),hit=ray.intersectObjects(paintStrokeMesh?[paintStrokeMesh]:meshes,false)[0];if(!hit)return false;
  const mesh=hit.object,sex=partsTargetSelect.value==="female-body"?"female":"male";
- const tone=window.__optimumAppearance?.state?.()?.[sex]?.skinTone||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
+ const appearanceState=activeSection==="parts"?window.__optimumAppearance?.partsState?.():window.__optimumAppearance?.state?.();
+ const tone=appearanceState?.[sex]?.skinTone||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;mesh.userData.lastPaintTone=tone;
  if(paintStrokeActive&&!paintStrokeMesh)paintStrokeMesh=mesh;
  mesh.updateWorldMatrix(true,false);const meshWorld=mesh.matrixWorld,center=hit.point.clone(),radius=Number($("#parts-paint-brush")?.value||.025),hitFace=Number.isInteger(hit.faceIndex)?hit.faceIndex:-1;
