@@ -6,6 +6,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
 test("nineteen uploaded female STL files have separate Female Parts & Apparel catalogue entries", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
+  const deploy = await read("../.github/workflows/deploy-pages.yml");
   const files = [
     "We_Are_Beautiful_–_191644-VUNN-1_–_solid.stl",
     "We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",
@@ -32,6 +33,8 @@ test("nineteen uploaded female STL files have separate Female Parts & Apparel ca
   for (const file of files) assert.ok(main.includes(file), "Missing female STL catalogue file: " + file);
   assert.match(main, /folder:"female-parts"/);
   assert.match(main, /sex:"female"/);
+  assert.match(deploy, /cp -R optimum-3d-editor\/src\/female-parts\/\./);
+  assert.match(deploy, /dist\/optimum-3d-editor\/src\/female-parts/);
 });
 
 test("female STL preview uses its own scene root and never displays the Male model", async () => {
