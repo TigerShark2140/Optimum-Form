@@ -141,3 +141,17 @@ test("model layer changes use the clothing visibility controller instead of forc
   assert.match(main, /maleAppearance\.setClothingVisible\(/);
   assert.match(main, /femaleAppearance\.setClothingVisible\(/);
 });
+
+
+test("female apparel is cut from the native articulated skin mesh rather than oversized primitive sleeves", async () => {
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(renderer, /const nativeBodyMeshes=\[\]/);
+  assert.match(renderer, /object\.isSkinnedMesh&&object\.userData\?\.posingBody/);
+  assert.match(renderer, /const bodyMeshes=configuredBodyMeshes\.length\?configuredBodyMeshes:nativeBodyMeshes/);
+  assert.match(renderer, /const garmentSkeleton=bodyMeshes\[0\]\?\.skeleton\|\|skeleton/);
+  assert.match(renderer, /appendSkinnedClothingRegion\(THREE,root,mesh,garmentSkeleton/);
+  assert.match(renderer, /Math\.max\(\.\.\.perp\)\*\.85/);
+  assert.match(renderer, /upperleg\\d\*\\\.\[lr\]/);
+  assert.match(main, /appearance-renderer\.js\?v=27/);
+});
