@@ -23,7 +23,8 @@ test("female body selector exposes three articulated models with shared rig tran
   assert.match(html, /Realistic Female Body · Articulated/);
   assert.match(main, /free_base_body_female_nude\.glb/);
   assert.match(main, /realistic_female_body\.glb/);
-  assert.match(main, /function bindAlternateFemaleSkin\(root,visibleMeshes\)/);\n  assert.match(main, /articulated:true,rigTransfer/);
+  assert.match(main, /function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
+  assert.match(main, /articulated:true,rigTransfer/);
   assert.match(main, /function syncFemaleBodyVisibility\(\)/);
   assert.match(main, /function syncFemaleRigControls\(\)/);
   assert.match(main, /pubic\[\\s_-\]\*hair\|underwear\|panty\|panties\|bra\|lingerie\|clothing\|garment\|shorts\|hair/);
