@@ -406,7 +406,7 @@ jobs:
           await page.locator('#stage-add-model').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 15000 });
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
-          if (!rigState || rigState.count !== 3 || !rigState.independentRigs || rigState.models.some(model => model.skinnedMeshes < 1)) throw new Error('Staged default and saved male models plus the female model must retain separate articulated skin rigs: ' + JSON.stringify(rigState));
+          if (!rigState || rigState.count !== 3 || !rigState.independentRigs || rigState.models.some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male')) throw new Error('Staged default and saved male models plus the female model must retain separate articulated skin rigs and the saved profile name: ' + JSON.stringify(rigState));
           if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isEnabled())) throw new Error('Selected staged model did not enable movement and pose controls.');
           await page.locator('#stage-x').evaluate(el => { el.value = '0.55'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           if ((await page.locator('#stage-x-value').textContent()).trim() !== '0.55') throw new Error('Staging movement control did not update its position readout.');
@@ -420,6 +420,8 @@ jobs:
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 3);
           await page.locator('#stage-load-scene').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 30000 });
+          const restoredScene = await page.evaluate(() => window.__optimum3DStaging?.state());
+          if (!restoredScene || restoredScene.count !== 3 || !restoredScene.models.some(model => model.name === 'CI saved male')) throw new Error('Saved scene did not restore its saved model profile: ' + JSON.stringify(restoredScene));
           await page.screenshot({ path: '/tmp/optimum-editor-staging-scene.png', fullPage: true });
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#male-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Returning from Staging did not restore the Male editor.');
