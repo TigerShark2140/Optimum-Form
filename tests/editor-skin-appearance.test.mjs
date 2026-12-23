@@ -132,3 +132,14 @@ test("empty clothing groups stay hidden until a garment is selected and the skin
   assert.match(renderer, /syncClothingVisibility\(\)/);
   assert.match(renderer, /appearanceVisible=!!visible/);
 });
+
+
+test("model layer changes use the clothing visibility controller instead of forcing empty groups visible", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  assert.match(renderer, /setClothingVisible\(visible\)/);
+  assert.match(renderer, /appearanceVisible&&clothingLayerVisible&&state\.clothing\.length>0/);
+  assert.doesNotMatch(main, /roots\.clothing\.visible\s*=/);
+  assert.match(main, /maleAppearance\.setClothingVisible\(/);
+  assert.match(main, /femaleAppearance\.setClothingVisible\(/);
+});
