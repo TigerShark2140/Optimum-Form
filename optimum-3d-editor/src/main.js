@@ -52,8 +52,10 @@ let femaleBodyModelId="base-female-v1";
 let maleBodyModelId="base-male-v1";
 const femaleStaticModels=new Map();
 const maleStaticModels=new Map();
-function createAlternateMalePoseRig(root){
- const bones=[];root.traverse(object=>{if(object.isBone)bones.push(object);});
+function createAlternateMalePoseRig(root,visibleMeshes){
+ const skinnedSource=visibleMeshes.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
+ const bones=skinnedSource?.skeleton?.bones?.length?[...skinnedSource.skeleton.bones]:[];
+ if(!bones.length)root.traverse(object=>{if(object.isBone)bones.push(object);});
  const find=(pattern)=>bones.filter(bone=>pattern.test(bone.name||""));
  const joints={
   shoulders:find(/mixamorig:(LeftArm|RightArm)_/),
@@ -1829,9 +1831,10 @@ async function loadStaticMaleModel(id){
  if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions.");
  const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  root.visible=false;maleRoot.add(root);root.updateMatrixWorld(true);
- const poseRig=createAlternateMalePoseRig(root);
+ const poseRig=createAlternateMalePoseRig(root,visibleMeshes);
  if(!poseRig.bones.length||!poseRig.joints.shoulders.length||!visibleMeshes.some(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)){
-  maleRoot.remove(root);throw new Error(source.label+" does not contain a usable native articulated skin rig.");
+  const skinnedCount=visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton).length;
+  maleRoot.remove(root);throw new Error(source.label+" does not contain a usable native articulated skin rig (bones "+poseRig.bones.length+", shoulder controls "+poseRig.joints.shoulders.length+", skinned meshes "+skinnedCount+").");
  }
  // Preserve the GLB's own skin weights and bind skeleton. Its Mixamo rig is
  // controlled directly by the editor pose controls; no lossy nearest-surface
