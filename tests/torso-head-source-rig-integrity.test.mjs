@@ -88,10 +88,8 @@ function readRiggedBody(path, label) {
       for (let vertex = 0; vertex < positions.count; vertex++) {
         const total = weights[vertex].reduce((sum, weight, slot) => {
           assert.ok(Number.isFinite(weight) && weight >= 0, label + " skin weights must be finite and non-negative.");
-          if (weight > 1e-7) {
-            assert.ok(Number.isInteger(joints[vertex][slot]), label + " active joint indices must be integers.");
-            assert.ok(joints[vertex][slot] < boneNames.length, label + " active joint indices must point to a real rig bone.");
-          }
+          assert.ok(Number.isInteger(joints[vertex][slot]), label + " every joint index must be an integer.");
+          assert.ok(joints[vertex][slot] < boneNames.length, label + " every joint index must point to a real rig bone, including zero-weight slots.");
           return sum + weight;
         }, 0);
         assert.ok(total > 0.98 && total < 1.02, label + " each skinned vertex must have normalized weights (vertex " + vertex + ").");
