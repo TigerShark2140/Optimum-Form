@@ -26,7 +26,7 @@ test("selected body surface extracts to an independent articulated mesh",()=>{
 
 test("indexed source meshes are normalized before extraction and keep all rig data",()=>{
  assert.match(main,/mesh\.geometry\.index\?mesh\.geometry\.toNonIndexed\(\):mesh\.geometry\.clone\(\)/);
- assert.match(main,/const base=mesh\.userData\.partsBaseGeometry,position=base\.getAttribute\("position"\),indices=\[\]/);
+ assert.match(main,/const base=source\.userData\.partsBaseGeometry,position=base\.getAttribute\("position"\),indices=\[\]/);
  assert.match(main,/for\(const \[key,attribute\] of Object\.entries\(base\.attributes\)\)geometry\.setAttribute\(key,copySelectedAttribute\(attribute\)\)/);
  assert.match(main,/geometry\.morphTargetsRelative=base\.morphTargetsRelative/);
  assert.match(main,/for\(const \[key,attributes\] of Object\.entries\(base\.morphAttributes\|\|\{\}\)\)geometry\.morphAttributes\[key\]=attributes\.map\(copySelectedAttribute\)/);
