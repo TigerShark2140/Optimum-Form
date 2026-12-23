@@ -25,6 +25,7 @@ test("assembly weld is required before a named part can be saved", () => {
 test("saved welded parts preserve category, target and triangle geometry", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
   assert.match(save, /category,target:partsTargetSelect\.value,geometry:\{positions:Array\.from\(position\.array\)\}/);
+  assert.match(save, /p\.target===partsTargetSelect\.value/);
   assert.match(save, /triangleCount:position\.count\/3/);
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
 });
@@ -36,4 +37,9 @@ test("saved welded parts reload only to their original target as one editable me
   assert.match(load, /isWeldedPart:true,isIndependentDuplicate:true/);
   assert.match(load, /group\.userData\.meshUnionComplete=true/);
   assert.match(load, /combinedPartGroups\.push\(group\)/);
+});
+
+test("same-named saved parts remain independent across male and female targets", () => {
+  const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
+  assert.match(save, /p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)[\s\S]*?\(p\.category\|\|"body-parts"\)===category[\s\S]*?p\.target===partsTargetSelect\.value/);
 });
