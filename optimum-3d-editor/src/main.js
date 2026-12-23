@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin-continuous.js?v=35";
+import { buildMaleSkin } from "./male-skin-continuous.js?v=36";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
