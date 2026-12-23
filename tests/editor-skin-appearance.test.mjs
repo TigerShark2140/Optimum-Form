@@ -123,3 +123,12 @@ test("optional male and female clothing is hidden on the skeleton layer", async 
     assert.doesNotMatch(line, /activeLayer!=="skin"/, "Clothing must not render over the skeleton layer: " + line.trim());
   }
 });
+
+
+test("empty clothing groups stay hidden until a garment is selected and the skin layer is active", async () => {
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  assert.match(renderer, /let appearanceVisible=false/);
+  assert.match(renderer, /clothingRoot\.visible=appearanceVisible&&state\.clothing\.length>0/);
+  assert.match(renderer, /syncClothingVisibility\(\)/);
+  assert.match(renderer, /appearanceVisible=!!visible/);
+});
