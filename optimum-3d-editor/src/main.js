@@ -2030,9 +2030,11 @@ resize();animate();loadBothModels();
    if(!ready){stageStatus.textContent="The "+sex+" model is still loading. Wait until it is ready, then add it.";return;}
    if(profile?.bodyModelId&&profile.bodyModelId!==stageCurrentId(sex)){stageStatus.textContent="Loading the saved "+sex+" body skin…";const loaded=sex==="female"?await setFemaleBodyModel(profile.bodyModelId):await setMaleBodyModel(profile.bodyModelId);if(!loaded){stageStatus.textContent="The saved model skin could not be loaded. Check the "+sex+" editor tab for its load error.";return;}}
    const {root,map}=stageMapClone(source);root.visible=true;
-    const posingBody=sex==="female"?femalePosingBody:malePosingBody,posingScene=posingBody?.scene,posingClone=posingScene?map.get(posingScene):null;if(posingClone)posingClone.visible=true;
-    const staticModel=(sex==="female"?femaleStaticModels:maleStaticModels).get(stageCurrentId(sex)),staticClone=staticModel?.scene?map.get(staticModel.scene):null;if(staticClone)staticClone.visible=true;
-    root.traverse(node=>{if(node.userData?.skinLayer&&!node.userData?.modelEditSourceHidden)node.visible=true;if(node.userData?.skeletonLayer)node.visible=false;});
+    const modelId=stageCurrentId(sex),baseId=sex==="female"?"base-female-v1":"base-male-v1",posingBody=sex==="female"?femalePosingBody:malePosingBody,posingScene=posingBody?.scene,posingClone=posingScene?map.get(posingScene):null,staticModels=sex==="female"?femaleStaticModels:maleStaticModels,staticModel=staticModels.get(modelId),staticClone=staticModel?.scene?map.get(staticModel.scene):null;
+    root.traverse(node=>{if(node.userData?.skinLayer)node.visible=false;if(node.userData?.skeletonLayer)node.visible=false;});
+    if(posingClone)posingClone.visible=modelId===baseId;
+    for(const [id,model] of staticModels){const copy=model.scene?map.get(model.scene):null;if(copy)copy.visible=id===modelId;}
+    const selectedMeshes=modelId===baseId?(posingBody?.visibleMeshes||[]):(staticModel?.visibleMeshes||[]);selectedMeshes.forEach(mesh=>{const copy=map.get(mesh);if(copy)copy.visible=true;});
     const appearance=sex==="female"?femaleAppearance:maleAppearance;if(appearance?.roots){for(const key of ["hair","eyes","clothing"]){const appearanceClone=map.get(appearance.roots[key]);if(appearanceClone)appearanceClone.visible=true;}}
     root.position.set((stageItems.length%2===0?-.48:.48),0,Math.floor(stageItems.length/2)*.08);root.userData.stageModel=true;scene.add(root);
    const neutralRotations=new Map();stagePivots(sex).all.forEach(pivot=>{const target=map.get(pivot);if(target)neutralRotations.set(pivot,target.rotation.clone());});
