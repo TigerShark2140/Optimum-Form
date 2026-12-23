@@ -24,10 +24,10 @@ test("main body targets in Parts & Apparel use protected editable copies", () =>
 });
 
 test("Parts & Apparel visibility isolates the selected body and preserves its rig scene", () => {
-  assert.ok(main.includes("malePosingBody?.scene)malePosingBody.scene.visible=maleBody"));
+  assert.ok(main.includes('malePosingBody?.scene)malePosingBody.scene.visible=maleBody&&maleBodyModelId==="base-male-v1"'));
   assert.ok(main.includes('femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&femaleBodyModelId==="base-female-v1"'));
   assert.ok(main.includes("for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId"));
-  assert.ok(main.includes("object.visible=(maleBody&&isPosingBody&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected"));
+  assert.ok(main.includes("object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected"));
   assert.ok(main.includes("assemblyTools.hidden=bodyTarget"));
   assert.ok(main.includes("bodyEditState=isMainBodyPartsTarget()?"));
 });
