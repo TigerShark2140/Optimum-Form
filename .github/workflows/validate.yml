@@ -764,10 +764,10 @@ jobs:
             await page.locator('#male-body-model').selectOption('free-rigged-male-v1');
             await page.waitForFunction(() => {
               const state = window.__optimum3DMale?.bodyModelState?.();
-              return state?.id === 'free-rigged-male-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 100 && state.rigTransfer?.vertexCount > 1000;
+              return state?.id === 'free-rigged-male-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 70 && state.rigTransfer?.transferMode === 'preserved-source-skin-weights' && state.rigTransfer?.vertexCount > 1000;
             }, null, { timeout: 45000 });
             alternate = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
-            if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not transfer onto the approved articulated rig: ' + JSON.stringify(alternate));
+            if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not preserve its native articulated rig: ' + JSON.stringify(alternate));
             const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
             await page.locator('[data-pose="tpose"]').click();
             await page.waitForTimeout(700);
