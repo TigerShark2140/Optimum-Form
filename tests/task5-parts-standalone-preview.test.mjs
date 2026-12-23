@@ -13,6 +13,8 @@ test("Parts appearance controls keep independent in-memory selections", () => {
   assert.match(options, /if\(!parts\)save\(\)/);
   assert.match(options, /host:parts\?"parts":"model"/);
   assert.match(options, /syncSex\(sex,parts\?"parts":"model"\)/);
+  assert.match(options, /partsState:\(\)=>structuredClone\(partsSelections\)/);
+  assert.match(main, /activeSection==="parts"\?window\.__optimumAppearance\?\.partsState\?\.\(\):window\.__optimumAppearance\?\.state\?\.\(\)/);
 });
 
 test("Parts appearance selection displays only the chosen standalone item", () => {
