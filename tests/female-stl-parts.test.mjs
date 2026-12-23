@@ -7,7 +7,11 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("four uploaded female STL files have separate Female Parts & Apparel catalogue entries", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   const files = [
+    "We_Are_Beautiful_–_191644-VUNN-1_–_solid.stl",
     "We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_289574-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_746625-VLNP-1_–_surface.stl",
+    "We_Are_Beautiful_–_746625-VLNX-1_–_surface.stl",
     "We_Are_Beautiful_–_746625-VLRN-1_–_surface.stl",
     "We_Are_Beautiful_–_883440-VLAN-1_–_surface.stl",
     "We_Are_Beautiful_–_883440-VLSN-1_–_surface.stl"
