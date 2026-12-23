@@ -686,8 +686,8 @@ placementInputs.forEach(input=>input.addEventListener("input",()=>{
  const type=input.dataset.placement,axis=input.dataset.axis,value=Number(input.value),root=getPlacementRoot(),base=getPlacementBase(root);
  if(root===externalAnatomyRoot)externalAnatomyAttached=true;
  if(type==="position")root.position[axis]=base[axis]+value;
- if(type==="rotation")root.rotation[axis]=THREE.MathUtils.degToRad(value);
- if(type==="scale")root.scale.setScalar(value);
+ if(type==="rotation"){if(root===externalAnatomyRoot)externalAnatomyRoot.rotation[axis]=THREE.MathUtils.degToRad(value);else root.rotation[axis]=THREE.MathUtils.degToRad(value);}
+ if(type==="scale"){if(root===externalAnatomyRoot)externalAnatomyRoot.scale.setScalar(value);else root.scale.setScalar(value);}
  root.updateMatrixWorld(true);syncPlacementControls();placementChanged();
 }));
 placementMode?.addEventListener("change",updatePlacementMode);
