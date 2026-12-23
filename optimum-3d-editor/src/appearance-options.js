@@ -37,10 +37,11 @@ function syncSex(sex,host=null){
   if(item.multiple){const selected=new Set(Array.isArray(value)?value:[]);[...item.options].forEach(option=>option.selected=selected.has(option.value));}
   else if([...item.options].some(option=>option.value===value))item.value=value;
  });
- if(host!=="parts"){
-  detailControls.filter(item=>item.dataset.appearanceSex===sex).forEach(item=>{const kind=item.dataset.appearanceDetailKind;if(selections[sex][kind]!==undefined)item.value=selections[sex][kind];});
-  renderSummary(sex);
- }
+ detailControls.filter(item=>item.dataset.appearanceSex===sex&&(host===null||(host==="parts")===isPartsControl(item))).forEach(item=>{
+  const kind=item.dataset.appearanceDetailKind,source=host==="parts"?partsSelections:selections;
+  if(source[sex][kind]!==undefined)item.value=source[sex][kind];
+ });
+ if(host!=="parts")renderSummary(sex);
 }
 function save(){
  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:3,...selections}));}
@@ -79,12 +80,12 @@ controls.forEach(control=>control.addEventListener("change",()=>{
  }
 }));
 detailControls.forEach(control=>{
- const sex=control.dataset.appearanceSex,kind=control.dataset.appearanceDetailKind;
- control.value=selections[sex][kind]||control.value;
+ const sex=control.dataset.appearanceSex,kind=control.dataset.appearanceDetailKind,parts=isPartsControl(control),store=parts?partsSelections:selections;
+ control.value=store[sex][kind]||control.value;
  control.addEventListener("input",()=>{
-  selections[sex][kind]=control.value;save();
-  detailControls.filter(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceDetailKind===kind).forEach(item=>item.value=control.value);
-  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:control.value}}));
+  store[sex][kind]=control.value;if(!parts)save();
+  detailControls.filter(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceDetailKind===kind&&(parts?isPartsControl(item):!isPartsControl(item))).forEach(item=>item.value=control.value);
+  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:control.value,host:parts?"parts":"model"}}));
  });
 });
 colourControls.forEach(control=>{
@@ -111,7 +112,7 @@ window.__optimumAppearance={
    selections[sex].clothingColor=value;save();colourControls.filter(item=>item.dataset.appearanceColor===sex&&!isPartsControl(item)).forEach(item=>item.value=value);
    window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value}}));return true;
   }
-  const detailControl=detailControls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceDetailKind===kind);
+  const detailControl=detailControls.find(item=>!isPartsControl(item)&&item.dataset.appearanceSex===sex&&item.dataset.appearanceDetailKind===kind);
   if(detailControl){detailControl.value=value;detailControl.dispatchEvent(new Event("input",{bubbles:true}));return true;}
   if(!control)return false;
   if(control.multiple){const values=Array.isArray(value)?value:[value];if(values.some(key=>![...control.options].some(option=>option.value===key)))return false;[...control.options].forEach(option=>option.selected=values.includes(option.value));}
