@@ -108,3 +108,14 @@ test("extracted surfaces save and reload as separate articulated parts",()=>{
  assert.match(main,/previous\.removeFromParent\(\)/);
  assert.match(main,/parent\?\.add\(extracted\)/);
 });
+
+test("cross-model body component retargeting uses approved semantic bone mapping",()=>{
+ const start=main.indexOf("function retargetBodyComponentGeometry(");
+ const end=main.indexOf("\nasync function loadSelectedBodyComponent()",start);
+ assert.ok(start>=0&&end>start,"The retargeting function must remain independently inspectable.");
+ const retarget=main.slice(start,end);
+ assert.match(retarget,/buildBodyRigRetargetPlan\(record\.boneNames,targetBones\.map\(bone=>bone\.name\),\[\.\.\.usedBoneIndices\]\)/);
+ assert.match(retarget,/if\(!retargetPlan\.compatible\)/);
+ assert.match(retarget,/retargetPlan\.sourceToTarget\[sourceIndex\]/);
+ assert.doesNotMatch(retarget,/targetIndexByName\.get\(sourceName\)/,"Cross-model retargeting must not require identical bone names across the two rigs.");
+});
