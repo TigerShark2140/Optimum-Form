@@ -94,13 +94,25 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  // Some source regions meet with opposite vertex-normal winding. Build a
  // geometric fallback so those welded seam vertices cannot shade as black.
  const fallbackNormals=Array.from({length:baseVertexCount},()=>new THREE.Vector3());
+ const sourceNormalReferences=Array.from({length:baseVertexCount},()=>new THREE.Vector3());
+ for(const [key,index] of vertices){
+  const pk=key.split("|")[0];
+  sourceNormalReferences[index].copy(normalSums.get(pk)||new THREE.Vector3());
+ }
  for(let face=0;face<indices.length;face+=3){
   const ia=indices[face],ib=indices[face+1],ic=indices[face+2];
   const a=new THREE.Vector3(positions[ia*3],positions[ia*3+1],positions[ia*3+2]);
   const b=new THREE.Vector3(positions[ib*3],positions[ib*3+1],positions[ib*3+2]);
   const c=new THREE.Vector3(positions[ic*3],positions[ic*3+1],positions[ic*3+2]);
   const faceNormal=b.sub(a).cross(c.sub(a));
-  if(faceNormal.lengthSq()>1e-12){fallbackNormals[ia].add(faceNormal);fallbackNormals[ib].add(faceNormal);fallbackNormals[ic].add(faceNormal);}
+  if(faceNormal.lengthSq()>1e-12){
+   // Source sections can contain reversed face winding. Orient each geometric
+   // fallback face against the imported vertex normals before averaging so
+   // adjacent shoulder and joint faces cannot cancel into dark patches.
+   const reference=sourceNormalReferences[ia].clone().add(sourceNormalReferences[ib]).add(sourceNormalReferences[ic]);
+   if(reference.lengthSq()>1e-10&&faceNormal.dot(reference)<0)faceNormal.negate();
+   fallbackNormals[ia].add(faceNormal);fallbackNormals[ib].add(faceNormal);fallbackNormals[ic].add(faceNormal);
+  }
  }
  let normalFallbackVertices=0;
  const scale=source.scale,offset=new THREE.Vector3(...source.offset);
@@ -108,7 +120,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   const pk=key.split("|")[0],normal=normalSums.get(pk)?.clone()||new THREE.Vector3(),sums=weightSums.get(pk)||new Map(),count=weightCounts.get(pk)||1;
   // Opposing source normals can nearly cancel at welded shoulder/UV seams
   // without reaching zero. Use the face-derived normal for weak averages.
-  if(normal.length()<Math.max(.25,count*.12)){normal.copy(fallbackNormals[index]);normalFallbackVertices++;}
+  if(normal.length()<Math.max(.5,count*.45)){normal.copy(fallbackNormals[index]);normalFallbackVertices++;}
   if(normal.length()<Math.max(.05,count*.04)){
    const center=targetBounds.getCenter(new THREE.Vector3());
    normal.set(positions[index*3]-center.x,0,positions[index*3+2]-center.z);

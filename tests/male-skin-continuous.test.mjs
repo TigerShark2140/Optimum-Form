@@ -87,3 +87,13 @@ test('Legacy 1 is reparented outside the hidden pelvis skeleton in Parts view', 
   assert.match(main, /partsOwnsLegacy\?maleRoot:mount/);
   assert.match(main, /syncLegacyAttachmentParent\(\)/);
 });
+
+
+test('male unified-surface normal fallback corrects reversed source triangle winding', () => {
+  const continuous = readFileSync(new URL('../optimum-3d-editor/src/male-skin-continuous.js', import.meta.url), 'utf8');
+  assert.match(continuous, /const sourceNormalReferences=Array\.from\(\{length:baseVertexCount\}/);
+  assert.match(continuous, /sourceNormalReferences\[ia\]\.clone\(\)\.add\(sourceNormalReferences\[ib\]\)\.add\(sourceNormalReferences\[ic\]\)/);
+  assert.match(continuous, /faceNormal\.dot\(reference\)<0\)faceNormal\.negate\(\)/);
+  assert.match(continuous, /normal\.length\(\)<Math\.max\(\.5,count\*\.45\)/);
+  assert.match(main, /male-skin-continuous\.js\?v=36/);
+});
