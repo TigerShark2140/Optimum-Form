@@ -53,6 +53,6 @@ test("female STL preview uses its own scene root and never displays the Male mod
 test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
-  assert.match(main, /new URL\("\.\/"+folder\+"\/"+encodeURIComponent\(item\.file\)/);
+  assert.match(main, /new URL\("\.\/"\+folder\+"\/"\+encodeURIComponent\(item\.file\)/);
   assert.match(main, /stlPartState:\(\)=>\{const target=partsTargetSelect\?\.value\|\|null,root=target\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
 });
