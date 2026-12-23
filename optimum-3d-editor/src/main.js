@@ -2037,7 +2037,10 @@ resize();animate();loadBothModels();
    if(!stageItems.length)return;const bounds=new THREE.Box3();stageItems.forEach(item=>bounds.expandByObject(item.root));const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=Math.max(size.x,size.y,size.z,1);
    controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(span*.62,span*.48,span*2.45));camera.lookAt(center);controls.minDistance=.035;controls.maxDistance=12;controls.update();
   };
-  document.getElementById("stage-add-model").addEventListener("click",()=>stageAdd(document.getElementById("stage-model-choice").value));
+  const stageChoice=document.getElementById("stage-model-choice");
+  const stageRefreshChoices=()=>{const previous=stageChoice.value;stageChoice.innerHTML='<option value="male">Current male model</option><option value="female">Current female model</option>';stageProfiles().forEach((profile,index)=>{const option=document.createElement("option");option.value="profile:"+index;option.textContent=(profile.section==="female"?"Saved female · ":"Saved male · ")+profile.name;stageChoice.append(option);});if([...stageChoice.options].some(option=>option.value===previous))stageChoice.value=previous;};
+  stageRefreshChoices();
+  document.getElementById("stage-add-model").addEventListener("click",()=>{const value=stageChoice.value;if(value.startsWith("profile:")){const profile=stageProfiles()[Number(value.slice(8))];if(!profile){stageStatus.textContent="That saved model could not be found on this device.";return;}stageAdd(profile.section==="female"?"female":"male",profile);}else stageAdd(value);});
   stageSelect.addEventListener("change",()=>stageSelectItem(stageItems[Number(stageSelect.value)]||null));
   document.getElementById("stage-remove-model").addEventListener("click",()=>{if(!stageSelected)return;const index=stageItems.indexOf(stageSelected);scene.remove(stageSelected.root);stageItems.splice(index,1);stageSelectItem(stageItems[Math.max(0,index-1)]||null);stageStatus.textContent="Selected model removed from the scene.";});
   document.getElementById("stage-frame-scene").addEventListener("click",stageFrame);
@@ -2442,7 +2445,7 @@ function select(tab){
    externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The neutral base remains intact underneath.";
   }else{partStatus.textContent="This saved component type cannot be attached to this model.";}
  });
- refreshProfiles();refreshComponentLibrary();
+ refreshProfiles();refreshComponentLibrary();stageRefreshChoices();
  const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
  const originalSelectSection=()=>{};
 
