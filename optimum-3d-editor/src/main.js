@@ -1719,7 +1719,7 @@ function bindAlternateFemaleSkin(root,visibleMeshes){
   for(const mesh of sourceMeshes){
    const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
    if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved female skin is missing four-influence vertex weights.");
-   mesh.updateWorldMatrix(true,false);const toRoot=femaleRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
+   mesh.updateWorldMatrix(true,false);mesh.skeleton.update();const toRoot=femaleRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){
     mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot);
     sourcePositions.push(point.x,point.y,point.z);
@@ -1799,7 +1799,7 @@ function syncFemaleRigControls(){
  const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&!femaleStaticModels.get(femaleBodyModelId)?.articulated;
  document.querySelectorAll('[data-pose],#joint-select,#axis-select,#angle-slider,#reset-pose,#female-breast-size,#female-breast-lift,#female-breast-spacing').forEach(control=>{control.disabled=disabled;});
  const note=$("#female-model-articulation-note");
- if(note)note.textContent=disabled?"Non-articulated model selected. Pose, joint and breast controls apply only to the articulated base female model.":"The selected model title identifies whether it can be posed.";
+ if(note)note.textContent=disabled?"This model has no compatible transferred rig; pose controls are unavailable.":"Pose, joint and breast controls operate on the selected articulated female model.";
 }
 async function setFemaleBodyModel(id){
  if(id!=="base-female-v1"&&!femaleStaticModelSources[id])return false;
