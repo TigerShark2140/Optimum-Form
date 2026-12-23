@@ -1281,14 +1281,17 @@ function applyPartsVisibility(){
  const target=partsTargetSelect?.value||"none",legacySelected=target==="legacy-1",maleBody=target==="male-body",femaleBody=target==="female-body";
  maleRoot.visible=target!=="none"&&target!=="female-body";
  femaleRoot.visible=femaleBody;
- if(malePosingBody?.scene)malePosingBody.scene.visible=maleBody;
+ if(malePosingBody?.scene)malePosingBody.scene.visible=maleBody&&maleBodyModelId==="base-male-v1";
+ for(const [id,model] of maleStaticModels)model.scene.visible=maleBody&&id===maleBodyModelId;
  if(femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&femaleBodyModelId==="base-female-v1";
  for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId;
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    const isPosingBody=object.userData?.posingBody===true;
-   object.visible=(maleBody&&isPosingBody&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved);
+   const selectedMaleSkin=maleBodyModelId==="base-male-v1"?malePosingBody?.scene:maleStaticModels.get(maleBodyModelId)?.scene;
+   const belongsToSelectedMaleSkin=selectedMaleSkin?.getObjectById(object.id)===object;
+   object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved);
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
