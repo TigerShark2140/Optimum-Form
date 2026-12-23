@@ -892,6 +892,7 @@ jobs:
             ['stl-female-224629-vlan', '224629'],
             ['stl-female-289574-vlan', '289574'],
             ['stl-female-591522-vlan', '591522'],
+            ['stl-female-482357-vsnn', '482357'],
             ['stl-female-681382-vlap', '681382'],
             ['stl-female-755536-vlnn-solid', '755536'],
             ['stl-female-755536-vlnn-surface', '755536'],
