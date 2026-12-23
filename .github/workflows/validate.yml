@@ -398,6 +398,8 @@ jobs:
           await page.locator('#stage-model-choice').selectOption('female');
           await page.locator('#stage-add-model').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 3, null, { timeout: 15000 });
+          const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
+          if (!rigState || rigState.count !== 2 || !rigState.independentRigs || rigState.models.some(model => model.skinnedMeshes < 1)) throw new Error('Staged male and female models must retain separate articulated skin rigs: ' + JSON.stringify(rigState));
           if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isEnabled())) throw new Error('Selected staged model did not enable movement and pose controls.');
           await page.locator('#stage-x').evaluate(el => { el.value = '0.55'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           if ((await page.locator('#stage-x-value').textContent()).trim() !== '0.55') throw new Error('Staging movement control did not update its position readout.');
