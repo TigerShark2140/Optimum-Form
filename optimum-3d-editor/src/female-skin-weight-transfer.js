@@ -57,8 +57,7 @@ export function transferSkinWeights({sourcePositions,sourceIndices,sourceWeights
  for(let i=0;i<sourcePositions.length;i++)if(!Number.isFinite(sourcePositions[i]))throw new Error("Source skin coordinates must be finite.");
  for(let i=0;i<targetPositions.length;i++)if(!Number.isFinite(targetPositions[i]))throw new Error("Target skin coordinates must be finite.");
  const tree=buildTree(sourcePositions),skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4);
- const maxBone=Math.max(...sourceIndices);
- if(maxBone>65535)throw new Error("Source rig contains a bone index outside the supported range.");
+ for(let i=0;i<sourceIndices.length;i++)if(!Number.isInteger(Number(sourceIndices[i]))||Number(sourceIndices[i])<0||Number(sourceIndices[i])>65535)throw new Error("Source rig contains a bone index outside the supported range.");
  for(let vertex=0;vertex<targetCount;vertex++){
   const found=nearest(tree,sourcePositions,targetPositions[vertex*3],targetPositions[vertex*3+1],targetPositions[vertex*3+2],4);
   const totals=new Map();
