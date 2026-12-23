@@ -17,21 +17,21 @@ test("Male and Female tabs expose independent model editing and erasing widgets"
   assert.match(main, /model-eraser-activate/);
 });
 
-test("female body selector keeps the articulated base and labels static models explicitly", () => {
+test("female body selector exposes three articulated models with shared rig transfer", () => {
   assert.match(html, /Base female body · Articulated/);
-  assert.match(html, /Free Base Body Female · Non-articulated/);
-  assert.match(html, /Realistic Female Body · Non-articulated/);
+  assert.match(html, /Free Base Body Female · Articulated/);
+  assert.match(html, /Realistic Female Body · Articulated/);
   assert.match(main, /free_base_body_female_nude\.glb/);
   assert.match(main, /realistic_female_body\.glb/);
-  assert.match(main, /articulated:false/);
+  assert.match(main, /function bindAlternateFemaleSkin\(root,visibleMeshes\)/);\n  assert.match(main, /articulated:true,rigTransfer/);
   assert.match(main, /function syncFemaleBodyVisibility\(\)/);
   assert.match(main, /function syncFemaleRigControls\(\)/);
   assert.match(main, /pubic\[\\s_-\]\*hair\|underwear\|panty\|panties\|bra\|lingerie\|clothing\|garment\|shorts\|hair/);
   assert.match(main, /FEMALE SKIN · NON-ARTICULATED MODEL/);
 });
 
-test("non-articulated female models are excluded from pose controls", () => {
-  assert.match(main, /const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"/);
+test("successfully rigged alternate female models remain enabled in pose controls", () => {
+  assert.match(main, /const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&!femaleStaticModels\.get\(femaleBodyModelId\)\?\.articulated/);
   assert.match(main, /control\.disabled=disabled/);
   assert.match(main, /void setFemaleBodyModel\(femaleBodyModelSelect\.value\)/);
 });
