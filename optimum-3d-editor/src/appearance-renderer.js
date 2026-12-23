@@ -265,7 +265,7 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
   // alone also catches forearms when the model is posed, so each triangle must
   // lie inside an anatomical lower-body region.
   const garmentLabel=style==="long-pants"?sex+" articulated long pants":sex+" lower-body garment";
-  const lowerBodyBone=/(?:skin rig · (?:root|spine|l hips|r hips|l knees|r knees|l ankles|r ankles)|^(?:root|pelvis|spine\d*|upperleg\d*\\.[lr]|lowerleg\d*\\.[lr]|foot\\.[lr]|toe.*)$)/i;
+  const lowerBodyBone=/(?:skin rig · (?:root|spine|l hips|r hips|l knees|r knees|l ankles|r ankles)|^(?:root|pelvis|spine\d*|upperleg\d*\.[lr]|lowerleg\d*\.[lr]|foot\.[lr]|toe.*)$)/i;
   for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,garmentSkeleton,clothingRoot,fabric,garmentLabel,(_centroid,points)=>points.every(point=>pelvisRegion.containsPoint(point)||legRegions.some(region=>region.containsPoint(point))),bone=>lowerBodyBone.test(bone?.name||""));
  }else if(bottom){
   const box=pelvisBounds.isEmpty()?torsoBounds:pelvisBounds,pc=box.getCenter(new THREE.Vector3()),ps=box.getSize(new THREE.Vector3());
