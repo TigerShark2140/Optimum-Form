@@ -255,7 +255,12 @@ jobs:
           await page.locator('#reset-pose').click();
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
           await page.locator('#skeleton-layer-tab').tap();
-          if (!(await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible))) throw new Error('Female clothing should return when switching away from the skin layer.');
+          if (await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) throw new Error('Female clothing must remain hidden on the skeleton layer.');
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => window.__optimumAppearanceRenderer.female.clothing.visible === true);
+          if (!(await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible))) throw new Error('Female selected hoodie did not appear on the skin layer.');
+          await page.locator('#skeleton-layer-tab').tap();
+          await page.waitForFunction(() => window.__optimumAppearanceRenderer.female.clothing.visible === false);
           const femaleSkeletonRestored = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           if (femaleSkeletonRestored.visible !== 0 || femaleSkeletonRestored.visibleSkeleton.length < 20) throw new Error('Switching back to Female Skeleton did not hide the new body and restore bones: ' + JSON.stringify(femaleSkeletonRestored));
           // Wait for the WebGL renderer to paint the newly framed female model before capturing.
