@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080d16"><meta name="description" content="Optimum 3D Editor — independent articulated male and female skeleton workspaces.">
+<meta name="theme-color" content="#080d16"><meta name="description" content="Optimum 3D Editor — articulated model editing and multi-model scene staging.">
 <script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.js"}}</script>
 <title>Optimum 3D Editor</title>
 <style>
@@ -12,7 +12,7 @@
 header{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);pointer-events:none}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}.mark{width:36px;height:36px;border:1px solid #3976b8;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:800}.brand h1{font-size:clamp(14px,3.4vw,18px);letter-spacing:.09em;margin:0;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.13em;margin-top:3px}
 .state{font-size:10px;letter-spacing:.1em;color:#b9cbe2;border:1px solid #344963;border-radius:30px;padding:7px 10px;white-space:nowrap;pointer-events:none}.state i{display:inline-block;width:6px;height:6px;background:#70d6a1;border-radius:50%;margin-right:6px}
-.tabs{min-width:0;position:relative;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;padding:12px 0;width:100%;min-width:0;overflow:hidden}.tab{position:relative;z-index:1;display:block;width:100%;min-width:0;min-height:48px;overflow:hidden;white-space:normal;line-height:1.25;border:1px solid #2a3d56;border-radius:13px;background:#101a2a;color:#a9bad1;font-weight:700;font-size:12px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
+.tabs{min-width:0;position:relative;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:8px;padding:12px 0;width:100%;min-width:0;overflow:hidden}.tab{position:relative;z-index:1;display:block;width:100%;min-width:0;min-height:48px;overflow:hidden;white-space:normal;line-height:1.25;border:1px solid #2a3d56;border-radius:13px;background:#101a2a;color:#a9bad1;font-weight:700;font-size:12px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
 .body-model-selector{display:flex;align-items:center;gap:10px;width:min(100% - 28px,420px);margin:8px auto 12px;padding:0 2px}
 .body-model-selector[hidden]{display:none}
 .body-model-selector label{flex:0 0 auto;color:#aeb7c8;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
@@ -29,7 +29,7 @@ header{min-width:0;display:flex;align-items:center;justify-content:space-between
 .panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#111d2e,#0c1420);padding:15px;display:flex;flex-direction:column;gap:15px;overflow:auto}.panel h3{font-size:11px;letter-spacing:.16em;color:#9fb5d2;margin:0}.group{border-bottom:1px solid #25364e;padding-bottom:13px}.group:last-child{border:0;padding:0}.group strong{font-size:12px;display:block;margin-bottom:7px}.group p{font-size:10px;line-height:1.5;color:var(--muted);margin:0}
 select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}input[type=range]{width:100%;accent-color:var(--blue);margin:12px 0 4px}.range-row{display:flex;justify-content:space-between;color:#9fb5d2;font-size:10px}.button-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}button.action{border:1px solid #34506e;background:#14243a;border-radius:9px;padding:10px 7px;font-size:11px;font-weight:650;cursor:pointer}button.action.primary{background:#17416a;border-color:#4b9de8}button.action:active{transform:translateY(1px)}.note{color:#9bb0ca;font-size:10px;line-height:1.55}
 .placement-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin-top:10px}.placement-control{display:flex;flex-direction:column;gap:4px;color:#9fb5d2;font-size:10px}.placement-control output{color:#edf4ff;font-variant-numeric:tabular-nums}.placement-control input[type=range]{margin:2px 0 0;min-width:0}.placement-control input:disabled{opacity:.35}.placement-scale{grid-column:1/-1}#apparel-placement-status{margin:8px 0 0}#parts-save-name{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}#parts-brush,#parts-overall-scale{margin:2px 0 0}.widget-content>label.note{display:block;margin-top:9px}#parts-editor-status{margin:8px 0 0}#model-canvas[data-apparel-dragging=true]{cursor:grabbing}@media(max-width:390px){.placement-grid{grid-template-columns:1fr}}\nfooter{border-top:1px solid var(--line);padding:11px 4px 14px;display:flex;justify-content:space-between;gap:12px;color:#7086a3;font-size:10px;letter-spacing:.1em}
-@media(max-width:760px){.app{padding-left:10px;padding-right:10px}.tabs{position:relative;top:auto;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px;background:var(--bg);scroll-margin-top:12px;overflow:visible}.tab{display:block;position:relative;z-index:21;width:100%;min-width:0;max-width:100%;flex:none;font-size:10px;padding:5px 2px;min-height:46px}.layer-tabs{padding:0 0 10px;max-width:100%;gap:6px}.layer-tab{min-height:36px;font-size:10px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto;gap:10px}.viewport{min-height:430px}#model-canvas{min-height:430px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px;overflow:visible}.panel>h3{grid-column:1/-1}.group{padding:0;border:0}.group:last-child{grid-column:1/-1}.button-row{grid-template-columns:1fr 1fr}footer{font-size:9px}}
+@media(max-width:760px){.app{padding-left:10px;padding-right:10px}.tabs{position:relative;top:auto;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:6px;background:var(--bg);scroll-margin-top:12px;overflow:visible}.tab{display:block;position:relative;z-index:21;width:100%;min-width:0;max-width:100%;flex:none;font-size:10px;padding:5px 2px;min-height:46px}.layer-tabs{padding:0 0 10px;max-width:100%;gap:6px}.layer-tab{min-height:36px;font-size:10px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto;gap:10px}.viewport{min-height:430px}#model-canvas{min-height:430px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:13px;overflow:visible}.panel>h3{grid-column:1/-1}.group{padding:0;border:0}.group:last-child{grid-column:1/-1}.button-row{grid-template-columns:1fr 1fr}footer{font-size:9px}}
 @media(max-width:390px){.state{font-size:8px;padding:6px 7px}.mark{width:31px;height:31px}.brand{gap:7px}.brand small{font-size:8px}.panel{grid-template-columns:1fr}.group:last-child{grid-column:auto}}
 
 .group-widget{padding:0 0 11px;border-bottom:1px solid #25364e;min-width:0}
@@ -45,6 +45,8 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .group-widget.is-dragging{opacity:.45;border:1px dashed var(--blue);border-radius:10px}
 .group-widget.drop-target{outline:1px solid #55a8ff;border-radius:10px}
  .parts-view-toolbar{position:relative;z-index:5;display:flex;gap:8px;margin:0 0 10px;pointer-events:auto}.parts-view-toolbar[hidden]{display:none}.parts-view-toolbar .action{flex:1;min-width:0;background:#12243aee;border-color:#42658a}.parts-view-toolbar .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}.parts-view-toolbar>span{align-self:center;flex:1;min-width:120px}.parts-view-toolbar .action{flex:0 0 auto;min-width:88px}@media(max-width:480px){.parts-view-toolbar{flex-wrap:wrap}.parts-view-toolbar>span{flex-basis:100%}.parts-view-toolbar .action{flex:1}}
+
+#staging-panel[hidden]{display:none!important}#staging-panel{min-width:0}#staging-panel .group{padding-bottom:12px}#staging-panel input[type=text]{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}#staging-panel .stage-status{font-size:10px;line-height:1.5;color:#9bb0ca;min-height:30px;margin-top:8px}@media(max-width:760px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tab{font-size:9px;padding:4px 1px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto auto}#staging-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px}#staging-panel>h3{grid-column:1/-1}#staging-panel .group:last-child{grid-column:1/-1}}@media(max-width:390px){#staging-panel{grid-template-columns:1fr}#staging-panel .group:last-child{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -54,6 +56,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <button class="tab" id="male-tab" role="tab" aria-selected="true" aria-controls="editor-panel" data-section="male">1. MALE</button>
 <button class="tab" id="female-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="female">2. FEMALE</button>
 <button class="tab" id="parts-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="parts">3. PARTS &amp; APPAREL</button>
+<button class="tab" id="staging-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="staging">4. STAGING</button>
 </nav>
 <nav class="layer-tabs" role="tablist" aria-label="Model layers">
 <button class="layer-tab" id="skeleton-layer-tab" role="tab" aria-selected="true" aria-controls="editor-panel" data-layer="skeleton">SKELETON</button>
@@ -218,7 +221,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </main>
 <footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 041 · FULL SLEEVE APPAREL</span></footer>
 </div>
-<script type="module" src="./src/main.js?v=505"></script>
+<script type="module" src="./src/main.js?v=506"></script>
 <script type="module" src="./src/appearance-options.js?v=9"></script>
 
 <script>
