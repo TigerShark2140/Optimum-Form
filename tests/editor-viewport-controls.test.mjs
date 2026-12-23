@@ -28,3 +28,11 @@ test("Control Centre owns the rotate-view toggle and stays compact below the sha
   assert.match(html, /id="control-centre-status"/);
   assert.doesNotMatch(html, /id="viewport-bottom-controls"/);
 });
+
+test("legacy viewport and eraser history buttons are removed from their old locations", () => {
+  for (const id of ["viewport-zoom-in", "viewport-zoom-out", "parts-zoom-in", "parts-zoom-out", "eraser-undo", "eraser-redo", "eraser-reset", "model-eraser-undo", "model-eraser-redo", "model-eraser-reset"]) {
+    assert.doesNotMatch(html, new RegExp('id="' + id + '"'));
+  }
+  assert.doesNotMatch(main, /\$\("#eraser-undo"\)\?\.addEventListener/);
+  assert.doesNotMatch(main, /\$\("#model-eraser-undo"\)\?\.addEventListener/);
+});
