@@ -230,7 +230,7 @@ function updatePartsAppearancePreview(detail){
  maleRoot.visible=sex==="male";femaleRoot.visible=sex==="female";
  maleAppearance?.setVisible(sex==="male");femaleAppearance?.setVisible(sex==="female");
  for(const modelRoot of [maleRoot,femaleRoot])modelRoot.traverse(object=>{if(object.isMesh)object.visible=false;});
- externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;
+ externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;femalePartsRoot.visible=false;
  canvas.style.display="block";const placeholder=$("#other-placeholder");if(placeholder)placeholder.hidden=true;
  const viewLabel=$("#view-label"),viewHint=$("#view-hint");if(viewLabel)viewLabel.style.display="";if(viewHint)viewHint.style.display="";
  if(kind==="genitalia"){
@@ -1388,7 +1388,7 @@ function syncPartsEmptyState(){
  if(viewHint)viewHint.style.display=empty?"none":"";
  maleRoot.visible=!empty&&target!=="female-body"&&!femaleSTL;
  femaleRoot.visible=!empty&&target==="female-body";
- femalePartsRoot.visible=!empty&&femaleSTL;
+ femalePartsRoot.visible=!empty&&femaleSTL&&!partsBoneView;
  if(empty)setStatus("Select an object to begin editing");
 }
 function syncLegacyPelvicSurfaceVisibility(){
