@@ -797,6 +797,7 @@ const femaleSTLPartCatalog=[
  {id:"stl-female-489561-vlrn",file:"We_Are_Beautiful_–_489561-VLRN-1_–_surface.stl",label:"489561 · VLRN surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-681382-vlap",file:"We_Are_Beautiful_–_681382-VLAP-1_–_surface.stl",label:"681382 · VLAP surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-755536-vlnn-solid",file:"We_Are_Beautiful_–_755536-VLNN-1_–_solid.stl",label:"755536 · VLNN solid",sex:"female",folder:"female-parts"},
+ {id:"stl-female-757038-vsnn-solid",file:"We_Are_Beautiful_–_757038-VSNN-1_–_solid.stl",label:"757038 · VSNN solid",sex:"female",folder:"female-parts"},
  {id:"stl-female-755536-vlnn-surface",file:"We_Are_Beautiful_–_755536-VLNN-1_–_surface.stl",label:"755536 · VLNN surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-746625-vlnp",file:"We_Are_Beautiful_–_746625-VLNP-1_–_surface.stl",label:"746625 · VLNP surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-746625-vlnx",file:"We_Are_Beautiful_–_746625-VLNX-1_–_surface.stl",label:"746625 · VLNX surface",sex:"female",folder:"female-parts"},
