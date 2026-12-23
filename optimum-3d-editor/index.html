@@ -167,7 +167,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label class="note" for="parts-component">Geometric area / component</label><select id="parts-component"></select>
 <div class="divider"></div>
 <div id="parts-body-component-tools" hidden>
-<p class="note"><strong>Save body component</strong><br>Save the selected edited mesh with its skin weights and bone-name mapping. Restoring is limited to the same body and source component so articulation stays correctly connected.</p>
+<p class="note"><strong>Save body component</strong><br>Save the selected edited mesh with its skin weights, bind pose and bone mapping. Compatible Male/Female rigs can receive retargeted copies; unsupported components are safely rejected.</p>
 <label class="note" for="parts-body-component-name">Component name</label><input id="parts-body-component-name" type="text" maxlength="48" placeholder="Name this body component">
 <button class="action primary" id="parts-save-body-component" type="button">Save selected component</button>
 <label class="note" for="parts-body-component-list">Saved body components · this device</label><select id="parts-body-component-list"></select>
