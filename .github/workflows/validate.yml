@@ -794,6 +794,8 @@ jobs:
               return state?.id === 'male-figure-study-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 100 && state.rigTransfer?.meshCount > 0 && Number.isFinite(state.rigTransfer?.maxTransferDistance) && state.rigTransfer.maxTransferDistance <= .3;
             }, null, { timeout: 60000 });
             const figureStudy = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+            await page.locator('[data-pose="neutral"]').click();
+            await page.waitForTimeout(500);
             const studyBefore = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
             await page.locator('[data-pose="tpose"]').click();
             await page.waitForTimeout(700);
