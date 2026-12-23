@@ -229,6 +229,7 @@ jobs:
           if (!femaleSkinState.noClothing || femaleSkinState.underwearMeshCount !== 0 || femaleSkinState.clothingVisible || await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) {
             throw new Error('Female base body must remain free of underwear and clothing overlays: ' + JSON.stringify(femaleSkinState));
           }
+          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-skin-no-clothing.png' });
           if (!(await page.locator('#skin-layer-notice').evaluate(el => el.hidden))) throw new Error('The ready Female skin viewport should not be obscured by the setup notice.');
           const breastDefaults = await page.evaluate(() => ['#female-breast-size','#female-breast-lift','#female-breast-spacing'].map(selector => document.querySelector(selector)?.value));
           const breastBefore = await page.evaluate(() => window.__optimum3DFemale.breastState());
@@ -997,6 +998,7 @@ jobs:
             /tmp/optimum-editor-male-appearance.png
             /tmp/optimum-editor-female-appearance.png
             /tmp/optimum-editor-male-skin-neutral.png
+            /tmp/optimum-editor-female-skin-no-clothing.png
             /tmp/optimum-editor-male-skin-elbow-pose.png
             /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
