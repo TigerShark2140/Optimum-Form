@@ -38,6 +38,8 @@ jobs:
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
+          mkdir -p editor-source/optimum-3d-editor/src/female-parts
+          cp -R optimum-3d-editor/src/female-parts/. editor-source/optimum-3d-editor/src/female-parts/
           cp -R editor-source/optimum-3d-editor dist/optimum-3d-editor
           bash scripts/download-anatomy-assets.sh dist
           npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
@@ -890,6 +892,7 @@ jobs:
             ['stl-female-224629-vlan', '224629'],
             ['stl-female-289574-vlan', '289574'],
             ['stl-female-591522-vlan', '591522'],
+            ['stl-female-681382-vlap', '681382'],
             ['stl-female-746625-vlnp', '746625'],
             ['stl-female-746625-vlnx', '746625'],
             ['stl-female-746625-vlrn', '746625'],
