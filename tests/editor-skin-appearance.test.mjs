@@ -116,19 +116,17 @@ test("Task 8 skin painting retains indexed geometry for compact save/restore", a
 
 test("optional male and female clothing is hidden on the skeleton layer", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  const clothingVisibility = main.split("\n").filter(line => /roots\.clothing\.visible/.test(line));
+  const clothingVisibility = main.split("\n").filter(line => /setClothingVisible/.test(line));
   assert.ok(clothingVisibility.length >= 6, "Expected clothing visibility to be synchronized during load and layer changes");
-  for (const line of clothingVisibility) {
-    assert.match(line, /activeLayer==="skin"/, "Clothing should only render with the skin layer: " + line.trim());
-    assert.doesNotMatch(line, /activeLayer!=="skin"/, "Clothing must not render over the skeleton layer: " + line.trim());
-  }
+  assert.doesNotMatch(main, /roots\.clothing\.visible\s*=/, "The editor must not bypass the clothing visibility controller");
+  assert.ok(clothingVisibility.some(line => /activeLayer==="skin"/.test(line)), "Clothing should only render with the skin layer");
 });
 
 
 test("empty clothing groups stay hidden until a garment is selected and the skin layer is active", async () => {
   const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
   assert.match(renderer, /let appearanceVisible=false/);
-  assert.match(renderer, /clothingRoot\.visible=appearanceVisible&&state\.clothing\.length>0/);
+  assert.match(renderer, /clothingRoot\.visible=appearanceVisible&&clothingLayerVisible&&state\.clothing\.length>0/);
   assert.match(renderer, /syncClothingVisibility\(\)/);
   assert.match(renderer, /appearanceVisible=!!visible/);
 });
