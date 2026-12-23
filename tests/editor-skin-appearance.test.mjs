@@ -152,6 +152,6 @@ test("female apparel is cut from the native articulated skin mesh rather than ov
   assert.match(renderer, /const garmentSkeleton=bodyMeshes\[0\]\?\.skeleton\|\|skeleton/);
   assert.match(renderer, /appendSkinnedClothingRegion\(THREE,root,mesh,garmentSkeleton/);
   assert.match(renderer, /Math\.max\(\.\.\.perp\)\*\.85/);
-  assert.match(renderer, /upperleg\\d\*\\\.\[lr\]/);
+  assert.match(renderer, /upperleg\\d\*\\\.[lr]/);
   assert.match(main, /appearance-renderer\.js\?v=27/);
 });
