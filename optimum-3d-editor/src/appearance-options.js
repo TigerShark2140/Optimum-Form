@@ -64,7 +64,8 @@ controls.forEach(control=>control.addEventListener("change",()=>{
  store[sex][kind]=control.multiple?[...control.selectedOptions].map(option=>option.value):control.value;
  if(!parts)save();
  syncSex(sex,parts?"parts":"model");
- window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:store[sex][kind],host:parts?"parts":"model"}}));
+ const detail=parts?{sex,kind,value:store[sex][kind],host:"parts"}:{sex,kind,value:selections[sex][kind],host:"model"};
+ window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail}));
  if(kind==="genitalia"&&sex==="male"){
   const target=document.querySelector("#parts-target");
   if(parts&&target){
