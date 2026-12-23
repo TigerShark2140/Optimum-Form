@@ -107,6 +107,7 @@ updateHosts();
 window.dispatchEvent(new CustomEvent("optimum-appearance-ready",{detail:structuredClone(selections)}));
 window.__optimumAppearance={
  state:()=>structuredClone(selections),
+ partsState:()=>structuredClone(partsSelections),
  set:(sex,kind,value)=>{
   const control=controls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind);
   if(kind==="clothingColor"){
