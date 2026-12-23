@@ -890,8 +890,10 @@ jobs:
           const femaleItems = [
             ['stl-female-191644-vunn', '191644'],
             ['stl-female-224629-vlan', '224629'],
+            ['stl-female-238112-vlnn', '238112'],
             ['stl-female-289574-vlan', '289574'],
             ['stl-female-591522-vlan', '591522'],
+            ['stl-female-482357-vlnn-solid', '482357'],
             ['stl-female-482357-vsnn', '482357'],
             ['stl-female-681382-vlap', '681382'],
             ['stl-female-755536-vlnn-solid', '755536'],
