@@ -2022,7 +2022,7 @@ resize();animate();loadBothModels();
    const pivots=stagePivots(item.sex).all;
    pivots.forEach(source=>{const target=item.map.get(source),rotation=jointRotations.get(source.name);if(target&&rotation)target.rotation.fromArray(rotation);});
    const bodyRotations=new Map((profile.bodyJoints||[]).map(row=>[row.name,row.rotation]));
-   item.root.traverse(node=>{if(node.isBone&&bodyRotations.has(node.name)){const rotation=bodyRotations.get(node.name);node.rotation.set(Number(rotation[0])||0,Number(rotation[1])||0,Number(rotation[2])||0);}});
+   item.root.traverse(node=>{if(node.isBone&&bodyRotations.has(node.name)){const rotation=bodyRotations.get(node.name);resetPosingBodyJoint(node);setPosingBodyJoint(THREE,node,"x",Number(rotation[0])||0);setPosingBodyJoint(THREE,node,"y",Number(rotation[1])||0);setPosingBodyJoint(THREE,node,"z",Number(rotation[2])||0);}});
   };
   const stageAdd=async(sex,profile=null)=>{
    if(stageItems.length>=4){stageStatus.textContent="For iPhone performance, a scene is limited to four full models at once.";return;}
