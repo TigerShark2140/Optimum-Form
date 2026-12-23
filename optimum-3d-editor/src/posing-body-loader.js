@@ -3,11 +3,14 @@ function makeSkinTextures(THREE, kind) {
   const size = 512;
   const canvas = document.createElement("canvas");
   const bumpCanvas = document.createElement("canvas");
-  canvas.width = canvas.height = bumpCanvas.width = bumpCanvas.height = size;
+  const roughnessCanvas = document.createElement("canvas");
+  canvas.width = canvas.height = bumpCanvas.width = bumpCanvas.height = roughnessCanvas.width = roughnessCanvas.height = size;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const bumpCtx = bumpCanvas.getContext("2d", { willReadFrequently: true });
+  const roughnessCtx = roughnessCanvas.getContext("2d", { willReadFrequently: true });
   const image = ctx.createImageData(size, size);
   const bump = bumpCtx.createImageData(size, size);
+  const roughness = roughnessCtx.createImageData(size, size);
   let seed = kind === "female" ? 9173 : 731;
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const broad = new Float32Array(size);
@@ -24,18 +27,23 @@ function makeSkinTextures(THREE, kind) {
     const relief = 128 + (random() - .5) * 10 + pore * .55;
     bump.data[i] = bump.data[i + 1] = bump.data[i + 2] = Math.max(0, Math.min(255, relief));
     bump.data[i + 3] = 255;
+    const surfaceRoughness = 188 + (random() - .5) * 24 + pore * .22;
+    roughness.data[i] = roughness.data[i + 1] = roughness.data[i + 2] = Math.max(0, Math.min(255, surfaceRoughness));
+    roughness.data[i + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
   bumpCtx.putImageData(bump, 0, 0);
+  roughnessCtx.putImageData(roughness, 0, 0);
   const map = new THREE.CanvasTexture(canvas);
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  const roughnessMap = new THREE.CanvasTexture(roughnessCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  for (const texture of [map, bumpMap]) {
+  for (const texture of [map, bumpMap, roughnessMap]) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(2.4, 2.4);
     texture.anisotropy = 8;
   }
-  return { map, bumpMap };
+  return { map, bumpMap, roughnessMap };
 }
 
 function findBone(bones, names) {
@@ -54,11 +62,12 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   });
   if (bones.size < 100) throw new Error(kind + " body rig is incomplete (" + bones.size + " bones).");
 
-  const { map: skinTexture, bumpMap: skinBumpMap } = makeSkinTextures(THREE, kind);
+  const { map: skinTexture, bumpMap: skinBumpMap, roughnessMap: skinRoughnessMap } = makeSkinTextures(THREE, kind);
   const skinMaterial = new THREE.MeshStandardMaterial({
     color: kind === "female" ? 0xd9a18d : 0xc9917c,
     map: skinTexture,
     bumpMap: skinBumpMap,
+    roughnessMap: skinRoughnessMap,
     bumpScale: 0.0022,
     roughness: 0.72,
     metalness: 0,
@@ -66,11 +75,11 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   });
 
   const nippleMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd19b95, map: skinTexture, bumpMap: skinBumpMap, bumpScale: 0.0022,
+    color: 0xd19b95, map: skinTexture, bumpMap: skinBumpMap, roughnessMap: skinRoughnessMap, bumpScale: 0.0022,
     roughness: 0.72, metalness: 0, side: THREE.DoubleSide
   });
   const femaleVaginalDetailMaterial = new THREE.MeshStandardMaterial({
-    color: 0x9b5e5b, map: skinTexture, bumpMap: skinBumpMap, bumpScale: 0.0022,
+    color: 0x9b5e5b, map: skinTexture, bumpMap: skinBumpMap, roughnessMap: skinRoughnessMap, bumpScale: 0.0022,
     roughness: 0.78, metalness: 0, side: THREE.DoubleSide
   });
   const surfaceDetails = { nippleMeshes: 0, vaginalSlitMeshes: 0 };
