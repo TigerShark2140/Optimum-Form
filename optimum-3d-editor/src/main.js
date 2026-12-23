@@ -85,8 +85,8 @@ function applyAlternateMalePose(name){
  if(maleBodyModelId==="base-male-v1")return;
  resetAlternateMalePose();
  const set=(key,axis,value,mirror=false)=>setAlternateMaleJoint(key,axis,value,mirror);
- if(name==="tpose")set("shoulders","z",.52,true);
- if(name==="xpose"){set("shoulders","z",1.57,true);set("hips","z",.78,true);}
+ if(name==="tpose")set("shoulders","z",-.52,true);
+ if(name==="xpose"){set("shoulders","z",-1.57,true);set("hips","z",.78,true);}
  if(name==="armsForward"){set("shoulders","x",-.85);set("elbows","x",-.1);}
  if(name==="squat"){set("hips","x",-.48);set("knees","x",1.02);set("ankles","x",-.32);set("shoulders","x",-.2);}
  const model=maleStaticModels.get(maleBodyModelId);model?.scene?.updateMatrixWorld(true);
