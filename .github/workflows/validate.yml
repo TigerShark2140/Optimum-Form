@@ -506,7 +506,7 @@ jobs:
           const beforeFemaleRetargetPose = retargetedShoulder.worldSample;
           await page.locator('#female-tab').tap();
           await page.waitForFunction(() => document.querySelector('#female-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
-          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('#skin-layer-tab').tap();
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'female' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
           await page.waitForTimeout(900);
