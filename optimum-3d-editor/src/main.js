@@ -1853,6 +1853,7 @@ async function setMaleBodyModel(id){
  try{
   if(id!=="base-male-v1")await loadStaticMaleModel(id);
   maleBodyModelId=id;if(maleBodyModelSelect)maleBodyModelSelect.value=id;
+  if(id!=="base-male-v1")applyAlternateMalePose(activePoses.male);
   syncMaleBodyVisibility();selectedPartMesh=null;syncModelEditComponentOptions();
   if(activeSection==="male"&&activeLayer==="skin"){
    $("#view-label").textContent="MALE SKIN · ARTICULATED OUTER SHELL";
