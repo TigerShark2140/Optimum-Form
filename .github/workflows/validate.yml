@@ -786,6 +786,31 @@ jobs:
             const maleBodyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
             if (!maleBodyEdit.geometryIndependent || !maleBodyEdit.skeletonShared || !maleBodyEdit.originalsHidden) throw new Error('Alternate male skin did not open as independent, articulated editable copies: ' + JSON.stringify(maleBodyEdit));
             console.log('TASK_9_MALE_BODY_PARTS_EDIT', JSON.stringify(maleBodyEdit));
+            await page.locator('#male-tab').click();
+            await page.locator('#skin-layer-tab').click();
+            await page.locator('#male-body-model').selectOption('male-figure-study-v1');
+            await page.waitForFunction(() => {
+              const state = window.__optimum3DMale?.bodyModelState?.();
+              return state?.id === 'male-figure-study-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 100 && state.rigTransfer?.meshCount > 0 && Number.isFinite(state.rigTransfer?.maxTransferDistance) && state.rigTransfer.maxTransferDistance <= .3;
+            }, null, { timeout: 60000 });
+            const figureStudy = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+            await page.locator('[data-pose="neutral"]').click();
+            await page.waitForTimeout(500);
+            const studyBefore = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+            await page.locator('[data-pose="tpose"]').click();
+            await page.waitForTimeout(700);
+            const studyAfter = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+            const studyMoved = studyBefore.points.some((point, index) => studyAfter.points[index] && Math.hypot(point[0]-studyAfter.points[index][0], point[1]-studyAfter.points[index][1], point[2]-studyAfter.points[index][2]) > 0.0001);
+            if (!studyMoved) throw new Error('Unrigged Male Figure Study did not deform with the approved Male master skeleton: ' + JSON.stringify(figureStudy));
+            await page.locator('#parts-tab').click();
+            await page.locator('#parts-target').selectOption('male-body');
+            await page.waitForFunction(() => {
+              const state = window.__optimumPartsEditor?.state?.();
+              return state?.target === 'male-body' && state.bodyEditState?.sourceMeshes > 0 && state.bodyEditState.copyMeshes === state.bodyEditState.sourceMeshes;
+            }, null, { timeout: 20000 });
+            const studyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
+            if (!studyEdit.geometryIndependent || !studyEdit.skeletonShared || !studyEdit.originalsHidden) throw new Error('Male Figure Study did not open as independent articulated editable copies: ' + JSON.stringify(studyEdit));
+            console.log('TASK_9_MALE_FIGURE_STUDY', JSON.stringify({ model: figureStudy, bodyEdit: studyEdit, moved: studyMoved }));
           } catch (error) {
             const diagnostic = await page.evaluate(() => ({
               selectedModel: document.querySelector('#male-body-model')?.value || null,
