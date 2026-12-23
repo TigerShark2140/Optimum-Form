@@ -923,7 +923,7 @@ jobs:
             console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
           }
           await page.locator('#female-tab').click();
-          const femaleGenitalia = page.locator('[data-appearance-kind="genitalia"][data-appearance-sex="female"]');
+          const femaleGenitalia = page.locator('[data-appearance-kind="genitalia"][data-appearance-sex="female"]').first();
           await femaleGenitalia.selectOption('stl-female-191644-vunn');
           await page.waitForFunction(() => {
             const state = window.__optimum3DEditor?.femaleSTLBindingState?.();
