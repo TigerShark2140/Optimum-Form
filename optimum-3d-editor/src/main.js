@@ -724,7 +724,6 @@ function getCurrentEditableMeshes(){
   const meshes=getPartsMeshes();
   return isMainBodyPartsTarget()?meshes.map(makeIndependentEditableCopy):meshes;
  }
- if(activeLayer==="skin")return [];
  const sources=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"
   ?(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[])
   :(activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null)?.visibleMeshes||[];
