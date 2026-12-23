@@ -483,7 +483,6 @@ jobs:
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'male' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
           await page.waitForTimeout(900);
-          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-cross-retargeted-shoulder-female-xpose.png' });
           await page.locator('#parts-tab').tap();
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body', null, { timeout: 15000 });
           const posedExtracted = await page.evaluate(() => window.__optimumPartsEditor.state().extractedMeshes?.find(mesh => mesh.name === 'CI Extracted Shoulder'));
@@ -512,6 +511,7 @@ jobs:
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'female' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
           await page.waitForTimeout(900);
+          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-cross-retargeted-shoulder-female-xpose.png' });
           await page.locator('#parts-tab').tap();
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'female-body', null, { timeout: 15000 });
           const retargetedAfterPose = await page.evaluate(() => window.__optimumPartsEditor.state().extractedMeshes?.find(mesh => mesh.name === 'CI Extracted Shoulder'));
