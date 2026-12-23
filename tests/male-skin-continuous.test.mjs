@@ -34,6 +34,9 @@ test('native body models use skin colour, pore relief and shadow receiving mater
   assert.match(loader, /new THREE\.CanvasTexture\(canvas\)/);
   assert.match(loader, /new THREE\.CanvasTexture\(bumpCanvas\)/);
   assert.match(loader, /bumpMap: skinBumpMap/);
+  assert.match(loader, /roughnessMap: skinRoughnessMap/);
+  assert.match(loader, /new THREE\.CanvasTexture\(roughnessCanvas\)/);
+  assert.match(loader, /roughnessCtx\.putImageData\(roughness, 0, 0\)/);
   assert.match(loader, /bumpScale: 0\.0022/);
   assert.match(loader, /roughness: 0\.72/);
   assert.match(loader, /object\.castShadow = true/);
@@ -49,6 +52,7 @@ test('CI checks the native base-body surfaces and exercises their articulated ri
   assert.match(main, /male-base-mesh-base_male\.glb/);
   assert.match(main, /female-base-mesh-base_female\.glb/);
   assert.match(html, /src="\.\/src\/main\.js\?v=\d+"/);
+  assert.match(main, /posing-body-loader\.js\?v=22/);
 });
 
 
