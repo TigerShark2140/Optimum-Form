@@ -2092,7 +2092,7 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
    skinned.name=mesh.name;skinned.position.copy(mesh.position);skinned.quaternion.copy(mesh.quaternion);skinned.scale.copy(mesh.scale);
    skinned.matrix.copy(mesh.matrix);skinned.matrixAutoUpdate=mesh.matrixAutoUpdate;skinned.userData={...mesh.userData,skinLayer:true,posingBody:true,nonArticulated:false,transferredSkinWeights:true};
    skinned.castShadow=true;skinned.receiveShadow=true;skinned.frustumCulled=false;
-   parent.add(skinned);parent.remove(mesh);skinned.bind(skeleton);skinned.normalizeSkinWeights();skinned.updateMatrixWorld(true);
+   parent.add(skinned);parent.remove(mesh);skinned.updateMatrixWorld(true);skinned.bind(skeleton);skinned.normalizeSkinWeights();skinned.updateMatrixWorld(true);
    visibleMeshes[meshIndex]=skinned;transferredVertices+=position.count;convertedMeshes++;
   }
   root.updateWorldMatrix(true,true);
