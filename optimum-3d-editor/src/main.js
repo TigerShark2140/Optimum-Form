@@ -3,7 +3,7 @@ import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=26";
-import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=21";
+import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=22";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=2";
 import { loadSTLPart } from "./stl-part-loader.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
