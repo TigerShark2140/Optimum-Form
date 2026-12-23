@@ -723,8 +723,8 @@ jobs:
           const restoredParts = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (restoredParts.erasedFaces < 1) throw new Error('Loading a named part version did not restore its localized erasures.');
           await page.locator('#parts-tool').selectOption('select');
-          const onlyLegacy = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
-          if (JSON.stringify(onlyLegacy) !== JSON.stringify(['none','legacy-1'])) throw new Error('The Parts & Apparel selector must contain only neutral anatomy and Legacy 1: ' + JSON.stringify(onlyLegacy));
+          const anatomyOptions = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
+          if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','rest-medium','erect-medium','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while exposing resting and erect anatomy: ' + JSON.stringify(anatomyOptions));
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
           const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());

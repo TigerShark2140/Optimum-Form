@@ -8,12 +8,14 @@ const editorHtml = readFileSync(new URL("index.html", editorRoot), "utf8");
 const editorMain = readFileSync(new URL("src/main.js", editorRoot), "utf8");
 const maleSkinSource = readFileSync(new URL("src/male-skin.js", editorRoot), "utf8");
 
-test("Parts & Apparel exposes only Legacy 1 while keeping the original preset module isolated", () => {
+test("Parts & Apparel exposes resting and erect anatomy presets while keeping the neutral default", () => {
   const start = editorHtml.indexOf('id="external-anatomy-preset"');
   const selector = editorHtml.slice(start, editorHtml.indexOf("</select>", start));
   assert.match(selector, /value="none" selected/);
+  assert.match(selector, /value="rest-medium"/);
+  assert.match(selector, /value="erect-medium"/);
+  assert.deepEqual([...selector.matchAll(/value="([^"]+)"/g)].map(match=>match[1]), ["none","rest-medium","erect-medium","legacy-1"]);
   assert.match(selector, /value="legacy-1"/);
-  assert.doesNotMatch(selector, /value="(?:rest|erect|original)-/);
   assert.match(editorHtml, /<select id="parts-target"><option value="none" selected><\/option>|<select id="parts-target"><option value="none" selected>/);
   assert.match(editorHtml, /<option value="external">External anatomy/);
   assert.match(editorHtml, /<option value="legacy-1">Legacy 1/);
