@@ -1567,9 +1567,13 @@ function loadPartsVersion(){
  selectPartsMesh(meshes[0]||null);refreshPartsEditor();partsMessage("Loaded “"+save.name+"”. You can continue editing and save it under another name.");
 }
 externalAnatomySelect.addEventListener("change",()=>{if(activeSection==="parts"&&partsTargetSelect){partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";refreshPartsEditor();}});
-partsTargetSelect?.addEventListener("change",()=>{
+partsTargetSelect?.addEventListener("change",async()=>{
  selectedPartMesh=null;
  const target=partsTargetSelect.value;
+ if(target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&!femaleStaticModels.has(femaleBodyModelId)){
+  try{await loadStaticFemaleModel(femaleBodyModelId);}
+  catch(error){partsTargetSelect.value="none";refreshPartsEditor();syncPartsEmptyState();partsMessage("Could not load the selected female skin: "+(error?.message||String(error)));return;}
+ }
  if(target==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;
  }else if(target==="external"){
