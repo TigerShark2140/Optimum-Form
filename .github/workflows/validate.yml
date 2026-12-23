@@ -524,7 +524,7 @@ jobs:
           await page.locator('#male-tab').tap();
           await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
           await page.locator('#reset-pose').click();
-          await page.waitForFunction(() => window.__optimum3DEditor.currentPose() === 'neutral', null, { timeout: 10000 });
+          await page.waitForFunction(() => Object.values(window.__optimum3DEditor.jointAngles()).flat().every(angle => Math.abs(angle.x) < .001 && Math.abs(angle.y) < .001 && Math.abs(angle.z) < .001), null, { timeout: 10000 });
           await page.locator('#parts-tab').tap();
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body', null, { timeout: 15000 });
