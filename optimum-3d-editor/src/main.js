@@ -32,7 +32,7 @@ try{
  setStatus("3D graphics unavailable",true);
  $("#view-hint").textContent="3D graphics could not start on this device. Try closing other 3D tabs and reload this editor.";
 }
-const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.minDistance=.65;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.94;
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.minDistance=.035;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.94;
 scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
 const key=new THREE.DirectionalLight(0xffe4d2,2.7);key.position.set(2.8,3.5,3.8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-0.00015;scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bb9e5,1.15);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
@@ -1801,7 +1801,14 @@ eraserRotateToggle.addEventListener("click",()=>{
  const status=$("#eraser-status");
  if(status)status.textContent=eraserRotateView?"Rotate view is on. Drag the model to rotate it; turn this off to erase again.":"Eraser active. Drag over the surface to remove nearby geometry.";
 });
-$("#eraser-status")?.before(eraserRotateToggle);
+$("#viewport-bottom-controls")?.append(eraserRotateToggle);
+function zoomView(factor){
+ controls.minDistance=.035;
+ const offset=camera.position.clone().sub(controls.target).multiplyScalar(factor);
+ camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();
+}
+$("#viewport-zoom-in")?.addEventListener("click",()=>zoomView(.58));
+$("#viewport-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
 eraserBrush?.addEventListener("input",()=>{partsBrush.value=eraserBrush.value;$("#eraser-brush-value").textContent=(Number(eraserBrush.value)*1000).toFixed(0)+" mm";$("#parts-brush-value").textContent=$("#eraser-brush-value").textContent;});
 eraserModeSelect?.addEventListener("change",()=>{eraserMode=eraserModeSelect.value;partsTool="erase";if(partsToolSelect)partsToolSelect.value="erase";canvas.style.cursor="crosshair";$("#eraser-status").textContent=eraserMode==="hide"?"Hide mode: brush strokes temporarily hide surface areas; Reset restores them.":"Remove mode: brush strokes permanently remove triangles from this working copy; Undo can restore them.";});
 // The default Remove option must activate the brush immediately; otherwise users must toggle modes once before the first stroke.
@@ -2122,7 +2129,7 @@ async function setFemaleBodyModel(id){
 femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(femaleBodyModelSelect.value);});
 function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;saveSectionCamera(activeSection);if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;syncBodyModelSelectors();syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();controls.minDistance=parts ? 0.08 : 0.65;
+  const section=tab.dataset.section;saveSectionCamera(activeSection);if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;syncBodyModelSelectors();syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();controls.minDistance=.035;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";
@@ -2153,7 +2160,7 @@ function select(tab){
   }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
  }
 
- const zoomParts=(factor)=>{if(activeSection!=="parts")return;controls.minDistance=0.08;const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(factor);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();};
+ const zoomParts=(factor)=>{if(activeSection!=="parts")return;controls.minDistance=.035;const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(factor);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();};
  $("#parts-zoom-in")?.addEventListener("click",()=>zoomParts(.68));
  $("#parts-zoom-out")?.addEventListener("click",()=>zoomParts(1.35));
  const layerTabs=[...document.querySelectorAll(".layer-tab")];
