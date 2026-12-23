@@ -1738,6 +1738,7 @@ partsTargetSelect?.addEventListener("change",async()=>{
   legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
  }
  refreshPartsEditor();syncPartsEmptyState();
+ if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
  const selectedRoot=getPartsRoot();
  if(selectedRoot){
   const bounds=new THREE.Box3().setFromObject(selectedRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
