@@ -48,6 +48,16 @@ test("second uploaded male STL decodes from its real repository binary", async (
   geometry.dispose();
 });
 
+test("third uploaded male STL decodes from its real repository binary", async () => {
+  const file = await readFile(new URL("../optimum-3d-editor/src/male-parts/We_Are_Beautiful_–_200102-PSNX-1_–_surface.stl", import.meta.url));
+  const triangles = file.readUInt32LE(80);
+  assert.equal(file.length, 84 + triangles * 50);
+  const geometry = parseSTLGeometry(THREE, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+  assert.equal(geometry.userData.sourceFormat, "binary-stl");
+  assert.equal(geometry.userData.triangleCount, 37798);
+  geometry.dispose();
+});
+
 test("ASCII STL converts into a renderable triangle geometry", () => {
   const text = "solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid test";
   const geometry = parseSTLGeometry(THREE, new TextEncoder().encode(text).buffer);
