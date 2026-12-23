@@ -46,5 +46,5 @@ test("female skin view hides the skeleton and keeps clothing separate", () => {
   assert.match(html, /id="female-breast-size"/);
   assert.match(html, /id="female-breast-lift"/);
   assert.match(html, /id="female-breast-spacing"/);
-  assert.match(main, /femaleAppearance\.roots\.clothing\.visible=activeSection==="female"&&activeLayer!=="skin"/);
+  assert.match(main, /femaleAppearance\.roots\.clothing\.visible=activeSection==="female"&&activeLayer==="skin"/);
 });
