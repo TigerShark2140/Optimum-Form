@@ -731,7 +731,8 @@ const maleSTLPartCatalog=[
  {id:"stl-male-616723-surface",file:"We_Are_Beautiful_–_616723-PSNN-1_–_surface.stl",label:"616723 · PSNN surface"},
  {id:"stl-male-689147-solid",file:"We_Are_Beautiful_–_689147-PLNN-1_–_solid.stl",label:"689147 · PLNN solid"},
  {id:"stl-male-700018-solid",file:"We_Are_Beautiful_–_700018-PLNN-1_–_solid.stl",label:"700018 · PLNN solid"},
- {id:"stl-male-700018-surface",file:"We_Are_Beautiful_–_700018-PLNN-1_–_surface.stl",label:"700018 · PLNN surface"}
+ {id:"stl-male-700018-surface",file:"We_Are_Beautiful_–_700018-PLNN-1_–_surface.stl",label:"700018 · PLNN surface"},
+ {id:"stl-male-700018-plrn-solid",file:"We_Are_Beautiful_–_700018-PLRN-1_–_solid.stl",label:"700018 · PLRN solid"}
 ];
 const stlPartOptionsGroup=document.createElement("optgroup");
 stlPartOptionsGroup.label="Male STL parts · converted on selection";
