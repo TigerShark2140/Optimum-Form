@@ -1799,6 +1799,9 @@ function syncMaleBodyVisibility(){
 }
 async function setMaleBodyModel(id){
  if(id!=="base-male-v1"&&!maleStaticModelSources[id])return false;
+ window.__optimum3DMale=window.__optimum3DMale||{};
+ window.__optimum3DMale.lastLoadError=null;
+ window.__optimum3DMale.lastLoadErrorId=null;
  try{
   if(id!=="base-male-v1")await loadStaticMaleModel(id);
   maleBodyModelId=id;if(maleBodyModelSelect)maleBodyModelSelect.value=id;
@@ -1813,6 +1816,9 @@ async function setMaleBodyModel(id){
   window.__optimum3DMale.bodyDeformationProbe=()=>{const selected=maleBodyModelId==="base-male-v1"?malePosingBody:maleStaticModels.get(maleBodyModelId),meshes=selected?.visibleMeshes||[];if(!meshes.length)return{points:[],vertices:0,boneCount:0};selected.scene.updateMatrixWorld(true);const points=[];let vertices=0,boneCount=0;for(const mesh of meshes){mesh.skeleton?.update();const position=mesh.geometry.getAttribute("position");vertices+=position.count;boneCount=Math.max(boneCount,mesh.skeleton?.bones?.length||0);const stride=Math.max(1,Math.ceil(position.count/128));for(let i=0;i<position.count;i+=stride)points.push(mesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).toArray());}return{points,vertices,boneCount,modelId:maleBodyModelId};};
   return true;
  }catch(error){
+  window.__optimum3DMale=window.__optimum3DMale||{};
+  window.__optimum3DMale.lastLoadError=error?.stack||error?.message||String(error);
+  window.__optimum3DMale.lastLoadErrorId=id;
   console.error("Male model load failed:",error);if(maleBodyModelSelect)maleBodyModelSelect.value=maleBodyModelId;
   setStatus("Male model failed to load",true);$("#view-hint").textContent=error?.message||String(error);return false;
  }
