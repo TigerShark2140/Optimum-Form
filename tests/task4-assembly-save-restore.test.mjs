@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+
+test("assembly duplicates are independent and retain their own editable geometry", () => {
+  const duplicate = main.slice(main.indexOf("function duplicateSelectedPart()"), main.indexOf("function connectSelectedParts()"));
+  assert.match(duplicate, /source\.geometry\.clone\(\)/);
+  assert.match(duplicate, /source\.material\.map\(m=>m\.clone\(\)\)/);
+  assert.match(duplicate, /isIndependentDuplicate:true/);
+  assert.match(duplicate, /root\.add\(clone\)/);
+});
+
+test("assembly weld is required before a named part can be saved", () => {
+  const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
+  assert.match(save, /if\(!group\.userData\.meshUnionComplete\)/);
+  assert.match(save, /if\(!name\)/);
+  assert.match(save, /isWeldedPart/);
+  assert.match(save, /partsCreatedKey/);
+  assert.match(save, /localStorage\.setItem\(partsCreatedKey,serialized\)/);
+  assert.match(save, /3500000/);
+});
+
+test("saved welded parts preserve category, target and triangle geometry", () => {
+  const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
+  assert.match(save, /category,target:partsTargetSelect\.value,geometry:\{positions:Array\.from\(position\.array\)\}/);
+  assert.match(save, /triangleCount:position\.count\/3/);
+  assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
+});
+
+test("saved welded parts reload only to their original target as one editable mesh", () => {
+  const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
+  assert.match(load, /record\.target!==partsTargetSelect\.value/);
+  assert.match(load, /new THREE\.Float32BufferAttribute\(record\.geometry\.positions,3\)/);
+  assert.match(load, /isWeldedPart:true,isIndependentDuplicate:true/);
+  assert.match(load, /group\.userData\.meshUnionComplete=true/);
+  assert.match(load, /combinedPartGroups\.push\(group\)/);
+});
