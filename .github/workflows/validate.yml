@@ -516,6 +516,36 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'female-body', null, { timeout: 15000 });
           const retargetedAfterPose = await page.evaluate(() => window.__optimumPartsEditor.state().extractedMeshes?.find(mesh => mesh.name === 'CI Extracted Shoulder'));
           if (!retargetedAfterPose?.worldSample || !retargetedAfterPose.worldSample.some((point,index) => Math.hypot(point[0]-beforeFemaleRetargetPose[index][0],point[1]-beforeFemaleRetargetPose[index][1],point[2]-beforeFemaleRetargetPose[index][2]) > .0001)) throw new Error('The cross-model shoulder component did not follow the Female rig into X-pose: ' + JSON.stringify({ before: beforeFemaleRetargetPose?.slice(0,4), after: retargetedAfterPose?.worldSample?.slice(0,4) }));
+          await page.locator('#parts-body-component-name').fill('CI Female Retargeted Shoulder');
+          await page.locator('#parts-save-body-component').click();
+          await page.waitForFunction(() => JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]').some(row => row.name === 'CI Female Retargeted Shoulder' && row.target === 'female-body' && row.version === 5), null, { timeout: 30000 });
+          const femaleRetargetOptionValue = await page.locator('#parts-body-component-list option').evaluateAll(options => options.find(option => option.textContent?.startsWith('CI Female Retargeted Shoulder'))?.value || '');
+          if (!femaleRetargetOptionValue) throw new Error('The retargeted Female component did not appear in the saved-component picker.');
+          await page.locator('#male-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
+          await page.locator('#reset-pose').click();
+          await page.waitForFunction(() => window.__optimum3DEditor.currentPose() === 'neutral', null, { timeout: 10000 });
+          await page.locator('#parts-tab').tap();
+          await page.locator('#parts-target').selectOption('male-body');
+          await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body', null, { timeout: 15000 });
+          await page.locator('#parts-body-component-list').selectOption(femaleRetargetOptionValue);
+          await page.locator('#parts-load-body-component').click();
+          await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Retargeted “CI Female Retargeted Shoulder”'), null, { timeout: 30000 });
+          const reverseRetarget = await page.evaluate(() => window.__optimumPartsEditor.state());
+          const retargetedBack = reverseRetarget.extractedMeshes?.find(mesh => mesh.name === 'CI Female Retargeted Shoulder');
+          if (reverseRetarget.target !== 'male-body' || !retargetedBack?.skinned || retargetedBack.boneCount < 100 || retargetedBack.vertices < 3 || retargetedBack.worldSample?.some(point => point.some(value => !Number.isFinite(value)))) throw new Error('A saved Female shoulder component did not retarget safely back onto the Male rig: ' + JSON.stringify({ target: reverseRetarget.target, retargetedBack }));
+          const beforeMaleRetargetPose = retargetedBack.worldSample;
+          await page.locator('#male-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
+          await page.locator('#skin-layer-tab').tap();
+          await page.locator('[data-pose="xpose"]').click();
+          await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'male' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
+          await page.waitForTimeout(900);
+          await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-cross-retargeted-shoulder-male-xpose.png' });
+          await page.locator('#parts-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body', null, { timeout: 15000 });
+          const retargetedBackAfterPose = await page.evaluate(() => window.__optimumPartsEditor.state().extractedMeshes?.find(mesh => mesh.name === 'CI Female Retargeted Shoulder'));
+          if (!retargetedBackAfterPose?.worldSample || !retargetedBackAfterPose.worldSample.some((point,index) => Math.hypot(point[0]-beforeMaleRetargetPose[index][0],point[1]-beforeMaleRetargetPose[index][1],point[2]-beforeMaleRetargetPose[index][2]) > .0001)) throw new Error('The cross-model shoulder component did not follow the Male rig into X-pose: ' + JSON.stringify({ before: beforeMaleRetargetPose?.slice(0,4), after: retargetedBackAfterPose?.worldSample?.slice(0,4) }));
           await page.locator('#parts-target').selectOption('external');
           const externalModel = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!externalModel.hideMain || externalModel.visibleSkin !== 0 || externalModel.visibleSkeleton.length !== 0 || externalModel.legacyVisible || !externalModel.externalVisible) throw new Error('Parts & Apparel must show only the selected external assembly, with Legacy 1 and the main model hidden: ' + JSON.stringify(externalModel));
@@ -1024,6 +1054,7 @@ jobs:
             /tmp/optimum-editor-female-skin-no-clothing.png
             /tmp/optimum-editor-cross-retargeted-shoulder-female.png
             /tmp/optimum-editor-cross-retargeted-shoulder-female-xpose.png
+            /tmp/optimum-editor-cross-retargeted-shoulder-male-xpose.png
             /tmp/optimum-editor-male-skin-elbow-pose.png
             /tmp/optimum-editor-male-skin-knee-pose.png
             /tmp/optimum-editor-female-tab-before-pose.png
