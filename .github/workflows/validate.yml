@@ -734,6 +734,55 @@ jobs:
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
           await browser.close();
           NODE
+      - name: Browser test alternate male skin articulation and STL conversion
+        if: always()
+        run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-task9-10-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-task9-10-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#skin-layer-tab').click();
+          await page.locator('#male-body-model').selectOption('free-rigged-male-v1');
+          await page.waitForFunction(() => {
+            const state = window.__optimum3DMale?.bodyModelState?.();
+            return state?.id === 'free-rigged-male-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 100 && state.rigTransfer?.vertexCount > 1000;
+          }, null, { timeout: 45000 });
+          const alternate = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+          if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not transfer onto the approved articulated rig: ' + JSON.stringify(alternate));
+          const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+          await page.locator('[data-pose="tpose"]').click();
+          await page.waitForTimeout(700);
+          const after = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+          const moved = before.points.some((point, index) => after.points[index] && Math.hypot(point[0]-after.points[index][0], point[1]-after.points[index][1], point[2]-after.points[index][2]) > 0.0001);
+          if (!moved) throw new Error('Alternate male skin did not deform with the master rig in T-pose: ' + JSON.stringify({ before: before.points.slice(0,3), after: after.points.slice(0,3), alternate }));
+          await page.locator('#parts-tab').click();
+          await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'none', null, { timeout: 10000 });
+          await page.locator('#parts-target').selectOption('stl-male-148876');
+          await page.waitForFunction(() => window.__optimumPartsEditor?.stlPartState?.().loaded === true, null, { timeout: 30000 });
+          const part = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+          if (part.state.target !== 'stl-male-148876' || !part.state.visible || part.state.sourceFormat !== 'binary-stl' || part.state.triangleCount !== 70329 || part.editor.meshCount !== 1 || !part.editor.selectedName?.includes('148876')) throw new Error('First male STL did not become a single editable Parts & Apparel mesh: ' + JSON.stringify(part));
+          if (!(await page.locator('#model-canvas').isVisible()) || await page.locator('#other-placeholder').isVisible()) throw new Error('Converted STL part did not open in the standalone Parts & Apparel viewport.');
+          if (errors.length) throw new Error('Browser errors during Task 9/10 validation: ' + errors.join(' | '));
+          console.log('TASK_9_ALTERNATE_MALE_SKIN', JSON.stringify(alternate));
+          console.log('TASK_10_FIRST_STL_PART', JSON.stringify(part));
+          await browser.close();
+          NODE
       - name: Browser smoke test the six-layer anatomy on a phone-sized viewport
         if: always()
         run: |
