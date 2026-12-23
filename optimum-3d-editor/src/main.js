@@ -1766,12 +1766,12 @@ async function loadStaticMaleModel(id){
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
  const root=gltf.scene;root.name=source.label+" · Rig transfer pending";
  const visibleMeshes=[],hiddenMeshes=[];
- const excluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\s_-]*hair|scalp[\s_-]*hair/i;
+ const maleExcluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\s_-]*hair|scalp[\s_-]*hair/i;
  root.traverse(object=>{
   if(!object.isMesh)return;
   const materials=Array.isArray(object.material)?object.material:[object.material];
   const labels=[object.name,...materials.map(material=>material?.name||"")].join(" ");
-  if(excluded.test(labels)){object.visible=false;hiddenMeshes.push(object.name||"unnamed mesh");return;}
+  if(maleExcluded.test(labels)){object.visible=false;hiddenMeshes.push(object.name||"unnamed mesh");return;}
   object.castShadow=true;object.receiveShadow=true;object.frustumCulled=false;
   materials.forEach(material=>{if(material){material.roughness=.72;material.metalness=0;material.side=THREE.DoubleSide;}});
   if(!materials.length||!materials.some(material=>material?.map||material?.color)){
