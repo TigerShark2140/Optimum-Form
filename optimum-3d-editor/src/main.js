@@ -1848,7 +1848,27 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
   const masterCenter=masterBounds.getCenter(new THREE.Vector3()),alternateCenter=alternateBounds.getCenter(new THREE.Vector3());
   // Match horizontal centre and floor height to the approved rig before
   // nearest-surface weight transfer; downloaded GLBs often use a different origin.
-  root.position.add(new THREE.Vector3(masterCenter.x-alternateCenter.x,masterBounds.min.y-alternateBounds.min.y,masterCenter.z-alternateCenter.z));
+  if(kind==="male"){
+   const masterSize=masterBounds.getSize(new THREE.Vector3()),alternateSize=alternateBounds.getSize(new THREE.Vector3());
+   const axisScale=new THREE.Vector3(
+    masterSize.x/Math.max(alternateSize.x,1e-6),
+    masterSize.y/Math.max(alternateSize.y,1e-6),
+    masterSize.z/Math.max(alternateSize.z,1e-6)
+   );
+   // The downloaded male GLB uses noticeably different axis proportions.
+   // Fit its neutral-pose body envelope to the approved male rig before
+   // transferring weights; keep the scale bounded to reject malformed assets.
+   if([axisScale.x,axisScale.y,axisScale.z].some(value=>!Number.isFinite(value)||value<0.45||value>2.2)){
+    throw new Error("Alternate male body proportions differ too far from the approved rig for safe automatic alignment ("+
+     axisScale.x.toFixed(2)+", "+axisScale.y.toFixed(2)+", "+axisScale.z.toFixed(2)+").");
+   }
+   root.scale.set(root.scale.x*axisScale.x,root.scale.y*axisScale.y,root.scale.z*axisScale.z);
+   root.updateWorldMatrix(true,true);
+   const fittedBounds=boundsInRigSpace(root),fittedCenter=fittedBounds.getCenter(new THREE.Vector3());
+   root.position.add(new THREE.Vector3(masterCenter.x-fittedCenter.x,masterBounds.min.y-fittedBounds.min.y,masterCenter.z-fittedCenter.z));
+  }else{
+   root.position.add(new THREE.Vector3(masterCenter.x-alternateCenter.x,masterBounds.min.y-alternateBounds.min.y,masterCenter.z-alternateCenter.z));
+  }
   root.updateWorldMatrix(true,true);
   for(const mesh of sourceMeshes){
    const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
