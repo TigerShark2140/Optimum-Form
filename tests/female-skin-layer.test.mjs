@@ -48,3 +48,16 @@ test("female skin view hides the skeleton and keeps clothing separate", () => {
   assert.match(html, /id="female-breast-spacing"/);
   assert.match(main, /femaleAppearance\.setClothingVisible\(activeSection==="female"&&activeLayer==="skin"\)/);
 });
+
+
+test("female skin and anatomical colour details share fine surface roughness", () => {
+  assert.match(loader, /const roughnessCanvas = document\.createElement\("canvas"\)/);
+  assert.match(loader, /const roughnessCtx = roughnessCanvas\.getContext\("2d"/);
+  assert.match(loader, /roughnessCtx\.putImageData\(roughness, 0, 0\)/);
+  assert.match(loader, /const roughnessMap = new THREE\.CanvasTexture\(roughnessCanvas\)/);
+  assert.match(loader, /return \{ map, bumpMap, roughnessMap \}/);
+  assert.match(loader, /roughnessMap: skinRoughnessMap/);
+  assert.match(loader, /femaleVaginalDetailMaterial = new THREE\.MeshStandardMaterial/);
+  assert.match(loader, /nippleMaterial = new THREE\.MeshStandardMaterial/);
+  assert.match(loader, /texture\.repeat\.set\(2\.4, 2\.4\)/);
+});
