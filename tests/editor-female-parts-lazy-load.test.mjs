@@ -6,7 +6,7 @@ const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.m
 
 test("Parts & Apparel lazily loads the selected alternate female skin before refreshing its target", () => {
   const start = main.indexOf('partsTargetSelect?.addEventListener("change",async()=>{');
-  const end = main.indexOf("\\nconst extractSurfaceButton", start);
+  const end = main.indexOf("\nconst extractSurfaceButton", start);
   assert.ok(start >= 0 && end > start, "Parts & Apparel target listener must be async");
   const listener = main.slice(start, end);
   assert.match(listener, /target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&!femaleStaticModels\.has\(femaleBodyModelId\)/);
