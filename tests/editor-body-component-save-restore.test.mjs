@@ -61,11 +61,19 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/array\.length\/meta\.itemSize!==vertexCount/);
  assert.match(main,/const elementCount=indexMeta\?indexMeta\.byteLength\/indexCtor\.BYTES_PER_ELEMENT:vertexCount/);
 
- assert.match(main,/const parent=mesh\.parent\|\|getPartsRoot\(\)/);
+ assert.match(main,/const parent=targetMesh\.parent\|\|getPartsRoot\(\)/);
  assert.match(main,/function encodeBodyArray\(array\)/);
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
  assert.match(main,/async function compressBodyBytes\(bytes\)/);
  assert.match(main,/async function decompressBodyBytes\(encoded\)/);
+ assert.match(main,/version:5,encoding:"gzip-binary-base64"/);
+ assert.match(main,/boneInverses,sourceMeshWorldMatrix/);
+ assert.match(main,/function retargetBodyComponentGeometry\(geometry,record,targetMesh\)/);
+ assert.match(main,/record\.version<5/);
+ assert.match(main,/crossTarget\?retargetBodyComponentGeometry\(geometry,record,mesh\)/);
+ assert.match(main,/sourceWorld\.clone\(\)\.applyMatrix4\(sourceBoneInverses\[sourceIndex\]\)/);
+ assert.match(main,/targetWorld\.applyMatrix4\(targetRootInverse\)/);
+ assert.match(main,/retargeted\?\.targetSkeleton/);
  assert.match(main,/encoding:"gzip-binary-base64"/);
  assert.match(main,/await compressBodyBytes\(packed\)/);
  assert.match(main,/await decompressBodyBytes\(record\.payload\)/);
@@ -93,7 +101,7 @@ test("extracted surfaces save and reload as separate articulated parts",()=>{
  assert.match(main,/extractedSurface:\!\!mesh\.userData\.extractedSurface/);
  assert.match(main,/groups:geometry\.groups\.map\(group=>\(\{start:group\.start,count:group\.count,materialIndex:group\.materialIndex\}\)\)/);
  assert.match(main,/const rigSource=meshes\.find\(item=>item\.name===\(record\.rigSourceMeshName\|\|record\.meshName\)/);
- assert.match(main,/if\(record\.extractedSurface\)\{/);
+ assert.match(main,/if\(record\.extractedSurface\|\|crossTarget\)\{/);
  assert.match(main,/const extracted=new THREE\.SkinnedMesh\(geometry,materials\)/);
  assert.match(main,/restoredBodyComponentName:record\.name/);
  assert.match(main,/const previous=getPartsMeshes\(parent\)\.find\(item=>item!==mesh&&item\.userData\?\.restoredBodyComponentName===record\.name/);
