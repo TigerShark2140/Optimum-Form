@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories]
+    branches: [development, main, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -411,7 +411,7 @@ jobs:
           if (await page.locator('#parts-view-toolbar').isHidden()) throw new Error('Parts view toolbar is not visible above the 3D viewing window.');
           if (await page.locator('#parts-hide-main,#parts-bone-view').count()) throw new Error('The old Parts & Apparel checkboxes should be removed.');
           const availableAnatomy = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
-          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['none','male-body','female-body','external','legacy-1'])) throw new Error('Parts workspace must offer both existing body models, the external assembly and Legacy 1 as mutually exclusive editable items: ' + JSON.stringify(availableAnatomy));
+          if (JSON.stringify(availableAnatomy) !== JSON.stringify(['none','male-body','female-body','external','legacy-1','stl-male-148876','stl-male-200102-solid','stl-male-200102-surface','stl-male-506910-surface','stl-male-507391-surface','stl-male-616723-surface','stl-male-689147-solid','stl-male-700018-solid','stl-male-700018-surface','stl-male-700018-plrn-solid'])) throw new Error('Parts workspace must offer both existing body models, the external assembly and Legacy 1 as mutually exclusive editable items: ' + JSON.stringify(availableAnatomy));
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
           const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
@@ -732,6 +732,160 @@ jobs:
           await page.locator('#parts-tab').click();
           await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
+          await browser.close();
+          NODE
+      - name: Browser test alternate male skin articulation and STL conversion
+        if: always()
+        run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-task9-10-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-task9-10-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#skin-layer-tab').click();
+          let alternate = null;
+          let maleRigError = null;
+          try {
+            await page.locator('#male-body-model').selectOption('free-rigged-male-v1');
+            await page.waitForFunction(() => {
+              const state = window.__optimum3DMale?.bodyModelState?.();
+              return state?.id === 'free-rigged-male-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 70 && state.rigTransfer?.transferMode === 'preserved-source-skin-weights' && state.rigTransfer?.vertexCount > 1000;
+            }, null, { timeout: 45000 });
+            alternate = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+            if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not preserve its native articulated rig: ' + JSON.stringify(alternate));
+            const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+            await page.locator('[data-pose="tpose"]').click();
+            await page.waitForTimeout(700);
+            const after = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
+            const moved = before.points.some((point, index) => after.points[index] && Math.hypot(point[0]-after.points[index][0], point[1]-after.points[index][1], point[2]-after.points[index][2]) > 0.0001);
+            if (!moved) throw new Error('Alternate male skin did not deform with the master rig in T-pose: ' + JSON.stringify({ before: before.points.slice(0,3), after: after.points.slice(0,3), alternate }));
+            await page.locator('#parts-tab').click();
+            await page.locator('#parts-target').selectOption('male-body');
+            await page.waitForFunction(() => {
+              const state = window.__optimumPartsEditor?.state?.();
+              return state?.target === 'male-body' && state.bodyEditState?.sourceMeshes > 0 && state.bodyEditState.copyMeshes === state.bodyEditState.sourceMeshes;
+            }, null, { timeout: 20000 });
+            const maleBodyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
+            if (!maleBodyEdit.geometryIndependent || !maleBodyEdit.skeletonShared || !maleBodyEdit.originalsHidden) throw new Error('Alternate male skin did not open as independent, articulated editable copies: ' + JSON.stringify(maleBodyEdit));
+            console.log('TASK_9_MALE_BODY_PARTS_EDIT', JSON.stringify(maleBodyEdit));
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              selectedModel: document.querySelector('#male-body-model')?.value || null,
+              status: document.querySelector('#app-state')?.textContent || null,
+              hint: document.querySelector('#view-hint')?.textContent || null,
+              label: document.querySelector('#view-label')?.textContent || null,
+              male: window.__optimum3DMale?.bodyModelState?.() || null,
+              loadError: window.__optimum3DMale?.lastLoadError || null,
+              loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null,
+              browserErrors: window.__optimumEditorErrors || []
+            }));
+            maleRigError = 'Alternate male skin validation failed: ' + JSON.stringify(diagnostic) + ' | ' + error.message;
+            await page.locator('#male-tab').click();
+            await page.locator('#skin-layer-tab').click();
+            await page.locator('#male-body-model').selectOption('base-male-v1');
+          }
+          await page.locator('#parts-tab').click();
+          await page.locator('#parts-target').selectOption('none');
+          await page.locator('#parts-target').selectOption('stl-male-148876');
+          await page.waitForFunction(() => window.__optimumPartsEditor?.stlPartState?.().loaded === true, null, { timeout: 30000 });
+          const part = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+          if (part.state.target !== 'stl-male-148876' || !part.state.visible || part.state.sourceFormat !== 'binary-stl' || part.state.triangleCount !== 70329 || part.editor.meshCount !== 1 || !part.editor.selectedName?.includes('148876')) throw new Error('First male STL did not become a single editable Parts & Apparel mesh: ' + JSON.stringify(part));
+          if (!(await page.locator('#model-canvas').isVisible()) || await page.locator('#other-placeholder').isVisible()) throw new Error('Converted STL part did not open in the standalone Parts & Apparel viewport.');
+          if (errors.length) throw new Error('Browser errors during Task 9/10 validation: ' + errors.join(' | '));
+          if (maleRigError) throw new Error(maleRigError);
+          console.log('TASK_9_ALTERNATE_MALE_SKIN', JSON.stringify(alternate));
+          console.log('TASK_10_FIRST_STL_PART', JSON.stringify(part));
+          await page.locator('#parts-target').selectOption('stl-male-200102-solid');
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.stlPartState?.();
+            return state?.loaded && state.target === 'stl-male-200102-solid' && state.triangleCount === 195628;
+          }, null, { timeout: 30000 });
+          const secondPart = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+          if (secondPart.editor.meshCount !== 1 || !secondPart.editor.selectedName?.includes('200102')) throw new Error('Second male STL did not load as one independently editable part: ' + JSON.stringify(secondPart));
+          console.log('TASK_10_SECOND_STL_PART', JSON.stringify(secondPart));
+          await page.locator('#parts-target').selectOption('stl-male-200102-surface');
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.stlPartState?.();
+            return state?.loaded && state.target === 'stl-male-200102-surface' && state.triangleCount === 37798;
+          }, null, { timeout: 30000 });
+          const thirdPart = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+          if (thirdPart.editor.meshCount !== 1 || !thirdPart.editor.selectedName?.includes('200102')) throw new Error('Third male STL did not load as one independently editable part: ' + JSON.stringify(thirdPart));
+          console.log('TASK_10_THIRD_STL_PART', JSON.stringify(thirdPart));
+          await page.locator('#parts-target').selectOption('stl-male-506910-surface');
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.stlPartState?.();
+            return state?.loaded && state.target === 'stl-male-506910-surface' && state.triangleCount === 61860;
+          }, null, { timeout: 30000 });
+          const fourthPart = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+          if (fourthPart.editor.meshCount !== 1 || !fourthPart.editor.selectedName?.includes('506910')) throw new Error('Fourth male STL did not load as one independently editable part: ' + JSON.stringify(fourthPart));
+          console.log('TASK_10_FOURTH_STL_PART', JSON.stringify(fourthPart));
+          await browser.close();
+          NODE
+      - name: Independently validate all ten male STL parts
+        if: always()
+        run: |
+          npm install --prefix /tmp/optimum-form-playwright playwright@latest
+          /tmp/optimum-form-playwright/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-stl-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-stl-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#parts-tab').click();
+          const items = [
+            ['stl-male-148876', 70329, '148876'],
+            ['stl-male-200102-solid', 195628, '200102'],
+            ['stl-male-200102-surface', 37798, '200102'],
+            ['stl-male-506910-surface', 61860, '506910'],
+            ['stl-male-507391-surface', 57201, '507391'],
+            ['stl-male-616723-surface', 418246, '616723'],
+            ['stl-male-689147-solid', 297060, '689147'],
+            ['stl-male-700018-solid', 114990, '700018'],
+            ['stl-male-700018-surface', 52438, '700018'],
+            ['stl-male-700018-plrn-solid', 135286, '700018']
+          ];
+          for (const [id, triangles, label] of items) {
+            await page.locator('#parts-target').selectOption(id);
+            await page.waitForFunction(({ id, triangles }) => {
+              const state = window.__optimumPartsEditor?.stlPartState?.();
+              return state?.loaded && state.target === id && state.triangleCount === triangles;
+            }, { id, triangles }, { timeout: 30000 });
+            const result = await page.evaluate(() => ({ stl: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
+            if (!result.stl.visible || result.stl.sourceFormat !== 'binary-stl' || result.editor.meshCount !== 1 || !result.editor.selectedName?.includes(label)) {
+              throw new Error('STL did not load as one independently editable part: ' + id + ' ' + JSON.stringify(result));
+            }
+            console.log('TASK_10_STL_PART', JSON.stringify({ id, triangles, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
+          }
+          if (errors.length) throw new Error('Browser errors during independent STL validation: ' + errors.join(' | '));
           await browser.close();
           NODE
       - name: Browser smoke test the six-layer anatomy on a phone-sized viewport

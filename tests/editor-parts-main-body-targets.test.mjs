@@ -11,7 +11,7 @@ test("Parts & Apparel can target existing male and female body models without re
   assert.ok(html.includes('option value="erase">Remove surface triangles'));
   assert.ok(html.includes('id="parts-assembly-tools"'));
   assert.ok(main.includes("function isMainBodyPartsTarget()"));
-  assert.ok(main.includes('if(partsTargetSelect.value==="male-body")return malePosingBody?.scene||null;'));
+  assert.ok(main.includes('if(partsTargetSelect.value==="male-body")return maleBodyModelId==="base-male-v1"?malePosingBody?.scene||null:maleStaticModels.get(maleBodyModelId)?.scene||null;'));
   assert.ok(main.includes('if(partsTargetSelect.value==="female-body")'));
 });
 
@@ -24,10 +24,10 @@ test("main body targets in Parts & Apparel use protected editable copies", () =>
 });
 
 test("Parts & Apparel visibility isolates the selected body and preserves its rig scene", () => {
-  assert.ok(main.includes("malePosingBody?.scene)malePosingBody.scene.visible=maleBody"));
+  assert.ok(main.includes('malePosingBody?.scene)malePosingBody.scene.visible=maleBody&&maleBodyModelId==="base-male-v1"'));
   assert.ok(main.includes('femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&femaleBodyModelId==="base-female-v1"'));
   assert.ok(main.includes("for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId"));
-  assert.ok(main.includes("object.visible=(maleBody&&isPosingBody&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected"));
+  assert.ok(main.includes("object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected"));
   assert.ok(main.includes("assemblyTools.hidden=bodyTarget"));
   assert.ok(main.includes("bodyEditState=isMainBodyPartsTarget()?"));
 });

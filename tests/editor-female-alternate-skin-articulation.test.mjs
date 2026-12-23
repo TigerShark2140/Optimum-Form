@@ -7,11 +7,11 @@ const main=await readFile(new URL("../optimum-3d-editor/src/main.js",import.meta
 test("both alternate female skins transfer weights to the approved master skeleton",()=>{
  assert.match(main,/import \{ createSkinWeightTransferIndex \} from "\.\/female-skin-weight-transfer\.js\?v=2"/);
  assert.match(main,/function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
- assert.match(main,/femalePosingBody\.visibleMeshes\.filter\(mesh=>mesh\.isSkinnedMesh&&mesh\.skeleton\)/);
+ assert.match(main,/function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
  assert.match(main,/const transferWeights=createSkinWeightTransferIndex/);
  assert.match(main,/const transfer=transferWeights\(targetPositions\)/);
- assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,femalePosingBody\.skinMaterial\)/);
+ assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,masterBody\.skinMaterial\)/);
  assert.match(main,/skinned\.bind\(skeleton\)/);
  assert.match(main,/articulated:true,rigTransfer/);
  assert.match(main,/"free-base-female-v1":\{file:"free_base_body_female_nude\.glb"/);
