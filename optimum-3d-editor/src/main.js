@@ -1970,6 +1970,94 @@ resize();animate();loadBothModels();
 (()=>{
  const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
  const copy={parts:["External anatomy · parts & apparel","Choose a replaceable male external-anatomy assembly. The selected preset uses the same dedicated pelvic mount so sizes can be exchanged without changing the base model."]};
+
+  // Staging scene composer: each staged model is a detached, independently
+  // skinned clone. Geometry is shared read-only to keep iPhone memory use down.
+  const stagingPanel=document.createElement("aside");
+  stagingPanel.id="staging-panel";stagingPanel.className="panel";stagingPanel.setAttribute("aria-label","Staging scene controls");stagingPanel.hidden=true;
+  stagingPanel.innerHTML=`
+   <h3>STAGING · SCENE COMPOSER</h3>
+   <div class="group"><strong>Add a model</strong><label class="note" for="stage-model-choice">Model to add</label><select id="stage-model-choice"><option value="male">Current male model</option><option value="female">Current female model</option></select><button class="action primary" id="stage-add-model" type="button">Add model to scene</button><p class="note">Choose the model/skin on its Male or Female tab first. Saved models can be staged when their body skin is loaded in the editor.</p></div>
+   <div class="group"><strong>Scene models</strong><label class="note" for="stage-model-list">Select a model</label><select id="stage-model-list"><option value="">No models in scene</option></select><div class="button-row"><button class="action" id="stage-remove-model" type="button">Remove selected</button><button class="action" id="stage-frame-scene" type="button">Frame scene</button></div></div>
+   <div class="group"><strong>Move selected model</strong><div class="placement-grid"><label class="placement-control">Left / right <output id="stage-x-value">0.00</output><input id="stage-x" type="range" min="-2.5" max="2.5" step="0.01" value="0"></label><label class="placement-control">Forward / back <output id="stage-z-value">0.00</output><input id="stage-z" type="range" min="-2.5" max="2.5" step="0.01" value="0"></label><label class="placement-control">Height <output id="stage-y-value">0.00</output><input id="stage-y" type="range" min="-0.5" max="2.5" step="0.01" value="0"></label><label class="placement-control">Scale <output id="stage-scale-value">1.00</output><input id="stage-scale" type="range" min="0.5" max="1.8" step="0.01" value="1"></label></div><p class="note">You can also touch and drag a model in the viewing window to reposition it.</p></div>
+   <div class="group"><strong>Selected model pose</strong><label class="note" for="stage-joint">Joint group</label><select id="stage-joint"><option value="shoulders">Shoulders · both</option><option value="elbows">Elbows · both</option><option value="wrists">Wrists · both</option><option value="hips">Hips · both</option><option value="knees">Knees · both</option><option value="ankles">Ankles · both</option><option value="spine">Spine</option><option value="neck">Neck</option><option value="pelvis">Pelvis</option></select><label class="note" for="stage-axis">Rotation axis</label><select id="stage-axis"><option value="x">X · flex / extend</option><option value="y">Y · turn</option><option value="z">Z · side movement</option></select><input id="stage-angle" type="range" min="-100" max="100" value="0" step="1"><div class="range-row"><span>-100°</span><strong id="stage-angle-value">0°</strong><span>+100°</span></div><div class="button-row"><button class="action" id="stage-neutral-pose" type="button">Neutral pose</button><button class="action" id="stage-copy-pose" type="button">Copy editor pose</button></div></div>
+   <div class="group"><strong>Save / load scene</strong><label class="note" for="stage-scene-name">Scene name</label><input id="stage-scene-name" type="text" maxlength="48" placeholder="Name this scene"><button class="action primary" id="stage-save-scene" type="button">Save scene on this device</button><label class="note" for="stage-scene-list">Saved scenes</label><select id="stage-scene-list"><option value="">No saved scenes yet</option></select><button class="action" id="stage-load-scene" type="button">Load selected scene</button><p class="stage-status" id="stage-status" role="status" aria-live="polite">Add male and female models to start building a scene.</p></div>`;
+  panel.append(stagingPanel);
+  const stageItems=[];let stageSelected=null,stageDrag=null,stageBox=null;
+  const stageProfilesKey="optimum-3d-editor-model-profiles-v1",stageScenesKey="optimum-3d-editor-scenes-v1";
+  const stageStatus=document.getElementById("stage-status");
+  const stageProfiles=()=>{try{const value=JSON.parse(localStorage.getItem(stageProfilesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}};
+  const stageScenes=()=>{try{const value=JSON.parse(localStorage.getItem(stageScenesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}};
+  const stageMapClone=source=>{
+   const clone=source.clone(true),sourceNodes=[],cloneNodes=[];
+   source.traverse(node=>sourceNodes.push(node));clone.traverse(node=>cloneNodes.push(node));
+   const map=new Map(sourceNodes.map((node,index)=>[node,cloneNodes[index]]));
+   sourceNodes.forEach((node,index)=>{const copy=cloneNodes[index];if(node.isSkinnedMesh&&node.skeleton){const bones=node.skeleton.bones.map(bone=>map.get(bone)).filter(Boolean);if(bones.length===node.skeleton.bones.length){const skeleton=new THREE.Skeleton(bones,node.skeleton.boneInverses.map(matrix=>matrix.clone()));copy.bind(skeleton,node.bindMatrix.clone());copy.bindMode=node.bindMode;}}});
+   return{root:clone,map};
+  };
+  const stageCurrentRoot=sex=>sex==="female"?femaleRoot:maleRoot;
+  const stageCurrentId=sex=>sex==="female"?femaleBodyModelId:maleBodyModelId;
+  const stagePivots=sex=>sex==="female"?femalePivots:malePivots;
+  const stageSelect=document.getElementById("stage-model-list");
+  const stageControls={x:document.getElementById("stage-x"),y:document.getElementById("stage-y"),z:document.getElementById("stage-z"),scale:document.getElementById("stage-scale")};
+  const stageOutputs={x:document.getElementById("stage-x-value"),y:document.getElementById("stage-y-value"),z:document.getElementById("stage-z-value"),scale:document.getElementById("stage-scale-value")};
+  const stageRefresh=()=>{
+   stageSelect.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=stageItems.length?"Choose a scene model":"No models in scene";stageSelect.append(empty);
+   stageItems.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(item.sex==="female"?"Female · ":"Male · ")+item.name;stageSelect.append(option);});
+   if(stageSelected){stageSelect.value=String(stageItems.indexOf(stageSelected));}else stageSelect.value="";
+   stageSyncControls();
+  };
+  const stageSyncControls=()=>{
+   const item=stageSelected,disabled=!item;
+   Object.values(stageControls).forEach(input=>input.disabled=disabled);
+   for(const key of ["x","y","z","scale"]){const value=item?(key==="scale"?item.root.scale.x:item.root.position[key]):(key==="scale"?1:0);stageControls[key].value=String(value);stageOutputs[key].textContent=Number(value).toFixed(2);}
+   document.getElementById("stage-angle").disabled=disabled;
+   document.getElementById("stage-joint").disabled=disabled;document.getElementById("stage-axis").disabled=disabled;
+   document.getElementById("stage-neutral-pose").disabled=disabled;document.getElementById("stage-copy-pose").disabled=disabled;
+  };
+  const stageSelectItem=item=>{stageSelected=item||null;stageItems.forEach(entry=>entry.root.traverse(node=>{if(node.material&&node.material.emissive&&node.userData.stageOriginalEmissive!==undefined)node.material.emissive.setHex(node.userData.stageOriginalEmissive);}));if(stageBox){scene.remove(stageBox);stageBox.geometry.dispose();stageBox.material.dispose();stageBox=null;}if(item){stageBox=new THREE.BoxHelper(item.root,0x65b4ff);scene.add(stageBox);}stageRefresh();};
+  const stageApplyProfile=(item,profile)=>{
+   if(!profile)return;
+   const jointRotations=new Map((profile.joints||[]).map(row=>[row.name,row.rotation]));
+   const pivots=stagePivots(item.sex).all;
+   pivots.forEach(source=>{const target=item.map.get(source),rotation=jointRotations.get(source.name);if(target&&rotation)target.rotation.fromArray(rotation);});
+   const bodyRotations=new Map((profile.bodyJoints||[]).map(row=>[row.name,row.rotation]));
+   item.root.traverse(node=>{if(node.isBone&&bodyRotations.has(node.name)){const rotation=bodyRotations.get(node.name);node.rotation.set(Number(rotation[0])||0,Number(rotation[1])||0,Number(rotation[2])||0);}});
+  };
+  const stageAdd=(sex,profile=null)=>{
+   if(stageItems.length>=4){stageStatus.textContent="For iPhone performance, a scene is limited to four full models at once.";return;}
+   const source=stageCurrentRoot(sex),ready=sex==="female"?femaleReady:maleReady;
+   if(!ready){stageStatus.textContent="The "+sex+" model is still loading. Wait until it is ready, then add it.";return;}
+   if(profile&&profile.bodyModelId&&profile.bodyModelId!==stageCurrentId(sex)){stageStatus.textContent="This saved model uses a different body skin. Load that skin on the "+sex+" tab first, then return to Staging and add it.";return;}
+   const {root,map}=stageMapClone(source);root.visible=true;root.position.set((stageItems.length%2===0?-.48:.48),0,Math.floor(stageItems.length/2)*.08);root.userData.stageModel=true;scene.add(root);
+   const item={root,map,sex,name:profile?.name||((sex==="female"?"Female":"Male")+" model"),modelId:stageCurrentId(sex),profileName:profile?.name||null};
+   stageItems.push(item);if(profile)stageApplyProfile(item,profile);stageSelectItem(item);stageFrame();stageStatus.textContent="Added "+item.name+". Touch and drag it to position it; pose controls affect only the selected copy.";
+  };
+  const stageFrame=()=>{
+   if(!stageItems.length)return;const bounds=new THREE.Box3();stageItems.forEach(item=>bounds.expandByObject(item.root));const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=Math.max(size.x,size.y,size.z,1);
+   controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(span*.62,span*.48,span*2.45));camera.lookAt(center);controls.minDistance=.035;controls.maxDistance=12;controls.update();
+  };
+  document.getElementById("stage-add-model").addEventListener("click",()=>stageAdd(document.getElementById("stage-model-choice").value));
+  stageSelect.addEventListener("change",()=>stageSelectItem(stageItems[Number(stageSelect.value)]||null));
+  document.getElementById("stage-remove-model").addEventListener("click",()=>{if(!stageSelected)return;const index=stageItems.indexOf(stageSelected);scene.remove(stageSelected.root);stageItems.splice(index,1);stageSelectItem(stageItems[Math.max(0,index-1)]||null);stageStatus.textContent="Selected model removed from the scene.";});
+  document.getElementById("stage-frame-scene").addEventListener("click",stageFrame);
+  Object.entries(stageControls).forEach(([key,input])=>input.addEventListener("input",()=>{if(!stageSelected)return;const value=Number(input.value);if(key==="scale")stageSelected.root.scale.setScalar(value);else stageSelected.root.position[key]=value;stageOutputs[key].textContent=value.toFixed(2);if(stageBox)stageBox.update();}));
+  const stageApplyJoint=()=>{if(!stageSelected)return;const group=document.getElementById("stage-joint").value,axis=document.getElementById("stage-axis").value,value=THREE.MathUtils.degToRad(Number(document.getElementById("stage-angle").value));const source=stagePivots(stageSelected.sex),targets=(source[group]||[]).map(pivot=>stageSelected.map.get(pivot)).filter(Boolean);targets.forEach(pivot=>pivot.rotation[axis]=value);document.getElementById("stage-angle-value").textContent=document.getElementById("stage-angle").value+"°";if(stageBox)stageBox.update();};
+  document.getElementById("stage-angle").addEventListener("input",stageApplyJoint);
+  document.getElementById("stage-joint").addEventListener("change",()=>{document.getElementById("stage-angle").value=0;stageApplyJoint();});
+  document.getElementById("stage-axis").addEventListener("change",()=>{document.getElementById("stage-angle").value=0;stageApplyJoint();});
+  document.getElementById("stage-neutral-pose").addEventListener("click",()=>{if(!stageSelected)return;stagePivots(stageSelected.sex).all.forEach(source=>{const target=stageSelected.map.get(source);if(target)target.rotation.copy(source.userData.stageNeutralRotation||new THREE.Euler());});stageSelected.root.traverse(node=>{if(node.isBone&&node.userData.stageNeutralRotation)node.rotation.copy(node.userData.stageNeutralRotation);});document.getElementById("stage-angle").value=0;stageApplyJoint();});
+  document.getElementById("stage-copy-pose").addEventListener("click",()=>{if(!stageSelected)return;const source=stagePivots(stageSelected.sex);source.all.forEach(pivot=>{const target=stageSelected.map.get(pivot);if(target)target.rotation.copy(pivot.rotation);});stageStatus.textContent="Copied the current "+stageSelected.sex+" editor pose into this staged model only.";});
+  const stageSceneList=document.getElementById("stage-scene-list");
+  const stageRefreshScenes=()=>{const rows=stageScenes();stageSceneList.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved scene":"No saved scenes yet";stageSceneList.append(empty);rows.forEach((row,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=row.name;stageSceneList.append(option);});};
+  document.getElementById("stage-save-scene").addEventListener("click",()=>{const name=document.getElementById("stage-scene-name").value.trim();if(!name){stageStatus.textContent="Enter a scene name before saving.";return;}if(!stageItems.length){stageStatus.textContent="Add at least one model before saving a scene.";return;}const rows=stageScenes(),sceneData={name,items:stageItems.map(item=>({sex:item.sex,name:item.name,modelId:item.modelId,profileName:item.profileName,position:item.root.position.toArray(),rotation:item.root.rotation.toArray(),scale:item.root.scale.toArray(),pivots:stagePivots(item.sex).all.map(source=>({name:source.name,rotation:item.map.get(source)?.rotation.toArray()||[0,0,0]}))})),savedAt:new Date().toISOString()};const index=rows.findIndex(row=>row.name.toLowerCase()===name.toLowerCase());if(index>=0)rows[index]=sceneData;else rows.push(sceneData);try{localStorage.setItem(stageScenesKey,JSON.stringify(rows));stageRefreshScenes();stageSceneList.value=String(index>=0?index:rows.length-1);stageStatus.textContent="Scene saved on this device. Nothing was uploaded to a server.";}catch(error){stageStatus.textContent="Could not save scene: "+(error?.message||String(error));}});
+  document.getElementById("stage-load-scene").addEventListener("click",()=>{const saved=stageScenes()[Number(stageSceneList.value)];if(!saved)return;stageItems.forEach(item=>scene.remove(item.root));stageItems.length=0;stageSelectItem(null);let pending=saved.items.slice(0,4);pending.forEach(data=>{if(data.modelId!==stageCurrentId(data.sex)){stageStatus.textContent="This scene needs the "+data.sex+" body skin selected on its editor tab before it can be fully restored. Matching models were loaded where possible.";return;}stageAdd(data.sex,{name:data.name,bodyModelId:data.modelId});const item=stageItems[stageItems.length-1];item.profileName=data.profileName;item.root.position.fromArray(data.position||[0,0,0]);item.root.rotation.fromArray(data.rotation||[0,0,0]);item.root.scale.fromArray(data.scale||[1,1,1]);const rotations=new Map((data.pivots||[]).map(row=>[row.name,row.rotation]));stagePivots(item.sex).all.forEach(source=>{const target=item.map.get(source),rotation=rotations.get(source.name);if(target&&rotation)target.rotation.fromArray(rotation);});});stageFrame();stageStatus.textContent="Scene loaded. Any unavailable body-skin variants must be selected on their editor tabs before restoring those models.";});
+  stageRefreshScenes();
+  const stageRaycaster=new THREE.Raycaster(),stagePointer=new THREE.Vector2(),stageFloor=new THREE.Plane(new THREE.Vector3(0,1,0),0),stageHit=new THREE.Vector3();
+  canvas.addEventListener("pointerdown",event=>{if(activeSection!=="staging"||!stageItems.length)return;const rect=canvas.getBoundingClientRect();stagePointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);camera.updateMatrixWorld(true);stageRaycaster.setFromCamera(stagePointer,camera);const hits=stageRaycaster.intersectObjects(stageItems.map(item=>item.root),true);if(!hits.length)return;const item=stageItems.find(entry=>entry.root===hits[0].object||entry.root.getObjectById(hits[0].object.id));if(!item)return;stageSelectItem(item);if(stageRaycaster.ray.intersectPlane(stageFloor,stageHit)){stageDrag={item,offset:item.root.position.clone().sub(stageHit),pointerId:event.pointerId};controls.enabled=false;canvas.setPointerCapture?.(event.pointerId);event.preventDefault();}}, {passive:false});
+  canvas.addEventListener("pointermove",event=>{if(!stageDrag||activeSection!=="staging")return;const rect=canvas.getBoundingClientRect();stagePointer.set((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height)*2+1);stageRaycaster.setFromCamera(stagePointer,camera);if(stageRaycaster.ray.intersectPlane(stageFloor,stageHit)){stageDrag.item.root.position.x=stageHit.x+stageDrag.offset.x;stageDrag.item.root.position.z=stageHit.z+stageDrag.offset.z;stageSyncControls();if(stageBox)stageBox.update();}event.preventDefault();},{passive:false});
+  const stageEndDrag=()=>{if(stageDrag){stageDrag=null;controls.enabled=true;}};canvas.addEventListener("pointerup",stageEndDrag);canvas.addEventListener("pointercancel",stageEndDrag);
+
  const maleBodyModelSelect=document.getElementById("male-body-model");
 const femaleBodyModelSelect=document.getElementById("female-body-model");
 function syncBodyModelSelectors(){
@@ -2216,7 +2304,7 @@ async function setFemaleBodyModel(id){
 femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(femaleBodyModelSelect.value);});
 function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;saveSectionCamera(activeSection);if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&femaleGenitaliaSelect?.value!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts";syncLegacyAttachmentParent();controls.minDistance=.035;
+  const section=tab.dataset.section;saveSectionCamera(activeSection);if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&femaleGenitaliaSelect?.value!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();controls.minDistance=.035;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";
@@ -2233,8 +2321,8 @@ function select(tab){
   skinLayerNotice.hidden=activeLayer==="skin"||parts||(male&&maleReady)||(female&&femaleSkinLayer?.ready);
   skinLayerNotice.textContent=female?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   canvas.style.display="block";label.style.display="";hint.style.display="";
-  placeholder.hidden=true;rigPanel.hidden=parts;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts;
-  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}
+  placeholder.hidden=true;rigPanel.hidden=parts||staging;stagingPanel.hidden=!staging;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts||staging;
+  maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}stageItems.forEach(item=>item.root.visible=staging);if(staging){label.textContent="STAGING · MULTI-MODEL SCENE";hint.textContent="Touch a model to select it, then drag to reposition · Orbit with empty-space drag";setStatus("Scene staging ready");stageRefresh();if(stageItems.length)stageFrame();}
   document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   document.querySelectorAll('[data-widget-id="external-anatomy"],[data-widget-id="interchangeable-assembly"],[data-widget-id="apparel-placement"]').forEach(widget=>widget.hidden=!male);
   document.querySelectorAll('[data-appearance-panel="male"]').forEach(widget=>widget.hidden=!male);
@@ -2244,7 +2332,7 @@ function select(tab){
   if(male||female){joints=male?maleJoints:femaleJoints;pivots=male?malePivots:femalePivots;label.textContent=male?(activeLayer==="skin"&&maleReady?"MALE SKIN · ARTICULATED OUTER SHELL":"MALE SKELETON · ARTICULATED RIG"):(activeLayer==="skin"&&femaleSkinLayer?.ready?((femaleBodyModelId==="base-female-v1"||!!femaleStaticModels.get(femaleBodyModelId)?.articulated)?"FEMALE SKIN · ARTICULATED OUTER SHELL":"FEMALE SKIN · NON-ARTICULATED MODEL"):(femaleBodyModelId==="base-female-v1"?"FEMALE SKELETON · ARTICULATED RIG":"FEMALE SKELETON · ARTICULATED REFERENCE"));
    if(male&&maleReady){if(!restoreSectionCamera("male"))frameModel(maleRoot);}if(female&&femaleReady){if(!restoreSectionCamera("female"))frameModel(femaleRoot);}
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
-  }else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
+  }else if(staging){label.textContent="STAGING · MULTI-MODEL SCENE";hint.textContent="Touch a model to select it, then drag to reposition · Orbit with empty-space drag";if(!stageItems.length){controls.target.set(0,.85,0);camera.position.set(0,1.2,3.5);controls.update();}setStatus("Scene staging ready");}else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
  }
 
  const zoomParts=(factor)=>{if(activeSection!=="parts")return;controls.minDistance=.035;const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(factor);camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();};
