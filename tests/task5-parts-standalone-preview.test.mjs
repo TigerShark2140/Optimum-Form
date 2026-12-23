@@ -7,7 +7,9 @@ const main = readFileSync(new URL("../optimum-3d-editor/src/main.js", import.met
 const html = readFileSync(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 
 test("Parts appearance controls keep independent in-memory selections", () => {
-  assert.match(options, /const partsSelections=structuredClone\(DEFAULTS\)/);
+  assert.match(options, /const partsSelections=structuredClone\(selections\)/);
+  assert.match(options, /partsOverrides\[sex\]\[kind\]=true/);
+  assert.match(options, /else if\(!partsOverrides\[sex\]\[kind\]\)partsSelections\[sex\]\[kind\]=store\[sex\]\[kind\]/);
   assert.match(options, /function isPartsControl\(control\)/);
   assert.match(options, /parts=isPartsControl\(control\),store=parts\?partsSelections:selections/);
   assert.match(options, /if\(!parts\)save\(\)/);
