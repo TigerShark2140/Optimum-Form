@@ -62,7 +62,7 @@ function registerCandidateNativeRigs({id,label,kind,scene}){
  const audit=inspectSkinnedScene({id,label,kind,scene});
  const profiles=[];
  if(audit.valid)for(const rig of audit.rigs){
-  profiles.push(skeletonManager.register({id:rig.id,label:label+" · Native Rig "+profiles.length+1,kind,bones:rig.boneNames,usedBoneIndices:rig.usedBoneIndices,meshCount:rig.meshCount,sourceRigId:rig.id}));
+  profiles.push(skeletonManager.register({id:rig.id,label:label+" · Native Rig "+(profiles.length+1),kind,bones:rig.boneNames,usedBoneIndices:rig.usedBoneIndices,meshCount:rig.meshCount,sourceRigId:rig.id}));
  }
  return{audit,profiles};
 }
