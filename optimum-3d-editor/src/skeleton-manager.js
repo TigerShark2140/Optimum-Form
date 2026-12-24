@@ -22,7 +22,7 @@ export function inspectSkeletonProfile({id,label,kind,bones,usedBoneIndices,mesh
 // Inspect a loaded Three.js GLTF scene without modifying it. This deliberately
 // reports separate skeletons rather than silently merging unlike bone arrays.
 export function inspectSkinnedScene({id,label,kind,scene}={}){
- const meshes=[],skeletonGroups=new Map(),errors=[];
+ const meshes=[],skeletonGroups=[],errors=[];
  if(!scene||typeof scene.traverse!=="function")throw new TypeError("A loaded Three.js scene is required.");
  scene.traverse(object=>{
   if(!object?.isSkinnedMesh)return;
@@ -32,10 +32,10 @@ export function inspectSkinnedScene({id,label,kind,scene}={}){
   const skinWeight=object.geometry?.getAttribute?.("skinWeight");
   if(!skeleton?.bones?.length){errors.push((object.name||"unnamed mesh")+": missing skeleton");return;}
   if(!position||!skinIndex||!skinWeight||skinIndex.count!==position.count||skinWeight.count!==position.count){errors.push((object.name||"unnamed mesh")+": incomplete skin attributes");return;}
-  const names=skeleton.bones.map(bone=>cleanName(bone?.name));
-  const signature=names.join("\u001f");
-  if(!skeletonGroups.has(signature))skeletonGroups.set(signature,{bones:skeleton.bones,meshes:[],used:new Set()});
-  const group=skeletonGroups.get(signature);
+  // Match rigs by their actual shared bone objects, not merely by bone names.
+  // Two unrelated rigs can legitimately use identical names and must remain isolated.
+  let group=skeletonGroups.find(candidate=>candidate.bones.length===skeleton.bones.length&&candidate.bones.every((bone,index)=>bone===skeleton.bones[index]));
+  if(!group){group={bones:skeleton.bones,meshes:[],used:new Set()};skeletonGroups.push(group);}
   group.meshes.push(object);
   for(let vertex=0;vertex<skinIndex.count;vertex++)for(let slot=0;slot<Math.min(4,skinIndex.itemSize);slot++){
    const weight=skinWeight.getComponent(vertex,slot),index=skinIndex.getComponent(vertex,slot);
@@ -43,7 +43,7 @@ export function inspectSkinnedScene({id,label,kind,scene}={}){
   }
   meshes.push(object);
  });
- const rigs=[...skeletonGroups.values()].map((group,index)=>{
+ const rigs=skeletonGroups.map((group,index)=>{
   const profile=inspectSkeletonProfile({id:String(id||"candidate")+"-rig-"+(index+1),label:label||"Imported model",kind,bones:group.bones,usedBoneIndices:[...group.used],meshCount:group.meshes.length});
   const boneNames=group.bones.map(bone=>cleanName(bone?.name));
   return {...profile,boneNames,meshes:group.meshes.map(mesh=>mesh.name||"unnamed mesh"),nativeRig:true};
