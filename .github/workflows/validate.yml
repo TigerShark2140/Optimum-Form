@@ -524,7 +524,7 @@ jobs:
           if (await page.locator('#control-rotate-view').getAttribute('aria-pressed') !== 'false') throw new Error('Control Centre must disable camera rotation before an erase stroke.');
           await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), bodyErasePoint);
           const bodyErased = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (bodyErased.erasedFaces < 1) throw new Error('Body component erase test did not remove any triangles before restoration: ' + JSON.stringify(bodyErased));
+          if (bodyErased.erasedFaces < 1) throw new Error('Body component erase test did not remove any triangles before restoration: ' + JSON.stringify({state:bodyErased,eraserDebug:window.__optimumEraserDebug||null}));
           await page.locator('#parts-body-component-list').selectOption('0');
           await page.locator('#parts-load-body-component').click();
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Restored'), null, { timeout: 30000 });
