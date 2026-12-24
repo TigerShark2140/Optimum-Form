@@ -319,6 +319,10 @@ viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>
  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{host:"model",sex,kind,value}}));
 }));
 refreshViewerPartSelectors("male");
+document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach(source=>source.addEventListener("change",()=>{
+ if(activeSection===source.dataset.appearanceSex)refreshViewerPartSelectors(source.dataset.appearanceSex);
+}));
+
 
 function setStatus(message,error=false){if(graphicsError){message="3D graphics unavailable";error=true;}state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
 const shadowToggle=$("#editor-shadows-toggle");
