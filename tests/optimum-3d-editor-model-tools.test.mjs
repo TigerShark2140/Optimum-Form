@@ -26,9 +26,9 @@ test("female body selector exposes three articulated models with shared rig tran
   assert.match(html, /Female Anatomy High Poly · Test articulation/);
   assert.match(html, /Nude Female Textured · Test articulation/);
   assert.match(html, /Female Model Study · Test articulation/);
-  assert.match(main, /female_anatomy__women_highpoly\\.glb/);
-  assert.match(main, /nude_female_with_hair_textured\\.glb/);
-  assert.match(main, /sexy_girl_made_for_animation_gaming_maya_etc_\\.\\.glb/);
+  assert.ok(main.includes("female_anatomy__women_highpoly.glb"));
+  assert.ok(main.includes("nude_female_with_hair_textured.glb"));
+  assert.ok(main.includes("sexy_girl_made_for_animation_gaming_maya_etc_..glb"));
   assert.match(main, /free_base_body_female_nude\.glb/);
   assert.match(main, /realistic_female_body\.glb/);
   assert.match(main, /function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
