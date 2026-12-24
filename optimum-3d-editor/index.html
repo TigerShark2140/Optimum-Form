@@ -51,6 +51,13 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .control-centre .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}
 .control-centre .note{margin:0;font-size:9px}
 @media(max-width:760px){.control-centre{grid-column:1;gap:6px;padding:9px}.control-centre-row{gap:4px}.control-centre .action{padding:7px 5px;font-size:9px}}
+.viewer-part-selector[hidden]{display:none!important}
+.viewer-part-selector{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#142238,#0c1420);padding:9px 10px;margin:0 0 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;align-items:end}
+.viewer-part-selector h3{grid-column:1/-1;margin:0;color:#9fb5d2;font-size:10px;letter-spacing:.14em}
+.viewer-part-selector label{display:flex;flex-direction:column;gap:4px;min-width:0;color:#a9bbd1;font-size:9px}
+.viewer-part-selector select{width:100%;min-width:0;background:#091321;color:#eef5ff;border:1px solid #344963;border-radius:8px;padding:7px 5px;font-size:10px}
+@media(max-width:760px){.viewer-part-selector{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}.viewer-part-selector h3{font-size:9px}.viewer-part-selector select{font-size:10px;padding:8px 5px}}
+@media(min-width:761px) and (max-width:1050px){.viewer-part-selector{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -75,6 +82,14 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <select id="female-body-model" aria-label="Female body model"><option value="base-female-v1">Base female body · Articulated</option><option value="free-base-female-v1">Free Base Body Female · Articulated</option><option value="realistic-female-v1">Realistic Female Body · Articulated</option></select><p class="note" id="female-model-articulation-note">The selected model title identifies whether it can be posed.</p>
 </div>
 <div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span></div>
+<section class="viewer-part-selector" id="viewer-part-selector" aria-label="Model part selectors">
+<h3>MODEL PART SELECTOR</h3>
+<label>Skin tone<select id="viewer-part-skin-tone" data-viewer-part-kind="skinTone"></select></label>
+<label>Eyes<select id="viewer-part-eyes" data-viewer-part-kind="eyes"></select></label>
+<label>Hair<select id="viewer-part-hair" data-viewer-part-kind="hair"></select></label>
+<label>Genitalia<select id="viewer-part-genitalia" data-viewer-part-kind="genitalia"></select></label>
+<label>Clothing<select id="viewer-part-clothing" data-viewer-part-kind="clothing" multiple size="2" aria-label="Select clothing items"></select></label>
+</section>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
 <div class="view-label" id="view-label">MALE SKELETON · ARTICULATED RIG</div><canvas id="model-canvas" aria-label="Rotatable 3D skeleton model"></canvas>
@@ -87,6 +102,8 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
   <button class="action" id="control-zoom-out" type="button" aria-label="Zoom out">－ Zoom</button>
   <button class="action" id="control-rotate-view" type="button" aria-pressed="true">Rotate View: On</button>
   <button class="action" id="control-rotate-object" type="button" aria-pressed="false">Rotate Object</button>
+  <button class="action" id="control-select-move" type="button" aria-pressed="false">Select Item / Move</button>
+  <button class="action" id="control-eraser-toggle" type="button" aria-pressed="false">Eraser: Off</button>
  </div>
  <div class="control-centre-row" aria-label="Editing history controls">
   <button class="action" id="control-undo" type="button">Undo</button>
