@@ -45,7 +45,7 @@ export function inspectSkinnedScene({id,label,kind,scene}={}){
  });
  const rigs=[...skeletonGroups.values()].map((group,index)=>{
   const profile=inspectSkeletonProfile({id:String(id||"candidate")+"-rig-"+(index+1),label:label||"Imported model",kind,bones:group.bones,usedBoneIndices:[...group.used],meshCount:group.meshes.length});
-  return {...profile,meshes:group.meshes.map(mesh=>mesh.name||"unnamed mesh"),nativeRig:true};
+  return {...profile,boneNames:names,meshes:group.meshes.map(mesh=>mesh.name||"unnamed mesh"),nativeRig:true};
  });
  if(!meshes.length)errors.push("no skinned body meshes found");
  return {valid:errors.length===0&&rigs.length>0&&rigs.every(rig=>rig.valid),meshCount:meshes.length,rigCount:rigs.length,rigs,errors};
