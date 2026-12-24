@@ -2305,7 +2305,9 @@ async function loadStaticMaleModel(id){
   throw new Error(source.label+" contains no usable skin meshes."+detail);
  }
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions (bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; visible meshes "+visibleMeshes.length+").");
+ // Some static female GLBs store otherwise valid body meshes in centimetre-scale node transforms.
+ // Normalize from the measured root-space envelope, but continue rejecting degenerate geometry.
+ if(![size.x,size.y,size.z].every(Number.isFinite)||size.x<.002||size.y<.005||size.z<.002)throw new Error(source.label+" has invalid body dimensions (bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; visible meshes "+visibleMeshes.length+").");
  const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  root.visible=false;maleRoot.add(root);root.updateMatrixWorld(true);
  const poseRig=createAlternateMalePoseRig(root,visibleMeshes);
