@@ -1953,6 +1953,7 @@ function syncControlCentreModes(){
  if(eraserToggleButton){eraserToggleButton.disabled=!supported;const on=supported&&tool==="erase";eraserToggleButton.setAttribute("aria-pressed",String(on));eraserToggleButton.textContent=on?"Eraser: On":"Eraser: Off";}
 }
 function setControlCentreTool(tool){
+ if(tool==="erase"){eraserRotateView=false;controls.enableRotate=false;if(rotateViewButton){rotateViewButton.textContent="Rotate View: Off";rotateViewButton.setAttribute("aria-pressed","false");}}
  if(activeSection==="parts"){
   partsTool=tool;
   if(partsToolSelect){partsToolSelect.value=tool;partsToolSelect.dispatchEvent(new Event("change",{bubbles:true}));}
