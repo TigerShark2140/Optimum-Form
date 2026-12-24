@@ -80,19 +80,22 @@ function createAlternateMalePoseRig(root,visibleMeshes){
  const skinnedSource=visibleMeshes.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
  const bones=skinnedSource?.skeleton?.bones?.length?[...skinnedSource.skeleton.bones]:[];
  if(!bones.length)root.traverse(object=>{if(object.isBone)bones.push(object);});
- const normalizedBoneName=(bone)=>String(bone.name||"").replace(/^mixamorig[:_]?/i,"").replace(/[^a-z0-9].*$/i,"").toLowerCase();
- const findNames=(names)=>bones.filter(bone=>names.includes(normalizedBoneName(bone)));
+ const cleanName=bone=>String(bone.name||"").replace(/^mixamorig[:_]?/i,"").replace(/_\\d+$/,"").toLowerCase();
+ const sideRank=bone=>{const name=cleanName(bone);return /left|l$/.test(name)?0:/right|r$/.test(name)?1:2;};
+ const sorted=items=>items.sort((a,b)=>sideRank(a)-sideRank(b));
+ const byPattern=pattern=>sorted(bones.filter(bone=>pattern.test(cleanName(bone))));
+ const shoulders=byPattern(/(?:leftarm|rightarm|upperarm)/);
+ if(!shoulders.length)shoulders.push(...byPattern(/shoulder/));
  const joints={
-  shoulders:findNames(["leftarm","rightarm"]),
-  elbows:findNames(["leftforearm","rightforearm"]),
-  wrists:findNames(["lefthand","righthand"]),
-  hips:findNames(["leftupleg","rightupleg"]),
-  knees:findNames(["leftleg","rightleg"]),
-  ankles:findNames(["leftfoot","rightfoot"]),
-  spine:findNames(["spine","spine1","spine2"]),
-  neck:findNames(["neck"])
+  shoulders,
+  elbows:byPattern(/(?:forearm|lowerarm)/),
+  wrists:byPattern(/(?:hand|wrist)/),
+  hips:byPattern(/(?:upleg|upperleg)/),
+  knees:byPattern(/(?:lowerleg|(?<!upper)leg)/),
+  ankles:byPattern(/(?:foot|ankle)/),
+  spine:byPattern(/spine/),
+  neck:byPattern(/neck/)
  };
- for(const key of ["shoulders","elbows","wrists","hips","knees","ankles"])joints[key].sort((a,b)=>((/Left/.test(a.name)?0:1)-(/Left/.test(b.name)?0:1)));
  return{bones,joints,rest:new Map(bones.map(bone=>[bone,bone.quaternion.clone()]))};
 }
 function resetAlternateMalePose(){
