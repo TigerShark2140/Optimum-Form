@@ -91,7 +91,7 @@ function createAlternateMalePoseRig(root,visibleMeshes){
   elbows:byPattern(/(?:forearm|lowerarm)/),
   wrists:byPattern(/(?:hand|wrist)/),
   hips:byPattern(/(?:upleg|upperleg)/),
-  knees:byPattern(/(?:lowerleg|(?<!upper)leg)/),
+  knees:byPattern(/(?:lowerleg|calf|shin|knee)/),
   ankles:byPattern(/(?:foot|ankle)/),
   spine:byPattern(/spine/),
   neck:byPattern(/neck/)
