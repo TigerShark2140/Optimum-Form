@@ -1939,6 +1939,8 @@ $("#control-zoom-in")?.addEventListener("click",()=>zoomView(.58));
 $("#control-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
 const rotateViewButton=$("#control-rotate-view"),rotateObjectButton=$("#control-rotate-object");
 rotateViewButton?.addEventListener("click",()=>{
+ const currentTool=activeSection==="parts"?partsTool:modelEditTool;
+ if(!eraserRotateView&&currentTool==="erase")setControlCentreTool("select");
  eraserRotateView=!eraserRotateView;
  rotateViewButton.textContent=eraserRotateView?"Rotate View: On":"Rotate View: Off";
  rotateViewButton.setAttribute("aria-pressed",String(eraserRotateView));
