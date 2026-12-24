@@ -23,6 +23,12 @@ test("female body selector exposes three articulated models with shared rig tran
   assert.match(html, /Base female body · Articulated/);
   assert.match(html, /Free Base Body Female · Articulated/);
   assert.match(html, /Realistic Female Body · Articulated/);
+  assert.match(html, /Female Anatomy High Poly · Test articulation/);
+  assert.match(html, /Nude Female Textured · Test articulation/);
+  assert.match(html, /Female Model Study · Test articulation/);
+  assert.ok(main.includes("female_anatomy__women_highpoly.glb"));
+  assert.ok(main.includes("nude_female_with_hair_textured.glb"));
+  assert.ok(main.includes("sexy_girl_made_for_animation_gaming_maya_etc_..glb"));
   assert.match(main, /free_base_body_female_nude\.glb/);
   assert.match(main, /realistic_female_body\.glb/);
   assert.match(main, /function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
@@ -65,3 +71,18 @@ test("custom body components are not attached until their coordinate and rig map
   assert.match(main, /This saved anatomy component is mounted to the male model only\./);
 });
 
+
+test("male body selector exposes every uploaded skin candidate independently", () => {
+  for (const label of ["Male Anatomy Figure · Test articulation", "Male Muscle Detail · Test articulation", "Male Body · Test articulation", "Male by William · Test articulation"]) {
+    assert.ok(html.includes(label), "Missing selector option: " + label);
+  }
+  for (const file of ["male_anatomy_figure.glb", "male_base_mesh_with_muscle_detail.glb", "male_body.glb", "male_by_william.glb"]) {
+    assert.ok(main.includes(file), "Missing independent male skin source: " + file);
+  }
+});
+
+test("previously unlisted root-level male STL files are selectable", () => {
+  for (const id of ["stl-male-eldkatten-phallus", "stl-male-127818-surface", "stl-male-842635-solid"]) {
+    assert.ok(main.includes(id), "Missing male STL catalogue entry: " + id);
+  }
+});
