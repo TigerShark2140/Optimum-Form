@@ -350,8 +350,12 @@ jobs:
           for (const id of ['female-anatomy-highpoly-v1','nude-female-textured-v1','sexy-girl-v1']) {
             await page.locator('#reset-pose').click();
             await page.locator('#female-body-model').selectOption(id);
-            await page.waitForFunction(modelId => window.__optimum3DFemale?.bodyModelState?.()?.id === modelId, id, { timeout: 90000 });
+            await page.waitForFunction(modelId => {
+              const state = window.__optimum3DFemale?.bodyModelState?.();
+              return state?.id === modelId || window.__optimum3DFemale?.lastLoadErrorId === modelId;
+            }, id, { timeout: 90000 });
             const candidate = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
+            if (window.__optimum3DFemale.lastLoadErrorId === id) throw new Error('Uploaded female skin could not be rigged: ' + id + ' · ' + window.__optimum3DFemale.lastLoadError);
             if (!candidate.articulated || !candidate.visible || candidate.meshCount < 1 || candidate.rigTransfer?.boneCount < 100 || candidate.rigTransfer?.vertexCount < 1000) throw new Error('Uploaded female skin did not attach to the approved articulated rig: ' + JSON.stringify(candidate));
             const neutral = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
             await page.locator('[data-pose="xpose"]').click();
@@ -890,6 +894,9 @@ jobs:
             const studyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
             if (!studyEdit.geometryIndependent || !studyEdit.skeletonShared || !studyEdit.originalsHidden) throw new Error('Male Figure Study did not open as independent articulated editable copies: ' + JSON.stringify(studyEdit));
             console.log('TASK_9_MALE_FIGURE_STUDY', JSON.stringify({ model: figureStudy, bodyEdit: studyEdit, moved: studyMoved }));
+            await page.locator('#male-tab').click();
+            await page.locator('#skin-layer-tab').click();
+            await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true' && document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
             for (const id of ['male-anatomy-figure-v1','male-muscle-detail-v1','male-body-v1','male-by-william-v1']) {
               await page.locator('#reset-pose').click();
               await page.locator('#male-body-model').selectOption(id);
