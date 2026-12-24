@@ -19,6 +19,38 @@ export function inspectSkeletonProfile({id,label,kind,bones,usedBoneIndices,mesh
  return {valid:errors.length===0,id:cleanName(id),label:cleanName(label),kind,boneCount:names.length,meshCount,usedBoneIndices:Array.isArray(usedBoneIndices)?[...new Set(usedBoneIndices)]:[],errors};
 }
 
+// Inspect a loaded Three.js GLTF scene without modifying it. This deliberately
+// reports separate skeletons rather than silently merging unlike bone arrays.
+export function inspectSkinnedScene({id,label,kind,scene}={}){
+ const meshes=[],skeletonGroups=new Map(),errors=[];
+ if(!scene||typeof scene.traverse!=="function")throw new TypeError("A loaded Three.js scene is required.");
+ scene.traverse(object=>{
+  if(!object?.isSkinnedMesh)return;
+  const skeleton=object.skeleton;
+  const position=object.geometry?.getAttribute?.("position");
+  const skinIndex=object.geometry?.getAttribute?.("skinIndex");
+  const skinWeight=object.geometry?.getAttribute?.("skinWeight");
+  if(!skeleton?.bones?.length){errors.push((object.name||"unnamed mesh")+": missing skeleton");return;}
+  if(!position||!skinIndex||!skinWeight||skinIndex.count!==position.count||skinWeight.count!==position.count){errors.push((object.name||"unnamed mesh")+": incomplete skin attributes");return;}
+  const names=skeleton.bones.map(bone=>cleanName(bone?.name));
+  const signature=names.join("\u001f");
+  if(!skeletonGroups.has(signature))skeletonGroups.set(signature,{bones:skeleton.bones,meshes:[],used:new Set()});
+  const group=skeletonGroups.get(signature);
+  group.meshes.push(object);
+  for(let vertex=0;vertex<skinIndex.count;vertex++)for(let slot=0;slot<Math.min(4,skinIndex.itemSize);slot++){
+   const weight=skinWeight.getComponent(vertex,slot),index=skinIndex.getComponent(vertex,slot);
+   if(weight>0)group.used.add(index);
+  }
+  meshes.push(object);
+ });
+ const rigs=[...skeletonGroups.values()].map((group,index)=>{
+  const profile=inspectSkeletonProfile({id:String(id||"candidate")+"-rig-"+(index+1),label:label||"Imported model",kind,bones:group.bones,usedBoneIndices:[...group.used],meshCount:group.meshes.length});
+  return {...profile,meshes:group.meshes.map(mesh=>mesh.name||"unnamed mesh"),nativeRig:true};
+ });
+ if(!meshes.length)errors.push("no skinned body meshes found");
+ return {valid:errors.length===0&&rigs.length>0&&rigs.every(rig=>rig.valid),meshCount:meshes.length,rigCount:rigs.length,rigs,errors};
+}
+
 export function createSkeletonManager(){
  const profiles=new Map();
  return Object.freeze({
