@@ -345,7 +345,7 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
 }
 viewerPartsSexSelect?.addEventListener("change",()=>refreshViewerPartSelectors(viewerPartsSexSelect.value));
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
- const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":"male";
+ const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
  const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
  if(!source)return;
  if(select.multiple){
