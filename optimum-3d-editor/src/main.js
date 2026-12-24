@@ -2335,12 +2335,15 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
  try{
   savedPose.forEach(({bone})=>resetPosingBodyJoint(bone));
   masterRoot.updateWorldMatrix(true,true);masterBody.scene.updateWorldMatrix(true,true);root.updateWorldMatrix(true,true);
-  const boundsInRigSpace=object=>{
-   const worldBounds=new THREE.Box3().setFromObject(object),points=[];
+  const boundsInRigSpace=(object,meshes=null)=>{
+   const worldBounds=new THREE.Box3();
+   if(meshes?.length){for(const mesh of meshes)worldBounds.union(new THREE.Box3().setFromObject(mesh));}
+   else worldBounds.setFromObject(object);
+   const points=[];
    for(const x of [worldBounds.min.x,worldBounds.max.x])for(const y of [worldBounds.min.y,worldBounds.max.y])for(const z of [worldBounds.min.z,worldBounds.max.z])points.push(masterRoot.worldToLocal(new THREE.Vector3(x,y,z)));
    return new THREE.Box3().setFromPoints(points);
   };
-  const masterBounds=boundsInRigSpace(masterBody.scene),alternateBounds=boundsInRigSpace(root);
+  const masterBounds=boundsInRigSpace(masterBody.scene),alternateBounds=boundsInRigSpace(root,visibleMeshes);
   const masterCenter=masterBounds.getCenter(new THREE.Vector3()),alternateCenter=alternateBounds.getCenter(new THREE.Vector3());
   // Match horizontal centre and floor height to the approved rig before
   // nearest-surface weight transfer; downloaded GLBs often use a different origin.
