@@ -2231,7 +2231,7 @@ async function loadStaticMaleModel(id){
   }
   object.userData.skinLayer=true;object.userData.posingBody=true;visibleMeshes.push(object);
  });
- if(!visibleMeshes.length)throw new Error(source.label+" contains no usable skin meshes.");
+ if(!visibleMeshes.length){const audit=[];root.traverse(object=>{if(object.isMesh){const materials=Array.isArray(object.material)?object.material:[object.material];audit.push({name:object.name||"unnamed",materials:materials.map(material=>material?.name||"unnamed"),vertices:object.geometry?.getAttribute("position")?.count||0,excluded:maleExcluded.test([object.name,...materials.map(material=>material?.name||"")].join(" "))});}});window.__optimum3DMale=window.__optimum3DMale||{};window.__optimum3DMale.lastMeshAudit={id,meshes:audit};throw new Error(source.label+" contains no usable skin meshes. Mesh audit: "+JSON.stringify(audit));}
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions (bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; visible meshes "+visibleMeshes.length+").");
  const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
@@ -2399,7 +2399,7 @@ async function loadStaticFemaleModel(id){
  if(!visibleMeshes.length)throw new Error(source.label+" did not contain a usable body surface after excluding clothing and hair meshes.");
  root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions.");
+ if(!Number.isFinite(size.y)||size.y<.5){const audit=visibleMeshes.map(mesh=>({name:mesh.name||"unnamed",vertices:mesh.geometry?.getAttribute("position")?.count||0,skinned:!!mesh.isSkinnedMesh,bounds:(()=>{mesh.geometry?.computeBoundingBox?.();const b=mesh.geometry?.boundingBox;if(!b)return null;const s=b.getSize(new THREE.Vector3());return{x:s.x,y:s.y,z:s.z};})()}));window.__optimum3DFemale=window.__optimum3DFemale||{};window.__optimum3DFemale.lastBoundsAudit={id,bounds:{x:size.x,y:size.y,z:size.z},meshes:audit};throw new Error(source.label+" has invalid body dimensions (world bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; visible meshes "+visibleMeshes.length+").");}
  const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.updateMatrixWorld(true);root.visible=false;
  femaleRoot.add(root);
  let rigTransfer;
