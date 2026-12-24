@@ -2241,7 +2241,6 @@ async function loadStaticMaleModel(id){
  const source=maleStaticModelSources[id];if(!source)throw new Error("Unknown male model option.");
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
  const root=gltf.scene;root.name=source.label+" · Rig transfer pending";
- const nativeRigRegistration=registerCandidateNativeRigs({id,label:source.label,kind:"male",scene:root});
  const visibleMeshes=[],hiddenMeshes=[];
  const maleExcluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\s_-]*hair|scalp[\s_-]*hair|hair|eyebrow|tongue|teeth|eye|short02/i;
  root.traverse(object=>{
@@ -2256,6 +2255,9 @@ async function loadStaticMaleModel(id){
   }
   object.userData.skinLayer=true;object.userData.posingBody=true;visibleMeshes.push(object);
  });
+ const nativeRigRegistration=registerCandidateNativeRigs({id,label:source.label,kind:"male",scene:root});
+ window.__optimum3DMale=window.__optimum3DMale||{};
+ window.__optimum3DMale.lastCandidateAudit={id,label:source.label,nativeRigAudit:nativeRigRegistration.audit,visibleMeshNames:visibleMeshes.map(mesh=>mesh.name||"unnamed mesh"),hiddenMeshNames:[...hiddenMeshes]};
  if(!visibleMeshes.length){
   const detail=id==="male-muscle-detail-v1"
    ?" The only identified mesh is excluded as an eye component (material: Merged_eye_form1_Flat); this asset is not a complete body skin. Keep it out of the skin selector and assess it separately as a possible eye/face part after geometry inspection."
@@ -2414,7 +2416,6 @@ async function loadStaticFemaleModel(id){
  const source=femaleStaticModelSources[id];if(!source)throw new Error("Unknown female model option.");
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
  const root=gltf.scene;root.name=source.label+" · Non-articulated";root.userData.nonArticulated=true;
- const nativeRigRegistration=registerCandidateNativeRigs({id,label:source.label,kind:"female",scene:root});
  const visibleMeshes=[],hiddenMeshes=[];
  // Exclude hair and garments, but do not hide the pubic skin surface itself.
  const excluded=/pubic[\s_-]*hair|underwear|panty|panties|bra|lingerie|clothing|garment|shorts|hair/i;
@@ -2430,6 +2431,9 @@ async function loadStaticFemaleModel(id){
   }
   object.userData.skinLayer=true;object.userData.nonArticulated=true;visibleMeshes.push(object);
  });
+ const nativeRigRegistration=registerCandidateNativeRigs({id,label:source.label,kind:"female",scene:root});
+ window.__optimum3DFemale=window.__optimum3DFemale||{};
+ window.__optimum3DFemale.lastCandidateAudit={id,label:source.label,nativeRigAudit:nativeRigRegistration.audit,visibleMeshNames:visibleMeshes.map(mesh=>mesh.name||"unnamed mesh"),hiddenMeshNames:[...hiddenMeshes]};
  if(!visibleMeshes.length)throw new Error(source.label+" did not contain a usable body surface after excluding clothing and hair meshes.");
  root.updateMatrixWorld(true);
  const meshBoundsAudit=auditCandidateMeshBounds(visibleMeshes);
