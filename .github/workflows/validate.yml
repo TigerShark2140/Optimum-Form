@@ -355,7 +355,8 @@ jobs:
               return state?.id === modelId || window.__optimum3DFemale?.lastLoadErrorId === modelId;
             }, id, { timeout: 90000 });
             const candidate = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
-            if (window.__optimum3DFemale.lastLoadErrorId === id) throw new Error('Uploaded female skin could not be rigged: ' + id + ' · ' + window.__optimum3DFemale.lastLoadError);
+            const loadError = await page.evaluate(() => ({ id: window.__optimum3DFemale?.lastLoadErrorId || null, error: window.__optimum3DFemale?.lastLoadError || null }));
+            if (loadError.id === id) throw new Error('Uploaded female skin could not be rigged: ' + id + ' · ' + loadError.error);
             if (!candidate.articulated || !candidate.visible || candidate.meshCount < 1 || candidate.rigTransfer?.boneCount < 100 || candidate.rigTransfer?.vertexCount < 1000) throw new Error('Uploaded female skin did not attach to the approved articulated rig: ' + JSON.stringify(candidate));
             const neutral = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
             await page.locator('[data-pose="xpose"]').click();
