@@ -22,7 +22,8 @@ test("Male and Female tabs retain editing tools while history controls live in t
 test("female body selector exposes three articulated models with shared rig transfer", () => {
   assert.match(html, /Base female body · Articulated/);
   assert.match(html, /Free Base Body Female · Articulated/);
-  assert.match(html, /Realistic Female Body · Articulated/);\n  assert.match(html, /Female Anatomy High Poly · Test articulation/);\n  assert.match(html, /Nude Female Textured · Test articulation/);\n  assert.match(html, /Female Model Study · Test articulation/);\n  assert.match(main, /female_anatomy__women_highpoly\\.glb/);\n  assert.match(main, /nude_female_with_hair_textured\\.glb/);\n  assert.match(main, /sexy_girl_made_for_animation_gaming_maya_etc_\\.\\.glb/);
+  assert.match(html, /Realistic Female Body · Articulated/);
+  assert.match(html, /Female Anatomy High Poly · Test articulation/);\n  assert.match(html, /Nude Female Textured · Test articulation/);\n  assert.match(html, /Female Model Study · Test articulation/);\n  assert.match(main, /female_anatomy__women_highpoly\\.glb/);\n  assert.match(main, /nude_female_with_hair_textured\\.glb/);\n  assert.match(main, /sexy_girl_made_for_animation_gaming_maya_etc_\\.\\.glb/);
   assert.match(main, /free_base_body_female_nude\.glb/);
   assert.match(main, /realistic_female_body\.glb/);
   assert.match(main, /function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
