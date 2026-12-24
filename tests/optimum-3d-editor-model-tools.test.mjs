@@ -65,3 +65,18 @@ test("custom body components are not attached until their coordinate and rig map
   assert.match(main, /This saved anatomy component is mounted to the male model only\./);
 });
 
+
+test("male body selector exposes every uploaded skin candidate independently", () => {
+  for (const label of ["Male Anatomy Figure · Test articulation", "Male Muscle Detail · Test articulation", "Male Body · Test articulation", "Male by William · Test articulation"]) {
+    assert.ok(html.includes(label), "Missing selector option: " + label);
+  }
+  for (const file of ["male_anatomy_figure.glb", "male_base_mesh_with_muscle_detail.glb", "male_body.glb", "male_by_william.glb"]) {
+    assert.ok(main.includes(file), "Missing independent male skin source: " + file);
+  }
+});
+
+test("previously unlisted root-level male STL files are selectable", () => {
+  for (const id of ["stl-male-eldkatten-phallus", "stl-male-127818-surface", "stl-male-842635-solid"]) {
+    assert.ok(main.includes(id), "Missing male STL catalogue entry: " + id);
+  }
+});
