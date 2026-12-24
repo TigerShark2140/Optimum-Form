@@ -522,7 +522,7 @@ jobs:
           // Erasing is an editing gesture, so disable camera orbit in the shared Control Centre first.
           await page.locator('#control-rotate-view').click();
           if (await page.locator('#control-rotate-view').getAttribute('aria-pressed') !== 'false') throw new Error('Control Centre must disable camera rotation before an erase stroke.');
-          await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), bodyErasePoint);
+          await page.evaluate(({x,y}) => { const clientY = y - window.scrollY; document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY, pointerId: 1, bubbles: true, cancelable: true })); }, bodyErasePoint);
           const bodyEraseDiagnostics = await page.evaluate(() => ({ state: window.__optimumPartsEditor.state(), eraserDebug: window.__optimumEraserDebug || null }));
           const bodyErased = bodyEraseDiagnostics.state;
           if (bodyErased.erasedFaces < 1) throw new Error('Body component erase test did not remove any triangles before restoration: ' + JSON.stringify(bodyEraseDiagnostics));
@@ -535,7 +535,7 @@ jobs:
           const extractPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint('shoulder'));
           if (!extractPoint) throw new Error('Could not find a visible body surface point for extraction.');
           await page.locator('#parts-tool').selectOption('extract');
-          await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true })), extractPoint);
+          await page.evaluate(({x,y}) => { const clientY = y - window.scrollY; document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:clientY, pointerId:2, bubbles:true, cancelable:true })); }, extractPoint);
           const selectionStatus = await page.locator('#parts-extract-status').textContent();
           if (!selectionStatus?.includes('triangles selected')) throw new Error('The extraction brush did not select a body surface: ' + selectionStatus);
           const beforeExtraction = await page.evaluate(() => window.__optimumPartsEditor.state().meshCount);
@@ -779,7 +779,7 @@ jobs:
           const erasePoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
           if (!erasePoint) throw new Error('Could not find a visible canvas surface point on the selected Legacy 1 region for localized eraser testing.');
           console.log('LEGACY_1_ERASER_PICK', JSON.stringify(erasePoint));
-          await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), erasePoint);
+          await page.evaluate(({x,y}) => { const clientY = y - window.scrollY; document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY, pointerId: 1, bubbles: true, cancelable: true })); }, erasePoint);
           const erasedState = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (erasedState.erasedFaces < 1) throw new Error('Localized eraser did not remove any triangles from the selected region: ' + JSON.stringify(erasedState));
           await page.locator('#parts-save-name').fill('CI Legacy Sculpt');
