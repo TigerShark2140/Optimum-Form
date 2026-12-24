@@ -324,9 +324,13 @@ window.addEventListener("optimum-appearance-change",event=>{
  if(detail.sex&&detail.kind&&detail.kind!=="genitalia")applyAppearanceSelection(detail.sex,{[detail.kind]:detail.value});
 });
 const viewerPartSelector=$("#viewer-part-selector");
-function refreshViewerPartSelectors(sex=activeSection==="female"?"female":"male"){
+let viewerPartsSex="male";
+const viewerPartsSexSelect=$("#viewer-parts-sex");
+function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male"){
  if(!viewerPartSelector)return;
- viewerPartSelector.hidden=activeSection!=="male"&&activeSection!=="female";
+ if(activeSection==="parts"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
+ viewerPartSelector.hidden=activeSection!=="male"&&activeSection!=="female"&&activeSection!=="parts";
+ if(viewerPartsSexSelect){viewerPartsSexSelect.parentElement.hidden=activeSection!=="parts";viewerPartsSexSelect.value=viewerPartsSex;}
  for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
   const kind=select.dataset.viewerPartKind;
   const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
@@ -339,6 +343,7 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":"male"
   }else select.value=selected[0]||"";
  }
 }
+viewerPartsSexSelect?.addEventListener("change",()=>refreshViewerPartSelectors(viewerPartsSexSelect.value));
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":"male";
  const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
@@ -1987,11 +1992,43 @@ rotateObjectButton?.addEventListener("click",()=>{
  if(status)status.textContent=rotateObjectMode?"Drag the selected component in the viewer to rotate only that object.":"Object rotation mode is off.";
 });
 const selectMoveButton=$("#control-select-move"),eraserToggleButton=$("#control-eraser-toggle");
+const controlCentreBrush=$("#control-centre-brush"),controlCentreBrushValue=$("#control-centre-brush-value");
+function getActiveControlCentreBrush(){
+ if(activeSection==="parts"){
+  if(partsTool==="paint")return $("#parts-paint-brush");
+  if(partsTool==="erase")return eraserBrush;
+ }else if((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"){
+  if(modelEditTool==="paint")return $("#parts-paint-brush");
+  if(modelEditTool==="erase")return $("#model-eraser-brush");
+ }
+ return null;
+}
+function syncControlCentreBrush(){
+ if(!controlCentreBrush)return;
+ const target=getActiveControlCentreBrush(),label=$("#control-centre-brush-label");
+ controlCentreBrush.disabled=!target;
+ if(target){
+  controlCentreBrush.min=target.min||"0.003";controlCentreBrush.max=target.max||"0.060";controlCentreBrush.step=target.step||"0.001";
+  controlCentreBrush.value=target.value;
+  if(label)label.textContent=(activeSection==="parts"?partsTool:modelEditTool)==="paint"?"Paint brush size":"Eraser brush size";
+  if(controlCentreBrushValue)controlCentreBrushValue.textContent=(Number(target.value)*1000).toFixed(0)+" mm";
+ }else{
+  if(label)label.textContent="Brush size · select Paint or Eraser";
+  if(controlCentreBrushValue)controlCentreBrushValue.textContent="—";
+ }
+}
+controlCentreBrush?.addEventListener("input",()=>{
+ const target=getActiveControlCentreBrush();if(!target)return;
+ target.value=controlCentreBrush.value;
+ target.dispatchEvent(new Event("input",{bubbles:true}));
+ if(controlCentreBrushValue)controlCentreBrushValue.textContent=(Number(target.value)*1000).toFixed(0)+" mm";
+});
 function syncControlCentreModes(){
  const supported=activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin");
  const tool=activeSection==="parts"?partsTool:modelEditTool;
  if(selectMoveButton){selectMoveButton.disabled=!supported;selectMoveButton.setAttribute("aria-pressed",String(supported&&tool==="move"));selectMoveButton.textContent=tool==="move"?"Move Item: On":"Select Item / Move";}
  if(eraserToggleButton){eraserToggleButton.disabled=!supported;const on=supported&&tool==="erase";eraserToggleButton.setAttribute("aria-pressed",String(on));eraserToggleButton.textContent=on?"Eraser: On":"Eraser: Off";}
+ syncControlCentreBrush();
 }
 function setControlCentreTool(tool){
  if(tool==="erase"){eraserRotateView=false;controls.enableRotate=false;if(rotateViewButton){rotateViewButton.textContent="Rotate View: Off";rotateViewButton.setAttribute("aria-pressed","false");}}
@@ -2506,7 +2543,7 @@ async function setFemaleBodyModel(id){
 femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(femaleBodyModelSelect.value);});
 function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;saveSectionCamera(activeSection);if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;refreshViewerPartSelectors(section==="female"?"female":"male");femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&femaleGenitaliaSelect?.value!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();controls.minDistance=.035;controls.maxDistance=staging?12:6;
+  const section=tab.dataset.section;saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;refreshViewerPartSelectors(section==="female"?"female":section==="parts"?viewerPartsSex:"male");femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&femaleGenitaliaSelect?.value!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();controls.minDistance=.035;controls.maxDistance=staging?12:6;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";syncControlCentreModes();
