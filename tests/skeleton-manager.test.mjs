@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createSkeletonManager,inspectSkeletonProfile,compareRigCoverage} from "../optimum-3d-editor/src/skeleton-manager.js";
+import {createSkeletonManager,inspectSkeletonProfile,inspectSkinnedScene,compareRigCoverage} from "../optimum-3d-editor/src/skeleton-manager.js";
 
 const bones=["root","spine","neck","shoulder.L","elbow.L","wrist.L","hip.L","knee.L","ankle.L","shoulder.R","elbow.R","wrist.R","hip.R","knee.R","ankle.R"];
 
@@ -23,4 +23,18 @@ test("keeps candidate rig profiles isolated and independently selectable",()=>{
 test("coverage report does not silently accept unmapped bones",()=>{
  const profile=inspectSkeletonProfile({id:"x",label:"X",kind:"unisex",bones,usedBoneIndices:[0],meshCount:1});
  assert.equal(compareRigCoverage(profile,{compatible:false,sourceToTarget:{0:0},unsupported:[{name:"jaw",reason:"no mapping"}]}).compatible,false);
+});
+test("inspects original GLTF skeletons without mutating or merging them",()=>{
+ const mesh=(name)=>({isSkinnedMesh:true,name,skeleton:{bones:bones.map(name=>({name}))},geometry:{getAttribute(key){if(key==="position")return{count:2};if(key==="skinIndex")return{count:2,itemSize:4,getComponent(v,s){return s===0?0:0;}};if(key==="skinWeight")return{count:2,itemSize:4,getComponent(v,s){return s===0?1:0;}};return null;}}});
+ const meshes=[mesh("body-a"),mesh("body-b")];
+ const scene={traverse(fn){meshes.forEach(fn);}};
+ const result=inspectSkinnedScene({id:"native-female",label:"Native Female",kind:"female",scene});
+ assert.equal(result.valid,true);assert.equal(result.meshCount,2);assert.equal(result.rigCount,1);
+ assert.equal(result.rigs[0].nativeRig,true);assert.equal(result.rigs[0].boneCount,bones.length);
+});
+test("reports multiple distinct native skeletons separately",()=>{
+ const first={isSkinnedMesh:true,name:"body-a",skeleton:{bones:bones.map(name=>({name}))},geometry:{getAttribute(key){return key==="position"?{count:1}:key==="skinIndex"?{count:1,itemSize:4,getComponent(){return 0;}}:key==="skinWeight"?{count:1,itemSize:4,getComponent(v,s){return s===0?1:0;}}:null;}}};
+ const second={...first,name:"body-b",skeleton:{bones:[...bones,"extra"].map(name=>({name}))}};
+ const result=inspectSkinnedScene({id:"multi",label:"Multi Rig",kind:"unisex",scene:{traverse(fn){fn(first);fn(second);}}});
+ assert.equal(result.rigCount,2);
 });
