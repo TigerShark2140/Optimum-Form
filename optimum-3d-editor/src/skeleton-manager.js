@@ -25,7 +25,8 @@ export function inspectSkinnedScene({id,label,kind,scene}={}){
  const meshes=[],skeletonGroups=[],errors=[];
  if(!scene||typeof scene.traverse!=="function")throw new TypeError("A loaded Three.js scene is required.");
  scene.traverse(object=>{
-  if(!object?.isSkinnedMesh)return;
+  // Hidden hair/clothing/accessory meshes are not part of the active skin rig audit.
+  if(!object?.isSkinnedMesh||object.visible===false)return;
   const skeleton=object.skeleton;
   const position=object.geometry?.getAttribute?.("position");
   const skinIndex=object.geometry?.getAttribute?.("skinIndex");
