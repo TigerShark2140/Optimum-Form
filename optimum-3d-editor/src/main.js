@@ -120,7 +120,7 @@ canvas.addEventListener("pointermove",event=>{
 },true);
 const finishObjectRotation=event=>{
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
- event.preventDefault();event.stopImmediatePropagation();rotateObjectDrag=null;controls.enableRotate=eraserRotateView;
+ event.preventDefault();event.stopImmediatePropagation();rotateObjectDrag=null;controls.enableRotate=eraserRotateView&&!rotateObjectMode;
 };
 canvas.addEventListener("pointerup",finishObjectRotation,true);
 canvas.addEventListener("pointercancel",finishObjectRotation,true);
@@ -1929,7 +1929,8 @@ function controlCentreRedo(){
  const status=$("#control-centre-status");if(status)status.textContent="Erased-area change restored.";
 }
 function controlCentreReset(){
- const mesh=selectedPartMesh||getCurrentEditableMeshes()[0];
+ const editableMeshes=getCurrentEditableMeshes();
+ const mesh=editableMeshes.includes(selectedPartMesh)?selectedPartMesh:editableMeshes[0];
  if(!mesh){const status=$("#control-centre-status");if(status)status.textContent="Select a model or component before resetting erased areas.";return;}
  ensurePartsBase(mesh);eraserUndoStack.push(captureEraserState(mesh));eraserRedoStack=[];
  mesh.userData.partsErasedFaces.clear();mesh.userData.partsHiddenFaces.clear();
