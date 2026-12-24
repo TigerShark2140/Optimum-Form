@@ -369,7 +369,7 @@ jobs:
               femaleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, movement });
               console.log('UPLOADED_FEMALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, movement }));
             } catch (error) {
-              const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#female-body-model')?.value || null, loadErrorId: window.__optimum3DFemale?.lastLoadErrorId || null, loadError: window.__optimum3DFemale?.lastLoadError || null, state: window.__optimum3DFemale?.bodyModelState?.() || null }));
+              const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#female-body-model')?.value || null, loadErrorId: window.__optimum3DFemale?.lastLoadErrorId || null, loadError: window.__optimum3DFemale?.lastLoadError || null, candidateAudit: window.__optimum3DFemale?.lastCandidateAudit || null, boundsAudit: window.__optimum3DFemale?.lastBoundsAudit || null, state: window.__optimum3DFemale?.bodyModelState?.() || null }));
               femaleCandidateResults.push({ id, result: 'not-validated', error: error.message, diagnostic });
               console.log('UPLOADED_FEMALE_SKIN_NOT_VALIDATED', JSON.stringify({ id, error: error.message, diagnostic }));
               await page.locator('#female-body-model').selectOption('base-female-v1');
@@ -933,7 +933,7 @@ jobs:
                 maleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, moved });
                 console.log('UPLOADED_MALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, moved }));
               } catch (error) {
-                const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#male-body-model')?.value || null, loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null, loadError: window.__optimum3DMale?.lastLoadError || null, state: window.__optimum3DMale?.bodyModelState?.() || null }));
+                const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#male-body-model')?.value || null, loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null, loadError: window.__optimum3DMale?.lastLoadError || null, candidateAudit: window.__optimum3DMale?.lastCandidateAudit || null, state: window.__optimum3DMale?.bodyModelState?.() || null }));
                 maleCandidateResults.push({ id, result: 'not-validated', error: error.message, diagnostic });
                 console.log('UPLOADED_MALE_SKIN_NOT_VALIDATED', JSON.stringify({ id, error: error.message, diagnostic }));
                 await page.locator('#male-body-model').selectOption('base-male-v1');
