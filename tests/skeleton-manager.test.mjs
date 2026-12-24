@@ -25,7 +25,8 @@ test("coverage report does not silently accept unmapped bones",()=>{
  assert.equal(compareRigCoverage(profile,{compatible:false,sourceToTarget:{0:0},unsupported:[{name:"jaw",reason:"no mapping"}]}).compatible,false);
 });
 test("inspects original GLTF skeletons without mutating or merging them",()=>{
- const mesh=(name)=>({isSkinnedMesh:true,name,skeleton:{bones:bones.map(name=>({name}))},geometry:{getAttribute(key){if(key==="position")return{count:2};if(key==="skinIndex")return{count:2,itemSize:4,getComponent(v,s){return s===0?0:0;}};if(key==="skinWeight")return{count:2,itemSize:4,getComponent(v,s){return s===0?1:0;}};return null;}}});
+ const sharedBones=bones.map(name=>({name}));
+ const mesh=(name)=>({isSkinnedMesh:true,name,skeleton:{bones:sharedBones},geometry:{getAttribute(key){if(key==="position")return{count:2};if(key==="skinIndex")return{count:2,itemSize:4,getComponent(v,s){return s===0?0:0;}};if(key==="skinWeight")return{count:2,itemSize:4,getComponent(v,s){return s===0?1:0;}};return null;}}});
  const meshes=[mesh("body-a"),mesh("body-b")];
  const scene={traverse(fn){meshes.forEach(fn);}};
  const result=inspectSkinnedScene({id:"native-female",label:"Native Female",kind:"female",scene});
