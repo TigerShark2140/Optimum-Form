@@ -32,6 +32,12 @@ test("inspects original GLTF skeletons without mutating or merging them",()=>{
  assert.equal(result.valid,true);assert.equal(result.meshCount,2);assert.equal(result.rigCount,1);
  assert.equal(result.rigs[0].nativeRig,true);assert.equal(result.rigs[0].boneCount,bones.length);assert.deepEqual(result.rigs[0].boneNames,bones);
 });
+test("does not merge unrelated native rigs that reuse the same bone names",()=>{
+ const makeMesh=(name)=>({isSkinnedMesh:true,name,skeleton:{bones:bones.map(boneName=>({name:boneName}))},geometry:{getAttribute(key){return key==="position"?{count:1}:key==="skinIndex"?{count:1,itemSize:4,getComponent(){return 0;}}:key==="skinWeight"?{count:1,itemSize:4,getComponent(v,s){return s===0?1:0;}}:null;}}});
+ const first=makeMesh("same-names-a"),second=makeMesh("same-names-b");
+ const result=inspectSkinnedScene({id:"same-names",label:"Same Names",kind:"unisex",scene:{traverse(fn){fn(first);fn(second);}}});
+ assert.equal(result.rigCount,2);
+});
 test("reports multiple distinct native skeletons separately",()=>{
  const first={isSkinnedMesh:true,name:"body-a",skeleton:{bones:bones.map(name=>({name}))},geometry:{getAttribute(key){return key==="position"?{count:1}:key==="skinIndex"?{count:1,itemSize:4,getComponent(){return 0;}}:key==="skinWeight"?{count:1,itemSize:4,getComponent(v,s){return s===0?1:0;}}:null;}}};
  const second={...first,name:"body-b",skeleton:{bones:[...bones,"extra"].map(name=>({name}))}};
