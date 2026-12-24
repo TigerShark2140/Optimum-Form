@@ -80,19 +80,19 @@ function createAlternateMalePoseRig(root,visibleMeshes){
  const skinnedSource=visibleMeshes.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
  const bones=skinnedSource?.skeleton?.bones?.length?[...skinnedSource.skeleton.bones]:[];
  if(!bones.length)root.traverse(object=>{if(object.isBone)bones.push(object);});
- const cleanName=bone=>String(bone.name||"").replace(/^mixamorig[:_]?/i,"").replace(/_\\d+$/,"").toLowerCase();
+ const cleanName=bone=>String(bone.name||"").replace(/^mixamorig[:_]?/i,"").replace(/_\d+$/,"").toLowerCase();
  const sideRank=bone=>{const name=cleanName(bone);return /left|l$/.test(name)?0:/right|r$/.test(name)?1:2;};
  const sorted=items=>items.sort((a,b)=>sideRank(a)-sideRank(b));
  const byPattern=pattern=>sorted(bones.filter(bone=>pattern.test(cleanName(bone))));
- const shoulders=byPattern(/(?:leftarm|rightarm|upperarm)/);
- if(!shoulders.length)shoulders.push(...byPattern(/shoulder/));
+ const shoulders=byPattern(/^(?:leftarm|rightarm|upperarm(?:01)?[lr]?)$/);
+ if(!shoulders.length)shoulders.push(...byPattern(/^(?:shoulder(?:01)?[lr]?)$/));
  const joints={
   shoulders,
-  elbows:byPattern(/(?:forearm|lowerarm)/),
-  wrists:byPattern(/(?:hand|wrist)/),
-  hips:byPattern(/(?:upleg|upperleg)/),
-  knees:byPattern(/(?:lowerleg|calf|shin|knee)/),
-  ankles:byPattern(/(?:foot|ankle)/),
+  elbows:byPattern(/^(?:forearm[lr]?|lowerarm(?:01)?[lr]?)$/),
+  wrists:byPattern(/^(?:hand[lr]?|wrist[lr]?)$/),
+  hips:byPattern(/^(?:upleg[lr]?|upperleg(?:01)?[lr]?)$/),
+  knees:byPattern(/^(?:lowerleg(?:01)?[lr]?|calf[lr]?|shin[lr]?|knee[lr]?)$/),
+  ankles:byPattern(/^(?:foot[lr]?|ankle[lr]?)$/),
   spine:byPattern(/spine/),
   neck:byPattern(/neck/)
  };
