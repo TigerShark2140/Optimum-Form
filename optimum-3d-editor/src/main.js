@@ -2440,6 +2440,9 @@ async function setFemaleBodyModel(id){
   if(window.__optimum3DFemale)window.__optimum3DFemale.bodyModelState=()=>({id:femaleBodyModelId,articulated:femaleBodyModelId==="base-female-v1"||!!femaleStaticModels.get(femaleBodyModelId)?.articulated,source:model?.source||"female-base-mesh-base_female.glb",visible:model?.scene?.visible??!!femalePosingBody?.scene?.visible,meshCount:model?.visibleMeshes?.length||femalePosingBody?.visibleMeshes?.length||0,rigTransfer:model?.rigTransfer||null,hiddenMeshNames:model?.hiddenMeshes||[],visibleMeshNames:model?.visibleMeshes?.map(mesh=>mesh.name)||femalePosingBody?.visibleMeshes?.map(mesh=>mesh.name)||[],height:model?.height||femalePosingBody?.bounds?.max?.[1]||null});
   return true;
  }catch(error){
+  window.__optimum3DFemale=window.__optimum3DFemale||{};
+  window.__optimum3DFemale.lastLoadError=error?.stack||error?.message||String(error);
+  window.__optimum3DFemale.lastLoadErrorId=id;
   console.error("Female model load failed:",error);if(femaleBodyModelSelect)femaleBodyModelSelect.value=femaleBodyModelId;
   setStatus("Female model failed to load",true);$("#female-model-articulation-note").textContent=error?.message||String(error);return false;
  }
