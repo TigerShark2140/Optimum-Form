@@ -333,7 +333,7 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
  if(viewerPartsSexSelect){viewerPartsSexSelect.parentElement.hidden=activeSection!=="parts";viewerPartsSexSelect.value=viewerPartsSex;}
  for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
   const kind=select.dataset.viewerPartKind;
-  const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
+  const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'+(activeSection==="parts"?'[data-appearance-host="parts"]':""));
   if(!source)continue;
   const selected=source.multiple?[...source.selectedOptions].map(option=>option.value):[source.value];
   select.replaceChildren(...[...source.options].map(option=>option.cloneNode(true)));
@@ -346,7 +346,7 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
 viewerPartsSexSelect?.addEventListener("change",()=>refreshViewerPartSelectors(viewerPartsSexSelect.value));
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
- const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
+ const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'+(activeSection==="parts"?'[data-appearance-host="parts"]':""));
  if(!source)return;
  if(select.multiple){
   const selected=new Set([...select.selectedOptions].map(option=>option.value).filter(value=>value!=="none"));
