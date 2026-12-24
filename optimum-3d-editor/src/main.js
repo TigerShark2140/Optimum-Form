@@ -314,9 +314,14 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":"male"
 }
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":"male";
- let value=select.multiple?[...select.selectedOptions].map(option=>option.value).filter(item=>item!=="none") : select.value;
- if(select.multiple&&!value.length)value=["none"];
- window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{host:"model",sex,kind,value}}));
+ const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
+ if(!source)return;
+ if(select.multiple){
+  const selected=new Set([...select.selectedOptions].map(option=>option.value).filter(value=>value!=="none"));
+  if(!selected.size)selected.add("none");
+  [...source.options].forEach(option=>option.selected=selected.has(option.value));
+ }else source.value=select.value;
+ source.dispatchEvent(new Event("change",{bubbles:true}));
 }));
 refreshViewerPartSelectors("male");
 document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach(source=>source.addEventListener("change",()=>{
