@@ -855,7 +855,10 @@ const maleSTLPartCatalog=[
  {id:"stl-male-689147-solid",file:"We_Are_Beautiful_–_689147-PLNN-1_–_solid.stl",label:"689147 · PLNN solid"},
  {id:"stl-male-700018-solid",file:"We_Are_Beautiful_–_700018-PLNN-1_–_solid.stl",label:"700018 · PLNN solid"},
  {id:"stl-male-700018-surface",file:"We_Are_Beautiful_–_700018-PLNN-1_–_surface.stl",label:"700018 · PLNN surface"},
- {id:"stl-male-700018-plrn-solid",file:"We_Are_Beautiful_–_700018-PLRN-1_–_solid.stl",label:"700018 · PLRN solid"}
+ {id:"stl-male-700018-plrn-solid",file:"We_Are_Beautiful_–_700018-PLRN-1_–_solid.stl",label:"700018 · PLRN solid"},
+ {id:"stl-male-eldkatten-phallus",file:"EldkattenPhallus_k.stl",label:"Eldkatten Phallus · STL",folder:"../../"},
+ {id:"stl-male-127818-surface",file:"We_Are_Beautiful_–_127818-PSRX-1_–_surface.stl",label:"127818 · PSRX surface",folder:"../../"},
+ {id:"stl-male-842635-solid",file:"We_Are_Beautiful_–_842635-PSNN-1_–_solid.stl",label:"842635 · PSNN solid",folder:"../../"}
 ];
 const stlPartOptionsGroup=document.createElement("optgroup");
 stlPartOptionsGroup.label="Male STL parts · converted on selection";
@@ -2203,7 +2206,11 @@ function syncBodyModelSelectors(){
 maleBodyModelSelect?.addEventListener("change",()=>{void setMaleBodyModel(maleBodyModelSelect.value);});
 const maleStaticModelSources={
  "free-rigged-male-v1":{file:"free_rigged_male_basemesh.glb",label:"Free Rigged Male Base Mesh"},
- "male-figure-study-v1":{file:"male_figure_study__base_mesh.glb",label:"Male Figure Study"}
+ "male-figure-study-v1":{file:"male_figure_study__base_mesh.glb",label:"Male Figure Study"},
+ "male-anatomy-figure-v1":{file:"male_anatomy_figure.glb",label:"Male Anatomy Figure"},
+ "male-muscle-detail-v1":{file:"male_base_mesh_with_muscle_detail.glb",label:"Male Muscle Detail"},
+ "male-body-v1":{file:"male_body.glb",label:"Male Body"},
+ "male-by-william-v1":{file:"male_by_william.glb",label:"Male by William"}
 };
 async function loadStaticMaleModel(id){
  if(maleStaticModels.has(id))return maleStaticModels.get(id);
@@ -2281,7 +2288,10 @@ async function setMaleBodyModel(id){
 }
 const femaleStaticModelSources={
  "free-base-female-v1":{file:"free_base_body_female_nude.glb",label:"Free Base Body Female"},
- "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"}
+ "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"},
+ "female-anatomy-highpoly-v1":{file:"female_anatomy__women_highpoly.glb",label:"Female Anatomy High Poly"},
+ "nude-female-textured-v1":{file:"nude_female_with_hair_textured.glb",label:"Nude Female Textured"},
+ "sexy-girl-v1":{file:"sexy_girl_made_for_animation_gaming_maya_etc_..glb",label:"Female Model Study"}
 };
 function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
  if(!masterBody)throw new Error("The approved "+kind+" master rig is not ready.");
