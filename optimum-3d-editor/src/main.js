@@ -2429,6 +2429,7 @@ async function loadStaticFemaleModel(id){
  });
  if(!visibleMeshes.length)throw new Error(source.label+" did not contain a usable body surface after excluding clothing and hair meshes.");
  root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const meshBoundsAudit=auditCandidateMeshBounds(visibleMeshes);
  window.__optimum3DFemale=window.__optimum3DFemale||{};window.__optimum3DFemale.lastBoundsAudit={id,label:source.label,worldBounds:{min:bounds.min.toArray(),max:bounds.max.toArray(),size:size.toArray()},meshBoundsAudit,nativeRigAudit:nativeRigRegistration.audit};
  if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions (bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; per-mesh geometry bounds are available in window.__optimum3DFemale.lastBoundsAudit).");
