@@ -36,3 +36,23 @@ test("legacy viewport and eraser history buttons are removed from their old loca
   assert.doesNotMatch(main, /\$\("#eraser-undo"\)\?\.addEventListener/);
   assert.doesNotMatch(main, /\$\("#model-eraser-undo"\)\?\.addEventListener/);
 });
+
+test("Control Centre exposes working item-move and eraser toggles", () => {
+  assert.match(html, /id="control-select-move"/);
+  assert.match(html, /id="control-eraser-toggle"/);
+  assert.match(main, /function setControlCentreTool\(tool\)/);
+  assert.match(main, /partsToolSelect\.value=tool/);
+  assert.match(main, /\$\("#model-eraser-activate"\)\?\.click\(\)/);
+  assert.match(main, /eraserRotateView=false;controls\.enableRotate=false/);
+});
+
+test("viewer part selector is above the 3D window and offers model appearance categories", () => {
+  const selectorIndex = html.indexOf('id="viewer-part-selector"');
+  const viewerIndex = html.indexOf('class="viewport"');
+  assert.ok(selectorIndex >= 0 && selectorIndex < viewerIndex);
+  for (const id of ["viewer-part-eyes", "viewer-part-hair", "viewer-part-genitalia", "viewer-part-clothing", "viewer-part-skin-tone"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(main, /function refreshViewerPartSelectors\(/);
+  assert.match(main, /optimum-appearance-change/);
+});
