@@ -30,7 +30,7 @@ test("inspects original GLTF skeletons without mutating or merging them",()=>{
  const scene={traverse(fn){meshes.forEach(fn);}};
  const result=inspectSkinnedScene({id:"native-female",label:"Native Female",kind:"female",scene});
  assert.equal(result.valid,true);assert.equal(result.meshCount,2);assert.equal(result.rigCount,1);
- assert.equal(result.rigs[0].nativeRig,true);assert.equal(result.rigs[0].boneCount,bones.length);
+ assert.equal(result.rigs[0].nativeRig,true);assert.equal(result.rigs[0].boneCount,bones.length);assert.deepEqual(result.rigs[0].boneNames,bones);
 });
 test("reports multiple distinct native skeletons separately",()=>{
  const first={isSkinnedMesh:true,name:"body-a",skeleton:{bones:bones.map(name=>({name}))},geometry:{getAttribute(key){return key==="position"?{count:1}:key==="skinIndex"?{count:1,itemSize:4,getComponent(){return 0;}}:key==="skinWeight"?{count:1,itemSize:4,getComponent(v,s){return s===0?1:0;}}:null;}}};
