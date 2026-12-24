@@ -519,6 +519,9 @@ jobs:
           const bodyErasePoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
           if (!bodyErasePoint) throw new Error('Could not find a visible body surface point to test component restoration.');
           await page.locator('#parts-tool').selectOption('erase');
+          // Erasing is an editing gesture, so disable camera orbit in the shared Control Centre first.
+          await page.locator('#control-rotate-view').click();
+          if (await page.locator('#control-rotate-view').getAttribute('aria-pressed') !== 'false') throw new Error('Control Centre must disable camera rotation before an erase stroke.');
           await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), bodyErasePoint);
           const bodyErased = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (bodyErased.erasedFaces < 1) throw new Error('Body component erase test did not remove any triangles before restoration: ' + JSON.stringify(bodyErased));
