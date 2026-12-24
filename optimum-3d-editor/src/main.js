@@ -2437,9 +2437,19 @@ async function loadStaticFemaleModel(id){
  if(!visibleMeshes.length)throw new Error(source.label+" did not contain a usable body surface after excluding clothing and hair meshes.");
  root.updateMatrixWorld(true);
  const meshBoundsAudit=auditCandidateMeshBounds(visibleMeshes);
- // Some GLTF roots contain skinned meshes whose aggregate root bounds omit
- // deformed geometry. Normalize from the union of each visible mesh's world bounds.
- const bounds=new THREE.Box3();for(const mesh of visibleMeshes)bounds.union(new THREE.Box3().setFromObject(mesh));
+ // Measure candidate geometry in model-root space. Some downloaded GLBs bake
+ // a tiny unit conversion into the scene root; world-space bounds then report
+ // centimetres for a full-height model. Removing only the root transform keeps
+ // child transforms intact and gives normalization a stable source envelope.
+ const inverseRoot=root.matrixWorld.clone().invert();
+ const bounds=new THREE.Box3();
+ for(const mesh of visibleMeshes){
+  if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+  if(mesh.geometry.boundingBox){
+   const meshInRoot=inverseRoot.clone().multiply(mesh.matrixWorld);
+   bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(meshInRoot));
+  }
+ }
  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  window.__optimum3DFemale=window.__optimum3DFemale||{};window.__optimum3DFemale.lastBoundsAudit={id,label:source.label,worldBounds:{min:bounds.min.toArray(),max:bounds.max.toArray(),size:size.toArray()},meshBoundsAudit,nativeRigAudit:nativeRigRegistration.audit};
  if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions (bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; per-mesh geometry bounds are available in window.__optimum3DFemale.lastBoundsAudit).");
