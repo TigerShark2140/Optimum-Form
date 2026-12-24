@@ -10,7 +10,7 @@ test("validates an independently rigged body profile",()=>{
 });
 test("rejects missing rigs, missing influences and out-of-range bone references",()=>{
  assert.equal(inspectSkeletonProfile({id:"bad",label:"Bad",kind:"female",bones:[],usedBoneIndices:[],meshCount:0}).valid,false);
- assert.match(()=>createSkeletonManager().register({id:"bad",label:"Bad",kind:"female",bones,usedBoneIndices:[99],meshCount:1}),/Skeleton profile rejected/);
+ assert.throws(()=>createSkeletonManager().register({id:"bad",label:"Bad",kind:"female",bones,usedBoneIndices:[99],meshCount:1}),/Skeleton profile rejected/);
 });
 test("keeps candidate rig profiles isolated and independently selectable",()=>{
  const manager=createSkeletonManager();
