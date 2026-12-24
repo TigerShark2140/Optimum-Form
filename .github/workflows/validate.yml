@@ -926,11 +926,13 @@ jobs:
               browserErrors: window.__optimumEditorErrors || []
             }));
             maleRigError = 'Alternate male skin validation failed: ' + JSON.stringify(diagnostic) + ' | ' + error.message;
-            await page.locator('#male-tab').click();
-            await page.locator('#skin-layer-tab').click();
+            await page.locator('#male-tab').click({ force: true });
+            await page.locator('#skin-layer-tab').click({ force: true });
             await page.locator('#male-body-model').selectOption('base-male-v1');
+            await page.waitForFunction(() => document.querySelector('#male-body-model')?.value === 'base-male-v1');
           }
-          await page.locator('#parts-tab').click();
+          await page.locator('#parts-tab').click({ force: true });
+          await page.waitForFunction(() => document.querySelector('#parts-tab')?.getAttribute('aria-selected') === 'true' && !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
           await page.locator('#parts-target').selectOption('none');
           await page.locator('#parts-target').selectOption('stl-male-148876');
           await page.waitForFunction(() => window.__optimumPartsEditor?.stlPartState?.().loaded === true, null, { timeout: 30000 });
