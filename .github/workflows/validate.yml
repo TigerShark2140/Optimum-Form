@@ -401,10 +401,12 @@ jobs:
           if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || await page.locator('#model-canvas').isVisible() || !(await page.locator('#other-placeholder').isVisible())) throw new Error('Parts & Apparel must show an empty placeholder, not an unselected model preview.');
           if (!(await page.locator('#viewer-part-selector').isVisible()) || !(await page.locator('#viewer-parts-sex').isVisible())) throw new Error('The Model Part Selector is missing above the Parts & Apparel viewer.');
           await page.locator('#viewer-parts-sex').selectOption('female');
+          if ((await page.locator('#parts-target').inputValue()) !== 'female-body') throw new Error('Female Parts selector did not switch the Parts target to the female model.');
           if (!(await page.locator('#viewer-part-genitalia option').count())) throw new Error('Female part selectors did not populate in Parts & Apparel.');
           await page.locator('#viewer-part-hair').selectOption('top-bun');
           if (await page.evaluate(() => window.__optimumAppearance.partsState().female.hair) !== 'top-bun') throw new Error('Parts selector did not update the independent Female appearance state.');
           await page.locator('#viewer-parts-sex').selectOption('male');
+          if ((await page.locator('#parts-target').inputValue()) !== 'male-body') throw new Error('Male Parts selector did not switch the Parts target to the male model.');
           await page.locator('#viewer-part-hair').selectOption('crew-cut');
           if (await page.evaluate(() => window.__optimumAppearance.partsState().male.hair) !== 'crew-cut') throw new Error('Parts selector did not update the independent Male appearance state.');
           await page.locator('#parts-target').selectOption('male-body');
