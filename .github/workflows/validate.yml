@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories]
+    branches: [development, main, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -516,12 +516,16 @@ jobs:
             return { status: document.querySelector('#parts-editor-status')?.textContent || '', count: rows.length, target: row?.target, meshName: row?.meshName, boneNames: row?.boneNames, attributes: Object.keys(row?.attributes || {}), encoding: row?.encoding, positionBytes: row?.attributes?.position?.byteLength || 0, skinWeightBytes: row?.attributes?.skinWeight?.byteLength || 0, compressedBytes: row?.payload?.length || 0 };
           });
           if (!savedBodyComponent.status.includes('Saved') || savedBodyComponent.count !== 1 || savedBodyComponent.target !== 'male-body' || !savedBodyComponent.meshName || !savedBodyComponent.boneNames?.length || !savedBodyComponent.attributes.includes('position') || savedBodyComponent.encoding !== 'gzip-binary-base64' || savedBodyComponent.compressedBytes < 16 || savedBodyComponent.positionBytes < 16 || !savedBodyComponent.attributes.includes('skinWeight') || savedBodyComponent.skinWeightBytes < 16 || !savedBodyComponent.attributes.includes('color')) throw new Error('Saving a body component must preserve its geometry and skin-weight rig data: ' + JSON.stringify(savedBodyComponent));
+          await page.locator('#parts-tool').selectOption('erase');
+          // The Control Centre button can scroll the page; disable orbit before calculating the fresh viewport-relative hit point.
+          await page.locator('#control-rotate-view').click();
+          if (await page.locator('#control-rotate-view').getAttribute('aria-pressed') !== 'false') throw new Error('Control Centre must disable camera rotation before an erase stroke.');
           const bodyErasePoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
           if (!bodyErasePoint) throw new Error('Could not find a visible body surface point to test component restoration.');
-          await page.locator('#parts-tool').selectOption('erase');
           await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), bodyErasePoint);
-          const bodyErased = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (bodyErased.erasedFaces < 1) throw new Error('Body component erase test did not remove any triangles before restoration: ' + JSON.stringify(bodyErased));
+          const bodyEraseDiagnostics = await page.evaluate(() => ({ state: window.__optimumPartsEditor.state(), eraserDebug: window.__optimumEraserDebug || null }));
+          const bodyErased = bodyEraseDiagnostics.state;
+          if (bodyErased.erasedFaces < 1) throw new Error('Body component erase test did not remove any triangles before restoration: ' + JSON.stringify(bodyEraseDiagnostics));
           await page.locator('#parts-body-component-list').selectOption('0');
           await page.locator('#parts-load-body-component').click();
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Restored'), null, { timeout: 30000 });

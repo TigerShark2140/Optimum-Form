@@ -40,5 +40,8 @@ test("Parts & Apparel retains its independent controls and editor layout", () =>
   assert.match(html, /data-appearance-host="parts" data-appearance-panel="female"/);
   assert.match(html, /id="parts-target"/);
   assert.match(html, /id="parts-save-new-part"/);
-  assert.match(html, /id="parts-zoom-in"/);
+  assert.match(html, /id="control-centre"/);
+  assert.match(html, /id="control-zoom-in"/);
+  assert.match(html, /id="control-zoom-out"/);
+  assert.doesNotMatch(html, /id="parts-zoom-in"/);
 });

@@ -5,18 +5,20 @@ import { readFile } from "node:fs/promises";
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 
-test("Male and Female tabs expose independent model editing and erasing widgets", () => {
-  for (const id of ["model-editing-widget", "model-erasing-widget", "model-edit-component", "model-edit-tool", "model-eraser-mode", "model-eraser-activate", "model-eraser-undo", "model-eraser-redo", "model-eraser-reset"]) {
+test("Male and Female tabs retain editing tools while history controls live in the shared Control Centre", () => {
+  for (const id of ["model-editing-widget", "model-erasing-widget", "model-edit-component", "model-edit-tool", "model-eraser-mode", "model-eraser-activate"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
-  assert.match(main, /function getCurrentEditableMeshes\(\)/);
-  assert.match(main, /activeSection==="female"\?femalePosingBody:activeSection==="male"\?malePosingBody:null/);
-  assert.match(main, /const modelMode=\(activeSection==="male"\|\|activeSection==="female"\)&&activeLayer==="skin"/);
-  assert.match(main, /function erasePartsAt\(event\)/);
+  for (const id of ["control-undo", "control-redo", "control-reset-erased", "control-rotate-object", "control-rotate-view"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.ok(main.includes("function getCurrentEditableMeshes()"));
+  assert.ok(main.includes('activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null'));
+  assert.ok(main.includes('const modelMode=(activeSection==="male"||activeSection==="female")&&activeLayer==="skin"'));
+  assert.ok(main.includes("function erasePartsAt(event)"));
   assert.match(main, /modelEditTool="erase"/);
   assert.match(main, /model-eraser-activate/);
 });
-
 test("female body selector exposes three articulated models with shared rig transfer", () => {
   assert.match(html, /Base female body · Articulated/);
   assert.match(html, /Free Base Body Female · Articulated/);
