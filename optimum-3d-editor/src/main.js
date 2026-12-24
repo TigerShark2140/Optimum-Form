@@ -2246,7 +2246,12 @@ async function loadStaticMaleModel(id){
   }
   object.userData.skinLayer=true;object.userData.posingBody=true;visibleMeshes.push(object);
  });
- if(!visibleMeshes.length)throw new Error(source.label+" contains no usable skin meshes.");
+ if(!visibleMeshes.length){
+  const detail=id==="male-muscle-detail-v1"
+   ?" The only identified mesh is excluded as an eye component (material: Merged_eye_form1_Flat); this asset is not a complete body skin. Keep it out of the skin selector and assess it separately as a possible eye/face part after geometry inspection."
+   :" The model has no remaining visible body-surface meshes after accessory filtering.";
+  throw new Error(source.label+" contains no usable skin meshes."+detail);
+ }
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  if(!Number.isFinite(size.y)||size.y<.5)throw new Error(source.label+" has invalid body dimensions (bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; visible meshes "+visibleMeshes.length+").");
  const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
