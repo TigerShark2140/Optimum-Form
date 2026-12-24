@@ -343,7 +343,11 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
   }else select.value=selected[0]||"";
  }
 }
-viewerPartsSexSelect?.addEventListener("change",()=>refreshViewerPartSelectors(viewerPartsSexSelect.value));
+viewerPartsSexSelect?.addEventListener("change",()=>{
+ viewerPartsSex=viewerPartsSexSelect.value;
+ if(partsTargetSelect){partsTargetSelect.value=viewerPartsSex+"-body";partsTargetSelect.dispatchEvent(new Event("change",{bubbles:true}));}
+ refreshViewerPartSelectors(viewerPartsSex);
+});
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
  const source=document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'+(activeSection==="parts"?'[data-appearance-host="parts"]':""));
