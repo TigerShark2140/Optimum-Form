@@ -6,6 +6,7 @@ import { createAppearanceSet } from "./appearance-renderer.js?v=27";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=22";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=2";
 import { loadSTLPart } from "./stl-part-loader.js?v=1";
+import { createSkeletonManager, inspectSkinnedScene } from "./skeleton-manager.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
@@ -52,6 +53,19 @@ let femaleBodyModelId="base-female-v1";
 let maleBodyModelId="base-male-v1";
 const femaleStaticModels=new Map();
 const maleStaticModels=new Map();
+const skeletonManager=createSkeletonManager();
+window.__optimum3DSkeletonManager={
+ list:kind=>skeletonManager.list(kind).map(({id,label,kind,boneCount,meshCount,usedBoneIndices})=>({id,label,kind,boneCount,meshCount,usedBoneIndices:[...usedBoneIndices]})),
+ get:id=>skeletonManager.get(id)||null
+};
+function registerCandidateNativeRigs({id,label,kind,scene}){
+ const audit=inspectSkinnedScene({id,label,kind,scene});
+ const profiles=[];
+ if(audit.valid)for(const rig of audit.rigs){
+  profiles.push(skeletonManager.register({id:rig.id,label:label+" · Native Rig "+profiles.length+1,kind,bones:rig.boneNames,usedBoneIndices:rig.usedBoneIndices,meshCount:rig.meshCount,sourceRigId:rig.id}));
+ }
+ return{audit,profiles};
+}
 function createAlternateMalePoseRig(root,visibleMeshes){
  const skinnedSource=visibleMeshes.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
  const bones=skinnedSource?.skeleton?.bones?.length?[...skinnedSource.skeleton.bones]:[];
@@ -2217,6 +2231,7 @@ async function loadStaticMaleModel(id){
  const source=maleStaticModelSources[id];if(!source)throw new Error("Unknown male model option.");
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
  const root=gltf.scene;root.name=source.label+" · Rig transfer pending";
+ const nativeRigRegistration=registerCandidateNativeRigs({id,label:source.label,kind:"male",scene:root});
  const visibleMeshes=[],hiddenMeshes=[];
  const maleExcluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\s_-]*hair|scalp[\s_-]*hair|hair|eyebrow|tongue|teeth|eye|short02/i;
  root.traverse(object=>{
@@ -2251,7 +2266,7 @@ async function loadStaticMaleModel(id){
   root.name=source.label+" · Shared Male Rig Articulated";
  }
  root.userData.nonArticulated=false;
- const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig};
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
  maleStaticModels.set(id,result);return result;
 }
 function syncMaleBodyVisibility(){
@@ -2381,6 +2396,7 @@ async function loadStaticFemaleModel(id){
  const source=femaleStaticModelSources[id];if(!source)throw new Error("Unknown female model option.");
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
  const root=gltf.scene;root.name=source.label+" · Non-articulated";root.userData.nonArticulated=true;
+ const nativeRigRegistration=registerCandidateNativeRigs({id,label:source.label,kind:"female",scene:root});
  const visibleMeshes=[],hiddenMeshes=[];
  // Exclude hair and garments, but do not hide the pubic skin surface itself.
  const excluded=/pubic[\s_-]*hair|underwear|panty|panties|bra|lingerie|clothing|garment|shorts|hair/i;
@@ -2404,7 +2420,7 @@ async function loadStaticFemaleModel(id){
  femaleRoot.add(root);
  let rigTransfer;
  try{rigTransfer=bindAlternateFemaleSkin(root,visibleMeshes);root.name=source.label+" · Articulated";root.userData.nonArticulated=false;}catch(error){femaleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved female rig: "+(error?.message||String(error)));}
- const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},height:size.y,articulated:true,rigTransfer};
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},height:size.y,articulated:true,rigTransfer,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
  femaleStaticModels.set(id,result);return result;
 }
 function syncFemaleBodyVisibility(){
