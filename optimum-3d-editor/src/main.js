@@ -2135,6 +2135,10 @@ partsTargetSelect?.addEventListener("change",async()=>{
  selectedPartMesh=null;
  const target=partsTargetSelect.value;
  syncPartsMainModelSelector();
+ if(target==="female-body"&&!femaleReady){
+  const loaded=await loadFemaleModel();
+  if(!loaded){partsTargetSelect.value="none";refreshPartsEditor();syncPartsEmptyState();partsMessage("Could not load the female body for Parts & Apparel: "+(window.__optimum3DFemale?.lastLoadError||"female model unavailable"));return;}
+ }
  if(target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.has(femaleBodyModelId)){
   try{await loadStaticFemaleModel(femaleBodyModelId);}
   catch(error){partsTargetSelect.value="none";refreshPartsEditor();syncPartsEmptyState();partsMessage("Could not load the selected female skin: "+(error?.message||String(error)));return;}
