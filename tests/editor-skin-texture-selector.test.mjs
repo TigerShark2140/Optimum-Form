@@ -16,7 +16,7 @@ test("Control Centre exposes the local skin texture selector and live status",()
 
 test("Male and Female use the local CC0 texture library without runtime third-party requests",()=>{
  assert.match(main,/createSkinTextureLibrary/);
- assert.match(main,/female-skin-weight-transfer\\.js\\?v=4/);
+ assert.match(main,/female-skin-weight-transfer\.js\?v=4/);
  assert.match(main,/skin-texture-library\.js\?v=1/);
  assert.match(main,/new THREE\.TextureLoader\(\)/);
  assert.match(main,/skinTextureLibrary\.list\(sex\)/);
