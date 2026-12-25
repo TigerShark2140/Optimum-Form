@@ -13,7 +13,10 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/chunkSize=1800/);
  assert.match(main,/await new Promise\(resolve=>requestAnimationFrame\(\(\)=>resolve\(\)\)\)/);
  assert.match(main,/try\{rigTransfer=await bindAlternateFemaleSkin\(root,visibleMeshes\);/);
- assert.match(main,/femaleBodyModelSelect\.disabled=true/);\n assert.match(main,/function syncFemaleRigControls\\(\\)/);\n assert.match(main,/activeSection=section;syncFemaleRigControls\\(\\)/);\n assert.match(main,/syncMaleBodyVisibility\\(\\);syncFemaleRigControls\\(\\)/);
+ assert.match(main,/femaleBodyModelSelect\.disabled=true/);
+ assert.match(main,/function syncFemaleRigControls\\(\\)/);
+ assert.match(main,/activeSection=section;syncFemaleRigControls\\(\\)/);
+ assert.match(main,/syncMaleBodyVisibility\\(\\);syncFemaleRigControls\\(\\)/);
  assert.match(main,/Loading the selected model\. The editor remains responsive/);
  assert.match(main,/"female-anatomy-highpoly-v1":\{file:"female_anatomy__women_highpoly\.glb"/);
  assert.match(main,/const transfer=transferWeights\(targetPositions\.subarray\(start\*3,end\*3\)\)/);
