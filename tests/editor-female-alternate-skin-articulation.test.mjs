@@ -10,7 +10,7 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/async function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
  assert.match(main,/const transferWeights=createSkinWeightTransferIndex/);
- assert.match(main,/chunkSize=1800/);
+ assert.match(main,/measureChunkSize=12000,transferChunkSize=1800/);
  assert.ok(main.includes("const yieldToFrame=()=>new Promise(resolve=>{let settled=false;const timer=setTimeout("));
  assert.ok(main.includes("requestAnimationFrame(()=>{if(settled)return;settled=true;clearTimeout(timer);resolve();})"));
  assert.ok(main.includes("await yieldToFrame();"));
