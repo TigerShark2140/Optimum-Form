@@ -16,7 +16,7 @@ test('male and female body models use their native articulated GLB skin surfaces
   assert.match(loader, /setPosingBodyJoint/);
   assert.match(loader, /optimumRestQuaternion/);
   assert.match(main, /function syncMaleBodyVisibility\(\)/);
-  assert.match(main, /malePosingBody\.scene\.visible=skinVisible&&maleBodyModelId==="base-male-v1"/);
+  assert.match(main, /malePosingBody\.scene\.visible=skinVisible&&baseOrOverlay/);
   assert.match(main, /function syncFemaleBodyVisibility\(\)/);
   assert.match(main, /femalePosingBody\.scene\.visible=skinVisible&&femaleBodyModelId==="base-female-v1"/);
 });
