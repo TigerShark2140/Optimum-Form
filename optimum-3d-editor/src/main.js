@@ -2183,7 +2183,7 @@ partsTargetSelect?.addEventListener("change",async()=>{
   selectExternalAnatomy();
   legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
  }
- refreshPartsEditor();syncPartsEmptyState();
+ applyPartsVisibility();refreshPartsEditor();syncPartsEmptyState();
  if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
  const selectedRoot=getPartsRoot();
  if(selectedRoot){
