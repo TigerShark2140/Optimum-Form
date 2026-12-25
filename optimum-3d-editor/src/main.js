@@ -56,12 +56,16 @@ let femaleBodyModelId="base-female-v1";
 let maleBodyModelId="base-male-v1";
 function ensureMaleOverlayVariant(){
  if(!malePosingBody)throw new Error("The approved Male base skin is not ready.");
- if(!maleOverlayVariant)maleOverlayVariant=createSkinnedBodyOverlayVariant({THREE,sourceMeshes:malePosingBody.visibleMeshes,kind:"male"});
+ const sources=(malePosingBody.visibleMeshes||[]).filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
+ if(!sources.length)throw new Error("The approved Male base skin has no articulated source meshes.");
+ if(!maleOverlayVariant)maleOverlayVariant=createSkinnedBodyOverlayVariant({THREE,sourceMeshes:sources,kind:"male"});
  return maleOverlayVariant;
 }
 function ensureFemaleOverlayVariant(){
  if(!femalePosingBody)throw new Error("The approved Female base skin is not ready.");
- if(!femaleOverlayVariant)femaleOverlayVariant=createSkinnedBodyOverlayVariant({THREE,sourceMeshes:femalePosingBody.visibleMeshes,kind:"female"});
+ const sources=(femalePosingBody.visibleMeshes||[]).filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
+ if(!sources.length)throw new Error("The approved Female base skin has no articulated source meshes.");
+ if(!femaleOverlayVariant)femaleOverlayVariant=createSkinnedBodyOverlayVariant({THREE,sourceMeshes:sources,kind:"female"});
  return femaleOverlayVariant;
 }
 function syncOverlayEditableCopies(variant){
