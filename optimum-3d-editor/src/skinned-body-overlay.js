@@ -55,7 +55,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
  };
  return{
   kind,regions,faceCounts,sources,
-  visibleMeshes:()=>Object.values(regions).flat().filter(mesh=>mesh.visible),
+  visibleMeshes:()=>Object.entries(regions).flatMap(([region,meshes])=>active&&(region==="limbs"||(region==="head"&&visibility.head)||(region==="torso"&&visibility.torso))?meshes:[]),
   setVisible,setRegionVisible,
   state:()=>({active,headVisible:visibility.head,torsoVisible:visibility.torso,faceCounts:{...faceCounts},meshCounts:Object.fromEntries(Object.entries(regions).map(([key,list])=>[key,list.length]))})
  };
