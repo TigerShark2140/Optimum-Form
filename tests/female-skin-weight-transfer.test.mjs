@@ -56,3 +56,28 @@ test("keeps exact source indexing for small rigs",()=>{
  });
  assert.equal(result.indexedSourceVertexCount,3);
 });
+
+
+test("asynchronous transfer matches synchronous weights while yielding between chunks", async () => {
+ const options={
+  sourcePositions:new Float32Array([0,0,0,1,0,0,0,1,0,1,1,0]),
+  sourceIndices:new Uint16Array([0,1,0,0,1,2,0,0,2,3,0,0,3,4,0,0]),
+  sourceWeights:new Float32Array([1,0,0,0,.7,.3,0,0,.6,.4,0,0,1,0,0,0])
+ };
+ const targets=new Float32Array([.2,.2,0,.8,.8,0,.5,.5,0]);
+ const transfer=createSkinWeightTransferIndex(options);
+ const synchronous=transfer(targets);
+ let yields=0;
+ const progress=[];
+ const asynchronous=await transfer.async(targets,{
+  chunkSize:1,
+  yieldControl:async()=>{yields++;},
+  onProgress:value=>progress.push(value.progress)
+ });
+ assert.deepEqual([...asynchronous.skinIndex],[...synchronous.skinIndex]);
+ assert.deepEqual([...asynchronous.skinWeight],[...synchronous.skinWeight]);
+ assert.equal(yields,2);
+ assert.deepEqual(progress,[1/3,2/3,1]);
+ assert.equal(asynchronous.maxDistance,synchronous.maxDistance);
+ assert.equal(asynchronous.averageDistance,synchronous.averageDistance);
+});
