@@ -20,6 +20,6 @@ test("both alternate female skins transfer weights to the approved master skelet
 
 test("alternate female model selection keeps pose controls enabled after successful rig transfer",()=>{
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.articulated/);
- assert.match(main,/const articulated=id==="base-female-v1"\|\|!!femaleStaticModels\.get\(id\)\?\.articulated/);
+ assert.match(main,/const articulated=id==="base-female-v1"\|\|id==="female-overlay-v1"\|\|!!femaleStaticModels\.get\(id\)\?\.articulated/);
  assert.match(main,/Pose, joint and breast controls operate on the selected articulated female model/);
 });
