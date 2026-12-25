@@ -1,4 +1,4 @@
-// Transfers the approved female rig's vertex influences onto a different body topology.
+// Transfers the approved body rig's vertex influences onto a different body topology.
 // Coordinates passed to this module must already be in the same neutral rig-root space.
 function coordinate(points,index,axis){return points[index*3+axis];}
 function swap(values,a,b){const value=values[a];values[a]=values[b];values[b]=value;}
@@ -16,13 +16,40 @@ function selectMedian(indices,left,right,nth,points,axis){
   else return;
  }
 }
-function buildTree(points){
- const count=points.length/3,indices=Array.from({length:count},(_,i)=>i);
+// Keep a spatially even representative set for the search tree. Large imported
+// body meshes can contain hundreds of thousands of vertices; indexing every
+// source vertex makes each target lookup unnecessarily expensive. One sample
+// per adaptive voxel retains coverage over the complete body surface.
+function sampleSourceVertices(points,maxSamples=24000){
+ const count=points.length/3;
+ if(count<=maxSamples)return Array.from({length:count},(_,i)=>i);
+ let cellSize=.004,selected=[];
+ for(let attempt=0;attempt<14;attempt++,cellSize*=1.35){
+  const occupied=new Set();selected=[];
+  for(let i=0;i<count;i++){
+   const x=Math.floor(points[i*3]/cellSize),y=Math.floor(points[i*3+1]/cellSize),z=Math.floor(points[i*3+2]/cellSize);
+   const key=x+","+y+","+z;
+   if(occupied.has(key))continue;
+   occupied.add(key);selected.push(i);
+  }
+  if(selected.length<=maxSamples)break;
+ }
+ // A pathological flat or duplicated point cloud can still exceed the cap.
+ // Deterministic even stepping is the final bounded-memory fallback.
+ if(selected.length>maxSamples){
+  const stride=selected.length/maxSamples,limited=[];
+  for(let i=0;i<maxSamples;i++)limited.push(selected[Math.floor(i*stride)]);
+  selected=limited;
+ }
+ return selected;
+}
+function buildTree(points,sourceIndices){
+ const indices=sourceIndices.slice(),count=indices.length;
  function build(start,end,depth){
   if(start>=end)return null;
   const axis=depth%3,middle=(start+end)>>1;
   selectMedian(indices,start,end-1,middle,points,axis);
-  return{index:indices[middle],axis,left:build(start,middle,depth+1),right:build(middle+1,end,depth+1)};
+  return{index:indices[middle],axis,left:build(start,middle,depth+1),right:build(middle+1,end,depth)};
  }
  return build(0,count,0);
 }
@@ -47,15 +74,16 @@ function nearest(tree,points,x,y,z,count){
  visit(tree);
  return best;
 }
-export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,influenceCount=4}){
+export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,influenceCount=4,maxIndexedSourceVertices=24000}){
  const arrays=[sourcePositions,sourceIndices,sourceWeights];
  if(arrays.some(value=>!value||typeof value.length!=="number"))throw new TypeError("Skin weight transfer requires source and target vertex arrays.");
  if(sourcePositions.length%3||sourceIndices.length%4||sourceWeights.length!==sourceIndices.length||sourceIndices.length/4!==sourcePositions.length/3)throw new Error("Skin weight transfer arrays have incompatible vertex counts.");
  if(!sourcePositions.length)throw new Error("Skin weight transfer requires source vertices.");
  if(!Number.isInteger(influenceCount)||influenceCount<1||influenceCount>4)throw new RangeError("Influence count must be between one and four.");
+ if(!Number.isInteger(maxIndexedSourceVertices)||maxIndexedSourceVertices<256)throw new RangeError("The source search index must contain at least 256 vertices.");
  for(let i=0;i<sourcePositions.length;i++)if(!Number.isFinite(sourcePositions[i]))throw new Error("Source skin coordinates must be finite.");
  for(let i=0;i<sourceIndices.length;i++)if(!Number.isInteger(Number(sourceIndices[i]))||Number(sourceIndices[i])<0||Number(sourceIndices[i])>65535)throw new Error("Source rig contains a bone index outside the supported range.");
- const sourceCount=sourcePositions.length/3,tree=buildTree(sourcePositions);
+ const sourceCount=sourcePositions.length/3,sampleIndices=sampleSourceVertices(sourcePositions,maxIndexedSourceVertices),tree=buildTree(sourcePositions,sampleIndices);
  return function transfer(targetPositions){
   if(!targetPositions||targetPositions.length%3)throw new Error("Target skin coordinates must contain complete xyz vertices.");
   const targetCount=targetPositions.length/3,skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4);
@@ -81,7 +109,7 @@ export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sou
    }else strongest.forEach(([bone,weight],slot)=>{skinIndex[vertex*4+slot]=bone;skinWeight[vertex*4+slot]=weight;});
    for(let slot=0;slot<4;slot++)skinWeight[vertex*4+slot]/=sum;
   }
-  return{skinIndex,skinWeight,sourceVertexCount:sourceCount,targetVertexCount:targetCount,influenceCount,maxDistance,averageDistance:targetCount?totalDistance/targetCount:0};
+  return{skinIndex,skinWeight,sourceVertexCount:sourceCount,indexedSourceVertexCount:sampleIndices.length,targetVertexCount:targetCount,influenceCount,maxDistance,averageDistance:targetCount?totalDistance/targetCount:0};
  };
 }
 export function transferSkinWeights(options){
