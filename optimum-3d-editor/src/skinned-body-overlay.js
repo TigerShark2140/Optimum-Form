@@ -46,7 +46,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
  const setVisible=(value,nextVisibility)=>{
   active=!!value;
   if(nextVisibility)setRegions(nextVisibility);else setRegions({});
-  for(const source of sources){source.mesh.visible=active?false:source.visible;if(active)source.mesh.userData.overlaySourceHidden=true;else if(source.overlaySourceHidden===undefined)delete source.mesh.userData.overlaySourceHidden;else source.mesh.userData.overlaySourceHidden=source.overlaySourceHidden;}
+  for(const source of sources){source.mesh.visible=active?false:source.visible&&!source.mesh.userData?.modelEditSourceHidden;if(active)source.mesh.userData.overlaySourceHidden=true;else if(source.overlaySourceHidden===undefined)delete source.mesh.userData.overlaySourceHidden;else source.mesh.userData.overlaySourceHidden=source.overlaySourceHidden;}
   setRegions({});
  };
  const setRegionVisible=(region,value)=>{
