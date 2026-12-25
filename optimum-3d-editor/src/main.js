@@ -109,6 +109,40 @@ function auditCandidateSkinRegions(meshes){
   return{meshName:mesh.name,totalVertices:result.totalVertices,totalFaces:result.totalFaces,faceCounts:result.faceCounts,vertexCounts:result.vertexCounts,boundaryFaceCount:result.boundaryFaceCount,boundaryFaceRatio:result.totalFaces?result.boundaryFaceCount/result.totalFaces:0};
  });
 }
+function auditCandidateRegionSurfaceFit(baseMeshes,overlayMeshes){
+ const collect=meshes=>{
+  const regions={head:[],torso:[]};
+  for(const mesh of meshes||[]){
+   if(!mesh.isSkinnedMesh||!mesh.skeleton)continue;
+   const position=mesh.geometry.getAttribute("position"),skinIndex=mesh.geometry.getAttribute("skinIndex"),skinWeight=mesh.geometry.getAttribute("skinWeight");
+   if(!position||!skinIndex||!skinWeight)continue;
+   mesh.updateWorldMatrix(true,false);mesh.skeleton.update();
+   for(let vertex=0;vertex<position.count;vertex++){
+    const scores={head:0,torso:0,limbs:0};
+    for(let slot=0;slot<4;slot++){
+     const offset=vertex*4+slot,boneIndex=Math.round(skinIndex.array[offset]),weight=skinWeight.array[offset];
+     if(weight>0)scores[regionForBone(mesh.skeleton.bones[boneIndex]?.name)]+=weight;
+    }
+    const region=Object.keys(scores).reduce((best,key)=>scores[key]>scores[best]?key:best,"head");
+    if(region==="limbs")continue;
+    const local=mesh.getVertexPosition?mesh.getVertexPosition(vertex,new THREE.Vector3()):new THREE.Vector3().fromBufferAttribute(position,vertex);
+    const world=mesh.localToWorld(local);regions[region].push(world.x,world.y,world.z);
+   }
+  }
+  return regions;
+ };
+ const base=collect(baseMeshes),overlay=collect(overlayMeshes),result={};
+ for(const region of ["head","torso"]){
+  const sourcePositions=new Float32Array(overlay[region]),targetPositions=new Float32Array(base[region]),sourceCount=sourcePositions.length/3,targetCount=targetPositions.length/3;
+  if(sourceCount<4||!targetCount){result[region]={sourceVertices:sourceCount,targetVertices:targetCount,comparable:false};continue;}
+  const sourceIndices=new Uint16Array(sourceCount*4),sourceWeights=new Float32Array(sourceCount*4);
+  for(let vertex=0;vertex<sourceCount;vertex++)sourceWeights[vertex*4]=1;
+  const transfer=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights});
+  const distances=transfer(targetPositions);
+  result[region]={sourceVertices:sourceCount,targetVertices:targetCount,averageNearestDistanceMm:distances.averageDistance*1000,maxNearestDistanceMm:distances.maxDistance*1000};
+ }
+ return result;
+}
 function auditCandidateRegionSeams(baseMeshes,overlayMeshes){
  const collect=meshes=>{
   const points=[],seenPoints=new Set(),regionIndex={head:0,torso:1,limbs:2};
@@ -2456,7 +2490,7 @@ async function setMaleBodyModel(id){
   }
   const model=maleStaticModels.get(id);
   window.__optimum3DMale=window.__optimum3DMale||{};
-  window.__optimum3DMale.bodyModelState=()=>({id:maleBodyModelId,articulated:true,source:model?.source||"male-base-mesh-base_male.glb",visible:model?.scene?.visible??!!malePosingBody?.scene?.visible,meshCount:model?.visibleMeshes?.length||malePosingBody?.visibleMeshes?.length||0,rigTransfer:model?.rigTransfer||null,nativeRigAudit:model?.nativeRigAudit||null,poseRig:model?.poseRig?{jointNames:Object.fromEntries(Object.entries(model.poseRig.joints).map(([key,list])=>[key,list.map(bone=>bone.name)]))}:null,meshBoundsAudit:model?auditCandidateMeshBounds(model.visibleMeshes):auditCandidateMeshBounds(malePosingBody?.visibleMeshes||[]),materialAudit:auditCandidateMaterials(model?.visibleMeshes||malePosingBody?.visibleMeshes||[]),skinInfluenceAudit:auditCandidateSkinInfluences(model?.visibleMeshes||malePosingBody?.visibleMeshes||[]),skinRegionAudit:auditCandidateSkinRegions(model?.visibleMeshes||malePosingBody?.visibleMeshes||[]),regionSeamAudit:()=>model?auditCandidateRegionSeams(malePosingBody?.visibleMeshes||[],model.visibleMeshes):null,hiddenMeshNames:model?.hiddenMeshes||[],visibleMeshNames:model?.visibleMeshes?.map(mesh=>mesh.name)||malePosingBody?.visibleMeshes?.map(mesh=>mesh.name)||[],height:model?.height||malePosingBody?.bounds?.max?.[1]||null});
+  window.__optimum3DMale.bodyModelState=()=>({id:maleBodyModelId,articulated:true,source:model?.source||"male-base-mesh-base_male.glb",visible:model?.scene?.visible??!!malePosingBody?.scene?.visible,meshCount:model?.visibleMeshes?.length||malePosingBody?.visibleMeshes?.length||0,rigTransfer:model?.rigTransfer||null,nativeRigAudit:model?.nativeRigAudit||null,poseRig:model?.poseRig?{jointNames:Object.fromEntries(Object.entries(model.poseRig.joints).map(([key,list])=>[key,list.map(bone=>bone.name)]))}:null,meshBoundsAudit:model?auditCandidateMeshBounds(model.visibleMeshes):auditCandidateMeshBounds(malePosingBody?.visibleMeshes||[]),materialAudit:auditCandidateMaterials(model?.visibleMeshes||malePosingBody?.visibleMeshes||[]),skinInfluenceAudit:auditCandidateSkinInfluences(model?.visibleMeshes||malePosingBody?.visibleMeshes||[]),skinRegionAudit:auditCandidateSkinRegions(model?.visibleMeshes||malePosingBody?.visibleMeshes||[]),regionSeamAudit:()=>model?auditCandidateRegionSeams(malePosingBody?.visibleMeshes||[],model.visibleMeshes):null,regionSurfaceFitAudit:()=>model?auditCandidateRegionSurfaceFit(malePosingBody?.visibleMeshes||[],model.visibleMeshes):null,hiddenMeshNames:model?.hiddenMeshes||[],visibleMeshNames:model?.visibleMeshes?.map(mesh=>mesh.name)||malePosingBody?.visibleMeshes?.map(mesh=>mesh.name)||[],height:model?.height||malePosingBody?.bounds?.max?.[1]||null});
   window.__optimum3DMale.bodyDeformationProbe=()=>{const selected=maleBodyModelId==="base-male-v1"?malePosingBody:maleStaticModels.get(maleBodyModelId),meshes=selected?.visibleMeshes||[];if(!meshes.length)return{points:[],vertices:0,boneCount:0};selected.scene.updateMatrixWorld(true);const points=[];let vertices=0,boneCount=0;for(const mesh of meshes){mesh.skeleton?.update();const position=mesh.geometry.getAttribute("position");vertices+=position.count;boneCount=Math.max(boneCount,mesh.skeleton?.bones?.length||0);const stride=1;for(let i=0;i<position.count;i+=stride)points.push(mesh.getVertexPosition(i,new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).toArray());}return{points,vertices,boneCount,modelId:maleBodyModelId};};
   return true;
  }catch(error){
@@ -2641,7 +2675,7 @@ async function setFemaleBodyModel(id){
    setStatus(articulated?"Articulated female body selected":"Non-articulated female body loaded");
   }
   const model=femaleStaticModels.get(id);
-  if(window.__optimum3DFemale)window.__optimum3DFemale.bodyModelState=()=>({id:femaleBodyModelId,articulated:femaleBodyModelId==="base-female-v1"||!!femaleStaticModels.get(femaleBodyModelId)?.articulated,source:model?.source||"female-base-mesh-base_female.glb",visible:model?.scene?.visible??!!femalePosingBody?.scene?.visible,meshCount:model?.visibleMeshes?.length||femalePosingBody?.visibleMeshes?.length||0,rigTransfer:model?.rigTransfer||null,nativeRigAudit:model?.nativeRigAudit||null,meshBoundsAudit:model?auditCandidateMeshBounds(model.visibleMeshes):auditCandidateMeshBounds(femalePosingBody?.visibleMeshes||[]),materialAudit:auditCandidateMaterials(model?.visibleMeshes||femalePosingBody?.visibleMeshes||[]),skinInfluenceAudit:auditCandidateSkinInfluences(model?.visibleMeshes||femalePosingBody?.visibleMeshes||[]),skinRegionAudit:auditCandidateSkinRegions(model?.visibleMeshes||femalePosingBody?.visibleMeshes||[]),regionSeamAudit:()=>model?auditCandidateRegionSeams(femalePosingBody?.visibleMeshes||[],model.visibleMeshes):null,hiddenMeshNames:model?.hiddenMeshes||[],visibleMeshNames:model?.visibleMeshes?.map(mesh=>mesh.name)||femalePosingBody?.visibleMeshes?.map(mesh=>mesh.name)||[],height:model?.height||femalePosingBody?.bounds?.max?.[1]||null});
+  if(window.__optimum3DFemale)window.__optimum3DFemale.bodyModelState=()=>({id:femaleBodyModelId,articulated:femaleBodyModelId==="base-female-v1"||!!femaleStaticModels.get(femaleBodyModelId)?.articulated,source:model?.source||"female-base-mesh-base_female.glb",visible:model?.scene?.visible??!!femalePosingBody?.scene?.visible,meshCount:model?.visibleMeshes?.length||femalePosingBody?.visibleMeshes?.length||0,rigTransfer:model?.rigTransfer||null,nativeRigAudit:model?.nativeRigAudit||null,meshBoundsAudit:model?auditCandidateMeshBounds(model.visibleMeshes):auditCandidateMeshBounds(femalePosingBody?.visibleMeshes||[]),materialAudit:auditCandidateMaterials(model?.visibleMeshes||femalePosingBody?.visibleMeshes||[]),skinInfluenceAudit:auditCandidateSkinInfluences(model?.visibleMeshes||femalePosingBody?.visibleMeshes||[]),skinRegionAudit:auditCandidateSkinRegions(model?.visibleMeshes||femalePosingBody?.visibleMeshes||[]),regionSeamAudit:()=>model?auditCandidateRegionSeams(femalePosingBody?.visibleMeshes||[],model.visibleMeshes):null,regionSurfaceFitAudit:()=>model?auditCandidateRegionSurfaceFit(femalePosingBody?.visibleMeshes||[],model.visibleMeshes):null,hiddenMeshNames:model?.hiddenMeshes||[],visibleMeshNames:model?.visibleMeshes?.map(mesh=>mesh.name)||femalePosingBody?.visibleMeshes?.map(mesh=>mesh.name)||[],height:model?.height||femalePosingBody?.bounds?.max?.[1]||null});
   return true;
  }catch(error){
   window.__optimum3DFemale=window.__optimum3DFemale||{};
