@@ -370,8 +370,8 @@ jobs:
               const posed = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
               const movement = neutral.points.reduce((sum,point,index) => sum + Math.hypot(...point.map((value,axis) => value - (posed.points[index]?.[axis] ?? value))), 0);
               if (posed.modelId !== id || !neutral.points.length || movement < .02) throw new Error('Skin did not deform with the approved skeleton: ' + JSON.stringify({ candidate, neutral, posed, movement }));
-              femaleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, movement });
-              console.log('UPLOADED_FEMALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, movement }));
+              femaleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, movement });
+              console.log('UPLOADED_FEMALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, movement }));
             } catch (error) {
               const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#female-body-model')?.value || null, loadErrorId: window.__optimum3DFemale?.lastLoadErrorId || null, loadError: window.__optimum3DFemale?.lastLoadError || null, candidateAudit: window.__optimum3DFemale?.lastCandidateAudit || null, boundsAudit: window.__optimum3DFemale?.lastBoundsAudit || null, state: window.__optimum3DFemale?.bodyModelState?.() || null }));
               femaleCandidateResults.push({ id, result: 'not-validated', error: error.message, diagnostic });
@@ -977,8 +977,8 @@ jobs:
                 const posed = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
                 const moved = neutral.points.some((point,index) => posed.points[index] && Math.hypot(...point.map((value,axis) => value - posed.points[index][axis])) > .0001);
                 if (!neutral.points.length || !moved) throw new Error('Skin did not deform with the approved/native rig.');
-                maleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, moved });
-                console.log('UPLOADED_MALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, moved }));
+                maleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, moved });
+                console.log('UPLOADED_MALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, moved }));
               } catch (error) {
                 const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#male-body-model')?.value || null, loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null, loadError: window.__optimum3DMale?.lastLoadError || null, candidateAudit: window.__optimum3DMale?.lastCandidateAudit || null, state: window.__optimum3DMale?.bodyModelState?.() || null }));
                 maleCandidateResults.push({ id, result: 'not-validated', error: error.message, diagnostic });
