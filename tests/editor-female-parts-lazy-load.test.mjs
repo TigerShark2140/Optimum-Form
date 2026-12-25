@@ -11,7 +11,7 @@ test("Parts & Apparel lazily loads the selected alternate female skin before ref
   const listener = main.slice(start, end);
  assert.ok(listener.includes('target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.has(femaleBodyModelId)'));
   assert.match(listener, /await loadStaticFemaleModel\(femaleBodyModelId\)/);
-  assert.ok(listener.indexOf("await loadStaticFemaleModel") < listener.indexOf("refreshPartsEditor()"), "refresh must wait until the selected skin is loaded");
+  assert.ok(listener.indexOf("await loadStaticFemaleModel") < listener.lastIndexOf("refreshPartsEditor()"), "the successful target refresh must happen after the selected skin is loaded; error paths may refresh earlier");
   assert.match(listener, /partsTargetSelect\.value="none"/);
   assert.match(listener, /Could not load the selected female skin/);
 });
