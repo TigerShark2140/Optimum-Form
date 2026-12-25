@@ -156,3 +156,12 @@ test("female apparel is cut from the native articulated skin mesh rather than ov
   assert.match(renderer, /upperleg\\d\*\\\.\[lr\]/);
   assert.match(main, /appearance-renderer\.js\?v=27/);
 });
+
+
+test("male and female clothing are cut from the exact visible articulated posing body when available", async () => {
+  const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
+  assert.match(renderer, /const nativeBodyMeshes=\[\]/);
+  assert.match(renderer, /const bodyMeshes=nativeBodyMeshes\.length\?nativeBodyMeshes:configuredBodyMeshes/);
+  assert.match(renderer, /const garmentSkeleton=bodyMeshes\[0\]\?\.skeleton\|\|skeleton/);
+  assert.match(renderer, /appendSkinnedClothingRegion\(THREE,root,mesh,garmentSkeleton/);
+});
