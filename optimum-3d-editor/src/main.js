@@ -2137,7 +2137,7 @@ partsTargetSelect?.addEventListener("change",async()=>{
  syncPartsMainModelSelector();
  if(target==="female-body"&&!femaleReady){
   const loaded=await loadFemaleModel();
-  if(!loaded){partsTargetSelect.value="none";refreshPartsEditor();syncPartsEmptyState();partsMessage("Could not load the female body for Parts & Apparel: "+(window.__optimum3DFemale?.lastLoadError||"female model unavailable"));return;}
+  if(!loaded){partsTargetSelect.value="none";applyPartsVisibility();syncPartsEmptyState();partsMessage("Could not load the female body for Parts & Apparel: "+(window.__optimum3DFemale?.lastLoadError||"female model unavailable"));return;}
  }
  if(target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.has(femaleBodyModelId)){
   try{await loadStaticFemaleModel(femaleBodyModelId);}
