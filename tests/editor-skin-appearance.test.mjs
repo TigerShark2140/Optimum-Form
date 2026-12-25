@@ -149,7 +149,7 @@ test("female apparel is cut from the native articulated skin mesh rather than ov
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(renderer, /const nativeBodyMeshes=\[\]/);
   assert.match(renderer, /object\.isSkinnedMesh&&object\.userData\?\.posingBody/);
-  assert.match(renderer, /const bodyMeshes=configuredBodyMeshes\.length\?configuredBodyMeshes:nativeBodyMeshes/);
+  assert.match(renderer, /const bodyMeshes=nativeBodyMeshes\.length\?nativeBodyMeshes:configuredBodyMeshes/);
   assert.match(renderer, /const garmentSkeleton=bodyMeshes\[0\]\?\.skeleton\|\|skeleton/);
   assert.match(renderer, /appendSkinnedClothingRegion\(THREE,root,mesh,garmentSkeleton/);
   assert.match(renderer, /Math\.max\(\.\.\.perp\)\*\.85/);
