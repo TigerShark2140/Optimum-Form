@@ -98,6 +98,7 @@ test("skin texture library ignores stale selections when a user changes texture 
   const secondUrl = new URL("../" + options[1].path, new URL("../optimum-3d-editor/src/skin-texture-library.js", import.meta.url)).href;
   const first = library.apply(body, "male", options[0].id);
   const second = library.apply(body, "male", options[1].id);
+  await new Promise(resolve => setImmediate(resolve));
   resolvers.get(secondUrl)({ id: options[1].id, dispose() {} });
   assert.equal(await second, true);
   resolvers.get(firstUrl)({ id: options[0].id, dispose() {} });
