@@ -28,7 +28,7 @@ test("3D Editor requests refresh from network but fall back to cached files offl
 test("service worker precaches the local 40-map skin manifest and every texture", async () => {
  const worker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
  assert.match(worker, /optimum-form-shell-v253/);
- assert.match(worker, /optimum-3d-editor\/assets\/skin-textures\/skin-textures\.json/);
+ assert.match(worker, /optimum-3d-editor\/assets\/skin-textures\/skin-textures\.json/);\n assert.match(worker, /optimum-3d-editor\/src\/skin-texture-library\.js/);\n assert.match(worker, /optimum-3d-editor\/src\/posing-body-loader\.js/);
  assert.match(worker, /const SKIN_TEXTURE_MANIFEST/);
  assert.match(worker, /manifest\.textures\s*\|\|\s*\[\]/);
  assert.match(worker, /map\(item\s*=>\s*"\.\/optimum-3d-editor\/"\s*\+\s*item\.path\)/);
