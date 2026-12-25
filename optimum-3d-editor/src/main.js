@@ -1222,6 +1222,7 @@ function resetIndependentEditableCopy(source){
  delete copy.userData.partsBaseGeometry;delete copy.userData.partsErasedFaces;delete copy.userData.partsHiddenFaces;delete copy.userData.partsCurrentFaceMap;
  copy.position.copy(source.position);copy.rotation.copy(source.rotation);copy.scale.copy(source.scale);
  copy.visible=true;source.visible=false;
+ if(copy.userData?.overlayVariant)syncOverlayEditableCopies(copy.userData.overlayKind==="female"?femaleOverlayVariant:maleOverlayVariant);
  copy.updateMatrixWorld(true);
  return copy;
 }
