@@ -52,6 +52,7 @@ test("Parts & Apparel offers the selected sex's complete model list including ov
  assert.match(html,/id="parts-main-model-label"/);
  assert.match(html,/id="parts-main-model" hidden/);
  assert.match(main,/function syncPartsMainModelSelector\(\)/);
+ assert.match(main,/bodyTarget=activeSection==="parts"&&\(male\|\|female\)/);
  assert.match(main,/for\(const option of source\?\.options\|\|\[\]\)/);
  assert.match(main,/if\(target==="male-body"\)await setMaleBodyModel\(id\)/);
  assert.match(main,/else if\(target==="female-body"\)await setFemaleBodyModel\(id\)/);
