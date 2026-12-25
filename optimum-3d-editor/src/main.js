@@ -1742,17 +1742,19 @@ function applyPartsVisibility(){
  maleRoot.visible=target!=="none"&&target!=="female-body"&&!femaleSTL;
  femaleRoot.visible=femaleBody;
  femalePartsRoot.visible=femaleSTL&&!partsBoneView;
- if(malePosingBody?.scene)malePosingBody.scene.visible=maleBody&&maleBodyModelId==="base-male-v1";
+ if(malePosingBody?.scene)malePosingBody.scene.visible=maleBody&&(maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1");
+ maleOverlayVariant?.setVisible(maleBody&&maleBodyModelId==="male-overlay-v1");
  for(const [id,model] of maleStaticModels)model.scene.visible=maleBody&&id===maleBodyModelId;
- if(femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&femaleBodyModelId==="base-female-v1";
+ if(femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&(femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1");
+ femaleOverlayVariant?.setVisible(femaleBody&&femaleBodyModelId==="female-overlay-v1");
  for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId;
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
    const isLegacy=object.userData?.legacyAnatomyPart===true;
    const isPosingBody=object.userData?.posingBody===true;
-   const selectedMaleSkin=maleBodyModelId==="base-male-v1"?malePosingBody?.scene:maleStaticModels.get(maleBodyModelId)?.scene;
+   const selectedMaleSkin=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1"?malePosingBody?.scene:maleStaticModels.get(maleBodyModelId)?.scene;
    const belongsToSelectedMaleSkin=selectedMaleSkin?.getObjectById(object.id)===object;
-   object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&!object.userData?.modelEditSourceHidden)||(isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved);
+   object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden&&(!object.userData?.overlayVariant||object.userData.overlayRegion==="limbs"||object.visible))||(isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved);
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
@@ -2510,7 +2512,7 @@ async function setMaleBodyModel(id){
   if(id==="male-overlay-v1"){const variant=ensureMaleOverlayVariant();variant.setRegionVisible("head",maleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",maleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-male-v1")await loadStaticMaleModel(id);
   maleBodyModelId=id;if(maleBodyModelSelect)maleBodyModelSelect.value=id;
   if(maleStaticModels.get(id)?.poseRig)applyAlternateMalePose(activePoses.male);
-  syncMaleBodyVisibility();selectedPartMesh=null;syncModelEditComponentOptions();
+  syncMaleBodyVisibility();syncBodyModelSelectors();selectedPartMesh=null;syncModelEditComponentOptions();
   if(activeSection==="male"&&activeLayer==="skin"){
    $("#view-label").textContent="MALE SKIN · ARTICULATED OUTER SHELL";
    setStatus("Articulated male body selected");
@@ -2695,7 +2697,7 @@ async function setFemaleBodyModel(id){
  try{
   if(id==="female-overlay-v1"){const variant=ensureFemaleOverlayVariant();variant.setRegionVisible("head",femaleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",femaleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-female-v1")await loadStaticFemaleModel(id);
   femaleBodyModelId=id;if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;
-  syncFemaleBodyVisibility();syncFemaleRigControls();
+  syncFemaleBodyVisibility();syncFemaleRigControls();syncBodyModelSelectors();
   selectedPartMesh=null;syncModelEditComponentOptions();
   const articulated=id==="base-female-v1"||id==="female-overlay-v1"||!!femaleStaticModels.get(id)?.articulated;
   if(activeSection==="female"&&activeLayer==="skin"){
