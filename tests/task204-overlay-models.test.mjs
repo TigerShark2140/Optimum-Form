@@ -49,6 +49,11 @@ test("Parts & Apparel can target the selected overlay model without exposing hid
  assert.ok(main.includes('femaleOverlayVariant?.setVisible(femaleBody&&femaleBodyModelId==="female-overlay-v1")'));
  assert.ok(main.includes("maleOverlayVariant?.visibleMeshes()"));
  assert.ok(main.includes("femaleOverlayVariant?.visibleMeshes()"));
+ assert.ok(main.includes('if(maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1")return;'));
+ assert.ok(main.includes('const overlay=femaleBodyModelId==="female-overlay-v1"?femaleOverlayVariant:null'));
+ assert.ok(main.includes('const body=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId)'));
+ assert.ok(main.includes('maleAppearance.setClothingVisible(activeSection==="male"&&(maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1")&&activeLayer==="skin")'));
+ assert.ok(main.includes('femaleAppearance.setClothingVisible(activeSection==="female"&&(femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1")&&activeLayer==="skin")'));
  assert.ok(main.includes('selectedRoot=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody?.scene:femaleStaticModels.get(femaleBodyModelId)?.scene'));
  assert.ok(main.includes('selectedRoot=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1"?malePosingBody?.scene:maleStaticModels.get(maleBodyModelId)?.scene'));
  assert.ok(main.includes('maleBodyModelId==="male-overlay-v1"?(maleOverlayVariant?.visibleMeshes()||[]):'));
