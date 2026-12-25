@@ -6,7 +6,7 @@ const main=await readFile(new URL("../optimum-3d-editor/src/main.js",import.meta
 
 test("both alternate female skins transfer weights to the approved master skeleton",()=>{
  assert.match(main,/import \{ createSkinWeightTransferIndex \} from "\.\/female-skin-weight-transfer\.js\?v=3"/);
- assert.match(main,/async function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
+ assert.match(main,/function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/async function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
  assert.match(main,/const transferWeights=createSkinWeightTransferIndex/);
