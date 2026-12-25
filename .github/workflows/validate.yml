@@ -127,6 +127,8 @@ jobs:
             return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, skinMeshCount: d.skinMeshCount, skinSurface: d.skinSurface, skinSections: d.skinSections?.(), joints: d.joints } : null;
           });
           if (!debug || !debug.ready || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DEditor, browserErrors: window.__optimumEditorErrors })); throw new Error('New male skeleton did not load: ' + JSON.stringify({ ...failure, nodeErrors: errors })); }
+          const femaleStartup = await page.evaluate(() => ({ ready: window.__optimum3DFemale?.ready === true, loadedAssets: performance.getEntriesByType('resource').filter(entry => /anatomy-female\.glb|female-base-mesh-base_female\.glb/.test(entry.name)).map(entry => entry.name) }));
+          if (femaleStartup.ready || femaleStartup.loadedAssets.length) throw new Error('Female model assets must remain unloaded until the Female tab is requested: ' + JSON.stringify(femaleStartup));
           if (debug.connectionNode != null) throw new Error('Male crown connection node must be completely absent from the Male model: ' + JSON.stringify(debug.connectionNode));
           if (!debug.bounds || debug.bounds.min[1] < -0.08 || debug.bounds.max[1] < 1.4) throw new Error('Male skeleton geometry is vertically misassembled: ' + JSON.stringify(debug.bounds));
           if (!Array.isArray(debug.shoulderSockets) || debug.shoulderSockets.length !== 2 || Math.hypot(...debug.shoulderSockets[0].map((v,i)=>v-debug.shoulderSockets[1][i])) < 0.2) throw new Error('Male left/right shoulder pivots are not independently located at the humeral sockets: ' + JSON.stringify(debug.shoulderSockets));
@@ -466,7 +468,10 @@ jobs:
           page.on('pageerror', error => errors.push(error.stack || error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
           await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true && window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          const initialFemaleAssets = await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /anatomy-female\\.glb|female-base-mesh-base_female\\.glb/.test(entry.name)).map(entry => entry.name));
+          const femaleWasLoadedAtStartup = await page.evaluate(() => window.__optimum3DFemale?.ready === true);
+          if (femaleWasLoadedAtStartup || initialFemaleAssets.length) throw new Error('Female assets loaded before the user requested a Female model in Staging: ' + JSON.stringify(initialFemaleAssets));
           await page.locator('#male-tab').tap();
           await page.locator('#model-save-name').fill('CI saved male');
           await page.locator('#model-save').click();
@@ -482,6 +487,7 @@ jobs:
           await page.locator('#stage-model-choice').selectOption('female');
           await page.locator('#stage-add-model').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 15000 });
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
           if (!rigState || rigState.count !== 3 || !rigState.independentRigs || rigState.models.some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male')) throw new Error('Staged default and saved male models plus the female model must retain separate articulated skin rigs and the saved profile name: ' + JSON.stringify(rigState));
           if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isEnabled())) throw new Error('Selected staged model did not enable movement and pose controls.');
@@ -558,9 +564,8 @@ jobs:
           const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (maleBodyTarget.target !== 'male-body' || maleBodyTarget.meshCount < 1 || maleBodyTarget.visibleSkin < 1 || maleBodyTarget.visibleSkeleton.length !== 0 || maleBodyTarget.externalVisible || maleBodyTarget.legacyVisible || !await page.locator('#parts-assembly-tools').isHidden() || !maleBodyTarget.bodyEditState?.geometryIndependent || !maleBodyTarget.bodyEditState?.skeletonShared || !maleBodyTarget.bodyEditState?.originalsHidden || maleBodyTarget.bodyEditState?.copyMeshes !== maleBodyTarget.bodyEditState?.sourceMeshes) throw new Error('Selecting the male body in Parts & Apparel must show only its editable skin copies, hide the original skeleton/anatomy, and hide the separate assembly builder: ' + JSON.stringify(maleBodyTarget));
           if (await page.locator('#parts-body-component-tools').isHidden()) throw new Error('Male body component save controls must be visible for the selected male body.');
-          const malePartsAppearanceWidget = page.locator('#apparel-panel details[data-widget-id="appearance-male-parts"]');
-          await malePartsAppearanceWidget.evaluate(element => { element.open = true; });
-          const maleToneControl = malePartsAppearanceWidget.locator('[data-appearance-kind="skinTone"][data-appearance-sex="male"]');
+          const maleToneControl = page.locator('#control-centre .control-centre-colours [data-appearance-kind="skinTone"][data-appearance-sex="male"]');
+          await maleToneControl.waitFor({ state: 'visible', timeout: 15000 });
           await maleToneControl.selectOption('#b77a5a');
           const selectedPaintPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
           if (!selectedPaintPoint) throw new Error('Could not find a visible body surface for skin painting.');
