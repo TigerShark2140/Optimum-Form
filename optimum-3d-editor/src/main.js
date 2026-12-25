@@ -2679,8 +2679,8 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
   masterBody.scene.updateWorldMatrix(true,true);
  }
 }
-async function bindAlternateFemaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,femaleRoot,femalePosingBody,"female");}
-async function bindAlternateMaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,maleRoot,malePosingBody,"male");}
+function bindAlternateFemaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,femaleRoot,femalePosingBody,"female");}
+function bindAlternateMaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,maleRoot,malePosingBody,"male");}
 
 async function loadStaticFemaleModel(id){
  if(femaleStaticModels.has(id))return femaleStaticModels.get(id);
