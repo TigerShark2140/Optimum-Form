@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifySkinnedBodyFaces, regionForBone } from "../optimum-3d-editor/src/skinned-body-regions.js";
+import { buildSkinnedBodyRegionGeometry } from "../optimum-3d-editor/src/skinned-body-region-geometry.js";
+import * as THREE from "three";
 
 test("bone names map to head, torso, and articulated limb regions",()=>{
  assert.equal(regionForBone("head"),"head");
@@ -46,4 +48,55 @@ test("invalid skin indices and incomplete triangles are rejected",()=>{
  assert.throws(()=>classifySkinnedBodyFaces({boneNames:["head"],skinIndices:new Uint16Array(8),skinWeights:new Float32Array(8),vertexCount:3}),/four skin indices/);
  assert.throws(()=>classifySkinnedBodyFaces({boneNames:["head"],skinIndices:new Uint16Array(12),skinWeights:new Float32Array(12),vertexCount:3,triangleIndices:[0,1]}),/complete triangles/);
  assert.throws(()=>classifySkinnedBodyFaces({boneNames:["head"],skinIndices:new Uint16Array([1,0,0,0,0,0,0,0,0,0,0,0]),skinWeights:new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0]),vertexCount:3}),/outside the source skeleton/);
+});
+
+function makeThreeRegionFixture(indexed=true){
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute([
+  0,0,0, 1,0,0, 0,1,0,
+  2,0,0, 3,0,0, 2,1,0,
+  4,0,0, 5,0,0, 4,1,0
+ ],3));
+ const bones=["head","spine01","upperarm01L"];
+ const indices=[];
+ const weights=[];
+ for(let face=0;face<3;face++)for(let vertex=0;vertex<3;vertex++){
+  indices.push(face,0,0,0);weights.push(1,0,0,0);
+ }
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(indices,4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(Array.from({length:9},(_,i)=>i/9),1));
+ if(indexed)geometry.setIndex([0,1,2,3,4,5,6,7,8]);
+ return{geometry,bones};
+}
+
+test("region geometry is an independent indexed view retaining skin and UV attributes",()=>{
+ const {geometry,bones}=makeThreeRegionFixture();
+ const sourceIndex=geometry.index.array.slice();
+ const split=buildSkinnedBodyRegionGeometry(geometry,bones,"torso");
+ assert.equal(split.faceCount,1);
+ assert.equal(split.sourceFaceCount,3);
+ assert.deepEqual(Array.from(split.geometry.index.array),[3,4,5]);
+ assert.deepEqual(Array.from(geometry.index.array),Array.from(sourceIndex));
+ assert.equal(split.geometry.getAttribute("skinIndex").count,9);
+ assert.equal(split.geometry.getAttribute("skinWeight").count,9);
+ assert.equal(split.geometry.getAttribute("uv").count,9);
+ assert.notEqual(split.geometry,geometry);
+ assert.equal(split.geometry.boundingBox.min.x,2);
+ assert.equal(split.geometry.boundingBox.max.x,3);
+});
+
+test("non-indexed source geometry can be split without changing the source",()=>{
+ const {geometry,bones}=makeThreeRegionFixture(false);
+ const split=buildSkinnedBodyRegionGeometry(geometry,bones,"limbs");
+ assert.deepEqual(Array.from(split.geometry.index.array),[6,7,8]);
+ assert.equal(geometry.index,null);
+ assert.equal(split.faceCount,1);
+});
+
+test("invalid regions and incomplete skinned geometry are rejected",()=>{
+ const {geometry,bones}=makeThreeRegionFixture();
+ assert.throws(()=>buildSkinnedBodyRegionGeometry(geometry,bones,"hands"),/Region must be/);
+ const missing=new THREE.BufferGeometry();
+ assert.throws(()=>buildSkinnedBodyRegionGeometry(missing,bones,"head"),/position, skinIndex/);
 });
