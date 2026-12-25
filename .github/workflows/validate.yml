@@ -441,6 +441,7 @@ jobs:
           if (await page.evaluate(() => window.__optimumAppearance.partsState().male.hair) !== 'crew-cut') throw new Error('Parts selector did not update the independent Male appearance state.');
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body');
+          await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().bodyEditState?.sourceMeshes || 0) > 0, null, { timeout: 90000 });
           await page.locator('#parts-tool').selectOption('paint');
           if (!(await page.locator('#control-centre-brush').isEnabled())) throw new Error('Control Centre brush size did not activate for Parts & Apparel paint.');
           await page.locator('#control-centre-brush').evaluate(el => { el.value = '0.034'; el.dispatchEvent(new Event('input', { bubbles: true })); });
