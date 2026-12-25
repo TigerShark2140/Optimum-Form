@@ -207,7 +207,10 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  // Female base skin is supplied by its native rigged GLB rather than the
  // retired procedural skin sections. Build garments from that exact surface
  // and bind them to the same skeleton so the fabric follows the body weights.
- const bodyMeshes=configuredBodyMeshes.length?configuredBodyMeshes:nativeBodyMeshes;
+ // Always cut garments from the exact visible posing body when it is available.
+ // The older male continuous shell is retained for editing/compatibility but
+ // is not the rendered base GLB surface; using it can visibly displace shirts.
+ const bodyMeshes=nativeBodyMeshes.length?nativeBodyMeshes:configuredBodyMeshes;
  const garmentSkeleton=bodyMeshes[0]?.skeleton||skeleton;
  if(bodyMeshes.length&&garmentSkeleton&&top){
   const center=torsoBounds.getCenter(new THREE.Vector3()),size=torsoBounds.getSize(new THREE.Vector3());
