@@ -133,6 +133,25 @@ jobs:
           if (debug.shoulderGirdleBones < 2 || debug.humeriOnSocketPivots !== 2) throw new Error('Male clavicles/scapulae must stay on the torso while both humeri attach to independent socket pivots: ' + JSON.stringify({ girdle: debug.shoulderGirdleBones, humeri: debug.humeriOnSocketPivots }));
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (debug.joints[joint] !== 2) throw new Error('Expected two articulated ' + joint + ': ' + JSON.stringify(debug.joints));
           for (const joint of ['spine','neck']) if (debug.joints[joint] !== 1) throw new Error('Missing articulated ' + joint + ' pivot.');
+          // The initial Skeleton view must not load the heavy male skin asset.
+          const startupBody = await page.evaluate(() => window.__optimum3DEditor.bodyState());
+          if (startupBody.loaded) throw new Error('Male skin should remain unloaded during initial Skeleton startup: ' + JSON.stringify(startupBody));
+          // Load the skin only when its layer is requested, then return to Skeleton for rig tests.
+          // Validate the new native skinned body model, not the retired procedural shell.
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
+          const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
+          const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
+          console.log('MALE_SKIN_LAYER_STATE', JSON.stringify(skinState));
+          if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap || !(bodyState.surfaceDetails?.nippleMeshes >= 1)) {
+            throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
+          }
+          if (skinState.visible < 1 || skinState.visible !== skinState.count || skinState.skinnedCount !== skinState.count || skinState.visibleSkeleton.length !== 0) {
+            throw new Error('Male skin view did not isolate the new high-poly body surface: ' + JSON.stringify(skinState));
+          }
+          await page.locator('#skeleton-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
+
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
             await page.locator('#joint-select').selectOption(joint);
             await page.locator('#axis-select').selectOption('x');
@@ -148,18 +167,6 @@ jobs:
           await page.waitForTimeout(500);
           await page.screenshot({ path: '/tmp/optimum-editor-male-tpose.png' });
 
-          // Validate the new native skinned body model, not the retired procedural shell.
-          await page.locator('#skin-layer-tab').tap();
-          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
-          const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
-          const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
-          console.log('MALE_SKIN_LAYER_STATE', JSON.stringify(skinState));
-          if (!bodyState.loaded || !bodyState.visible || bodyState.boneCount < 100 || bodyState.meshCount < 2 || bodyState.vertices < 3000 || bodyState.triangles < 1000 || !bodyState.material.map || !bodyState.material.bumpMap || !(bodyState.surfaceDetails?.nippleMeshes >= 1)) {
-            throw new Error('Male base GLB did not load as one textured, skinned body surface: ' + JSON.stringify(bodyState));
-          }
-          if (skinState.visible < 1 || skinState.visible !== skinState.count || skinState.skinnedCount !== skinState.count || skinState.visibleSkeleton.length !== 0) {
-            throw new Error('Male skin view did not isolate the new high-poly body surface: ' + JSON.stringify(skinState));
-          }
           const bodyBaseline = await page.evaluate(() => window.__optimum3DEditor.bodyDeformationProbe());
           await page.locator('#joint-select').selectOption('shoulders');
           await page.locator('#axis-select').selectOption('x');
@@ -171,6 +178,8 @@ jobs:
             throw new Error('Male native body rig did not deform its skinned surface from the editor joint control: ' + JSON.stringify({ baseline: bodyBaseline.vertices, bones: bodyBaseline.boneCount, delta: bodyDelta }));
           }
           await page.locator('#reset-pose').click();
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
           await page.locator('#skeleton-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
