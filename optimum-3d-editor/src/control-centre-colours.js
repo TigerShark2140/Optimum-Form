@@ -43,4 +43,20 @@ if (centre && !centre.querySelector(".control-centre-colours")) {
   group.querySelector(".control-centre-colour-grid").append(item);
  }
  if (groups.size) centre.append(section);
+ const syncVisibility = () => {
+  const partsSelected = document.querySelector("#parts-tab")?.getAttribute("aria-selected") === "true";
+  const sex = document.querySelector("#female-tab")?.getAttribute("aria-selected") === "true" ? "female" : "male";
+  const partsSex = document.querySelector("#viewer-parts-sex")?.value || "male";
+  for (const group of groups.values()) {
+   group.hidden = group.dataset.appearanceHost === "parts"
+    ? !partsSelected || group.dataset.appearancePanel !== partsSex
+    : partsSelected || group.dataset.appearancePanel !== sex;
+  }
+ };
+ syncVisibility();
+ document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", syncVisibility));
+ document.querySelector("#viewer-parts-sex")?.addEventListener("change", syncVisibility);
+ document.querySelector("#parts-target")?.addEventListener("change", syncVisibility);
+ const observer = new MutationObserver(syncVisibility);
+ document.querySelectorAll(".tab").forEach(tab => observer.observe(tab, {attributes:true, attributeFilter:["aria-selected"]}));
 }
