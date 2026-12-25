@@ -2667,17 +2667,10 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
      await yieldToFrame();
     }
    }
-   for(let start=0;start<position.count;start+=chunkSize){
-    const end=Math.min(position.count,start+chunkSize);
-    const transfer=transferWeights(targetPositions.subarray(start*3,end*3));
-    transferredIndices.set(transfer.skinIndex,start*4);transferredWeights.set(transfer.skinWeight,start*4);
-    maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*(end-start);
-    if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
-    if(end<position.count){
-     setStatus("Preparing "+kind+" model · mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(end/position.count*100)+"%");
-     await yieldToFrame();
-    }
-   }
+   const transfer=await transferWeights.async(targetPositions,{chunkSize,yieldControl:yieldToFrame,onProgress:({progress})=>setStatus("Preparing "+kind+" model · mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(progress*100)+"%")});
+   transferredIndices.set(transfer.skinIndex);transferredWeights.set(transfer.skinWeight);
+   maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*position.count;
+   if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transferredIndices,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transferredWeights,4));
    const parent=mesh.parent;if(!parent)throw new Error("An alternate body mesh is detached from its model.");
