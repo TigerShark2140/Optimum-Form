@@ -343,6 +343,8 @@ jobs:
           await page.locator('#female-body-model').selectOption('realistic-female-v1');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'realistic-female-v1', null, { timeout: 90000 });
           const realisticState = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
+          const realisticSeamAudit = await page.evaluate(() => window.__optimum3DFemale.bodyModelState().regionSeamAudit?.() || null);
+          console.log('TASK204_REALISTIC_FEMALE_SEAM_AUDIT', JSON.stringify({ model: realisticState.id, seam: realisticSeamAudit, regions: realisticState.skinRegionAudit }));
           if (!realisticState.articulated || !realisticState.visible || realisticState.meshCount < 1 || realisticState.rigTransfer?.boneCount < 100 || realisticState.rigTransfer?.vertexCount < 3000) throw new Error('Realistic Female Body was not attached to the shared articulated rig: ' + JSON.stringify(realisticState));
           await page.locator('#reset-pose').click();
           const realisticNeutral = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
@@ -915,6 +917,8 @@ jobs:
               return state?.id === 'free-rigged-male-v1' && state.articulated && state.visible && state.rigTransfer?.boneCount >= 70 && state.rigTransfer?.transferMode === 'preserved-source-skin-weights' && state.rigTransfer?.vertexCount > 1000;
             }, null, { timeout: 45000 });
             alternate = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+            const freeRiggedSeamAudit = await page.evaluate(() => window.__optimum3DMale.bodyModelState().regionSeamAudit?.() || null);
+            console.log('TASK204_FREE_RIGGED_MALE_SEAM_AUDIT', JSON.stringify({ model: alternate.id, seam: freeRiggedSeamAudit, regions: alternate.skinRegionAudit }));
             if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not preserve its native articulated rig: ' + JSON.stringify(alternate));
             const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
             await page.locator('[data-pose="tpose"]').click();
