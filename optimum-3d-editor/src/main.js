@@ -2658,12 +2658,13 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    if(!position)throw new Error("An alternate body mesh has no position data.");
    mesh.updateWorldMatrix(true,false);mesh.skeleton?.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
    const transferredIndices=new Uint16Array(position.count*4),transferredWeights=new Float32Array(position.count*4),chunkSize=1800;
+   const yieldToFrame=()=>new Promise(resolve=>{let settled=false;const timer=setTimeout(()=>{if(settled)return;settled=true;resolve();},16);if(typeof requestAnimationFrame==="function")requestAnimationFrame(()=>{if(settled)return;settled=true;clearTimeout(timer);resolve();});});
    for(let start=0;start<position.count;start+=chunkSize){
     const end=Math.min(position.count,start+chunkSize);
     for(let vertex=start;vertex<end;vertex++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(vertex,point);else point.fromBufferAttribute(position,vertex);point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
     if(end<position.count){
      setStatus("Preparing "+kind+" model · measuring mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(end/position.count*100)+"%");
-     await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+     await yieldToFrame();
     }
    }
    for(let start=0;start<position.count;start+=chunkSize){
@@ -2674,7 +2675,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
     if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
     if(end<position.count){
      setStatus("Preparing "+kind+" model · mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(end/position.count*100)+"%");
-     await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+     await yieldToFrame();
     }
    }
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transferredIndices,4));
