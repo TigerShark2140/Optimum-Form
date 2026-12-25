@@ -9,8 +9,8 @@ test("colour controls are moved into the bottom of the actual Control Centre", a
  const html = await read("../optimum-3d-editor/index.html");
  assert.match(script, /querySelector\("#control-centre"\)/);
  assert.match(script, /centre\.append\(section\)/);
- assert.match(script, /data-appearance-host = host/);
- assert.match(script, /data-appearance-panel = panel/);
+ assert.match(script, /group\.dataset\.appearanceHost = host/);
+ assert.match(script, /group\.dataset\.appearancePanel = panel/);
  assert.match(script, /select\[data-appearance-kind="skinTone"\]/);
  assert.match(script, /input\[data-appearance-detail-kind\]/);
  assert.match(script, /input\[data-appearance-color\]/);
