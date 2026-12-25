@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v253";
+const CACHE_NAME = "optimum-form-shell-v254";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,7 +52,11 @@ const APP_SHELL = [
   "./optimum-3d-editor/",
   "./optimum-3d-editor/index.html",
   "./optimum-3d-editor/src/skin-texture-library.js",
-  "./optimum-3d-editor/src/posing-body-loader.js",
+  "./optimum-3d-editor/src/main.js?v=519",
+  "./optimum-3d-editor/src/appearance-renderer.js?v=29",
+  "./optimum-3d-editor/src/female-skin-weight-transfer.js?v=4",
+  "./optimum-3d-editor/src/control-centre-colours.js?v=2",
+  "./optimum-3d-editor/src/posing-body-loader.js?v=23",
   "./optimum-3d-editor/assets/skin-textures/skin-textures.json",
   "./assets/anatomy/body-skin.glb",
   "./assets/anatomy/body-muscles.glb",
