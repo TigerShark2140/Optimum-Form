@@ -207,13 +207,21 @@ function makeClothing(THREE,root,torsoBounds,pelvisBounds,style,sex,clothingRoot
  // Female base skin is supplied by its native rigged GLB rather than the
  // retired procedural skin sections. Build garments from that exact surface
  // and bind them to the same skeleton so the fabric follows the body weights.
- const bodyMeshes=configuredBodyMeshes.length?configuredBodyMeshes:nativeBodyMeshes;
+ // Always cut garments from the exact visible posing body when it is available.
+ // The older male continuous shell is retained for editing/compatibility but
+ // is not the rendered base GLB surface; using it can visibly displace shirts.
+ const bodyMeshes=nativeBodyMeshes.length?nativeBodyMeshes:configuredBodyMeshes;
  const garmentSkeleton=bodyMeshes[0]?.skeleton||skeleton;
  if(bodyMeshes.length&&garmentSkeleton&&top){
   const center=torsoBounds.getCenter(new THREE.Vector3()),size=torsoBounds.getSize(new THREE.Vector3());
-  const shirtBottom=pelvisBounds.isEmpty()?torsoBounds.min.y:pelvisBounds.min.y+.02,shirtTop=torsoBounds.max.y-.035;
-  const halfX=Math.max(size.x*.95,.16),halfZ=Math.max(size.z*1.1,.12);
-  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,garmentSkeleton,clothingRoot,fabric,sex+" fitted torso garment",point=>point.y>=shirtBottom&&point.y<=shirtTop&&Math.abs(point.x-center.x)<=halfX&&Math.abs(point.z-center.z)<=halfZ);
+  const shirtBottom=pelvisBounds.isEmpty()?torsoBounds.min.y:pelvisBounds.min.y+.02,shirtTop=torsoBounds.max.y+.025;
+  // The visible native torso mesh can extend slightly beyond the rib/sternum
+  // bounds at the collar and upper pectorals. Use a deliberately generous
+  // coverage envelope so the garment does not leave triangular skin windows
+  // across the upper chest; the garment remains a copy of the same skinned
+  // surface and therefore keeps the source rig and silhouette.
+  const halfX=Math.max(size.x*1.12,.18),halfZ=Math.max(size.z*1.24,.14);
+  for(const mesh of bodyMeshes)appendSkinnedClothingRegion(THREE,root,mesh,garmentSkeleton,clothingRoot,fabric,sex+" fitted torso garment",point=>point.y>=shirtBottom-.015&&point.y<=shirtTop&&Math.abs(point.x-center.x)<=halfX&&Math.abs(point.z-center.z)<=halfZ);
   for(const patch of (skinSections["shoulder-web"]?.children||[]).filter(object=>object.isSkinnedMesh))appendSkinnedClothingRegion(THREE,root,patch,garmentSkeleton,clothingRoot,fabric,sex+" shoulder garment bridge",()=>true);
   if(sleeves){
    const sexName=sex==="female"?"Female":"Male";
