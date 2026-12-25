@@ -19,6 +19,9 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/articulated:true,rigTransfer/);
  assert.match(main,/"free-base-female-v1":\{file:"free_base_body_female_nude\.glb"/);
  assert.match(main,/"realistic-female-v1":\{file:"realistic_female_body\.glb"/);
+ assert.match(main,/"female-anatomy-highpoly-v1":\{file:"female_anatomy__women_highpoly\.glb"/);
+ assert.match(main,/Loading the selected model\. The editor remains responsive/);
+ assert.match(main,/femaleBodyModelSelect\.disabled=true/);
 });
 
 test("alternate female model selection keeps pose controls enabled after successful rig transfer",()=>{
