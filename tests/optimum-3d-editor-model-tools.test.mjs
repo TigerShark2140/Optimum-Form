@@ -40,7 +40,7 @@ test("female body selector exposes three articulated models with shared rig tran
 });
 
 test("successfully rigged alternate female models remain enabled in pose controls", () => {
-  assert.match(main, /const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&!femaleStaticModels\.get\(femaleBodyModelId\)\?\.articulated/);
+  assert.match(main, /const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels\.get\(femaleBodyModelId\)\?\.articulated/);
   assert.match(main, /control\.disabled=disabled/);
   assert.match(main, /void setFemaleBodyModel\(femaleBodyModelSelect\.value\)/);
 });
