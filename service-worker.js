@@ -51,6 +51,8 @@ const APP_SHELL = [
   "./assets/vendor/meshoptimizer/meshopt_decoder.mjs",
   "./optimum-3d-editor/",
   "./optimum-3d-editor/index.html",
+  "./optimum-3d-editor/src/skin-texture-library.js",
+  "./optimum-3d-editor/src/posing-body-loader.js",
   "./optimum-3d-editor/assets/skin-textures/skin-textures.json",
   "./assets/anatomy/body-skin.glb",
   "./assets/anatomy/body-muscles.glb",
@@ -120,8 +122,7 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  // The standalone 3D Editor must always receive its current deployed page and modules.
-  // Do not let an older cached editor replace a newly deployed skeleton build.
+  // Prefer the current deployed 3D Editor whenever online, while retaining successful responses for offline use.
   if (requestUrl.pathname.includes("/optimum-3d-editor/")) {
     const networkFetch = fetch(event.request).then((response) => {
       if (response && response.ok) {
