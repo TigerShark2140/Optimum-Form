@@ -38,6 +38,7 @@ jobs:
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
+          cp "EldkattenPhallus_k.stl" "We_Are_Beautiful_–_127818-PSRX-1_–_surface.stl" "We_Are_Beautiful_–_842635-PSNN-1_–_solid.stl" dist/
           mkdir -p editor-source/optimum-3d-editor/src/female-parts
           cp -R optimum-3d-editor/src/female-parts/. editor-source/optimum-3d-editor/src/female-parts/
           cp -R editor-source/optimum-3d-editor dist/optimum-3d-editor
@@ -51,6 +52,9 @@ jobs:
           test -s dist/anatomy-lab-v2/src/main.js
           test -s dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/src/main.js
+          test -s dist/EldkattenPhallus_k.stl
+          test -s dist/We_Are_Beautiful_–_127818-PSRX-1_–_surface.stl
+          test -s dist/We_Are_Beautiful_–_842635-PSNN-1_–_solid.stl
           grep -Eq 'src="./src/main.js\?v=[0-9]+"' dist/optimum-3d-editor/index.html
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
