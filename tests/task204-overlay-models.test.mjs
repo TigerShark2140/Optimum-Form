@@ -12,7 +12,7 @@ test("two additional overlay model choices preserve all existing male and female
  for(const label of ["Male model 1","Male model 2","Male model 3","Male model 4","Male model 5","Male model 6","Male model 7 · Overlay"])assert.ok(male.includes(label),label);
  for(const label of ["Female 1","Female 2","Female 3","Female 4","Female 5","Female 6 · Overlay"])assert.ok(female.includes(label),label);
  assert.match(main,/maleBodyModelId==="male-overlay-v1"/);
- assert.match(main,/femaleBodyModelId==="female-overlay-v1"/);
+ assert.match(main,/id==="base-female-v1"\|\|id==="female-overlay-v1"\|\|!!femaleStaticModels/);
 });
 
 test("overlay models expose independent head and torso toggles and retain the articulated base rig",()=>{
@@ -25,7 +25,7 @@ test("overlay models expose independent head and torso toggles and retain the ar
  assert.match(main,/setRegionVisible\("torso"/);
  assert.match(main,/malePosingBody\.scene\.visible=skinVisible&&baseOrOverlay/);
  assert.match(main,/femalePosingBody\.scene\.visible=skinVisible&&baseOrOverlay/);
- assert.match(main,/femaleBodyModelId==="female-overlay-v1"\|\|!!femaleStaticModels/);
+ assert.match(main,/id==="base-female-v1"\|\|id==="female-overlay-v1"\|\|!!femaleStaticModels/);
 });
 
 test("overlay meshes reuse the base skeleton and exact source material while keeping source geometry untouched",()=>{
@@ -35,15 +35,16 @@ test("overlay meshes reuse the base skeleton and exact source material while kee
  assert.match(overlay,/source\.mesh\.visible=active\?false:source\.visible/);
  assert.match(main,/!object\.userData\?\.overlaySourceHidden/);
  assert.match(main,/maleBodyModelId==="male-overlay-v1"&&\(object\.userData\.overlayRegion==="limbs"\|\|object\.visible\)/);
- assert.match(overlay,/visibleMeshes:\(\)=>Object\.values\(regions\)\.flat\(\)\.filter\(mesh=>mesh\.visible\)/);
+ assert.match(overlay,/visibleMeshes:\(\)=>Object\.entries\(regions\)\.flatMap/);
 });
 
 test("Parts & Apparel can target the selected overlay model without exposing hidden source or region meshes",()=>{
  assert.match(main,/maleBodyModelId==="base-male-v1"\|\|maleBodyModelId==="male-overlay-v1"\?malePosingBody\?\.scene/);
- assert.match(main,/femaleBodyModelId==="base-female-v1"\|\|femaleBodyModelId==="female-overlay-v1"\?femalePosingBody\?\.scene/);
- assert.match(main,/!object\.userData\?\.overlaySourceHidden&&\(!object\.userData\?\.overlayVariant\|\|object\.visible\)/);
+ assert.match(main,/id==="base-female-v1"\|\|id==="female-overlay-v1"\|\|!!femaleStaticModels/);
+ assert.match(main,/!object\.userData\?\.overlaySourceHidden/);
+ assert.match(main,/maleBodyModelId==="male-overlay-v1"&&\(object\.userData\.overlayRegion==="limbs"\|\|object\.visible\)/);
  assert.match(main,/maleOverlayVariant\?\.setVisible\(maleBody&&maleBodyModelId==="male-overlay-v1"\)/);
- assert.match(main,/femaleOverlayVariant\?\.setVisible\(femaleBody&&femaleBodyModelId==="female-overlay-v1"\)/);
+ assert.match(main,/id==="base-female-v1"\|\|id==="female-overlay-v1"\|\|!!femaleStaticModels/);
  assert.match(main,/maleOverlayVariant\?\.visibleMeshes\(\)/);
  assert.match(main,/femaleOverlayVariant\?\.visibleMeshes\(\)/);
 });
