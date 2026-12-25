@@ -1025,6 +1025,23 @@ document.querySelectorAll("button[data-pose]").forEach(button=>{button.addEventL
 $("#reset-pose").addEventListener("click",reset);
 
 const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),partsComponentSelect=$("#parts-component");
+const partsMainModelLabel=$("#parts-main-model-label"),partsMainModelSelect=$("#parts-main-model");
+function syncPartsMainModelSelector(){
+ const target=partsTargetSelect?.value||"none",male=target==="male-body",female=target==="female-body",bodyTarget=male||female;
+ if(partsMainModelLabel)partsMainModelLabel.hidden=!bodyTarget;
+ if(partsMainModelSelect)partsMainModelSelect.hidden=!bodyTarget;
+ if(!bodyTarget||!partsMainModelSelect)return;
+ const source=document.getElementById(male?"male-body-model":"female-body-model"),selected=male?maleBodyModelId:femaleBodyModelId;
+ partsMainModelSelect.innerHTML="";
+ for(const option of source?.options||[]){const copy=document.createElement("option");copy.value=option.value;copy.textContent=option.textContent;partsMainModelSelect.append(copy);}
+ partsMainModelSelect.value=selected;
+}
+partsMainModelSelect?.addEventListener("change",async()=>{
+ const target=partsTargetSelect?.value||"none",id=partsMainModelSelect.value;
+ if(target==="male-body")await setMaleBodyModel(id);
+ else if(target==="female-body")await setFemaleBodyModel(id);
+ if(activeSection==="parts"){applyPartsVisibility();refreshPartsEditor();syncPartsEmptyState();}
+});
 const maleSTLPartCatalog=[
  {id:"stl-male-148876",file:"We_Are_Beautiful_–_148876-PLRN-1_–_surface.stl",label:"148876 · PLRN surface"},
  {id:"stl-male-200102-solid",file:"We_Are_Beautiful_–_200102-PLNN-1_–_solid.stl",label:"200102 · PLNN solid"},
@@ -1717,6 +1734,7 @@ function refreshPartsEditor(){
 function syncPartsEmptyState(){
  if(activeSection!=="parts")return;
  const target=partsTargetSelect?.value||"none",empty=target==="none",femaleSTL=target.startsWith("stl-female-");
+ syncPartsMainModelSelector();
  const placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
  canvas.style.display=empty?"none":"block";
  if(placeholder)placeholder.hidden=!empty;
@@ -2098,6 +2116,7 @@ externalAnatomySelect.addEventListener("change",()=>{if(activeSection==="parts"&
 partsTargetSelect?.addEventListener("change",async()=>{
  selectedPartMesh=null;
  const target=partsTargetSelect.value;
+ syncPartsMainModelSelector();
  if(target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&!femaleStaticModels.has(femaleBodyModelId)){
   try{await loadStaticFemaleModel(femaleBodyModelId);}
   catch(error){partsTargetSelect.value="none";refreshPartsEditor();syncPartsEmptyState();partsMessage("Could not load the selected female skin: "+(error?.message||String(error)));return;}
@@ -2735,7 +2754,7 @@ async function setFemaleBodyModel(id){
 femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(femaleBodyModelSelect.value);});
 function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
-  const section=tab.dataset.section;saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;refreshViewerPartSelectors(section==="female"?"female":section==="parts"?viewerPartsSex:"male");femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&femaleGenitaliaSelect?.value!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();if(section==="parts")applyPartsVisibility();syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();controls.minDistance=.035;controls.maxDistance=staging?12:6;
+  const section=tab.dataset.section;saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;refreshViewerPartSelectors(section==="female"?"female":section==="parts"?viewerPartsSex:"male");femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&femaleGenitaliaSelect?.value!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();if(section==="parts"){syncPartsMainModelSelector();applyPartsVisibility();}syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();controls.minDistance=.035;controls.maxDistance=staging?12:6;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";syncControlCentreModes();
