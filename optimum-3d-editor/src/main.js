@@ -5,7 +5,7 @@ import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=27";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=22";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=2";
-import { classifySkinnedBodyFaces } from "./skinned-body-regions.js";
+import { classifySkinnedBodyFaces, regionForBone } from "./skinned-body-regions.js";
 import { loadSTLPart } from "./stl-part-loader.js?v=1";
 import { createSkeletonManager, inspectSkinnedScene } from "./skeleton-manager.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
@@ -102,35 +102,35 @@ function auditCandidateSkinRegions(meshes){
 }
 function auditCandidateRegionSeams(baseMeshes,overlayMeshes){
  const collect=meshes=>{
-  const points=[],seenPoints=new Set();
+  const points=[],seenPoints=new Set(),regionIndex={head:0,torso:1,limbs:2};
   for(const mesh of meshes||[]){
    if(!mesh.isSkinnedMesh||!mesh.skeleton)continue;
    const geometry=mesh.geometry,position=geometry.getAttribute("position"),skinIndex=geometry.getAttribute("skinIndex"),skinWeight=geometry.getAttribute("skinWeight");
    if(!position||!skinIndex||!skinWeight)continue;
    const faceIndices=geometry.index?.array||null,faceCount=(faceIndices?.length||position.count)/3;
    const classified=classifySkinnedBodyFaces({boneNames:mesh.skeleton.bones.map(bone=>bone.name),skinIndices:skinIndex.array,skinWeights:skinWeight.array,vertexCount:position.count,triangleIndices:faceIndices});
-   const faceRegion=new Array(faceCount);
-   for(const region of ["head","torso","limbs"])for(const face of classified.faceGroups[region])faceRegion[face]=region;
-   const edgeMap=new Map(),boundaryVertices=new Set();
-   const vertexAt=(face,corner)=>faceIndices?faceIndices[face*3+corner]:face*3+corner;
-   const keyFor=index=>{
-    const x=Math.round(position.getX(index)*100000),y=Math.round(position.getY(index)*100000),z=Math.round(position.getZ(index)*100000);
-    return x+","+y+","+z;
-   };
-   for(let face=0;face<faceCount;face++){
-    const region=faceRegion[face];
-    for(const [aCorner,bCorner] of [[0,1],[1,2],[2,0]]){
-     const a=vertexAt(face,aCorner),b=vertexAt(face,bCorner),ka=keyFor(a),kb=keyFor(b),key=ka<kb?ka+"|"+kb:kb+"|"+ka,previous=edgeMap.get(key);
-     if(previous&&previous.region!==region&&((previous.region==="limbs")!==(region==="limbs"))){
-      boundaryVertices.add(previous.a);boundaryVertices.add(previous.b);boundaryVertices.add(a);boundaryVertices.add(b);
-     }else if(!previous)edgeMap.set(key,{a,b,region});
+   const faceRegion=new Uint8Array(faceCount),vertexRegion=new Uint8Array(position.count);
+   for(const region of ["head","torso","limbs"])for(const face of classified.faceGroups[region])faceRegion[face]=regionIndex[region];
+   for(let vertex=0;vertex<position.count;vertex++){
+    const scores=[0,0,0];
+    for(let slot=0;slot<4;slot++){
+     const offset=vertex*4+slot,boneIndex=Math.round(skinIndex.array[offset]),weight=skinWeight.array[offset];
+     if(!(weight>0))continue;
+     const region=regionIndex[regionForBone(mesh.skeleton.bones[boneIndex]?.name)];
+     scores[region]+=weight;
     }
+    const total=scores[0]+scores[1]+scores[2];
+    vertexRegion[vertex]=total>1e-8?scores.indexOf(Math.max(...scores)):regionIndex.limbs;
+   }
+   const boundaryVertices=new Set(),vertexAt=(face,corner)=>faceIndices?faceIndices[face*3+corner]:face*3+corner;
+   for(let face=0;face<faceCount;face++){
+    const a=vertexAt(face,0),b=vertexAt(face,1),c=vertexAt(face,2),ra=vertexRegion[a],rb=vertexRegion[b],rc=vertexRegion[c],group=faceRegion[face];
+    if((ra!==rb||rb!==rc)&&(ra===2||rb===2||rc===2||group===2)){boundaryVertices.add(a);boundaryVertices.add(b);boundaryVertices.add(c);}
    }
    mesh.updateWorldMatrix(true,false);mesh.skeleton.update();
    for(const index of boundaryVertices){
     const local=mesh.getVertexPosition?mesh.getVertexPosition(index,new THREE.Vector3()):new THREE.Vector3().fromBufferAttribute(position,index);
-    const world=mesh.localToWorld(local);
-    const key=[world.x,world.y,world.z].map(value=>Math.round(value*10000)).join(",");
+    const world=mesh.localToWorld(local),key=[world.x,world.y,world.z].map(value=>Math.round(value*10000)).join(",");
     if(!seenPoints.has(key)){seenPoints.add(key);points.push(world.toArray());}
    }
   }
@@ -149,6 +149,7 @@ function auditCandidateRegionSeams(baseMeshes,overlayMeshes){
  };
  return{baseBoundarySamples:base.length,overlayBoundarySamples:overlay.length,baseToOverlay:directed(base,overlay),overlayToBase:directed(overlay,base),comparable:true};
 }
+
 function registerCandidateNativeRigs({id,label,kind,scene}){
  const audit=inspectSkinnedScene({id,label,kind,scene});
  const profiles=[];
