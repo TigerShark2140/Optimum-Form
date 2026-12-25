@@ -564,9 +564,8 @@ jobs:
           const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (maleBodyTarget.target !== 'male-body' || maleBodyTarget.meshCount < 1 || maleBodyTarget.visibleSkin < 1 || maleBodyTarget.visibleSkeleton.length !== 0 || maleBodyTarget.externalVisible || maleBodyTarget.legacyVisible || !await page.locator('#parts-assembly-tools').isHidden() || !maleBodyTarget.bodyEditState?.geometryIndependent || !maleBodyTarget.bodyEditState?.skeletonShared || !maleBodyTarget.bodyEditState?.originalsHidden || maleBodyTarget.bodyEditState?.copyMeshes !== maleBodyTarget.bodyEditState?.sourceMeshes) throw new Error('Selecting the male body in Parts & Apparel must show only its editable skin copies, hide the original skeleton/anatomy, and hide the separate assembly builder: ' + JSON.stringify(maleBodyTarget));
           if (await page.locator('#parts-body-component-tools').isHidden()) throw new Error('Male body component save controls must be visible for the selected male body.');
-          const malePartsAppearanceWidget = page.locator('#apparel-panel details[data-widget-id="appearance-male-parts"]');
-          await malePartsAppearanceWidget.evaluate(element => { element.open = true; });
-          const maleToneControl = malePartsAppearanceWidget.locator('[data-appearance-kind="skinTone"][data-appearance-sex="male"]');
+          const maleToneControl = page.locator('#control-centre .control-centre-colours [data-appearance-kind="skinTone"][data-appearance-sex="male"]');
+          await maleToneControl.waitFor({ state: 'visible', timeout: 15000 });
           await maleToneControl.selectOption('#b77a5a');
           const selectedPaintPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
           if (!selectedPaintPoint) throw new Error('Could not find a visible body surface for skin painting.');
