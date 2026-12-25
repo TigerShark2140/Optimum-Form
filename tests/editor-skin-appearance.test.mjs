@@ -164,7 +164,7 @@ test("male and female clothing are cut from the exact visible articulated posing
   assert.match(renderer, /const bodyMeshes=nativeBodyMeshes\.length\?nativeBodyMeshes:configuredBodyMeshes/);
   assert.match(renderer, /const garmentSkeleton=bodyMeshes\[0\]\?\.skeleton\|\|skeleton/);
   assert.match(renderer, /appendSkinnedClothingRegion\(THREE,root,mesh,garmentSkeleton/);
-  assert.match(renderer, /shirtTop=torsoBounds\\.max\\.y\\+\\.025/);
-  assert.match(renderer, /size\\.x\\*1\\.12/);
-  assert.match(renderer, /size\\.z\\*1\\.24/);
+  assert.ok(renderer.includes("shirtTop=torsoBounds.max.y+.025"));
+  assert.ok(renderer.includes("size.x*1.12"));
+  assert.ok(renderer.includes("size.z*1.24"));
 });
