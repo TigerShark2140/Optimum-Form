@@ -21,6 +21,9 @@ test("overlay models expose independent head and torso toggles and retain the ar
  assert.ok(main.includes("createSkinnedBodyOverlayVariant"));
  assert.ok(main.includes("ensureMaleOverlayVariant"));
  assert.ok(main.includes("ensureFemaleOverlayVariant"));
+ assert.ok(main.includes("function syncBaseEditableCopies(body,active)"));
+ assert.ok(main.includes('syncBaseEditableCopies("male",skinVisible&&maleBodyModelId==="base-male-v1")'));
+ assert.ok(main.includes('syncBaseEditableCopies("female",skinVisible&&femaleBodyModelId==="base-female-v1")'));
  assert.ok(main.includes('setRegionVisible("head"'));
  assert.ok(main.includes('setRegionVisible("torso"'));
  assert.ok(main.includes("malePosingBody.scene.visible=skinVisible&&baseOrOverlay"));
@@ -35,6 +38,7 @@ test("overlay meshes reuse the base skeleton and exact source material while kee
  assert.ok(overlay.includes("source.mesh.userData.overlaySourceHidden=true"));
  assert.ok(overlay.includes("visibleMeshes:()=>Object.entries(regions).flatMap"));
  assert.ok(main.includes("!object.userData?.overlaySourceHidden"));
+ assert.ok(main.includes("object.isMesh&&object.visible&&object.geometry?.attributes?.position"));
  assert.ok(main.includes('maleBodyModelId==="male-overlay-v1"&&(object.userData.overlayRegion==="limbs"||object.visible)'));
 });
 
