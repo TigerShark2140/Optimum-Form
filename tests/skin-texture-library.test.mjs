@@ -84,9 +84,15 @@ test("skin texture library lists and applies local maps while restoring the proc
 test("skin texture library ignores stale selections when a user changes texture quickly", async () => {
   const options = manifest.textures.filter(item => item.sex === "male").slice(0, 2);
   const resolvers = new Map();
+  let startedResolve;
+  const bothStarted = new Promise(resolve => { startedResolve = resolve; });
+  let startedCount = 0;
   const loader = {
     loadAsync(url) {
-      return new Promise(resolve => resolvers.set(url, resolve));
+      const promise = new Promise(resolve => resolvers.set(url, resolve));
+      startedCount += 1;
+      if (startedCount === 2) startedResolve();
+      return promise;
     }
   };
   const library = createSkinTextureLibrary({
@@ -94,14 +100,14 @@ test("skin texture library ignores stale selections when a user changes texture 
     fetcher: async () => ({ ok: true, json: async () => manifest })
   });
   const body = { texture: null, setSkinTexture(value) { this.texture = value; } };
-  const firstUrl = new URL("../" + options[0].path, new URL("../optimum-3d-editor/src/skin-texture-library.js", import.meta.url)).href;
-  const secondUrl = new URL("../" + options[1].path, new URL("../optimum-3d-editor/src/skin-texture-library.js", import.meta.url)).href;
   const first = library.apply(body, "male", options[0].id);
   const second = library.apply(body, "male", options[1].id);
-  await new Promise(resolve => setImmediate(resolve));
-  resolvers.get(secondUrl)({ id: options[1].id, dispose() {} });
+  await bothStarted;
+  const urls = [...resolvers.keys()];
+  assert.equal(urls.length, 2);
+  resolvers.get(urls[1])({ id: options[1].id, dispose() {} });
   assert.equal(await second, true);
-  resolvers.get(firstUrl)({ id: options[0].id, dispose() {} });
+  resolvers.get(urls[0])({ id: options[0].id, dispose() {} });
   assert.equal(await first, false);
   assert.equal(body.texture.id, options[1].id);
   assert.equal(library.current("male"), options[1].id);
