@@ -1181,18 +1181,29 @@ function removeSelectedFromAssembly(){
  partsMessage("Component removed from the assembly and returned as an independent part. Original library items remain unchanged.");
 }
 function readCreatedParts(){try{const v=JSON.parse(localStorage.getItem(partsCreatedKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}}
+const partsCreatedCategoryFilter=$("#parts-created-category-filter"),partsCreatedSexFilter=$("#parts-created-sex-filter");
 function populateCreatedParts(){
- if(!partsCreatedSelect)return;const parts=readCreatedParts();partsCreatedSelect.innerHTML="";
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=parts.length?"Choose a created part":"No created parts yet";partsCreatedSelect.append(placeholder);
- parts.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Uncategorized");partsCreatedSelect.append(option);});
+ if(!partsCreatedSelect)return;const parts=readCreatedParts(),category=partsCreatedCategoryFilter?.value||"all",sex=partsCreatedSexFilter?.value||"all",previous=partsCreatedSelect.value;partsCreatedSelect.innerHTML="";
+ const visible=parts.map((part,index)=>({part,index})).filter(({part})=>{
+  const partCategory=part.category||"body-parts",partSex=part.sex||(part.target==="male-body"||part.target==="legacy-1"?"male":part.target==="female-body"?"female":"other");
+  return(category==="all"||partCategory===category)&&(sex==="all"||partSex===sex);
+ });
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=visible.length?"Choose a created part":parts.length?"No parts match these filters":"No created parts yet";partsCreatedSelect.append(placeholder);
+ visible.forEach(({part,index})=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Body Parts");partsCreatedSelect.append(option);});
+ if([...partsCreatedSelect.options].some(option=>option.value===previous))partsCreatedSelect.value=previous;
 }
 const bodyPartsKey="optimum-3d-editor-body-components-v1";
 const bodyPartName=$("#parts-body-component-name"),bodyPartList=$("#parts-body-component-list");
 function readBodyComponents(){try{const value=JSON.parse(localStorage.getItem(bodyPartsKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}}
 function populateBodyComponents(){
- if(!bodyPartList)return;const records=readBodyComponents();bodyPartList.innerHTML="";
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=records.length?"Choose a saved body component":"No saved body components";bodyPartList.append(placeholder);
- records.forEach((record,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=record.name+" · "+record.target.replace("-body","");bodyPartList.append(option);});
+ if(!bodyPartList)return;const records=readBodyComponents(),category=partsCreatedCategoryFilter?.value||"all",sex=partsCreatedSexFilter?.value||"all",previous=bodyPartList.value;bodyPartList.innerHTML="";
+ const visible=records.map((record,index)=>({record,index})).filter(({record})=>{
+  const recordCategory=record.category||"body-parts",recordSex=record.sex||(record.target==="male-body"?"male":record.target==="female-body"?"female":"other");
+  return(category==="all"||recordCategory===category)&&(sex==="all"||recordSex===sex);
+ });
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=visible.length?"Choose a saved body component":records.length?"No components match these filters":"No saved body components";bodyPartList.append(placeholder);
+ visible.forEach(({record,index})=>{const option=document.createElement("option");option.value=String(index);option.textContent=record.name+" · "+(record.category||"Body Parts")+" · "+record.target.replace("-body","");bodyPartList.append(option);});
+ if([...bodyPartList.options].some(option=>option.value===previous))bodyPartList.value=previous;
 }
 function encodeBodyArray(array){const bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength);let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));return btoa(binary);}
 function decodeBodyArray(encoded,Ctor){const binary=atob(encoded),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);if(bytes.byteLength%Ctor.BYTES_PER_ELEMENT!==0)throw new Error("Saved binary attribute has an invalid byte length.");return new Ctor(bytes.buffer);}
@@ -1305,10 +1316,10 @@ function restoreBodyComponentMaterials(mesh,savedMaterials){
  });
 }
 async function saveSelectedBodyComponent(){
- const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim();
+ const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim(),category=$("#parts-body-component-category")?.value||"";
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
  if(!mesh||!mesh.userData?.modelEditCopy){partsMessage("Select an editable body component first.");return;}
- if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}
+ if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}if(!category){partsMessage("Choose a category before saving this body component.");$("#parts-body-component-category")?.focus();return;}
  partsMessage("Packing and compressing the selected body component…");
  try{
   const geometry=mesh.geometry,segments=[],attributes={};let totalBytes=0;
@@ -1328,7 +1339,7 @@ async function saveSelectedBodyComponent(){
   const packed=new Uint8Array(totalBytes);for(const segment of segments)packed.set(segment.bytes,segment.offset);
   const compressed=await compressBodyBytes(packed);
   mesh.updateMatrixWorld(true);const sourceMeshWorldMatrix=mesh.matrixWorld.toArray(),boneInverses=mesh.skeleton?.boneInverses?.map(matrix=>matrix.toArray())||[];
-   const record={version:5,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,target,meshName:mesh.name,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],boneInverses,sourceMeshWorldMatrix,attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+   const sex=target==="male-body"?"male":"female";const record={version:5,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,category,sex,target,meshName:mesh.name,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],boneInverses,sourceMeshWorldMatrix,attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
@@ -1485,7 +1496,7 @@ function saveCombinedPart(){
  if(!welded||!position){partsMessage("The welded mesh is missing. Weld the assembly again before saving.");return;}
  if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"body-parts";
- const record={version:3,name,category,target:partsTargetSelect.value,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other";const record={version:4,name,category,sex,target,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
  if(old>=0)parts[old]=record;else parts.push(record);
  const serialized=JSON.stringify(parts);
@@ -2099,7 +2110,7 @@ $("#eraser-wireframe")?.addEventListener("change",e=>{eraserWireframe=e.target.c
 
 
 partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes();selectPartsMesh(meshes[Number(partsComponentSelect.value)]||null);});
-populateCombineSelect();populateCreatedParts();populateBodyComponents();
+populateCombineSelect();populateCreatedParts();populateBodyComponents();const refreshSavedPartFilters=()=>{populateCreatedParts();populateBodyComponents();};partsCreatedCategoryFilter?.addEventListener("change",refreshSavedPartFilters);partsCreatedSexFilter?.addEventListener("change",refreshSavedPartFilters);
 $("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
 $("#parts-connect")?.addEventListener("click",connectSelectedParts);
 $("#parts-remove-from-assembly")?.addEventListener("click",removeSelectedFromAssembly);
