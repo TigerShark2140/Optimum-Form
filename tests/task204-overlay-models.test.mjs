@@ -33,7 +33,8 @@ test("overlay meshes reuse the base skeleton and exact source material while kee
  assert.match(overlay,/new THREE\.SkinnedMesh\(split\.geometry,source\.material\)/);
  assert.match(overlay,/overlay\.bind\(source\.skeleton,source\.bindMatrix\.clone\(\)\)/);
  assert.match(overlay,/source\.mesh\.visible=active\?false:source\.visible/);
- assert.match(overlay,/overlaySourceHidden=true/);
+ assert.match(main,/!object\.userData\?\.overlaySourceHidden/);
+ assert.match(main,/maleBodyModelId==="male-overlay-v1"&&\(object\.userData\.overlayRegion==="limbs"\|\|object\.visible\)/);
  assert.match(overlay,/visibleMeshes:\(\)=>Object\.values\(regions\)\.flat\(\)\.filter\(mesh=>mesh\.visible\)/);
 });
 
