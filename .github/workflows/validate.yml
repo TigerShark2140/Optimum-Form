@@ -573,6 +573,7 @@ jobs:
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().bodyEditState?.paintedVertices || 0) >= 3, null, { timeout: 15000 });
           await page.locator('#parts-body-component-name').fill('CI Male Shoulder Component');
+          await page.locator('#parts-body-component-category').selectOption('body-parts');
           await page.locator('#parts-save-body-component').click();
           await page.waitForFunction(() => { const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]'); return rows.length === 1 && rows[0]?.encoding === 'gzip-binary-base64'; }, null, { timeout: 30000 });
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Saved'), null, { timeout: 30000 });
