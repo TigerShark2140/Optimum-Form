@@ -23,9 +23,9 @@ export function classifySkinnedBodyFaces({boneNames,skinIndices,skinWeights,vert
    scores[regionForBone(name)]+=weight;
   }
  }
- const dominant=scores=>regions.reduce((best,region)=>scores[region]>scores[best]?region:best,regions[0]);
+ const dominant=scores=>regions.reduce((sum,region)=>sum+scores[region],0)>1e-8?regions.reduce((best,region)=>scores[region]>scores[best]?region:best,regions[0]):"limbs";
  const faceGroups={head:[],torso:[],limbs:[]},vertexCounts={head:0,torso:0,limbs:0};
- dominant&&vertexScores.forEach(scores=>vertexCounts[dominant(scores)]++);
+ vertexScores.forEach(scores=>vertexCounts[dominant(scores)]++);
  let boundaryFaceCount=0;
  for(let offset=0;offset<faces.length;offset+=3){
   const a=faces[offset],b=faces[offset+1],c=faces[offset+2];
