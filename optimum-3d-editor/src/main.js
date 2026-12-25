@@ -1705,6 +1705,7 @@ function refreshPartsEditor(){
  if(!partsTargetSelect)return;
  const root=getPartsRoot();
  if(!root){selectedPartMesh=null;selectPartsMesh(null);applyPartsVisibility();return;}
+ applyPartsVisibility();
  const meshes=getCurrentEditableMeshes();
  if(selectedPartMesh&&!meshes.includes(selectedPartMesh))selectedPartMesh=null;
  selectPartsMesh(selectedPartMesh||meshes[0]||null);
