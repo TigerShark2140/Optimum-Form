@@ -1064,7 +1064,10 @@ jobs:
             ['stl-male-689147-solid', 297060, '689147'],
             ['stl-male-700018-solid', 114990, '700018'],
             ['stl-male-700018-surface', 52438, '700018'],
-            ['stl-male-700018-plrn-solid', 135286, '700018']
+            ['stl-male-700018-plrn-solid', 135286, '700018'],
+            ['stl-male-eldkatten-phallus', 95258, 'Eldkatten'],
+            ['stl-male-127818-surface', 79985, '127818'],
+            ['stl-male-842635-solid', 97876, '842635']
           ];
           for (const [id, triangles, label] of items) {
             await page.locator('#parts-target').selectOption(id);
