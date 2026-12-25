@@ -51,6 +51,7 @@ const APP_SHELL = [
   "./assets/vendor/meshoptimizer/meshopt_decoder.mjs",
   "./optimum-3d-editor/",
   "./optimum-3d-editor/index.html",
+  "./optimum-3d-editor/assets/skin-textures/skin-textures.json",
   "./assets/anatomy/body-skin.glb",
   "./assets/anatomy/body-muscles.glb",
   "./assets/anatomy/body-skeleton.glb",
