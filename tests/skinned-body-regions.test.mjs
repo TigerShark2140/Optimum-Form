@@ -118,6 +118,9 @@ test("overlay variant preserves the original rig and independently toggles exact
  assert.equal(source.visible,false);
  assert.equal(source.userData.overlaySourceHidden,true);
  assert.equal(variant.visibleMeshes().length,3);
+ variant.regions.head[0].visible=false;
+ assert.equal(variant.visibleMeshes().length,3,"An edit-hidden source still has an active region copy.");
+ variant.regions.head[0].visible=true;
  assert.equal(variant.regions.head[0].visible,true);
  assert.equal(variant.regions.torso[0].visible,true);
  assert.equal(variant.regions.limbs[0].visible,true);
@@ -127,6 +130,7 @@ test("overlay variant preserves the original rig and independently toggles exact
  assert.equal(variant.regions.limbs[0].visible,true);
  variant.setRegionVisible("torso",false);
  assert.equal(variant.regions.torso[0].visible,false);
+ assert.equal(variant.visibleMeshes().length,1,"Only the articulated limb region remains enabled.");
  variant.setVisible(false);
  assert.equal(source.visible,true);
  assert.equal(source.userData.overlaySourceHidden,undefined);
