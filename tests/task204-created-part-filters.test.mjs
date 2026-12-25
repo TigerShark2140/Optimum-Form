@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const html = readFileSync(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
+const main = readFileSync(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+
+test("created parts can be filtered by category and model without changing saved record indices", () => {
+  assert.match(html, /id="parts-created-category-filter"/);
+  assert.match(html, /id="parts-created-sex-filter"/);
+  assert.match(main, /const partsCreatedCategoryFilter=\$\("#parts-created-category-filter"\),partsCreatedSexFilter=\$\("#parts-created-sex-filter"\)/);
+  assert.match(main, /parts\.map\(\(part,index\)=>\(\{part,index\}\)\)/);
+  assert.match(main, /option\.value=String\(index\)/);
+  assert.match(main, /partCategory===category/);
+  assert.match(main, /partSex===sex/);
+  assert.match(main, /part\.target==="male-body"\|\|part\.target==="legacy-1"\?"male":part\.target==="female-body"\?"female":"other"/);
+});
+
+test("newly saved parts retain their sex and category metadata for filtering", () => {
+  assert.match(main, /const target=partsTargetSelect\.value,sex=target==="male-body"\|\|target==="legacy-1"\?"male":target==="female-body"\?"female":"other"/);
+  assert.match(main, /version:4,name,category,sex,target/);
+  assert.match(main, /partsCreatedCategoryFilter\?\.addEventListener\("change",populateCreatedParts\)/);
+  assert.match(main, /partsCreatedSexFilter\?\.addEventListener\("change",populateCreatedParts\)/);
+});
+
+test("saved-part filters remain backward compatible with older local records", () => {
+  assert.match(main, /part\.category\|\|"body-parts"/);
+  assert.match(main, /part\.sex\|\|\(part\.target===/);
+  assert.match(main, /part\.category\|\|"Body Parts"/);
+});
