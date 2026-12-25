@@ -6,6 +6,7 @@ import { createAppearanceSet } from "./appearance-renderer.js?v=27";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=22";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=2";
 import { classifySkinnedBodyFaces, regionForBone } from "./skinned-body-regions.js";
+import { createSkinnedBodyOverlayVariant } from "./skinned-body-overlay.js?v=1";
 import { loadSTLPart } from "./stl-part-loader.js?v=1";
 import { createSkeletonManager, inspectSkinnedScene } from "./skeleton-manager.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
@@ -50,8 +51,19 @@ const maleSkinRoot=new THREE.Group();maleSkinRoot.name="Male replaceable skin la
 const femaleSkinRoot=new THREE.Group();femaleSkinRoot.name="Female replaceable skin layer";femaleRoot.add(femaleSkinRoot);
 let femaleSkinLayer=null;
 let malePosingBody=null,femalePosingBody=null;
+let maleOverlayVariant=null,femaleOverlayVariant=null;
 let femaleBodyModelId="base-female-v1";
 let maleBodyModelId="base-male-v1";
+function ensureMaleOverlayVariant(){
+ if(!malePosingBody)throw new Error("The approved Male base skin is not ready.");
+ if(!maleOverlayVariant)maleOverlayVariant=createSkinnedBodyOverlayVariant({THREE,sourceMeshes:malePosingBody.visibleMeshes,kind:"male"});
+ return maleOverlayVariant;
+}
+function ensureFemaleOverlayVariant(){
+ if(!femalePosingBody)throw new Error("The approved Female base skin is not ready.");
+ if(!femaleOverlayVariant)femaleOverlayVariant=createSkinnedBodyOverlayVariant({THREE,sourceMeshes:femalePosingBody.visibleMeshes,kind:"female"});
+ return femaleOverlayVariant;
+}
 const femaleStaticModels=new Map();
 const maleStaticModels=new Map();
 const skeletonManager=createSkeletonManager();
