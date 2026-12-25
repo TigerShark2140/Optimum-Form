@@ -127,6 +127,8 @@ jobs:
             return d ? { ready: d.ready, source: d.source, boneCount: d.boneCount, anatomicalParts: d.anatomicalParts, bounds: d.bounds, shoulderSockets: d.shoulderSockets, shoulderGirdleBones: d.shoulderGirdleBones, humeriOnSocketPivots: d.humeriOnSocketPivots, connectionNode: d.connectionNode, skinMeshCount: d.skinMeshCount, skinSurface: d.skinSurface, skinSections: d.skinSections?.(), joints: d.joints } : null;
           });
           if (!debug || !debug.ready || !debug.source.includes('anatomy-male.glb') || debug.boneCount < 20 || debug.anatomicalParts < 20) { const failure = await page.evaluate(() => ({ state: document.querySelector('#app-state')?.textContent, hint: document.querySelector('#view-hint')?.textContent, debug: window.__optimum3DEditor, browserErrors: window.__optimumEditorErrors })); throw new Error('New male skeleton did not load: ' + JSON.stringify({ ...failure, nodeErrors: errors })); }
+          const femaleStartup = await page.evaluate(() => ({ ready: window.__optimum3DFemale?.ready === true, loadedAssets: performance.getEntriesByType('resource').filter(entry => /anatomy-female\.glb|female-base-mesh-base_female\.glb/.test(entry.name)).map(entry => entry.name) }));
+          if (femaleStartup.ready || femaleStartup.loadedAssets.length) throw new Error('Female model assets must remain unloaded until the Female tab is requested: ' + JSON.stringify(femaleStartup));
           if (debug.connectionNode != null) throw new Error('Male crown connection node must be completely absent from the Male model: ' + JSON.stringify(debug.connectionNode));
           if (!debug.bounds || debug.bounds.min[1] < -0.08 || debug.bounds.max[1] < 1.4) throw new Error('Male skeleton geometry is vertically misassembled: ' + JSON.stringify(debug.bounds));
           if (!Array.isArray(debug.shoulderSockets) || debug.shoulderSockets.length !== 2 || Math.hypot(...debug.shoulderSockets[0].map((v,i)=>v-debug.shoulderSockets[1][i])) < 0.2) throw new Error('Male left/right shoulder pivots are not independently located at the humeral sockets: ' + JSON.stringify(debug.shoulderSockets));
@@ -445,6 +447,79 @@ jobs:
           console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
           await browser.close();
           NODE
+      - name: Browser test offline skin textures and saved-model persistence
+        if: always()
+        run: |
+          python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-skin-texture-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-skin-texture-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const context = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const page = await context.newPage();
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.evaluate(async () => { await navigator.serviceWorker.register('/service-worker.js'); await navigator.serviceWorker.ready; });
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true && navigator.serviceWorker.controller !== null, null, { timeout: 90000 });
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => { const select = document.querySelector('#skin-texture-select'); return select && !select.disabled && select.options.length === 21; }, null, { timeout: 60000 });
+          const maleIds = await page.locator('#skin-texture-select option').evaluateAll(options => options.slice(1).map(option => option.value));
+          if (maleIds.length !== 20 || maleIds.some(id => !id)) throw new Error('Male selector must expose exactly 20 local texture maps: ' + JSON.stringify(maleIds));
+          const maleFirst = maleIds[0], maleSecond = maleIds[1];
+          await page.locator('#skin-texture-select').selectOption(maleFirst);
+          await page.waitForFunction(id => window.__optimumSkinTextureState?.().male === id && window.__optimumSkinTextureState?.().maleMap === true, maleFirst, { timeout: 60000 });
+          await page.locator('#model-save-name').fill('Male skin texture persistence');
+          await page.locator('#model-save').click();
+          await page.waitForFunction(() => document.querySelector('#model-saved-list')?.options.length > 1, null, { timeout: 15000 });
+          await page.locator('#skin-texture-select').selectOption(maleSecond);
+          await page.waitForFunction(id => window.__optimumSkinTextureState?.().male === id, maleSecond, { timeout: 60000 });
+          await page.locator('#model-load').click();
+          await page.waitForFunction(id => window.__optimumSkinTextureState?.().male === id, maleFirst, { timeout: 60000 });
+          await page.locator('[data-section="female"]').tap();
+          await page.waitForFunction(() => window.__optimum3DFemale?.bodyState?.().loaded === true, null, { timeout: 90000 });
+          await page.waitForFunction(() => { const select = document.querySelector('#skin-texture-select'); return select && !select.disabled && select.options.length === 21; }, null, { timeout: 60000 });
+          const femaleIds = await page.locator('#skin-texture-select option').evaluateAll(options => options.slice(1).map(option => option.value));
+          if (femaleIds.length !== 20 || femaleIds.some(id => !id)) throw new Error('Female selector must expose exactly 20 local texture maps: ' + JSON.stringify(femaleIds));
+          const femaleFirst = femaleIds[0], femaleSecond = femaleIds[1];
+          const offlineCache = await page.evaluate(async id => {
+            const response = await fetch('/optimum-3d-editor/assets/skin-textures/skin-textures.json');
+            const manifest = await response.json();
+            const item = manifest.textures.find(texture => texture.id === id);
+            const url = new URL(item.path, location.origin + '/optimum-3d-editor/').href;
+            const cached = await caches.match(url);
+            const cache = await caches.open('optimum-form-shell-v254');
+            const mapCount = (await cache.keys()).filter(request => request.url.includes('/assets/skin-textures/')).length;
+            return { url, cached: !!cached, mapCount };
+          }, femaleFirst);
+          if (!offlineCache.cached || offlineCache.mapCount < 41) throw new Error('The 40-map library and manifest must be pre-cached for offline use: ' + JSON.stringify(offlineCache));
+          await context.setOffline(true);
+          await page.locator('#skin-texture-select').selectOption(femaleFirst);
+          await page.waitForFunction(id => window.__optimumSkinTextureState?.().female === id && window.__optimumSkinTextureState?.().femaleMap === true, femaleFirst, { timeout: 60000 });
+          await page.locator('#model-save-name').fill('Female skin texture persistence');
+          await page.locator('#model-save').click();
+          await page.waitForFunction(() => document.querySelector('#model-saved-list')?.options.length > 2, null, { timeout: 15000 });
+          await page.locator('#skin-texture-select').selectOption(femaleSecond);
+          await page.waitForFunction(id => window.__optimumSkinTextureState?.().female === id, femaleSecond, { timeout: 60000 });
+          await page.locator('#model-load').click();
+          await page.waitForFunction(id => window.__optimumSkinTextureState?.().female === id, femaleFirst, { timeout: 60000 });
+          await page.screenshot({ path: '/tmp/optimum-editor-skin-textures-offline.png' });
+          const state = await page.evaluate(() => ({ textures: window.__optimumSkinTextureState?.(), controlled: !!navigator.serviceWorker.controller, savedModels: document.querySelector('#model-saved-list')?.options.length }));
+          console.log('SKIN_TEXTURE_OFFLINE_STATE', JSON.stringify(state));
+          if (errors.length) throw new Error('Skin texture browser errors: ' + JSON.stringify(errors));
+          await browser.close();
+          NODE
       - name: Browser test multi-model Staging scene composer
         if: always()
         run: |
@@ -466,7 +541,10 @@ jobs:
           page.on('pageerror', error => errors.push(error.stack || error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
           await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true && window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          const initialFemaleAssets = await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /anatomy-female\\.glb|female-base-mesh-base_female\\.glb/.test(entry.name)).map(entry => entry.name));
+          const femaleWasLoadedAtStartup = await page.evaluate(() => window.__optimum3DFemale?.ready === true);
+          if (femaleWasLoadedAtStartup || initialFemaleAssets.length) throw new Error('Female assets loaded before the user requested a Female model in Staging: ' + JSON.stringify(initialFemaleAssets));
           await page.locator('#male-tab').tap();
           await page.locator('#model-save-name').fill('CI saved male');
           await page.locator('#model-save').click();
@@ -482,6 +560,7 @@ jobs:
           await page.locator('#stage-model-choice').selectOption('female');
           await page.locator('#stage-add-model').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 15000 });
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
           if (!rigState || rigState.count !== 3 || !rigState.independentRigs || rigState.models.some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male')) throw new Error('Staged default and saved male models plus the female model must retain separate articulated skin rigs and the saved profile name: ' + JSON.stringify(rigState));
           if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isEnabled())) throw new Error('Selected staged model did not enable movement and pose controls.');
@@ -558,9 +637,8 @@ jobs:
           const maleBodyTarget = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (maleBodyTarget.target !== 'male-body' || maleBodyTarget.meshCount < 1 || maleBodyTarget.visibleSkin < 1 || maleBodyTarget.visibleSkeleton.length !== 0 || maleBodyTarget.externalVisible || maleBodyTarget.legacyVisible || !await page.locator('#parts-assembly-tools').isHidden() || !maleBodyTarget.bodyEditState?.geometryIndependent || !maleBodyTarget.bodyEditState?.skeletonShared || !maleBodyTarget.bodyEditState?.originalsHidden || maleBodyTarget.bodyEditState?.copyMeshes !== maleBodyTarget.bodyEditState?.sourceMeshes) throw new Error('Selecting the male body in Parts & Apparel must show only its editable skin copies, hide the original skeleton/anatomy, and hide the separate assembly builder: ' + JSON.stringify(maleBodyTarget));
           if (await page.locator('#parts-body-component-tools').isHidden()) throw new Error('Male body component save controls must be visible for the selected male body.');
-          const malePartsAppearanceWidget = page.locator('#apparel-panel details[data-widget-id="appearance-male-parts"]');
-          await malePartsAppearanceWidget.evaluate(element => { element.open = true; });
-          const maleToneControl = malePartsAppearanceWidget.locator('[data-appearance-kind="skinTone"][data-appearance-sex="male"]');
+          const maleToneControl = page.locator('#control-centre .control-centre-colours [data-appearance-kind="skinTone"][data-appearance-sex="male"]');
+          await maleToneControl.waitFor({ state: 'visible', timeout: 15000 });
           await maleToneControl.selectOption('#b77a5a');
           const selectedPaintPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
           if (!selectedPaintPoint) throw new Error('Could not find a visible body surface for skin painting.');
@@ -1509,6 +1587,7 @@ jobs:
             /tmp/optimum-editor-female-appearance.png
             /tmp/optimum-editor-male-skin-neutral.png
             /tmp/optimum-editor-female-skin-no-clothing.png
+            /tmp/optimum-editor-skin-textures-offline.png
             /tmp/optimum-editor-cross-retargeted-shoulder-female.png
             /tmp/optimum-editor-cross-retargeted-shoulder-female-xpose.png
             /tmp/optimum-editor-male-skin-elbow-pose.png

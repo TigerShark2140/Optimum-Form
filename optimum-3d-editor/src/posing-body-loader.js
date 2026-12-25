@@ -63,8 +63,9 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   if (bones.size < 100) throw new Error(kind + " body rig is incomplete (" + bones.size + " bones).");
 
   const { map: skinTexture, bumpMap: skinBumpMap, roughnessMap: skinRoughnessMap } = makeSkinTextures(THREE, kind);
+  const defaultSkinTint = kind === "female" ? 0xd9a18d : 0xc9917c;
   const skinMaterial = new THREE.MeshStandardMaterial({
-    color: kind === "female" ? 0xd9a18d : 0xc9917c,
+    color: defaultSkinTint,
     map: skinTexture,
     bumpMap: skinBumpMap,
     roughnessMap: skinRoughnessMap,
@@ -245,6 +246,21 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
     skinMaterial,
     skinTexture,
     skinBumpMap,
+    setSkinTexture(texture = null) {
+      if (texture) {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+        texture.repeat.set(1, 1);
+        texture.anisotropy = 8;
+        skinMaterial.map = texture;
+        skinMaterial.color.setHex(0xffffff);
+      } else {
+        skinMaterial.map = skinTexture;
+        skinMaterial.color.setHex(defaultSkinTint);
+      }
+      skinMaterial.needsUpdate = true;
+      return true;
+    },
     surfaceDetails,
     surfaceMaterials: { skin: skinMaterial, nipple: nippleMaterial, vaginalSlit: femaleVaginalDetailMaterial },
     visibleMeshes,
