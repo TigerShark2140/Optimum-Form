@@ -1161,7 +1161,7 @@ async function selectFemaleAnatomy(value=femaleGenitaliaSelect?.value||"none"){
  if(!item){femalePartsRoot.visible=false;setStatus("Choose one of the 20 female STL components",true);return;}
  try{
   femalePartsRoot.visible=false;const mesh=await loadSTLIntoPartsWorkspace(item);
-  const body=femaleBodyModelId==="base-female-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId);
+  const body=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId);
   body?.scene?.updateWorldMatrix(true,true);
   const bounds=body?.scene?new THREE.Box3().setFromObject(body.scene):new THREE.Box3();
   const base=!bounds.isEmpty()?new THREE.Vector3(bounds.getCenter(new THREE.Vector3()).x,bounds.min.y+bounds.getSize(new THREE.Vector3()).y*.53,bounds.max.z+.006):new THREE.Vector3(0,.875,.105);
