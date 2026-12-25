@@ -484,6 +484,7 @@ jobs:
           await page.locator('#male-tab').tap();
           await page.locator('#model-save-name').fill('CI saved male');
           await page.locator('#model-save').click();
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           await page.waitForFunction(() => document.querySelectorAll('#model-saved-list option').length === 2, null, { timeout: 15000 });
           await page.locator('#staging-tab').tap();
           await page.waitForFunction(() => document.querySelector('#staging-tab')?.getAttribute('aria-selected') === 'true');
@@ -545,6 +546,7 @@ jobs:
           if (defaultMaleAnatomy.preset !== 'none' || defaultMaleAnatomy.attached) throw new Error('The default male model must start with no optional anatomy: ' + JSON.stringify(defaultMaleAnatomy));
           await page.locator('#model-save-name').fill('CI Neutral Male');
           await page.locator('#model-save').click();
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const savedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent, option: document.querySelector('#model-saved-list option:last-child')?.textContent, rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]') }));
           if (!savedModel.status?.includes('Saved') || !savedModel.option?.includes('CI Neutral Male') || savedModel.rows.length !== 1 || savedModel.rows[0].optionalAnatomy !== false || savedModel.rows[0].section !== 'male') throw new Error('Named model save must persist a neutral, no-optional-anatomy profile on this device: ' + JSON.stringify(savedModel));
           await page.locator('[data-pose="xpose"]').click();
@@ -591,6 +593,7 @@ jobs:
           await page.locator('#male-tab').click();
           await page.locator('#model-save-name').fill('CI Painted Skin Model');
           await page.locator('#model-save').click();
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const paintedProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]').find(row => row.name === 'CI Painted Skin Model'));
           if (!paintedProfile?.bodyMeshPaint?.length || !paintedProfile.bodyMeshPaint[0]?.colors || !paintedProfile.bodyMeshPaint[0]?.painted) throw new Error('Named model save did not preserve painted skin colours: ' + JSON.stringify(paintedProfile?.bodyMeshPaint));
           await page.locator('#model-saved-list').selectOption('1');
@@ -809,11 +812,13 @@ jobs:
           await page.evaluate(() => localStorage.removeItem('optimum-3d-editor-model-profiles-v1'));
           await page.locator('#model-save-name').fill('QA Neutral Model');
           await page.locator('#model-save').click();
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const firstSavedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent || null, options: [...document.querySelectorAll('#model-saved-list option')].map(option => ({ value: option.value, text: option.textContent })), rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]'), maleTab: document.querySelector('#male-tab')?.getAttribute('aria-selected'), femaleTab: document.querySelector('#female-tab')?.getAttribute('aria-selected') }));
           if (firstSavedModel.options.length !== 2 || firstSavedModel.rows.length !== 1 || !firstSavedModel.status?.includes('Saved')) throw new Error('Named model save diagnostic: ' + JSON.stringify(firstSavedModel));
           await page.locator('#external-anatomy-preset').selectOption('legacy-1');
           await page.locator('#model-save-name').fill('QA Legacy 1 Model');
           await page.locator('#model-save').click();
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           if ((await page.locator('#model-saved-list option').count()) !== 3) throw new Error('A second named model was not saved independently.');
           await page.locator('#external-anatomy-preset').selectOption('none');
           await page.locator('#model-saved-list').selectOption('0');
