@@ -2642,9 +2642,15 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    const mesh=visibleMeshes[meshIndex],position=mesh.geometry.getAttribute("position");
    if(!position)throw new Error("An alternate body mesh has no position data.");
    mesh.updateWorldMatrix(true,false);mesh.skeleton?.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
-   for(let vertex=0;vertex<position.count;vertex++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(vertex,point);else point.fromBufferAttribute(position,vertex);point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
-   const transferredIndices=new Uint16Array(position.count*4),transferredWeights=new Float32Array(position.count*4);
-   const chunkSize=1800;
+   const transferredIndices=new Uint16Array(position.count*4),transferredWeights=new Float32Array(position.count*4),chunkSize=1800;
+   for(let start=0;start<position.count;start+=chunkSize){
+    const end=Math.min(position.count,start+chunkSize);
+    for(let vertex=start;vertex<end;vertex++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(vertex,point);else point.fromBufferAttribute(position,vertex);point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
+    if(end<position.count){
+     setStatus("Preparing "+kind+" model · measuring mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(end/position.count*100)+"%");
+     await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    }
+   }
    for(let start=0;start<position.count;start+=chunkSize){
     const end=Math.min(position.count,start+chunkSize);
     const transfer=transferWeights(targetPositions.subarray(start*3,end*3));
