@@ -47,3 +47,13 @@ test("Parts & Apparel can target the selected overlay model without exposing hid
  assert.match(main,/maleOverlayVariant\?\.visibleMeshes\(\)/);
  assert.match(main,/femaleOverlayVariant\?\.visibleMeshes\(\)/);
 });
+
+test("Parts & Apparel offers the selected sex's complete model list including overlay variants",()=>{
+ assert.match(html,/id="parts-main-model-label"/);
+ assert.match(html,/id="parts-main-model" hidden/);
+ assert.match(main,/function syncPartsMainModelSelector\(\)/);
+ assert.match(main,/for\(const option of source\?\.options\|\|\[\]\)/);
+ assert.match(main,/if\(target==="male-body"\)await setMaleBodyModel\(id\)/);
+ assert.match(main,/else if\(target==="female-body"\)await setFemaleBodyModel\(id\)/);
+ assert.match(main,/if\(section==="parts"\)\{syncPartsMainModelSelector\(\);applyPartsVisibility\(\);\}/);
+});
