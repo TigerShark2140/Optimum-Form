@@ -8,7 +8,7 @@ test("Parts & Apparel controls keep independent state and do not persist model a
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   assert.match(options, /const partsSelections=structuredClone\(selections\)/);
   assert.match(options, /const partsOverrides=\{male:\{\},female:\{\}\}/);
-  assert.match(options, /const parts=isPartsControl\(control\),store=parts\?partsSelections:selections/);
+  assert.match(options, /parts=isPartsControl\(control\),store=parts\?partsSelections:selections/);
   assert.match(options, /if\(!parts\)save\(\)/);
   assert.match(options, /host:parts\?"parts":"model"/);
 });
