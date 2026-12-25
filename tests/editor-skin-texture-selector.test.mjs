@@ -1,3 +1,4 @@
+// Regression coverage for the offline skin texture selector and named-model persistence.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
