@@ -7,6 +7,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
  if(!THREE?.SkinnedMesh||!THREE?.Group)throw new TypeError("Three.js SkinnedMesh and Group constructors are required.");
  if(!Array.isArray(sourceMeshes)||!sourceMeshes.length)throw new Error("An articulated source skin is required.");
  const sources=[],regions={head:[],torso:[],limbs:[]},faceCounts={head:0,torso:0,limbs:0};
+ try{
  for(const source of sourceMeshes){
   if(!source?.isSkinnedMesh||!source.skeleton||!source.parent)throw new Error("Overlay sources must be attached, rigged SkinnedMeshes.");
   const boneNames=source.skeleton.bones.map(bone=>bone.name);
@@ -29,6 +30,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
    regions[region].push(overlay);faceCounts[region]+=split.faceCount;
   }
  }
+ }catch(error){for(const list of Object.values(regions))for(const mesh of list)mesh.removeFromParent();throw error;}
  if(!regions.head.length||!regions.torso.length||!regions.limbs.length){
   for(const list of Object.values(regions))for(const mesh of list)mesh.removeFromParent();
   throw new Error("The source skin could not produce all three head, torso, and limb regions.");
