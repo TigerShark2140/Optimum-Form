@@ -11,7 +11,7 @@ if(grid){
  const controls=[...new Set(selectors.flatMap(selector=>[...document.querySelectorAll(selector)]))];
  for(const control of controls){
   const host=control.closest('[data-appearance-host]')?.dataset.appearanceHost||"model";
-  const panel=control.dataset.appearanceSex||control.dataset.appearancePanel||"male";
+  const panel=control.dataset.appearanceSex||control.dataset.appearanceColor||control.dataset.appearancePanel||"male";
   const key=host+":"+panel;
   let group=groups.get(key);
   if(!group){
