@@ -2748,7 +2748,12 @@ function syncFemaleRigControls(){
 async function setFemaleBodyModel(id){
  if(id!=="base-female-v1"&&id!=="female-overlay-v1"&&!femaleStaticModelSources[id])return false;
  try{
-  if(id==="female-overlay-v1"){const variant=ensureFemaleOverlayVariant();variant.setRegionVisible("head",femaleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",femaleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-female-v1")await loadStaticFemaleModel(id);
+  if(femaleBodyModelSelect)femaleBodyModelSelect.disabled=true;
+  if(id==="female-overlay-v1"){const variant=ensureFemaleOverlayVariant();variant.setRegionVisible("head",femaleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",femaleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-female-v1"){
+   setStatus("Loading "+femaleStaticModelSources[id].label+" · preparing articulated surface");
+   $("#view-hint").textContent="Loading the selected model. The editor remains responsive while its skin is prepared.";
+   await loadStaticFemaleModel(id);
+  }
   femaleBodyModelId=id;if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;
   syncFemaleBodyVisibility();syncFemaleRigControls();syncBodyModelSelectors();syncPartsMainModelSelector();if(activeSection==="parts")applyPartsVisibility();
   selectedPartMesh=null;syncModelEditComponentOptions();
@@ -2762,8 +2767,10 @@ async function setFemaleBodyModel(id){
    const overlay=femaleBodyModelId==="female-overlay-v1"?femaleOverlayVariant:null,meshes=overlay?.visibleMeshes()||model?.visibleMeshes||femalePosingBody?.visibleMeshes||[];
    return{id:femaleBodyModelId,articulated:femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"||!!femaleStaticModels.get(femaleBodyModelId)?.articulated,source:model?.source||(overlay?"approved-female-base-skin-overlay":"female-base-mesh-base_female.glb"),visible:model?.scene?.visible??!!femalePosingBody?.scene?.visible,meshCount:meshes.length,rigTransfer:model?.rigTransfer||null,nativeRigAudit:model?.nativeRigAudit||null,overlayVariant:overlay?.state()||null,meshBoundsAudit:model?auditCandidateMeshBounds(model.visibleMeshes):auditCandidateMeshBounds(meshes),materialAudit:auditCandidateMaterials(meshes),skinInfluenceAudit:auditCandidateSkinInfluences(meshes),skinRegionAudit:auditCandidateSkinRegions(meshes),regionSeamAudit:()=>model?auditCandidateRegionSeams(femalePosingBody?.visibleMeshes||[],model.visibleMeshes):null,regionSurfaceFitAudit:()=>model?auditCandidateRegionSurfaceFit(femalePosingBody?.visibleMeshes||[],model.visibleMeshes):null,hiddenMeshNames:model?.hiddenMeshes||[],visibleMeshNames:meshes.map(mesh=>mesh.name),height:model?.height||femalePosingBody?.bounds?.max?.[1]||null};
   };
+  if(femaleBodyModelSelect)femaleBodyModelSelect.disabled=false;
   return true;
  }catch(error){
+  if(femaleBodyModelSelect)femaleBodyModelSelect.disabled=false;
   window.__optimum3DFemale=window.__optimum3DFemale||{};
   window.__optimum3DFemale.lastLoadError=error?.stack||error?.message||String(error);
   window.__optimum3DFemale.lastLoadErrorId=id;
