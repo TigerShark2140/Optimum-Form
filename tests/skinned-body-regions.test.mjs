@@ -136,5 +136,9 @@ test("overlay variant preserves the original rig and independently toggles exact
  assert.equal(source.userData.overlaySourceHidden,undefined);
  assert.equal(variant.visibleMeshes().length,0);
  assert.equal(variant.regions.limbs[0].visible,false);
+ source.userData.modelEditSourceHidden=true;
+ variant.setVisible(true);
+ variant.setVisible(false);
+ assert.equal(source.visible,false,"An overlay source remains hidden while its independent edit copy exists.");
  assert.throws(()=>variant.setRegionVisible("limbs",false),/Only head and torso/);
 });
