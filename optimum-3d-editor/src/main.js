@@ -2083,7 +2083,7 @@ $("#control-save-new")?.addEventListener("click",()=>{
   const name=$("#parts-new-part-name");
   if(!name?.value.trim()){if(status)status.textContent="Enter a name in “Save new part as” below.";name?.focus();return;}
   $("#parts-save-new-part")?.click();
-  if(status)status.textContent=$("#parts-status")?.textContent||"Part save requested.";
+  if(status)status.textContent=$("#parts-editor-status")?.textContent||"Part save requested.";
  }else if(activeSection==="male"||activeSection==="female"){
   const name=$("#model-save-name");
   if(!name?.value.trim()){if(status)status.textContent="Enter a name in the Saved Models widget.";name?.focus();return;}
