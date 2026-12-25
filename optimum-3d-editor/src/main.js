@@ -814,6 +814,13 @@ async function loadMaleModel(){
  })().finally(()=>{maleLoadPromise=null;});
  return maleLoadPromise;
 }
+function syncMaleBodyVisibility(){
+ const skinVisible=activeSection==="male"&&activeLayer==="skin",baseOrOverlay=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";
+ if(malePosingBody)malePosingBody.scene.visible=skinVisible&&baseOrOverlay;
+ maleOverlayVariant?.setVisible(skinVisible&&maleBodyModelId==="male-overlay-v1");syncOverlayEditableCopies(maleOverlayVariant);syncBaseEditableCopies("male",skinVisible&&maleBodyModelId==="base-male-v1");
+ if(maleAppearance){const accessoryVisible=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";maleAppearance.roots.hair.visible=activeSection==="male"&&accessoryVisible;maleAppearance.roots.eyes.visible=activeSection==="male"&&accessoryVisible;maleAppearance.setClothingVisible(activeSection==="male"&&(maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1")&&activeLayer==="skin");}
+ for(const [id,model] of maleStaticModels)model.scene.visible=skinVisible&&id===maleBodyModelId;
+}
 let maleSkinReady=false,maleSkinLoadPromise=null;
 async function loadMaleSkin(){
  if(!maleReady){const loaded=await loadMaleModel();if(!loaded)return false;}
@@ -2573,7 +2580,7 @@ async function loadStaticMaleModel(id){
  const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y*scale,sourceHeight:size.y,normalizationScale:scale,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
  maleStaticModels.set(id,result);return result;
 }
-function syncMaleBodyVisibility(){
+function syncMaleBodyVisibilityLegacy(){
  const skinVisible=activeSection==="male"&&activeLayer==="skin",baseOrOverlay=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";
  if(malePosingBody)malePosingBody.scene.visible=skinVisible&&baseOrOverlay;
  maleOverlayVariant?.setVisible(skinVisible&&maleBodyModelId==="male-overlay-v1");syncOverlayEditableCopies(maleOverlayVariant);syncBaseEditableCopies("male",skinVisible&&maleBodyModelId==="base-male-v1");
