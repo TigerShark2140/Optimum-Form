@@ -944,7 +944,7 @@ jobs:
             const maleCandidateResults = [];
             for (const id of ['male-anatomy-figure-v1','male-body-v1','male-by-william-v1']) {
               try {
-                await page.locator('#reset-pose').click();
+                await page.locator('[data-pose="neutral"]').click();
                 await page.locator('#male-body-model').selectOption(id);
                 await page.waitForFunction(modelId => {
                   const state = window.__optimum3DMale?.bodyModelState?.();
