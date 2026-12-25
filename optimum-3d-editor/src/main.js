@@ -2421,6 +2421,7 @@ resize();animate();loadMaleModel();
   };
   const stageAdd=async(sex,profile=null)=>{
    if(stageItems.length>=4){stageStatus.textContent="For iPhone performance, a scene is limited to four full models at once.";return;}
+   if(sex==="female"&&!femaleReady){stageStatus.textContent="Loading the female model for Staging…";const loaded=await loadFemaleModel();if(!loaded){stageStatus.textContent="The female model could not be loaded. Open the Female tab to review its load error.";return;}}
    const source=stageCurrentRoot(sex),ready=sex==="female"?femaleReady:maleReady;
    if(!ready){stageStatus.textContent="The "+sex+" model is still loading. Wait until it is ready, then add it.";return;}
    if(profile?.bodyModelId&&profile.bodyModelId!==stageCurrentId(sex)){stageStatus.textContent="Loading the saved "+sex+" body skin…";const loaded=sex==="female"?await setFemaleBodyModel(profile.bodyModelId):await setMaleBodyModel(profile.bodyModelId);if(!loaded){stageStatus.textContent="The saved model skin could not be loaded. Check the "+sex+" editor tab for its load error.";return;}}
