@@ -105,7 +105,7 @@ test("the anatomical model is cached from its pinned source for later offline us
  const module=await read("../src/modules/muscle-recovery.js");
  assert.ok(worker.includes("if (requestUrl.origin !== self.location.origin) return;"));
  assert.ok(!worker.includes("cdn.jsdelivr.net"));
- assert.ok(worker.includes("optimum-form-shell-v252"));
+ assert.ok(worker.includes("optimum-form-shell-v253"));
  assert.ok(module.includes("getAnatomyModelUrl()"));
  const model=await read("../src/modules/anatomy-model.js");
  assert.ok(model.includes("anatomy-"));
