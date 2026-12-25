@@ -72,6 +72,10 @@ function syncOverlayEditableCopies(variant){
   for(const source of meshes){const copy=modelEditCopies.get(source);if(copy)copy.visible=state.active&&enabled;}
  }
 }
+function syncBaseEditableCopies(body,active){
+ const sources=(body==="female"?femalePosingBody:malePosingBody)?.visibleMeshes||[];
+ for(const source of sources){const copy=modelEditCopies.get(source);if(copy)copy.visible=!!active;}
+}
 const femaleStaticModels=new Map();
 const maleStaticModels=new Map();
 const skeletonManager=createSkeletonManager();
@@ -1195,7 +1199,7 @@ function getPartsRoot(){
  return externalAnatomyRoot;
 }
 function getPartsMeshes(root=getPartsRoot()){
- const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.geometry?.attributes?.position&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden&&(!object.userData?.overlayVariant||object.visible))meshes.push(object);});return meshes;
+ const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden)meshes.push(object);});return meshes;
 }
 function makeIndependentEditableCopy(source){
  if(source.userData?.modelEditCopy)return source;
@@ -1771,10 +1775,10 @@ function applyPartsVisibility(){
  femaleRoot.visible=femaleBody;
  femalePartsRoot.visible=femaleSTL&&!partsBoneView;
  if(malePosingBody?.scene)malePosingBody.scene.visible=maleBody&&(maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1");
- maleOverlayVariant?.setVisible(maleBody&&maleBodyModelId==="male-overlay-v1");syncOverlayEditableCopies(maleOverlayVariant);
+ maleOverlayVariant?.setVisible(maleBody&&maleBodyModelId==="male-overlay-v1");syncOverlayEditableCopies(maleOverlayVariant);syncBaseEditableCopies("male",maleBody&&maleBodyModelId==="base-male-v1");
  for(const [id,model] of maleStaticModels)model.scene.visible=maleBody&&id===maleBodyModelId;
  if(femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&(femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1");
- femaleOverlayVariant?.setVisible(femaleBody&&femaleBodyModelId==="female-overlay-v1");syncOverlayEditableCopies(femaleOverlayVariant);
+ femaleOverlayVariant?.setVisible(femaleBody&&femaleBodyModelId==="female-overlay-v1");syncOverlayEditableCopies(femaleOverlayVariant);syncBaseEditableCopies("female",femaleBody&&femaleBodyModelId==="base-female-v1");
  for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId;
  maleRoot.traverse(object=>{
   if(object.userData?.skinLayer){
@@ -1782,7 +1786,7 @@ function applyPartsVisibility(){
    const isPosingBody=object.userData?.posingBody===true;
    const selectedMaleSkin=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1"?malePosingBody?.scene:maleStaticModels.get(maleBodyModelId)?.scene;
    const belongsToSelectedMaleSkin=selectedMaleSkin?.getObjectById(object.id)===object;
-   object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden&&(!object.userData?.overlayVariant||(maleBodyModelId==="male-overlay-v1"&&(object.userData.overlayRegion==="limbs"||object.visible))))||(isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved);
+   object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&object.visible&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden&&(!object.userData?.overlayVariant||(maleBodyModelId==="male-overlay-v1"&&(object.userData.overlayRegion==="limbs"||object.visible))))||(isLegacy&&legacySelected&&!partsBoneView&&!partsLegacyRemoved);
   }
   if(object.userData?.skeletonLayer)object.visible=false;
  });
@@ -2529,7 +2533,7 @@ async function loadStaticMaleModel(id){
 function syncMaleBodyVisibility(){
  const skinVisible=activeSection==="male"&&activeLayer==="skin",baseOrOverlay=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";
  if(malePosingBody)malePosingBody.scene.visible=skinVisible&&baseOrOverlay;
- maleOverlayVariant?.setVisible(skinVisible&&maleBodyModelId==="male-overlay-v1");syncOverlayEditableCopies(maleOverlayVariant);
+ maleOverlayVariant?.setVisible(skinVisible&&maleBodyModelId==="male-overlay-v1");syncOverlayEditableCopies(maleOverlayVariant);syncBaseEditableCopies("male",skinVisible&&maleBodyModelId==="base-male-v1");
  if(maleAppearance){const accessoryVisible=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";maleAppearance.roots.hair.visible=activeSection==="male"&&accessoryVisible;maleAppearance.roots.eyes.visible=activeSection==="male"&&accessoryVisible;maleAppearance.setClothingVisible(activeSection==="male"&&maleBodyModelId==="base-male-v1"&&activeLayer==="skin");}
  for(const [id,model] of maleStaticModels)model.scene.visible=skinVisible&&id===maleBodyModelId;
 }
@@ -2710,7 +2714,7 @@ async function loadStaticFemaleModel(id){
 function syncFemaleBodyVisibility(){
  const skinVisible=activeSection==="female"&&activeLayer==="skin",baseOrOverlay=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1";
  if(femalePosingBody)femalePosingBody.scene.visible=skinVisible&&baseOrOverlay;
- femaleOverlayVariant?.setVisible(skinVisible&&femaleBodyModelId==="female-overlay-v1");syncOverlayEditableCopies(femaleOverlayVariant);
+ femaleOverlayVariant?.setVisible(skinVisible&&femaleBodyModelId==="female-overlay-v1");syncOverlayEditableCopies(femaleOverlayVariant);syncBaseEditableCopies("female",skinVisible&&femaleBodyModelId==="base-female-v1");
  for(const [id,model] of femaleStaticModels)model.scene.visible=skinVisible&&id===femaleBodyModelId;
  if(femaleAppearance){
   const accessoryVisible=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1";
