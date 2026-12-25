@@ -140,6 +140,7 @@ jobs:
           // Validate the new native skinned body model, not the retired procedural shell.
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
+          await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
           const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
           const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
           console.log('MALE_SKIN_LAYER_STATE', JSON.stringify(skinState));
