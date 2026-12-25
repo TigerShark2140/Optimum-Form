@@ -22,7 +22,7 @@ test("Male and Female use the local CC0 texture library without runtime third-pa
  assert.match(main,/skinTextureLibrary\.list\(sex\)/);
  assert.match(main,/skinTextureLibrary\.apply\(body,sex,id\|\|null\)/);
  assert.match(library,/loader\.loadAsync\(url\)/);
- assert.match(library,/new URL\("\.\.\/"\+item\.path,import\.meta\.url\)/);
+ assert.match(library,/new URL\("\.\.\/"\s*\+\s*item\.path,\s*import\.meta\.url\)/);
 });
 
 test("Texture selector is limited to the approved base skin layer and restores selections on load",()=>{
@@ -43,6 +43,7 @@ test("Named model profiles save and restore the selected skin texture",()=>{
 
 test("Posing body can switch between a local diffuse map and its procedural default",()=>{
  assert.match(loader,/setSkinTexture\(texture\)/);
- assert.match(loader,/skinMaterial\.map=texture\|\|null/);
+ assert.match(loader,/skinMaterial\.map\s*=\s*texture/);
+ assert.match(loader,/skinMaterial\.map\s*=\s*skinTexture/);
  assert.match(loader,/skinMaterial\.needsUpdate=true/);
 });
