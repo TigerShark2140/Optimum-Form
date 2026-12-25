@@ -2031,8 +2031,21 @@ function syncControlCentreModes(){
  const tool=activeSection==="parts"?partsTool:modelEditTool;
  if(selectMoveButton){selectMoveButton.disabled=!supported;selectMoveButton.setAttribute("aria-pressed",String(supported&&tool==="move"));selectMoveButton.textContent=tool==="move"?"Move Item: On":"Select Item / Move";}
  if(eraserToggleButton){eraserToggleButton.disabled=!supported;const on=supported&&tool==="erase";eraserToggleButton.setAttribute("aria-pressed",String(on));eraserToggleButton.textContent=on?"Eraser: On":"Eraser: Off";}
+ if(paintToggleButton){const on=supported&&tool==="paint";paintToggleButton.disabled=!supported;paintToggleButton.setAttribute("aria-pressed",String(on));paintToggleButton.textContent=on?"Paint Brush: On":"Paint Brush: Off";}
  syncControlCentreBrush();
 }
+function mountControlCentreColours(){
+ const grid=$("#control-centre-colour-grid");if(!grid)return;
+ document.querySelectorAll('input[type="color"][data-appearance-color],input[type="color"][data-appearance-detail-kind]').forEach(input=>{
+  if(input.dataset.controlCentreMounted==="true")return;
+  const label=input.previousElementSibling?.matches("label")?input.previousElementSibling:null;
+  const name=label?.textContent?.trim()||input.getAttribute("aria-label")||input.dataset.appearanceDetailKind||"Colour";
+  const wrapper=document.createElement("label");wrapper.className="control-centre-colour";
+  const text=document.createElement("span");text.textContent=name;
+  wrapper.append(text,input);grid.append(wrapper);label?.remove();input.dataset.controlCentreMounted="true";
+ });
+}
+mountControlCentreColours();
 function setControlCentreTool(tool){
  if(tool==="erase"){eraserRotateView=false;controls.enableRotate=false;if(rotateViewButton){rotateViewButton.textContent="Rotate View: Off";rotateViewButton.setAttribute("aria-pressed","false");}}
  if(activeSection==="parts"){
@@ -2064,6 +2077,25 @@ eraserToggleButton?.addEventListener("click",()=>{
  syncControlCentreModes();
 });
 
+$("#control-save-new")?.addEventListener("click",()=>{
+ const status=$("#control-save-status");
+ if(activeSection==="parts"){
+  const name=$("#parts-new-part-name");
+  if(!name?.value.trim()){if(status)status.textContent="Enter a name in “Save new part as” below.";name?.focus();return;}
+  $("#parts-save-new-part")?.click();
+  if(status)status.textContent=$("#parts-status")?.textContent||"Part save requested.";
+ }else if(activeSection==="male"||activeSection==="female"){
+  const name=$("#model-save-name");
+  if(!name?.value.trim()){if(status)status.textContent="Enter a name in the Saved Models widget.";name?.focus();return;}
+  $("#model-save")?.click();
+  if(status)status.textContent=$("#model-save-status")?.textContent||"Model save requested.";
+ }else if(activeSection==="staging"){
+  const name=$("#stage-scene-name");
+  if(!name?.value.trim()){if(status)status.textContent="Enter a scene name in Staging.";name?.focus();return;}
+  $("#stage-save-scene")?.click();
+  if(status)status.textContent=$("#stage-status")?.textContent||"Scene save requested.";
+ }else if(status)status.textContent="Choose Male, Female, Parts & Apparel, or Staging to save.";
+});
 function controlCentreUndo(){
  const state=eraserUndoStack.pop();if(!state){const status=$("#control-centre-status");if(status)status.textContent="There are no erased-area changes to undo.";return;}
  eraserRedoStack.push(captureEraserState(state.mesh));restoreEraserState(state);
