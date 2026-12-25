@@ -1181,10 +1181,16 @@ function removeSelectedFromAssembly(){
  partsMessage("Component removed from the assembly and returned as an independent part. Original library items remain unchanged.");
 }
 function readCreatedParts(){try{const v=JSON.parse(localStorage.getItem(partsCreatedKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}}
+const partsCreatedCategoryFilter=$("#parts-created-category-filter"),partsCreatedSexFilter=$("#parts-created-sex-filter");
 function populateCreatedParts(){
- if(!partsCreatedSelect)return;const parts=readCreatedParts();partsCreatedSelect.innerHTML="";
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=parts.length?"Choose a created part":"No created parts yet";partsCreatedSelect.append(placeholder);
- parts.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Uncategorized");partsCreatedSelect.append(option);});
+ if(!partsCreatedSelect)return;const parts=readCreatedParts(),category=partsCreatedCategoryFilter?.value||"all",sex=partsCreatedSexFilter?.value||"all",previous=partsCreatedSelect.value;partsCreatedSelect.innerHTML="";
+ const visible=parts.map((part,index)=>({part,index})).filter(({part})=>{
+  const partCategory=part.category||"body-parts",partSex=part.sex||(part.target==="male-body"||part.target==="legacy-1"?"male":part.target==="female-body"?"female":"other");
+  return(category==="all"||partCategory===category)&&(sex==="all"||partSex===sex);
+ });
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=visible.length?"Choose a created part":parts.length?"No parts match these filters":"No created parts yet";partsCreatedSelect.append(placeholder);
+ visible.forEach(({part,index})=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Body Parts");partsCreatedSelect.append(option);});
+ if([...partsCreatedSelect.options].some(option=>option.value===previous))partsCreatedSelect.value=previous;
 }
 const bodyPartsKey="optimum-3d-editor-body-components-v1";
 const bodyPartName=$("#parts-body-component-name"),bodyPartList=$("#parts-body-component-list");
@@ -1485,7 +1491,7 @@ function saveCombinedPart(){
  if(!welded||!position){partsMessage("The welded mesh is missing. Weld the assembly again before saving.");return;}
  if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"body-parts";
- const record={version:3,name,category,target:partsTargetSelect.value,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other";const record={version:4,name,category,sex,target,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
  if(old>=0)parts[old]=record;else parts.push(record);
  const serialized=JSON.stringify(parts);
@@ -2099,7 +2105,7 @@ $("#eraser-wireframe")?.addEventListener("change",e=>{eraserWireframe=e.target.c
 
 
 partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes();selectPartsMesh(meshes[Number(partsComponentSelect.value)]||null);});
-populateCombineSelect();populateCreatedParts();populateBodyComponents();
+populateCombineSelect();populateCreatedParts();populateBodyComponents();partsCreatedCategoryFilter?.addEventListener("change",populateCreatedParts);partsCreatedSexFilter?.addEventListener("change",populateCreatedParts);
 $("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
 $("#parts-connect")?.addEventListener("click",connectSelectedParts);
 $("#parts-remove-from-assembly")?.addEventListener("click",removeSelectedFromAssembly);
