@@ -396,8 +396,12 @@ jobs:
           if ((await page.locator('#model-edit-component option').count()) < 2) throw new Error('The male skin model did not populate editable surface components.');
           const maleModelLabels = await page.locator('#male-body-model option').allTextContents();
           const femaleModelLabels = await page.locator('#female-body-model option').allTextContents();
-          if (JSON.stringify(maleModelLabels) !== JSON.stringify(['Male model 1','Male model 2','Male model 3','Male model 4','Male model 5','Male model 6'])) throw new Error('Male model selector labels are not sequential: ' + JSON.stringify(maleModelLabels));
-          if (JSON.stringify(femaleModelLabels) !== JSON.stringify(['Female 1','Female 2','Female 3','Female 4','Female 5'])) throw new Error('Female model selector labels are not sequential: ' + JSON.stringify(femaleModelLabels));
+          const standardMaleModelLabels = maleModelLabels.filter(label => !label.includes('· Overlay'));
+          const standardFemaleModelLabels = femaleModelLabels.filter(label => !label.includes('· Overlay'));
+          if (JSON.stringify(standardMaleModelLabels) !== JSON.stringify(['Male model 1','Male model 2','Male model 3','Male model 4','Male model 5','Male model 6'])) throw new Error('Male model selector labels are not sequential: ' + JSON.stringify(maleModelLabels));
+          if (JSON.stringify(standardFemaleModelLabels) !== JSON.stringify(['Female 1','Female 2','Female 3','Female 4','Female 5'])) throw new Error('Female model selector labels are not sequential: ' + JSON.stringify(femaleModelLabels));
+          if (!maleModelLabels.includes('Male model 7 · Overlay')) throw new Error('Male overlay model is missing from the selector.');
+          if (!femaleModelLabels.includes('Female 6 · Overlay')) throw new Error('Female overlay model is missing from the selector.');
           if (await page.locator('#male-body-model option[value="male-muscle-detail-v1"]').count()) throw new Error('The eye-only Male Muscle Detail asset must not appear as a full-body skin.');
           if (await page.locator('#female-body-model option[value="nude-female-textured-v1"]').count()) throw new Error('The incompatible Nude Female Textured asset must not appear as an articulated full-body skin.');
           await page.locator('#model-eraser-activate').click();
