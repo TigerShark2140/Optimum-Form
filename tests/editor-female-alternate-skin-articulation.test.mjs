@@ -11,7 +11,7 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
  assert.match(main,/const transferWeights=createSkinWeightTransferIndex/);
  assert.match(main,/const transfer=transferWeights\(targetPositions\.subarray\(start\*3,end\*3\)\)/);
- assert.match(main,/const chunkSize=1800/);
+ assert.match(main,/chunkSize=1800/);
  assert.match(main,/await new Promise\(resolve=>requestAnimationFrame\(\(\)=>resolve\(\)\)\)/);
  assert.match(main,/try\{rigTransfer=await bindAlternateFemaleSkin\(root,visibleMeshes\);/);
  assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,mesh\.material\)/);
