@@ -2031,6 +2031,7 @@ function syncControlCentreModes(){
  const tool=activeSection==="parts"?partsTool:modelEditTool;
  if(selectMoveButton){selectMoveButton.disabled=!supported;selectMoveButton.setAttribute("aria-pressed",String(supported&&tool==="move"));selectMoveButton.textContent=tool==="move"?"Move Item: On":"Select Item / Move";}
  if(eraserToggleButton){eraserToggleButton.disabled=!supported;const on=supported&&tool==="erase";eraserToggleButton.setAttribute("aria-pressed",String(on));eraserToggleButton.textContent=on?"Eraser: On":"Eraser: Off";}
+ const paintButton=$("#control-paint-toggle");if(paintButton){const paintSupported=activeSection==="parts";const paintOn=paintSupported&&partsTool==="paint";paintButton.disabled=!paintSupported;paintButton.setAttribute("aria-pressed",String(paintOn));paintButton.textContent=paintOn?"Paint Brush: On":"Paint Brush: Off";paintButton.title=paintSupported?"Toggle surface painting":"Open Parts & Apparel and select a Male or Female body to paint skin";}
  syncControlCentreBrush();
 }
 function setControlCentreTool(tool){
@@ -2055,6 +2056,8 @@ function setControlCentreTool(tool){
  syncControlCentreModes();
 }
 selectMoveButton?.addEventListener("click",()=>setControlCentreTool((activeSection==="parts"?partsTool:modelEditTool)==="move"?"select":"move"));
+$("#control-paint-toggle")?.addEventListener("click",()=>{if(activeSection!=="parts"){const status=$("#control-centre-status");if(status)status.textContent="To paint skin, open Parts & Apparel and choose a Male or Female body target.";return;}setControlCentreTool(partsTool==="paint"?"select":"paint");});
+$("#control-save-new")?.addEventListener("click",()=>{if(activeSection==="male"||activeSection==="female"){const name=$("#model-save-name");if(!(name?.value||"").trim()){name?.focus();name?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a model name, then tap Save New Part / Model again.";return;}$("#model-save")?.click();return;}if(activeSection==="parts"){const partName=$("#parts-new-part-name"),versionName=$("#parts-save-name");if(partName?.value.trim())$("#parts-save-new-part")?.click();else if(versionName?.value.trim())$("#parts-save")?.click();else{partName?.focus();partName?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a name for the new part or saved version first.";}}else{$("#control-centre-status").textContent="Choose a Male/Female model or Parts & Apparel item to save.";}});
 eraserToggleButton?.addEventListener("click",()=>{
  const current=activeSection==="parts"?partsTool:modelEditTool;
  if(current==="erase"){
