@@ -376,6 +376,7 @@ jobs:
               await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1', null, { timeout: 30000 });
             }
           }
+          if (!femaleCandidateResults.some(result => result.id === 'female-anatomy-highpoly-v1' && result.result === 'articulated')) throw new Error('Female Anatomy High Poly must pass safe rig transfer and movement before it can be approved.');
           console.log('UPLOADED_FEMALE_SKIN_SUMMARY', JSON.stringify(femaleCandidateResults));
           await page.locator('#female-body-model').selectOption('base-female-v1');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1');
@@ -969,6 +970,7 @@ jobs:
                 await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1', null, { timeout: 30000 });
               }
             }
+            if (!maleCandidateResults.some(result => result.id === 'male-by-william-v1' && result.result === 'articulated')) throw new Error('Male by William must deform with its native rig before it can be approved.');
             console.log('UPLOADED_MALE_SKIN_SUMMARY', JSON.stringify(maleCandidateResults));
           } catch (error) {
             const diagnostic = await page.evaluate(() => ({
