@@ -344,7 +344,7 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'realistic-female-v1', null, { timeout: 90000 });
           const realisticState = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
           const realisticSeamAudit = await page.evaluate(() => window.__optimum3DFemale.bodyModelState().regionSeamAudit?.() || null);
-          console.log('TASK204_REALISTIC_FEMALE_SEAM_AUDIT', JSON.stringify({ model: realisticState.id, seam: realisticSeamAudit, regions: realisticState.skinRegionAudit }));
+          console.log('TASK204_REALISTIC_FEMALE_SEAM_AUDIT', JSON.stringify({ model: realisticState.id, seam: realisticSeamAudit, regions: realisticState.skinRegionAudit, materials: realisticState.materialAudit }));
           if (!realisticState.articulated || !realisticState.visible || realisticState.meshCount < 1 || realisticState.rigTransfer?.boneCount < 100 || realisticState.rigTransfer?.vertexCount < 3000) throw new Error('Realistic Female Body was not attached to the shared articulated rig: ' + JSON.stringify(realisticState));
           await page.locator('#reset-pose').click();
           const realisticNeutral = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
@@ -373,7 +373,7 @@ jobs:
               const posed = await page.evaluate(() => window.__optimum3DFemale.bodyDeformationProbe());
               const movement = neutral.points.reduce((sum,point,index) => sum + Math.hypot(...point.map((value,axis) => value - (posed.points[index]?.[axis] ?? value))), 0);
               if (posed.modelId !== id || !neutral.points.length || movement < .02) throw new Error('Skin did not deform with the approved skeleton: ' + JSON.stringify({ candidate, neutral, posed, movement }));
-              femaleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, regionSeamAudit, movement });
+              femaleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, materialAudit: candidate.materialAudit, regionSeamAudit, movement });
               console.log('UPLOADED_FEMALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, regionSeamAudit, movement }));
             } catch (error) {
               const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#female-body-model')?.value || null, loadErrorId: window.__optimum3DFemale?.lastLoadErrorId || null, loadError: window.__optimum3DFemale?.lastLoadError || null, candidateAudit: window.__optimum3DFemale?.lastCandidateAudit || null, boundsAudit: window.__optimum3DFemale?.lastBoundsAudit || null, state: window.__optimum3DFemale?.bodyModelState?.() || null }));
@@ -899,13 +899,13 @@ jobs:
           await page.locator('#male-body-model').selectOption('base-male-v1');
           await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1');
           const baseMaleOverlayAudit = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
-          console.log('TASK204_BASE_MALE_OVERLAY_AUDIT ' + JSON.stringify({ names: baseMaleOverlayAudit.visibleMeshNames, meshes: baseMaleOverlayAudit.meshBoundsAudit, influences: baseMaleOverlayAudit.skinInfluenceAudit, regions: baseMaleOverlayAudit.skinRegionAudit }));
+          console.log('TASK204_BASE_MALE_OVERLAY_AUDIT ' + JSON.stringify({ names: baseMaleOverlayAudit.visibleMeshNames, meshes: baseMaleOverlayAudit.meshBoundsAudit, materials: baseMaleOverlayAudit.materialAudit, influences: baseMaleOverlayAudit.skinInfluenceAudit, regions: baseMaleOverlayAudit.skinRegionAudit }));
           await page.locator('#female-tab').click();
           await page.locator('#skin-layer-tab').click();
           await page.locator('#female-body-model').selectOption('base-female-v1');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1');
           const baseFemaleOverlayAudit = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
-          console.log('TASK204_BASE_FEMALE_OVERLAY_AUDIT ' + JSON.stringify({ names: baseFemaleOverlayAudit.visibleMeshNames, meshes: baseFemaleOverlayAudit.meshBoundsAudit, influences: baseFemaleOverlayAudit.skinInfluenceAudit, regions: baseFemaleOverlayAudit.skinRegionAudit }));
+          console.log('TASK204_BASE_FEMALE_OVERLAY_AUDIT ' + JSON.stringify({ names: baseFemaleOverlayAudit.visibleMeshNames, meshes: baseFemaleOverlayAudit.meshBoundsAudit, materials: baseFemaleOverlayAudit.materialAudit, influences: baseFemaleOverlayAudit.skinInfluenceAudit, regions: baseFemaleOverlayAudit.skinRegionAudit }));
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
           let alternate = null;
@@ -918,7 +918,7 @@ jobs:
             }, null, { timeout: 45000 });
             alternate = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
             const freeRiggedSeamAudit = await page.evaluate(() => window.__optimum3DMale.bodyModelState().regionSeamAudit?.() || null);
-            console.log('TASK204_FREE_RIGGED_MALE_SEAM_AUDIT', JSON.stringify({ model: alternate.id, seam: freeRiggedSeamAudit, regions: alternate.skinRegionAudit }));
+            console.log('TASK204_FREE_RIGGED_MALE_SEAM_AUDIT', JSON.stringify({ model: alternate.id, seam: freeRiggedSeamAudit, regions: alternate.skinRegionAudit, materials: alternate.materialAudit }));
             if (alternate.meshCount < 1 || alternate.rigTransfer.meshCount < 1) throw new Error('Alternate male skin did not preserve its native articulated rig: ' + JSON.stringify(alternate));
             const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
             await page.locator('[data-pose="tpose"]').click();
@@ -960,7 +960,7 @@ jobs:
             }, null, { timeout: 20000 });
             const studyEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
             if (!studyEdit.geometryIndependent || !studyEdit.skeletonShared || !studyEdit.originalsHidden) throw new Error('Male Figure Study did not open as independent articulated editable copies: ' + JSON.stringify(studyEdit));
-            console.log('TASK_9_MALE_FIGURE_STUDY', JSON.stringify({ model: figureStudy, regionSeamAudit: figureStudySeamAudit, bodyEdit: studyEdit, moved: studyMoved }));
+            console.log('TASK_9_MALE_FIGURE_STUDY', JSON.stringify({ model: figureStudy, regionSeamAudit: figureStudySeamAudit, materials: figureStudy.materialAudit, bodyEdit: studyEdit, moved: studyMoved }));
             await page.locator('#male-tab').click();
             await page.locator('#skin-layer-tab').click();
             await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true' && document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
@@ -984,7 +984,7 @@ jobs:
                 const posed = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
                 const moved = neutral.points.some((point,index) => posed.points[index] && Math.hypot(...point.map((value,axis) => value - posed.points[index][axis])) > .0001);
                 if (!neutral.points.length || !moved) throw new Error('Skin did not deform with the approved/native rig.');
-                maleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, regionSeamAudit, moved });
+                maleCandidateResults.push({ id, result: 'articulated', rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, materialAudit: candidate.materialAudit, regionSeamAudit, moved });
                 console.log('UPLOADED_MALE_SKIN_VALIDATED', JSON.stringify({ id, rigTransfer: candidate.rigTransfer, nativeRigAudit: candidate.nativeRigAudit, nativeRigProfiles: candidate.nativeRigProfiles, skinRegionAudit: candidate.skinRegionAudit, regionSeamAudit, moved }));
               } catch (error) {
                 const diagnostic = await page.evaluate(() => ({ selected: document.querySelector('#male-body-model')?.value || null, loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null, loadError: window.__optimum3DMale?.lastLoadError || null, candidateAudit: window.__optimum3DMale?.lastCandidateAudit || null, state: window.__optimum3DMale?.bodyModelState?.() || null }));
