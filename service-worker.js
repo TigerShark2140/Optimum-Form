@@ -51,7 +51,7 @@ const APP_SHELL = [
   "./assets/vendor/meshoptimizer/meshopt_decoder.mjs",
   "./optimum-3d-editor/",
   "./optimum-3d-editor/index.html",
-  "./optimum-3d-editor/src/skin-texture-library.js",
+  "./optimum-3d-editor/src/skin-texture-library.js?v=1",
   "./optimum-3d-editor/src/main.js?v=519",
   "./optimum-3d-editor/src/appearance-renderer.js?v=29",
   "./optimum-3d-editor/src/female-skin-weight-transfer.js?v=4",
