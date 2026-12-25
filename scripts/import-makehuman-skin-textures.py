@@ -142,7 +142,7 @@ def add_skin(sex: str, name: str, kind: str, records: list[dict]) -> None:
     material_path = f"{base}/{name}.mhmat"
     material_data = get_bytes(source_repo, source_sha, material_path)
     material_text = material_data.decode("utf-8")
-    if kind == "system" and "explicitly released as CC0 in september 2020" not in material_text.lower():
+    if kind == "system" and "explicitly released as cc0 in september 2020" not in material_text.lower():
         raise RuntimeError(f"System material lacks its CC0 header: {name}")
     diffuse_name = parse_texture(material_text)
     diffuse_path = f"{base}/{diffuse_name}"
