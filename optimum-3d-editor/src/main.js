@@ -84,8 +84,8 @@ function createAlternateMalePoseRig(root,visibleMeshes){
  const sideRank=bone=>{const name=cleanName(bone);return /left|l$/.test(name)?0:/right|r$/.test(name)?1:2;};
  const sorted=items=>items.sort((a,b)=>sideRank(a)-sideRank(b));
  const byPattern=pattern=>sorted(bones.filter(bone=>pattern.test(cleanName(bone))));
- const shoulders=byPattern(/^(?:leftarm|rightarm|upperarm(?:01)?[lr]?)$/);
- if(!shoulders.length)shoulders.push(...byPattern(/^(?:shoulder(?:01)?[lr]?)$/));
+ const shoulders=byPattern(/^(?:shoulder(?:01)?[lr]?)$/);
+ if(!shoulders.length)shoulders.push(...byPattern(/^(?:leftarm|rightarm|upperarm(?:01)?[lr]?)$/));
  const joints={
   shoulders,
   elbows:byPattern(/^(?:forearm[lr]?|lowerarm(?:01)?[lr]?)$/),
@@ -96,7 +96,7 @@ function createAlternateMalePoseRig(root,visibleMeshes){
   spine:byPattern(/spine/),
   neck:byPattern(/neck/)
  };
- return{bones,joints,rest:new Map(bones.map(bone=>[bone,bone.quaternion.clone()]))};
+ return{bones,joints,rest:new Map(bones.map(bone=>[bone,bone.quaternion.clone()])),restParentWorld:new Map(bones.map(bone=>[bone,bone.parent?.getWorldQuaternion(new THREE.Quaternion())||new THREE.Quaternion()]))};
 }
 function resetAlternateMalePose(){
  const rig=maleStaticModels.get(maleBodyModelId)?.poseRig;if(!rig)return;
@@ -104,11 +104,11 @@ function resetAlternateMalePose(){
 }
 function setAlternateMaleJoint(key,axis,value,mirror=false){
  const rig=maleStaticModels.get(maleBodyModelId)?.poseRig;if(!rig)return;
- const list=rig.joints[key]||[],vector=new THREE.Vector3(axis==="x"?1:0,axis==="y"?1:0,axis==="z"?1:0);
+ const list=rig.joints[key]||[],worldAxis=new THREE.Vector3(axis==="x"?1:0,axis==="y"?1:0,axis==="z"?1:0);
  list.forEach((bone,index)=>{
   const base=rig.rest.get(bone);if(!base)return;
-  const signed=value*(mirror?(index%2===0?-1:1):1);
-  bone.quaternion.copy(base).multiply(new THREE.Quaternion().setFromAxisAngle(vector,signed));
+  const signed=value*(mirror?(index%2===0?-1:1):1),parentWorld=rig.restParentWorld.get(bone)||new THREE.Quaternion(),localAxis=worldAxis.clone().applyQuaternion(parentWorld.clone().invert()).normalize();
+  bone.quaternion.copy(base).premultiply(new THREE.Quaternion().setFromAxisAngle(localAxis,signed));
  });
 }
 function applyAlternateMalePose(name){
