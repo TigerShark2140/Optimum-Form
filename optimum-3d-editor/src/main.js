@@ -367,7 +367,7 @@ const skinTextureSelectionsKey="optimum-3d-editor-skin-textures-v1";
 const readSkinTextureSelections=()=>{try{const saved=JSON.parse(localStorage.getItem(skinTextureSelectionsKey)||"{}");return{male:typeof saved.male==="string"?saved.male:null,female:typeof saved.female==="string"?saved.female:null};}catch(_){return{male:null,female:null};}};
 let skinTextureSelections=readSkinTextureSelections();
 const skinTextureOptionsBySex={male:null,female:null};
-let skinTextureSelectorSex=null;
+let skinTextureSelectorSex=null,skinTextureSelectorRequest=0;
 function persistSkinTextureSelections(){try{localStorage.setItem(skinTextureSelectionsKey,JSON.stringify(skinTextureSelections));}catch(error){console.warn("Could not persist skin texture selection:",error);}}
 async function applySkinTextureForSex(sex,id,{persist=true}={}){
  const body=sex==="female"?femalePosingBody:malePosingBody;
@@ -378,11 +378,13 @@ async function applySkinTextureForSex(sex,id,{persist=true}={}){
 }
 async function syncSkinTextureSelector(){
  if(!skinTextureControl||!skinTextureSelect)return;
+ const request=++skinTextureSelectorRequest;
  const sex=activeSection==="female"?"female":activeSection==="male"?"male":null;
  if(!sex){skinTextureControl.hidden=true;return;}
  skinTextureControl.hidden=false;
  try{
   if(!skinTextureOptionsBySex[sex])skinTextureOptionsBySex[sex]=await skinTextureLibrary.list(sex);
+  if(request!==skinTextureSelectorRequest)return;
   if(skinTextureSelectorSex!==sex){
    skinTextureSelect.replaceChildren();
    const original=document.createElement("option");original.value="";original.textContent="Original procedural skin";skinTextureSelect.append(original);
