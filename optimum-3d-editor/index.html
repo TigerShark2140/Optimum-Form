@@ -49,7 +49,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .control-centre-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .control-centre .action{min-height:31px;padding:6px 8px;font-size:9px;line-height:1.15;flex:1 1 auto;min-width:0;white-space:nowrap}
 .control-centre .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}
-.control-centre .note{margin:0;font-size:9px}
+.control-centre .note{margin:0;font-size:9px}.control-centre-brush-control{display:flex;flex-direction:column;gap:3px;margin-top:2px;color:#9fb5d2;font-size:9px}.control-centre-brush-control output{color:#edf4ff;font-variant-numeric:tabular-nums}.control-centre-brush-control input{width:100%;margin:2px 0 0}.control-centre-brush-control input:disabled{opacity:.35}
 @media(max-width:760px){.control-centre{grid-column:1;gap:6px;padding:9px}.control-centre-row{gap:4px}.control-centre .action{padding:7px 5px;font-size:9px}}
 .viewer-part-selector[hidden]{display:none!important}
 .viewer-part-selector{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#142238,#0c1420);padding:9px 10px;margin:0 0 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;align-items:end}
@@ -74,16 +74,17 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <button class="layer-tab" id="skin-layer-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-layer="skin">SKIN</button>
 </nav>
 <div class="body-model-selector" id="male-body-model-selector" hidden>
-<label for="male-body-model">Male body model</label>
-<select id="male-body-model" aria-label="Male body model"><option value="base-male-v1">Base male body · Articulated</option><option value="free-rigged-male-v1">Free rigged male base mesh · Test articulation</option><option value="male-figure-study-v1">Male Figure Study · Test articulation</option><option value="male-anatomy-figure-v1">Male Anatomy Figure · Test articulation</option><option value="male-muscle-detail-v1">Male Muscle Detail · Test articulation</option><option value="male-body-v1">Male Body · Test articulation</option><option value="male-by-william-v1">Male by William · Test articulation</option></select>
+<label for="male-body-model">Male model</label>
+<select id="male-body-model" aria-label="Male model"><option value="base-male-v1">Male model 1</option><option value="free-rigged-male-v1">Male model 2</option><option value="male-figure-study-v1">Male model 3</option><option value="male-anatomy-figure-v1">Male model 4</option><option value="male-body-v1">Male model 5</option><option value="male-by-william-v1">Male model 6</option></select>
 </div>
 <div class="body-model-selector" id="female-body-model-selector" hidden>
-<label for="female-body-model">Female body model</label>
-<select id="female-body-model" aria-label="Female body model"><option value="base-female-v1">Base female body · Articulated</option><option value="free-base-female-v1">Free Base Body Female · Articulated</option><option value="realistic-female-v1">Realistic Female Body · Articulated</option><option value="female-anatomy-highpoly-v1">Female Anatomy High Poly · Test articulation</option><option value="nude-female-textured-v1">Nude Female Textured · Test articulation</option><option value="sexy-girl-v1">Female Model Study · Test articulation</option></select><p class="note" id="female-model-articulation-note">The selected model title identifies whether it can be posed.</p>
+<label for="female-body-model">Female model</label>
+<select id="female-body-model" aria-label="Female model"><option value="base-female-v1">Female 1</option><option value="free-base-female-v1">Female 2</option><option value="realistic-female-v1">Female 3</option><option value="female-anatomy-highpoly-v1">Female 4</option><option value="sexy-girl-v1">Female 5</option></select><p class="note" id="female-model-articulation-note">Articulation status for the selected model appears here.</p>
 </div>
 <div id="parts-view-toolbar" class="parts-view-toolbar" hidden><span>Standalone part editor · main model hidden · free 3D placement</span></div>
 <section class="viewer-part-selector" id="viewer-part-selector" aria-label="Model part selectors">
 <h3>MODEL PART SELECTOR</h3>
+<label id="viewer-parts-sex-label" hidden>Model<select id="viewer-parts-sex" aria-label="Parts selector model"><option value="male">Male</option><option value="female">Female</option></select></label>
 <label>Skin tone<select id="viewer-part-skin-tone" data-viewer-part-kind="skinTone"></select></label>
 <label>Eyes<select id="viewer-part-eyes" data-viewer-part-kind="eyes"></select></label>
 <label>Hair<select id="viewer-part-hair" data-viewer-part-kind="hair"></select></label>
@@ -111,6 +112,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
   <button class="action primary" id="control-reset-erased" type="button">Reset Erased Area</button>
  </div>
  <p class="note" id="control-centre-status" role="status" aria-live="polite">Select a component to rotate it independently. Erase history applies to the current editing session.</p>
+<label class="placement-control control-centre-brush-control"><span id="control-centre-brush-label">Brush size · select Paint or Eraser</span><output id="control-centre-brush-value">—</output><input id="control-centre-brush" type="range" min="0.003" max="0.060" step="0.001" value="0.012" disabled></label>
 </section>
 <aside class="panel" aria-label="Skeleton pose controls">
 <h3>RIG &amp; POSE CONTROLS</h3>
@@ -254,7 +256,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </main>
 <footer><span>OPTIMUM 3D EDITOR</span><span>BUILD 041 · FULL SLEEVE APPAREL</span></footer>
 </div>
-<script type="module" src="./src/main.js?v=510"></script>
+<script type="module" src="./src/main.js?v=516"></script>
 <script type="module" src="./src/appearance-options.js?v=9"></script>
 
 <script>

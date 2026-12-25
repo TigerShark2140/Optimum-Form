@@ -20,12 +20,12 @@ test("Male and Female tabs retain editing tools while history controls live in t
   assert.match(main, /model-eraser-activate/);
 });
 test("female body selector exposes three articulated models with shared rig transfer", () => {
-  assert.match(html, /Base female body · Articulated/);
-  assert.match(html, /Free Base Body Female · Articulated/);
-  assert.match(html, /Realistic Female Body · Articulated/);
-  assert.match(html, /Female Anatomy High Poly · Test articulation/);
-  assert.match(html, /Nude Female Textured · Test articulation/);
-  assert.match(html, /Female Model Study · Test articulation/);
+  assert.match(html, /<option value="base-female-v1">Female 1<\/option>/);
+  assert.match(html, /<option value="free-base-female-v1">Female 2<\/option>/);
+  assert.match(html, /<option value="realistic-female-v1">Female 3<\/option>/);
+  assert.match(html, /<option value="female-anatomy-highpoly-v1">Female 4<\/option>/);
+  assert.match(html, /<option value="sexy-girl-v1">Female 5<\/option>/);
+  assert.doesNotMatch(html, /<option value="nude-female-textured-v1">/);
   assert.ok(main.includes("female_anatomy__women_highpoly.glb"));
   assert.ok(main.includes("nude_female_with_hair_textured.glb"));
   assert.ok(main.includes("sexy_girl_made_for_animation_gaming_maya_etc_..glb"));
@@ -72,9 +72,9 @@ test("custom body components are not attached until their coordinate and rig map
 });
 
 
-test("male body selector exposes every uploaded skin candidate independently", () => {
-  for (const label of ["Male Anatomy Figure · Test articulation", "Male Muscle Detail · Test articulation", "Male Body · Test articulation", "Male by William · Test articulation"]) {
-    assert.ok(html.includes(label), "Missing selector option: " + label);
+test("male body selector exposes every uploaded skin candidate with sequential names", () => {
+  for (const [id,label] of [["base-male-v1","Male model 1"],["free-rigged-male-v1","Male model 2"],["male-figure-study-v1","Male model 3"],["male-anatomy-figure-v1","Male model 4"],["male-body-v1","Male model 5"],["male-by-william-v1","Male model 6"]]) {
+    assert.match(html, new RegExp('<option value="' + id + '">' + label + '<\\/option>'), "Missing selector option: " + label);
   }
   for (const file of ["male_anatomy_figure.glb", "male_base_mesh_with_muscle_detail.glb", "male_body.glb", "male_by_william.glb"]) {
     assert.ok(main.includes(file), "Missing independent male skin source: " + file);

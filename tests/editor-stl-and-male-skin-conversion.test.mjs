@@ -87,5 +87,5 @@ test("alternate male skin transfers the new model onto the approved male master 
   assert.match(main, /function bindAlternateMaleSkin\(root,visibleMeshes\)/);
   assert.match(main, /function syncMaleBodyVisibility\(\)/);
   assert.match(main, /maleStaticModels\.get\(maleBodyModelId\)\?\.visibleMeshes/);
-  assert.match(html, /Free rigged male base mesh · Test articulation/);
+  assert.match(html, /<option value="free-rigged-male-v1">Male model 2<\/option>/);
 });
