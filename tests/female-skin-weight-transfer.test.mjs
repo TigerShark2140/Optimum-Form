@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { transferSkinWeights } from "../optimum-3d-editor/src/female-skin-weight-transfer.js";
+import { createSkinWeightTransferIndex, transferSkinWeights } from "../optimum-3d-editor/src/female-skin-weight-transfer.js";
 
 test("transfers influences across a different vertex layout and normalizes four weights",()=>{
  const result=transferSkinWeights({
@@ -30,4 +30,29 @@ test("supports one influence and preserves valid bone indices",()=>{
  });
  assert.deepEqual([...result.skinIndex],[7,0,0,0]);
  assert.deepEqual([...result.skinWeight],[1,0,0,0]);
+});
+
+test("spatially caps very large source meshes without losing full vertex accounting",()=>{
+ const count=48000,positions=new Float32Array(count*3),indices=new Uint16Array(count*4),weights=new Float32Array(count*4);
+ for(let i=0;i<count;i++){
+  const x=(i%120)/120,y=(Math.floor(i/120)%100)/100,z=Math.floor(i/12000)/4;
+  positions.set([x,y,z],i*3);indices[i*4]=i%163;weights[i*4]=1;
+ }
+ const transfer=createSkinWeightTransferIndex({sourcePositions:positions,sourceIndices:indices,sourceWeights:weights,maxIndexedSourceVertices:6000});
+ const result=transfer(new Float32Array([.25,.25,.25,.75,.75,.75]));
+ assert.equal(result.sourceVertexCount,count);
+ assert.ok(result.indexedSourceVertexCount<=6000);
+ assert.equal(result.targetVertexCount,2);
+ assert.ok([...result.skinWeight].every(Number.isFinite));
+ assert.ok([...result.skinWeight].every(value=>value>=0&&value<=1));
+});
+
+test("keeps exact source indexing for small rigs",()=>{
+ const result=transferSkinWeights({
+  sourcePositions:new Float32Array([0,0,0,1,0,0,0,1,0]),
+  sourceIndices:new Uint16Array([0,0,0,0,1,0,0,0,2,0,0,0]),
+  sourceWeights:new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0]),
+  targetPositions:new Float32Array([.1,.1,0])
+ });
+ assert.equal(result.indexedSourceVertexCount,3);
 });
