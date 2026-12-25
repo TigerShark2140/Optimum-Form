@@ -27,7 +27,7 @@ test("Parts & Apparel visibility isolates the selected body and preserves its ri
  assert.ok(main.includes('if(malePosingBody?.scene)malePosingBody.scene.visible=maleBody&&(maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1")'));
  assert.ok(main.includes('if(femalePosingBody?.scene)femalePosingBody.scene.visible=femaleBody&&(femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1")'));
   assert.ok(main.includes("for(const [id,model] of femaleStaticModels)model.scene.visible=femaleBody&&id===femaleBodyModelId"));
-  assert.ok(main.includes("object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&object.visible&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden"));
+ assert.ok(main.includes('object.visible=(maleBody&&isPosingBody&&belongsToSelectedMaleSkin&&object.visible&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden'));
   assert.ok(main.includes("assemblyTools.hidden=bodyTarget"));
   assert.ok(main.includes("bodyEditState=isMainBodyPartsTarget()?"));
 });
