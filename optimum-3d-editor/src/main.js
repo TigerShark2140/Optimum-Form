@@ -4,7 +4,7 @@ import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=27";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=22";
-import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=2";
+import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=3";
 import { classifySkinnedBodyFaces, regionForBone } from "./skinned-body-regions.js";
 import { createSkinnedBodyOverlayVariant } from "./skinned-body-overlay.js?v=1";
 import { loadSTLPart } from "./stl-part-loader.js?v=1";
@@ -2526,7 +2526,7 @@ async function loadStaticMaleModel(id){
  }else{
   // Unrigged body studies reuse the approved Male skeleton, matching the
   // same safe skin-weight transfer path used by the alternate Female models.
-  try{rigTransfer=bindAlternateMaleSkin(root,visibleMeshes);}
+  try{rigTransfer=await bindAlternateMaleSkin(root,visibleMeshes);}
   catch(error){maleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved Male rig: "+(error?.message||String(error)));}
   root.name=source.label+" · Shared Male Rig Articulated";
  }
@@ -2643,9 +2643,21 @@ function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
    if(!position)throw new Error("An alternate body mesh has no position data.");
    mesh.updateWorldMatrix(true,false);mesh.skeleton?.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(vertex,point);else point.fromBufferAttribute(position,vertex);point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
-   const transfer=transferWeights(targetPositions);maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*position.count;if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m; average "+transfer.averageDistance.toFixed(3)+" m).");
-   mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
-   mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
+   const transferredIndices=new Uint16Array(position.count*4),transferredWeights=new Float32Array(position.count*4);
+   const chunkSize=1800;
+   for(let start=0;start<position.count;start+=chunkSize){
+    const end=Math.min(position.count,start+chunkSize);
+    const transfer=transferWeights(targetPositions.subarray(start*3,end*3));
+    transferredIndices.set(transfer.skinIndex,start*4);transferredWeights.set(transfer.skinWeight,start*4);
+    maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*(end-start);
+    if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
+    if(end<position.count){
+     setStatus("Preparing "+kind+" model · mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(end/position.count*100)+"%");
+     await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    }
+   }
+   mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transferredIndices,4));
+   mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transferredWeights,4));
    const parent=mesh.parent;if(!parent)throw new Error("An alternate body mesh is detached from its model.");
    const skinned=new THREE.SkinnedMesh(mesh.geometry,mesh.material);
    skinned.name=mesh.name;skinned.position.copy(mesh.position);skinned.quaternion.copy(mesh.quaternion);skinned.scale.copy(mesh.scale);
@@ -2711,7 +2723,7 @@ async function loadStaticFemaleModel(id){
  const scale=1.7/size.y;window.__optimum3DFemale.lastBoundsAudit.normalizationScale=scale;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.updateMatrixWorld(true);root.visible=false;
  femaleRoot.add(root);
  let rigTransfer;
- try{rigTransfer=bindAlternateFemaleSkin(root,visibleMeshes);root.name=source.label+" · Articulated";root.userData.nonArticulated=false;}catch(error){femaleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved female rig: "+(error?.message||String(error)));}
+ try{rigTransfer=await bindAlternateFemaleSkin(root,visibleMeshes);root.name=source.label+" · Articulated";root.userData.nonArticulated=false;}catch(error){femaleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved female rig: "+(error?.message||String(error)));}
  const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},height:size.y*scale,sourceHeight:size.y,normalizationScale:scale,articulated:true,rigTransfer,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
  femaleStaticModels.set(id,result);return result;
 }
