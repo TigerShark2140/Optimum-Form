@@ -9,7 +9,7 @@ test("Parts & Apparel lazily loads the selected alternate female skin before ref
   const end = main.indexOf("\nconst extractSurfaceButton", start);
   assert.ok(start >= 0 && end > start, "Parts & Apparel target listener must be async");
   const listener = main.slice(start, end);
-  assert.match(listener, /target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels\.has\(femaleBodyModelId\)/);
+ assert.ok(listener.includes('target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.has(femaleBodyModelId)'));
   assert.match(listener, /await loadStaticFemaleModel\(femaleBodyModelId\)/);
   assert.ok(listener.indexOf("await loadStaticFemaleModel") < listener.indexOf("refreshPartsEditor()"), "refresh must wait until the selected skin is loaded");
   assert.match(listener, /partsTargetSelect\.value="none"/);
