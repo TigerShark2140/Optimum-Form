@@ -2501,6 +2501,7 @@ function syncMaleBodyVisibility(){
  const skinVisible=activeSection==="male"&&activeLayer==="skin",baseOrOverlay=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";
  if(malePosingBody)malePosingBody.scene.visible=skinVisible&&baseOrOverlay;
  maleOverlayVariant?.setVisible(skinVisible&&maleBodyModelId==="male-overlay-v1");
+ if(maleAppearance){const accessoryVisible=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";maleAppearance.roots.hair.visible=activeSection==="male"&&accessoryVisible;maleAppearance.roots.eyes.visible=activeSection==="male"&&accessoryVisible;maleAppearance.setClothingVisible(activeSection==="male"&&maleBodyModelId==="base-male-v1"&&activeLayer==="skin");}
  for(const [id,model] of maleStaticModels)model.scene.visible=skinVisible&&id===maleBodyModelId;
 }
 async function setMaleBodyModel(id){
