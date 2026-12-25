@@ -21,6 +21,8 @@ test("overlay models expose independent head and torso toggles and retain the ar
  assert.ok(main.includes("createSkinnedBodyOverlayVariant"));
  assert.ok(main.includes("ensureMaleOverlayVariant"));
  assert.ok(main.includes("ensureFemaleOverlayVariant"));
+ assert.ok(main.includes("const sources=(malePosingBody.visibleMeshes||[]).filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)"));
+ assert.ok(main.includes("const sources=(femalePosingBody.visibleMeshes||[]).filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)"));
  assert.ok(main.includes("function syncBaseEditableCopies(body,active)"));
  assert.ok(main.includes('syncBaseEditableCopies("male",skinVisible&&maleBodyModelId==="base-male-v1")'));
  assert.ok(main.includes('syncBaseEditableCopies("female",skinVisible&&femaleBodyModelId==="base-female-v1")'));
