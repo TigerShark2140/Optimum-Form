@@ -21,7 +21,7 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/syncMaleBodyVisibility\(\);syncFemaleRigControls\(\)/);
  assert.match(main,/Loading the selected model\. The editor remains responsive/);
  assert.match(main,/"female-anatomy-highpoly-v1":\{file:"female_anatomy__women_highpoly\.glb"/);
- assert.match(main,/const transfer=transferWeights\(targetPositions\.subarray\(start\*3,end\*3\)\)/);
+ assert.match(main,/const transfer=await transferWeights\.async\(targetPositions/);
  assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,mesh\.material\)/);
  assert.match(main,/skinned\.bind\(skeleton\)/);
  assert.match(main,/articulated:true,rigTransfer/);
