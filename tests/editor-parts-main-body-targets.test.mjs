@@ -11,7 +11,7 @@ test("Parts & Apparel can target existing male and female body models without re
   assert.ok(html.includes('option value="erase">Remove surface triangles'));
   assert.ok(html.includes('id="parts-assembly-tools"'));
   assert.ok(main.includes("function isMainBodyPartsTarget()"));
-  assert.ok(main.includes('if(partsTargetSelect.value==="male-body")return maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1"?malePosingBody?.scene||null:maleStaticModels.get(maleBodyModelId)?.scene||null;'));
+ assert.ok(main.includes('if(partsTargetSelect.value==="male-body")return maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1"?malePosingBody?.scene||null:maleStaticModels.get(maleBodyModelId)?.scene||null;'));
   assert.ok(main.includes('if(partsTargetSelect.value==="female-body")'));
 });
 
