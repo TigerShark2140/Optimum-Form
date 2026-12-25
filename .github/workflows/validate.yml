@@ -476,7 +476,10 @@ jobs:
           page.on('pageerror', error => errors.push(error.stack || error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
           await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true && window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#female-tab').tap();
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
+          await page.locator('#male-tab').tap();
           await page.locator('#male-tab').tap();
           await page.locator('#model-save-name').fill('CI saved male');
           await page.locator('#model-save').click();
@@ -545,6 +548,7 @@ jobs:
           if (!savedModel.status?.includes('Saved') || !savedModel.option?.includes('CI Neutral Male') || savedModel.rows.length !== 1 || savedModel.rows[0].optionalAnatomy !== false || savedModel.rows[0].section !== 'male') throw new Error('Named model save must persist a neutral, no-optional-anatomy profile on this device: ' + JSON.stringify(savedModel));
           await page.locator('[data-pose="xpose"]').click();
           await page.locator('#model-load').click();
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Loaded'), null, { timeout: 90000 });
           const restoredModel = await page.evaluate(() => ({ pose: window.__optimum3DEditor.currentPose(), attached: window.__optimum3DEditor.externalAnatomyState().attached, status: document.querySelector('#model-save-status')?.textContent }));
           if (restoredModel.pose !== 'neutral' || restoredModel.attached || !restoredModel.status?.includes('Loaded')) throw new Error('Loading a saved model must restore its named neutral pose without optional anatomy: ' + JSON.stringify(restoredModel));
           await page.locator('#parts-tab').click();
