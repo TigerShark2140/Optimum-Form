@@ -23,7 +23,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
    overlay.bindMode=source.bindMode;overlay.frustumCulled=false;
    overlay.castShadow=source.castShadow;overlay.receiveShadow=source.receiveShadow;
    overlay.renderOrder=source.renderOrder;
-   overlay.userData={...source.userData,overlayVariant:true,overlayRegion:region,overlaySourceMesh:source.name||"unnamed"};
+   overlay.userData={...source.userData,overlayVariant:true,overlayRegion:region,overlayKind:kind,overlaySourceMesh:source.name||"unnamed"};
    overlay.visible=false;
    source.parent.add(overlay);
    regions[region].push(overlay);faceCounts[region]+=split.faceCount;
