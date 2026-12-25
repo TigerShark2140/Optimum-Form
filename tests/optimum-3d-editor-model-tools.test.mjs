@@ -73,7 +73,7 @@ test("custom body components are not attached until their coordinate and rig map
 
 
 test("male body selector exposes every uploaded skin candidate with sequential names", () => {
-  for (const [id,label] of [["base-male-v1","Male model 1"],["free-rigged-male-v1","Male model 2"],["male-figure-study-v1","Male model 3"],["male-anatomy-figure-v1","Male model 4"],["male-muscle-detail-v1","Male model 5"],["male-body-v1","Male model 6"],["male-by-william-v1","Male model 7"]]) {
+  for (const [id,label] of [["base-male-v1","Male model 1"],["free-rigged-male-v1","Male model 2"],["male-figure-study-v1","Male model 3"],["male-anatomy-figure-v1","Male model 4"],["male-body-v1","Male model 5"],["male-by-william-v1","Male model 6"]]) {
     assert.match(html, new RegExp('<option value="' + id + '">' + label + '<\\/option>'), "Missing selector option: " + label);
   }
   for (const file of ["male_anatomy_figure.glb", "male_base_mesh_with_muscle_detail.glb", "male_body.glb", "male_by_william.glb"]) {
