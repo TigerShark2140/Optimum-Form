@@ -938,6 +938,9 @@ jobs:
           console.log('TASK204_MALE_OVERLAY_VALIDATED', JSON.stringify({ initial: maleOverlayInitial.overlayVariant, limbsOnly: maleOverlayLimbsOnly.overlayVariant }));
           await page.locator('#parts-tab').click();
           await page.locator('#parts-target').selectOption('male-body');
+          await page.waitForFunction(() => !document.querySelector('#parts-main-model')?.hidden && document.querySelector('#parts-main-model')?.value === 'male-overlay-v1');
+          const partsOverlayOptions = await page.locator('#parts-main-model option[value="male-overlay-v1"]').count();
+          if (partsOverlayOptions !== 1) throw new Error('Parts & Apparel did not expose the male overlay model as a direct target.');
           await page.waitForFunction(() => { const state = window.__optimumPartsEditor?.state?.()?.bodyEditState; return state?.geometryIndependent && state?.skeletonShared && state?.originalsHidden && state?.sourceMeshes > 0 && state?.copyMeshes === state?.sourceMeshes; }, null, { timeout: 30000 });
           const overlayPartsEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
           console.log('TASK204_MALE_OVERLAY_PARTS_EDIT', JSON.stringify(overlayPartsEdit));
