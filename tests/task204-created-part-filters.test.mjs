@@ -38,3 +38,11 @@ test("body components require a category and are filtered by category and model"
   assert.match(main, /recordSex===sex/);
   assert.match(main, /refreshSavedPartFilters=\(\)=>\{populateCreatedParts\(\);populateBodyComponents\(\);\}/);
 });
+
+test("created parts require an explicit category and do not collide across targets",()=>{
+  assert.match(html,/id="parts-new-part-category" required><option value="" selected disabled>Choose a category<\/option>/);
+  assert.match(main,/const category=partsNewPartCategory\?\.value\|\|""/);
+  assert.match(main,/Choose a category before saving this part/);
+  assert.match(main,/p\.target===target/);
+  assert.match(main,/p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&\(p\.category\|\|"body-parts"\)===category&&p\.target===partsTargetSelect\.value/);
+});
