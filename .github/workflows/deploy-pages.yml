@@ -33,6 +33,7 @@ jobs:
         run: |
           mkdir -p dist
           cp index.html manifest.json service-worker.js dist/
+          cp "EldkattenPhallus_k.stl" "We_Are_Beautiful_–_127818-PSRX-1_–_surface.stl" "We_Are_Beautiful_–_842635-PSNN-1_–_solid.stl" dist/
           cp -R assets src styles anatomy-lab anatomy-lab-v2 dist/
           bash scripts/download-anatomy-assets.sh dist
           node scripts/validate-five-layer-anatomy.mjs dist/assets/anatomy
@@ -49,6 +50,9 @@ jobs:
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           test -s dist/index.html
+          test -s dist/EldkattenPhallus_k.stl
+          test -s dist/We_Are_Beautiful_–_127818-PSRX-1_–_surface.stl
+          test -s dist/We_Are_Beautiful_–_842635-PSNN-1_–_solid.stl
           test -s dist/manifest.json
           test -s dist/service-worker.js
           test -s dist/optimum-3d-editor/index.html
