@@ -45,6 +45,8 @@ test("Parts & Apparel can target the selected overlay model without exposing hid
  assert.ok(main.includes('femaleOverlayVariant?.setVisible(femaleBody&&femaleBodyModelId==="female-overlay-v1")'));
  assert.ok(main.includes("maleOverlayVariant?.visibleMeshes()"));
  assert.ok(main.includes("femaleOverlayVariant?.visibleMeshes()"));
+ assert.ok(main.includes('maleBodyModelId==="male-overlay-v1"?(maleOverlayVariant?.visibleMeshes()||[]):'));
+ assert.ok(main.includes('femaleBodyModelId==="female-overlay-v1"?(femaleOverlayVariant?.visibleMeshes()||[]):'));
 });
 
 test("Parts & Apparel offers the selected sex's complete model list including overlay variants",()=>{
