@@ -2657,18 +2657,18 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    const mesh=visibleMeshes[meshIndex],position=mesh.geometry.getAttribute("position");
    if(!position)throw new Error("An alternate body mesh has no position data.");
    mesh.updateWorldMatrix(true,false);mesh.skeleton?.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
-   const chunkSize=1800;
+   const measureChunkSize=12000,transferChunkSize=1800;
    const yieldToFrame=()=>new Promise(resolve=>{let settled=false;const timer=setTimeout(()=>{if(settled)return;settled=true;resolve();},16);if(typeof requestAnimationFrame==="function")requestAnimationFrame(()=>{if(settled)return;settled=true;clearTimeout(timer);resolve();});});
    let lastMeasureProgress=0;
-   for(let start=0;start<position.count;start+=chunkSize){
-    const end=Math.min(position.count,start+chunkSize);
+   for(let start=0;start<position.count;start+=measureChunkSize){
+    const end=Math.min(position.count,start+measureChunkSize);
     for(let vertex=start;vertex<end;vertex++){if(mesh.isSkinnedMesh)mesh.getVertexPosition(vertex,point);else point.fromBufferAttribute(position,vertex);point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;}
     const progress=end/position.count;
     if(progress-lastMeasureProgress>=.1||end===position.count){lastMeasureProgress=progress;setStatus("Preparing "+kind+" model · measuring mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(progress*100)+"%");}
     if(end<position.count)await yieldToFrame();
    }
    let lastTransferProgress=0;
-   const transfer=await transferWeights.async(targetPositions,{chunkSize,yieldControl:yieldToFrame,onProgress:({progress})=>{if(progress-lastTransferProgress>=.1||progress===1){lastTransferProgress=progress;setStatus("Preparing "+kind+" model · mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(progress*100)+"%");}}});
+   const transfer=await transferWeights.async(targetPositions,{chunkSize:transferChunkSize,yieldControl:yieldToFrame,onProgress:({progress})=>{if(progress-lastTransferProgress>=.1||progress===1){lastTransferProgress=progress;setStatus("Preparing "+kind+" model · mesh "+(meshIndex+1)+"/"+visibleMeshes.length+" · "+Math.round(progress*100)+"%");}}});
    const transferredIndices=transfer.skinIndex,transferredWeights=transfer.skinWeight;
    maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*position.count;
    if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig to transfer weights safely (maximum match "+transfer.maxDistance.toFixed(3)+" m).");
