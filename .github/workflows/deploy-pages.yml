@@ -50,6 +50,9 @@ jobs:
           test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
           test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
           test -s dist/index.html
+          test -s dist/EldkattenPhallus_k.stl
+          test -s dist/We_Are_Beautiful_–_127818-PSRX-1_–_surface.stl
+          test -s dist/We_Are_Beautiful_–_842635-PSNN-1_–_solid.stl
           test -s dist/manifest.json
           test -s dist/service-worker.js
           test -s dist/optimum-3d-editor/index.html
