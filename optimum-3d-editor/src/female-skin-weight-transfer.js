@@ -122,7 +122,7 @@ export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sou
   processRange(targetPositions,0,targetCount,skinIndex,skinWeight,stats);
   return result(targetCount,skinIndex,skinWeight,stats);
  };
- transfer.async=async(targetPositions,{chunkSize=1800,yieldControl,onProgress}={})=>{
+ // Keep the synchronous API for small callers; large editor meshes use this single-pass\n // async variant so the same nearest-neighbour work can yield to the browser.\n transfer.async=async(targetPositions,{chunkSize=1800,yieldControl,onProgress}={})=>{
   validateTargets(targetPositions);
   if(!Number.isInteger(chunkSize)||chunkSize<1)throw new RangeError("Transfer chunk size must be a positive integer.");
   const targetCount=targetPositions.length/3,skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4),stats={maxDistance:0,totalDistance:0};
