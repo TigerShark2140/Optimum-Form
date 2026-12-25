@@ -84,14 +84,15 @@ export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sou
  for(let i=0;i<sourcePositions.length;i++)if(!Number.isFinite(sourcePositions[i]))throw new Error("Source skin coordinates must be finite.");
  for(let i=0;i<sourceIndices.length;i++)if(!Number.isInteger(Number(sourceIndices[i]))||Number(sourceIndices[i])<0||Number(sourceIndices[i])>65535)throw new Error("Source rig contains a bone index outside the supported range.");
  const sourceCount=sourcePositions.length/3,sampleIndices=sampleSourceVertices(sourcePositions,maxIndexedSourceVertices),tree=buildTree(sourcePositions,sampleIndices);
- return function transfer(targetPositions){
+ const validateTargets=targetPositions=>{
   if(!targetPositions||targetPositions.length%3)throw new Error("Target skin coordinates must contain complete xyz vertices.");
-  const targetCount=targetPositions.length/3,skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4);
-  let maxDistance=0,totalDistance=0;
   for(let i=0;i<targetPositions.length;i++)if(!Number.isFinite(targetPositions[i]))throw new Error("Target skin coordinates must be finite.");
-  for(let vertex=0;vertex<targetCount;vertex++){
+ };
+ const processRange=(targetPositions,start,end,skinIndex,skinWeight,stats)=>{
+  for(let vertex=start;vertex<end;vertex++){
    const found=nearest(tree,sourcePositions,targetPositions[vertex*3],targetPositions[vertex*3+1],targetPositions[vertex*3+2],4);
-   const totals=new Map(),distance=Math.sqrt(found[0]?.distance??0);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
+   const totals=new Map(),distance=Math.sqrt(found[0]?.distance??0);
+   stats.maxDistance=Math.max(stats.maxDistance,distance);stats.totalDistance+=distance;
    for(const match of found){
     const blend=1/Math.max(match.distance,1e-10);
     for(let slot=0;slot<4;slot++){
@@ -109,10 +110,34 @@ export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sou
    }else strongest.forEach(([bone,weight],slot)=>{skinIndex[vertex*4+slot]=bone;skinWeight[vertex*4+slot]=weight;});
    for(let slot=0;slot<4;slot++)skinWeight[vertex*4+slot]/=sum;
   }
-  return{skinIndex,skinWeight,sourceVertexCount:sourceCount,indexedSourceVertexCount:sampleIndices.length,targetVertexCount:targetCount,influenceCount,maxDistance,averageDistance:targetCount?totalDistance/targetCount:0};
  };
-}
-export function transferSkinWeights(options){
- const transfer=createSkinWeightTransferIndex(options);
- return transfer(options.targetPositions);
+ const result=(targetCount,skinIndex,skinWeight,stats)=>({
+  skinIndex,skinWeight,sourceVertexCount:sourceCount,indexedSourceVertexCount:sampleIndices.length,
+  targetVertexCount:targetCount,influenceCount,maxDistance:stats.maxDistance,
+  averageDistance:targetCount?stats.totalDistance/targetCount:0
+ });
+ const transfer=targetPositions=>{
+  validateTargets(targetPositions);
+  const targetCount=targetPositions.length/3,skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4),stats={maxDistance:0,totalDistance:0};
+  processRange(targetPositions,0,targetCount,skinIndex,skinWeight,stats);
+  return result(targetCount,skinIndex,skinWeight,stats);
+ };
+ transfer.async=async(targetPositions,{chunkSize=1800,yieldControl,onProgress}={})=>{
+  validateTargets(targetPositions);
+  if(!Number.isInteger(chunkSize)||chunkSize<1)throw new RangeError("Transfer chunk size must be a positive integer.");
+  const targetCount=targetPositions.length/3,skinIndex=new Uint16Array(targetCount*4),skinWeight=new Float32Array(targetCount*4),stats={maxDistance:0,totalDistance:0};
+  const yieldToBrowser=yieldControl||(()=>new Promise(resolve=>{
+   let settled=false;
+   const timer=setTimeout(()=>{if(settled)return;settled=true;resolve();},16);
+   if(typeof requestAnimationFrame==="function")requestAnimationFrame(()=>{if(settled)return;settled=true;clearTimeout(timer);resolve();});
+  }));
+  for(let start=0;start<targetCount;start+=chunkSize){
+   const end=Math.min(targetCount,start+chunkSize);
+   processRange(targetPositions,start,end,skinIndex,skinWeight,stats);
+   onProgress?.({start,end,total:targetCount,progress:targetCount?end/targetCount:1});
+   if(end<targetCount)await yieldToBrowser();
+  }
+  return result(targetCount,skinIndex,skinWeight,stats);
+ };
+ return transfer;
 }
