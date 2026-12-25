@@ -116,6 +116,8 @@ test("overlay variant preserves the original rig and independently toggles exact
  assert.equal(variant.regions.head[0].skeleton,skeleton);
  variant.setVisible(true);
  assert.equal(source.visible,false);
+ assert.equal(source.userData.overlaySourceHidden,true);
+ assert.equal(variant.visibleMeshes().length,3);
  assert.equal(variant.regions.head[0].visible,true);
  assert.equal(variant.regions.torso[0].visible,true);
  assert.equal(variant.regions.limbs[0].visible,true);
@@ -127,6 +129,8 @@ test("overlay variant preserves the original rig and independently toggles exact
  assert.equal(variant.regions.torso[0].visible,false);
  variant.setVisible(false);
  assert.equal(source.visible,true);
+ assert.equal(source.userData.overlaySourceHidden,undefined);
+ assert.equal(variant.visibleMeshes().length,0);
  assert.equal(variant.regions.limbs[0].visible,false);
  assert.throws(()=>variant.setRegionVisible("limbs",false),/Only head and torso/);
 });
