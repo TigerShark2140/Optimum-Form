@@ -3,8 +3,9 @@ import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
-import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=22";
+import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=23";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=4";
+import { createSkinTextureLibrary } from "./skin-texture-library.js?v=1";
 import { classifySkinnedBodyFaces, regionForBone } from "./skinned-body-regions.js";
 import { createSkinnedBodyOverlayVariant } from "./skinned-body-overlay.js?v=1";
 import { loadSTLPart } from "./stl-part-loader.js?v=1";
@@ -42,6 +43,8 @@ const fill=new THREE.DirectionalLight(0x9bb9e5,1.15);fill.position.set(-3.2,1.8,
 const rim=new THREE.DirectionalLight(0xffffff,1.35);rim.position.set(0,2.8,-3.5);scene.add(rim);
 scene.add(new THREE.GridHelper(2.5,25,0x315273,0x1c2d43));
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const skinTextureLibrary=createSkinTextureLibrary({loader:new THREE.TextureLoader(),maxCached:4});
+const skinTextureSelect=$("#skin-texture-select"),skinTextureControl=$("#skin-texture-control"),skinTextureStatus=$("#skin-texture-status");
 const maleRoot=new THREE.Group();maleRoot.name="New male articulated skeleton";scene.add(maleRoot);
 const femaleRoot=new THREE.Group();femaleRoot.name="New female articulated skeleton";femaleRoot.visible=false;scene.add(femaleRoot);
 // Keep model-specific outer-surface layers independent. The male skin is
@@ -360,6 +363,58 @@ const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
 let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,femaleLoadPromise=null,activeSection="male",pendingPose=null;
+const skinTextureSelectionsKey="optimum-3d-editor-skin-textures-v1";
+const readSkinTextureSelections=()=>{try{const saved=JSON.parse(localStorage.getItem(skinTextureSelectionsKey)||"{}");return{male:typeof saved.male==="string"?saved.male:null,female:typeof saved.female==="string"?saved.female:null};}catch(_){return{male:null,female:null};}};
+let skinTextureSelections=readSkinTextureSelections();
+const skinTextureOptionsBySex={male:null,female:null};
+let skinTextureSelectorSex=null;
+function persistSkinTextureSelections(){try{localStorage.setItem(skinTextureSelectionsKey,JSON.stringify(skinTextureSelections));}catch(error){console.warn("Could not persist skin texture selection:",error);}}
+async function applySkinTextureForSex(sex,id,{persist=true}={}){
+ const body=sex==="female"?femalePosingBody:malePosingBody;
+ if(!body?.setSkinTexture)return false;
+ const applied=await skinTextureLibrary.apply(body,sex,id||null);
+ if(applied&&persist){skinTextureSelections[sex]=id||null;persistSkinTextureSelections();}
+ return applied;
+}
+async function syncSkinTextureSelector(){
+ if(!skinTextureControl||!skinTextureSelect)return;
+ const sex=activeSection==="female"?"female":activeSection==="male"?"male":null;
+ if(!sex){skinTextureControl.hidden=true;return;}
+ skinTextureControl.hidden=false;
+ try{
+  if(!skinTextureOptionsBySex[sex])skinTextureOptionsBySex[sex]=await skinTextureLibrary.list(sex);
+  if(skinTextureSelectorSex!==sex){
+   skinTextureSelect.replaceChildren();
+   const original=document.createElement("option");original.value="";original.textContent="Original procedural skin";skinTextureSelect.append(original);
+   for(const item of skinTextureOptionsBySex[sex]){const option=document.createElement("option");option.value=item.id;option.textContent=item.label;skinTextureSelect.append(option);}
+   skinTextureSelectorSex=sex;
+  }
+  const modelId=sex==="female"?femaleBodyModelId:maleBodyModelId;
+  const supported=sex==="female"?["base-female-v1","female-overlay-v1"].includes(modelId):["base-male-v1","male-overlay-v1"].includes(modelId);
+  const ready=sex==="female"?!!femalePosingBody&&femaleReady:!!malePosingBody&&maleReady;
+  const enabled=supported&&ready&&activeLayer==="skin";
+  skinTextureSelect.disabled=!enabled;
+  skinTextureSelect.value=skinTextureSelections[sex]||"";
+  if(skinTextureStatus)skinTextureStatus.textContent=!ready?"Waiting for the approved skin model to finish loading.":!supported?"Available on the approved base skin and its overlay only.":activeLayer!=="skin"?"Switch to the Skin layer to choose a texture.":"20 offline CC0 textures. Selecting one uses its original tone; Skin Tone can tint it afterward.";
+ }catch(error){
+  skinTextureSelect.disabled=true;
+  if(skinTextureStatus)skinTextureStatus.textContent="The local skin texture library could not be loaded: "+(error?.message||String(error));
+ }
+}
+window.__optimumSkinTextureState=()=>({male:skinTextureLibrary.current("male"),female:skinTextureLibrary.current("female"),maleMap:!!malePosingBody?.skinMaterial?.map,femaleMap:!!femalePosingBody?.skinMaterial?.map});
+skinTextureSelect?.addEventListener("change",async()=>{
+ const sex=activeSection==="female"?"female":activeSection==="male"?"male":null;if(!sex)return;
+ const previous=skinTextureSelections[sex],selected=skinTextureSelect.value||null;
+ skinTextureSelect.disabled=true;
+ try{
+  const applied=await applySkinTextureForSex(sex,selected);
+  if(!applied)throw new Error("The selected skin texture could not be applied to this model.");
+  if(skinTextureStatus)skinTextureStatus.textContent=selected?"Skin texture applied and saved on this device.":"Original procedural skin restored.";
+ }catch(error){
+  skinTextureSelect.value=previous||"";
+  if(skinTextureStatus)skinTextureStatus.textContent="Could not apply the selected skin texture: "+(error?.message||String(error));
+ }finally{await syncSkinTextureSelector();}
+});
 const sectionCameraStates=new Map();
 function saveSectionCamera(section){if(!section)return;sectionCameraStates.set(section,{position:camera.position.toArray(),target:controls.target.toArray()});}
 function restoreSectionCamera(section){const saved=sectionCameraStates.get(section);if(!saved)return false;camera.position.fromArray(saved.position);controls.target.fromArray(saved.target);camera.lookAt(controls.target);controls.update();return true;}
