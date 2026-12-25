@@ -348,7 +348,7 @@ jobs:
           const realisticMovement = realisticNeutral.points.reduce((sum,point,index) => sum + Math.hypot(...point.map((value,axis) => value - (realisticXpose.points[index]?.[axis] ?? value))), 0);
           if (realisticXpose.modelId !== 'realistic-female-v1' || realisticXpose.boneCount < 100 || !realisticNeutral.points.length || realisticMovement < .02) throw new Error('Realistic Female Body did not deform when the shared skeleton was posed: ' + JSON.stringify({ neutral: realisticNeutral, posed: realisticXpose, movement: realisticMovement }));
           const femaleCandidateResults = [];
-          for (const id of ['female-anatomy-highpoly-v1','nude-female-textured-v1','sexy-girl-v1']) {
+          for (const id of ['female-anatomy-highpoly-v1','sexy-girl-v1']) {
             try {
               await page.locator('#reset-pose').click();
               await page.locator('#female-body-model').selectOption(id);
@@ -386,8 +386,10 @@ jobs:
           if ((await page.locator('#model-edit-component option').count()) < 2) throw new Error('The male skin model did not populate editable surface components.');
           const maleModelLabels = await page.locator('#male-body-model option').allTextContents();
           const femaleModelLabels = await page.locator('#female-body-model option').allTextContents();
-          if (JSON.stringify(maleModelLabels) !== JSON.stringify(['Male model 1','Male model 2','Male model 3','Male model 4','Male model 5','Male model 6','Male model 7'])) throw new Error('Male model selector labels are not sequential: ' + JSON.stringify(maleModelLabels));
-          if (JSON.stringify(femaleModelLabels) !== JSON.stringify(['Female 1','Female 2','Female 3','Female 4','Female 5','Female 6'])) throw new Error('Female model selector labels are not sequential: ' + JSON.stringify(femaleModelLabels));
+          if (JSON.stringify(maleModelLabels) !== JSON.stringify(['Male model 1','Male model 2','Male model 3','Male model 4','Male model 5','Male model 6'])) throw new Error('Male model selector labels are not sequential: ' + JSON.stringify(maleModelLabels));
+          if (JSON.stringify(femaleModelLabels) !== JSON.stringify(['Female 1','Female 2','Female 3','Female 4','Female 5'])) throw new Error('Female model selector labels are not sequential: ' + JSON.stringify(femaleModelLabels));
+          if (await page.locator('#male-body-model option[value="male-muscle-detail-v1"]').count()) throw new Error('The eye-only Male Muscle Detail asset must not appear as a full-body skin.');
+          if (await page.locator('#female-body-model option[value="nude-female-textured-v1"]').count()) throw new Error('The incompatible Nude Female Textured asset must not appear as an articulated full-body skin.');
           await page.locator('#model-eraser-activate').click();
           if (!(await page.locator('#control-centre-brush').isEnabled())) throw new Error('Control Centre brush size did not activate for the Male eraser.');
           await page.locator('#control-centre-brush').evaluate(el => { el.value = '0.028'; el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -939,7 +941,7 @@ jobs:
             await page.locator('#skin-layer-tab').click();
             await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true' && document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
             const maleCandidateResults = [];
-            for (const id of ['male-anatomy-figure-v1','male-muscle-detail-v1','male-body-v1','male-by-william-v1']) {
+            for (const id of ['male-anatomy-figure-v1','male-body-v1','male-by-william-v1']) {
               try {
                 await page.locator('#reset-pose').click();
                 await page.locator('#male-body-model').selectOption(id);
