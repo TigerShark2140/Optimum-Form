@@ -42,7 +42,7 @@ test("Named model profiles save and restore the selected skin texture",()=>{
 });
 
 test("Posing body can switch between a local diffuse map and its procedural default",()=>{
- assert.match(loader,/setSkinTexture\(texture\)/);
+ assert.match(loader,/setSkinTexture\(texture\s*=\s*null\)/);
  assert.match(loader,/skinMaterial\.map\s*=\s*texture/);
  assert.match(loader,/skinMaterial\.map\s*=\s*skinTexture/);
  assert.match(loader,/skinMaterial\.needsUpdate\s*=\s*true/);
