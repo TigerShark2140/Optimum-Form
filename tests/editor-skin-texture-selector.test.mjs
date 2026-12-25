@@ -26,8 +26,8 @@ test("Male and Female use the local CC0 texture library without runtime third-pa
 
 test("Texture selector is limited to the approved base skin layer and restores selections on load",()=>{
  assert.match(main,/activeLayer==="skin"/);
- assert.match(main,/base-female-v1","female-overlay-v1/);
- assert.match(main,/base-male-v1","male-overlay-v1/);
+ assert.match(main,/modelId==="base-female-v1"/);
+ assert.match(main,/modelId==="base-male-v1"/);
  assert.match(main,/if\(skinTextureSelections\.male\)await applySkinTextureForSex\("male"/);
  assert.match(main,/if\(skinTextureSelections\.female\)await applySkinTextureForSex\("female"/);
  assert.match(main,/skinTextureSelect\?\.addEventListener\("change"/);
