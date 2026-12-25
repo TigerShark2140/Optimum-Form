@@ -1027,7 +1027,7 @@ $("#reset-pose").addEventListener("click",reset);
 const partsTargetSelect=$("#parts-target"),partsToolSelect=$("#parts-tool"),partsComponentSelect=$("#parts-component");
 const partsMainModelLabel=$("#parts-main-model-label"),partsMainModelSelect=$("#parts-main-model");
 function syncPartsMainModelSelector(){
- const target=partsTargetSelect?.value||"none",male=target==="male-body",female=target==="female-body",bodyTarget=male||female;
+ const target=partsTargetSelect?.value||"none",male=target==="male-body",female=target==="female-body",bodyTarget=activeSection==="parts"&&(male||female);
  if(partsMainModelLabel)partsMainModelLabel.hidden=!bodyTarget;
  if(partsMainModelSelect)partsMainModelSelect.hidden=!bodyTarget;
  if(!bodyTarget||!partsMainModelSelect)return;
