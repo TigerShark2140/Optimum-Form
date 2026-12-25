@@ -10,7 +10,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
  for(const source of sourceMeshes){
   if(!source?.isSkinnedMesh||!source.skeleton||!source.parent)throw new Error("Overlay sources must be attached, rigged SkinnedMeshes.");
   const boneNames=source.skeleton.bones.map(bone=>bone.name);
-  const sourceState={mesh:source,visible:source.visible};
+  const sourceState={mesh:source,visible:source.visible,overlaySourceHidden:source.userData?.overlaySourceHidden};
   sources.push(sourceState);
   for(const region of ["head","torso","limbs"]){
    const split=buildSkinnedBodyRegionGeometry(source.geometry,boneNames,region);
@@ -44,7 +44,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
  const setVisible=(value,nextVisibility)=>{
   active=!!value;
   if(nextVisibility)setRegions(nextVisibility);else setRegions({});
-  for(const source of sources)source.mesh.visible=active?false:source.visible;
+  for(const source of sources){source.mesh.visible=active?false:source.visible;if(active)source.mesh.userData.overlaySourceHidden=true;else if(source.overlaySourceHidden===undefined)delete source.mesh.userData.overlaySourceHidden;else source.mesh.userData.overlaySourceHidden=source.overlaySourceHidden;}
   setRegions({});
  };
  const setRegionVisible=(region,value)=>{
@@ -53,6 +53,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
  };
  return{
   kind,regions,faceCounts,sources,
+  visibleMeshes:()=>Object.values(regions).flat().filter(mesh=>mesh.visible),
   setVisible,setRegionVisible,
   state:()=>({active,headVisible:visibility.head,torsoVisible:visibility.torso,faceCounts:{...faceCounts},meshCounts:Object.fromEntries(Object.entries(regions).map(([key,list])=>[key,list.length]))})
  };
