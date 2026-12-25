@@ -61,7 +61,8 @@ export function createSkinTextureLibrary({
 
   function prune() {
     while (cache.size > Math.max(2, maxCached)) {
-      const victim = [...cache.keys()].find(id => !active.has("male", id) && !active.has("female", id));
+      const activeIds = new Set(active.values());
+      const victim = [...cache.keys()].find(id => !activeIds.has(id));
       if (!victim) break;
       const texture = cache.get(victim);
       texture?.dispose?.();
