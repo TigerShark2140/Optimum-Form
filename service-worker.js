@@ -1,4 +1,4 @@
-const CACHE_NAME = "optimum-form-shell-v252";
+const CACHE_NAME = "optimum-form-shell-v253";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -88,10 +88,19 @@ const APP_SHELL = [
   "./assets/apple-touch-icon.png"
 ];
 
+const SKIN_TEXTURE_MANIFEST = "./optimum-3d-editor/assets/skin-textures/skin-textures.json";
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_SHELL);
+    const manifestResponse = await cache.match(SKIN_TEXTURE_MANIFEST);
+    if (manifestResponse) {
+      const manifest = await manifestResponse.json();
+      const skinTextureUrls = (manifest.textures || []).map(item => "./optimum-3d-editor/" + item.path);
+      await cache.addAll(skinTextureUrls);
+    }
+  })());
   self.skipWaiting();
 });
 
@@ -113,7 +122,15 @@ self.addEventListener("fetch", (event) => {
   // The standalone 3D Editor must always receive its current deployed page and modules.
   // Do not let an older cached editor replace a newly deployed skeleton build.
   if (requestUrl.pathname.includes("/optimum-3d-editor/")) {
-    event.respondWith(fetch(event.request));
+    const networkFetch = fetch(event.request).then((response) => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        return caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).then(() => response);
+      }
+      return caches.match(event.request).then((cached) => cached || response);
+    });
+    event.waitUntil(networkFetch.then(() => undefined).catch(() => undefined));
+    event.respondWith(networkFetch.catch(() => caches.match(event.request).then((cached) => cached || Response.error())));
     return;
   }
 
