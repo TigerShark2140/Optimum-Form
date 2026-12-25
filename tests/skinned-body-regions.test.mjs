@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { classifySkinnedBodyFaces, regionForBone } from "../optimum-3d-editor/src/skinned-body-regions.js";
 import { buildSkinnedBodyRegionGeometry } from "../optimum-3d-editor/src/skinned-body-region-geometry.js";
+import { createSkinnedBodyOverlayVariant } from "../optimum-3d-editor/src/skinned-body-overlay.js";
 import * as THREE from "three";
 
 test("bone names map to head, torso, and articulated limb regions",()=>{
@@ -99,4 +100,32 @@ test("invalid regions and incomplete skinned geometry are rejected",()=>{
  assert.throws(()=>buildSkinnedBodyRegionGeometry(geometry,bones,"hands"),/Region must be/);
  const missing=new THREE.BufferGeometry();
  assert.throws(()=>buildSkinnedBodyRegionGeometry(missing,bones,"head"),/position, skinIndex/);
+});
+
+test("overlay variant preserves the original rig and independently toggles exact-fit head and torso regions",()=>{
+ const {geometry,bones}=makeThreeRegionFixture();
+ const root=new THREE.Group();
+ const skeleton=new THREE.Skeleton(bones.map(name=>{const bone=new THREE.Bone();bone.name=name;return bone;}));
+ const source=new THREE.SkinnedMesh(geometry,new THREE.MeshStandardMaterial());
+ source.name="approved-base-skin";root.add(source);source.bind(skeleton,new THREE.Matrix4());
+ const originalGeometry=source.geometry,variant=createSkinnedBodyOverlayVariant({THREE,sourceMeshes:[source],kind:"male"});
+ assert.deepEqual(variant.faceCounts,{head:1,torso:1,limbs:1});
+ assert.equal(source.geometry,originalGeometry);
+ assert.equal(source.visible,true);
+ assert.equal(variant.regions.head[0].skeleton,skeleton);
+ variant.setVisible(true);
+ assert.equal(source.visible,false);
+ assert.equal(variant.regions.head[0].visible,true);
+ assert.equal(variant.regions.torso[0].visible,true);
+ assert.equal(variant.regions.limbs[0].visible,true);
+ variant.setRegionVisible("head",false);
+ assert.equal(variant.regions.head[0].visible,false);
+ assert.equal(variant.regions.torso[0].visible,true);
+ assert.equal(variant.regions.limbs[0].visible,true);
+ variant.setRegionVisible("torso",false);
+ assert.equal(variant.regions.torso[0].visible,false);
+ variant.setVisible(false);
+ assert.equal(source.visible,true);
+ assert.equal(variant.regions.limbs[0].visible,false);
+ assert.throws(()=>variant.setRegionVisible("limbs",false),/Only head and torso/);
 });
