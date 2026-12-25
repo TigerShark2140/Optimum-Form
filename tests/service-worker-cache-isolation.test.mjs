@@ -31,6 +31,8 @@ test("service worker precaches the local 40-map skin manifest and every texture"
  assert.match(worker, /optimum-3d-editor\/assets\/skin-textures\/skin-textures\.json/);
  assert.match(worker, /optimum-3d-editor\/src\/skin-texture-library\.js/);
  assert.match(worker, /optimum-3d-editor\/src\/posing-body-loader\.js/);
+ assert.match(worker, /skin-texture-library\\.js\\?v=1/);
+ assert.match(worker, /posing-body-loader\\.js\\?v=23/);
  assert.match(worker, /optimum-3d-editor\/src\/main\.js\?v=519/);
  assert.match(worker, /optimum-3d-editor\/src\/appearance-renderer\.js\?v=29/);
  assert.match(worker, /optimum-3d-editor\/src\/female-skin-weight-transfer\.js\?v=4/);
