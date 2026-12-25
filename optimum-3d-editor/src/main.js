@@ -125,7 +125,7 @@ function auditCandidateRegionSeams(baseMeshes,overlayMeshes){
    const boundaryVertices=new Set(),vertexAt=(face,corner)=>faceIndices?faceIndices[face*3+corner]:face*3+corner;
    for(let face=0;face<faceCount;face++){
     const a=vertexAt(face,0),b=vertexAt(face,1),c=vertexAt(face,2),ra=vertexRegion[a],rb=vertexRegion[b],rc=vertexRegion[c],group=faceRegion[face];
-    if((ra!==rb||rb!==rc)&&(ra===2||rb===2||rc===2||group===2)){boundaryVertices.add(a);boundaryVertices.add(b);boundaryVertices.add(c);}
+    if((ra!==rb||rb!==rc||group!==ra)&&(ra===2||rb===2||rc===2||group===2)){boundaryVertices.add(a);boundaryVertices.add(b);boundaryVertices.add(c);}
    }
    mesh.updateWorldMatrix(true,false);mesh.skeleton.update();
    for(const index of boundaryVertices){
