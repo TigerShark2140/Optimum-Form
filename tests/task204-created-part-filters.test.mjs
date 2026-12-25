@@ -28,3 +28,13 @@ test("saved-part filters remain backward compatible with older local records", (
   assert.match(main, /part\.sex\|\|\(part\.target===/);
   assert.match(main, /part\.category\|\|"Body Parts"/);
 });
+
+test("body components require a category and are filtered by category and model", () => {
+  assert.match(html, /id="parts-body-component-category" required/);
+  assert.match(main, /category=\$\("#parts-body-component-category"\)\?\.value\|\|""/);
+  assert.match(main, /Choose a category before saving this body component/);
+  assert.match(main, /version:6,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed\.byteLength,name,category,sex,target/);
+  assert.match(main, /recordCategory===category/);
+  assert.match(main, /recordSex===sex/);
+  assert.match(main, /refreshSavedPartFilters=\(\)=>\{populateCreatedParts\(\);populateBodyComponents\(\);\}/);
+});
