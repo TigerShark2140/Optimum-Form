@@ -77,11 +77,11 @@ test("region geometry is an independent indexed view retaining skin and UV attri
  const split=buildSkinnedBodyRegionGeometry(geometry,bones,"torso");
  assert.equal(split.faceCount,1);
  assert.equal(split.sourceFaceCount,3);
- assert.deepEqual(Array.from(split.geometry.index.array),[3,4,5]);
+ assert.deepEqual(Array.from(split.geometry.index.array),[0,1,2]);
  assert.deepEqual(Array.from(geometry.index.array),Array.from(sourceIndex));
- assert.equal(split.geometry.getAttribute("skinIndex").count,9);
- assert.equal(split.geometry.getAttribute("skinWeight").count,9);
- assert.equal(split.geometry.getAttribute("uv").count,9);
+ assert.equal(split.geometry.getAttribute("skinIndex").count,3);
+ assert.equal(split.geometry.getAttribute("skinWeight").count,3);
+ assert.equal(split.geometry.getAttribute("uv").count,3);
  assert.notEqual(split.geometry,geometry);
  assert.equal(split.geometry.boundingBox.min.x,2);
  assert.equal(split.geometry.boundingBox.max.x,3);
@@ -90,7 +90,8 @@ test("region geometry is an independent indexed view retaining skin and UV attri
 test("non-indexed source geometry can be split without changing the source",()=>{
  const {geometry,bones}=makeThreeRegionFixture(false);
  const split=buildSkinnedBodyRegionGeometry(geometry,bones,"limbs");
- assert.deepEqual(Array.from(split.geometry.index.array),[6,7,8]);
+ assert.deepEqual(Array.from(split.geometry.index.array),[0,1,2]);
+ assert.equal(split.vertexCount,3);
  assert.equal(geometry.index,null);
  assert.equal(split.faceCount,1);
 });
