@@ -25,7 +25,7 @@ test("female body selector exposes five alternate models and the articulated ove
   assert.match(html, /<option value="realistic-female-v1">Female 3<\/option>/);
   assert.match(html, /<option value="female-anatomy-highpoly-v1">Female 4<\/option>/);
   assert.match(html, /<option value="sexy-girl-v1">Female 5<\/option>/);
-  assert.match(html, /<option value="female-overlay-v1">Female 6 · Overlay<\\/option>/);
+  assert.match(html, /<option value="female-overlay-v1">Female 6 · Overlay<\/option>/);
   assert.doesNotMatch(html, /<option value="nude-female-textured-v1">/);
   assert.ok(main.includes("female_anatomy__women_highpoly.glb"));
   assert.ok(main.includes("nude_female_with_hair_textured.glb"));
