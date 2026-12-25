@@ -51,7 +51,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .control-centre .action[aria-pressed=true]{background:#17416a;border-color:#65b4ff;color:#fff}
 .control-centre .note{margin:0;font-size:9px}.control-centre-brush-control{display:flex;flex-direction:column;gap:3px;margin-top:2px;color:#9fb5d2;font-size:9px}.control-centre-brush-control output{color:#edf4ff;font-variant-numeric:tabular-nums}.control-centre-brush-control input{width:100%;margin:2px 0 0}.control-centre-brush-control input:disabled{opacity:.35}
 @media(max-width:760px){.control-centre{grid-column:1;gap:6px;padding:9px}.control-centre-row{gap:4px}.control-centre .action{padding:7px 5px;font-size:9px}}
-.viewer-part-selector[hidden]{display:none!important}
+.control-centre-colours{display:flex;flex-direction:column;gap:5px;margin-top:2px}.control-centre-colours h3{margin:0}.control-centre-colour-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:150px;overflow:auto}.control-centre-colour-item{display:flex;flex-direction:column;gap:3px;min-width:0;padding:5px;border:1px solid var(--line);border-radius:7px;background:#101b2a}.control-centre-colour-item label{font-size:9px;color:#aebed2;line-height:1.15}.control-centre-colour-item input[type=color]{width:100%;height:25px;padding:1px}.control-centre-colour-item select{width:100%;min-width:0;font-size:10px}.control-centre-colour-group[hidden]{display:none!important}@media(max-width:390px){.control-centre-colour-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}\n.viewer-part-selector[hidden]{display:none!important}
 .viewer-part-selector{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#142238,#0c1420);padding:9px 10px;margin:0 0 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;align-items:end}
 .viewer-part-selector h3{grid-column:1/-1;margin:0;color:#9fb5d2;font-size:10px;letter-spacing:.14em}
 .viewer-part-selector label{display:flex;flex-direction:column;gap:4px;min-width:0;color:#a9bbd1;font-size:9px}
@@ -105,12 +105,15 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
   <button class="action" id="control-rotate-object" type="button" aria-pressed="false">Rotate Object</button>
   <button class="action" id="control-select-move" type="button" aria-pressed="false">Select Item / Move</button>
   <button class="action" id="control-eraser-toggle" type="button" aria-pressed="false">Eraser: Off</button>
+  <button class="action" id="control-paint-toggle" type="button" aria-pressed="false">Paint Brush: Off</button>
+  <button class="action primary" id="control-save-new" type="button">Save New Part / Model</button>
  </div>
  <div class="control-centre-row" aria-label="Editing history controls">
   <button class="action" id="control-undo" type="button">Undo</button>
   <button class="action" id="control-redo" type="button">Redo</button>
   <button class="action primary" id="control-reset-erased" type="button">Reset Erased Area</button>
  </div>
+ 
  <p class="note" id="control-centre-status" role="status" aria-live="polite">Select a component to rotate it independently. Erase history applies to the current editing session.</p>
 <label class="placement-control control-centre-brush-control"><span id="control-centre-brush-label">Brush size · select Paint or Eraser</span><output id="control-centre-brush-value">—</output><input id="control-centre-brush" type="range" min="0.003" max="0.060" step="0.001" value="0.012" disabled></label>
 </section>
@@ -162,7 +165,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <div class="widget-content">
 <p class="note">Select a skin component on the model or from the list, then adjust its position, orientation or size. Changes affect this model only.</p>
 <label class="note" for="model-edit-component">Skin component</label><select id="model-edit-component"><option value="">Loading model components…</option></select>
-<label class="note" for="model-edit-tool">Editing tool</label><select id="model-edit-tool"><option value="select">Select component</option><option value="move">Move component by dragging</option></select>
+<label class="note" for="model-edit-tool">Editing tool</label><select id="model-edit-tool"><option value="select">Select component</option><option value="move">Move component by dragging</option><option value="paint">Paint skin surface</option></select>
 <div class="placement-grid">
 <label class="placement-control">Position X <output id="model-position-x-value">0.000</output><input data-model-transform="position" data-axis="x" id="model-position-x" type="range" min="-0.5" max="0.5" step="0.001" value="0"></label>
 <label class="placement-control">Position Y <output id="model-position-y-value">0.000</output><input data-model-transform="position" data-axis="y" id="model-position-y" type="range" min="-0.5" max="0.5" step="0.001" value="0"></label>
@@ -258,6 +261,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </div>
 <script type="module" src="./src/main.js?v=516"></script>
 <script type="module" src="./src/appearance-options.js?v=9"></script>
+<script type="module" src="./src/control-centre-colours.js?v=1"></script>
 
 <script>
 (()=>{
