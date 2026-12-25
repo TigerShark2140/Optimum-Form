@@ -893,6 +893,18 @@ jobs:
           await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#skin-layer-tab').click();
+          await page.locator('#male-body-model').selectOption('base-male-v1');
+          await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1');
+          const baseMaleOverlayAudit = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+          console.log('TASK204_BASE_MALE_OVERLAY_AUDIT ' + JSON.stringify({ names: baseMaleOverlayAudit.visibleMeshNames, meshes: baseMaleOverlayAudit.meshBoundsAudit }));
+          await page.locator('#female-tab').click();
+          await page.locator('#skin-layer-tab').click();
+          await page.locator('#female-body-model').selectOption('base-female-v1');
+          await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1');
+          const baseFemaleOverlayAudit = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
+          console.log('TASK204_BASE_FEMALE_OVERLAY_AUDIT ' + JSON.stringify({ names: baseFemaleOverlayAudit.visibleMeshNames, meshes: baseFemaleOverlayAudit.meshBoundsAudit }));
+          await page.locator('#male-tab').click();
+          await page.locator('#skin-layer-tab').click();
           let alternate = null;
           let maleRigError = null;
           try {
