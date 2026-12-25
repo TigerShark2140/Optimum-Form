@@ -8,7 +8,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
  if(!Array.isArray(sourceMeshes)||!sourceMeshes.length)throw new Error("An articulated source skin is required.");
  const sources=[],regions={head:[],torso:[],limbs:[]},faceCounts={head:0,torso:0,limbs:0};
  for(const source of sourceMeshes){
-  if(!source?.isSkinnedMesh||!source.skeleton)throw new Error("Overlay sources must all be rigged SkinnedMeshes.");
+  if(!source?.isSkinnedMesh||!source.skeleton||!source.parent)throw new Error("Overlay sources must be attached, rigged SkinnedMeshes.");
   const boneNames=source.skeleton.bones.map(bone=>bone.name);
   const sourceState={mesh:source,visible:source.visible};
   sources.push(sourceState);
@@ -25,7 +25,7 @@ export function createSkinnedBodyOverlayVariant({THREE,sourceMeshes,kind="body"}
    overlay.renderOrder=source.renderOrder;
    overlay.userData={...source.userData,overlayVariant:true,overlayRegion:region,overlaySourceMesh:source.name||"unnamed"};
    overlay.visible=false;
-   source.parent?.add(overlay);
+   source.parent.add(overlay);
    regions[region].push(overlay);faceCounts[region]+=split.faceCount;
   }
  }
