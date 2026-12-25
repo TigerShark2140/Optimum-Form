@@ -385,6 +385,7 @@ async function syncSkinTextureSelector(){
  try{
   if(!skinTextureOptionsBySex[sex])skinTextureOptionsBySex[sex]=await skinTextureLibrary.list(sex);
   if(request!==skinTextureSelectorRequest)return;
+  if(skinTextureSelections[sex]&&!skinTextureOptionsBySex[sex].some(item=>item.id===skinTextureSelections[sex])){skinTextureSelections[sex]=null;persistSkinTextureSelections();}
   if(skinTextureSelectorSex!==sex){
    skinTextureSelect.replaceChildren();
    const original=document.createElement("option");original.value="";original.textContent="Original procedural skin";skinTextureSelect.append(original);
