@@ -2578,7 +2578,7 @@ const femaleStaticModelSources={
  "nude-female-textured-v1":{file:"nude_female_with_hair_textured.glb",label:"Nude Female Textured"},
  "sexy-girl-v1":{file:"sexy_girl_made_for_animation_gaming_maya_etc_..glb",label:"Female Model Study"}
 };
-function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
+async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
  if(!masterBody)throw new Error("The approved "+kind+" master rig is not ready.");
  const sourceMeshes=masterBody.visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
  if(!sourceMeshes.length)throw new Error("The approved body skin has no skinned source meshes.");
