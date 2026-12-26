@@ -19,31 +19,24 @@ test("Male and Female tabs retain editing tools while history controls live in t
   assert.match(main, /modelEditTool="erase"/);
   assert.match(main, /model-eraser-activate/);
 });
-test("female body selector exposes five alternate models and the articulated overlay variant", () => {
-  assert.match(html, /<option value="base-female-v1">Female 1<\/option>/);
-  assert.match(html, /<option value="free-base-female-v1">Female 2<\/option>/);
-  assert.match(html, /<option value="realistic-female-v1">Female 3<\/option>/);
-  assert.match(html, /<option value="female-anatomy-highpoly-v1">Female 4<\/option>/);
-  assert.match(html, /<option value="sexy-girl-v1">Female 5<\/option>/);
-  assert.match(html, /<option value="female-overlay-v1">Female 6 · Overlay<\/option>/);
-  assert.doesNotMatch(html, /<option value="nude-female-textured-v1">/);
-  assert.ok(main.includes("female_anatomy__women_highpoly.glb"));
-  assert.ok(main.includes("nude_female_with_hair_textured.glb"));
-  assert.ok(main.includes("sexy_girl_made_for_animation_gaming_maya_etc_..glb"));
-  assert.match(main, /free_base_body_female_nude\.glb/);
-  assert.match(main, /realistic_female_body\.glb/);
-  assert.match(main, /function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
-  assert.match(main, /articulated:true,rigTransfer/);
-  assert.match(main, /function syncFemaleBodyVisibility\(\)/);
-  assert.match(main, /function syncFemaleRigControls\(\)/);
-  assert.match(main, /pubic\[\\s_-\]\*hair\|underwear\|panty\|panties\|bra\|lingerie\|clothing\|garment\|shorts\|hair/);
-  assert.match(main, /FEMALE SKIN · NON-ARTICULATED MODEL/);
+test("female body selector retains only the three approved lightweight presets", () => {
+  for (const [id,label] of [["base-female-v1","Female 1"],["free-base-female-v1","Female 2"],["realistic-female-v1","Female 3"]]) {
+    assert.ok(html.includes('<option value="'+id+'">'+label+'</option>'));
+  }
+  for (const id of ["female-anatomy-highpoly-v1","sexy-girl-v1","female-overlay-v1"]) assert.ok(!html.includes(id));
+  for (const file of ["female_anatomy__women_highpoly.glb","sexy_girl_made_for_animation_gaming_maya_etc_..glb"]) assert.ok(!main.includes(file));
+  assert.ok(main.includes("free_base_body_female_nude.glb"));
+  assert.ok(main.includes("realistic_female_body.glb"));
+  assert.ok(main.includes("function bindAlternateFemaleSkin(root,visibleMeshes)"));
+  assert.ok(main.includes("function syncFemaleBodyVisibility()"));
+  assert.ok(main.includes("function syncFemaleRigControls()"));
+  assert.ok(main.includes("FEMALE SKIN · NON-ARTICULATED MODEL"));
 });
 
-test("successfully rigged alternate female models remain enabled in pose controls", () => {
- assert.ok(main.includes('const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.get(femaleBodyModelId)?.articulated'));
-  assert.match(main, /control\.disabled=disabled/);
-  assert.match(main, /void setFemaleBodyModel\(femaleBodyModelSelect\.value\)/);
+test("successfully rigged remaining alternate female models remain enabled in pose controls", () => {
+  assert.ok(main.includes('const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.get(femaleBodyModelId)?.articulated'));
+  assert.ok(main.includes("control.disabled=disabled"));
+  assert.ok(main.includes("void setFemaleBodyModel(femaleBodyModelSelect.value)"));
 });
 
 test("main-model edits use isolated geometry and materials without cloning the articulation rig", () => {
@@ -73,13 +66,14 @@ test("custom body components are not attached until their coordinate and rig map
 });
 
 
-test("male body selector exposes every uploaded skin candidate with sequential names", () => {
-  for (const [id,label] of [["base-male-v1","Male model 1"],["free-rigged-male-v1","Male model 2"],["male-figure-study-v1","Male model 3"],["male-anatomy-figure-v1","Male model 4"],["male-body-v1","Male model 5"],["male-by-william-v1","Male model 6"],["male-overlay-v1","Male model 7 · Overlay"]]) {
-    assert.match(html, new RegExp('<option value="' + id + '">' + label + '<\\/option>'), "Missing selector option: " + label);
+test("male body selector omits the retired Male models 2, 5 and 7", () => {
+  for (const [id,label] of [["base-male-v1","Male model 1"],["male-figure-study-v1","Male model 3"],["male-anatomy-figure-v1","Male model 4"],["male-by-william-v1","Male model 6"]]) {
+    assert.ok(html.includes('<option value="'+id+'">'+label+'</option>'), "Missing retained selector option: "+label);
   }
-  for (const file of ["male_anatomy_figure.glb", "male_base_mesh_with_muscle_detail.glb", "male_body.glb", "male_by_william.glb"]) {
-    assert.ok(main.includes(file), "Missing independent male skin source: " + file);
-  }
+  for (const id of ["free-rigged-male-v1","male-body-v1","male-overlay-v1"]) assert.ok(!html.includes(id));
+  assert.ok(!main.includes('"free-rigged-male-v1":'));
+  assert.ok(!main.includes('"male-body-v1":'));
+  for (const file of ["male_anatomy_figure.glb", "male_by_william.glb"]) assert.ok(main.includes(file));
 });
 
 test("previously unlisted root-level male STL files are selectable", () => {

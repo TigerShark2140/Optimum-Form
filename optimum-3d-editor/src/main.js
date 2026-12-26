@@ -2422,6 +2422,20 @@ resize();animate();void loadMaleModel();
   panel.append(stagingPanel);
   const stageItems=[];let stageSelected=null,stageDrag=null,stageBox=null;
   const stageProfilesKey="optimum-3d-editor-model-profiles-v1",stageScenesKey="optimum-3d-editor-scenes-v1";
+  // One-time cleanup: remove saved profiles/scenes that depend on retired model presets.
+  const retiredMaleModels=new Set(["free-rigged-male-v1","male-body-v1","male-overlay-v1"]);
+  const retiredFemaleModels=new Set(["female-anatomy-highpoly-v1","sexy-girl-v1","female-overlay-v1"]);
+  const retiredModel=(sex,id)=>sex==="female"?retiredFemaleModels.has(id):retiredMaleModels.has(id);
+  try{
+   const savedProfiles=JSON.parse(localStorage.getItem(stageProfilesKey)||"[]");
+   if(Array.isArray(savedProfiles))localStorage.setItem(stageProfilesKey,JSON.stringify(savedProfiles.filter(profile=>!retiredModel(profile?.section,profile?.bodyModelId))));
+   const savedScenes=JSON.parse(localStorage.getItem(stageScenesKey)||"[]");
+   if(Array.isArray(savedScenes)){
+    const cleaned=savedScenes.map(scene=>({...scene,items:(scene.items||[]).filter(item=>!retiredModel(item?.sex,item?.modelId))})).filter(scene=>scene.items.length>0);
+    localStorage.setItem(stageScenesKey,JSON.stringify(cleaned));
+   }
+  }catch(error){console.warn("Retired model data cleanup could not complete:",error);}
+
   const stageStatus=document.getElementById("stage-status");
   const stageProfiles=()=>{try{const value=JSON.parse(localStorage.getItem(stageProfilesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}};
   const stageScenes=()=>{try{const value=JSON.parse(localStorage.getItem(stageScenesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}};
@@ -2530,11 +2544,9 @@ maleOverlayTorsoToggle?.addEventListener("change",()=>{maleOverlayVariant?.setRe
 femaleOverlayHeadToggle?.addEventListener("change",()=>{femaleOverlayVariant?.setRegionVisible("head",femaleOverlayHeadToggle.checked);syncOverlayEditableCopies(femaleOverlayVariant);});
 femaleOverlayTorsoToggle?.addEventListener("change",()=>{femaleOverlayVariant?.setRegionVisible("torso",femaleOverlayTorsoToggle.checked);syncOverlayEditableCopies(femaleOverlayVariant);});
 const maleStaticModelSources={
- "free-rigged-male-v1":{file:"free_rigged_male_basemesh.glb",label:"Free Rigged Male Base Mesh"},
  "male-figure-study-v1":{file:"male_figure_study__base_mesh.glb",label:"Male Figure Study"},
  "male-anatomy-figure-v1":{file:"male_anatomy_figure.glb",label:"Male Anatomy Figure"},
  "male-muscle-detail-v1":{file:"male_base_mesh_with_muscle_detail.glb",label:"Male Muscle Detail"},
- "male-body-v1":{file:"male_body.glb",label:"Male Body"},
  "male-by-william-v1":{file:"male_by_william.glb",label:"Male by William"}
 };
 async function loadStaticMaleModel(id){
@@ -2596,7 +2608,7 @@ function syncMaleBodyVisibilityLegacy(){
  for(const [id,model] of maleStaticModels)model.scene.visible=skinVisible&&id===maleBodyModelId;
 }
 async function setMaleBodyModel(id){
- if(id!=="base-male-v1"&&id!=="male-overlay-v1"&&!maleStaticModelSources[id])return false;
+ if(id==="male-overlay-v1"||id==="free-rigged-male-v1"||id==="male-body-v1")return false;if(id!=="base-male-v1"&&!maleStaticModelSources[id])return false;
  if(!maleSkinReady){const ready=await loadMaleSkin();if(!ready)return false;}
  window.__optimum3DMale=window.__optimum3DMale||{};
  window.__optimum3DMale.lastLoadError=null;
@@ -2628,10 +2640,7 @@ async function setMaleBodyModel(id){
 }
 const femaleStaticModelSources={
  "free-base-female-v1":{file:"free_base_body_female_nude.glb",label:"Free Base Body Female"},
- "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"},
- "female-anatomy-highpoly-v1":{file:"female_anatomy__women_highpoly.glb",label:"Female Anatomy High Poly"},
- "nude-female-textured-v1":{file:"nude_female_with_hair_textured.glb",label:"Nude Female Textured"},
- "sexy-girl-v1":{file:"sexy_girl_made_for_animation_gaming_maya_etc_..glb",label:"Female Model Study"}
+ "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"}
 };
 function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
  if(!masterBody)throw new Error("The approved "+kind+" master rig is not ready.");
@@ -2789,7 +2798,7 @@ function syncFemaleRigControls(){
  if(note)note.textContent=disabled?"This model has no compatible transferred rig; pose controls are unavailable.":"Pose, joint and breast controls operate on the selected articulated female model.";
 }
 async function setFemaleBodyModel(id){
- if(id!=="base-female-v1"&&id!=="female-overlay-v1"&&!femaleStaticModelSources[id])return false;
+ if(id==="female-overlay-v1"||id==="female-anatomy-highpoly-v1"||id==="sexy-girl-v1")return false;if(id!=="base-female-v1"&&!femaleStaticModelSources[id])return false;
  if(!femaleReady){const ready=await loadFemaleModel();if(!ready)return false;}
  try{
   if(id==="female-overlay-v1"){const variant=ensureFemaleOverlayVariant();variant.setRegionVisible("head",femaleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",femaleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-female-v1")await loadStaticFemaleModel(id);
