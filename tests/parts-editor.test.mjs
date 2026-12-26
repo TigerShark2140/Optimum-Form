@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../optimum-3d-editor/src/main.js', import.meta.url), 'utf8');
 const skin = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
+const continuousSkin = readFileSync(new URL('../optimum-3d-editor/src/male-skin-continuous.js', import.meta.url), 'utf8');
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('Parts & Apparel exposes localized sculpting, component transforms and named saves', () => {
@@ -67,7 +68,7 @@ test('Legacy 1 is optional and no separate neutral pelvic base is retained', asy
   assert.match(main, /optionalAnatomy:section==="male"&&externalAnatomyAttached/);
   assert.match(main, /saved\.target==="external"\|\|saved\.target==="legacy-1"/);
   assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
-  assert.match(skin, /const excluded=new Set\(\["neutral-pelvis-base"\]\)/);
+  assert.match(continuousSkin, /const excluded=new Set\(\["neutral-pelvis-base"\]\)/);
 });
 
 test('Legacy 1 recovered surface is explicitly enabled before it is attached', () => {
