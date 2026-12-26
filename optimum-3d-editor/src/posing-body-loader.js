@@ -1,5 +1,5 @@
 // Loads the approved rigged male/female base-body GLBs as the editor's skin surface.
-function makeSkinTextures(THREE, kind) {
+async function makeSkinTextures(THREE, kind, reducedGraphics = false) {
   const size = 512;
   const canvas = document.createElement("canvas");
   const bumpCanvas = document.createElement("canvas");
@@ -15,7 +15,8 @@ function makeSkinTextures(THREE, kind) {
   const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const broad = new Float32Array(size);
   for (let y = 0; y < size; y++) broad[y] = (random() - .5) * 2.4;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+  for (let y = 0; y < size; y++) {
+   for (let x = 0; x < size; x++) {
     const i = (y * size + x) * 4;
     const grain = (random() - .5) * 5.5;
     const pore = random() < .028 ? -8 : random() < .035 ? 4 : 0;
@@ -30,6 +31,8 @@ function makeSkinTextures(THREE, kind) {
     const surfaceRoughness = 188 + (random() - .5) * 24 + pore * .22;
     roughness.data[i] = roughness.data[i + 1] = roughness.data[i + 2] = Math.max(0, Math.min(255, surfaceRoughness));
     roughness.data[i + 3] = 255;
+   }
+   if (y % 16 === 15) await new Promise(resolve => setTimeout(resolve, 0));
   }
   ctx.putImageData(image, 0, 0);
   bumpCtx.putImageData(bump, 0, 0);
@@ -41,7 +44,7 @@ function makeSkinTextures(THREE, kind) {
   for (const texture of [map, bumpMap, roughnessMap]) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(2.4, 2.4);
-    texture.anisotropy = 8;
+    texture.anisotropy = reducedGraphics ? 2 : 8;
   }
   return { map, bumpMap, roughnessMap };
 }
@@ -51,7 +54,7 @@ function findBone(bones, names) {
   return null;
 }
 
-export async function loadPosingBody({ THREE, loader, url, kind }) {
+export async function loadPosingBody({ THREE, loader, url, kind, reducedGraphics = false }) {
   const gltf = await loader.loadAsync(url);
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
@@ -62,7 +65,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   });
   if (bones.size < 100) throw new Error(kind + " body rig is incomplete (" + bones.size + " bones).");
 
-  const { map: skinTexture, bumpMap: skinBumpMap, roughnessMap: skinRoughnessMap } = makeSkinTextures(THREE, kind);
+  const { map: skinTexture, bumpMap: skinBumpMap, roughnessMap: skinRoughnessMap } = await makeSkinTextures(THREE, kind, reducedGraphics);
   const skinMaterial = new THREE.MeshStandardMaterial({
     color: kind === "female" ? 0xd9a18d : 0xc9917c,
     map: skinTexture,
@@ -87,8 +90,8 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
   scene.traverse(object => {
     if (!object.isSkinnedMesh) return;
     object.frustumCulled = false;
-    object.castShadow = true;
-    object.receiveShadow = true;
+    object.castShadow = !reducedGraphics;
+    object.receiveShadow = !reducedGraphics;
     object.userData.skinLayer = true;
     object.userData.posingBody = true;
     // The base object contains the full body and the separate high-poly
@@ -189,7 +192,7 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
       mesh.skeleton?.update();
       return { mesh, position: mesh.geometry.getAttribute("position"), toScene: sceneInverse.clone().multiply(mesh.matrixWorld) };
     });
-    const findFrontPoint = targetY => {
+    const findFrontPoint = async targetY => {
       let best = null, bestScore = Infinity;
       const rawPoint = new THREE.Vector3();
       for (const source of surfaceSources) {
@@ -201,13 +204,14 @@ export async function loadPosingBody({ THREE, loader, url, kind }) {
           if (point.z <= 0 || dx > 0.035 || dy > 0.022) continue;
           const score = dx * 1.5 + dy * 3 - point.z * 0.001;
           if (score < bestScore) { bestScore = score; best = point.clone(); }
+          if (index > 0 && index % 8192 === 0) await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
       return best;
     };
-    const lowerPoint = findFrontPoint(centerY - 0.03);
-    const centerPoint = findFrontPoint(centerY);
-    const upperPoint = findFrontPoint(centerY + 0.03);
+    const lowerPoint = await findFrontPoint(centerY - 0.03);
+    const centerPoint = await findFrontPoint(centerY);
+    const upperPoint = await findFrontPoint(centerY + 0.03);
     if (lowerPoint && centerPoint && upperPoint) {
       scene.updateMatrixWorld(true);
       pelvisBone.updateMatrixWorld(true);
