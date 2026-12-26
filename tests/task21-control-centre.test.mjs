@@ -25,6 +25,8 @@ test("existing live colour inputs are centralized without merging model and part
   assert.match(colours, /group\.dataset\.appearancePanel=sex/);
   assert.match(colours, /group\.hidden=group\.dataset\.appearanceHost/);
   assert.match(colours, /item\.append\(control\)/);
+  assert.match(colours, /label\.htmlFor=control\.id/);
+  assert.match(colours, /control\.id="control-centre-colour-/);
   assert.match(html, /\.control-centre-colour-group\[hidden\]/);
 });
 
