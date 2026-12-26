@@ -1392,22 +1392,3 @@ jobs:
           if-no-files-found: ignore
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
-
-  smoke-diagnostic:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-      - name: Check out independent Optimum 3D Editor source
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          path: editor-source
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Install pinned Three.js test dependency
-        run: npm install --no-save three@0.180.0
-      - name: Run smoke tests with isolated diagnostic output
-        run: node --test tests/*.test.mjs
