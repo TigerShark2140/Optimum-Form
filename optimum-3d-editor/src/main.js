@@ -521,10 +521,11 @@ document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach
 function setStatus(message,error=false){if(graphicsError){message="3D graphics unavailable";error=true;}state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
 const shadowToggle=$("#editor-shadows-toggle");
 function setEditorShadows(enabled){
- if(renderer){renderer.shadowMap.enabled=Boolean(enabled);renderer.shadowMap.needsUpdate=true;}
- key.castShadow=Boolean(enabled);
- try{localStorage.setItem("optimum-3d-editor-shadows-v1",enabled?"on":"off");}catch{}
- if(shadowToggle)shadowToggle.checked=Boolean(enabled);
+ const requested=Boolean(enabled),active=requested&&!reducedGraphics;
+ if(renderer){renderer.shadowMap.enabled=active;renderer.shadowMap.needsUpdate=true;}
+ key.castShadow=active;
+ try{localStorage.setItem("optimum-3d-editor-shadows-v1",requested?"on":"off");}catch{}
+ if(shadowToggle)shadowToggle.checked=requested;
 }
 let savedShadowSetting="on";
 try{savedShadowSetting=localStorage.getItem("optimum-3d-editor-shadows-v1")||"on";}catch{}
