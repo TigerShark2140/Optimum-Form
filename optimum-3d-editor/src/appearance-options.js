@@ -52,7 +52,7 @@ function updateHosts(){
  const partsSelected=document.querySelector("#parts-tab")?.getAttribute("aria-selected")==="true";
  const sex=document.querySelector("#female-tab")?.getAttribute("aria-selected")==="true"?"female":"male";
  const target=document.querySelector("#parts-target")?.value||"none";
- const partsSex=document.querySelector("#viewer-parts-sex")?.value||(target==="female-body"?"female":"male");
+ const partsSex=target==="female-body"?"female":target==="male-body"?"male":(document.querySelector("#viewer-parts-sex")?.value||"male");
  document.querySelectorAll('[data-appearance-host="model"]').forEach(node=>{
   node.hidden=partsSelected||node.dataset.appearancePanel!==sex;
  });

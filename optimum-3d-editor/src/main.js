@@ -2220,6 +2220,25 @@ partsTargetSelect?.addEventListener("change",async()=>{
  }
 });
 const extractSurfaceButton=$("#parts-extract-surface");extractSurfaceButton?.addEventListener("click",()=>{try{extractSelectedSurface();}catch(error){partsMessage("Surface extraction stopped safely: "+(error?.message||String(error)));}});
+$("#control-extract-surface")?.addEventListener("click",()=>{
+ if(activeSection!=="parts"){
+  const sex=activeSection==="female"?"female":activeSection==="male"?"male":($("#viewer-parts-sex")?.value||"male");
+  $("#parts-tab")?.click();
+  const target=$("#parts-target");
+  if(target){target.value=sex+"-body";target.dispatchEvent(new Event("change",{bubbles:true}));}
+  if(partsToolSelect){partsToolSelect.value="extract";partsToolSelect.dispatchEvent(new Event("change",{bubbles:true}));}
+  const status=$("#control-centre-status");
+  if(status)status.textContent="Surface extraction is ready. Brush over the body area, then tap Extract Selected Surface again.";
+  return;
+ }
+ if(partsTool!=="extract"){
+  if(partsToolSelect){partsToolSelect.value="extract";partsToolSelect.dispatchEvent(new Event("change",{bubbles:true}));}
+  const status=$("#control-centre-status");
+  if(status)status.textContent="Surface extraction is active. Brush over the area you want to separate, then tap Extract Selected Surface again.";
+  return;
+ }
+ try{extractSelectedSurface();}catch(error){partsMessage("Surface extraction stopped safely: "+(error?.message||String(error)));}
+});
 partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(partsTool!=="extract"){clearSurfaceSelectionOverlay();surfaceSelection={mesh:null,faces:new Set()};}if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"||partsTool==="extract"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="extract"?"Surface extraction active. Brush the body area you want to separate, then tap Extract selected surface.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");syncControlCentreModes();});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
@@ -2361,6 +2380,10 @@ $("#parts-connect")?.addEventListener("click",connectSelectedParts);
 $("#parts-remove-from-assembly")?.addEventListener("click",removeSelectedFromAssembly);
 $("#parts-save-new-part")?.addEventListener("click",saveCombinedPart);
 partsWeldButton?.addEventListener("click",weldSelectedAssembly);
+$("#control-weld-mesh")?.addEventListener("click",()=>{
+ if(activeSection!=="parts")$("#parts-tab")?.click();
+ partsWeldButton?.click();
+});
 $("#parts-load-created-part")?.addEventListener("click",loadCreatedPart);
 $("#parts-save-body-component")?.addEventListener("click",saveSelectedBodyComponent);
 $("#parts-load-body-component")?.addEventListener("click",loadSelectedBodyComponent);

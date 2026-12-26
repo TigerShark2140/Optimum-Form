@@ -1,31 +1,47 @@
-// Move the existing colour inputs to the bottom of each matching appearance widget.
-// Keep them inside their original widget so appearance state, host visibility and selectors remain intact.
-const selectors=[
- 'select[data-appearance-kind="skinTone"][data-appearance-sex]',
- 'input[data-appearance-detail-kind][data-appearance-sex]',
- 'input[data-appearance-color]'
-];
-const controls=[...new Set(selectors.flatMap(selector=>[...document.querySelectorAll(selector)]))];
-const widgets=new Map();
-for(const control of controls){
- const widget=control.closest('details[data-widget-id^="appearance-"]');
- if(!widget)continue;
- const content=widget.querySelector(':scope > .widget-content');
- if(!content)continue;
- let section=widgets.get(widget);
- if(!section){
-  section=document.createElement("section");
-  section.className="control-centre-colours";
-  section.setAttribute("aria-label","Colour controls");
-  const heading=document.createElement("h3");heading.textContent="COLOURS";
-  const grid=document.createElement("div");grid.className="control-centre-colour-grid";
-  section.append(heading,grid);
-  content.append(section);
-  widgets.set(widget,section);
+// Shared Control Centre colour controls.
+// Move the existing live inputs (not clones) so their appearance handlers and saved
+// selections remain intact. Host metadata is retained on each group so Male/Female
+// and Model/Parts values continue to use their original independent stores.
+const root=document.querySelector("#control-centre-colours");
+if(root){
+ const groups=new Map();
+ const controls=[...document.querySelectorAll('input[data-appearance-detail-kind][data-appearance-sex], input[data-appearance-color]')];
+ for(const control of controls){
+  const host=control.closest('[data-appearance-host="parts"]')?"parts":"model";
+  const sex=control.dataset.appearanceSex||(control.dataset.appearanceColor||"male");
+  const key=host+"-"+sex;
+  let group=groups.get(key);
+  if(!group){
+   group=document.createElement("div");
+   group.className="control-centre-colour-group";
+   group.dataset.appearanceHost=host;
+   group.dataset.appearancePanel=sex;
+   group.setAttribute("aria-label",(sex==="female"?"Female":"Male")+" "+(host==="parts"?"Parts & Apparel":"model")+" colours");
+   const heading=document.createElement("h4");
+   heading.textContent=(sex==="female"?"Female":"Male")+" · "+(host==="parts"?"Parts & Apparel":"Model");
+   const grid=document.createElement("div");grid.className="control-centre-colour-grid";
+   group.append(heading,grid);root.append(group);groups.set(key,group);
+  }
+  const label=control.previousElementSibling?.matches("label")?control.previousElementSibling:null;
+  const item=document.createElement("div");item.className="control-centre-colour-item";
+  if(label){
+   if(!control.id)control.id="control-centre-colour-"+host+"-"+sex+"-"+(control.dataset.appearanceDetailKind||"clothing");
+   label.htmlFor=control.id;
+   item.append(label);
+  }
+  item.append(control);
+  group.querySelector(".control-centre-colour-grid").append(item);
  }
- const label=control.previousElementSibling?.matches("label")?control.previousElementSibling:null;
- const item=document.createElement("div");item.className="control-centre-colour-item";
- if(label)item.append(label);
- item.append(control);
- section.querySelector(".control-centre-colour-grid").append(item);
+ const active=()=>{
+  const parts=document.querySelector("#parts-tab")?.getAttribute("aria-selected")==="true";
+  const target=document.querySelector("#parts-target")?.value||"none";
+  const sex=parts
+   ?(target==="female-body"?"female":target==="male-body"?"male":(document.querySelector("#viewer-parts-sex")?.value||"male"))
+   :(document.querySelector("#female-tab")?.getAttribute("aria-selected")==="true"?"female":"male");
+  for(const group of groups.values())group.hidden=group.dataset.appearanceHost!==(parts?"parts":"model")||group.dataset.appearancePanel!==sex;
+ };
+ active();
+ document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(active)));
+ document.querySelector("#viewer-parts-sex")?.addEventListener("change",active);
+ document.querySelector("#parts-target")?.addEventListener("change",active);
 }
