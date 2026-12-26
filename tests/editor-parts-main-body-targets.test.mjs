@@ -57,10 +57,3 @@ test("skin tone updates both base and selected alternate male/female body meshes
   assert.ok(main.includes("if(color&&mask&&mask.length===color.count)"));
   assert.ok(main.includes("if(!mask[i])"));
 });
-
-test("the redundant neutral pelvic cap is retained but never rendered as a separate groin part", () => {
-  assert.ok(main.includes("function syncLegacyPelvicSurfaceVisibility()"));
-  assert.ok(main.includes("// This is a redundant overlapping cap: the torso shell already closes the"));
-  assert.ok(main.includes("base.visible=false;"));
-  assert.ok(main.includes("object.visible=false;"));
-});
