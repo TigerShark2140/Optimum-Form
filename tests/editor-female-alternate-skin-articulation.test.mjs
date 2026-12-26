@@ -7,10 +7,10 @@ const main=await readFile(new URL("../optimum-3d-editor/src/main.js",import.meta
 test("both alternate female skins transfer weights to the approved master skeleton",()=>{
  assert.match(main,/import \{ createSkinWeightTransferIndex \} from "\.\/female-skin-weight-transfer\.js\?v=3"/);
  assert.match(main,/function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
- assert.match(main,/function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
+ assert.match(main,/async function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
  assert.match(main,/const transferWeights=createSkinWeightTransferIndex/);
- assert.match(main,/const transfer=transferWeights\(targetPositions\)/);
+ assert.match(main,/await transferWeights\.async\(targetPositions,\{chunkSize:192,onProgress:/);
  assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,mesh\.material\)/);
  assert.match(main,/skinned\.bind\(skeleton\)/);
  assert.match(main,/articulated:true,rigTransfer/);
@@ -22,4 +22,12 @@ test("alternate female model selection keeps pose controls enabled after success
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.articulated/);
  assert.ok(main.includes('const articulated=id==="base-female-v1"||id==="female-overlay-v1"||!!femaleStaticModels.get(id)?.articulated'));
  assert.match(main,/Pose, joint and breast controls operate on the selected articulated female model/);
+});
+
+test("alternate female skin transfer yields in bounded batches and uses compact typed source buffers",()=>{
+ assert.match(main,/const sourcePositions=new Float32Array\(sourceVertexCount\*3\),sourceIndices=new Uint16Array\(sourceVertexCount\*4\),sourceWeights=new Float32Array\(sourceVertexCount\*4\)/);
+ assert.match(main,/sourceOffset%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
+ assert.match(main,/\(vertex\+1\)%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
+ assert.match(main,/Preparing Female model · /);
+ assert.match(main,/await bindAlternateFemaleSkin\(root,visibleMeshes\)/);
 });
