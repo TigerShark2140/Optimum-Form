@@ -1,6 +1,7 @@
 // Loads the approved rigged male/female base-body GLBs as the editor's skin surface.
 async function makeSkinTextures(THREE, kind, reducedGraphics = false) {
-  // Mobile devices use a quarter of the texture pixels to reduce CPU work and GPU memory.\n  const size = reducedGraphics ? 256 : 512;
+  // Mobile devices use a quarter of the texture pixels to reduce CPU work and GPU memory.
+  const size = reducedGraphics ? 256 : 512;
   const canvas = document.createElement("canvas");
   const bumpCanvas = document.createElement("canvas");
   const roughnessCanvas = document.createElement("canvas");
