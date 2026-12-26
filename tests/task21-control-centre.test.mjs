@@ -34,3 +34,11 @@ test("colour selection includes nipple, optional penis-head, female slit, and cl
   assert.match(html, /data-appearance-color="male"/);
   assert.match(html, /data-appearance-color="female"/);
 });
+
+
+test("Genital Accents label covers both male and female accent colour controls", () => {
+  assert.match(html, /Genital accents · when optional anatomy is shown/);
+  assert.match(html, /<label class="note">Genital accents<\/label><input type="color" value="#9b5e5b" data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female">/);
+  assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
+  assert.match(html, /data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female"/);
+});
