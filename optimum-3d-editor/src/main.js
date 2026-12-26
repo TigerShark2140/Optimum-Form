@@ -1257,14 +1257,16 @@ function getPartsMeshes(root=getPartsRoot()){
 function makeIndependentEditableCopy(source){
  if(source.userData?.modelEditCopy)return source;
  const existing=modelEditCopies.get(source);if(existing)return existing;
+ let neutralPelvicSource=source.userData?.neutralPelvicBase===true;
+ for(let parent=source.parent;parent&&!neutralPelvicSource;parent=parent.parent)neutralPelvicSource=parent.userData?.neutralPelvicBase===true;
  // SkinnedMesh.clone(false) preserves the source skeleton/bind matrices while
  // geometry and materials are copied below. The live source remains untouched.
  const copy=source.clone(false);
- copy.name=source.name;
+ copy.name=neutralPelvicSource?"Neutral pelvic base · editable surface":source.name;
  copy.geometry=source.geometry.clone();
  copy.geometry.computeBoundingBox();copy.geometry.computeBoundingSphere();
  copy.material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material.clone();
- copy.userData={...source.userData,modelEditCopy:true,modelEditSourceHidden:false};
+ copy.userData={...source.userData,modelEditCopy:true,modelEditSourceHidden:false,posingBody:neutralPelvicSource||!!source.userData?.posingBody,neutralPelvicBaseEditable:neutralPelvicSource};
  copy.visible=true;
  source.userData.modelEditSourceHidden=true;
  modelEditCopies.set(source,copy);
@@ -1287,7 +1289,9 @@ function getCurrentEditableMeshes(){
     :activeSection==="male"&&maleBodyModelId!=="base-male-v1"
      ?(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[])
      :(activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null)?.visibleMeshes||[];
- return sources.map(makeIndependentEditableCopy);
+ const neutralPelvicMeshes=activeSection==="male"&&maleBodyModelId==="base-male-v1"&&activeLayer==="skin"
+  ?getPartsMeshes(maleRoot.userData.neutralPelvicBase):[];
+ return [...new Set([...sources,...neutralPelvicMeshes])].map(makeIndependentEditableCopy);
 }
 function resetIndependentEditableCopy(source){
  const copy=makeIndependentEditableCopy(source);
@@ -1812,7 +1816,7 @@ function syncLegacyPelvicSurfaceVisibility(){
  const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
  const skinMode=activeSection==="male"&&activeLayer==="skin";
  const partsMode=false;
- const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase;});
+ const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase&&!object.userData?.modelEditSourceHidden;});
 }
 function syncLegacyAttachmentParent(){
  const mount=maleRoot.userData.legacyPelvicMount;
