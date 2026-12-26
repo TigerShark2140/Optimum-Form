@@ -44,7 +44,7 @@ test("Genital Accents label covers both male and female accent colour controls",
 });
 
 
-test("Parts colour and appearance groups follow an explicitly selected male or female body target", () => {
+test("Parts colour and appearance groups follow an explicitly selected male or female body target", async () => {
   assert.match(colours, /target==="female-body"\?"female":target==="male-body"\?"male"/);
   const appearance = await readFile(new URL("../optimum-3d-editor/src/appearance-options.js", import.meta.url), "utf8");
   assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
