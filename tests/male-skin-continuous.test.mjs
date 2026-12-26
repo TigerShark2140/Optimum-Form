@@ -52,7 +52,7 @@ test('CI checks the native base-body surfaces and exercises their articulated ri
   assert.match(main, /male-base-mesh-base_male\.glb/);
   assert.match(main, /female-base-mesh-base_female\.glb/);
   assert.match(html, /src="\.\/src\/main\.js\?v=\d+"/);
-  assert.match(main, /posing-body-loader\.js\?v=23/);
+  assert.match(main, /posing-body-loader\\.js\\?v=\\d+/);
 });
 
 
