@@ -7,18 +7,18 @@ const html = await readFile(new URL("../optimum-3d-editor/index.html", import.me
 const loader = await readFile(new URL("../optimum-3d-editor/src/posing-body-loader.js", import.meta.url), "utf8");
 
 test("normal editor opens in skin mode while retaining the internal articulation rig", () => {
-  assert.match(main, /let activeLayer="skin"/);
-  assert.match(main, /makePivot\(/);
-  assert.match(main, /loadAnatomyModel\(/);
-  assert.match(main, /setPosingBodyJoint/);
+  assert.ok(main.includes('let activeLayer="skin"'));
+  assert.ok(main.includes("makePivot("));
+  assert.ok(main.includes("loadAnatomyModel("));
+  assert.ok(main.includes("setPosingBodyJoint"));
 });
 
-test("skeleton layer controls are hidden from the normal interface", () => {
-  assert.match(html, /class="layer-tabs" role="tablist" aria-label="Model layers" hidden/);
-  assert.match(main, /skeletonLayer\\)o\\.visible=parts\\?/);
-  assert.match(main, /skeletonLayer\)o\.visible=parts\?/);
+test("skeleton layer controls are hidden while skeleton geometry remains hidden in skin mode", () => {
+  assert.ok(html.includes('class="layer-tabs" role="tablist" aria-label="Model layers" hidden'));
+  assert.ok(main.includes('if(o.userData?.skeletonLayer)o.visible=parts?'));
+  assert.ok(main.includes('femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=!(female&&activeLayer==="skin")'));
 });
 
 test("reduced-graphics devices generate quarter-pixel-count skin textures", () => {
-  assert.match(loader, /const size = reducedGraphics \? 256 : 512/);
+  assert.ok(loader.includes("const size = reducedGraphics ? 256 : 512"));
 });
