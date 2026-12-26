@@ -24,7 +24,11 @@ if(root){
   }
   const label=control.previousElementSibling?.matches("label")?control.previousElementSibling:null;
   const item=document.createElement("div");item.className="control-centre-colour-item";
-  if(label)item.append(label);
+  if(label){
+   if(!control.id)control.id="control-centre-colour-"+host+"-"+sex+"-"+(control.dataset.appearanceDetailKind||"clothing");
+   label.htmlFor=control.id;
+   item.append(label);
+  }
   item.append(control);
   group.querySelector(".control-centre-colour-grid").append(item);
  }
