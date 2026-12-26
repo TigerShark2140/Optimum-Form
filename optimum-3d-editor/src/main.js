@@ -280,7 +280,7 @@ const femalePartsRoot=new THREE.Group();femalePartsRoot.name="Female standalone 
 const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
-let activeLayer="skeleton";
+let activeLayer="skin";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
 let rotateObjectMode=false,rotateObjectDrag=null;
 canvas.addEventListener("pointerdown",event=>{
