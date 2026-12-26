@@ -42,3 +42,10 @@ test("Genital Accents label covers both male and female accent colour controls",
   assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
   assert.match(html, /data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female"/);
 });
+
+
+test("Parts colour and appearance groups follow an explicitly selected male or female body target", () => {
+  assert.match(colours, /target==="female-body"\?"female":target==="male-body"\?"male"/);
+  const appearance = await readFile(new URL("../optimum-3d-editor/src/appearance-options.js", import.meta.url), "utf8");
+  assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
+});
