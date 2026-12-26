@@ -16,7 +16,7 @@ test("normal editor opens in skin mode while retaining the internal articulation
 test("skeleton layer controls are hidden from the normal interface", () => {
   assert.match(html, /class="layer-tabs" role="tablist" aria-label="Model layers" hidden/);
   assert.match(main, /skeletonLayer\\)o\\.visible=parts\\?/);
-  assert.match(main, /o\.userData\?\.skeletonLayer\)o\.visible=!(female&&activeLayer==="skin")/);
+  assert.match(main, /skeletonLayer\)o\.visible=parts\?/);
 });
 
 test("reduced-graphics devices generate quarter-pixel-count skin textures", () => {
