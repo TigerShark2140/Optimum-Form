@@ -2987,7 +2987,7 @@ function select(tab){
   if(activeSection!=="male"&&activeSection!=="female"){partStatus.textContent="Choose the male or female model screen first.";return;}
   if(saved.target==="external"||saved.target==="legacy-1"){
    if(activeSection!=="male"){partStatus.textContent="This saved anatomy component is mounted to the male model only. Choose Male before attaching it.";return;}
-   externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The neutral base remains intact underneath.";
+   externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The selected model's own body surface remains underneath.";
   }else{partStatus.textContent="This saved component type cannot be attached to this model.";}
  });
  refreshProfiles();refreshComponentLibrary();stageRefreshChoices();
