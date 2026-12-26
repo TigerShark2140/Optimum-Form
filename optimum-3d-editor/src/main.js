@@ -2642,6 +2642,9 @@ const femaleStaticModelSources={
  "free-base-female-v1":{file:"free_base_body_female_nude.glb",label:"Free Base Body Female"},
  "realistic-female-v1":{file:"realistic_female_body.glb",label:"Realistic Female Body"}
 };
+// The approved master rig is stable across alternate-model selections. Keep its
+// neutral-pose spatial index so each newly selected body does not rebuild it.
+const skinWeightTransferIndexes=new WeakMap();
 async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
  if(!masterBody)throw new Error("The approved "+kind+" master rig is not ready.");
  const sourceMeshes=masterBody.visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
@@ -2650,8 +2653,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
  if(!skeleton?.bones?.length||skeleton.bones.length<100)throw new Error("The approved "+kind+" master skeleton is incomplete.");
  for(const mesh of sourceMeshes)if(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index]))throw new Error("The approved body skin meshes do not share one compatible skeleton.");
  const savedPose=masterBody.all.map(bone=>({bone,delta:{...(bone.userData.optimumDelta||{x:0,y:0,z:0})}}));
- const sourceVertexCount=sourceMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
- const sourcePositions=new Float32Array(sourceVertexCount*3),sourceIndices=new Uint16Array(sourceVertexCount*4),sourceWeights=new Float32Array(sourceVertexCount*4);
+ let transferWeights=skinWeightTransferIndexes.get(masterBody)||null;
  try{
   savedPose.forEach(({bone})=>resetPosingBodyJoint(bone));
   masterRoot.updateWorldMatrix(true,true);masterBody.scene.updateWorldMatrix(true,true);root.updateWorldMatrix(true,true);
@@ -2689,20 +2691,25 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    root.position.add(new THREE.Vector3(masterCenter.x-alternateCenter.x,masterBounds.min.y-alternateBounds.min.y,masterCenter.z-alternateCenter.z));
   }
   root.updateWorldMatrix(true,true);
-  let sourceOffset=0;
-  for(const mesh of sourceMeshes){
-   const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
-   if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved body skin is missing four-influence vertex weights.");
-   mesh.updateWorldMatrix(true,false);mesh.skeleton.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
-   for(let vertex=0;vertex<position.count;vertex++){
-    mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot);
-    sourcePositions[sourceOffset*3]=point.x;sourcePositions[sourceOffset*3+1]=point.y;sourcePositions[sourceOffset*3+2]=point.z;
-    for(let slot=0;slot<4;slot++){const read=slot===0?"getX":slot===1?"getY":slot===2?"getZ":"getW";sourceIndices[sourceOffset*4+slot]=indices[read](vertex);sourceWeights[sourceOffset*4+slot]=weights[read](vertex);}
-    sourceOffset++;if(sourceOffset%512===0)await new Promise(resolve=>setTimeout(resolve,0));
+  if(!transferWeights){
+   const sourceVertexCount=sourceMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
+   const sourcePositions=new Float32Array(sourceVertexCount*3),sourceIndices=new Uint16Array(sourceVertexCount*4),sourceWeights=new Float32Array(sourceVertexCount*4);
+   let sourceOffset=0;
+   for(const mesh of sourceMeshes){
+    const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
+    if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved body skin is missing four-influence vertex weights.");
+    mesh.updateWorldMatrix(true,false);mesh.skeleton.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
+    for(let vertex=0;vertex<position.count;vertex++){
+     mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot);
+     sourcePositions[sourceOffset*3]=point.x;sourcePositions[sourceOffset*3+1]=point.y;sourcePositions[sourceOffset*3+2]=point.z;
+     for(let slot=0;slot<4;slot++){const read=slot===0?"getX":slot===1?"getY":slot===2?"getZ":"getW";sourceIndices[sourceOffset*4+slot]=indices[read](vertex);sourceWeights[sourceOffset*4+slot]=weights[read](vertex);}
+     sourceOffset++;if(sourceOffset%512===0)await new Promise(resolve=>setTimeout(resolve,0));
+    }
    }
+   if(!sourceOffset)throw new Error("No source vertices were available for skin weight transfer.");
+   transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights});
+   skinWeightTransferIndexes.set(masterBody,transferWeights);
   }
-  if(!sourceOffset)throw new Error("No source vertices were available for skin weight transfer.");
-  const transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights});
   root.updateWorldMatrix(true,true);masterRoot.updateWorldMatrix(true,true);
   let transferredVertices=0,convertedMeshes=0,maxTransferDistance=0,totalTransferDistance=0;
   for(let meshIndex=0;meshIndex<visibleMeshes.length;meshIndex++){
