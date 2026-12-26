@@ -1824,11 +1824,9 @@ function syncPartsEmptyState(){
 }
 function syncLegacyPelvicSurfaceVisibility(){
  const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
- // This is a redundant overlapping cap: the torso shell already closes the
- // pelvic surface. Keep the source retained for compatibility, but never
- // render it as a separate, non-editable groin attachment.
- base.visible=false;
- base.traverse(object=>{if(object.userData?.skinLayer)object.visible=false;});
+ const skinMode=activeSection==="male"&&activeLayer==="skin";
+ const partsMode=false;
+ const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase;});
 }
 function syncLegacyAttachmentParent(){
  const mount=maleRoot.userData.legacyPelvicMount;
