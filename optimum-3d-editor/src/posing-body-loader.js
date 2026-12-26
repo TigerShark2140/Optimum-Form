@@ -197,6 +197,7 @@ export async function loadPosingBody({ THREE, loader, url, kind, reducedGraphics
       const rawPoint = new THREE.Vector3();
       for (const source of surfaceSources) {
         for (let index = 0; index < source.position.count; index++) {
+          if (index > 0 && index % 8192 === 0) await new Promise(resolve => setTimeout(resolve, 0));
           const approximate = rawPoint.fromBufferAttribute(source.position, index).applyMatrix4(source.toScene);
           if (approximate.z <= 0 || Math.abs(approximate.x) > 0.035 || Math.abs(approximate.y - targetY) > 0.022) continue;
           const point = source.mesh.getVertexPosition(index, new THREE.Vector3()).applyMatrix4(source.toScene);
@@ -204,7 +205,6 @@ export async function loadPosingBody({ THREE, loader, url, kind, reducedGraphics
           if (point.z <= 0 || dx > 0.035 || dy > 0.022) continue;
           const score = dx * 1.5 + dy * 3 - point.z * 0.001;
           if (score < bestScore) { bestScore = score; best = point.clone(); }
-          if (index > 0 && index % 8192 === 0) await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
       return best;
