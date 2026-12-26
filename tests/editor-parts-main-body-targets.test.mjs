@@ -45,3 +45,22 @@ test("Male and Female skin tabs expose their loaded skin meshes to model editing
   assert.match(main, /femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
   assert.match(main, /return sources\.map\(makeIndependentEditableCopy\)/);
 });
+
+
+test("skin tone updates both base and selected alternate male/female body meshes", () => {
+  assert.ok(main.includes('const model=sex==="female"'));
+  assert.ok(main.includes('femaleBodyModelId==="female-overlay-v1"?femaleOverlayVariant'));
+  assert.ok(main.includes('maleBodyModelId==="male-overlay-v1"?maleOverlayVariant'));
+  assert.ok(main.includes('typeof model?.visibleMeshes==="function"?model.visibleMeshes():model?.visibleMeshes'));
+  assert.ok(main.includes("body.surfaceMaterials?.skin?.color?.set(selection.skinTone)"));
+  assert.ok(main.includes('for(const target of editable?[source,editable]:[source])'));
+  assert.ok(main.includes("if(color&&mask&&mask.length===color.count)"));
+  assert.ok(main.includes("if(!mask[i])"));
+});
+
+test("the redundant neutral pelvic cap is retained but never rendered as a separate groin part", () => {
+  assert.ok(main.includes("function syncLegacyPelvicSurfaceVisibility()"));
+  assert.ok(main.includes("// This is a redundant overlapping cap: the torso shell already closes the"));
+  assert.ok(main.includes("base.visible=false;"));
+  assert.ok(main.includes("object.visible=false;"));
+});
