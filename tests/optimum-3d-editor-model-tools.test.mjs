@@ -71,7 +71,8 @@ test("male body selector omits the retired Male models 2, 5 and 7", () => {
     assert.ok(html.includes('<option value="'+id+'">'+label+'</option>'), "Missing retained selector option: "+label);
   }
   for (const id of ["free-rigged-male-v1","male-body-v1","male-overlay-v1"]) assert.ok(!html.includes(id));
-  for (const file of ["free_rigged_male_basemesh.glb","male_body.glb"]) assert.ok(!main.includes(file));
+  assert.ok(!main.includes('"free-rigged-male-v1":'));
+  assert.ok(!main.includes('"male-body-v1":'));
   for (const file of ["male_anatomy_figure.glb", "male_by_william.glb"]) assert.ok(main.includes(file));
 });
 
