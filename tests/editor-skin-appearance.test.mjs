@@ -23,7 +23,7 @@ test("Task 8 skin-tone palette is available for Male and Female in model and Par
   assert.match(options, /skinTone:"#c9917c"/);
   assert.match(options, /skinTone:"#d9a18d"/);
   assert.match(options, /optimum-appearance-change/);
-  assert.match(main, /body\.skinMaterial\.color\.set\(selection\.skinTone\)/);
+  assert.match(main, /body\.surfaceMaterials\?\.skin\?\.color\?\.set\(selection\.skinTone\)/);
   assert.match(main, /modelEditCopies\.get\(source\)/);
   assert.match(main, /"skinTone","nippleColor","vaginalSlitColor","penisHeadColor"/);
   assert.match(loader, /surfaceMaterials: \{ skin: skinMaterial, nipple: nippleMaterial, vaginalSlit: femaleVaginalDetailMaterial \}/);

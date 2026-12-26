@@ -7,6 +7,7 @@ const moduleSource = readFileSync(new URL("src/external-anatomy.js", editorRoot)
 const editorHtml = readFileSync(new URL("index.html", editorRoot), "utf8");
 const editorMain = readFileSync(new URL("src/main.js", editorRoot), "utf8");
 const maleSkinSource = readFileSync(new URL("src/male-skin.js", editorRoot), "utf8");
+const continuousMaleSkinSource = readFileSync(new URL("src/male-skin-continuous.js", editorRoot), "utf8");
 
 test("Parts & Apparel exposes resting and erect anatomy presets while keeping the neutral default", () => {
   const start = editorHtml.indexOf('id="external-anatomy-preset"');
@@ -124,7 +125,7 @@ test("Legacy 1 reuses the original skinned source regions as independently edita
   assert.match(editorMain, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
   assert.match(editorMain, /legacyAnatomyRoot\.attach\(section\)/);
   assert.match(editorMain, /legacySkinnedMeshes\.every\(mesh=>mesh\.skeleton===skinSkeleton\)/);
-  assert.match(editorMain, /integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:true/);
+  assert.match(editorMain, /integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false/);
   assert.match(editorMain, /if\(preset==="none"\)/);
   assert.match(editorMain, /externalAnatomyAttached=legacyAnatomyRoot\.children\.length>0/);
   assert.match(editorMain, /syncLegacyPelvicSurfaceVisibility\(\)/);
@@ -133,5 +134,6 @@ test("Legacy 1 reuses the original skinned source regions as independently edita
   assert.match(maleSkinSource, /legacy-1-glans/);
   assert.match(maleSkinSource, /legacy-1-shaft/);
   assert.match(maleSkinSource, /glansMaterial/);
-  assert.match(maleSkinSource, /neutral-pelvis-base/);
+  assert.match(continuousMaleSkinSource, /const excluded=new Set\(\["neutral-pelvis-base"\]\)/);
+  assert.match(continuousMaleSkinSource, /delete source\.sections\[key\]/);
 });

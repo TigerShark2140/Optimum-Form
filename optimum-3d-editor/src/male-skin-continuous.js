@@ -47,12 +47,13 @@ function meshTriangles(geometry){
  return Array.from({length:geometry.getAttribute("position").count},(_,index)=>index);
 }
 function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
- const keep=new Set(["neutral-pelvis-base","legacy-1-shaft","legacy-1-glans"]);
+ const keep=new Set(["legacy-1-shaft","legacy-1-glans"]);
+ const excluded=new Set(["neutral-pelvis-base"]);
  const group=source.group;root.updateMatrixWorld(true);group.updateWorldMatrix(true,false);
  const inverseGroup=group.matrixWorld.clone().invert();
  const positions=[],uvs=[],indices=[],vertices=new Map(),normalSums=new Map(),weightSums=new Map(),weightCounts=new Map();
  let sourceVertexCount=0,sourceTriangleCount=0;
- const bodySections=Object.entries(source.sections).filter(([key])=>!keep.has(key));
+ const bodySections=Object.entries(source.sections).filter(([key])=>!keep.has(key)&&!excluded.has(key));
  for(const [sectionKey,section] of bodySections){
   for(const mesh of [...section.children]){
    if(!mesh.isSkinnedMesh)continue;
@@ -90,6 +91,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   group.remove(section);
   section.traverse(object=>{if(object.isMesh)object.geometry?.dispose();});
  }
+ for(const key of excluded){const section=source.sections[key];if(!section)continue;group.remove(section);section.traverse(object=>{if(object.isMesh)object.geometry?.dispose();});delete source.sections[key];}
  const baseVertexCount=positions.length/3,normals=new Float32Array(baseVertexCount*3),skinIndices=new Uint16Array(baseVertexCount*4),skinWeights=new Float32Array(baseVertexCount*4);
  // Some source regions meet with opposite vertex-normal winding. Build a
  // geometric fallback so those welded seam vertices cannot shade as black.
@@ -164,8 +166,6 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
  }
  group.add(shoulderWebGroup);
  root.updateMatrixWorld(true);body.bind(skeleton);for(const patchMesh of shoulderWebGroup.children)patchMesh.bind(skeleton);
- const neutral=source.sections["neutral-pelvis-base"];
- if(neutral)neutral.traverse(object=>{if(object.isSkinnedMesh){object.material=material.clone();object.castShadow=true;object.receiveShadow=true;}});
  const sections={body:bodySection,"shoulder-web":shoulderWebGroup,...Object.fromEntries([...keep].filter(key=>source.sections[key]).map(key=>[key,source.sections[key]]))};
  const sectionCounts={body:{meshCount:1,visibleTriangles:indices.length/3},"shoulder-web":{meshCount:shoulderPatchSpecs.length,visibleTriangles:shoulderWebTriangleCount}};
  const sectionBoneUsage={body:[],"shoulder-web":[...new Set(shoulderPatchSpecs.flatMap(spec=>spec.bones.map(index=>skeleton.bones[index]?.name||"UNKNOWN")))].sort()};

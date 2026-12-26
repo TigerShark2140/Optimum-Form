@@ -45,3 +45,25 @@ test("Male and Female skin tabs expose their loaded skin meshes to model editing
   assert.match(main, /femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
   assert.match(main, /return sources\.map\(makeIndependentEditableCopy\)/);
 });
+
+
+test("skin tone updates both base and selected alternate male/female body meshes", () => {
+  assert.ok(main.includes('const model=sex==="female"'));
+  assert.ok(main.includes('femaleBodyModelId==="female-overlay-v1"?femaleOverlayVariant'));
+  assert.ok(main.includes('maleBodyModelId==="male-overlay-v1"?maleOverlayVariant'));
+  assert.ok(main.includes('typeof model?.visibleMeshes==="function"?model.visibleMeshes():model?.visibleMeshes'));
+  assert.ok(main.includes("body.surfaceMaterials?.skin?.color?.set(selection.skinTone)"));
+  assert.ok(main.includes('for(const target of editable?[source,editable]:[source])'));
+  assert.ok(main.includes("if(color&&mask&&mask.length===color.count)"));
+  assert.ok(main.includes("if(!mask[i])"));
+});
+
+
+test("male skin build excludes the redundant neutral pelvic cap", async () => {
+  const skin = await readFile(new URL("../optimum-3d-editor/src/male-skin-continuous.js", import.meta.url), "utf8");
+  assert.ok(skin.includes('const excluded=new Set(["neutral-pelvis-base"]);'));
+  assert.ok(skin.includes("!excluded.has(key)"));
+  assert.ok(skin.includes("for(const key of excluded)"));
+  assert.ok(skin.includes("delete source.sections[key]"));
+  assert.ok(main.includes("maleRoot.userData.neutralPelvicBase=null"));
+});

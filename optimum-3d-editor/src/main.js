@@ -1,4 +1,4 @@
-import { buildMaleSkin } from "./male-skin-continuous.js?v=36";
+import { buildMaleSkin } from "./male-skin-continuous.js?v=37";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
@@ -399,19 +399,33 @@ function applyAppearanceSelection(sex,selection){
    for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
   });
  }
-  if(selection?.skinTone&&body?.skinMaterial){
-  body.skinMaterial.color.set(selection.skinTone);
+ if(selection?.skinTone&&body){
   const tone=new THREE.Color(selection.skinTone);
-  for(const source of body.visibleMeshes||[]){
+  const model=sex==="female"
+   ?(femaleBodyModelId==="female-overlay-v1"?femaleOverlayVariant:femaleBodyModelId==="base-female-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId))
+   :(maleBodyModelId==="male-overlay-v1"?maleOverlayVariant:maleBodyModelId==="base-male-v1"?malePosingBody:maleStaticModels.get(maleBodyModelId));
+  const modelMeshes=typeof model?.visibleMeshes==="function"?model.visibleMeshes():model?.visibleMeshes;
+  const sources=[...new Set([...(modelMeshes||[]),...(body.visibleMeshes||[])])];
+  body.skinMaterial?.color?.set(selection.skinTone);
+  body.surfaceMaterials?.skin?.color?.set(selection.skinTone);
+  for(const source of sources){
    if(source.userData?.surfaceDetail)continue;
    const editable=modelEditCopies.get(source);
-   if(editable?.userData?.paintMask&&editable.geometry.getAttribute("color")){
-    const attribute=editable.geometry.getAttribute("color"),mask=editable.userData.paintMask,array=attribute.array;
-    for(let i=0;i<mask.length;i++)if(!mask[i]){array[i*3]=Math.round(tone.r*255);array[i*3+1]=Math.round(tone.g*255);array[i*3+2]=Math.round(tone.b*255);}
-    attribute.needsUpdate=true;
-   }else if(editable){
-    const materials=Array.isArray(editable.material)?editable.material:[editable.material];
-    for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
+   for(const target of editable?[source,editable]:[source]){
+    const color=target.geometry?.getAttribute("color"),mask=target.userData?.paintMask;
+    if(color&&mask&&mask.length===color.count){
+     const array=color.array,byteColors=array instanceof Uint8Array&&color.normalized;
+     for(let i=0;i<mask.length;i++)if(!mask[i]){
+      const offset=i*color.itemSize,scale=byteColors?255:1;
+      array[offset]=tone.r*scale;array[offset+1]=tone.g*scale;array[offset+2]=tone.b*scale;
+     }
+     color.needsUpdate=true;
+     const materials=Array.isArray(target.material)?target.material:[target.material];
+     for(const material of materials)if(material?.color){material.color.set("#ffffff");material.needsUpdate=true;}
+    }else{
+     const materials=Array.isArray(target.material)?target.material:[target.material];
+     for(const material of materials)if(material?.color){material.color.set(selection.skinTone);material.needsUpdate=true;}
+    }
    }
   }
  }
@@ -757,7 +771,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
    legacyAnatomyRoot.updateMatrixWorld(true);for(const mesh of legacySkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
-   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:true,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
+   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
    root.userData.legacyAverageSource={loaded:legacyMeshes.length>0,meshCount:legacyMeshes.length,...legacyAnatomyRoot.userData};
    if(activeSection==="parts")refreshPartsEditor();
   }catch(error){
@@ -765,13 +779,13 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    console.error("Legacy 1 skinned source regions could not be assembled:",error);
   }
   root.userData.maleSkinSections=Object.fromEntries(Object.entries(skin.sections).filter(([key])=>!key.startsWith("legacy-1-")));
-  root.userData.neutralPelvicBase=skin.sections["neutral-pelvis-base"]||null;
+  root.userData.neutralPelvicBase=null;
   root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});legacyAnatomyRoot.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
   root.userData.maleSkinMeshCount=root.userData.maleSkinMeshes.length;
   root.userData.maleSkinSkeleton=skinSkeleton;
   root.userData.maleSkinBoneIndices={spine:spineBone,neck:neckBone,shoulders:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).shoulders)),elbows:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).elbows)),wrists:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).wrists)),hips:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).hips)),knees:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).knees)),ankles:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).ankles))};
   skin.group.visible=true;
-  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,skinnedVertices:skin.skinnedVertices,boneCount:skin.boneCount,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,excludedHairTriangles:skin.excludedHairTriangles,neutralPelvicBaseMeshes:skin.sectionCounts["neutral-pelvis-base"]?.meshCount||0,sectionCounts:skin.sectionCounts,sectionBoneUsage:skin.sectionBoneUsage,receivesShadow:skin.receivesShadow,boundaryTopology:skin.boundaryTopology,anchoredEndpointVertices:skin.anchoredEndpointVertices,scale:skin.scale,offset:skin.offset};
+  root.userData.maleSkinInfo={meshCount:skin.meshCount,sourceTriangles:skin.sourceTriangles,visibleTriangles:skin.visibleTriangles,skinnedVertices:skin.skinnedVertices,boneCount:skin.boneCount,excludedParts:skin.excludedParts,excludedPartCounts:skin.excludedPartCounts,excludedTriangleTotal:skin.excludedTriangleTotal,excludedHairTriangles:skin.excludedHairTriangles,neutralPelvicBaseMeshes:0,sectionCounts:skin.sectionCounts,sectionBoneUsage:skin.sectionBoneUsage,receivesShadow:skin.receivesShadow,boundaryTopology:skin.boundaryTopology,anchoredEndpointVertices:skin.anchoredEndpointVertices,scale:skin.scale,offset:skin.offset};
  }
  const assembledBounds=new THREE.Box3().setFromObject(root);
  // Validate only the articulated skeleton. The removable skin deliberately
@@ -1809,10 +1823,9 @@ function syncPartsEmptyState(){
  if(empty)setStatus("Select an object to begin editing");
 }
 function syncLegacyPelvicSurfaceVisibility(){
- const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
- const skinMode=activeSection==="male"&&activeLayer==="skin";
- const partsMode=false;
- const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase;});
+ // The redundant neutral pelvic cap is excluded from the male skin build.
+ // The selected model’s own continuous body surface supplies this coverage.
+ maleRoot.userData.neutralPelvicBase=null;
 }
 function syncLegacyAttachmentParent(){
  const mount=maleRoot.userData.legacyPelvicMount;
@@ -2974,7 +2987,7 @@ function select(tab){
   if(activeSection!=="male"&&activeSection!=="female"){partStatus.textContent="Choose the male or female model screen first.";return;}
   if(saved.target==="external"||saved.target==="legacy-1"){
    if(activeSection!=="male"){partStatus.textContent="This saved anatomy component is mounted to the male model only. Choose Male before attaching it.";return;}
-   externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The neutral base remains intact underneath.";
+   externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The selected model's own body surface remains underneath.";
   }else{partStatus.textContent="This saved component type cannot be attached to this model.";}
  });
  refreshProfiles();refreshComponentLibrary();stageRefreshChoices();
