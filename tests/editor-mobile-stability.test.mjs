@@ -10,6 +10,7 @@ test("normal editor opens in skin mode while retaining the internal articulation
   assert.ok(main.includes('let activeLayer="skin"'));
   assert.ok(main.includes("makePivot("));
   assert.ok(main.includes("loadAnatomyModel("));
+  assert.ok(main.includes("mesh.visible=false"));
   assert.ok(main.includes("setPosingBodyJoint"));
 });
 
