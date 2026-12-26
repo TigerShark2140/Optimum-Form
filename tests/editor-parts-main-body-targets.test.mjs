@@ -57,3 +57,13 @@ test("skin tone updates both base and selected alternate male/female body meshes
   assert.ok(main.includes("if(color&&mask&&mask.length===color.count)"));
   assert.ok(main.includes("if(!mask[i])"));
 });
+
+
+test("male skin build excludes the redundant neutral pelvic cap", async () => {
+  const skin = await readFile(new URL("../optimum-3d-editor/src/male-skin-continuous.js", import.meta.url), "utf8");
+  assert.ok(skin.includes('const excluded=new Set(["neutral-pelvis-base"]);'));
+  assert.ok(skin.includes("!excluded.has(key)"));
+  assert.ok(skin.includes("for(const key of excluded)"));
+  assert.doesNotMatch(skin, /const neutral=source\\.sections\\["neutral-pelvis-base"\\]/);
+  assert.ok(main.includes("maleRoot.userData.neutralPelvicBase=null"));
+});
