@@ -1289,8 +1289,12 @@ function getCurrentEditableMeshes(){
     :activeSection==="male"&&maleBodyModelId!=="base-male-v1"
      ?(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[])
      :(activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null)?.visibleMeshes||[];
- const neutralPelvicMeshes=activeSection==="male"&&maleBodyModelId==="base-male-v1"&&activeLayer==="skin"
-  ?getPartsMeshes(maleRoot.userData.neutralPelvicBase):[];
+ const neutralPelvicMeshes=[];
+ if(activeSection==="male"&&maleBodyModelId==="base-male-v1"&&activeLayer==="skin"){
+  maleRoot.userData.neutralPelvicBase?.traverse(object=>{
+   if(object.isMesh&&object.geometry?.attributes?.position&&!object.userData?.modelEditSourceHidden)neutralPelvicMeshes.push(object);
+  });
+ }
  return [...new Set([...sources,...neutralPelvicMeshes])].map(makeIndependentEditableCopy);
 }
 function resetIndependentEditableCopy(source){
