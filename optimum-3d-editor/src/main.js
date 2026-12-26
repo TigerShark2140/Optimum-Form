@@ -399,19 +399,33 @@ function applyAppearanceSelection(sex,selection){
    for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
   });
  }
-  if(selection?.skinTone&&body?.skinMaterial){
-  body.skinMaterial.color.set(selection.skinTone);
+ if(selection?.skinTone&&body){
   const tone=new THREE.Color(selection.skinTone);
-  for(const source of body.visibleMeshes||[]){
+  const model=sex==="female"
+   ?(femaleBodyModelId==="female-overlay-v1"?femaleOverlayVariant:femaleBodyModelId==="base-female-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId))
+   :(maleBodyModelId==="male-overlay-v1"?maleOverlayVariant:maleBodyModelId==="base-male-v1"?malePosingBody:maleStaticModels.get(maleBodyModelId));
+  const modelMeshes=typeof model?.visibleMeshes==="function"?model.visibleMeshes():model?.visibleMeshes;
+  const sources=[...new Set([...(modelMeshes||[]),...(body.visibleMeshes||[])])];
+  body.skinMaterial?.color?.set(selection.skinTone);
+  body.surfaceMaterials?.skin?.color?.set(selection.skinTone);
+  for(const source of sources){
    if(source.userData?.surfaceDetail)continue;
    const editable=modelEditCopies.get(source);
-   if(editable?.userData?.paintMask&&editable.geometry.getAttribute("color")){
-    const attribute=editable.geometry.getAttribute("color"),mask=editable.userData.paintMask,array=attribute.array;
-    for(let i=0;i<mask.length;i++)if(!mask[i]){array[i*3]=Math.round(tone.r*255);array[i*3+1]=Math.round(tone.g*255);array[i*3+2]=Math.round(tone.b*255);}
-    attribute.needsUpdate=true;
-   }else if(editable){
-    const materials=Array.isArray(editable.material)?editable.material:[editable.material];
-    for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
+   for(const target of editable?[source,editable]:[source]){
+    const color=target.geometry?.getAttribute("color"),mask=target.userData?.paintMask;
+    if(color&&mask&&mask.length===color.count){
+     const array=color.array,byteColors=array instanceof Uint8Array&&color.normalized;
+     for(let i=0;i<mask.length;i++)if(!mask[i]){
+      const offset=i*color.itemSize,scale=byteColors?255:1;
+      array[offset]=tone.r*scale;array[offset+1]=tone.g*scale;array[offset+2]=tone.b*scale;
+     }
+     color.needsUpdate=true;
+     const materials=Array.isArray(target.material)?target.material:[target.material];
+     for(const material of materials)if(material?.color){material.color.set("#ffffff");material.needsUpdate=true;}
+    }else{
+     const materials=Array.isArray(target.material)?target.material:[target.material];
+     for(const material of materials)if(material?.color){material.color.set(selection.skinTone);material.needsUpdate=true;}
+    }
    }
   }
  }
@@ -1810,9 +1824,11 @@ function syncPartsEmptyState(){
 }
 function syncLegacyPelvicSurfaceVisibility(){
  const base=maleRoot.userData.neutralPelvicBase;if(!base)return;
- const skinMode=activeSection==="male"&&activeLayer==="skin";
- const partsMode=false;
- const showBase=(skinMode||partsMode)&&!legacyAnatomyRoot.visible;base.visible=showBase;base.traverse(object=>{if(object.userData?.skinLayer)object.visible=showBase;});
+ // This is a redundant overlapping cap: the torso shell already closes the
+ // pelvic surface. Keep the source retained for compatibility, but never
+ // render it as a separate, non-editable groin attachment.
+ base.visible=false;
+ base.traverse(object=>{if(object.userData?.skinLayer)object.visible=false;});
 }
 function syncLegacyAttachmentParent(){
  const mount=maleRoot.userData.legacyPelvicMount;
