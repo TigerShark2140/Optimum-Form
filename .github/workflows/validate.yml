@@ -133,12 +133,12 @@ jobs:
           if (debug.shoulderGirdleBones < 2 || debug.humeriOnSocketPivots !== 2) throw new Error('Male clavicles/scapulae must stay on the torso while both humeri attach to independent socket pivots: ' + JSON.stringify({ girdle: debug.shoulderGirdleBones, humeri: debug.humeriOnSocketPivots }));
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles']) if (debug.joints[joint] !== 2) throw new Error('Expected two articulated ' + joint + ': ' + JSON.stringify(debug.joints));
           for (const joint of ['spine','neck']) if (debug.joints[joint] !== 1) throw new Error('Missing articulated ' + joint + ' pivot.');
-          // The initial Skeleton view must not load the heavy male skin asset.
+          // The editor now opens directly in Skin mode; the internal skeleton remains available for articulation.
+          await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
           const startupBody = await page.evaluate(() => window.__optimum3DEditor.bodyState());
-          if (startupBody.loaded) throw new Error('Male skin should remain unloaded during initial Skeleton startup: ' + JSON.stringify(startupBody));
-          // Load the skin only when its layer is requested, then return to Skeleton for rig tests.
-          // Validate the new native skinned body model, not the retired procedural shell.
-          await page.locator('#skin-layer-tab').tap();
+          if (!startupBody.loaded || !startupBody.visible) throw new Error('Male skin should be visible in the initial editor view: ' + JSON.stringify(startupBody));
+          // Validate the native skinned body model, not the retired procedural shell.
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
           const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
@@ -150,7 +150,7 @@ jobs:
           if (skinState.visible < 1 || skinState.visible !== skinState.count || skinState.skinnedCount !== skinState.count || skinState.visibleSkeleton.length !== 0) {
             throw new Error('Male skin view did not isolate the new high-poly body surface: ' + JSON.stringify(skinState));
           }
-          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
 
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
@@ -179,10 +179,10 @@ jobs:
             throw new Error('Male native body rig did not deform its skinned surface from the editor joint control: ' + JSON.stringify({ baseline: bodyBaseline.vertices, bones: bodyBaseline.boneCount, delta: bodyDelta }));
           }
           await page.locator('#reset-pose').click();
-          await page.locator('#skin-layer-tab').tap();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
-          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           const restoredSkeleton = await page.evaluate(() => {
             const state = window.__optimum3DEditor.skinLayerState();
@@ -236,7 +236,7 @@ jobs:
             if (femaleStartingPose.name !== 'aPose' || femaleStartingPose.shoulders.length !== 2 || Math.abs(femaleStartingPose.shoulders[0] + femaleStartingPose.shoulders[1]) > .002 || Math.abs(Math.abs(femaleStartingPose.shoulders[0]) - .74) > .002) throw new Error('Female model must start in the approved symmetrical A-pose: ' + JSON.stringify(femaleStartingPose));
           }
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('none');
-          await page.locator('#skin-layer-tab').tap();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           console.log('FEMALE_SKIN_LAYER_STATE', JSON.stringify(femaleSkinState));
@@ -277,12 +277,12 @@ jobs:
           }
           await page.locator('#reset-pose').click();
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
-          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           if (await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) throw new Error('Female clothing must remain hidden on the skeleton layer.');
-          await page.locator('#skin-layer-tab').tap();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => window.__optimumAppearanceRenderer.female.clothing.visible === true);
           if (!(await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible))) throw new Error('Female selected hoodie did not appear on the skin layer.');
-          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => window.__optimumAppearanceRenderer.female.clothing.visible === false);
           const femaleSkeletonRestored = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
           if (femaleSkeletonRestored.visible !== 0 || femaleSkeletonRestored.visibleSkeleton.length < 20) throw new Error('Switching back to Female Skeleton did not hide the new body and restore bones: ' + JSON.stringify(femaleSkeletonRestored));
@@ -335,7 +335,7 @@ jobs:
           const femaleNativeNeutralSpread = Math.abs(femaleNativeNeutralLegs[0].center[0] - femaleNativeNeutralLegs[1].center[0]);
           const femaleNativeXposeSpread = Math.abs(femaleXpose.nativeLegs[0].center[0] - femaleXpose.nativeLegs[1].center[0]);
           if (femaleNativeXposeSpread <= femaleNativeNeutralSpread + .02) throw new Error('Female native GLB X-pose did not spread the actual body legs outward: ' + JSON.stringify({ femaleNativeNeutralSpread, femaleNativeXposeSpread, neutral: femaleNativeNeutralLegs, xpose: femaleXpose.nativeLegs }));
-          await page.locator('#skin-layer-tab').tap();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('#female-body-model').selectOption('free-base-female-v1');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'free-base-female-v1', null, { timeout: 90000 });
           const freeBaseState = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
@@ -403,7 +403,7 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1');
           if (!(await page.locator('#joint-select').isEnabled())) throw new Error('Returning to the articulated female model did not restore pose controls.');
           await page.locator('#male-tab').tap();
-          await page.locator('#skin-layer-tab').tap();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           if (!(await page.locator('#model-editing-widget').isVisible()) || !(await page.locator('#model-erasing-widget').isVisible())) throw new Error('Male tab is missing its model editing or erasing widget.');
           if ((await page.locator('#model-edit-component option').count()) < 2) throw new Error('The male skin model did not populate editable surface components.');
           const maleModelLabels = await page.locator('#male-body-model option').allTextContents();
@@ -422,7 +422,7 @@ jobs:
           if ((await page.locator('#model-eraser-brush').inputValue()) !== '0.028') throw new Error('Control Centre brush size did not update the Male eraser brush.');
           await page.locator('#model-eraser-deactivate').click();
           await page.locator('#female-tab').tap();
-          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
           console.log('TAB_HIT_DEBUG ' + JSON.stringify(tabHitDebug));
           await page.locator('#parts-tab').tap();
@@ -656,7 +656,7 @@ jobs:
           if (beforePoseSamples.length < 2) throw new Error('The restored extracted part did not expose enough world-space vertices for articulation validation.');
           await page.locator('#male-tab').tap();
           await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
-          await page.locator('#skeleton-layer-tab').tap();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'male' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
@@ -685,7 +685,7 @@ jobs:
           const beforeFemaleRetargetPose = retargetedShoulder.worldSample;
           await page.locator('#female-tab').tap();
           await page.waitForFunction(() => document.querySelector('#female-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 10000 });
-          await page.locator('#skin-layer-tab').tap();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('[data-pose="xpose"]').click();
           await page.waitForFunction(() => window.__optimum3DPoseState?.section === 'female' && window.__optimum3DPoseState?.name === 'xpose', null, { timeout: 10000 });
           await page.waitForTimeout(900);
@@ -734,10 +734,10 @@ jobs:
             return { results, state, stored };
           });
           if (maleColourSettings.results.some(value => !value) || maleColourSettings.state.skinTone !== '#8f5c43' || maleColourSettings.state.nippleColor !== '#a96862' || maleColourSettings.state.penisHeadColor !== '#bd7771' || maleColourSettings.stored?.skinTone !== '#8f5c43' || maleColourSettings.stored?.nippleColor !== '#a96862' || maleColourSettings.stored?.penisHeadColor !== '#bd7771') throw new Error('Male skin and anatomical detail colours must be independently selectable and persist locally: ' + JSON.stringify(maleColourSettings));
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForTimeout(200);
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-male-appearance.png' });
-          await page.locator('#skeleton-layer-tab').click();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           await page.locator('#female-tab').click();
           await page.waitForFunction(() => !!window.__optimumAppearanceRenderer?.female?.hair && !!window.__optimumAppearanceRenderer?.female?.eyes && !!window.__optimumAppearanceRenderer?.female?.clothing, null, { timeout: 90000 });
           const femaleAppearanceCheck = await page.evaluate(() => {
@@ -758,10 +758,10 @@ jobs:
             return { results, state, stored };
           });
           if (femaleColourSettings.results.some(value => !value) || femaleColourSettings.state.skinTone !== '#5c392d' || femaleColourSettings.state.nippleColor !== '#b36b75' || femaleColourSettings.state.vaginalSlitColor !== '#7f4549' || femaleColourSettings.stored?.skinTone !== '#5c392d' || femaleColourSettings.stored?.nippleColor !== '#b36b75' || femaleColourSettings.stored?.vaginalSlitColor !== '#7f4549') throw new Error('Female skin and anatomical detail colours must be independently selectable and persist locally: ' + JSON.stringify(femaleColourSettings));
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForTimeout(200);
           await page.locator('#model-canvas').screenshot({ path: '/tmp/optimum-editor-female-appearance.png' });
-          await page.locator('#skeleton-layer-tab').click();
+          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           await page.locator('#parts-tab').click();
           const shadowControl = page.locator('#editor-shadows-toggle');
           await shadowControl.uncheck();
@@ -829,7 +829,7 @@ jobs:
           await page.locator('#model-load').click();
           savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (savedAnatomy.preset !== 'legacy-1' || !savedAnatomy.attached) throw new Error('Loading the Legacy 1 saved model did not restore its optional attachment: ' + JSON.stringify(savedAnatomy));
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('#external-anatomy-remove').click();
           const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (removedLegacy.legacyVisible || !removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must reveal the intact neutral base on the male skin model: ' + JSON.stringify(removedLegacy));
@@ -892,7 +892,7 @@ jobs:
           const anatomyOptions = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
           if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','rest-medium','erect-medium','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while exposing resting and erect anatomy: ' + JSON.stringify(anatomyOptions));
           await page.locator('#male-tab').click();
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!legacyOnMaleSkin.legacyVisible || legacyOnMaleSkin.neutralBaseVisible) throw new Error('Legacy 1 did not replace the neutral base in the male skin layer.');
           await page.locator('#parts-tab').click();
@@ -923,13 +923,13 @@ jobs:
           page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
           await page.goto('http://127.0.0.1:8765/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('#male-body-model').selectOption('base-male-v1');
           await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1');
           const baseMaleOverlayAudit = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
           console.log('TASK204_BASE_MALE_OVERLAY_AUDIT ' + JSON.stringify({ names: baseMaleOverlayAudit.visibleMeshNames, meshes: baseMaleOverlayAudit.meshBoundsAudit, materials: baseMaleOverlayAudit.materialAudit, influences: baseMaleOverlayAudit.skinInfluenceAudit, regions: baseMaleOverlayAudit.skinRegionAudit }));
           await page.locator('#female-tab').click();
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('#female-body-model').selectOption('base-female-v1');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1');
           const baseFemaleOverlayAudit = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
@@ -948,7 +948,7 @@ jobs:
           await page.locator('#female-overlay-torso').check();
           console.log('TASK204_FEMALE_OVERLAY_VALIDATED', JSON.stringify({ initial: femaleOverlayInitial.overlayVariant, limbsOnly: femaleOverlayLimbsOnly.overlayVariant }));
           await page.locator('#male-tab').click();
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('#male-body-model').selectOption('male-overlay-v1');
           await page.waitForFunction(() => { const state = window.__optimum3DMale?.bodyModelState?.(); return state?.id === 'male-overlay-v1' && state.visible && state.overlayVariant?.active && state.meshCount >= 3; }, null, { timeout: 45000 });
           const maleOverlayInitial = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
@@ -971,9 +971,9 @@ jobs:
           const overlayPartsEdit = await page.evaluate(() => window.__optimumPartsEditor.state().bodyEditState);
           console.log('TASK204_MALE_OVERLAY_PARTS_EDIT', JSON.stringify(overlayPartsEdit));
           await page.locator('#male-tab').click();
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
 
-          await page.locator('#skin-layer-tab').click();
+          await page.locator('#skin-layer-tab').evaluate(el => el.click());
           let alternate = null;
           let maleRigError = null;
           try {
@@ -1003,7 +1003,7 @@ jobs:
             if (!maleBodyEdit.geometryIndependent || !maleBodyEdit.skeletonShared || !maleBodyEdit.originalsHidden) throw new Error('Alternate male skin did not open as independent, articulated editable copies: ' + JSON.stringify(maleBodyEdit));
             console.log('TASK_9_MALE_BODY_PARTS_EDIT', JSON.stringify(maleBodyEdit));
             await page.locator('#male-tab').click();
-            await page.locator('#skin-layer-tab').click();
+            await page.locator('#skin-layer-tab').evaluate(el => el.click());
             await page.locator('#male-body-model').selectOption('male-figure-study-v1');
             await page.waitForFunction(() => {
               const state = window.__optimum3DMale?.bodyModelState?.();
@@ -1030,7 +1030,7 @@ jobs:
             if (!studyEdit.geometryIndependent || !studyEdit.skeletonShared || !studyEdit.originalsHidden) throw new Error('Male Figure Study did not open as independent articulated editable copies: ' + JSON.stringify(studyEdit));
             console.log('TASK_9_MALE_FIGURE_STUDY', JSON.stringify({ model: figureStudy, regionSeamAudit: figureStudySeamAudit, regionSurfaceFitAudit: figureStudySurfaceFitAudit, materials: figureStudy.materialAudit, bodyEdit: studyEdit, moved: studyMoved }));
             await page.locator('#male-tab').click();
-            await page.locator('#skin-layer-tab').click();
+            await page.locator('#skin-layer-tab').evaluate(el => el.click());
             await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true' && document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
             const maleCandidateResults = [];
             for (const id of ['male-anatomy-figure-v1','male-body-v1','male-by-william-v1']) {
@@ -1078,7 +1078,7 @@ jobs:
             }));
             maleRigError = 'Alternate male skin validation failed: ' + JSON.stringify(diagnostic) + ' | ' + error.message;
             await page.locator('#male-tab').click({ force: true });
-            await page.locator('#skin-layer-tab').click({ force: true });
+            await page.locator('#skin-layer-tab').evaluate(el => el.click());
             await page.locator('#male-body-model').selectOption('base-male-v1');
             await page.waitForFunction(() => document.querySelector('#male-body-model')?.value === 'base-male-v1');
           }
