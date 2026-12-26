@@ -52,7 +52,7 @@ test("the neutral male pelvic fallback is exposed as an editable skin component"
   assert.ok(main.includes('copy.name=neutralPelvicSource?"Neutral pelvic base · editable surface":source.name'));
   assert.ok(main.includes("neutralPelvicBaseEditable:neutralPelvicSource"));
   assert.ok(main.includes('const neutralPelvicMeshes=activeSection==="male"&&maleBodyModelId==="base-male-v1"&&activeLayer==="skin"'));
-  assert.ok(main.includes("getPartsMeshes(maleRoot.userData.neutralPelvicBase)"));
+  assert.ok(main.includes("maleRoot.userData.neutralPelvicBase?.traverse(object=>"));
   assert.ok(main.includes("...neutralPelvicMeshes"));
   assert.ok(main.includes("showBase&&!object.userData?.modelEditSourceHidden"));
 });
