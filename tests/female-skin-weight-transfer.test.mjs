@@ -56,3 +56,21 @@ test("keeps exact source indexing for small rigs",()=>{
  });
  assert.equal(result.indexedSourceVertexCount,3);
 });
+
+test("async transfer yields between bounded chunks and matches synchronous results",async()=>{
+ const count=1200,sourcePositions=new Float32Array(count*3),sourceIndices=new Uint16Array(count*4),sourceWeights=new Float32Array(count*4);
+ for(let i=0;i<count;i++){
+  sourcePositions.set([i/1000,(i%7)/10,0],i*3);
+  sourceIndices[i*4]=i%12;sourceWeights[i*4]=1;
+ }
+ const targetPositions=new Float32Array(900*3);
+ for(let i=0;i<900;i++)targetPositions.set([i/900,(i%7)/10,0],i*3);
+ const transfer=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights});
+ const sync=transfer(targetPositions);
+ let progressCalls=0;
+ const asyncResult=await transfer.async(targetPositions,{chunkSize:64,onProgress:()=>progressCalls++});
+ assert.deepEqual([...asyncResult.skinIndex],[...sync.skinIndex]);
+ assert.deepEqual([...asyncResult.skinWeight],[...sync.skinWeight]);
+ assert.equal(asyncResult.targetVertexCount,sync.targetVertexCount);
+ assert.ok(progressCalls>=2);
+});
