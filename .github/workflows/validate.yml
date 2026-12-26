@@ -946,7 +946,7 @@ jobs:
           const expectedCandidateLoadError = /$a/;
           const unexpectedBrowserErrors = errors.filter(error => !expectedCandidateLoadError.test(error));
           if (unexpectedBrowserErrors.length) throw new Error('Browser errors during Task 9/10 validation: ' + unexpectedBrowserErrors.join(' | '));
-          console.log('TASK_9_ALTERNATE_MALE_SKIN', JSON.stringify(alternate));
+          console.log('TASK_9_RETAINED_MALE_SKIN', JSON.stringify({ model: figureStudy, regionSeamAudit: figureStudySeamAudit, regionSurfaceFitAudit: figureStudySurfaceFitAudit, moved: studyMoved }));
           console.log('TASK_10_FIRST_STL_PART', JSON.stringify(part));
           await page.locator('#parts-target').selectOption('stl-male-200102-solid');
           await page.waitForFunction(() => {
