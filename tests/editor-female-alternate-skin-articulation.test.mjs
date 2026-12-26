@@ -9,7 +9,7 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/async function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
- assert.match(main,/const transferWeights=createSkinWeightTransferIndex/);
+ assert.match(main,/transferWeights=createSkinWeightTransferIndex\(\{sourcePositions,sourceIndices,sourceWeights\}\)/);
  assert.match(main,/await transferWeights\.async\(targetPositions,\{chunkSize:192,onProgress:/);
  assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,mesh\.material\)/);
  assert.match(main,/skinned\.bind\(skeleton\)/);
@@ -22,6 +22,13 @@ test("alternate female model selection keeps pose controls enabled after success
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.articulated/);
  assert.ok(main.includes('const articulated=id==="base-female-v1"||id==="female-overlay-v1"||!!femaleStaticModels.get(id)?.articulated'));
  assert.match(main,/Pose, joint and breast controls operate on the selected articulated female model/);
+});
+
+test("alternate skin transfer reuses the approved master rig spatial index across selections",()=>{
+ assert.match(main,/const skinWeightTransferIndexes=new WeakMap\(\)/);
+ assert.match(main,/skinWeightTransferIndexes\.get\(masterBody\)/);
+ assert.match(main,/skinWeightTransferIndexes\.set\(masterBody,transferWeights\)/);
+ assert.match(main,/if\(!transferWeights\)\{/);
 });
 
 test("alternate female skin transfer yields in bounded batches and uses compact typed source buffers",()=>{
