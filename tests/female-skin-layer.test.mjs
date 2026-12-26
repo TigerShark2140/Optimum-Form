@@ -61,3 +61,14 @@ test("female skin and anatomical colour details share fine surface roughness", (
   assert.match(loader, /nippleMaterial = new THREE\.MeshStandardMaterial/);
   assert.match(loader, /texture\.repeat\.set\(2\.4, 2\.4\)/);
 });
+
+test("female anatomical surface detail is found in one yielding vertex pass", () => {
+  const start = loader.indexOf("// Find all three points in one pass.");
+  const end = loader.indexOf("if (lowerPoint && centerPoint && upperPoint)", start);
+  assert.ok(start >= 0 && end > start);
+  const scan = loader.slice(start, end);
+  assert.equal((scan.match(/for \(let index = 0; index < source\.position\.count; index\+\+\)/g) || []).length, 1);
+  assert.match(scan, /const targetYs = \[centerY - 0\.03, centerY, centerY \+ 0\.03\]/);
+  assert.match(scan, /scannedVertices % 8192 === 0/);
+  assert.match(scan, /const \[lowerPoint, centerPoint, upperPoint\] = bestPoints/);
+});

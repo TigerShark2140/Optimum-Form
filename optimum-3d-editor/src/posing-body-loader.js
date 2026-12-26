@@ -192,26 +192,39 @@ export async function loadPosingBody({ THREE, loader, url, kind, reducedGraphics
       mesh.skeleton?.update();
       return { mesh, position: mesh.geometry.getAttribute("position"), toScene: sceneInverse.clone().multiply(mesh.matrixWorld) };
     });
-    const findFrontPoint = async targetY => {
-      let best = null, bestScore = Infinity;
-      const rawPoint = new THREE.Vector3();
-      for (const source of surfaceSources) {
-        for (let index = 0; index < source.position.count; index++) {
-          if (index > 0 && index % 8192 === 0) await new Promise(resolve => setTimeout(resolve, 0));
-          const approximate = rawPoint.fromBufferAttribute(source.position, index).applyMatrix4(source.toScene);
-          if (approximate.z <= 0 || Math.abs(approximate.x) > 0.035 || Math.abs(approximate.y - targetY) > 0.022) continue;
-          const point = source.mesh.getVertexPosition(index, new THREE.Vector3()).applyMatrix4(source.toScene);
-          const dx = Math.abs(point.x), dy = Math.abs(point.y - targetY);
-          if (point.z <= 0 || dx > 0.035 || dy > 0.022) continue;
+    // Find all three points in one pass. Re-scanning every vertex three times
+    // made first entry to the Female tab disproportionately expensive on phones.
+    const targetYs = [centerY - 0.03, centerY, centerY + 0.03];
+    const bestPoints = [null, null, null];
+    const bestScores = [Infinity, Infinity, Infinity];
+    const rawPoint = new THREE.Vector3();
+    let scannedVertices = 0;
+    for (const source of surfaceSources) {
+      for (let index = 0; index < source.position.count; index++) {
+        scannedVertices++;
+        if (scannedVertices % 8192 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+        const approximate = rawPoint.fromBufferAttribute(source.position, index).applyMatrix4(source.toScene);
+        if (approximate.z <= 0 || Math.abs(approximate.x) > 0.035) continue;
+        let candidate = false;
+        for (let target = 0; target < targetYs.length; target++) {
+          if (Math.abs(approximate.y - targetYs[target]) <= 0.022) { candidate = true; break; }
+        }
+        if (!candidate) continue;
+        const point = source.mesh.getVertexPosition(index, new THREE.Vector3()).applyMatrix4(source.toScene);
+        if (point.z <= 0 || Math.abs(point.x) > 0.035) continue;
+        for (let target = 0; target < targetYs.length; target++) {
+          const dx = Math.abs(point.x), dy = Math.abs(point.y - targetYs[target]);
+          if (dy > 0.022) continue;
           const score = dx * 1.5 + dy * 3 - point.z * 0.001;
-          if (score < bestScore) { bestScore = score; best = point.clone(); }
+          if (score < bestScores[target]) {
+            bestScores[target] = score;
+            bestPoints[target] = point.clone();
+          }
         }
       }
-      return best;
-    };
-    const lowerPoint = await findFrontPoint(centerY - 0.03);
-    const centerPoint = await findFrontPoint(centerY);
-    const upperPoint = await findFrontPoint(centerY + 0.03);
+    }
+    surfaceDetails.vaginalSlitScanVertices = scannedVertices;
+    const [lowerPoint, centerPoint, upperPoint] = bestPoints;
     if (lowerPoint && centerPoint && upperPoint) {
       scene.updateMatrixWorld(true);
       pelvisBone.updateMatrixWorld(true);
