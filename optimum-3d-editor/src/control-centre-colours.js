@@ -30,8 +30,9 @@ if(root){
  }
  const active=()=>{
   const parts=document.querySelector("#parts-tab")?.getAttribute("aria-selected")==="true";
+  const target=document.querySelector("#parts-target")?.value||"none";
   const sex=parts
-   ?(document.querySelector("#viewer-parts-sex")?.value||((document.querySelector("#parts-target")?.value||"").startsWith("female")?"female":"male"))
+   ?(target==="female-body"?"female":target==="male-body"?"male":(document.querySelector("#viewer-parts-sex")?.value||"male"))
    :(document.querySelector("#female-tab")?.getAttribute("aria-selected")==="true"?"female":"male");
   for(const group of groups.values())group.hidden=group.dataset.appearanceHost!==(parts?"parts":"model")||group.dataset.appearancePanel!==sex;
  };
