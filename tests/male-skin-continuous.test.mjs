@@ -29,7 +29,7 @@ test('optional Legacy 1 remains separate from the new male base body', () => {
   assert.match(main, /externalAnatomyRoot\.visible=/);
 });
 
-test('native body models use skin colour, pore relief and shadow receiving materials', () => {
+test('native body models use skin colour, pore relief and device-aware shadow materials', () => {
   assert.match(loader, /function makeSkinTextures/);
   assert.match(loader, /new THREE\.CanvasTexture\(canvas\)/);
   assert.match(loader, /new THREE\.CanvasTexture\(bumpCanvas\)/);
@@ -39,9 +39,9 @@ test('native body models use skin colour, pore relief and shadow receiving mater
   assert.match(loader, /roughnessCtx\.putImageData\(roughness, 0, 0\)/);
   assert.match(loader, /bumpScale: 0\.0022/);
   assert.match(loader, /roughness: 0\.72/);
-  assert.match(loader, /object\.castShadow = true/);
-  assert.match(loader, /object\.receiveShadow = true/);
-  assert.match(main, /renderer\.shadowMap\.enabled=Boolean\(enabled\)/);
+  assert.match(loader, /object\.castShadow = !reducedGraphics/);
+  assert.match(loader, /object\.receiveShadow = !reducedGraphics/);
+  assert.match(main, /renderer\.shadowMap\.enabled=active/);
   assert.match(main, /setEditorShadows\(savedShadowSetting!=="off"\)/);
 });
 
@@ -52,7 +52,7 @@ test('CI checks the native base-body surfaces and exercises their articulated ri
   assert.match(main, /male-base-mesh-base_male\.glb/);
   assert.match(main, /female-base-mesh-base_female\.glb/);
   assert.match(html, /src="\.\/src\/main\.js\?v=\d+"/);
-  assert.match(main, /posing-body-loader\.js\?v=22/);
+  assert.match(main, /posing-body-loader\.js\?v=23/);
 });
 
 
