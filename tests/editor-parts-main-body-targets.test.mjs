@@ -45,3 +45,14 @@ test("Male and Female skin tabs expose their loaded skin meshes to model editing
   assert.match(main, /femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
   assert.match(main, /return sources\.map\(makeIndependentEditableCopy\)/);
 });
+
+
+test("the neutral male pelvic fallback is exposed as an editable skin component", () => {
+  assert.ok(main.includes("neutralPelvicSource=source.userData?.neutralPelvicBase===true"));
+  assert.ok(main.includes('copy.name=neutralPelvicSource?"Neutral pelvic base · editable surface":source.name'));
+  assert.ok(main.includes("neutralPelvicBaseEditable:neutralPelvicSource"));
+  assert.ok(main.includes('const neutralPelvicMeshes=activeSection==="male"&&maleBodyModelId==="base-male-v1"&&activeLayer==="skin"'));
+  assert.ok(main.includes("getPartsMeshes(maleRoot.userData.neutralPelvicBase)"));
+  assert.ok(main.includes("...neutralPelvicMeshes"));
+  assert.ok(main.includes("showBase&&!object.userData?.modelEditSourceHidden"));
+});
