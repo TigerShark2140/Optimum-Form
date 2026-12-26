@@ -91,7 +91,7 @@ function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
   group.remove(section);
   section.traverse(object=>{if(object.isMesh)object.geometry?.dispose();});
  }
- for(const key of excluded){const section=source.sections[key];if(!section)continue;group.remove(section);section.traverse(object=>{if(object.isMesh)object.geometry?.dispose();});}
+ for(const key of excluded){const section=source.sections[key];if(!section)continue;group.remove(section);section.traverse(object=>{if(object.isMesh)object.geometry?.dispose();});delete source.sections[key];}
  const baseVertexCount=positions.length/3,normals=new Float32Array(baseVertexCount*3),skinIndices=new Uint16Array(baseVertexCount*4),skinWeights=new Float32Array(baseVertexCount*4);
  // Some source regions meet with opposite vertex-normal winding. Build a
  // geometric fallback so those welded seam vertices cannot shade as black.
