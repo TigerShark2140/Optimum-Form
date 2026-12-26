@@ -33,8 +33,8 @@ test("Task 8 shadow switch persists and toggles renderer shadow maps", async () 
   const html = await read("../optimum-3d-editor/index.html");
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(html, /id="editor-shadows-toggle"/);
-  assert.match(main, /renderer\.shadowMap\.enabled=Boolean\(enabled\)/);
-  assert.match(main, /key\.castShadow=Boolean\(enabled\)/);
+  assert.match(main, /renderer\.shadowMap\.enabled=active/);
+  assert.match(main, /key\.castShadow=active/);
   assert.match(main, /optimum-3d-editor-shadows-v1/);
 });
 

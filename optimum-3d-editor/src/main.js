@@ -3,7 +3,7 @@ import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
-import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=22";
+import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=23";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=3";
 import { classifySkinnedBodyFaces, regionForBone } from "./skinned-body-regions.js";
 import { createSkinnedBodyOverlayVariant } from "./skinned-body-overlay.js?v=1";
@@ -16,6 +16,7 @@ import { OrbitControls } from "../../assets/vendor/three/examples/jsm/controls/O
 
 const $=selector=>document.querySelector(selector);
 const canvas=$("#model-canvas"),state=$("#app-state");
+const reducedGraphics=!!(window.matchMedia?.("(pointer: coarse)")?.matches||(navigator.deviceMemory&&navigator.deviceMemory<=4));
 const scene=new THREE.Scene();scene.background=new THREE.Color("#0b1422");
 const camera=new THREE.PerspectiveCamera(35,1,.01,30);
 let renderer=null,graphicsError=null;
@@ -26,7 +27,7 @@ try{
   console.warn("Retrying 3D graphics without antialiasing:",firstError);
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false});
  }
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,reducedGraphics?1:1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!reducedGraphics;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();graphicsError=new Error("The device interrupted the 3D graphics context.");setStatus("3D graphics interrupted",true);$("#view-hint").textContent="The 3D graphics context was interrupted. Reload this editor to restore the skeleton.";});
  canvas.addEventListener("webglcontextrestored",()=>window.location.reload());
 }catch(error){
@@ -37,7 +38,7 @@ try{
 }
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;controls.minDistance=.035;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.94;
 scene.add(new THREE.HemisphereLight(0xe3e9f1,0x20232b,2));
-const key=new THREE.DirectionalLight(0xffe4d2,2.7);key.position.set(2.8,3.5,3.8);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-0.00015;scene.add(key);
+const key=new THREE.DirectionalLight(0xffe4d2,2.7);key.position.set(2.8,3.5,3.8);key.castShadow=!reducedGraphics;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-0.00015;scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bb9e5,1.15);fill.position.set(-3.2,1.8,-2.4);scene.add(fill);
 const rim=new THREE.DirectionalLight(0xffffff,1.35);rim.position.set(0,2.8,-3.5);scene.add(rim);
 scene.add(new THREE.GridHelper(2.5,25,0x315273,0x1c2d43));
@@ -520,10 +521,11 @@ document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach
 function setStatus(message,error=false){if(graphicsError){message="3D graphics unavailable";error=true;}state.innerHTML="<i></i>"+message.toUpperCase();state.style.borderColor=error?"#a84d5b":"";state.style.color=error?"#ff9ca8":"";}
 const shadowToggle=$("#editor-shadows-toggle");
 function setEditorShadows(enabled){
- if(renderer){renderer.shadowMap.enabled=Boolean(enabled);renderer.shadowMap.needsUpdate=true;}
- key.castShadow=Boolean(enabled);
- try{localStorage.setItem("optimum-3d-editor-shadows-v1",enabled?"on":"off");}catch{}
- if(shadowToggle)shadowToggle.checked=Boolean(enabled);
+ const requested=Boolean(enabled),active=requested&&!reducedGraphics;
+ if(renderer){renderer.shadowMap.enabled=active;renderer.shadowMap.needsUpdate=true;}
+ key.castShadow=active;
+ try{localStorage.setItem("optimum-3d-editor-shadows-v1",requested?"on":"off");}catch{}
+ if(shadowToggle)shadowToggle.checked=requested;
 }
 let savedShadowSetting="on";
 try{savedShadowSetting=localStorage.getItem("optimum-3d-editor-shadows-v1")||"on";}catch{}
@@ -629,13 +631,16 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
  const skeletonGroup=gltf.scene.getObjectByName("skeleton");
  if(!skeletonGroup)throw new Error(kind+" GLB does not contain the expected skeleton system group.");
  skeletonGroup.updateMatrixWorld(true);
- const named=new Map(),sourceMeshes=[];
- skeletonGroup.traverse(source=>{
-  if(!source.isMesh||!source.geometry?.attributes?.position)return;
-  const geometry=makeGeometryWorldSpace(source);
-  const bounds=geometry.boundingBox.clone();const item={source,geometry,bounds};sourceMeshes.push(item);
+ const named=new Map(),sourceMeshes=[],sourceNodes=[];
+ skeletonGroup.traverse(source=>{if(source.isMesh&&source.geometry?.attributes?.position)sourceNodes.push(source);});
+ // Copy and transform the imported anatomy in small batches. This gives Safari
+ // time to process touch input and tab changes while the skeleton is prepared.
+ for(let index=0;index<sourceNodes.length;index++){
+  const source=sourceNodes[index],geometry=makeGeometryWorldSpace(source);
+  const bounds=geometry.boundingBox.clone(),item={source,geometry,bounds};sourceMeshes.push(item);
   if(!named.has(source.name))named.set(source.name,[]);named.get(source.name).push(item);
- });
+  if(index%8===7)await new Promise(resolve=>setTimeout(resolve,0));
+ }
  const required=["skull","spine_cervical","spine_lumbar","pelvis","humerus_l","humerus_r","forearm_l","forearm_r","femur_l","femur_r","lower_leg_l","lower_leg_r"];
  const found=new Set(named.keys());const missing=required.filter(name=>!found.has(name));
  if(sourceMeshes.length<20||missing.length)throw new Error(kind+" skeleton asset is incomplete. Missing: "+missing.join(", "));
@@ -659,7 +664,8 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   groups.set(side,{shoulders:shoulder,elbows:elbow,wrists:wrist,hips:hip,knees:knee,ankles:ankle});
  }
  let attached=0,shoulderGirdleBones=0,humeriOnSocketPivots=0;
- for(const item of sourceMeshes){
+ for(let itemIndex=0;itemIndex<sourceMeshes.length;itemIndex++){
+  const item=sourceMeshes[itemIndex];
   const name=item.source.name,group=partGroup(name),side=name.endsWith("_l")?"l":name.endsWith("_r")?"r":null;
   let parent=root,pivotWorld=new THREE.Vector3();
   if(group==="spine"){parent=spine;pivotWorld=spineWorld;}
@@ -668,11 +674,12 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   if(group==="spine"&&/^(clavicle_|scapula_)/.test(name))shoulderGirdleBones++;if(group==="shoulders"&&/^humerus_/.test(name))humeriOnSocketPivots++;
   const geometry=item.geometry;geometry.translate(-pivotWorld.x,-pivotWorld.y,-pivotWorld.z);geometry.computeBoundingBox();if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();
   const isSkull=/^(skull|mandible|teeth)$/.test(name);
-  const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.skeletonLayer=true;
+  const mesh=new THREE.Mesh(geometry,boneMaterial);mesh.name=name;mesh.castShadow=!reducedGraphics;mesh.receiveShadow=!reducedGraphics;mesh.userData.skeletonLayer=true;
   // Hair/scalp accessories embedded in a source anatomy export must not leak
   // through the bald skin default. Interchangeable hair is rendered separately.
   if(/hair|wig|toupee|scalp.?cap|eyeball|eye[_ -]?(l|r|left|right)?$/i.test(name)){mesh.visible=false;mesh.userData.sourceAppearanceHidden=true;}
   parent.add(mesh);attached++;
+  if(itemIndex%12===11)await new Promise(resolve=>setTimeout(resolve,0));
  }
  if(attached<20)throw new Error(kind+" skeleton produced only "+attached+" bone meshes.");
  root.updateMatrixWorld(true);
@@ -827,7 +834,7 @@ async function loadMaleSkin(){
  if(maleSkinReady)return true;
  if(maleSkinLoadPromise)return maleSkinLoadPromise;
  maleSkinLoadPromise=(async()=>{try{
-  malePosingBody=await loadPosingBody({THREE,loader,url:new URL("./male-base-mesh-base_male.glb",import.meta.url).href,kind:"male"});
+  malePosingBody=await loadPosingBody({THREE,loader,url:new URL("./male-base-mesh-base_male.glb",import.meta.url).href,kind:"male",reducedGraphics});
   maleRoot.add(malePosingBody.scene);malePosingBody.scene.visible=activeSection==="male"&&activeLayer==="skin";
 
   maleAppearance=createAppearanceSet(THREE,maleRoot,"male",maleRoot.userData.skinSkeleton);
@@ -854,7 +861,7 @@ async function loadFemaleModel(){
  try{
   setStatus("Loading new female skeleton");
   const female=await loadAnatomyModel({kind:"Female",url:new URL("anatomy-female.glb",base).href,root:femaleRoot,jointSet:femaleJoints,pivotSet:femalePivots});
-  femalePosingBody=await loadPosingBody({THREE,loader,url:new URL("./female-base-mesh-base_female.glb",import.meta.url).href,kind:"female"});
+  femalePosingBody=await loadPosingBody({THREE,loader,url:new URL("./female-base-mesh-base_female.glb",import.meta.url).href,kind:"female",reducedGraphics});
   femaleRoot.add(femalePosingBody.scene);femalePosingBody.scene.visible=activeSection==="female"&&activeLayer==="skin"&&femaleBodyModelId==="base-female-v1";
 
   // The retired procedural female shell is no longer built or rendered.
@@ -2394,7 +2401,8 @@ window.__optimumPartsEditor={
 function resize(){const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);renderer?.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 const observer=new ResizeObserver(resize);observer.observe(canvas);window.addEventListener("resize",resize,{passive:true});
 window.__optimumRendererDebug={available:!!renderer,error:graphicsError?.message||null,calls:0,triangles:0,canvasWidth:canvas.width,canvasHeight:canvas.height};
-function animate(){requestAnimationFrame(animate);controls.update();if(renderer){try{renderer.render(scene,camera);}catch(error){graphicsError=error;renderer=null;console.error("3D render failed:",error);setStatus("3D graphics unavailable",true);$("#view-hint").textContent=error?.message||String(error);}}window.__optimumRendererDebug={available:!!renderer,error:graphicsError?.message||null,calls:renderer?.info?.render?.calls||0,triangles:renderer?.info?.render?.triangles||0,canvasWidth:canvas.width,canvasHeight:canvas.height};}
+let lastRenderTime=0;
+function animate(timestamp=0){requestAnimationFrame(animate);if(reducedGraphics&&timestamp-lastRenderTime<33)return;lastRenderTime=timestamp;controls.update();if(renderer){try{renderer.render(scene,camera);}catch(error){graphicsError=error;renderer=null;console.error("3D render failed:",error);setStatus("3D graphics unavailable",true);$("#view-hint").textContent=error?.message||String(error);}}window.__optimumRendererDebug={available:!!renderer,error:graphicsError?.message||null,calls:renderer?.info?.render?.calls||0,triangles:renderer?.info?.render?.triangles||0,canvasWidth:canvas.width,canvasHeight:canvas.height};}
 resize();animate();void loadMaleModel();
 (()=>{
  const tabs=[...document.querySelectorAll(".tab")],panel=$("#editor-panel"),label=$("#view-label"),hint=$("#view-hint"),rigPanel=document.querySelector('.panel[aria-label="Skeleton pose controls"]'),placeholder=$("#other-placeholder"),title=$("#other-title"),description=$("#other-description");
