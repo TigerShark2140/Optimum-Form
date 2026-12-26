@@ -999,23 +999,10 @@ jobs:
             await page.locator('#male-tab').click();
             await page.locator('#skin-layer-tab').evaluate(el => el.click());
             await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true' && document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
-            const maleCandidateResults = [];
-            const diagnostic = await page.evaluate(() => ({
-              selectedModel: document.querySelector('#male-body-model')?.value || null,
-              status: document.querySelector('#app-state')?.textContent || null,
-              hint: document.querySelector('#view-hint')?.textContent || null,
-              label: document.querySelector('#view-label')?.textContent || null,
-              male: window.__optimum3DMale?.bodyModelState?.() || null,
-              loadError: window.__optimum3DMale?.lastLoadError || null,
-              loadErrorId: window.__optimum3DMale?.lastLoadErrorId || null,
-              browserErrors: window.__optimumEditorErrors || []
-            }));
-            maleRigError = 'Alternate male skin validation failed: ' + JSON.stringify(diagnostic) + ' | ' + error.message;
-            await page.locator('#male-tab').click({ force: true });
-            await page.locator('#skin-layer-tab').evaluate(el => el.click());
+            const remainingMaleState = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
+            if (remainingMaleState.id !== 'male-figure-study-v1' || !remainingMaleState.articulated || !remainingMaleState.visible) throw new Error('Remaining Male Model 3 did not remain articulated after removing retired presets: ' + JSON.stringify(remainingMaleState));
             await page.locator('#male-body-model').selectOption('base-male-v1');
-            await page.waitForFunction(() => document.querySelector('#male-body-model')?.value === 'base-male-v1');
-          }
+            await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1');
           await page.locator('#parts-tab').click({ force: true });
           await page.waitForFunction(() => document.querySelector('#parts-tab')?.getAttribute('aria-selected') === 'true' && !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
           await page.locator('#parts-target').selectOption('none');
@@ -1024,7 +1011,7 @@ jobs:
           const part = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
           if (part.state.target !== 'stl-male-148876' || !part.state.visible || part.state.sourceFormat !== 'binary-stl' || part.state.triangleCount !== 70329 || part.editor.meshCount !== 1 || !part.editor.selectedName?.includes('148876')) throw new Error('First male STL did not become a single editable Parts & Apparel mesh: ' + JSON.stringify(part));
           if (!(await page.locator('#model-canvas').isVisible()) || await page.locator('#other-placeholder').isVisible()) throw new Error('Converted STL part did not open in the standalone Parts & Apparel viewport.');
-          const expectedCandidateLoadError = /(?:Female model load failed: Error: (?:Female Anatomy High Poly|Nude Female Textured)|Male model load failed: Error: (?:Male Muscle Detail|Male by William))/;
+          const expectedCandidateLoadError = /$a/;
           const unexpectedBrowserErrors = errors.filter(error => !expectedCandidateLoadError.test(error));
           if (unexpectedBrowserErrors.length) throw new Error('Browser errors during Task 9/10 validation: ' + unexpectedBrowserErrors.join(' | '));
           if (maleRigError) throw new Error(maleRigError);
