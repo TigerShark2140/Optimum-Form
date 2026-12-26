@@ -20,23 +20,23 @@ test("Male and Female tabs retain editing tools while history controls live in t
   assert.match(main, /model-eraser-activate/);
 });
 test("female body selector retains only the three approved lightweight presets", () => {
-  assert.match(html, /<option value="base-female-v1">Female 1<\\/option>/);
-  assert.match(html, /<option value="free-base-female-v1">Female 2<\\/option>/);
-  assert.match(html, /<option value="realistic-female-v1">Female 3<\\/option>/);
-  for (const id of ["female-anatomy-highpoly-v1","sexy-girl-v1","female-overlay-v1"]) assert.doesNotMatch(html,new RegExp(id));
+  for (const [id,label] of [["base-female-v1","Female 1"],["free-base-female-v1","Female 2"],["realistic-female-v1","Female 3"]]) {
+    assert.ok(html.includes('<option value="'+id+'">'+label+'</option>'));
+  }
+  for (const id of ["female-anatomy-highpoly-v1","sexy-girl-v1","female-overlay-v1"]) assert.ok(!html.includes(id));
   for (const file of ["female_anatomy__women_highpoly.glb","sexy_girl_made_for_animation_gaming_maya_etc_..glb"]) assert.ok(!main.includes(file));
-  assert.match(main, /free_base_body_female_nude\\.glb/);
-  assert.match(main, /realistic_female_body\\.glb/);
-  assert.match(main, /function bindAlternateFemaleSkin\\(root,visibleMeshes\\)/);
-  assert.match(main, /function syncFemaleBodyVisibility\\(\\)/);
-  assert.match(main, /function syncFemaleRigControls\\(\\)/);
-  assert.match(main, /FEMALE SKIN · NON-ARTICULATED MODEL/);
+  assert.ok(main.includes("free_base_body_female_nude.glb"));
+  assert.ok(main.includes("realistic_female_body.glb"));
+  assert.ok(main.includes("function bindAlternateFemaleSkin(root,visibleMeshes)"));
+  assert.ok(main.includes("function syncFemaleBodyVisibility()"));
+  assert.ok(main.includes("function syncFemaleRigControls()"));
+  assert.ok(main.includes("FEMALE SKIN · NON-ARTICULATED MODEL"));
 });
 
 test("successfully rigged remaining alternate female models remain enabled in pose controls", () => {
   assert.ok(main.includes('const disabled=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.get(femaleBodyModelId)?.articulated'));
-  assert.match(main, /control\\.disabled=disabled/);
-  assert.match(main, /void setFemaleBodyModel\\(femaleBodyModelSelect\\.value\\)/);
+  assert.ok(main.includes("control.disabled=disabled"));
+  assert.ok(main.includes("void setFemaleBodyModel(femaleBodyModelSelect.value)"));
 });
 
 test("main-model edits use isolated geometry and materials without cloning the articulation rig", () => {
@@ -68,9 +68,9 @@ test("custom body components are not attached until their coordinate and rig map
 
 test("male body selector omits the retired Male models 2, 5 and 7", () => {
   for (const [id,label] of [["base-male-v1","Male model 1"],["male-figure-study-v1","Male model 3"],["male-anatomy-figure-v1","Male model 4"],["male-by-william-v1","Male model 6"]]) {
-    assert.match(html, new RegExp('<option value="' + id + '">' + label + '<\\\\/option>'), "Missing retained selector option: " + label);
+    assert.ok(html.includes('<option value="'+id+'">'+label+'</option>'), "Missing retained selector option: "+label);
   }
-  for (const id of ["free-rigged-male-v1","male-body-v1","male-overlay-v1"]) assert.doesNotMatch(html,new RegExp(id));
+  for (const id of ["free-rigged-male-v1","male-body-v1","male-overlay-v1"]) assert.ok(!html.includes(id));
   for (const file of ["free_rigged_male_basemesh.glb","male_body.glb"]) assert.ok(!main.includes(file));
   for (const file of ["male_anatomy_figure.glb", "male_by_william.glb"]) assert.ok(main.includes(file));
 });
