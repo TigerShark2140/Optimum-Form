@@ -190,7 +190,7 @@ test("component splitting preserves interleaved GLTF vertex and skin attributes"
  assert.equal(split.geometry.getAttribute("skinIndex").count,3);
  assert.equal(split.geometry.getAttribute("skinWeight").count,3);
  assert.equal(split.geometry.getAttribute("uv").count,3);
- assert.equal(split.geometry.getAttribute("position").isInterleavedBufferAttribute,false);
+ assert.equal(split.geometry.getAttribute("position").isBufferAttribute,true);
 });
 
 test("phone navigation keeps all five editor tabs on one row",()=>{
