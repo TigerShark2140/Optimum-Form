@@ -145,5 +145,5 @@ test("Model Creator also lists and loads saved device-local model profiles",()=>
  assert.match(main,/if\(choice\.startsWith\("saved:"\)\)/);
  assert.match(main,/\$\("#model-load"\)\?\.click\(\)/);
  assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
- assert.match(main,/creatorModelSelect\?\.value\|\|"\)\);/);
+ assert.match(main,/String\(document\.querySelector\("#creator-model-select"\)\?\.value\|\|""\)/);
 });
