@@ -105,3 +105,7 @@ test("Model Creator exposes the Skeleton tab with separate Male and Female rig c
  assert.match(main,/creatorActive&&activeLayer==="skin"\)buildModelCreatorComponents\(\)/);
  assert.match(main,/document\.querySelector\("\.layer-tabs"\)\.hidden=parts\|\|staging/);
 });
+
+test("component splitting is disabled while the Skeleton layer is active",()=>{
+ assert.match(main,/if\(activeLayer!=="skin"\).*Select the Skin layer before splitting or resizing body components/);
+});
