@@ -2528,7 +2528,7 @@ resize();animate();void loadMaleModel();
    stageItems.push(item);stageSelectItem(item);stageFrame();stageStatus.textContent="Added saved part “"+item.name+"” as an independent scene object. Move and scale it with the selected-object controls.";
   };
   const stageAdd=async(sex,profile=null)=>{
-   if(stageItems.length>=4){stageStatus.textContent="For iPhone performance, a scene is limited to four full models at once.";return;}
+   if(stageItems.filter(item=>item.kind!=="part").length>=4){stageStatus.textContent="For iPhone performance, a scene is limited to four full models at once.";return;}
    let ready=sex==="female"?femaleReady:maleReady;
    if(!ready){const loaded=sex==="female"?await loadFemaleModel():await loadMaleModel();ready=sex==="female"?femaleReady:maleReady;if(!loaded||!ready){stageStatus.textContent="The "+sex+" model could not be loaded.";return;}}
    if(sex==="male"&&!maleSkinReady&&!await loadMaleSkin()){stageStatus.textContent="The male skin could not be loaded.";return;}
