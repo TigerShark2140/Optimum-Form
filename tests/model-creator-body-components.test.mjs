@@ -176,3 +176,19 @@ test("component and width controls are disabled on the Skeleton layer and restor
  assert.match(main,/if\(select\)select\.disabled=true/);
  assert.match(main,/if\(select\)select\.disabled=false/);
 });
+
+test("component splitting preserves interleaved GLTF vertex and skin attributes",()=>{
+ const {geometry,boneNames}=fixture();
+ const position=geometry.getAttribute("position"),skinIndex=geometry.getAttribute("skinIndex"),skinWeight=geometry.getAttribute("skinWeight"),uv=geometry.getAttribute("uv");
+ geometry.setAttribute("position",new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Float32Array(position.array),3),3,0,false));
+ geometry.setAttribute("skinIndex",new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Uint16Array(skinIndex.array),4),4,0,false));
+ geometry.setAttribute("skinWeight",new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Float32Array(skinWeight.array),4),4,0,false));
+ geometry.setAttribute("uv",new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Float32Array(uv.array),2),2,0,false));
+ const split=buildSkinnedBodyComponentGeometry(geometry,boneNames,"right-arm");
+ assert.equal(split.faceCount,1);
+ assert.equal(split.geometry.getAttribute("position").count,3);
+ assert.equal(split.geometry.getAttribute("skinIndex").count,3);
+ assert.equal(split.geometry.getAttribute("skinWeight").count,3);
+ assert.equal(split.geometry.getAttribute("uv").count,3);
+ assert.equal(split.geometry.getAttribute("position").isInterleavedBufferAttribute,false);
+});
