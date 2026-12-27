@@ -69,3 +69,16 @@ test("Legacy 1 attachment gets pointer priority over the body-surface picker", a
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /function handlePartsPointerDown\(event\)\{\s*\/\/ Legacy 1 is an attachment under the Male root, not part of the body mesh list\.\s*\/\/ Give it first pick priority so the general skin selector cannot swallow its drag\.\s*if\(activeSection==="male"&&legacyAnatomyRoot\.visible\)\{beginMaleAppearanceDrag\(event\);if\(maleAppearanceDrag\)return;\}/);
 });
+
+
+test("Legacy 1 genital accent targets the glans anatomy ID and excludes pubic hair", async () => {
+  const skin = await read("../optimum-3d-editor/src/male-skin.js");
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(skin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
+  assert.match(skin, /const pubicHairParts=new Set\(\["FMA54319"\]\)/);
+  assert.match(skin, /partId==="FMA18247"\?"legacy-1-glans"/);
+  assert.match(skin, /const legacyPartIds=new Set\(\["FMA322817","FMA18247"\]\)/);
+  assert.match(main, /skinPartBoneMap\["FMA18247"\]/);
+  assert.match(main, /sourcePartIds:\["FMA322817","FMA18247"\]/);
+  assert.doesNotMatch(main, /FMA54319/);
+});
