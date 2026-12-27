@@ -178,3 +178,18 @@ test("Select / Drag component activates move mode for the Male and Female skin e
   assert.match(main, /if\(tool==="move"\)\{[\s\S]*?partsDragState=\{mesh:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\)/);
 });
+
+
+test("Male genital accent is applied only to the explicitly tagged Legacy 1 glans", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const start = main.indexOf("if(selection?.penisHeadColor&&sex===\"male\")");
+  const end = main.indexOf("if(selection?.skinTone&&sex===\"male\")", start);
+  assert.ok(start >= 0 && end > start, "Expected the Male genital accent colour handler");
+  const handler = main.slice(start, end);
+  assert.match(handler, /legacyAnatomyRoot\.traverse\(object=>\{/);
+  assert.match(handler, /object\.userData\?\.surfaceDetail!==\"penis-head\"/);
+  assert.doesNotMatch(handler, /externalAnatomyRoot|Glans/i);
+  const skin = await read("../optimum-3d-editor/src/male-skin.js");
+  assert.match(skin, /partId===\"FMA18247\"\?\"legacy-1-glans\"/);
+  assert.match(main, /object\.userData\.surfaceDetail=\"penis-head\"/);
+});
