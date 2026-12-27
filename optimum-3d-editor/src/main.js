@@ -2614,9 +2614,8 @@ async function loadStaticMaleModel(id){
    :" The model has no remaining visible body-surface meshes after accessory filtering.";
   throw new Error(source.label+" contains no usable skin meshes."+detail);
  }
- // Male by William is a Sketchfab/FBX export whose body is Z-up, unlike the editor's Y-up rig.
- // Rotate before measuring so height, floor placement and skin-weight transfer share one frame.
- if(id==="male-by-william-v1"){root.rotation.x+=Math.PI/2;root.updateMatrixWorld(true);}
+ // The Male by William GLB body mesh is already Y-up (its source vertex bounds
+ // place height on Y and depth on Z); do not rotate the scene before normalization.
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  // Alternate male GLBs may also use non-metre source units; normalize their body envelope safely.
  if(![size.x,size.y,size.z].every(Number.isFinite)||size.x<.002||size.y<.005||size.z<.002)throw new Error(source.label+" has invalid body dimensions (bounds "+size.x.toFixed(4)+" × "+size.y.toFixed(4)+" × "+size.z.toFixed(4)+"; visible meshes "+visibleMeshes.length+").");
