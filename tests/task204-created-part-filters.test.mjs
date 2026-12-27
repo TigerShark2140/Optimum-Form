@@ -52,6 +52,7 @@ test("body alignment bounds exclude already attached combined parts", () => {
   assert.match(main, /const excluded=new Set\(\)/);
   assert.match(main, /group\.traverse\(object=>excluded\.add\(object\)\)/);
   assert.match(main, /if\(excluded\.has\(object\)\|\|!object\.isMesh\|\|!object\.geometry\)return/);
+  assert.match(main, /for\(let parent=object;parent;parent=parent\.parent\)\{if\(!parent\.visible\)return;if\(parent===root\)break;\}/);
 });
 
 test("welded saved parts preserve their placement and align when restored to the other body rig", () => {
