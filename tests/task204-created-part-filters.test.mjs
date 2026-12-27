@@ -18,7 +18,7 @@ test("created parts can be filtered by category and model without changing saved
 
 test("newly saved parts retain their sex and category metadata for filtering", () => {
   assert.match(main, /const target=partsTargetSelect\.value,sex=target==="male-body"\|\|target==="legacy-1"\?"male":target==="female-body"\?"female":"other"/);
-  assert.match(main, /version:4,name,category,sex,target/);
+  assert.match(main, /version:5,name,category,sex,target/);
   assert.match(main, /partsCreatedCategoryFilter\?\.addEventListener\("change",refreshSavedPartFilters\)/);
   assert.match(main, /partsCreatedSexFilter\?\.addEventListener\("change",refreshSavedPartFilters\)/);
 });
@@ -45,4 +45,22 @@ test("created parts require an explicit category and do not collide across targe
   assert.match(main,/Choose a category before saving this part/);
   assert.match(main,/p\.target===target/);
   assert.match(main,/p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&\(p\.category\|\|"body-parts"\)===category&&p\.target===partsTargetSelect\.value/);
+});
+
+
+test("welded saved parts preserve their placement and align when restored to the other body rig", () => {
+  assert.match(main, /sourceBounds:\{min:sourceBounds\.min\.toArray\(\),max:sourceBounds\.max\.toArray\(\)\}/);
+  assert.match(main, /groupPosition:group\.position\.toArray\(\),groupRotation:group\.quaternion\.toArray\(\),groupScale:group\.scale\.toArray\(\)/);
+  assert.match(main, /meshPosition:welded\.position\.toArray\(\),meshRotation:welded\.quaternion\.toArray\(\),meshScale:welded\.scale\.toArray\(\)/);
+  assert.match(main, /crossBodyTarget=\["male-body","female-body"\]\.includes\(record\.target\)&&\["male-body","female-body"\]\.includes\(target\)/);
+  assert.match(main, /align\.multiply\(group\.matrix\)\.decompose\(group\.position,group\.quaternion,group\.scale\)/);
+});
+
+test("saved component library exposes created parts and rigged body components with their categories", () => {
+  assert.match(main, /readPartsSaves\(\)\.map\(\(row,index\)=>\(\{kind:"saved",index,row\}\)\)/);
+  assert.match(main, /readCreatedParts\(\)\.map\(\(row,index\)=>\(\{kind:"created",index,row\}\)\)/);
+  assert.match(main, /readBodyComponents\(\)\.map\(\(row,index\)=>\(\{kind:"body",index,row\}\)\)/);
+  assert.match(main, /optimum-parts-library-change/);
+  assert.match(main, /loadCreatedPart\(\)/);
+  assert.match(main, /loadSelectedBodyComponent\(\)/);
 });
