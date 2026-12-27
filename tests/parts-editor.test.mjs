@@ -85,3 +85,11 @@ test("Parts eraser always includes the hit triangle after face-map edits", () =>
   assert.match(main, /let effectiveHitFace=hitBaseFace;[\s\S]*?if\(effectiveHitFace<0\)\{[\s\S]*?effectiveHitFace=face/);
   assert.match(main, /face===effectiveHitFace\|\|centroid\.distanceTo\(center\)<=radius/);
 });
+
+
+test("object rotation keeps the selected part centre fixed instead of pivoting from an imported corner", () => {
+  assert.match(main, /const parent=target\.parent,worldCenter=new THREE\.Box3\(\)\.setFromObject\(target\)\.getCenter\(new THREE\.Vector3\(\)\)/);
+  assert.match(main, /centerInParent:parent\?parent\.worldToLocal\(worldCenter\.clone\(\)\):worldCenter\.clone\(\)/);
+  assert.match(main, /Rotate around the visible part centre, not the imported mesh origin/);
+  assert.match(main, /object\.position\.add\(rotateObjectDrag\.centerInParent\.clone\(\)\.sub\(currentCenter\)\)/);
+});
