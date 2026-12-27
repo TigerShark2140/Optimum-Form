@@ -68,3 +68,13 @@ test("colour controls sit at the top of the Control Centre as compact non-scroll
   assert.match(html, /\.control-centre-colour-item\{display:grid;grid-template-columns:minmax\(0,1fr\) 32px/);
   assert.match(html, /\.control-centre-colour-item input\[type=color\]\{width:26px;height:22px;min-height:22px/);
 });
+
+
+test("landscape phones keep the viewer visible beside an independently scrolling widget column", () => {
+  assert.match(html, /@media \(orientation:landscape\) and \(max-height:600px\)/);
+  assert.match(html, /\.workspace\{height:100%;min-height:0;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);grid-template-rows:minmax\(0,1fr\)/);
+  assert.match(html, /\.viewport\{height:100%;min-height:0/);
+  assert.match(html, /#model-canvas\{height:100%;min-height:0\}/);
+  assert.match(html, /\.panel\{height:100%;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto/);
+  assert.match(html, /overscroll-behavior:contain;touch-action:pan-y/);
+});
