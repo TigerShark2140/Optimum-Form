@@ -691,6 +691,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  const parts=metadata[0].parts;
  if(!Array.isArray(parts))throw new Error("Legacy Average source mesh part catalogue is unavailable.");
  const legacyPartIds=new Set(["FMA322817","FMA18247"]);
+ const pubicHairParts=new Set(["FMA54319"]);
  const partIndices=new Set();
  parts.forEach((value,index)=>{
   const id=String(value).split("~")[0];
@@ -709,7 +710,8 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   const takeByPart=new Map();
   for(let i=0;i+2<position.count;i+=3){
    const index=Math.round(part.getX(i));
-   const tri=[i,i+1,i+2];
+   const tri=[i,i+1,i+2],partId=String(parts[index]||"").split("~")[0];
+   if(pubicHairParts.has(partId))continue;
    if(partIndices.has(index)){
     if(!takeByPart.has(index))takeByPart.set(index,[]);
     takeByPart.get(index).push(...tri);
