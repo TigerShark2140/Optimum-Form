@@ -1748,11 +1748,11 @@ async function loadSelectedBodyComponent(){
   restored.updateMatrixWorld(true);selectPartsMesh(restored);populateCombineSelect();partsMessage((crossTarget?"Retargeted ":"Restored ")+ "“"+record.name+"” as a separate "+(crossTarget||record.extractedSurface?"articulated part":"body component")+" on the "+target.replace("-body","")+" rig.");
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
-function getPartsLocalBounds(root){
+function getPartsLocalBounds(root,includeHidden=false){
  root.updateWorldMatrix(true,true);const excluded=new Set();
  for(const group of combinedPartGroups||[])if(group.parent===root)group.traverse(object=>excluded.add(object));
  const world=new THREE.Box3();
- root.traverse(object=>{if(excluded.has(object)||!object.isMesh||!object.geometry)return;for(let parent=object;parent;parent=parent.parent){if(!parent.visible)return;if(parent===root)break;}const geometry=object.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();if(geometry.boundingBox)world.union(new THREE.Box3().copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));});
+ root.traverse(object=>{if(excluded.has(object)||!object.isMesh||!object.geometry)return;for(let parent=object;parent;parent=parent.parent){if(!parent.visible&&(!includeHidden||parent===object))return;if(parent===root)break;}const geometry=object.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();if(geometry.boundingBox)world.union(new THREE.Box3().copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));});
  if(world.isEmpty())return world;
  const inverse=root.matrixWorld.clone().invert(),points=[];
  for(const x of [world.min.x,world.max.x])for(const y of [world.min.y,world.max.y])for(const z of [world.min.z,world.max.z])points.push(new THREE.Vector3(x,y,z).applyMatrix4(inverse));
@@ -1785,7 +1785,7 @@ function loadCreatedPart(){
  const sameTarget=record.target===target,crossBodyTarget=["male-body","female-body"].includes(record.target)&&["male-body","female-body"].includes(target);
  if(!sameTarget&&!crossBodyTarget){partsMessage("This saved part can be restored to its original target or transferred between the Male and Female body targets.");return;}
  if(crossBodyTarget&&!sameTarget&&(!record.sourceBounds||record.version<5)){partsMessage("This older saved part has no source-body alignment data. Restore it to its original target first.");return;}
- const root=getPartsRoot(),targetBounds=crossBodyTarget&&!sameTarget?getPartsLocalBounds(root):null,group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
+ const root=getPartsRoot(),targetBounds=crossBodyTarget&&!sameTarget?getPartsLocalBounds(root,true):null,group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
  if(record.geometry?.positions?.length){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
