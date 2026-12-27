@@ -1752,7 +1752,7 @@ function getPartsLocalBounds(root){
  root.updateWorldMatrix(true,true);const excluded=new Set();
  for(const group of combinedPartGroups||[])if(group.parent===root)group.traverse(object=>excluded.add(object));
  const world=new THREE.Box3();
- root.traverse(object=>{if(excluded.has(object)||!object.isMesh||!object.geometry)return;const geometry=object.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();if(geometry.boundingBox)world.union(new THREE.Box3().copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));});
+ root.traverse(object=>{if(excluded.has(object)||!object.isMesh||!object.geometry)return;for(let parent=object;parent;parent=parent.parent){if(!parent.visible)return;if(parent===root)break;}const geometry=object.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();if(geometry.boundingBox)world.union(new THREE.Box3().copy(geometry.boundingBox).applyMatrix4(object.matrixWorld));});
  if(world.isEmpty())return world;
  const inverse=root.matrixWorld.clone().invert(),points=[];
  for(const x of [world.min.x,world.max.x])for(const y of [world.min.y,world.max.y])for(const z of [world.min.z,world.max.z])points.push(new THREE.Vector3(x,y,z).applyMatrix4(inverse));
