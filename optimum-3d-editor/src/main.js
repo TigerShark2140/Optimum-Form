@@ -3330,13 +3330,14 @@ function select(tab){
    }else partStatus.textContent="This saved version is not an attachable anatomy component.";
    return;
   }
-  partsTargetSelect.value=target;refreshPartsEditor();
   if(kind==="created"){
    const saved=readCreatedParts()[index];if(!saved){partStatus.textContent="That created part is no longer available.";refreshComponentLibrary();return;}
+   if((saved.target==="legacy-1"||saved.target==="external")&&activeSection!=="male"){partStatus.textContent="This anatomy part can only be attached to the Male model.";return;}
+   partsTargetSelect.value=(saved.target==="legacy-1"||saved.target==="external")?saved.target:target;refreshPartsEditor();
    partsCreatedCategoryFilter.value=saved.category||"all";partsCreatedSexFilter.value="all";populateCreatedParts();partsCreatedSelect.value=String(index);loadCreatedPart();partStatus.textContent="Added “"+saved.name+"” · "+(saved.category||"body-parts").replace(/-/g," ")+" to the "+activeSection+" model.";
   }else if(kind==="body"){
    const saved=readBodyComponents()[index];if(!saved){partStatus.textContent="That body component is no longer available.";refreshComponentLibrary();return;}
-   partsCreatedCategoryFilter.value=saved.category||"all";partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);partStatus.textContent="Restoring “"+saved.name+"” onto the "+activeSection+" rig…";await loadSelectedBodyComponent();partStatus.textContent="Finished attaching “"+saved.name+"” to the "+activeSection+" model.";
+   partsTargetSelect.value=target;refreshPartsEditor();partsCreatedCategoryFilter.value=saved.category||"all";partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);partStatus.textContent="Restoring “"+saved.name+"” onto the "+activeSection+" rig…";await loadSelectedBodyComponent();partStatus.textContent="Finished attaching “"+saved.name+"” to the "+activeSection+" model.";
   }
  });
  window.addEventListener("optimum-parts-library-change",refreshComponentLibrary);
