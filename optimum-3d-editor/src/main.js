@@ -2927,7 +2927,7 @@ function validateModelCreatorSkinCompatibility(){
  if(!meshes.length)issues.push("The selected "+sex+" skin has no loaded skinned meshes.");
  for(const mesh of meshes){
   if(!mesh.isSkinnedMesh||!mesh.skeleton){issues.push((mesh.name||"Skin mesh")+" is not rigged.");continue;}
-  if(masterSkeleton&&mesh.skeleton!==masterSkeleton)issues.push((mesh.name||"Skin mesh")+" is not bound to the approved "+sex+" skeleton.");
+  const sharesMasterBones=!!masterSkeleton&&mesh.skeleton.bones.length===masterSkeleton.bones.length&&mesh.skeleton.bones.every((bone,index)=>bone===masterSkeleton.bones[index]);if(masterSkeleton&&mesh.skeleton!==masterSkeleton&&!sharesMasterBones)issues.push((mesh.name||"Skin mesh")+" is not bound to the approved "+sex+" skeleton.");
   if(!mesh.geometry?.getAttribute("position")||!mesh.geometry?.getAttribute("skinIndex")||!mesh.geometry?.getAttribute("skinWeight"))issues.push((mesh.name||"Skin mesh")+" is missing required skinning attributes.");
   if(masterSkeleton&&mesh.skeleton.bones.length!==masterSkeleton.bones.length)issues.push((mesh.name||"Skin mesh")+" has an incompatible bone count.");
  }
