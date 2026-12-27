@@ -125,8 +125,18 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <h3>MODEL CREATOR · MODEL SELECTION</h3>
 <label for="creator-model-select">Model to modify
 <select id="creator-model-select" aria-label="Model to modify">
-<option value="male">Male model 1</option>
-<option value="female">Female model 1</option>
+<optgroup label="Male models">
+<option value="male:base-male-v1">Male model 1 · Base</option>
+<option value="male:male-figure-study-v1">Male model 3 · Figure Study</option>
+<option value="male:male-anatomy-figure-v1">Male model 4 · Anatomy Figure</option>
+<option value="male:male-muscle-detail-v1">Male model 5 · Muscle Detail</option>
+<option value="male:male-by-william-v1">Male model 6 · William</option>
+</optgroup>
+<optgroup label="Female models">
+<option value="female:base-female-v1">Female model 1 · Base</option>
+<option value="female:free-base-female-v1">Female model 2 · Free Base</option>
+<option value="female:realistic-female-v1">Female model 3 · Realistic</option>
+</optgroup>
 </select>
 </label>
 <p class="note">Choose the model first. Component editing controls will be added in the next Model Creator stages.</p>
