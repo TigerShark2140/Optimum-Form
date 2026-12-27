@@ -1540,6 +1540,54 @@ jobs:
           await appPage.close();
           await browser.close();
           NODE
+      - name: Browser smoke test optional Colour Match button and picker fallbacks
+        if: always()
+        run: |
+          python3 -m http.server 8770 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-colour-match-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8770/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-colour-match-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          await page.goto('http://127.0.0.1:8770/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => document.querySelectorAll('button.control-centre-colour-match').length === 2, null, { timeout: 60000 });
+          const controls = await page.evaluate(() => ({
+            buttons: [...document.querySelectorAll('button.control-centre-colour-match')].map(button => button.textContent.trim()),
+            maleInput: !!document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="male"]'),
+            femaleInput: !!document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="female"]')
+          }));
+          if (controls.buttons.some(label => label !== 'Colour Match') || !controls.maleInput || !controls.femaleInput) throw new Error('Colour Match controls or standard nipple colour inputs are missing: ' + JSON.stringify(controls));
+          await page.evaluate(() => {
+            Object.defineProperty(window, 'EyeDropper', { configurable: true, value: class { async open() { return { sRGBHex: '#abc123' }; } } });
+            const input = document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="male"]');
+            window.__colourMatchChangeFired = false;
+            input.addEventListener('change', () => { window.__colourMatchChangeFired = true; }, { once: true });
+          });
+          await page.locator('button.control-centre-colour-match').first().click({ force: true });
+          await page.waitForFunction(() => document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="male"]')?.value === '#abc123' && window.__colourMatchChangeFired === true, null, { timeout: 15000 });
+          await page.evaluate(() => {
+            Object.defineProperty(window, 'EyeDropper', { configurable: true, value: undefined });
+            const input = document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="female"]');
+            Object.defineProperty(input, 'showPicker', { configurable: true, value: () => { window.__nativeColourPickerOpened = true; } });
+          });
+          await page.locator('#female-tab').tap();
+          await page.locator('button.control-centre-colour-match').nth(1).waitFor({ state: 'visible', timeout: 30000 });
+          await page.locator('button.control-centre-colour-match').nth(1).click();
+          await page.waitForFunction(() => window.__nativeColourPickerOpened === true, null, { timeout: 15000 });
+          if (errors.length) throw new Error('Colour Match browser errors: ' + errors.join(' | '));
+          console.log('COLOUR_MATCH_BROWSER_TEST', JSON.stringify({ controls, screenWideEyeDropperApplied: true, nativePickerFallbackOpened: true }));
+          await browser.close();
+          NODE
       - name: Upload six-layer and articulated editor screenshots
         if: always()
         uses: actions/upload-artifact@v4
