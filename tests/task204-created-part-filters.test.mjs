@@ -56,13 +56,12 @@ test("welded saved parts preserve their placement and align when restored to the
   assert.match(main, /align\.multiply\(group\.matrix\)\.decompose\(group\.position,group\.quaternion,group\.scale\)/);
 });
 
-test("saved component library exposes created parts and rigged body components with their categories", () => {
+test("saved component library exposes created parts with their categories", () => {
   assert.match(main, /readPartsSaves\(\)\.map\(\(row,index\)=>\(\{kind:"saved",index,row\}\)\)/);
   assert.match(main, /readCreatedParts\(\)\.map\(\(row,index\)=>\(\{kind:"created",index,row\}\)\)/);
-  assert.match(main, /readBodyComponents\(\)\.map\(\(row,index\)=>\(\{kind:"body",index,row\}\)\)/);
   assert.match(main, /optimum-parts-library-change/);
   assert.match(main, /loadCreatedPart\(\)/);
-  assert.match(main, /loadSelectedBodyComponent\(\)/);
+  assert.doesNotMatch(main, /if\(kind==="body"\)/);
 });
 
 
