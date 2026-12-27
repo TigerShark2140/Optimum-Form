@@ -202,3 +202,7 @@ test("phone navigation keeps all five editor tabs on one row",()=>{
 test("the approved root/pelvis bone belongs to the lower torso",()=>{
  assert.equal(classifyBodyBoneComponent("root"),"lower-torso");
 });
+
+test("compatibility accepts separate skeleton wrappers only when their ordered bones are identical",()=>{
+ assert.match(main,/sharesMasterBones=.*mesh\.skeleton\.bones\.every\(\(bone,index\)=>bone===masterSkeleton\.bones\[index\]\)/);
+});
