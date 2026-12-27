@@ -450,6 +450,7 @@ jobs:
           await page.locator('#model-creator-tab').tap();
           await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
           await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           console.log('MODEL_CREATOR_ENTERED', await page.locator('#creator-component-status').textContent());
           const layout = await page.evaluate(() => {
             const selectors = document.querySelector('#model-creator-selector').getBoundingClientRect();
@@ -514,6 +515,7 @@ jobs:
           await page.locator('#creator-skeleton-select').selectOption('female');
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKELETON'), null, { timeout: 90000 });
           await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           try {
             await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
           } catch (error) {
