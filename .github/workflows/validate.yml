@@ -632,14 +632,15 @@ jobs:
               viewerParent: document.querySelector('#viewer-part-selector')?.parentElement?.id,
               modelSelectorParent: document.querySelector('#model-creator-selector')?.parentElement?.id,
               controlCentreParent: document.querySelector('#control-centre')?.parentElement?.id,
-              panelParents: [...document.querySelectorAll('.workspace>.panel')].map(panel => panel.parentElement?.id),
+              panelParents: [...stack.querySelectorAll('.panel')].map(panel => ({ id: panel.id, parent: panel.parentElement?.id })),
+              apparelPanelParent: document.querySelector('#apparel-panel')?.parentElement?.id,
               overflowY: getComputedStyle(stack).overflowY,
               touchAction: getComputedStyle(stack).touchAction,
               viewport: rect(viewport),
               stack: rect(stack)
             };
           });
-          if (landscape.viewerParent !== 'landscape-widget-stack' || landscape.modelSelectorParent !== 'landscape-widget-stack' || landscape.controlCentreParent !== 'landscape-widget-stack') throw new Error('Landscape controls were not moved into the right widget column: ' + JSON.stringify(landscape));
+          if (landscape.viewerParent !== 'landscape-widget-stack' || landscape.modelSelectorParent !== 'landscape-widget-stack' || landscape.controlCentreParent !== 'landscape-widget-stack' || landscape.apparelPanelParent !== 'landscape-widget-stack' || !landscape.panelParents.length || landscape.panelParents.some(panel => panel.parent !== 'landscape-widget-stack')) throw new Error('Landscape controls were not moved into the right widget column: ' + JSON.stringify(landscape));
           if (landscape.overflowY !== 'auto' || !landscape.touchAction.includes('pan-y') || landscape.viewport.right >= landscape.stack.left || Math.abs(landscape.viewport.width - landscape.stack.width) > 30) throw new Error('Landscape viewer and scroll column are not correctly split: ' + JSON.stringify(landscape));
           await page.setViewportSize({ width: 390, height: 844 });
           await page.waitForFunction(() => document.querySelector('#viewer-part-selector')?.parentElement?.classList?.contains('app') && document.querySelector('#control-centre')?.parentElement?.id === 'editor-panel', null, { timeout: 15000 });
