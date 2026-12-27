@@ -47,26 +47,27 @@ function buildTree(points,sourceIndices){
  }
  return build(0,count,0);
 }
-function nearest(tree,points,x,y,z,count){
- const best=[];
- const insert=(index,distance)=>{
-  let at=best.length;
-  while(at>0&&best[at-1].distance>distance)at--;
-  best.splice(at,0,{index,distance});
-  if(best.length>count)best.pop();
- };
- function visit(node){
-  if(!node)return;
-  const i=node.index,dx=x-points[i*3],dy=y-points[i*3+1],dz=z-points[i*3+2];
-  insert(i,dx*dx+dy*dy+dz*dz);
-  const delta=node.axis===0?dx:node.axis===1?dy:dz;
-  const near=delta<0?node.left:node.right,far=delta<0?node.right:node.left;
-  visit(near);
-  const limit=best.length<count?Infinity:best[best.length-1].distance;
-  if(delta*delta<=limit)visit(far);
+// Reuse fixed-size nearest-neighbour buffers. The former implementation allocated
+// arrays and candidate objects for every target vertex, which became costly on
+// 150k–200k-vertex body meshes on mobile-class CPUs.
+function visitNearest(node,points,x,y,z,bestIndices,bestDistances){
+ if(!node)return;
+ const index=node.index,dx=x-points[index*3],dy=y-points[index*3+1],dz=z-points[index*3+2],distance=dx*dx+dy*dy+dz*dz;
+ if(distance<bestDistances[3]){
+  let at=3;
+  while(at>0&&distance<bestDistances[at-1]){
+   bestDistances[at]=bestDistances[at-1];bestIndices[at]=bestIndices[at-1];at--;
+  }
+  bestDistances[at]=distance;bestIndices[at]=index;
  }
- visit(tree);
- return best;
+ const delta=node.axis===0?dx:node.axis===1?dy:dz;
+ const near=delta<0?node.left:node.right,far=delta<0?node.right:node.left;
+ visitNearest(near,points,x,y,z,bestIndices,bestDistances);
+ if(delta*delta<=bestDistances[3])visitNearest(far,points,x,y,z,bestIndices,bestDistances);
+}
+function nearestInto(tree,points,x,y,z,bestIndices,bestDistances){
+ bestIndices.fill(-1);bestDistances.fill(Infinity);
+ visitNearest(tree,points,x,y,z,bestIndices,bestDistances);
 }
 function validateTransferInput(sourcePositions,sourceIndices,sourceWeights,influenceCount,maxIndexedSourceVertices){
  const arrays=[sourcePositions,sourceIndices,sourceWeights];
@@ -86,25 +87,41 @@ function prepareTarget(targetPositions){
 }
 function transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influenceCount,targetPositions,skinIndex,skinWeight,start,end}){
  let maxDistance=0,totalDistance=0;
+ const bestIndices=new Int32Array(4),bestDistances=new Float64Array(4),boneIds=new Uint16Array(16),boneTotals=new Float64Array(16),strongIds=new Uint16Array(4),strongTotals=new Float64Array(4);
  for(let vertex=start;vertex<end;vertex++){
-  const found=nearest(tree,sourcePositions,targetPositions[vertex*3],targetPositions[vertex*3+1],targetPositions[vertex*3+2],4);
-  const totals=new Map(),distance=Math.sqrt(found[0]?.distance??0);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
-  for(const match of found){
-   const blend=1/Math.max(match.distance,1e-10);
+  nearestInto(tree,sourcePositions,targetPositions[vertex*3],targetPositions[vertex*3+1],targetPositions[vertex*3+2],bestIndices,bestDistances);
+  const distance=Math.sqrt(bestDistances[0]===Infinity?0:bestDistances[0]);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
+  let unique=0;
+  for(let match=0;match<4;match++){
+   const source=bestIndices[match];if(source<0)continue;
+   const blend=1/Math.max(Math.sqrt(bestDistances[match]),1e-10);
    for(let slot=0;slot<4;slot++){
-    const weight=Number(sourceWeights[match.index*4+slot]);if(!(weight>0))continue;
-    const bone=Number(sourceIndices[match.index*4+slot]);totals.set(bone,(totals.get(bone)||0)+weight*blend);
+    const weight=Number(sourceWeights[source*4+slot]);if(!(weight>0))continue;
+    const bone=Number(sourceIndices[source*4+slot]);let found=-1;
+    for(let i=0;i<unique;i++)if(boneIds[i]===bone){found=i;break;}
+    if(found<0){found=unique;boneIds[unique]=bone;boneTotals[unique]=0;unique++;}
+    boneTotals[found]+=weight*blend;
    }
   }
-  const strongest=[...totals].sort((a,b)=>b[1]-a[1]).slice(0,influenceCount);
-  let sum=strongest.reduce((total,item)=>total+item[1],0);
+  strongIds.fill(0);strongTotals.fill(0);
+  let strongestCount=0;
+  for(let i=0;i<unique;i++){
+   const weight=boneTotals[i];let at=strongestCount;
+   while(at>0&&strongTotals[at-1]<weight){if(at<influenceCount){strongTotals[at]=strongTotals[at-1];strongIds[at]=strongIds[at-1];}at--;}
+   if(at<influenceCount){strongTotals[at]=weight;strongIds[at]=boneIds[i];if(strongestCount<influenceCount)strongestCount++;}
+  }
+  let sum=0;for(let i=0;i<strongestCount;i++)sum+=strongTotals[i];
+  const offset=vertex*4;
   if(!(sum>0)){
-   const fallback=found[0]?.index??0;
-   for(let slot=0;slot<4;slot++){skinIndex[vertex*4+slot]=Number(sourceIndices[fallback*4+slot])||0;skinWeight[vertex*4+slot]=Math.max(0,Number(sourceWeights[fallback*4+slot])||0);}
-   sum=skinWeight[vertex*4]+skinWeight[vertex*4+1]+skinWeight[vertex*4+2]+skinWeight[vertex*4+3];
-   if(!(sum>0)){skinIndex[vertex*4]=0;skinWeight[vertex*4]=1;sum=1;}
-  }else strongest.forEach(([bone,weight],slot)=>{skinIndex[vertex*4+slot]=bone;skinWeight[vertex*4+slot]=weight;});
-  for(let slot=0;slot<4;slot++)skinWeight[vertex*4+slot]/=sum;
+   const fallback=bestIndices[0]<0?0:bestIndices[0];
+   for(let slot=0;slot<4;slot++){skinIndex[offset+slot]=Number(sourceIndices[fallback*4+slot])||0;skinWeight[offset+slot]=Math.max(0,Number(sourceWeights[fallback*4+slot])||0);}
+   sum=skinWeight[offset]+skinWeight[offset+1]+skinWeight[offset+2]+skinWeight[offset+3];
+   if(!(sum>0)){skinIndex[offset]=0;skinWeight[offset]=1;sum=1;}
+  }else{
+   for(let slot=0;slot<strongestCount;slot++){skinIndex[offset+slot]=strongIds[slot];skinWeight[offset+slot]=strongTotals[slot];}
+   for(let slot=strongestCount;slot<4;slot++){skinIndex[offset+slot]=0;skinWeight[offset+slot]=0;}
+  }
+  for(let slot=0;slot<4;slot++)skinWeight[offset+slot]/=sum;
  }
  return{maxDistance,totalDistance};
 }

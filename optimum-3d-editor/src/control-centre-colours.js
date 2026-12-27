@@ -30,6 +30,27 @@ if(root){
    item.append(label);
   }
   item.append(control);
+  if(control.dataset.appearanceDetailKind==="nippleColor"){
+   const matchButton=document.createElement("button");
+   matchButton.type="button";
+   matchButton.className="control-centre-colour-match";
+   matchButton.textContent="Colour Match";
+   matchButton.setAttribute("aria-label","Open the system colour picker for colour matching");
+   matchButton.addEventListener("click",async()=>{
+    if(typeof window.EyeDropper==="function"){
+     try{
+      const result=await new window.EyeDropper().open();
+      if(result?.sRGBHex){control.value=result.sRGBHex;control.dispatchEvent(new Event("input",{bubbles:true}));control.dispatchEvent(new Event("change",{bubbles:true}));}
+      return;
+     }catch(error){if(error?.name==="AbortError")return;}
+    }
+    try{
+     if(typeof control.showPicker==="function")control.showPicker();
+     else control.click();
+    }catch(_){control.click();}
+   });
+   item.append(matchButton);
+  }
   group.querySelector(".control-centre-colour-grid").append(item);
  }
  const active=()=>{
