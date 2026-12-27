@@ -45,7 +45,7 @@ export function classifySkinnedBodyComponents({boneNames,skinIndices,skinWeights
   }
   if(mapped)mappedVertices++;
  }
- if(!mappedVertices||mappedWeight/Math.max(totalWeight,1e-9)<.55)throw new Error("The selected model rig does not expose enough recognized anatomical bone names to split safely.");
+ const mappedWeightRatio=mappedWeight/Math.max(totalWeight,1e-9);if(!mappedVertices||mappedWeightRatio<.55)throw new Error("The selected model rig does not expose enough recognized anatomical bone names to split safely ("+Math.round(mappedWeightRatio*100)+"% of weighted skin influences mapped).");
  const dominant=scores=>{
   let best=null,bestScore=0;
   for(const key of COMPONENTS)if(scores[key]>bestScore){best=key;bestScore=scores[key];}
