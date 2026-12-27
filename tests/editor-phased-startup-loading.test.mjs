@@ -15,7 +15,7 @@ test("editor startup loads only the male skeleton; skin and female assets are de
   assert.match(skinLoader, /malePosingBody=await loadPosingBody/);
   assert.match(main, /void loadMaleModel\(\);/);
   assert.doesNotMatch(main, /loadBothModels\(\)/);
-  assert.match(main, /if\(section==="female"&&!femaleReady\)void loadFemaleModel\(\)/);
+  assert.match(main, /if\(section==="female"&&!femaleReady&&!modelCreator\)void loadFemaleModel\(\)/);
   assert.match(main, /activeSection==="male"&&activeLayer==="skin"&&maleReady&&!maleSkinReady/);
 });
 
