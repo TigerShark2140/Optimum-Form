@@ -3050,11 +3050,16 @@ function select(tab){
    setStatus(male?(maleReady?"New male skeleton ready":"Loading new male skeleton"):(femaleReady?"New female skeleton ready":"Loading new female skeleton"));
   }else if(staging){label.textContent="STAGING · MULTI-MODEL SCENE";hint.textContent="Touch a model to select it, then drag to reposition · Orbit with empty-space drag";if(!stageItems.length){controls.target.set(0,.85,0);camera.position.set(0,1.2,3.5);controls.update();}setStatus("Scene staging ready");}else{title.textContent=copy.parts[0];description.textContent=copy.parts[1];label.textContent="MALE EXTERNAL ANATOMY · INTERCHANGEABLE ASSEMBLY";label.style.display="none";hint.textContent="Drag to orbit · Pinch or scroll to zoom";if(!restoreSectionCamera("parts")){controls.target.set(0,.88,.12);camera.position.set(.78,.96,.74);controls.update();}setStatus("External anatomy close-up ready");}
   if(modelCreator&&!suppressModelCreatorAutoBuild){
-   void (async()=>{
-    if(section==="male"){if(!maleReady)await loadMaleModel();await setMaleBodyModel(maleBodyModelId);}
-    else{if(!femaleReady)await loadFemaleModel();await setFemaleBodyModel(femaleBodyModelId);}
-    if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true")buildModelCreatorComponents();
-   })();
+   if(creatorChoice.startsWith("saved:")){
+    const [,savedSex,indexText]=creatorChoice.split(":");const savedList=document.querySelector("#model-saved-list");
+    if(savedList){savedList.value=indexText;document.querySelector("#model-load")?.click();}
+   }else{
+    void (async()=>{
+     if(section==="male"){if(!maleReady)await loadMaleModel();await setMaleBodyModel(maleBodyModelId);}
+     else{if(!femaleReady)await loadFemaleModel();await setFemaleBodyModel(femaleBodyModelId);}
+     if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true")buildModelCreatorComponents();
+    })();
+   }
   }
  }
 
