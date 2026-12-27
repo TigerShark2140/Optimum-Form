@@ -191,6 +191,10 @@ test("Male genital accent is applied only to the explicitly tagged Legacy 1 glan
   assert.match(handler, /object\.userData\?\.surfaceDetail!==\"penis-head\"/);
   assert.doesNotMatch(handler, /externalAnatomyRoot|!\s*\/\^Glans/i);
   const skin = await read("../optimum-3d-editor/src/male-skin.js");
-  assert.match(skin, /partId===\"FMA18247\"\?\"legacy-1-glans\"/);
+  assert.match(skin, /legacyPenilePartIndex=parts\.findIndex\(value=>String\(value\)\.split\("~"\)\[0\]==="FMA322817"\)/);
+  assert.match(skin, /const pubicHairParts=new Set\(\["FMA54319"\]\)/);
+  assert.match(skin, /const scalpHairParts=new Set\(\["FMA54241"\]\)/);
+  assert.match(skin, /sectionKey=isGlans\?"legacy-1-glans":"legacy-1-shaft"/);
+  assert.match(skin, /pubicHairParts\.has\(partId\)/);
   assert.match(main, /object\.userData\.surfaceDetail=\"penis-head\"/);
 });
