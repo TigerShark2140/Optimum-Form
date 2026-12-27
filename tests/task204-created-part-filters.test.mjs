@@ -95,6 +95,12 @@ test("saved external and Legacy 1 category parts only appear in the Male selecto
   assert.match(main, /record\.target==="legacy-1"\|\|record\.target==="external"\?"male":record\.sex/);
 });
 
+test("model-tab saved part dropdowns hide targets that cannot be attached to either body", () => {
+  assert.match(main, /supportedTarget=\["external","legacy-1","male-body","female-body"\]\.includes\(record\.target\)/);
+  assert.match(main, /return supportedTarget&&\(record\.category\|\|"body-parts"\)===category/);
+  assert.match(main, /sameSex=recordSex===sex/);
+});
+
 
 test("newly saved body parts appear in both Male and Female category dropdowns", () => {
   assert.match(main, /crossSafe=item\.kind==="created"&&\["male-body","female-body"\]\.includes\(record\.target\)&&record\.version>=5&&!!record\.sourceBounds/);
