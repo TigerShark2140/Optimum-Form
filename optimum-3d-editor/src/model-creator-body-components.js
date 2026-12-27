@@ -102,6 +102,6 @@ export function buildSkinnedBodyComponentGeometry(geometry,boneNames,component){
  let runStart=0,runMaterial=materials[0]??0;
  for(let face=1;face<=materials.length;face++){const next=materials[face];if(face===materials.length||next!==runMaterial){split.addGroup(runStart,(face-runStart)*3,runMaterial);runStart=face*3;runMaterial=next;}}
  split.computeBoundingBox();split.computeBoundingSphere();
- return{geometry:split,component,faceCount:faces.length,vertexCount:usedVertices.length,sourceFaceCount:result.totalFaces,boundaryFaceCount:result.boundaryFaceCount};
+ return{geometry:split,component,faceCount:faces.length,vertexCount:usedVertices.length,sourceVertexIndices:usedVertices.slice(),sourceFaceCount:result.totalFaces,boundaryFaceCount:result.boundaryFaceCount};
 }
 export const MODEL_CREATOR_BODY_COMPONENTS=COMPONENTS.slice();
