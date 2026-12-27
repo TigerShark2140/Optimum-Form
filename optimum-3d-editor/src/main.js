@@ -17,6 +17,23 @@ import { OrbitControls } from "../../assets/vendor/three/examples/jsm/controls/O
 
 const $=selector=>document.querySelector(selector);
 const canvas=$("#model-canvas"),state=$("#app-state");
+const landscapeAppRoot=document.querySelector(".app"),landscapeWorkspace=$("#editor-panel"),landscapeWidgetStack=$("#landscape-widget-stack");
+const landscapeMovedNodes=[];let landscapeStackActive=false;
+function syncLandscapeWidgetStack(){
+ const landscape=window.matchMedia?window.matchMedia("(orientation:landscape) and (max-height:600px)").matches:window.innerWidth>window.innerHeight&&window.innerHeight<=600;
+ if(landscape&&!landscapeStackActive&&landscapeAppRoot&&landscapeWorkspace&&landscapeWidgetStack){
+  const topWidgets=[...landscapeAppRoot.children].filter(node=>node.matches(".body-model-selector,.parts-view-toolbar,.viewer-part-selector,.model-creator-selector"));
+  const panels=[...landscapeWorkspace.children].filter(node=>node!==landscapeWidgetStack&&!node.classList.contains("viewport"));
+  for(const node of [...topWidgets,...panels]){if(!node.parentNode)continue;landscapeMovedNodes.push({node,parent:node.parentNode,next:node.nextSibling});landscapeWidgetStack.appendChild(node);}
+  landscapeStackActive=true;
+ }else if(!landscape&&landscapeStackActive){
+  for(let index=landscapeMovedNodes.length-1;index>=0;index--){const {node,parent,next}=landscapeMovedNodes[index];if(parent)parent.insertBefore(node,next&&next.parentNode===parent?next:null);}
+  landscapeMovedNodes.length=0;landscapeStackActive=false;
+ }
+}
+window.addEventListener("resize",syncLandscapeWidgetStack,{passive:true});
+window.addEventListener("orientationchange",syncLandscapeWidgetStack,{passive:true});
+syncLandscapeWidgetStack();
 const reducedGraphics=!!(window.matchMedia?.("(pointer: coarse)")?.matches||(navigator.deviceMemory&&navigator.deviceMemory<=4));
 const scene=new THREE.Scene();scene.background=new THREE.Color("#0b1422");
 const camera=new THREE.PerspectiveCamera(35,1,.01,30);
