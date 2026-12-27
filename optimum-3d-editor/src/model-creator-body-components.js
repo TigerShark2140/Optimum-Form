@@ -14,7 +14,7 @@ export function classifyBodyBoneComponent(name){
  if(/head|skull|neck|jaw|eye|teeth|tongue|face|spinecervical|ear(?:l|r)?$/.test(compact))return "head-neck";
  if(/toe|foot|ankle/.test(compact))return side?side+"-foot":null;
  if(/humerus|upperarm|lowerarm|forearm|hand|wrist|elbow|bicep|tricep/.test(compact)||/^(left|right)arm/.test(compact))return side?side+"-arm":null;
- if(/femur|thigh|upperleg|upleg|lowerleg|calf|shin|knee|patella/.test(compact))return side?side+"-leg":null;
+ if(/femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella/.test(compact))return side?side+"-leg":null;
  if(/pelvis|sacrum|lumbar|abdomen|waist|hips/.test(compact))return "lower-torso";
  if(/spine|rib|sternum|chest|clavicle|scapula|shoulder|thoracic/.test(compact))return "upper-torso";
  return null;
