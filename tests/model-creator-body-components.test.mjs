@@ -33,6 +33,23 @@ function fixture(){
  return{geometry,boneNames};
 }
 
+test("compact skin rig, fingers, toes and facial muscle names map to body sections",()=>{
+ const names=[
+  ["Male skin rig · l shoulders","left-arm"],
+  ["Male skin rig · r elbows","right-arm"],
+  ["Male skin rig · l hips","left-leg"],
+  ["Male skin rig · r knees","right-leg"],
+  ["Male skin rig · l ankles","left-foot"],
+  ["Male skin rig · r ankles","right-foot"],
+  ["finger1-1L","left-arm"],
+  ["toe1-1R","right-foot"],
+  ["breastL","upper-torso"],
+  ["levator02L","head-neck"],
+  ["oris02","head-neck"]
+ ];
+ for(const [name,component] of names)assert.equal(classifyBodyBoneComponent(name),component,name);
+});
+
 test("every triangle is assigned once to its strongest anatomical component",()=>{
  const {geometry,boneNames}=fixture();
  const result=classifySkinnedBodyComponents({boneNames,skinIndices:geometry.getAttribute("skinIndex").array,skinWeights:geometry.getAttribute("skinWeight").array,vertexCount:27,triangleIndices:geometry.index.array});
