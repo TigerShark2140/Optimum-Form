@@ -40,7 +40,8 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
 
 test('Legacy 1 keeps recovered source triangles and applies differentiated skin materials', () => {
   assert.match(skin, /FMA322817/);
-  assert.match(skin, /FMA54319/);
+  assert.match(skin, /FMA18247/);
+  assert.match(skin, /pubicHairParts/);
   assert.match(skin, /MeshPhysicalMaterial/);
   assert.match(skin, /isGlans/);
   assert.match(skin, /glansTone/);
