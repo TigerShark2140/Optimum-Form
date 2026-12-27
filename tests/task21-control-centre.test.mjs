@@ -53,8 +53,6 @@ test("Parts colour and appearance groups follow an explicitly selected male or f
 });
 
 test("nipple Colour Match buttons launch the native picker without replacing normal colour controls",()=>{
- const colours=readFileSync(new URL("../optimum-3d-editor/src/control-centre-colours.js",import.meta.url),"utf8");
- const html=readFileSync(new URL("../optimum-3d-editor/index.html",import.meta.url),"utf8");
  assert.match(colours,/control\.dataset\.appearanceDetailKind==="nippleColor"/);
  assert.match(colours,/matchButton\.textContent="Colour Match"/);
  assert.match(colours,/typeof control\.showPicker==="function"/);
