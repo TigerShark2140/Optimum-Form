@@ -1426,7 +1426,8 @@ jobs:
           await page.locator('#model-part-attach').click();
           await page.waitForFunction(() => document.querySelector('#model-part-status')?.textContent?.includes('Added newly created “CI Created Legacy Part”'), null, { timeout: 15000 });
           const attached = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
-          if (!attached.visible) throw new Error('Created Legacy 1 part was listed but not made visible on the Male model: ' + JSON.stringify(attached));
+          const attachmentState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
+          if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
           await page.locator('#external-anatomy-preset').selectOption('legacy-1');
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
           const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
