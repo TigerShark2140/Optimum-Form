@@ -3296,7 +3296,7 @@ function select(tab){
   if(creatorActive&&activeLayer==="skin"){
    buildModelCreatorComponents();
    for(const [component,width] of Object.entries(profile.bodyComponentWidths||{}))if(modelCreatorComponentMeshes.has(component))applyModelCreatorComponentWidth(component,Number(width)||1);
-  }else applySavedModelCreatorWidthsToSourceMeshes(profile);
+  }else{clearModelCreatorComponentMeshes(true);applySavedModelCreatorWidthsToSourceMeshes(profile);}
  });
  $("#model-part-attach")?.addEventListener("click",()=>{
   const saved=readPartsSaves()[Number(partLibrary?.value)];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
