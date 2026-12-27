@@ -10,7 +10,7 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/async function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
  assert.match(main,/transferWeights=createSkinWeightTransferIndex\(\{sourcePositions,sourceIndices,sourceWeights\}\)/);
- assert.match(main,/await transferWeights\.async\(targetPositions,\{chunkSize:192,onProgress:/);
+ assert.match(main,/await transferWeights\.async\(targetPositions,\{chunkSize:1024,onProgress:/);
  assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,mesh\.material\)/);
  assert.match(main,/skinned\.bind\(skeleton\)/);
  assert.match(main,/articulated:true,rigTransfer/);
@@ -29,6 +29,11 @@ test("alternate skin transfer reuses the approved master rig spatial index acros
  assert.match(main,/skinWeightTransferIndexes\.get\(masterBody\)/);
  assert.match(main,/skinWeightTransferIndexes\.set\(masterBody,transferWeights\)/);
  assert.match(main,/if\(!transferWeights\)\{/);
+ assert.match(main,/const targetVertexCount=visibleMeshes\.reduce/);
+ assert.match(main,/const indexBudget=targetVertexCount>=100000\?8000:24000/);
+ assert.match(main,/transferCache=new Map\(\)/);
+ assert.match(main,/skinWeightTransferIndexes\.set\(masterBody,transferCache\)/);
+ assert.match(main,/maxIndexedSourceVertices:indexBudget/);
 });
 
 test("alternate female skin transfer yields in bounded batches and uses compact typed source buffers",()=>{
