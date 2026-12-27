@@ -83,6 +83,12 @@ test("unsupported rig mappings and invalid regions fail safely",()=>{
  assert.throws(()=>classifySkinnedBodyComponents({boneNames,skinIndices:new Uint16Array(8),skinWeights:new Float32Array(8),vertexCount:27}),/four skin indices/);
 });
 
+test("Model Creator lists only complete body skins and excludes the eye-only Male Muscle Detail asset",()=>{
+ assert.match(html,/Male Muscle Detail file is an eye-only mesh/);
+ assert.doesNotMatch(html,/male:male-muscle-detail-v1/);
+ assert.match(html,/value="male:male-by-william-v1"/);
+});
+
 test("Model Creator exposes the model and component selectors above the shared viewer and Control Centre",()=>{
  assert.match(html,/id="model-creator-tab"[^>]*data-section="model-creator"/);
  assert.match(html,/id="model-creator-selector"/);
