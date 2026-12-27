@@ -9,7 +9,7 @@ test("both alternate female skins transfer weights to the approved master skelet
  assert.match(main,/function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/async function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
- assert.match(main,/transferWeights=createSkinWeightTransferIndex\(\{sourcePositions,sourceIndices,sourceWeights\}\)/);
+ assert.match(main,/transferWeights=createSkinWeightTransferIndex\(\{sourcePositions,sourceIndices,sourceWeights,maxIndexedSourceVertices:indexBudget\}\)/);
  assert.match(main,/await transferWeights\.async\(targetPositions,\{chunkSize:1024,onProgress:/);
  assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,mesh\.material\)/);
  assert.match(main,/skinned\.bind\(skeleton\)/);
