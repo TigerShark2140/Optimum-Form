@@ -3304,17 +3304,17 @@ function select(tab){
   if(!viewerPartSelector)return;
   const entries=[...readPartsSaves().map((record,index)=>({record,index})).filter(item=>item.record.target==="external"||item.record.target==="legacy-1").map(item=>({kind:"saved",index:item.index,record:item.record})),...readCreatedParts().map((record,index)=>({kind:"created",index,record})),];
   const categories=["body-parts","genitalia","breasts","clothing","hair","eyes","other"];
-  const visibleFor=category=>entries.filter(item=>{const record=item.record,recordSex=record.target==="legacy-1"||record.target==="external"?"male":record.sex||(record.target==="male-body"?"male":record.target==="female-body"?"female":"other");return(record.category||"body-parts")===category&&(recordSex==="other"||recordSex===sex);});
+  const visibleFor=category=>entries.filter(item=>{const record=item.record,recordSex=record.target==="legacy-1"||record.target==="external"?"male":record.sex||(record.target==="male-body"?"male":record.target==="female-body"?"female":"other"),maleOnly=record.target==="legacy-1"||record.target==="external",sameSex=recordSex==="other"||recordSex===sex,crossSafe=item.kind==="created"&&["male-body","female-body"].includes(record.target)&&record.version>=5&&!!record.sourceBounds;return(record.category||"body-parts")===category&&(maleOnly?sex==="male":sameSex||crossSafe);});
   for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
    const category=select.dataset.viewerPartKind;if(!categories.includes(category))continue;
    const previous=select.value;for(const option of [...select.options])if(option.dataset.savedPart==="true")option.remove();
-   visibleFor(category).forEach(item=>{const option=document.createElement("option");option.value=item.kind+":"+item.index;option.textContent="Saved · "+item.record.name;option.dataset.savedPart="true";select.append(option);});
+   visibleFor(category).forEach(item=>{const recordSex=item.record.sex||(item.record.target==="male-body"?"male":item.record.target==="female-body"?"female":"other"),option=document.createElement("option");option.value=item.kind+":"+item.index;option.textContent="Saved · "+item.record.name+(recordSex==="other"?"":" · "+(recordSex==="male"?"Male":"Female"));option.dataset.savedPart="true";select.append(option);});
    if([...select.options].some(option=>option.value===previous))select.value=previous;
   }
   for(const select of viewerPartSelector.querySelectorAll("[data-viewer-saved-category]")){
    const category=select.dataset.viewerSavedCategory,previous=select.value;select.replaceChildren();
    const matches=visibleFor(category),placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=matches.length?"Choose a saved "+category.replace(/-/g," ")+" part":"No saved "+category.replace(/-/g," ")+" parts";select.append(placeholder);
-   matches.forEach(item=>{const option=document.createElement("option");option.value=item.kind+":"+item.index;option.textContent=item.record.name;option.dataset.savedPart="true";select.append(option);});
+   matches.forEach(item=>{const recordSex=item.record.sex||(item.record.target==="male-body"?"male":item.record.target==="female-body"?"female":"other"),option=document.createElement("option");option.value=item.kind+":"+item.index;option.textContent=item.record.name+(recordSex==="other"?"":" · "+(recordSex==="male"?"Male":"Female"));option.dataset.savedPart="true";select.append(option);});
    if([...select.options].some(option=>option.value===previous))select.value=previous;
   }
  };
