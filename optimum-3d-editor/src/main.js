@@ -2879,7 +2879,8 @@ femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(fe
 function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const requestedSection=tab.dataset.section,modelCreator=requestedSection==="model-creator";
-  const section=modelCreator?((document.querySelector("#creator-model-select")?.value||"male")):requestedSection;
+  const creatorChoice=document.querySelector("#creator-model-select")?.value||"male:base-male-v1";
+  const section=modelCreator?(creatorChoice.startsWith("female:")?"female":"male"):requestedSection;
   const modelCreatorPanel=document.querySelector("#model-creator-selector");
   if(modelCreatorPanel)modelCreatorPanel.hidden=!modelCreator;
   const viewerPartSelector=document.querySelector("#viewer-part-selector");
@@ -2966,7 +2967,18 @@ function select(tab){
 });
  const modelCreatorTab=tabs.find(tab=>tab.dataset.section==="model-creator");
  const creatorModelSelect=$("#creator-model-select");
- creatorModelSelect?.addEventListener("change",()=>{if(modelCreatorTab)select(modelCreatorTab);});
+ creatorModelSelect?.addEventListener("change",()=>{
+  if(!modelCreatorTab)return;
+  const [sex,id]=String(creatorModelSelect.value||"male:base-male-v1").split(":");
+  select(modelCreatorTab);
+  if(sex==="female"){
+   if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;
+   void setFemaleBodyModel(id);
+  }else{
+   if(maleBodyModelSelect)maleBodyModelSelect.value=id;
+   void setMaleBodyModel(id);
+  }
+ });
  // Named model profiles and shared component catalogue (device-local, offline-first).
  const modelProfilesKey="optimum-3d-editor-model-profiles-v1";
  const modelNameInput=$("#model-save-name"),modelList=$("#model-saved-list"),modelStatus=$("#model-save-status");
