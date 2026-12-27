@@ -239,7 +239,7 @@ test("entering Model Creator with a saved model selected reloads that device-loc
 });
 
 test("component geometry reports its source vertex mapping",()=>{
- const {geometry}=fixture();const split=buildSkinnedBodyComponentGeometry(geometry,boneNames,"left-arm");
+ const {geometry,boneNames}=fixture();const split=buildSkinnedBodyComponentGeometry(geometry,boneNames,"left-arm");
  assert.deepEqual(split.sourceVertexIndices,[9,10,11]);split.geometry.dispose();geometry.dispose();
 });
 
