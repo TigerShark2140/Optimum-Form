@@ -215,3 +215,8 @@ test("entering Model Creator from Male or Female preserves the active model unle
  assert.match(main,/if\(modelCreator&&!wasModelCreator&&\(activeSection==="male"\|\|activeSection==="female"\)\)/);
  assert.match(main,/savedSex!==activeSection/);
 });
+
+test("entering Model Creator with a saved model selected reloads that device-local profile",()=>{
+ assert.match(main,/if\(creatorChoice\.startsWith\("saved:"\)\)/);
+ assert.match(main,/savedList\.value=indexText;document\.querySelector\("#model-load"\)\?\.click\(\)/);
+});
