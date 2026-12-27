@@ -494,7 +494,15 @@ jobs:
           const checkedMaleModels = [];
           for (const modelValue of builtInModels.filter(value => value.startsWith('male:')).slice(1)) {
             await page.locator('#creator-model-select').selectOption(modelValue);
-            await page.waitForFunction(expected => window.__optimum3DMale?.bodyModelState?.()?.id === expected, modelValue.split(':')[1], { timeout: 90000 });
+            const expectedMaleId = modelValue.split(':')[1];
+            try {
+              await page.waitForFunction(expected => window.__optimum3DMale?.bodyModelState?.()?.id === expected || window.__optimum3DMale?.lastLoadErrorId === expected, expectedMaleId, { timeout: 90000 });
+            } catch (error) {
+              const diagnostic = await page.evaluate(() => ({ state: window.__optimum3DMale?.bodyModelState?.(), lastLoadError: window.__optimum3DMale?.lastLoadError || null, lastLoadErrorId: window.__optimum3DMale?.lastLoadErrorId || null }));
+              throw new Error('Male variant did not finish loading (' + modelValue + '): ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+            }
+            const maleLoadError = await page.evaluate(() => window.__optimum3DMale?.lastLoadError || null);
+            if (maleLoadError) throw new Error('Male variant load failed (' + modelValue + '): ' + maleLoadError);
             await page.locator('#creator-split-model').tap();
             try {
               await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
