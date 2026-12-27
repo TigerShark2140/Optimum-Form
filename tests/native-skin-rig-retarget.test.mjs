@@ -50,7 +50,8 @@ function parseGlb(buffer) {
 }
 
 test("Male by William native body weights map completely onto the approved master rig", async () => {
-  const source = parseGlb(await readFile(new URL("../optimum-3d-editor/src/male_by_william.glb", import.meta.url)));
+  const sourceBytes = await readFile(new URL("../optimum-3d-editor/src/male_by_william.glb", import.meta.url));
+  const source = parseGlb(sourceBytes);
   const master = parseGlb(await readFile(new URL("../optimum-3d-editor/src/male-base-mesh-base_male.glb", import.meta.url)));
   const sourceNames = source.json.skins[0].joints.map(index => source.json.nodes[index]?.name || "");
   const targetNames = master.json.skins[0].joints.map(index => master.json.nodes[index]?.name || "");
@@ -62,7 +63,7 @@ test("Male by William native body weights map completely onto the approved maste
   const jointBase = source.binary.offset + (jointView.byteOffset || 0) + (jointAccessor.byteOffset || 0);
   const weightBase = source.binary.offset + (weightView.byteOffset || 0) + (weightAccessor.byteOffset || 0);
   const jointStride = jointView.byteStride || 8, weightStride = weightView.byteStride || 16;
-  const bytes = await readFile(new URL("../optimum-3d-editor/src/male_by_william.glb", import.meta.url));
+  const bytes = sourceBytes;
   const used = new Set(); let minWeightSum = Infinity, maxWeightSum = -Infinity;
   for (let vertex = 0; vertex < jointAccessor.count; vertex++) {
     let sum = 0;
