@@ -540,7 +540,7 @@ viewerPartsSexSelect?.addEventListener("change",()=>{
 });
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
- if(select.value.startsWith("saved-")){void attachSavedPartFromDropdown(select.value,sex);return;}
+ if(/^(saved|created|body):/.test(select.value)){void attachSavedPartFromDropdown(select.value,sex);return;}
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
  if(!source)return;
  if(select.multiple){
@@ -551,7 +551,7 @@ viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>
  source.dispatchEvent(new Event("change",{bubbles:true}));
 }));
 viewerPartSelector?.querySelectorAll("[data-viewer-saved-category]").forEach(select=>select.addEventListener("change",()=>{
- const sex=activeSection==="parts"?viewerPartsSex:activeSection==="female"?"female":"male";if(select.value.startsWith("saved-"))void attachSavedPartFromDropdown(select.value,sex);
+ const sex=activeSection==="parts"?viewerPartsSex:activeSection==="female"?"female":"male";if(/^(saved|created|body):/.test(select.value))void attachSavedPartFromDropdown(select.value,sex);
 }));
 refreshViewerPartSelectors("male");
 document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach(source=>source.addEventListener("change",()=>{
@@ -3299,6 +3299,26 @@ function select(tab){
   rows.forEach(item=>{const option=document.createElement("option"),row=item.row,category=(row.category||"body-parts").replace(/-/g," ");option.value=item.kind+":"+item.index;option.textContent=row.name+" · "+category+" · "+(item.kind==="body"?"Body component":item.kind==="created"?"Created part":row.target==="legacy-1"?"Legacy 1":row.target==="external"?"External part":row.target.replace("-body",""));partLibrary.append(option);});
   if([...partLibrary.options].some(option=>option.value===previous))partLibrary.value=previous;
  };
+ const refreshSavedPartCategoryOptions=(sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male")=>{
+  if(!viewerPartSelector)return;
+  const entries=[...readPartsSaves().map((record,index)=>({kind:"saved",index,record})),...readCreatedParts().map((record,index)=>({kind:"created",index,record})),...readBodyComponents().map((record,index)=>({kind:"body",index,record}))];
+  const categories=["body-parts","genitalia","breasts","clothing","hair","eyes","other"];
+  const visibleFor=category=>entries.filter(item=>(item.record.category||"body-parts")===category&&((item.record.sex||"other")==="other"||(item.record.sex||"other")===sex));
+  for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
+   const category=select.dataset.viewerPartKind;if(!categories.includes(category))continue;
+   const previous=select.value;for(const option of [...select.options])if(option.dataset.savedPart==="true")option.remove();
+   visibleFor(category).forEach(item=>{const option=document.createElement("option");option.value=item.kind+":"+item.index;option.textContent="Saved · "+item.record.name;option.dataset.savedPart="true";select.append(option);});
+   if([...select.options].some(option=>option.value===previous))select.value=previous;
+  }
+  for(const select of viewerPartSelector.querySelectorAll("[data-viewer-saved-category]")){
+   const category=select.dataset.viewerSavedCategory,previous=select.value;select.replaceChildren();
+   const matches=visibleFor(category),placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=matches.length?"Choose a saved "+category.replace(/-/g," ")+" part":"No saved "+category.replace(/-/g," ")+" parts";select.append(placeholder);
+   matches.forEach(item=>{const option=document.createElement("option");option.value=item.kind+":"+item.index;option.textContent=item.record.name;option.dataset.savedPart="true";select.append(option);});
+   if([...select.options].some(option=>option.value===previous))select.value=previous;
+  }
+ };
+ window.__refreshSavedPartCategoryOptions=refreshSavedPartCategoryOptions;
+ refreshSavedPartCategoryOptions(activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male");
  const encodePaintBytes=bytes=>{let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary);};
  const decodePaintBytes=value=>{const binary=atob(String(value||"")),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;};
  function captureModelProfile(name){
@@ -3367,7 +3387,7 @@ function select(tab){
    partsTargetSelect.value=target;refreshPartsEditor();partsCreatedCategoryFilter.value=saved.category||"all";partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);partStatus.textContent="Restoring “"+saved.name+"” onto the "+activeSection+" rig…";await loadSelectedBodyComponent();partStatus.textContent="Finished attaching “"+saved.name+"” to the "+activeSection+" model.";
   }
  });
- window.addEventListener("optimum-parts-library-change",refreshComponentLibrary);
+ window.addEventListener("optimum-parts-library-change",()=>{refreshComponentLibrary();refreshSavedPartCategoryOptions(activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male");});
  refreshProfiles();refreshComponentLibrary();stageRefreshChoices();
  const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
  const originalSelectSection=()=>{};
