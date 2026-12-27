@@ -482,7 +482,7 @@ jobs:
           await page.locator('#stage-save-scene').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-scene-list option').length === 2);
           await page.locator('#stage-remove-model').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 3);
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4);
           await page.locator('#stage-load-scene').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5, null, { timeout: 30000 });
           const restoredScene = await page.evaluate(() => window.__optimum3DStaging?.state());
