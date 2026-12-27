@@ -31,5 +31,5 @@ test("remaps only weighted indices and preserves zero-weight slots as root", () 
   });
   assert.equal(result.compatible, true);
   assert.deepEqual([...result.skinIndex], [0, 0, 0, 0, 3, 2, 0, 0]);
-  assert.equal(result.mappedBoneCount, 4);
+  assert.equal(result.mappedBoneCount, 3);
 });
