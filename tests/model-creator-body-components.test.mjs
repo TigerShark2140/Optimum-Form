@@ -170,3 +170,9 @@ test("common Mixamo left/right leg and arm names map to the correct body section
  assert.equal(classifyBodyBoneComponent("arm_l"),"left-arm");
  assert.equal(classifyBodyBoneComponent("leg_r"),"right-leg");
 });
+
+test("component and width controls are disabled on the Skeleton layer and restored on Skin",()=>{
+ assert.match(main,/activeLayer==="skin"&&modelCreatorComponentMeshes\.has\(selectedModelCreatorComponent\)/);
+ assert.match(main,/if\(select\)select\.disabled=true/);
+ assert.match(main,/if\(select\)select\.disabled=false/);
+});
