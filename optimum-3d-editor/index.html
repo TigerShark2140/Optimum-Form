@@ -83,7 +83,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .model-creator-selector{width:100%;min-width:0;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#142238,#0c1420);display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .model-creator-selector h3{margin:0;color:#9fb5d2;font-size:10px;letter-spacing:.14em}
 .model-creator-selector label{display:flex;flex-direction:column;gap:5px;color:#aebed2;font-size:10px;font-weight:700}
-.model-creator-selector select{width:100%;min-height:38px;padding:8px 10px;border:1px solid #344963;border-radius:8px;background:#091321;color:#eef5ff;font-size:12px}.model-creator-selector input[type=range]{width:100%;margin:3px 0;accent-color:#65b4ff}.model-creator-selector output{color:#eef5ff;font-variant-numeric:tabular-nums}
+.model-creator-selector select,.model-creator-selector input[type=text]{width:100%;min-height:38px;padding:8px 10px;border:1px solid #344963;border-radius:8px;background:#091321;color:#eef5ff;font-size:12px}.model-creator-selector input[type=range]{width:100%;margin:3px 0;accent-color:#65b4ff}.model-creator-selector output{color:#eef5ff;font-variant-numeric:tabular-nums}
 .model-creator-selector .note{margin:0;font-size:9px;line-height:1.4;color:#9fb5d2}
 </style>
 </head>
@@ -153,6 +153,10 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <input id="creator-component-width" type="range" min="50" max="150" step="1" value="100" disabled>
 </label>
 <button class="action" id="creator-component-width-reset" type="button" disabled>Reset component width</button>
+<label for="creator-save-name">Save modified model
+<input id="creator-save-name" type="text" maxlength="48" placeholder="Enter a model name">
+</label>
+<button class="action primary" id="creator-save-model" type="button">Save Model</button>
 <p class="note" id="creator-component-status" role="status" aria-live="polite">The selected model stays articulated when divided into independent body sections.</p>
 </section>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
