@@ -2620,12 +2620,16 @@ async function loadStaticMaleModel(id){
  const scale=1.7/size.y;root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  root.visible=false;maleRoot.add(root);root.updateMatrixWorld(true);
  const poseRig=createAlternateMalePoseRig(root,visibleMeshes);
- const nativeRig=!!poseRig.bones.length&&!!poseRig.joints.shoulders.length&&visibleMeshes.some(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
+ const nativeSkinnedMeshes=visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
+ const approvedMaleSkeleton=malePosingBody?.visibleMeshes?.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)?.skeleton||null;
+ const nativeRig=!!poseRig.bones.length&&!!poseRig.joints.shoulders.length&&nativeSkinnedMeshes.length>0&&!!approvedMaleSkeleton&&nativeSkinnedMeshes.every(mesh=>mesh.skeleton.bones.length===approvedMaleSkeleton.bones.length&&mesh.skeleton.bones.every((bone,index)=>bone===approvedMaleSkeleton.bones[index]));
  let rigTransfer;
  if(nativeRig){
-  // Preserve a supplied native rig when the asset already has one.
-  rigTransfer={articulated:true,meshCount:visibleMeshes.length,vertexCount:visibleMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0),boneCount:poseRig.bones.length,sourceRig:"native-mixamo",transferMode:"preserved-source-skin-weights"};
-  root.name=source.label+" · Native Rig Articulated";
+  // Preserve a supplied rig only when it is already the approved Male rig.
+  // Otherwise transfer its neutral-pose surface onto the approved skeleton so
+  // Model Creator and the posing controls operate on one consistent bone set.
+  rigTransfer={articulated:true,meshCount:visibleMeshes.length,vertexCount:visibleMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0),boneCount:poseRig.bones.length,sourceRig:"approved-male-native",transferMode:"preserved-approved-skin-weights"};
+  root.name=source.label+" · Approved Native Rig Articulated";
  }else{
   // Unrigged body studies reuse the approved Male skeleton, matching the
   // same safe skin-weight transfer path used by the alternate Female models.
