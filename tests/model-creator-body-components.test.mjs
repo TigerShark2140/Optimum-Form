@@ -109,3 +109,13 @@ test("Model Creator exposes the Skeleton tab with separate Male and Female rig c
 test("component splitting is disabled while the Skeleton layer is active",()=>{
  assert.match(main,/if\(activeLayer!=="skin"\).*Select the Skin layer before splitting or resizing body components/);
 });
+
+test("Model Creator exposes a separate Male/Female skin-layer selector",()=>{
+ assert.match(html,/id="creator-skin-select"/);
+ assert.match(html,/option value="male">Male skin layer/);
+ assert.match(html,/option value="female">Female skin layer/);
+ assert.match(main,/creatorSkinSelect\?\.addEventListener\("change"/);
+ assert.match(main,/const skinTab=document\.querySelector\("#skin-layer-tab"\)/);
+ assert.match(main,/selectLayer\(skinTab\)/);
+ assert.match(main,/if\(creatorSkinSelect\)creatorSkinSelect\.value=sex/);
+});
