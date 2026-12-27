@@ -2651,7 +2651,7 @@ async function setMaleBodyModel(id){
  window.__optimum3DMale.lastLoadError=null;
  window.__optimum3DMale.lastLoadErrorId=null;
  try{
-  if(id==="male-overlay-v1"){const variant=ensureMaleOverlayVariant();variant.setRegionVisible("head",maleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",maleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-male-v1")await loadStaticMaleModel(id);
+  if(id==="male-overlay-v1"){const variant=ensureMaleOverlayVariant();variant.setRegionVisible("head",maleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",maleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-male-v1"){if(activeSection==="male")setStatus("Preparing Male model · loading skin…");await loadStaticMaleModel(id);}
   maleBodyModelId=id;if(maleBodyModelSelect)maleBodyModelSelect.value=id;
   if(maleStaticModels.get(id)?.poseRig)applyAlternateMalePose(activePoses.male);
   syncMaleBodyVisibility();syncBodyModelSelectors();syncPartsMainModelSelector();if(activeSection==="parts")applyPartsVisibility();selectedPartMesh=null;syncModelEditComponentOptions();
@@ -2744,6 +2744,8 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
     }
    }
    if(!sourceOffset)throw new Error("No source vertices were available for skin weight transfer.");
+   if(activeSection===kind)setStatus("Preparing "+(kind==="female"?"Female":"Male")+" model · building rig index…");
+   await new Promise(resolve=>setTimeout(resolve,0));
    transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights});
    skinWeightTransferIndexes.set(masterBody,transferWeights);
   }
@@ -2758,7 +2760,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
     point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;
     if((vertex+1)%512===0)await new Promise(resolve=>setTimeout(resolve,0));
    }
-   const transfer=await transferWeights.async(targetPositions,{chunkSize:192,onProgress:progress=>{if(kind==="female"&&activeSection==="female")setStatus("Preparing Female model · "+Math.round(progress*100)+"%");}});
+   const transfer=await transferWeights.async(targetPositions,{chunkSize:192,onProgress:progress=>{if(activeSection===kind)setStatus("Preparing "+(kind==="female"?"Female":"Male")+" model · "+Math.round(progress*100)+"%");}});
    maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*position.count;if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig for safe automatic alignment (maximum match "+transfer.maxDistance.toFixed(3)+" m; average "+transfer.averageDistance.toFixed(3)+" m).");
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
