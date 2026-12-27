@@ -137,3 +137,13 @@ test("forearm bones are not mistaken for ear or head bones",()=>{
  assert.equal(classifyBodyBoneComponent("mixamorig:RightForeArm"),"right-arm");
  assert.equal(classifyBodyBoneComponent("mixamorig:LeftForeArm"),"left-arm");
 });
+
+test("Model Creator also lists and loads saved device-local model profiles",()=>{
+ assert.match(main,/group\.dataset\.savedModels="true"/);
+ assert.match(main,/option\.value="saved:"\+\(row\.section/);
+ assert.match(main,/creatorModelSelect\.querySelector\('optgroup\[data-saved-models="true"\]'\)/);
+ assert.match(main,/if\(choice\.startsWith\("saved:"\)\)/);
+ assert.match(main,/\$\("#model-load"\)\?\.click\(\)/);
+ assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
+ assert.match(main,/creatorModelSelect\?\.value\|\|"\)\);/);
+});
