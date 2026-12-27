@@ -690,7 +690,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  if(metadata.length!==1)throw new Error("Legacy Average source mesh metadata is missing or duplicated.");
  const parts=metadata[0].parts;
  if(!Array.isArray(parts))throw new Error("Legacy Average source mesh part catalogue is unavailable.");
- const legacyPartIds=new Set(["FMA322817"]);
+ const legacyPartIds=new Set(["FMA322817","FMA18247"]);
  const partIndices=new Set();
  parts.forEach((value,index)=>{
   const id=String(value).split("~")[0];
@@ -743,18 +743,10 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   for(const vertex of batch.take)partBounds.expandByPoint(new THREE.Vector3(sourcePosition.getX(vertex),sourcePosition.getY(vertex),sourcePosition.getZ(vertex)));
   geometry.boundingBox=partBounds;
   geometry.boundingSphere=new THREE.Sphere(partBounds.getCenter(new THREE.Vector3()),partBounds.getSize(new THREE.Vector3()).length()/2);
-  const size=partBounds.getSize(new THREE.Vector3());
-  const axes=["x","y","z"].sort((a,b)=>size[b]-size[a]);
-  const axis=axes[0],aspectRatio=size[axis]/Math.max(size[axes[1]],1e-6);
-  const low=new THREE.Vector3(),high=new THREE.Vector3();
-  low[axis]=geometry.boundingBox.min[axis];high[axis]=geometry.boundingBox.max[axis];
-  const headAtMin=low.distanceTo(targetCenter)>high.distanceTo(targetCenter);
-  return{...batch,geometry,size,axis,aspectRatio,headAtMin,sourcePartId:String(parts[batch.partIndex]||"").split("~")[0]};
+  return{...batch,geometry,sourcePartId:String(parts[batch.partIndex]||"").split("~")[0]};
  });
- // The source catalogue only carries numeric FMA IDs. Identify the elongated
- // penile region by its geometry, then split its proximal cap into a distinct
- // glans surface so its natural colour is independent of the shaft material.
- const penileRegion=prepared.reduce((best,item)=>!best||item.aspectRatio>best.aspectRatio?item:best,null);
+ // The anatomical catalogue provides the glans as its own FMA18247 region;
+ // keep that source region separate instead of guessing from nearby geometry.
  const group=new THREE.Group();group.name="Legacy 1 · Average Size · recovered original source mesh";
  const regionDiagnostics=[];let faces=0;
  const makeSkinMaterial=(batch,isGlans)=>{
@@ -784,42 +776,11 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   group.add(mesh);
  };
  for(const batch of prepared){
-  const position=batch.geometry.getAttribute("position"),full=batch.take,glans=[],shaft=[];
-  const axisGetter=batch.axis==="x"?"getX":batch.axis==="y"?"getY":"getZ";
-  const axisValue=index=>position[axisGetter](index);
-  const namedGlans=/glans|glans penis|head of penis/i.test(batch.partLabel||"");
-  const isPenile=batch===penileRegion&&!namedGlans;
-  const threshold=batch.headAtMin
-   ?batch.geometry.boundingBox.min[batch.axis]+batch.size[batch.axis]*.20
-   :batch.geometry.boundingBox.max[batch.axis]-batch.size[batch.axis]*.20;
-  if(namedGlans){glans.push(...full);}
-  else if(isPenile){
-   for(let i=0;i+2<full.length;i+=3){
-    const a=full[i],b=full[i+1],c=full[i+2];
-    const centroid=(axisValue(a)+axisValue(b)+axisValue(c))/3;
-    const inHead=batch.headAtMin?centroid<=threshold:centroid>=threshold;
-    (inHead?glans:shaft).push(a,b,c);
-   }
-   if(!glans.length){
-    const ordered=[];
-    for(let i=0;i+2<full.length;i+=3){
-     const a=full[i],b=full[i+1],c=full[i+2];
-     ordered.push({indices:[a,b,c],value:(axisValue(a)+axisValue(b)+axisValue(c))/3});
-    }
-    ordered.sort((a,b)=>batch.headAtMin?a.value-b.value:b.value-a.value);
-    const capCount=Math.max(1,Math.floor(ordered.length*.18));
-    for(let i=0;i<ordered.length;i++)(i<capCount?glans:shaft).push(...ordered[i].indices);
-   }
-  }else{shaft.push(...full);}
+  const full=batch.take,glans=[],shaft=[],namedGlans=batch.sourcePartId==="FMA18247"||/glans|glans penis|head of penis/i.test(batch.partLabel||"");
+  if(namedGlans)glans.push(...full);else shaft.push(...full);
   const fallbackLabel=batch.partLabel||("Source region "+batch.sourcePartId);
-  if(namedGlans){
-   addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
-  }else if(isPenile){
-   addRegionMesh(batch,shaft,"Penile shaft · "+fallbackLabel,false);
-   addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
-  }else{
-   addRegionMesh(batch,shaft,fallbackLabel,false);
-  }
+  if(namedGlans)addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
+  else addRegionMesh(batch,shaft,"Penile shaft · "+fallbackLabel,false);
   regionDiagnostics.push({partId:batch.sourcePartId,label:fallbackLabel,dimensions:batch.size.toArray(),axis:batch.axis,aspectRatio:batch.aspectRatio,triangles:full.length/3,glansTriangles:glans.length/3});
   faces+=full.length/3;batch.geometry.dispose();
  }
