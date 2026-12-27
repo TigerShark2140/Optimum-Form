@@ -2890,10 +2890,12 @@ function clearModelCreatorComponentMeshes(restoreSources=true){
 function hideModelCreatorComponentMeshes(){
  for(const source of modelCreatorComponentSources)if(source?.parent)source.visible=true;
  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
+ const select=document.querySelector("#creator-component-select");if(select)select.disabled=true;
+ syncModelCreatorWidthControl();
 }
 function syncModelCreatorWidthControl(){
  const width=document.querySelector("#creator-component-width"),value=document.querySelector("#creator-component-width-value"),reset=document.querySelector("#creator-component-width-reset");
- const available=modelCreatorComponentMeshes.has(selectedModelCreatorComponent),factor=modelCreatorComponentWidths.get(selectedModelCreatorComponent)||1;
+ const available=activeLayer==="skin"&&modelCreatorComponentMeshes.has(selectedModelCreatorComponent),factor=modelCreatorComponentWidths.get(selectedModelCreatorComponent)||1;
  if(width){width.value=String(Math.round(factor*100));width.disabled=!available;}
  if(value)value.textContent=Math.round(factor*100)+"%";
  if(reset)reset.disabled=!available;
@@ -2940,6 +2942,7 @@ function buildModelCreatorComponents(){
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
   for(const source of modelCreatorComponentSources)source.visible=false;
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=true;
+  const select=document.querySelector("#creator-component-select");if(select)select.disabled=false;
   syncModelCreatorWidthControl();return true;
  }
  clearModelCreatorComponentMeshes(true);
