@@ -57,7 +57,7 @@ test("nipple Colour Match buttons launch the native picker without replacing nor
  assert.match(colours,/matchButton\.textContent="Colour Match"/);
  assert.match(colours,/typeof window\.EyeDropper==="function"/);
  assert.match(colours,/new window\.EyeDropper\(\)\.open\(\)/);
- assert.match(colours,/result\.sRGBHex/);
+ assert.match(colours,/result\?\.sRGBHex/);
  assert.match(colours,/control\.dispatchEvent\(new Event\("change"/);
  assert.match(colours,/typeof control\.showPicker==="function"/);
  assert.match(colours,/control\.showPicker\(\)/);
