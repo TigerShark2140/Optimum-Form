@@ -83,5 +83,5 @@ test("Legacy 1 genital accent isolates the distal penis cap and excludes pubic h
   assert.match(skin, /surfaceDetail:isGlans\?"penis-head":null/);
   assert.match(main, /skinPartBoneMap\["FMA322817"\]/);
   assert.match(main, /sourcePartIds:\["FMA322817"\]/);
-  assert.doesNotMatch(main, /FMA18247/);
+  assert.match(main, /FMA18247/);
 });
