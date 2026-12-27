@@ -2971,17 +2971,21 @@ function buildModelCreatorComponents(){
  const counts=Object.fromEntries(MODEL_CREATOR_BODY_COMPONENTS.map(key=>[key,0]));
  try{
   for(const source of sources){
-   const boneNames=source.skeleton.bones.map(bone=>bone.name);modelCreatorComponentSources.push(source);
+   const boneNames=source.skeleton.bones.map(bone=>bone.name),sourcePosition=source.geometry.getAttribute("position");
+   if(!source.userData.modelCreatorBasePositions||source.userData.modelCreatorBasePositions.length!==sourcePosition.count*3)source.userData.modelCreatorBasePositions=captureModelCreatorBasePositions(source);
+   source.userData.modelCreatorComponentWidths||={};
+   const sourceBase=source.userData.modelCreatorBasePositions;modelCreatorComponentSources.push(source);
    for(const component of MODEL_CREATOR_BODY_COMPONENTS){
     const split=buildSkinnedBodyComponentGeometry(source.geometry,boneNames,component);
     if(!split.faceCount){split.geometry.dispose();continue;}
+    restoreModelCreatorSplitPositions(split,sourceBase);
     const part=source.clone(false);part.geometry=split.geometry;part.material=source.material;
     part.position.copy(source.position);part.quaternion.copy(source.quaternion);part.scale.copy(source.scale);
     part.matrix.copy(source.matrix);part.matrixAutoUpdate=source.matrixAutoUpdate;
     part.bind(source.skeleton,source.bindMatrix.clone());part.bindMode=source.bindMode;
     part.castShadow=source.castShadow;part.receiveShadow=source.receiveShadow;part.frustumCulled=false;
     part.name=(source.name||"Body skin")+" · "+creatorComponentLabels[component];
-    part.userData={...source.userData,modelCreatorComponent:component,modelCreatorSourceName:source.name||"unnamed skin mesh"};
+    part.userData={...source.userData,modelCreatorComponent:component,modelCreatorSourceName:source.name||"unnamed skin mesh",modelCreatorSourceMesh:source,modelCreatorSourceVertexIndices:split.sourceVertexIndices};
     const partPosition=part.geometry.getAttribute("position");part.userData.modelCreatorBasePositions=new partPosition.array.constructor(partPosition.array);
     part.geometry.computeBoundingBox();part.userData.modelCreatorWidthCenter=part.geometry.boundingBox.getCenter(new THREE.Vector3()).toArray();
     part.visible=true;source.parent?.add(part);
@@ -2990,12 +2994,25 @@ function buildModelCreatorComponents(){
    }
    source.visible=false;
   }
+  const sourceOwners=new Map();
+  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){
+   const source=mesh.userData.modelCreatorSourceMesh,indices=mesh.userData.modelCreatorSourceVertexIndices||[];
+   if(!sourceOwners.has(source))sourceOwners.set(source,new Map());
+   const owners=sourceOwners.get(source);for(const index of indices)owners.set(index,(owners.get(index)||0)+1);
+  }
+  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){
+   const owners=sourceOwners.get(mesh.userData.modelCreatorSourceMesh),indices=mesh.userData.modelCreatorSourceVertexIndices||[];
+   mesh.userData.modelCreatorUniqueSourceVertexIndices=indices.filter(index=>owners?.get(index)===1);
+  }
   const available=MODEL_CREATOR_BODY_COMPONENTS.filter(component=>(modelCreatorComponentMeshes.get(component)||[]).length);
   if(!available.length)throw new Error("No anatomical components could be extracted from this model's skin rig.");
   const select=document.querySelector("#creator-component-select");
   if(select){select.innerHTML="";for(const component of available){const option=document.createElement("option");option.value=component;option.textContent=creatorComponentLabels[component]+" · "+counts[component].toLocaleString()+" faces";select.append(option);}selectedModelCreatorComponent=available[0];select.value=selectedModelCreatorComponent;select.disabled=false;}
-  for(const component of available)modelCreatorComponentWidths.set(component,1);
-  modelCreatorComponentKey=desiredKey;syncModelCreatorWidthControl();
+  const restoredWidths=Object.assign({},...sources.map(source=>source.userData.modelCreatorComponentWidths||{}));
+  for(const component of available){const factor=Number(restoredWidths[component]);modelCreatorComponentWidths.set(component,Number.isFinite(factor)&&factor>0?factor:1);}
+  modelCreatorComponentKey=desiredKey;
+  for(const [component,width] of Object.entries(restoredWidths))if(modelCreatorComponentMeshes.has(component)&&Number(width)!==1)applyModelCreatorComponentWidth(component,Number(width));
+  syncModelCreatorWidthControl();
   const status=document.querySelector("#creator-component-status");
   if(status)status.textContent=available.length+" independent components created. "+compatibility.sex+" skin is bound to its approved "+compatibility.sex+" skeleton ("+compatibility.masterBoneCount+" bones). All sections remain visible together.";
   return true;
