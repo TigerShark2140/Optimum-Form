@@ -163,3 +163,10 @@ test("Model Creator can save width-adjusted models locally without opening the h
  assert.match(main,/bodyComponentWidths:modelCreatorComponentKey/);
  assert.match(main,/creatorStatus\.textContent="Saved /);
 });
+
+test("common Mixamo left/right leg and arm names map to the correct body sections",()=>{
+ assert.equal(classifyBodyBoneComponent("mixamorig:LeftLeg"),"left-leg");
+ assert.equal(classifyBodyBoneComponent("mixamorig:RightLeg"),"right-leg");
+ assert.equal(classifyBodyBoneComponent("arm_l"),"left-arm");
+ assert.equal(classifyBodyBoneComponent("leg_r"),"right-leg");
+});
