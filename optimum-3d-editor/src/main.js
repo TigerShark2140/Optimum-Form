@@ -536,9 +536,18 @@ viewerPartsSexSelect?.addEventListener("change",()=>{
 });
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
- const savedOptions=select.multiple?[...select.selectedOptions].filter(option=>/^(saved|created):/.test(option.value)):/^(saved|created):/.test(select.value)?[select.selectedOptions[0]]:[];
- if(savedOptions.length){savedOptions.forEach(option=>{option.selected=false;});void (async()=>{for(const option of savedOptions)await attachSavedPartFromDropdown(option.value,sex);})();return;}
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
+ const savedOptions=select.multiple?[...select.selectedOptions].filter(option=>/^(saved|created):/.test(option.value)):/^(saved|created):/.test(select.value)?[select.selectedOptions[0]]:[];
+ const builtInValues=select.multiple?[...select.selectedOptions].map(option=>option.value).filter(value=>value!=="none"&&!/^(saved|created):/.test(value)):[];
+ if(savedOptions.length){
+  savedOptions.forEach(option=>{option.selected=false;});
+  if(select.multiple&&source?.multiple){
+   const selected=new Set(builtInValues);if(!selected.size)selected.add("none");
+   [...source.options].forEach(option=>option.selected=selected.has(option.value));
+   source.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  void (async()=>{for(const option of savedOptions)await attachSavedPartFromDropdown(option.value,sex);})();return;
+ }
  if(!source)return;
  if(select.multiple){
   const selected=new Set([...select.selectedOptions].map(option=>option.value).filter(value=>value!=="none"));
