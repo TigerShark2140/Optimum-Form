@@ -10,7 +10,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const meta=metadata[0],parts=meta.parts,boxes=meta.boxes;
  if(meta.formatVersion!==1||meta.layer!=="skin"||!Array.isArray(parts)||!Array.isArray(boxes)||parts.length!==boxes.length)throw new Error("Male skin asset has an unsupported part catalogue.");
  if(!skeleton?.bones?.length||!Number.isInteger(rootBoneIndex)||!partBoneMap)throw new Error("Male skin rig is missing its bone and anatomical mapping.");
- const sensitive=new Set(["FMA322817"]);
+ const sensitive=new Set(["FMA322817","FMA18247"]);
  const scalpHairParts=new Set(["FMA54241"]);
  const pubicHairParts=new Set(["FMA54319"]);
  let excludedHairTriangles=0;
@@ -66,15 +66,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  if(sourceSize.y<=0||targetSize.y<=0)throw new Error("Male skin and skeleton bounds cannot be aligned.");
  const scale=targetSize.y/sourceSize.y;
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
- const legacyPenilePartIndex=parts.findIndex(value=>String(value).split("~")[0]==="FMA322817"),legacyPenileBox=legacyPenilePartIndex>=0?boxes[legacyPenilePartIndex]:null;
- let legacyPenileAxis=null,legacyPenileHeadAtMin=false,legacyPenileThreshold=0;
- if(legacyPenileBox?.length>=6){
-  const min=new THREE.Vector3(Number(legacyPenileBox[0]),Number(legacyPenileBox[1]),Number(legacyPenileBox[2])).multiplyScalar(scale).add(offset),max=new THREE.Vector3(Number(legacyPenileBox[3]),Number(legacyPenileBox[4]),Number(legacyPenileBox[5])).multiplyScalar(scale).add(offset),size=max.clone().sub(min);
-  legacyPenileAxis=["x","y","z"].sort((a,b)=>size[b]-size[a])[0];
-  const center=min.clone().add(max).multiplyScalar(.5),low=center.clone(),high=center.clone();low[legacyPenileAxis]=min[legacyPenileAxis];high[legacyPenileAxis]=max[legacyPenileAxis];
-  legacyPenileHeadAtMin=low.distanceTo(targetCenter)>high.distanceTo(targetCenter);
-  legacyPenileThreshold=legacyPenileHeadAtMin?min[legacyPenileAxis]+size[legacyPenileAxis]*.2:max[legacyPenileAxis]-size[legacyPenileAxis]*.2;
- }
+ 
  group.scale.setScalar(scale);group.position.copy(offset);
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
  const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),sectionMappings=new Map(),pendingBatches=[];
@@ -101,11 +93,8 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    // catalogue has FMA322817 for the penis; FMA54319 is excluded pubic hair.
    const edgePoints=[0,1,2].map(v=>new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
    let sectionKey=sectionForPart(partId,partLabel);
-   if(sensitive.has(partId)){
-    let isGlans=false;
-    if(legacyPenileAxis){const center=edgePoints.reduce((sum,point)=>sum+point[legacyPenileAxis]*scale+offset[legacyPenileAxis],0)/3;isGlans=legacyPenileHeadAtMin?center<=legacyPenileThreshold:center>=legacyPenileThreshold;}
-    sectionKey=isGlans?"legacy-1-glans":"legacy-1-shaft";
-   }
+   if(partId==="FMA18247")sectionKey="legacy-1-glans";
+   else if(partId==="FMA322817")sectionKey="legacy-1-shaft";
    const mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    recordSectionEdge(edgePoints[0],edgePoints[1],sectionKey);
@@ -620,7 +609,7 @@ for(const {original,sectionKey,batch,attributes} of pendingBatches){
  if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
  filtered.computeBoundingBox();filtered.computeBoundingSphere();
  const mesh=new THREE.SkinnedMesh(filtered,sectionKey==="legacy-1-glans"?legacyGlansMaterial:sectionKey==="legacy-1-shaft"?legacySkinMaterial:skinMaterial);
- mesh.name=sectionKey==="legacy-1-glans"?"Legacy 1 · Glans":sectionKey==="legacy-1-shaft"?"Legacy 1 · Average Size":"Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;mesh.userData.legacyAnatomyPart=sectionKey.startsWith("legacy-1-");
+ mesh.name=sectionKey==="legacy-1-glans"?"Legacy 1 · Glans":sectionKey==="legacy-1-shaft"?"Legacy 1 · Average Size":"Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;mesh.userData.legacyAnatomyPart=sectionKey.startsWith("legacy-1-");mesh.userData.surfaceDetail=sectionKey==="legacy-1-glans"?"penis-head":null;
  if(sectionKey.startsWith("upper-arm")){mesh.userData.axillaryBridge=true;axillaryBridgeSections.add(sectionKey);}
  mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
 }
