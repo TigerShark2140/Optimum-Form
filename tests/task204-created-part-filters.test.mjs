@@ -96,6 +96,13 @@ test("saved external and Legacy 1 category parts only appear in the Male selecto
 });
 
 
+test("newly saved body parts appear in both Male and Female category dropdowns", () => {
+  assert.match(main, /crossSafe=item\.kind==="created"&&\["male-body","female-body"\]\.includes\(record\.target\)&&record\.version>=5&&!!record\.sourceBounds/);
+  assert.match(main, /maleOnly\?sex==="male":sameSex\|\|crossSafe/);
+  assert.match(main, /recordSex==="male"\?"Male":"Female"/);
+});
+
+
 test("clothing selector can attach more than one saved clothing part in a single selection", () => {
   assert.match(main, /const savedOptions=select\.multiple\?\[\.\.\.select\.selectedOptions\]\.filter\(option=>\/\^\(saved\|created\):\/\.test\(option\.value\)\)/);
   assert.match(main, /for\(const option of savedOptions\)await attachSavedPartFromDropdown\(option\.value,sex\)/);
