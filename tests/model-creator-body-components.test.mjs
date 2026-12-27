@@ -132,3 +132,8 @@ test("all selected skins are checked against the matching sex-specific master sk
  assert.match(main,/bindAlternateFemaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/compatibility\.masterBoneCount/);
 });
+
+test("forearm bones are not mistaken for ear or head bones",()=>{
+ assert.equal(classifyBodyBoneComponent("mixamorig:RightForeArm"),"right-arm");
+ assert.equal(classifyBodyBoneComponent("mixamorig:LeftForeArm"),"left-arm");
+});
