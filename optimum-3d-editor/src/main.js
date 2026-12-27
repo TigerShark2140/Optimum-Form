@@ -2910,6 +2910,7 @@ function applyModelCreatorComponentWidth(component,factor){
 }
 function buildModelCreatorComponents(){
  const panel=document.querySelector("#model-creator-selector");if(!panel||panel.hidden)return false;
+ if(activeLayer!=="skin"){const status=document.querySelector("#creator-component-status");if(status)status.textContent="Select the Skin layer before splitting or resizing body components.";return false;}
  const desiredKey=activeSection+":"+(activeSection==="female"?femaleBodyModelId:maleBodyModelId);
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
   for(const source of modelCreatorComponentSources)source.visible=false;
