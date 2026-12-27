@@ -30,9 +30,12 @@ test("saved welded parts preserve category, target and triangle geometry", () =>
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
 });
 
-test("saved welded parts reload only to their original target as one editable mesh", () => {
+test("saved welded parts preserve transforms and can be aligned across Male and Female body targets", () => {
   const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
-  assert.match(load, /record\.target!==partsTargetSelect\.value/);
+  assert.match(load, /sameTarget=record\.target===target/);
+  assert.match(load, /crossBodyTarget=\["male-body","female-body"\]\.includes\(record\.target\)&&\["male-body","female-body"\]\.includes\(target\)/);
+  assert.match(load, /if\(!sameTarget&&!crossBodyTarget\)/);
+  assert.match(load, /if\(crossBodyTarget&&!sameTarget&&\(!record\.sourceBounds\|\|record\.version<5\)\)/);
   assert.match(load, /new THREE\.Float32BufferAttribute\(record\.geometry\.positions,3\)/);
   assert.match(load, /isWeldedPart:true,isIndependentDuplicate:true/);
   assert.match(load, /group\.userData\.meshUnionComplete=true/);
