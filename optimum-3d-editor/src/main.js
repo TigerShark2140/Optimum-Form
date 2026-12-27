@@ -2696,7 +2696,14 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
  if(!skeleton?.bones?.length||skeleton.bones.length<100)throw new Error("The approved "+kind+" master skeleton is incomplete.");
  for(const mesh of sourceMeshes)if(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index]))throw new Error("The approved body skin meshes do not share one compatible skeleton.");
  const savedPose=masterBody.all.map(bone=>({bone,delta:{...(bone.userData.optimumDelta||{x:0,y:0,z:0})}}));
- let transferWeights=skinWeightTransferIndexes.get(masterBody)||null;
+ // High-density unweighted exports can exceed 190k vertices. Use a lighter
+ // spatial index for those models while retaining the full-resolution target
+ // mesh and the standard denser index for ordinary alternate bodies.
+ const targetVertexCount=visibleMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
+ const indexBudget=targetVertexCount>=100000?8000:24000;
+ let transferCache=skinWeightTransferIndexes.get(masterBody);
+ if(!transferCache){transferCache=new Map();skinWeightTransferIndexes.set(masterBody,transferCache);}
+ let transferWeights=transferCache.get(indexBudget)||null;
  try{
   savedPose.forEach(({bone})=>resetPosingBodyJoint(bone));
   masterRoot.updateWorldMatrix(true,true);masterBody.scene.updateWorldMatrix(true,true);root.updateWorldMatrix(true,true);
@@ -2732,8 +2739,8 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    if(!sourceOffset)throw new Error("No source vertices were available for skin weight transfer.");
    if(activeSection===kind)setStatus("Preparing "+(kind==="female"?"Female":"Male")+" model · building rig index…");
    await new Promise(resolve=>setTimeout(resolve,0));
-   transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights});
-   skinWeightTransferIndexes.set(masterBody,transferWeights);
+   transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,maxIndexedSourceVertices:indexBudget});
+   transferCache.set(indexBudget,transferWeights);
   }
   root.updateWorldMatrix(true,true);masterRoot.updateWorldMatrix(true,true);
   let transferredVertices=0,convertedMeshes=0,maxTransferDistance=0,totalTransferDistance=0;
@@ -2746,7 +2753,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
     point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;
     if((vertex+1)%512===0)await new Promise(resolve=>setTimeout(resolve,0));
    }
-   const transfer=await transferWeights.async(targetPositions,{chunkSize:192,onProgress:progress=>{if(activeSection===kind)setStatus("Preparing "+(kind==="female"?"Female":"Male")+" model · "+Math.round(progress*100)+"%");}});
+   const transfer=await transferWeights.async(targetPositions,{chunkSize:1024,onProgress:progress=>{if(activeSection===kind)setStatus("Preparing "+(kind==="female"?"Female":"Male")+" model · "+Math.round(progress*100)+"%");}});
    maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*position.count;if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig for safe automatic alignment (maximum match "+transfer.maxDistance.toFixed(3)+" m; average "+transfer.averageDistance.toFixed(3)+" m).");
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
