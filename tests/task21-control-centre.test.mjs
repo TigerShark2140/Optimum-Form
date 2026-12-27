@@ -51,3 +51,18 @@ test("Parts colour and appearance groups follow an explicitly selected male or f
   assert.match(colours, /target==="female-body"\?"female":target==="male-body"\?"male"/);
   assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
 });
+
+test("nipple Colour Match buttons launch the native picker without replacing normal colour controls",()=>{
+ const colours=readFileSync(new URL("../optimum-3d-editor/src/control-centre-colours.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../optimum-3d-editor/index.html",import.meta.url),"utf8");
+ assert.match(colours,/control\.dataset\.appearanceDetailKind==="nippleColor"/);
+ assert.match(colours,/matchButton\.textContent="Colour Match"/);
+ assert.match(colours,/typeof control\.showPicker==="function"/);
+ assert.match(colours,/control\.showPicker\(\)/);
+ assert.match(colours,/catch\(_\)\{control\.click\(\);\}/);
+ assert.match(colours,/item\.append\(control\)/);
+ assert.match(html,/\.control-centre-colour-match/);
+ assert.match(html,/id="control-centre-colours"/);
+ assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
+ assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
+});
