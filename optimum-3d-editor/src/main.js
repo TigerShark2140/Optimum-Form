@@ -2999,7 +2999,7 @@ function select(tab){
   skinLayerNotice.hidden=activeLayer==="skin"||parts||(male&&maleReady)||(female&&femaleSkinLayer?.ready);
   skinLayerNotice.textContent=female?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   canvas.style.display="block";label.style.display="";hint.style.display="";
-  placeholder.hidden=true;rigPanel.hidden=parts||staging||modelCreator;stagingPanel.hidden=!staging;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts||staging||modelCreator;
+  placeholder.hidden=true;rigPanel.hidden=parts||staging||modelCreator;stagingPanel.hidden=!staging;$("#apparel-panel").hidden=!parts;document.querySelector(".layer-tabs").hidden=parts||staging;
   maleRoot.visible=male||parts;femaleRoot.visible=female;if(parts){refreshPartsEditor();syncPartsViewButtons();syncPartsEmptyState();}stageItems.forEach(item=>item.root.visible=staging);if(staging){stageRefreshChoices();label.textContent="STAGING · MULTI-MODEL SCENE";hint.textContent="Touch a model to select it, then drag to reposition · Orbit with empty-space drag";setStatus("Scene staging ready");stageRefresh();if(stageItems.length)stageFrame();}
   document.querySelectorAll('[data-widget-id="saved-models"],[data-widget-id="parts-library"]').forEach(widget=>widget.hidden=parts);
   document.querySelectorAll('[data-widget-id="external-anatomy"],[data-widget-id="interchangeable-assembly"],[data-widget-id="apparel-placement"]').forEach(widget=>widget.hidden=!male);
@@ -3032,7 +3032,7 @@ function select(tab){
  })();
  function selectLayer(tab){
   layerTabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));
-  activeLayer=tab.dataset.layer;if(activeSection==="male"&&activeLayer==="skin"&&maleReady&&!maleSkinReady){setStatus("Loading male skin layer");void loadMaleSkin();}syncBodyModelSelectors();syncControlCentreModes();
+  activeLayer=tab.dataset.layer;const creatorActive=document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true";if(creatorActive&&activeLayer==="skeleton")hideModelCreatorComponentMeshes();if(activeSection==="male"&&activeLayer==="skin"&&maleReady&&!maleSkinReady){setStatus("Loading male skin layer");void loadMaleSkin();}syncBodyModelSelectors();syncControlCentreModes();
  $("#model-editing-widget").hidden=activeSection==="parts";$("#model-erasing-widget").hidden=activeSection==="parts";
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";syncModelEditComponentOptions();
   legacyAnatomyRoot.visible=externalAnatomySelect.value==="legacy-1"&&activeSection==="male"&&activeLayer==="skin"&&!partsLegacyRemoved;syncLegacyPelvicSurfaceVisibility();
@@ -3055,6 +3055,7 @@ function select(tab){
   else if(activeSection==="male"&&maleSkinReady){label.textContent="MALE SKIN · ARTICULATED OUTER SHELL";setStatus("Male skin shell loaded · articulated sections");}
   else if(activeSection==="female"&&femaleSkinLayer?.ready){label.textContent=(femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1")?"FEMALE SKIN · ARTICULATED OUTER SHELL":"FEMALE SKIN · NON-ARTICULATED MODEL";setStatus((femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"||!!femaleStaticModels.get(femaleBodyModelId)?.articulated)?"Female skin shell loaded · articulated sections":"Non-articulated female model loaded");}
   else setStatus("Skin layer workspace · awaiting skin asset");
+  if(creatorActive&&activeLayer==="skin")buildModelCreatorComponents();
  }
  layerTabs.forEach(tab=>{
   const activate=()=>selectLayer(tab);
@@ -3074,11 +3075,24 @@ function select(tab){
  tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;select(tabs[n]);tabs[n].focus();});
 });
  const modelCreatorTab=tabs.find(tab=>tab.dataset.section==="model-creator");
- const creatorModelSelect=$("#creator-model-select");
+ const creatorModelSelect=$("#creator-model-select"),creatorSkeletonSelect=$("#creator-skeleton-select");
+ creatorSkeletonSelect?.addEventListener("change",()=>{
+  if(!modelCreatorTab)return;
+  const sex=creatorSkeletonSelect.value==="female"?"female":"male",id=sex==="female"?"base-female-v1":"base-male-v1";
+  if(creatorModelSelect)creatorModelSelect.value=sex+":"+id;
+  clearModelCreatorComponentMeshes(true);
+  suppressModelCreatorAutoBuild=true;select(modelCreatorTab);suppressModelCreatorAutoBuild=false;
+  void (async()=>{
+   if(sex==="female"){if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;await setFemaleBodyModel(id);}
+   else{if(maleBodyModelSelect)maleBodyModelSelect.value=id;await setMaleBodyModel(id);}
+   const skeletonTab=document.querySelector("#skeleton-layer-tab");if(skeletonTab)selectLayer(skeletonTab);
+  })();
+ });
  creatorModelSelect?.addEventListener("change",()=>{
   if(!modelCreatorTab)return;
   clearModelCreatorComponentMeshes(true);
   const [sex,id]=String(creatorModelSelect.value||"male:base-male-v1").split(":");
+  if(creatorSkeletonSelect)creatorSkeletonSelect.value=sex==="female"?"female":"male";
   suppressModelCreatorAutoBuild=true;select(modelCreatorTab);suppressModelCreatorAutoBuild=false;
   void (async()=>{
    if(sex==="female"){if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;await setFemaleBodyModel(id);}
