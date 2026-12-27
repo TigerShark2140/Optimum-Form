@@ -80,3 +80,8 @@ test("each saved-part category is available from Male, Female and Parts selector
   assert.match(main, /attachSavedPartFromDropdown\(select\.value,sex\)/);
   assert.match(main, /window\.addEventListener\("optimum-parts-library-change",\(\)=>\{refreshComponentLibrary\(\);refreshSavedPartCategoryOptions/);
 });
+
+
+test("saved external and Legacy 1 category parts only appear in the Male selectors", () => {
+  assert.match(main, /record\.target==="legacy-1"\|\|record\.target==="external"\?"male":record\.sex/);
+});
