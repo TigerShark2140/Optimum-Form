@@ -1007,6 +1007,24 @@ jobs:
           for (const widget of ['external-anatomy','interchangeable-assembly','apparel-placement']) if (await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible()) throw new Error('Male-only optional anatomy controls must stay hidden on the female screen: ' + widget);
           const femaleRigOrder = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
           if (JSON.stringify(femaleRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Female tab did not retain the shared rig widget order.');
+          await page.locator('#male-tab').click();
+          await page.locator('#skin-layer-tab').click();
+          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.waitForFunction(() => {
+            const state = window.__optimum3DEditor?.legacyAnatomyState?.();
+            return state?.visible && state?.pick;
+          }, null, { timeout: 20000 });
+          const legacyDragBefore = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
+          if (!legacyDragBefore.pick) throw new Error('Legacy 1 did not expose a draggable surface point on the Male tab.');
+          await page.mouse.move(legacyDragBefore.pick.x, legacyDragBefore.pick.y);
+          await page.mouse.down();
+          await page.mouse.move(legacyDragBefore.pick.x + 36, legacyDragBefore.pick.y + 14, { steps: 6 });
+          await page.mouse.up();
+          const legacyDragAfter = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
+          const legacyDragDistance = Math.hypot(...legacyDragAfter.position.map((value, index) => value - legacyDragBefore.position[index]));
+          if (legacyDragDistance < .005) throw new Error('Legacy 1 select/drag did not move the component on the Male tab: ' + JSON.stringify({before:legacyDragBefore,after:legacyDragAfter}));
+          await page.evaluate(position => window.__optimum3DEditor.setLegacyAnatomyPosition(position), legacyDragBefore.position);
+          console.log('LEGACY_1_MALE_TAB_DRAG_VALIDATION', JSON.stringify({before:legacyDragBefore.position,after:legacyDragAfter.position,distance:legacyDragDistance}));
           await page.locator('#parts-tab').click();
           if (await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Rig and pose controls must be hidden in Parts & Apparel.');
           await page.locator('#parts-target').selectOption('legacy-1');
