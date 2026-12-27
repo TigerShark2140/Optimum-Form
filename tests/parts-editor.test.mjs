@@ -39,8 +39,8 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
 });
 
 test('Legacy 1 splits the distal penis surface into a separately coloured glans', () => {
-  assert.match(skin, /FMA322817/);
-  assert.match(skin, /const sensitive=new Set\\(\\["FMA322817","FMA18247"\\]\\)/);\n  assert.match(skin, /namedGlans=batch.sourcePartId==="FMA18247"/);
+  assert.match(skin, /const sensitive=new Set\\(\\["FMA322817","FMA18247"\\]\\)/);
+  assert.match(skin, /namedGlans=batch.sourcePartId==="FMA18247"/);
   assert.match(skin, /pubicHairParts/);
   assert.match(skin, /legacyPenileAxis/);
   assert.match(skin, /legacy-1-glans/);
