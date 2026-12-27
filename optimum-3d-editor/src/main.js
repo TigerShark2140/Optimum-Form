@@ -1817,7 +1817,16 @@ function loadCreatedPart(){
  }
  combinedPartGroups.push(group);refreshPartsEditor();populateCombineSelect();partsMessage(record.geometry?"Loaded “"+record.name+"” as one welded mesh.":"Loaded “"+record.name+"” as an editable legacy assembly preview.");
 }
+function centerPartsMeshPivot(mesh){
+ if(!mesh?.isMesh||mesh.isSkinnedMesh||mesh.userData?.partsPivotCentered||!mesh.geometry?.getAttribute("position"))return;
+ const geometry=mesh.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();if(!geometry.boundingBox)return;
+ const center=geometry.boundingBox.getCenter(new THREE.Vector3());if(![center.x,center.y,center.z].every(Number.isFinite))return;
+ mesh.geometry=geometry.clone();mesh.geometry.translate(-center.x,-center.y,-center.z);mesh.geometry.computeBoundingBox();
+ if(mesh.userData.partsBaseGeometry){mesh.userData.partsBaseGeometry=mesh.userData.partsBaseGeometry.clone();mesh.userData.partsBaseGeometry.translate(-center.x,-center.y,-center.z);mesh.userData.partsBaseGeometry.computeBoundingBox();}
+ mesh.position.add(center.clone().multiply(mesh.scale).applyQuaternion(mesh.quaternion));mesh.userData.partsPivotCentered=true;mesh.updateMatrixWorld(true);
+}
 function selectPartsMesh(mesh){
+ if(activeSection==="parts"&&mesh)centerPartsMeshPivot(mesh);
  selectedPartMesh=mesh||null;
  const meshes=getCurrentEditableMeshes(),index=meshes.indexOf(selectedPartMesh);
  if(partsComponentSelect){partsComponentSelect.innerHTML="";meshes.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=item.name||("Component "+(i+1));partsComponentSelect.append(option);});partsComponentSelect.disabled=!meshes.length;if(index>=0)partsComponentSelect.value=String(index);}
