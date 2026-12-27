@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
+import {readFileSync} from "node:fs";
+const main=readFileSync(new URL("../optimum-3d-editor/src/main.js",import.meta.url),"utf8");
+const html=readFileSync(new URL("../optimum-3d-editor/index.html",import.meta.url),"utf8");
 import {MODEL_CREATOR_BODY_COMPONENTS,classifyBodyBoneComponent,classifySkinnedBodyComponents,buildSkinnedBodyComponentGeometry} from "../optimum-3d-editor/src/model-creator-body-components.js";
 
 test("bone names resolve to all nine requested body components",()=>{
@@ -61,4 +64,19 @@ test("unsupported rig mappings and invalid regions fail safely",()=>{
  const unknown=Array(27).fill("unmapped_bone");
  assert.throws(()=>classifySkinnedBodyComponents({boneNames:unknown,skinIndices:geometry.getAttribute("skinIndex").array,skinWeights:geometry.getAttribute("skinWeight").array,vertexCount:27}),/not expose enough recognized/);
  assert.throws(()=>classifySkinnedBodyComponents({boneNames,skinIndices:new Uint16Array(8),skinWeights:new Float32Array(8),vertexCount:27}),/four skin indices/);
+});
+
+test("Model Creator exposes the model and component selectors above the shared viewer and Control Centre",()=>{
+ assert.match(html,/id="model-creator-tab"[^>]*data-section="model-creator"/);
+ assert.match(html,/id="model-creator-selector"/);
+ assert.match(html,/id="creator-model-select"/);
+ assert.match(html,/id="creator-split-model"/);
+ assert.match(html,/id="creator-component-select"/);
+ assert.ok(html.indexOf('id="model-creator-selector"')<html.indexOf('id="editor-panel"'));
+ assert.ok(html.indexOf('id="model-canvas"')<html.indexOf('id="control-centre"'));
+ assert.match(main,/buildSkinnedBodyComponentGeometry/);
+ assert.match(main,/function buildModelCreatorComponents\(\)/);
+ assert.match(main,/part\.bind\(source\.skeleton,source\.bindMatrix\.clone\(\)\)/);
+ assert.match(main,/modelCreatorComponentMeshes\.get\(component\)\.push\(part\)/);
+ assert.match(main,/source\.visible=false/);
 });
