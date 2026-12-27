@@ -2077,6 +2077,9 @@ function partsPointerRay(event){
  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);return raycaster;
 }
 function handlePartsPointerDown(event){
+ // Legacy 1 is an attachment under the Male root, not part of the body mesh list.
+ // Give it first pick priority so the general skin selector cannot swallow its drag.
+ if(activeSection==="male"&&legacyAnatomyRoot.visible){beginMaleAppearanceDrag(event);if(maleAppearanceDrag)return;}
  const modelMode=(activeSection==="male"||activeSection==="female")&&activeLayer==="skin";
  const tool=activeSection==="parts"?partsTool:modelMode?modelEditTool:"off";
  if(!["select","erase","move","paint","extract"].includes(tool))return;
