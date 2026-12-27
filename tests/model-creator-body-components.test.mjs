@@ -194,7 +194,7 @@ test("component splitting preserves interleaved GLTF vertex and skin attributes"
 });
 
 test("phone navigation keeps all five editor tabs on one row",()=>{
- const mobile=html.slice(html.indexOf("@media(max-width:760px)"),html.indexOf("@media(max-width:390px)"));
+ const mobile=html.slice(html.indexOf("@media(max-width:760px)"),html.indexOf("</style>"));
  assert.match(mobile,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
  assert.match(mobile,/font-size:9px;line-height:1\.12/);
 });
