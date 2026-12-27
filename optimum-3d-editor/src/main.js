@@ -2930,6 +2930,35 @@ function applyModelCreatorComponentWidth(component,factor){
  }
  modelCreatorComponentWidths.set(component,factor);syncModelCreatorWidthControl();
 }
+function applySavedModelCreatorWidthsToSourceMeshes(profile){
+ const widths=profile?.bodyComponentWidths||{};
+ if(!Object.keys(widths).length)return false;
+ const sources=getCurrentEditableMeshes().filter(mesh=>mesh?.isSkinnedMesh&&mesh.skeleton);
+ if(!sources.length)return false;
+ for(const source of sources){
+  const position=source.geometry.getAttribute("position");
+  if(!source.userData.modelCreatorBasePositions||source.userData.modelCreatorBasePositions.length!==position.count*3)source.userData.modelCreatorBasePositions=captureModelCreatorBasePositions(source);
+  const base=source.userData.modelCreatorBasePositions,boneNames=source.skeleton.bones.map(bone=>bone.name),records=[],owners=new Map();
+  source.userData.modelCreatorComponentWidths={...widths};
+  for(const component of MODEL_CREATOR_BODY_COMPONENTS){
+   const split=buildSkinnedBodyComponentGeometry(source.geometry,boneNames,component);
+   if(!split.faceCount){split.geometry.dispose();continue;}
+   restoreModelCreatorSplitPositions(split,base);
+   const center=split.geometry.boundingBox.getCenter(new THREE.Vector3()).toArray(),indices=split.sourceVertexIndices||[];
+   for(const index of indices)owners.set(index,(owners.get(index)||0)+1);
+   records.push({component,center,indices});split.geometry.dispose();
+  }
+  for(const record of records){
+   const factor=Number(widths[record.component]);const safeFactor=Number.isFinite(factor)&&factor>0?factor:1,axes=modelCreatorWidthAxes(record.component);
+   for(const sourceIndex of record.indices){
+    if(owners.get(sourceIndex)!==1)continue;
+    for(const axis of axes){const axisIndex=axis==="x"?0:axis==="y"?1:2,baseIndex=sourceIndex*3+axisIndex;setModelCreatorPositionComponent(position,sourceIndex,axis,record.center[axisIndex]+(base[baseIndex]-record.center[axisIndex])*safeFactor);}
+   }
+  }
+  position.needsUpdate=true;source.geometry.computeVertexNormals();source.geometry.computeBoundingBox();source.geometry.computeBoundingSphere();
+ }
+ return true;
+}
 function getModelCreatorSelectedSkinMeshes(){
  if(activeSection==="female"){
   if(femaleBodyModelId==="female-overlay-v1")return femaleOverlayVariant?.visibleMeshes?.()||[];
