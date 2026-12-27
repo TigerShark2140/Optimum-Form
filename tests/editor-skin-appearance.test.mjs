@@ -168,3 +168,13 @@ test("male and female clothing are cut from the exact visible articulated posing
   assert.ok(renderer.includes("size.x*1.12"));
   assert.ok(renderer.includes("size.z*1.24"));
 });
+
+
+test("Select / Drag component activates move mode for the Male and Female skin editor", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const html = await read("../optimum-3d-editor/index.html");
+  assert.match(html, /id="model-edit-select"[^>]*>Select \/ Drag component</);
+  assert.match(main, /\$\("#model-edit-select"\)\?\.addEventListener\("click",\(\)=>\{modelEditTool="move";const tool=\$\("#model-edit-tool"\);if\(tool\)tool\.value="move";canvas\.style\.cursor="grab"/);
+  assert.match(main, /if\(tool==="move"\)\{[\s\S]*?partsDragState=\{mesh:hit\.object/);
+  assert.match(main, /partsDragState\.mesh\.position\.copy\(local\)/);
+});
