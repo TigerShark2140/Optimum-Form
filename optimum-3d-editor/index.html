@@ -87,6 +87,29 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .model-creator-selector .note{margin:0;font-size:9px;line-height:1.4;color:#9fb5d2}
 .control-centre-colour-match{width:100%;min-height:27px;padding:5px 7px;border:1px solid #547da8;border-radius:6px;background:#142b43;color:#dcecff;font-size:9px;font-weight:700;letter-spacing:.02em;cursor:pointer;touch-action:manipulation}
 .control-centre-colour-match:active{background:#1b4268}
+
+/* Landscape phone workspace: keep the live 3D viewer visible beside a separately scrolling control column. */
+@media (orientation:landscape) and (max-height:600px){
+ html,body{height:100%;overflow:hidden}
+ .app{width:100%;max-width:none;height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+ .tabs{padding:5px 0;gap:5px}
+ .tab{min-height:34px;font-size:10px;padding:3px 2px}
+ .layer-tabs{padding:0 0 5px;gap:5px}
+ .layer-tab{min-height:29px;padding:4px 6px;font-size:9px}
+ .workspace{height:100%;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;padding:0 0 5px;overflow:hidden}
+ .viewport{height:100%;min-height:0;border-radius:12px}
+ #model-canvas{height:100%;min-height:0}
+ .panel{height:100%;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;padding:8px}
+ .panel>h3{grid-column:1/-1}
+ .panel .group{min-width:0;padding-bottom:7px}
+ .panel .group:last-child{grid-column:1/-1}
+ .panel select,.panel input[type=text]{font-size:10px;padding:6px;margin-top:4px}
+ .panel .note,.panel label{font-size:9px;line-height:1.35}
+ .panel button.action{font-size:9px;padding:6px 5px}
+ .placement-grid{gap:5px 7px}
+ .viewer-part-selector{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:6px;margin-bottom:5px}
+ footer{padding:4px 3px;font-size:8px;min-height:18px}
+}
 </style>
 </head>
 <body>
