@@ -81,12 +81,32 @@ function compactAttribute(attribute,sourceVertexIndices){
  if(attribute.gpuType!==undefined)copy.gpuType=attribute.gpuType;
  return copy;
 }
+function ensureLowerTorsoGeometryFallback(result,geometry,sourceIndex){
+ if(result.faceGroups["lower-torso"].length||!result.faceGroups["upper-torso"].length)return;
+ const position=geometry.getAttribute("position");
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(let vertex=0;vertex<position.count;vertex++){
+  const x=position.getX(vertex),y=position.getY(vertex);
+  minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+ }
+ const height=maxY-minY;if(!(height>1e-6))return;
+ const centerX=(minX+maxX)/2,halfWidth=Math.max((maxX-minX)*.18,height*.06);
+ const lowerY=minY+height*.38,upperY=minY+height*.54,remaining=[];
+ for(const face of result.faceGroups["upper-torso"]){
+  const offset=face*3,vertices=[0,1,2].map(c=>sourceIndex?sourceIndex[offset+c]:offset+c);
+  let x=0,y=0;for(const vertex of vertices){x+=position.getX(vertex)/3;y+=position.getY(vertex)/3;}
+  if(y>=lowerY&&y<=upperY&&Math.abs(x-centerX)<=halfWidth)result.faceGroups["lower-torso"].push(face);
+  else remaining.push(face);
+ }
+ result.faceGroups["upper-torso"]=remaining;
+}
 export function buildSkinnedBodyComponentGeometry(geometry,boneNames,component){
  if(!geometry||typeof geometry.getAttribute!=="function")throw new TypeError("A source BufferGeometry is required.");
  if(!COMPONENTS.includes(component))throw new RangeError("Unknown Model Creator body component.");
  const position=geometry.getAttribute("position"),skinIndex=geometry.getAttribute("skinIndex"),skinWeight=geometry.getAttribute("skinWeight");
  if(!position||!skinIndex||!skinWeight)throw new Error("Source geometry must contain position, skinIndex and skinWeight attributes.");
  const sourceIndex=geometry.index?.array||null,result=classifySkinnedBodyComponents({boneNames,skinIndices:flattenAttribute(skinIndex),skinWeights:flattenAttribute(skinWeight),vertexCount:position.count,triangleIndices:sourceIndex});
+ ensureLowerTorsoGeometryFallback(result,geometry,sourceIndex);
  const faces=result.faceGroups[component],usedVertices=[],indices=[],vertexMap=new Map(),materials=[];
  const materialForFace=face=>{const offset=face*3,group=(geometry.groups||[]).find(item=>offset>=item.start&&offset<item.start+item.count);return group?.materialIndex||0;};
  for(const face of faces){
