@@ -225,3 +225,15 @@ test("component geometry reports its source vertex mapping",()=>{
  const {geometry}=fixture();const split=buildSkinnedBodyComponentGeometry(geometry,boneNames,"left-arm");
  assert.deepEqual(split.sourceVertexIndices,[9,10,11]);split.geometry.dispose();geometry.dispose();
 });
+
+test("Model Creator applies width factors to the underlying source skin mesh",()=>{
+ assert.match(main,/modelCreatorSourceMesh:source,modelCreatorSourceVertexIndices:split\.sourceVertexIndices/);
+ assert.match(main,/modelCreatorUniqueSourceVertexIndices=indices\.filter/);
+ assert.match(main,/source\.userData\.modelCreatorComponentWidths\[component\]=factor/);
+});
+
+test("saved model width factors are restored outside the Model Creator tab",()=>{
+ assert.match(main,/function applySavedModelCreatorWidthsToSourceMeshes\(profile\)/);
+ assert.match(main,/else applySavedModelCreatorWidthsToSourceMeshes\(profile\)/);
+ assert.match(main,/Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
+});
