@@ -443,7 +443,7 @@ jobs:
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-          await page.addInitScript(() => localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Staged Part', category: 'body-parts', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0, 0,0,0.08, 0,0.18,0, 0.08,0,0] }, triangleCount: 2 }])));
+          await page.addInitScript(() => { if (location.origin !== 'null') localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Staged Part', category: 'body-parts', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0, 0,0,0.08, 0,0.18,0, 0.08,0,0] }, triangleCount: 2 }])); });
           await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#female-tab').tap();
