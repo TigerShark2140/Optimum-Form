@@ -3033,7 +3033,10 @@ function select(tab){
    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
    const source=root.children.find(child=>child.isMesh&&child.material),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
    const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:Number(choice.slice(8)),createdComponent:true};root.add(mesh);
-   root.visible=activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added newly created “"+record.name+"” to the Male model.";
+   externalAnatomyAttached=true;
+   if(record.target==="legacy-1"){externalAnatomySelect.value="legacy-1";legacyAnatomyRoot.visible=activeSection==="male";externalAnatomyRoot.visible=false;}
+   else{if(externalAnatomySelect.value==="none")externalAnatomySelect.value="rest-medium";legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=activeSection==="male";}
+   syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added newly created “"+record.name+"” to the Male model.";
    return;
   }
   const saved=readPartsSaves()[Number(choice.slice(6))];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
