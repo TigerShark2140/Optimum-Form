@@ -387,15 +387,15 @@ function applyAppearanceSelection(sex,selection){
   }
  }
  if(selection?.penisHeadColor&&sex==="male"){
-  for(const root of [externalAnatomyRoot,legacyAnatomyRoot])root.traverse(object=>{
-   if(object.userData?.surfaceDetail!=="penis-head"&&!/^Glans/i.test(object.name||""))return;
+  legacyAnatomyRoot.traverse(object=>{
+   if(object.userData?.surfaceDetail!=="penis-head")return;
    const materials=Array.isArray(object.material)?object.material:[object.material];
    for(const material of materials)if(material?.color)material.color.set(selection.penisHeadColor);
   });
  }
  if(selection?.skinTone&&sex==="male"){
   for(const root of [externalAnatomyRoot,legacyAnatomyRoot])root.traverse(object=>{
-   if(object.userData?.surfaceDetail==="penis-head"||/^Glans/i.test(object.name||""))return;
+   if(object.userData?.surfaceDetail==="penis-head")return;
    const materials=Array.isArray(object.material)?object.material:[object.material];
    for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
   });
@@ -770,6 +770,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   singlePart("FMA22988",spineBone);
   skinPartBoneMap["FMA22984"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
   skinPartBoneMap["FMA322817"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
+  skinPartBoneMap["FMA18247"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
   skinPartBoneMap["FMA54319"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
   skinPartBoneMap["FMA45285"]={a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:.18};
   segmentPart("FMA23021",spine,neck);singlePart("FMA12166",neckBone);singlePart("FMA54241",neckBone);
@@ -804,7 +805,7 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
    legacyAnatomyRoot.updateMatrixWorld(true);for(const mesh of legacySkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
-   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA54319"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
+   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft and external surface","Glans · distinct natural tone"],sourcePartIds:["FMA322817","FMA18247"],glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
    root.userData.legacyAverageSource={loaded:legacyMeshes.length>0,meshCount:legacyMeshes.length,...legacyAnatomyRoot.userData};
    if(activeSection==="parts")refreshPartsEditor();
   }catch(error){
