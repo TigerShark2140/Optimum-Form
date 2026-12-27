@@ -112,6 +112,12 @@ test("model-tab saved part dropdowns hide targets that cannot be attached to eit
 });
 
 
+test("saved clothing options preserve simultaneous built-in multi-selections", () => {
+  assert.match(main, /const builtInValues=select\.multiple\?\[\.\.\.select\.selectedOptions\]\.map\(option=>option\.value\)\.filter\(value=>value!=="none"&&!\/\^\(saved\|created\):\/\.test\(value\)\):\[\]/);
+  assert.match(main, /if\(select\.multiple&&source\?\.multiple\)/);
+  assert.match(main, /const selected=new Set\(builtInValues\)/);
+});
+
 test("newly saved body parts appear in both Male and Female category dropdowns", () => {
   assert.match(main, /crossSafe=item\.kind==="created"&&\["male-body","female-body"\]\.includes\(record\.target\)&&record\.version>=5&&!!record\.sourceBounds/);
   assert.match(main, /maleOnly\?sex==="male":sameSex\|\|crossSafe/);
