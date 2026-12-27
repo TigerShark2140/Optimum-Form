@@ -97,6 +97,10 @@ jobs:
             sleep 1
           done
           if [ "$READY" != "1" ]; then cat /tmp/optimum-editor-http.log; exit 1; fi
+          MAIN_VERSION=$(grep -oE 'src="./src/main.js\?v=[0-9]+"' "$GITHUB_WORKSPACE/dist/optimum-3d-editor/index.html" | sed -E 's/.*v=([0-9]+).*/\1/')
+          if [ -z "$MAIN_VERSION" ]; then echo "Editor main module version is missing from the release index."; exit 1; fi
+          if ! curl -fsS "http://127.0.0.1:8765/optimum-3d-editor/src/main.js?v=$MAIN_VERSION" >/dev/null; then echo "Editor main module is not reachable through the release server:"; ls -l "$GITHUB_WORKSPACE/dist/optimum-3d-editor/src/main.js"; cat /tmp/optimum-editor-http.log; exit 1; fi
+          if ! curl -fsS "http://127.0.0.1:8765/assets/vendor/three/examples/jsm/controls/OrbitControls.js" >/dev/null; then echo "Bundled OrbitControls module is not reachable through the release server:"; ls -l "$GITHUB_WORKSPACE/dist/assets/vendor/three/examples/jsm/controls/OrbitControls.js"; cat /tmp/optimum-editor-http.log; exit 1; fi
           cd /tmp/optimum-form-playwright
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
