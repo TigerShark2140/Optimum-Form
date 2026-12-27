@@ -2908,9 +2908,34 @@ function applyModelCreatorComponentWidth(component,factor){
  }
  modelCreatorComponentWidths.set(component,factor);syncModelCreatorWidthControl();
 }
+function getModelCreatorSelectedSkinMeshes(){
+ if(activeSection==="female"){
+  if(femaleBodyModelId==="female-overlay-v1")return femaleOverlayVariant?.visibleMeshes?.()||[];
+  return femaleBodyModelId==="base-female-v1"?(femalePosingBody?.visibleMeshes||[]):(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[]);
+ }
+ if(maleBodyModelId==="male-overlay-v1")return maleOverlayVariant?.visibleMeshes?.()||[];
+ return maleBodyModelId==="base-male-v1"?(malePosingBody?.visibleMeshes||[]):(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[]);
+}
+function validateModelCreatorSkinCompatibility(){
+ const sex=activeSection==="female"?"female":"male",masterBody=sex==="female"?femalePosingBody:malePosingBody;
+ const masterMesh=(masterBody?.visibleMeshes||[]).find(mesh=>mesh?.isSkinnedMesh&&mesh.skeleton);
+ const masterSkeleton=masterMesh?.skeleton,meshes=getModelCreatorSelectedSkinMeshes().filter(mesh=>mesh?.visible!==false);
+ const issues=[];
+ if(!masterSkeleton)issues.push("The approved "+sex+" master skeleton is not loaded.");
+ if(!meshes.length)issues.push("The selected "+sex+" skin has no loaded skinned meshes.");
+ for(const mesh of meshes){
+  if(!mesh.isSkinnedMesh||!mesh.skeleton){issues.push((mesh.name||"Skin mesh")+" is not rigged.");continue;}
+  if(masterSkeleton&&mesh.skeleton!==masterSkeleton)issues.push((mesh.name||"Skin mesh")+" is not bound to the approved "+sex+" skeleton.");
+  if(!mesh.geometry?.getAttribute("position")||!mesh.geometry?.getAttribute("skinIndex")||!mesh.geometry?.getAttribute("skinWeight"))issues.push((mesh.name||"Skin mesh")+" is missing required skinning attributes.");
+  if(masterSkeleton&&mesh.skeleton.bones.length!==masterSkeleton.bones.length)issues.push((mesh.name||"Skin mesh")+" has an incompatible bone count.");
+ }
+ return{compatible:issues.length===0,sex,masterBoneCount:masterSkeleton?.bones?.length||0,meshCount:meshes.length,issues};
+}
 function buildModelCreatorComponents(){
  const panel=document.querySelector("#model-creator-selector");if(!panel||panel.hidden)return false;
  if(activeLayer!=="skin"){const status=document.querySelector("#creator-component-status");if(status)status.textContent="Select the Skin layer before splitting or resizing body components.";return false;}
+ const compatibility=validateModelCreatorSkinCompatibility();
+ if(!compatibility.compatible){const status=document.querySelector("#creator-component-status");if(status)status.textContent="This skin cannot be split yet because it is not safely bound to the approved "+compatibility.sex+" skeleton: "+compatibility.issues.join(" ");return false;}
  const desiredKey=activeSection+":"+(activeSection==="female"?femaleBodyModelId:maleBodyModelId);
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
   for(const source of modelCreatorComponentSources)source.visible=false;
@@ -2949,7 +2974,7 @@ function buildModelCreatorComponents(){
   for(const component of available)modelCreatorComponentWidths.set(component,1);
   modelCreatorComponentKey=desiredKey;syncModelCreatorWidthControl();
   const status=document.querySelector("#creator-component-status");
-  if(status)status.textContent=available.length+" independent articulated components created. All sections remain visible together; select a section to prepare it for editing.";
+  if(status)status.textContent=available.length+" independent components created. "+compatibility.sex+" skin is bound to its approved "+compatibility.sex+" skeleton ("+compatibility.masterBoneCount+" bones). All sections remain visible together.";
   return true;
  }catch(error){
   clearModelCreatorComponentMeshes(true);
