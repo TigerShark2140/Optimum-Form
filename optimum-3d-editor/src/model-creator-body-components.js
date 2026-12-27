@@ -6,18 +6,22 @@ function boneSide(name){
  const compact=normalizedBoneName(name);
  if(raw.includes("left")||compact.startsWith("left"))return "left";
  if(raw.includes("right")||compact.startsWith("right"))return "right";
- if(/(?:^|[._ -])l$/i.test(raw)||/[0-9]l$/.test(compact)||/(?:arm|upperarm|lowerarm|forearm|humerus|hand|wrist|elbow|femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella|foot|ankle|toe)l$/.test(compact))return "left";
- if(/(?:^|[._ -])r$/i.test(raw)||/[0-9]r$/.test(compact)||/(?:arm|upperarm|lowerarm|forearm|humerus|hand|wrist|elbow|femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella|foot|ankle|toe)r$/.test(compact))return "right";
+ if(/(?:^|[\\s._-])l[\\s._-]*(?:shoulder|elbow|wrist|hip|knee|ankle|arm|leg|foot)/i.test(raw))return "left";
+ if(/(?:^|[\\s._-])r[\\s._-]*(?:shoulder|elbow|wrist|hip|knee|ankle|arm|leg|foot)/i.test(raw))return "right";
+ if(/(?:^|[._ -])l$/i.test(raw)||/[0-9]l$/.test(compact)||/(?:arm|upperarm|lowerarm|forearm|humerus|hand|wrist|elbow|finger[0-9].*|metacarpal[0-9]*|femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella|foot|ankle|toe[0-9].*)l$/.test(compact))return "left";
+ if(/(?:^|[._ -])r$/i.test(raw)||/[0-9]r$/.test(compact)||/(?:arm|upperarm|lowerarm|forearm|humerus|hand|wrist|elbow|finger[0-9].*|metacarpal[0-9]*|femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella|foot|ankle|toe[0-9].*)r$/.test(compact))return "right";
  return null;
 }
 export function classifyBodyBoneComponent(name){
  const compact=normalizedBoneName(name),side=boneSide(name);
- if(/head|skull|neck|jaw|eye|teeth|tongue|face|spinecervical|ear(?:l|r)?$/.test(compact))return "head-neck";
+ if(/head|skull|neck|jaw|eye|teeth|tongue|face|spinecervical|ear(?:l|r)?$|oris|levator|temporalis|orbicularis|oculi|risorius|special|masseter|buccinator|frontalis|zygomatic|nasal|mandible/.test(compact))return "head-neck";
  if(/toe|foot|ankle/.test(compact))return side?side+"-foot":null;
- if(/humerus|upperarm|lowerarm|forearm|hand|wrist|elbow|bicep|tricep/.test(compact)||/^(left|right)arm/.test(compact)||/^arm[lr]$/.test(compact))return side?side+"-arm":null;
+ if(/shoulder|elbow|wrist/.test(compact)&&side)return side+"-arm";
+ if(/humerus|upperarm|lowerarm|forearm|hand|finger|metacarpal|bicep|tricep/.test(compact)||/^(left|right)arm/.test(compact)||/^arm[lr]$/.test(compact))return side?side+"-arm":null;
+ if(/hip/.test(compact)&&side)return side+"-leg";
  if(/femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella/.test(compact))return side?side+"-leg":null;
  if(/pelvis|sacrum|lumbar|abdomen|waist|hips|root/.test(compact))return "lower-torso";
- if(/spine|rib|sternum|chest|clavicle|scapula|shoulder|thoracic/.test(compact))return "upper-torso";
+ if(/spine|rib|sternum|chest|breast|clavicle|scapula|shoulder|thoracic/.test(compact))return "upper-torso";
  return null;
 }
 const read=(array,index)=>Number(array[index])||0;
