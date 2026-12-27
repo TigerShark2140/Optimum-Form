@@ -33,3 +33,14 @@ test("Male Figure Study remains registered as an alternate male skin with shared
   assert.match(main, /function bindAlternateMaleSkin\(root,visibleMeshes\)/);
   assert.match(main, /rigTransfer=await bindAlternateMaleSkin\(root,visibleMeshes\)/);
 });
+
+
+test("high-density alternate male models use a lighter cached rig index without reducing target geometry", async () => {
+  const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+  assert.match(main, /const targetVertexCount=visibleMeshes\.reduce/);
+  assert.match(main, /const indexBudget=targetVertexCount>=100000\?8000:24000/);
+  assert.match(main, /transferCache=new Map\(\)/);
+  assert.match(main, /maxIndexedSourceVertices:indexBudget/);
+  assert.match(main, /transferWeights\.async\(targetPositions,\{chunkSize:1024/);
+  assert.match(main, /const targetVertexCount=visibleMeshes\.reduce/);
+});
