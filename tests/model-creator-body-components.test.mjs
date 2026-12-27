@@ -124,7 +124,7 @@ test("all selected skins are checked against the matching sex-specific master sk
  assert.match(main,/function validateModelCreatorSkinCompatibility\(\)/);
  assert.match(main,/masterBody=sex==="female"\?femalePosingBody:malePosingBody/);
  assert.match(main,/mesh\.skeleton!==masterSkeleton/);
- assert.match(main,/approved \+sex\+" skeleton/);
+ assert.match(main,/approved "\+compatibility\.sex\+" skeleton/);
  assert.match(main,/function getModelCreatorSelectedSkinMeshes\(\)/);
  assert.match(main,/maleStaticModels\.get\(maleBodyModelId\)\?\.visibleMeshes/);
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
