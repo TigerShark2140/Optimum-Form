@@ -139,7 +139,11 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </optgroup>
 </select>
 </label>
-<p class="note">Choose the model first. Component editing controls will be added in the next Model Creator stages.</p>
+<button class="action primary" id="creator-split-model" type="button">Split Model into Components</button>
+<label for="creator-component-select">Body component
+<select id="creator-component-select" aria-label="Body component" disabled><option value="">Split the selected model first</option></select>
+</label>
+<p class="note" id="creator-component-status" role="status" aria-live="polite">The selected model stays articulated when divided into independent body sections.</p>
 </section>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
