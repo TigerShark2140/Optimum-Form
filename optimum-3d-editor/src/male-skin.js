@@ -10,8 +10,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const meta=metadata[0],parts=meta.parts,boxes=meta.boxes;
  if(meta.formatVersion!==1||meta.layer!=="skin"||!Array.isArray(parts)||!Array.isArray(boxes)||parts.length!==boxes.length)throw new Error("Male skin asset has an unsupported part catalogue.");
  if(!skeleton?.bones?.length||!Number.isInteger(rootBoneIndex)||!partBoneMap)throw new Error("Male skin rig is missing its bone and anatomical mapping.");
- const sensitive=new Set(["FMA322817","FMA54319"]);
+ const sensitive=new Set(["FMA322817","FMA18247"]);
  const scalpHairParts=new Set(["FMA54241"]);
+ const pubicHairParts=new Set(["FMA54319"]);
  let excludedHairTriangles=0;
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xc98279,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.86,side:THREE.DoubleSide});
@@ -87,7 +88,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
    if(scalpHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel))continue;
-   const sectionKey=sensitive.has(partId)?(partId==="FMA54319"?"legacy-1-glans":"legacy-1-shaft"):sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
+   const sectionKey=sensitive.has(partId)?(partId==="FMA18247"?"legacy-1-glans":"legacy-1-shaft"):sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
    // within that section only; no edge or vertex is shared across appendages.
@@ -685,7 +686,7 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  if(metadata.length!==1)throw new Error("Legacy Average source mesh metadata is missing or duplicated.");
  const parts=metadata[0].parts;
  if(!Array.isArray(parts))throw new Error("Legacy Average source mesh part catalogue is unavailable.");
- const legacyPartIds=new Set(["FMA322817","FMA54319"]);
+ const legacyPartIds=new Set(["FMA322817","FMA18247"]);
  const partIndices=new Set();
  parts.forEach((value,index)=>{
   const id=String(value).split("~")[0];
