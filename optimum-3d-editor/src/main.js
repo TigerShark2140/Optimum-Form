@@ -1819,8 +1819,8 @@ function loadCreatedPart(){
 }
 function centerPartsMeshPivot(mesh){
  if(!mesh?.isMesh||mesh.isSkinnedMesh||mesh.userData?.partsPivotCentered||!mesh.geometry?.getAttribute("position"))return;
- const geometry=mesh.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();if(!geometry.boundingBox)return;
- const center=geometry.boundingBox.getCenter(new THREE.Vector3());if(![center.x,center.y,center.z].every(Number.isFinite))return;
+ const geometry=mesh.geometry,pivotSource=mesh.userData.partsBaseGeometry||geometry;if(!pivotSource.boundingBox)pivotSource.computeBoundingBox();if(!pivotSource.boundingBox)return;
+ const center=pivotSource.boundingBox.getCenter(new THREE.Vector3());if(![center.x,center.y,center.z].every(Number.isFinite))return;
  mesh.geometry=geometry.clone();mesh.geometry.translate(-center.x,-center.y,-center.z);mesh.geometry.computeBoundingBox();
  if(mesh.userData.partsBaseGeometry){mesh.userData.partsBaseGeometry=mesh.userData.partsBaseGeometry.clone();mesh.userData.partsBaseGeometry.translate(-center.x,-center.y,-center.z);mesh.userData.partsBaseGeometry.computeBoundingBox();}
  mesh.position.add(center.clone().multiply(mesh.scale).applyQuaternion(mesh.quaternion));mesh.userData.partsPivotCentered=true;mesh.updateMatrixWorld(true);
