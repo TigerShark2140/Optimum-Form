@@ -154,3 +154,12 @@ test("component width changes are retained in saved model profiles and restored 
  assert.match(main,/profile\.bodyComponentWidths\|\|\{\}/);
  assert.match(main,/applyModelCreatorComponentWidth\(component,Number\(width\)\|\|1\)/);
 });
+
+test("Model Creator can save width-adjusted models locally without opening the hidden side panel",()=>{
+ assert.match(html,/id="creator-save-name"/);
+ assert.match(html,/id="creator-save-model"/);
+ assert.match(main,/creator-save-model/);
+ assert.match(main,/document\.querySelector\("#model-save"\)\?\.click\(\)/);
+ assert.match(main,/bodyComponentWidths:modelCreatorComponentKey/);
+ assert.match(main,/creatorStatus\.textContent="Saved /);
+});
