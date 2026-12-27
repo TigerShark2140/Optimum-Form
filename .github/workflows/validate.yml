@@ -406,6 +406,28 @@ jobs:
           if (!(await page.locator('details[data-widget-id="appearance-male-parts"]').isVisible())) throw new Error('Male Parts appearance controls did not become visible.');
           await page.locator('#viewer-part-hair').selectOption('crew-cut');
           if (await page.evaluate(() => window.__optimumAppearance.partsState().male.hair) !== 'crew-cut') throw new Error('Parts selector did not update the independent Male appearance state.');
+          const savedPartFixtureOriginal = await page.evaluate(() => {
+            const key = 'optimum-3d-editor-created-parts-v1', original = localStorage.getItem(key);
+            localStorage.setItem(key, JSON.stringify([{name:'CI Cross-sex body part',category:'body-parts',sex:'male',target:'male-body',version:5,sourceBounds:{min:[-.1,0,-.1],max:[.1,1.7,.1]}}]));
+            window.dispatchEvent(new Event('optimum-parts-library-change'));
+            return original;
+          });
+          const hasCrossSexBodyPart = () => page.locator('#viewer-part-body-parts option').evaluateAll(options => options.some(option => option.textContent === 'CI Cross-sex body part'));
+          await page.waitForFunction(() => [...document.querySelectorAll('#viewer-part-body-parts option')].some(option => option.textContent === 'CI Cross-sex body part'));
+          await page.locator('#female-tab').tap();
+          await page.waitForFunction(() => [...document.querySelectorAll('#viewer-part-body-parts option')].some(option => option.textContent === 'CI Cross-sex body part'));
+          await page.locator('#male-tab').tap();
+          await page.waitForFunction(() => [...document.querySelectorAll('#viewer-part-body-parts option')].some(option => option.textContent === 'CI Cross-sex body part'));
+          await page.locator('#parts-tab').tap();
+          await page.locator('#viewer-parts-sex').selectOption('female');
+          await page.waitForFunction(() => [...document.querySelectorAll('#viewer-part-body-parts option')].some(option => option.textContent === 'CI Cross-sex body part'));
+          await page.locator('#viewer-parts-sex').selectOption('male');
+          await page.evaluate(original => {
+            const key = 'optimum-3d-editor-created-parts-v1';
+            if (original === null) localStorage.removeItem(key); else localStorage.setItem(key, original);
+            window.dispatchEvent(new Event('optimum-parts-library-change'));
+          }, savedPartFixtureOriginal);
+          console.log('SAVED_PART_CROSS_TAB_CATEGORY_TEST', JSON.stringify({male:true,female:true,partsMale:true,partsFemale:true}));
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => document.querySelector('#parts-target')?.value === 'male-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().bodyEditState?.sourceMeshes || 0) > 0, null, { timeout: 90000 });
