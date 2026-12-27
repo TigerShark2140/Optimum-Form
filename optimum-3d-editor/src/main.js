@@ -519,8 +519,8 @@ async function attachSavedPartFromDropdown(value,sex){
  const modelSex=activeSection==="parts"?viewerPartsSex:sex;
  if(kind==="saved"){
   const record=readPartsSaves()[index];if(!record){report("That saved part is no longer available.");return;}
-  if(record.target!=="external"&&record.target!=="legacy-1"){report("This saved item is not an attachable anatomy part.");return;}
-  if(modelSex!=="male"){report("This saved anatomy part is available on the Male model.");return;}
+  if(record.target!=="external"&&record.target!=="legacy-1"){report("This saved component type cannot be attached to this model.");return;}
+  if(modelSex!=="male"){report("This saved anatomy component is mounted to the male model only. Choose Male before attaching it.");return;}
   externalAnatomySelect.value=record.target==="legacy-1"?"legacy-1":(record.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=record.target==="legacy-1";externalAnatomyRoot.visible=record.target==="external";syncLegacyPelvicSurfaceVisibility();report("Added “"+record.name+"” to the Male model.");return;
  }
  if(kind==="created"){
@@ -528,10 +528,6 @@ async function attachSavedPartFromDropdown(value,sex){
   if((record.target==="legacy-1"||record.target==="external")&&modelSex!=="male"){report("This anatomy part is available on the Male model.");return;}
   partsTargetSelect.value=(record.target==="legacy-1"||record.target==="external")?record.target:modelSex==="female"?"female-body":"male-body";refreshPartsEditor();
   partsCreatedCategoryFilter.value=record.category||"all";partsCreatedSexFilter.value="all";populateCreatedParts();partsCreatedSelect.value=String(index);loadCreatedPart();report("Added “"+record.name+"” · "+(record.category||"body-parts").replace(/-/g," ")+" to the "+modelSex+" model.");return;
- }
- if(kind==="body"){
-  const record=readBodyComponents()[index];if(!record){report("That saved body component is no longer available.");return;}
-  partsTargetSelect.value=modelSex==="female"?"female-body":"male-body";refreshPartsEditor();partsCreatedCategoryFilter.value=record.category||"all";partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);report("Restoring “"+record.name+"” to the "+modelSex+" rig…");await loadSelectedBodyComponent();report("Finished attaching “"+record.name+"” to the "+modelSex+" model.");
  }
 }
 viewerPartsSexSelect?.addEventListener("change",()=>{
@@ -3294,7 +3290,6 @@ function select(tab){
   const rows=[
    ...readPartsSaves().map((row,index)=>({kind:"saved",index,row})),
    ...readCreatedParts().map((row,index)=>({kind:"created",index,row})),
-   ...readBodyComponents().map((row,index)=>({kind:"body",index,row}))
   ].filter(item=>item.row?.name&&item.row?.target);
   const previous=partLibrary.value;partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);
   rows.forEach(item=>{const option=document.createElement("option"),row=item.row,category=(row.category||"body-parts").replace(/-/g," ");option.value=item.kind+":"+item.index;option.textContent=row.name+" · "+category+" · "+(item.kind==="body"?"Body component":item.kind==="created"?"Created part":row.target==="legacy-1"?"Legacy 1":row.target==="external"?"External part":row.target.replace("-body",""));partLibrary.append(option);});
@@ -3302,7 +3297,7 @@ function select(tab){
  };
  const refreshSavedPartCategoryOptions=(sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male")=>{
   if(!viewerPartSelector)return;
-  const entries=[...readPartsSaves().map((record,index)=>({record,index})).filter(item=>item.record.target==="external"||item.record.target==="legacy-1").map(item=>({kind:"saved",index:item.index,record:item.record})),...readCreatedParts().map((record,index)=>({kind:"created",index,record})),...readBodyComponents().map((record,index)=>({kind:"body",index,record}))];
+  const entries=[...readPartsSaves().map((record,index)=>({record,index})).filter(item=>item.record.target==="external"||item.record.target==="legacy-1").map(item=>({kind:"saved",index:item.index,record:item.record})),...readCreatedParts().map((record,index)=>({kind:"created",index,record})),];
   const categories=["body-parts","genitalia","breasts","clothing","hair","eyes","other"];
   const visibleFor=category=>entries.filter(item=>{const record=item.record,recordSex=record.target==="legacy-1"||record.target==="external"?"male":record.sex||(record.target==="male-body"?"male":record.target==="female-body"?"female":"other");return(record.category||"body-parts")===category&&(recordSex==="other"||recordSex===sex);});
   for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
@@ -3373,7 +3368,7 @@ function select(tab){
   if(kind==="saved"){
    const saved=readPartsSaves()[index];if(!saved){partStatus.textContent="That saved component is no longer available.";refreshComponentLibrary();return;}
    if(saved.target==="external"||saved.target==="legacy-1"){
-    if(activeSection!=="male"){partStatus.textContent="This saved anatomy component is mounted to the Male model only.";return;}
+    if(activeSection!=="male"){partStatus.textContent="This saved anatomy component is mounted to the male model only. Choose Male before attaching it.";return;}
     externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the Male model.";
    }else partStatus.textContent="This saved version is not an attachable anatomy component.";
    return;
@@ -3383,10 +3378,7 @@ function select(tab){
    if((saved.target==="legacy-1"||saved.target==="external")&&activeSection!=="male"){partStatus.textContent="This anatomy part can only be attached to the Male model.";return;}
    partsTargetSelect.value=(saved.target==="legacy-1"||saved.target==="external")?saved.target:target;refreshPartsEditor();
    partsCreatedCategoryFilter.value=saved.category||"all";partsCreatedSexFilter.value="all";populateCreatedParts();partsCreatedSelect.value=String(index);loadCreatedPart();partStatus.textContent="Added “"+saved.name+"” · "+(saved.category||"body-parts").replace(/-/g," ")+" to the "+activeSection+" model.";
-  }else if(kind==="body"){
-   const saved=readBodyComponents()[index];if(!saved){partStatus.textContent="That body component is no longer available.";refreshComponentLibrary();return;}
-   partsTargetSelect.value=target;refreshPartsEditor();partsCreatedCategoryFilter.value=saved.category||"all";partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);partStatus.textContent="Restoring “"+saved.name+"” onto the "+activeSection+" rig…";await loadSelectedBodyComponent();partStatus.textContent="Finished attaching “"+saved.name+"” to the "+activeSection+" model.";
-  }
+  }else partStatus.textContent="This saved component type cannot be attached to this model.";
  });
  window.addEventListener("optimum-parts-library-change",()=>{refreshComponentLibrary();refreshSavedPartCategoryOptions(activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male");});
  refreshProfiles();refreshComponentLibrary();stageRefreshChoices();
