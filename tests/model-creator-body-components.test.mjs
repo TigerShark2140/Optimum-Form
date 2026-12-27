@@ -93,3 +93,15 @@ test("each Model Creator body component has an independent width control with re
  assert.match(main,/width set to /);
  assert.match(main,/width reset to 100%/);
 });
+
+test("Model Creator exposes the Skeleton tab with separate Male and Female rig choices",()=>{
+ assert.match(html,/id="creator-skeleton-select"/);
+ assert.match(html,/option value="male">Male skeleton/);
+ assert.match(html,/option value="female">Female skeleton/);
+ assert.match(main,/creatorSkeletonSelect\?\.addEventListener\("change"/);
+ assert.match(main,/const skeletonTab=document\.querySelector\("#skeleton-layer-tab"\)/);
+ assert.match(main,/selectLayer\(skeletonTab\)/);
+ assert.match(main,/creatorActive&&activeLayer==="skeleton"\)hideModelCreatorComponentMeshes\(\)/);
+ assert.match(main,/creatorActive&&activeLayer==="skin"\)buildModelCreatorComponents\(\)/);
+ assert.match(main,/document\.querySelector\("\.layer-tabs"\)\.hidden=parts\|\|staging/);
+});
