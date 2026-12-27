@@ -38,12 +38,15 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
   assert.match(html, /value="pelvis"/);
 });
 
-test('Legacy 1 keeps recovered source triangles and applies differentiated skin materials', () => {
+test('Legacy 1 splits the distal penis surface into a separately coloured glans', () => {
   assert.match(skin, /FMA322817/);
-  assert.match(skin, /FMA18247/);
+  assert.doesNotMatch(skin, /FMA18247/);
   assert.match(skin, /pubicHairParts/);
+  assert.match(skin, /legacyPenileAxis/);
+  assert.match(skin, /legacy-1-glans/);
   assert.match(skin, /MeshPhysicalMaterial/);
   assert.match(skin, /isGlans/);
+  assert.match(skin, /surfaceDetail:isGlans\?"penis-head"/);
   assert.match(skin, /glansTone/);
   assert.match(skin, /partLabels/);
 });
