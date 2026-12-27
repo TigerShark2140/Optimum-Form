@@ -80,3 +80,16 @@ test("Model Creator exposes the model and component selectors above the shared v
  assert.match(main,/modelCreatorComponentMeshes\.get\(component\)\.push\(part\)/);
  assert.match(main,/source\.visible=false/);
 });
+
+test("each Model Creator body component has an independent width control with reset",()=>{
+ assert.match(html,/id="creator-component-width" type="range" min="50" max="150"/);
+ assert.match(html,/id="creator-component-width-reset"/);
+ assert.match(main,/function applyModelCreatorComponentWidth\(component,factor\)/);
+ assert.match(main,/modelCreatorComponentWidths\.set\(component,factor\)/);
+ assert.match(main,/modelCreatorBasePositions/);
+ assert.match(main,/modelCreatorWidthCenter/);
+ assert.match(main,/position\.needsUpdate=true/);
+ assert.match(main,/computeVertexNormals\(\)/);
+ assert.match(main,/width set to /);
+ assert.match(main,/width reset to 100%/);
+});
