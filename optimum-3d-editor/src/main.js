@@ -1,6 +1,6 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=37";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
-import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=1";
+import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
