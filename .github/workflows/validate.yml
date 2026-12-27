@@ -462,7 +462,7 @@ jobs:
           });
           if (!(layout.selectorsBottom <= layout.viewerTop && layout.viewerBottom <= layout.controlsTop && layout.layerTabsVisible && layout.tabColumns === 5)) throw new Error('Model Creator layout order or layer tabs are incorrect: ' + JSON.stringify(layout));
           const builtInModels = await page.locator('#creator-model-select option').evaluateAll(options => options.map(option => option.value));
-          if (builtInModels.filter(value => value.startsWith('male:')).length !== 5 || builtInModels.filter(value => value.startsWith('female:')).length !== 3) throw new Error('Model Creator does not list all eight built-in models: ' + JSON.stringify(builtInModels));
+          if (builtInModels.filter(value => value.startsWith('male:')).length !== 4 || builtInModels.filter(value => value.startsWith('female:')).length !== 3 || builtInModels.includes('male:male-muscle-detail-v1')) throw new Error('Model Creator must list all seven complete body skins and exclude the eye-only detail asset: ' + JSON.stringify(builtInModels));
           try {
             await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
           } catch (error) {
