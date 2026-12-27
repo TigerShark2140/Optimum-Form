@@ -2748,6 +2748,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
   root.position.add(new THREE.Vector3(masterCenter.x-alternateCenter.x,masterBounds.min.y-alternateBounds.min.y,masterCenter.z-alternateCenter.z));
   root.updateWorldMatrix(true,true);
   if(!transferWeights){
+   if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"building-source-index"};
    const sourceVertexCount=sourceMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
    const sourcePositions=new Float32Array(sourceVertexCount*3),sourceIndices=new Uint16Array(sourceVertexCount*4),sourceWeights=new Float32Array(sourceVertexCount*4);
    let sourceOffset=0;
@@ -2767,11 +2768,13 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    await new Promise(resolve=>setTimeout(resolve,0));
    transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,maxIndexedSourceVertices:indexBudget});
    transferCache.set(indexBudget,transferWeights);
+   if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"source-index-ready",sourceVertices:sourceVertexCount,indexedVertices:indexBudget};
   }
   root.updateWorldMatrix(true,true);masterRoot.updateWorldMatrix(true,true);
   let transferredVertices=0,convertedMeshes=0,maxTransferDistance=0,totalTransferDistance=0;
   for(let meshIndex=0;meshIndex<visibleMeshes.length;meshIndex++){
    const mesh=visibleMeshes[meshIndex],position=mesh.geometry.getAttribute("position");
+   if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"transferring-target-mesh",meshIndex,meshName:mesh.name,vertices:position?.count||0};
    if(!position)throw new Error("An alternate body mesh has no position data.");
    mesh.updateWorldMatrix(true,false);mesh.skeleton?.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),targetPositions=new Float32Array(position.count*3),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){
@@ -2790,6 +2793,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    skinned.castShadow=true;skinned.receiveShadow=true;skinned.frustumCulled=false;
    parent.add(skinned);parent.remove(mesh);skinned.updateMatrixWorld(true);skinned.bind(skeleton);skinned.normalizeSkinWeights();skinned.updateMatrixWorld(true);
    visibleMeshes[meshIndex]=skinned;transferredVertices+=position.count;convertedMeshes++;
+   if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"target-mesh-complete",meshIndex,convertedMeshes,transferredVertices};
   }
   root.updateWorldMatrix(true,true);
   return{articulated:true,meshCount:convertedMeshes,vertexCount:transferredVertices,boneCount:skeleton.bones.length,sourceRig:kind,maxTransferDistance,averageTransferDistance:transferredVertices?totalTransferDistance/transferredVertices:0};
