@@ -3118,6 +3118,7 @@ function select(tab){
   if(modelCreator&&!suppressModelCreatorAutoBuild){
    if(creatorChoice.startsWith("saved:")){
     const [,savedSex,indexText]=creatorChoice.split(":");const savedList=document.querySelector("#model-saved-list");
+    clearModelCreatorComponentMeshes(true);
     if(savedList){savedList.value=indexText;document.querySelector("#model-load")?.click();}
    }else{
     void (async()=>{
