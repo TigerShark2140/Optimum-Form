@@ -387,8 +387,11 @@ function applyAppearanceSelection(sex,selection){
   }
  }
  if(selection?.penisHeadColor&&sex==="male"){
-  for(const root of [externalAnatomyRoot,legacyAnatomyRoot])root.traverse(object=>{
-   if(object.userData?.surfaceDetail!=="penis-head"&&!/^Glans/i.test(object.name||""))return;
+  // Legacy 1 is assembled from the anatomical FMA18247 glans section.
+  // Do not infer the target from mesh names: unrelated pubic-surface meshes
+  // can carry exporter labels that look like genital detail names.
+  legacyAnatomyRoot.traverse(object=>{
+   if(object.userData?.surfaceDetail!=="penis-head")return;
    const materials=Array.isArray(object.material)?object.material:[object.material];
    for(const material of materials)if(material?.color)material.color.set(selection.penisHeadColor);
   });
