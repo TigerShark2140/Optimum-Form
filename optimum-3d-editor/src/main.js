@@ -2122,7 +2122,7 @@ canvas.addEventListener("pointerup",endSelectedPartMove,true);
 canvas.addEventListener("pointercancel",endSelectedPartMove,true);
 let maleAppearanceDrag=null;
 function beginMaleAppearanceDrag(event){
- if(activeSection!=="male")return;
+ if(activeSection!=="male"||modelEditTool!=="move")return;
  const appearanceRoots=maleAppearance?.roots||{};
  const roots=[appearanceRoots.hair,appearanceRoots.eyes,appearanceRoots.clothing,externalAnatomyRoot,legacyAnatomyRoot].filter(root=>root?.visible);
  const ray=partsPointerRay(event),hit=ray.intersectObjects(roots,true)[0];if(!hit)return;
