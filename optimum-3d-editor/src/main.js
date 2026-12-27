@@ -4,7 +4,7 @@ import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=24";
-import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=4";
+import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=5";
 import { classifySkinnedBodyFaces, regionForBone } from "./skinned-body-regions.js";
 import { MODEL_CREATOR_BODY_COMPONENTS, buildSkinnedBodyComponentGeometry } from "./model-creator-body-components.js?v=9";
 import { createSkinnedBodyOverlayVariant } from "./skinned-body-overlay.js?v=1";
