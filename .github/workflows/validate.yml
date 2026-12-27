@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
+    branches: [development, main, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -443,6 +443,7 @@ jobs:
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          await page.addInitScript(() => { if (location.origin !== 'null') localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Staged Part', category: 'body-parts', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0, 0,0,0.08, 0,0.18,0, 0.08,0,0] }, triangleCount: 2 }])); });
           await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#female-tab').tap();
@@ -464,9 +465,14 @@ jobs:
           await page.locator('#stage-model-choice').selectOption('female');
           await page.locator('#stage-add-model').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 15000 });
+          await page.locator('#stage-part-choice').selectOption('0');
+          await page.locator('#stage-add-part').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5, null, { timeout: 15000 });
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
-          if (!rigState || rigState.count !== 3 || !rigState.independentRigs || rigState.models.some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male')) throw new Error('Staged default and saved male models plus the female model must retain separate articulated skin rigs and the saved profile name: ' + JSON.stringify(rigState));
-          if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isEnabled())) throw new Error('Selected staged model did not enable movement and pose controls.');
+          if (!rigState || rigState.count !== 4 || !rigState.independentRigs || rigState.models.filter(model => model.sex === 'male' || model.sex === 'female').some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male') || !rigState.models.some(model => model.name === 'CI Staged Part')) throw new Error('Staging must keep three independently articulated models and add the saved part as a fourth independent object: ' + JSON.stringify(rigState));
+          if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isDisabled())) throw new Error('A selected saved part must allow movement but not model pose controls.');
+          await page.locator('#stage-model-list').selectOption('0');
+          if (!(await page.locator('#stage-angle').isEnabled())) throw new Error('Selecting an articulated model must restore its pose controls.');
           await page.locator('#stage-x').evaluate(el => { el.value = '0.55'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           if ((await page.locator('#stage-x-value').textContent()).trim() !== '0.55') throw new Error('Staging movement control did not update its position readout.');
           await page.locator('#stage-joint').selectOption('shoulders');
@@ -476,11 +482,11 @@ jobs:
           await page.locator('#stage-save-scene').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-scene-list option').length === 2);
           await page.locator('#stage-remove-model').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 3);
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4);
           await page.locator('#stage-load-scene').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 30000 });
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5, null, { timeout: 30000 });
           const restoredScene = await page.evaluate(() => window.__optimum3DStaging?.state());
-          if (!restoredScene || restoredScene.count !== 3 || !restoredScene.models.some(model => model.name === 'CI saved male')) throw new Error('Saved scene did not restore its saved model profile: ' + JSON.stringify(restoredScene));
+          if (!restoredScene || restoredScene.count !== 4 || !restoredScene.models.some(model => model.name === 'CI saved male') || !restoredScene.models.some(model => model.name === 'CI Staged Part')) throw new Error('Saved scene did not restore its saved model profile and independent created part: ' + JSON.stringify(restoredScene));
           await page.screenshot({ path: '/tmp/optimum-editor-staging-scene.png', fullPage: true });
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#male-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Returning from Staging did not restore the Male editor.');
