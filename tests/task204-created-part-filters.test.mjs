@@ -48,6 +48,12 @@ test("created parts require an explicit category and do not collide across targe
 });
 
 
+test("body alignment bounds exclude already attached combined parts", () => {
+  assert.match(main, /const excluded=new Set\(\)/);
+  assert.match(main, /group\.traverse\(object=>excluded\.add\(object\)\)/);
+  assert.match(main, /if\(excluded\.has\(object\)\|\|!object\.isMesh\|\|!object\.geometry\)return/);
+});
+
 test("welded saved parts preserve their placement and align when restored to the other body rig", () => {
   assert.match(main, /sourceBounds:\{min:sourceBounds\.min\.toArray\(\),max:sourceBounds\.max\.toArray\(\)\}/);
   assert.match(main, /groupPosition:group\.position\.toArray\(\),groupRotation:group\.quaternion\.toArray\(\),groupScale:group\.scale\.toArray\(\)/);
