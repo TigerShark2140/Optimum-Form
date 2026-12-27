@@ -15,6 +15,8 @@ test("bone names resolve to all nine requested body components",()=>{
  assert.equal(classifyBodyBoneComponent("mixamorig:RightToeBase"),"right-foot");
  assert.equal(classifyBodyBoneComponent("spine_cervical"),"head-neck");
  assert.equal(classifyBodyBoneComponent("spine_lumbar"),"lower-torso");
+ assert.equal(classifyBodyBoneComponent("hip"),"lower-torso");
+ assert.equal(classifyBodyBoneComponent("pelvis"),"lower-torso");
 });
 
 function fixture(){
