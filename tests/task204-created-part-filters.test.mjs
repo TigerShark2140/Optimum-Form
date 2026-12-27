@@ -50,6 +50,7 @@ test("created parts require an explicit category and do not collide across targe
 
 test("Parts & Apparel centers each static part pivot while preserving its world placement", () => {
   assert.match(main, /function centerPartsMeshPivot\(mesh\)/);
+  assert.match(main, /pivotSource=mesh\.userData\.partsBaseGeometry\|\|geometry/);
   assert.match(main, /mesh\.geometry=geometry\.clone\(\);mesh\.geometry\.translate\(-center\.x,-center\.y,-center\.z\)/);
   assert.match(main, /mesh\.position\.add\(center\.clone\(\)\.multiply\(mesh\.scale\)\.applyQuaternion\(mesh\.quaternion\)\)/);
   assert.match(main, /if\(mesh\.userData\.partsBaseGeometry\)\{mesh\.userData\.partsBaseGeometry=mesh\.userData\.partsBaseGeometry\.clone\(\)/);
