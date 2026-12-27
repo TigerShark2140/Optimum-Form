@@ -2936,7 +2936,7 @@ function buildModelCreatorComponents(){
  if(activeLayer!=="skin"){const status=document.querySelector("#creator-component-status");if(status)status.textContent="Select the Skin layer before splitting or resizing body components.";return false;}
  const compatibility=validateModelCreatorSkinCompatibility();
  if(!compatibility.compatible){const status=document.querySelector("#creator-component-status");if(status)status.textContent="This skin cannot be split yet because it is not safely bound to the approved "+compatibility.sex+" skeleton: "+compatibility.issues.join(" ");return false;}
- const desiredKey=activeSection+":"+(activeSection==="female"?femaleBodyModelId:maleBodyModelId);
+ const desiredKey=activeSection+":"+(activeSection==="female"?femaleBodyModelId:maleBodyModelId)+":"+String(document.querySelector("#creator-model-select")?.value||"");
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
   for(const source of modelCreatorComponentSources)source.visible=false;
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=true;
