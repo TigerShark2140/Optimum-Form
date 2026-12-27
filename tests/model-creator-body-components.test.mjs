@@ -39,7 +39,7 @@ test("compact skin rig, fingers, toes and facial muscle names map to body sectio
  const names=[
   ["Male skin rig · l shoulders","left-arm"],
   ["Male skin rig · r elbows","right-arm"],
-  ["Male skin rig · l hips","left-leg"],
+  ["Male skin rig · l hips","lower-torso"],
   ["Male skin rig · r knees","right-leg"],
   ["Male skin rig · l ankles","left-foot"],
   ["Male skin rig · r ankles","right-foot"],
