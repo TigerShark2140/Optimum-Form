@@ -2758,7 +2758,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
     point.applyMatrix4(toRoot);targetPositions[vertex*3]=point.x;targetPositions[vertex*3+1]=point.y;targetPositions[vertex*3+2]=point.z;
     if((vertex+1)%512===0)await new Promise(resolve=>setTimeout(resolve,0));
    }
-   const transfer=await transferWeights.async(targetPositions,{chunkSize:192,onProgress:progress=>{if(kind==="female"&&activeSection==="female")setStatus("Preparing Female model · "+Math.round(progress*100)+"%");}});
+   const transfer=await transferWeights.async(targetPositions,{chunkSize:192,onProgress:progress=>{if(activeSection===kind)setStatus("Preparing "+(kind==="female"?"Female":"Male")+" model · "+Math.round(progress*100)+"%");}});
    maxTransferDistance=Math.max(maxTransferDistance,transfer.maxDistance);totalTransferDistance+=transfer.averageDistance*position.count;if(transfer.maxDistance>.3)throw new Error("Alternate body mesh "+mesh.name+" is too far from the master rig for safe automatic alignment (maximum match "+transfer.maxDistance.toFixed(3)+" m; average "+transfer.averageDistance.toFixed(3)+" m).");
    mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(transfer.skinIndex,4));
    mesh.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(transfer.skinWeight,4));
