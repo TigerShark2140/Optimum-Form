@@ -18,9 +18,8 @@ export function classifyBodyBoneComponent(name){
  if(/toe|foot|ankle/.test(compact))return side?side+"-foot":null;
  if(/shoulder|elbow|wrist/.test(compact)&&side)return side+"-arm";
  if(/humerus|upperarm|lowerarm|forearm|hand|finger|metacarpal|bicep|tricep/.test(compact)||/^(left|right)arm/.test(compact)||/^arm[lr]$/.test(compact))return side?side+"-arm":null;
- if(/hip/.test(compact)&&side)return side+"-leg";
- if(/femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella/.test(compact))return side?side+"-leg":null;
  if(/pelvis|sacrum|lumbar|abdomen|waist|hips?|root/.test(compact))return "lower-torso";
+ if(/femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella|hip/.test(compact))return side?side+"-leg":null;
  if(/spine|rib|sternum|chest|breast|clavicle|scapula|shoulder|thoracic/.test(compact))return "upper-torso";
  return null;
 }
