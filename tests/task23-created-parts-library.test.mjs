@@ -30,6 +30,7 @@ test("attaching a created part rebuilds its saved geometry under the correct Mal
   assert.match(handler, /new THREE\.BufferGeometry\(\)/);
   assert.match(handler, /record\.target==="legacy-1"\?legacyAnatomyRoot:externalAnatomyRoot/);
   assert.match(handler, /createdComponentIndex/);
+  assert.match(handler, /externalAnatomyAttached=true/);
   assert.match(handler, /syncLegacyPelvicSurfaceVisibility\(\)/);
 });
 
