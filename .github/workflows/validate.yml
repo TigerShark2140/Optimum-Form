@@ -515,6 +515,17 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('Saved “CI Model Creator Male”'), null, { timeout: 30000 });
           const savedMaleOption = await page.locator('#creator-model-select option[value="saved:male:0"]').count();
           if (savedMaleOption !== 1) throw new Error('Saved Male profile was not added to the Model Creator catalogue.');
+          await page.locator('#male-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === true);
+          const sourceWidthState = await page.evaluate(() => window.__optimum3DEditor?.modelCreatorWidthState?.());
+          if (!sourceWidthState?.some(item => item.widths?.['left-arm'] === 1.25 && item.hasBasePositions)) throw new Error('Saved component width was not applied to the normal Male skin view: ' + JSON.stringify(sourceWidthState));
+          await page.locator('#model-creator-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
+          await page.locator('#creator-split-model').tap();
+          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          await page.locator('#creator-component-select').selectOption('left-arm');
+          const returnedWidth = await page.locator('#creator-component-width').inputValue();
+          if (returnedWidth !== '125') throw new Error('Model Creator lost the left-arm width after switching to the normal Male tab and back: ' + returnedWidth);
           await page.locator('#skeleton-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           if (!(await page.locator('#creator-component-select').isDisabled()) || !(await page.locator('#creator-component-width').isDisabled())) throw new Error('Skin component editing remained enabled on the Skeleton layer.');
