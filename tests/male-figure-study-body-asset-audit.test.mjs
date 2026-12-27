@@ -44,3 +44,14 @@ test("high-density alternate male models use a lighter cached rig index without 
   assert.match(main, /transferWeights\.async\(targetPositions,\{chunkSize:1024/);
   assert.match(main, /const targetVertexCount=visibleMeshes\.reduce/);
 });
+
+
+test("compatible native Male weights are remapped to the approved rig before spatial transfer", async () => {
+  const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+  assert.match(main, /function retargetNativeMaleSkinToApprovedRig\(meshes,approvedSkeleton\)/);
+  assert.match(main, /remapNativeSkinIndices\(\{sourceIndices:index\.array,sourceWeights:weight\.array/);
+  assert.match(main, /item\.mesh\.bind\(approvedSkeleton,item\.mesh\.matrixWorld\.clone\(\)\)/);
+  assert.match(main, /const nativeRetarget=!nativeRig&&approvedMaleSkeleton\?retargetNativeMaleSkinToApprovedRig/);
+  assert.match(main, /sourceRig:"approved-male-native-retarget"/);
+  assert.match(main, /transferMode:"native-skin-weights-remapped"/);
+});
