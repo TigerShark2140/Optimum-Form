@@ -227,8 +227,8 @@ test("component geometry reports its source vertex mapping",()=>{
 });
 
 test("Model Creator applies width factors to the underlying source skin mesh",()=>{
- assert.match(main,/modelCreatorSourceMesh:source,modelCreatorSourceVertexIndices:split\.sourceVertexIndices/);
- assert.match(main,/modelCreatorUniqueSourceVertexIndices=indices\.filter/);
+ assert.match(main,/modelCreatorPartSourceInfo\.set\(part,\{source,sourceVertexIndices:split\.sourceVertexIndices,uniqueSourceVertexIndices:\[\]\}\)/);
+ assert.match(main,/sourceInfo\.uniqueSourceVertexIndices=indices\.filter/);
  assert.match(main,/source\.userData\.modelCreatorComponentWidths\[component\]=factor/);
 });
 
