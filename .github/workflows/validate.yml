@@ -449,6 +449,8 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
           await page.locator('#model-creator-tab').tap();
           await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
+          await page.locator('#skin-layer-tab').tap();
+          console.log('MODEL_CREATOR_ENTERED', await page.locator('#creator-component-status').textContent());
           const layout = await page.evaluate(() => {
             const selectors = document.querySelector('#model-creator-selector').getBoundingClientRect();
             const viewer = document.querySelector('#model-canvas').getBoundingClientRect();
@@ -458,7 +460,21 @@ jobs:
           if (!(layout.selectorsBottom <= layout.viewerTop && layout.viewerBottom <= layout.controlsTop && layout.layerTabsVisible && layout.tabColumns === 5)) throw new Error('Model Creator layout order or layer tabs are incorrect: ' + JSON.stringify(layout));
           const builtInModels = await page.locator('#creator-model-select option').evaluateAll(options => options.map(option => option.value));
           if (builtInModels.filter(value => value.startsWith('male:')).length !== 5 || builtInModels.filter(value => value.startsWith('female:')).length !== 3) throw new Error('Model Creator does not list all eight built-in models: ' + JSON.stringify(builtInModels));
-          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          try {
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              status: document.querySelector('#creator-component-status')?.textContent,
+              view: document.querySelector('#view-label')?.textContent,
+              componentSelect: document.querySelector('#creator-component-select') ? { disabled: document.querySelector('#creator-component-select').disabled, options: [...document.querySelector('#creator-component-select').options].map(option => option.value) } : null,
+              bodyState: window.__optimum3DEditor?.bodyState?.(),
+              rigCompatibility: window.__optimum3DEditor?.bodyRigCompatibility?.(),
+              maleState: window.__optimum3DMale?.bodyModelState?.(),
+              maleError: window.__optimum3DMale?.lastLoadError || null
+            }));
+            throw new Error('Male Model Creator component build did not complete: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          }
+          console.log('MODEL_CREATOR_MALE_COMPONENTS_READY', await page.locator('#creator-component-status').textContent());
           const expectedComponents = ['head-neck','upper-torso','lower-torso','left-arm','right-arm','left-leg','right-leg','left-foot','right-foot'];
           const maleComponents = await page.locator('#creator-component-select option').evaluateAll(options => options.map(option => option.value));
           if (expectedComponents.some(component => !maleComponents.includes(component))) throw new Error('Male skin did not split into all nine independent components: ' + JSON.stringify({ maleComponents, status: document.querySelector('#creator-component-status')?.textContent }));
@@ -478,7 +494,19 @@ jobs:
           await page.locator('#creator-skeleton-select').selectOption('female');
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKELETON'), null, { timeout: 90000 });
           await page.locator('#skin-layer-tab').tap();
-          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          try {
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              status: document.querySelector('#creator-component-status')?.textContent,
+              view: document.querySelector('#view-label')?.textContent,
+              componentSelect: document.querySelector('#creator-component-select') ? { disabled: document.querySelector('#creator-component-select').disabled, options: [...document.querySelector('#creator-component-select').options].map(option => option.value) } : null,
+              femaleState: window.__optimum3DFemale?.bodyModelState?.(),
+              femaleError: window.__optimum3DFemale?.lastLoadError || null
+            }));
+            throw new Error('Female Model Creator component build did not complete: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          }
+          console.log('MODEL_CREATOR_FEMALE_COMPONENTS_READY', await page.locator('#creator-component-status').textContent());
           const femaleComponents = await page.locator('#creator-component-select option').evaluateAll(options => options.map(option => option.value));
           if (expectedComponents.some(component => !femaleComponents.includes(component))) throw new Error('Female skin did not split into all nine independent components: ' + JSON.stringify({ femaleComponents, status: document.querySelector('#creator-component-status')?.textContent }));
           const femaleStatus = await page.locator('#creator-component-status').textContent();
