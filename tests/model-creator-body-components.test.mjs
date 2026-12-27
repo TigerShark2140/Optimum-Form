@@ -145,6 +145,12 @@ test("Model Creator exposes a separate Male/Female skin-layer selector",()=>{
  assert.match(main,/if\(creatorSkinSelect\)creatorSkinSelect\.value=sex/);
 });
 
+test("static decorative overlays are excluded from Model Creator skin rig validation",()=>{
+ assert.match(main,/return meshes\.filter\(mesh=>mesh\?\.isSkinnedMesh&&mesh\.skeleton\)/);
+ assert.match(main,/Decorative surface overlays .* are intentionally static/);
+ assert.match(main,/function validateModelCreatorSkinCompatibility\(\)/);
+});
+
 test("all selected skins are checked against the matching sex-specific master skeleton",()=>{
  assert.match(main,/function validateModelCreatorSkinCompatibility\(\)/);
  assert.match(main,/masterBody=sex==="female"\?femalePosingBody:malePosingBody/);
