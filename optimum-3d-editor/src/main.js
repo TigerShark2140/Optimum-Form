@@ -1771,6 +1771,7 @@ function saveCombinedPart(){
  if(!category){partsMessage("Choose a category before saving this part.");partsNewPartCategory?.focus();return;}
  root.updateWorldMatrix(true,true);group.updateMatrix();welded.updateMatrix();
  const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",sourceBounds=getPartsLocalBounds(root);
+ if(sourceBounds.isEmpty()||![sourceBounds.min.x,sourceBounds.min.y,sourceBounds.min.z,sourceBounds.max.x,sourceBounds.max.y,sourceBounds.max.z].every(Number.isFinite)){partsMessage("Show the target model before saving so this part can be positioned accurately when restored.");return;}
  const record={version:5,name,category,sex,target,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},transform:{groupPosition:group.position.toArray(),groupRotation:group.quaternion.toArray(),groupScale:group.scale.toArray(),meshPosition:welded.position.toArray(),meshRotation:welded.quaternion.toArray(),meshScale:welded.scale.toArray()}};
  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
  if(old>=0)parts[old]=record;else parts.push(record);
@@ -1784,8 +1785,11 @@ function loadCreatedPart(){
  if(!record||!getPartsRoot()){partsMessage("Select a saved part and an editing target first.");return;}
  const sameTarget=record.target===target,crossBodyTarget=["male-body","female-body"].includes(record.target)&&["male-body","female-body"].includes(target);
  if(!sameTarget&&!crossBodyTarget){partsMessage("This saved part can be restored to its original target or transferred between the Male and Female body targets.");return;}
- if(crossBodyTarget&&!sameTarget&&(!record.sourceBounds||record.version<5)){partsMessage("This older saved part has no source-body alignment data. Restore it to its original target first.");return;}
- const root=getPartsRoot(),targetBounds=crossBodyTarget&&!sameTarget?getPartsLocalBounds(root,true):null,group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
+ const sourceBoundsValid=record.sourceBounds&&Array.isArray(record.sourceBounds.min)&&Array.isArray(record.sourceBounds.max)&&record.sourceBounds.min.length===3&&record.sourceBounds.max.length===3&&[...record.sourceBounds.min,...record.sourceBounds.max].every(Number.isFinite);
+ if(crossBodyTarget&&!sameTarget&&(!sourceBoundsValid||record.version<5)){partsMessage("This older saved part has no valid source-body alignment data. Restore it to its original target first.");return;}
+ const root=getPartsRoot(),targetBounds=crossBodyTarget&&!sameTarget?getPartsLocalBounds(root,true):null;
+ if(crossBodyTarget&&!sameTarget&&targetBounds.isEmpty()){partsMessage("The destination body geometry is not available yet. Load the target model and try again.");return;}
+ const group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
  if(record.geometry?.positions?.length){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
