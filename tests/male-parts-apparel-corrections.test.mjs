@@ -63,3 +63,9 @@ test("female appearance selectors mirror multi-item clothing and colour in both 
   assert.equal((html.match(/data-appearance-kind="clothing" data-appearance-sex="female" multiple size="5"/g)||[]).length, 2);
   assert.equal((html.match(/data-appearance-color="female"/g)||[]).length, 2);
 });
+
+
+test("Legacy 1 attachment gets pointer priority over the body-surface picker", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /function handlePartsPointerDown\(event\)\{\s*\/\/ Legacy 1 is an attachment under the Male root, not part of the body mesh list\.\s*\/\/ Give it first pick priority so the general skin selector cannot swallow its drag\.\s*if\(activeSection==="male"&&legacyAnatomyRoot\.visible\)\{beginMaleAppearanceDrag\(event\);if\(maleAppearanceDrag\)return;\}/);
+});
