@@ -237,3 +237,7 @@ test("saved model width factors are restored outside the Model Creator tab",()=>
  assert.match(main,/else applySavedModelCreatorWidthsToSourceMeshes\(profile\)/);
  assert.match(main,/Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
 });
+
+test("reloading a saved profile clears stale component meshes before loading",()=>{
+ assert.match(main,/if\(creatorChoice\.startsWith\("saved:"\)\)\{[\s\S]*?clearModelCreatorComponentMeshes\(true\);[\s\S]*?model-load/);
+});
