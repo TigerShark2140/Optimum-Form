@@ -1,3 +1,4 @@
+import {BufferAttribute} from "three";
 const COMPONENTS=["head-neck","upper-torso","lower-torso","left-arm","right-arm","left-leg","right-leg","left-foot","right-foot"];
 function normalizedBoneName(name){return String(name||"").toLowerCase().replace(/^mixamorig[:_]?/,"").replace(/[^a-z0-9]/g,"");}
 function boneSide(name){
@@ -59,11 +60,20 @@ export function classifySkinnedBodyComponents({boneNames,skinIndices,skinWeights
  const faceCounts=Object.fromEntries(COMPONENTS.map(key=>[key,faceGroups[key].length]));
  return{components:COMPONENTS.slice(),faceGroups,faceCounts,vertexComponents,mappedVertices,totalVertices:vertexCount,mappedWeightRatio:mappedWeight/Math.max(totalWeight,1e-9),boundaryFaceCount,totalFaces:faces.length/3};
 }
+function attributeValue(attribute,vertex,component){
+ return attribute.isInterleavedBufferAttribute
+  ?attribute.data.array[vertex*attribute.data.stride+attribute.offset+component]
+  :attribute.array[vertex*attribute.itemSize+component];
+}
+function flattenAttribute(attribute){
+ const ArrayType=attribute.array.constructor,array=new ArrayType(attribute.count*attribute.itemSize);
+ for(let vertex=0;vertex<attribute.count;vertex++)for(let component=0;component<attribute.itemSize;component++)array[vertex*attribute.itemSize+component]=attributeValue(attribute,vertex,component);
+ return array;
+}
 function compactAttribute(attribute,sourceVertexIndices){
- if(attribute.isInterleavedBufferAttribute)throw new Error("Interleaved vertex attributes are not supported by the Model Creator splitter.");
  const itemSize=attribute.itemSize,ArrayType=attribute.array.constructor,array=new ArrayType(sourceVertexIndices.length*itemSize);
- for(let vertex=0;vertex<sourceVertexIndices.length;vertex++)for(let component=0;component<itemSize;component++)array[vertex*itemSize+component]=attribute.array[sourceVertexIndices[vertex]*itemSize+component];
- const copy=new attribute.constructor(array,itemSize,attribute.normalized);copy.name=attribute.name;
+ for(let vertex=0;vertex<sourceVertexIndices.length;vertex++)for(let component=0;component<itemSize;component++)array[vertex*itemSize+component]=attributeValue(attribute,sourceVertexIndices[vertex],component);
+ const copy=new BufferAttribute(array,itemSize,attribute.normalized);copy.name=attribute.name;
  if(typeof copy.setUsage==="function"&&attribute.usage!==undefined)copy.setUsage(attribute.usage);
  if(attribute.gpuType!==undefined)copy.gpuType=attribute.gpuType;
  return copy;
@@ -73,7 +83,7 @@ export function buildSkinnedBodyComponentGeometry(geometry,boneNames,component){
  if(!COMPONENTS.includes(component))throw new RangeError("Unknown Model Creator body component.");
  const position=geometry.getAttribute("position"),skinIndex=geometry.getAttribute("skinIndex"),skinWeight=geometry.getAttribute("skinWeight");
  if(!position||!skinIndex||!skinWeight)throw new Error("Source geometry must contain position, skinIndex and skinWeight attributes.");
- const sourceIndex=geometry.index?.array||null,result=classifySkinnedBodyComponents({boneNames,skinIndices:skinIndex.array,skinWeights:skinWeight.array,vertexCount:position.count,triangleIndices:sourceIndex});
+ const sourceIndex=geometry.index?.array||null,result=classifySkinnedBodyComponents({boneNames,skinIndices:flattenAttribute(skinIndex),skinWeights:flattenAttribute(skinWeight),vertexCount:position.count,triangleIndices:sourceIndex});
  const faces=result.faceGroups[component],usedVertices=[],indices=[],vertexMap=new Map(),materials=[];
  const materialForFace=face=>{const offset=face*3,group=(geometry.groups||[]).find(item=>offset>=item.start&&offset<item.start+item.count);return group?.materialIndex||0;};
  for(const face of faces){
