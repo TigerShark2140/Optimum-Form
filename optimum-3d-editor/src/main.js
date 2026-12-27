@@ -1740,7 +1740,7 @@ function saveCombinedPart(){
  if(old>=0)parts[old]=record;else parts.push(record);
  const serialized=JSON.stringify(parts);
  if(serialized.length>3500000){partsMessage("This saved part would exceed the safe local storage limit. Reduce the mesh detail before saving.");return;}
- try{localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target));partsMessage("Saved “"+name+"” under "+category.replace(/-/g," ")+" on this device. Original library parts remain available.");}
+ try{localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target));window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” under "+category.replace(/-/g," ")+" on this device. Original library parts remain available.");}
  catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
 }
 function loadCreatedPart(){
@@ -2981,7 +2981,7 @@ function select(tab){
  const partLibrary=$("#model-part-library"),partStatus=$("#model-part-status");
  const profileStore=()=>{try{const v=JSON.parse(localStorage.getItem(modelProfilesKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}};
  const refreshProfiles=()=>{if(!modelList)return;const rows=profileStore();modelList.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved model":"No saved models yet";modelList.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(row.section==="female"?"Female · ":"Male · ")+row.name;modelList.append(o);});};
- const refreshComponentLibrary=()=>{if(!partLibrary)return;const rows=readPartsSaves().filter(x=>x.name&&x.target);partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);rows.forEach((row,i)=>{const o=document.createElement("option");o.value=String(i);const category=(row.category||"body-parts").replace(/-/g," ");o.textContent=row.name+" · "+category+" · "+(row.target==="legacy-1"?"Legacy 1":"External part");partLibrary.append(o);});};
+ const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().filter(x=>x.name&&x.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.target==="legacy-1"||record.target==="external"));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length?"Choose a saved component":"No saved components yet";partLibrary.append(empty);saved.forEach((row,i)=>{const o=document.createElement("option");o.value="saved:"+i;const category=(row.category||"body-parts").replace(/-/g," ");o.textContent=row.name+" · "+category+" · "+(row.target==="legacy-1"?"Legacy 1":"External part");partLibrary.append(o);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;const category=(record.category||"body-parts").replace(/-/g," ");o.textContent=record.name+" · "+category+" · "+(record.target==="legacy-1"?"Legacy 1":"External part")+" · Created";partLibrary.append(o);});};
  const encodePaintBytes=bytes=>{let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary);};
  const decodePaintBytes=value=>{const binary=atob(String(value||"")),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;};
  function captureModelProfile(name){
@@ -3023,14 +3023,26 @@ function select(tab){
   (target==="male"?maleRoot:femaleRoot).updateMatrixWorld(true);frameModel(target==="male"?maleRoot:femaleRoot);modelStatus.textContent="Loaded “"+profile.name+"”. Optional anatomy "+(profile.optionalAnatomy?"is enabled.":"is off.");setStatus("Saved model loaded");
  });
  $("#model-part-attach")?.addEventListener("click",()=>{
-  const saved=readPartsSaves()[Number(partLibrary?.value)];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
+  const choice=String(partLibrary?.value||"");if(!choice){partStatus.textContent="Choose a saved component first.";return;}
   if(activeSection!=="male"&&activeSection!=="female"){partStatus.textContent="Choose the male or female model screen first.";return;}
+  if(choice.startsWith("created:")){
+   const record=readCreatedParts()[Number(choice.slice(8))];if(!record||!record.geometry?.positions?.length){partStatus.textContent="That created component is no longer available.";return;}
+   if(activeSection!=="male"||(record.target!=="legacy-1"&&record.target!=="external")){partStatus.textContent="This created component can currently be attached to the Male model only.";return;}
+   const root=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
+   const previous=root.children.filter(child=>child.userData?.createdComponentIndex===Number(choice.slice(8)));previous.forEach(child=>{root.remove(child);child.traverse(object=>{object.geometry?.dispose?.();if(Array.isArray(object.material))object.material.forEach(material=>material.dispose?.());else object.material?.dispose?.();});});
+   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+   const source=root.children.find(child=>child.isMesh&&child.material),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
+   const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:Number(choice.slice(8)),createdComponent:true};root.add(mesh);
+   root.visible=activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added newly created “"+record.name+"” to the Male model.";
+   return;
+  }
+  const saved=readPartsSaves()[Number(choice.slice(6))];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
   if(saved.target==="external"||saved.target==="legacy-1"){
    if(activeSection!=="male"){partStatus.textContent="This saved anatomy component is mounted to the male model only. Choose Male before attaching it.";return;}
    externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The selected model's own body surface remains underneath.";
   }else{partStatus.textContent="This saved component type cannot be attached to this model.";}
  });
- refreshProfiles();refreshComponentLibrary();stageRefreshChoices();
+ refreshProfiles();refreshComponentLibrary();stageRefreshChoices();window.addEventListener("optimum-created-parts-updated",refreshComponentLibrary);
  const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
  const originalSelectSection=()=>{};
 
