@@ -1057,6 +1057,13 @@ jobs:
           await page.locator('#parts-save').click();
           const savedParts = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-named-parts-v2') || '[]'));
           if (!savedParts.some(item => item.name === 'CI Legacy Sculpt' && item.meshes?.some(mesh => mesh.erased?.length))) throw new Error('Named save did not preserve the edited component and erased triangles.');
+          await page.waitForFunction(() => [...document.querySelectorAll('[data-viewer-saved-category]')].some(select => [...select.options].some(option => option.textContent.includes('CI Legacy Sculpt'))), null, { timeout: 30000 });
+          await page.locator('#male-tab').click();
+          await page.waitForFunction(() => [...document.querySelectorAll('[data-viewer-saved-category]')].some(select => [...select.options].some(option => option.textContent.includes('CI Legacy Sculpt'))), null, { timeout: 30000 });
+          await page.locator('#female-tab').click();
+          await page.waitForFunction(() => ![...document.querySelectorAll('[data-viewer-saved-category]')].some(select => [...select.options].some(option => option.textContent.includes('CI Legacy Sculpt'))), null, { timeout: 30000 });
+          await page.locator('#parts-tab').click();
+
           await page.locator('#parts-saved-list').selectOption('0');
           await page.locator('#parts-load').click();
           const restoredParts = await page.evaluate(() => window.__optimumPartsEditor.state());
