@@ -1021,6 +1021,9 @@ jobs:
           }, null, { timeout: 20000 });
           const legacyDragBefore = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           if (!legacyDragBefore.pick) throw new Error('Legacy 1 did not expose a draggable surface point on the Male tab.');
+          await page.locator('#model-edit-select').click();
+          const dragMode = await page.locator('#model-edit-tool').inputValue();
+          if (dragMode !== 'move') throw new Error('Select / Drag component button did not activate Move mode: ' + dragMode);
           await page.mouse.move(legacyDragBefore.pick.x, legacyDragBefore.pick.y);
           await page.mouse.down();
           await page.mouse.move(legacyDragBefore.pick.x + 36, legacyDragBefore.pick.y + 14, { steps: 6 });
