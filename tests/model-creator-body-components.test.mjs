@@ -206,4 +206,7 @@ test("the approved root/pelvis bone belongs to the lower torso",()=>{
 test("compatibility accepts separate skeleton wrappers only when their ordered bones are identical",()=>{
  assert.match(main,/sharesMasterBones=.*mesh\.skeleton\.bones\.every\(\(bone,index\)=>bone===masterSkeleton\.bones\[index\]\)/);
 });
-\ntest("Model Creator selector panel is hidden outside its tab",()=>{\n assert.match(html,/\\.model-creator-selector\\[hidden\\]\\{display:none\\}/);\n});\n
+
+test("Model Creator selector panel is hidden outside its tab",()=>{
+ assert.match(html,/\.model-creator-selector\[hidden\]\{display:none\}/);
+});
