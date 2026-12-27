@@ -2878,6 +2878,7 @@ async function setFemaleBodyModel(id){
 }
 femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(femaleBodyModelSelect.value);});
 let modelCreatorComponentMeshes=new Map(),modelCreatorComponentSources=[],modelCreatorComponentKey=null,selectedModelCreatorComponent="head-neck",modelCreatorComponentWidths=new Map(),suppressModelCreatorAutoBuild=false;
+const modelCreatorPartSourceInfo=new WeakMap();
 const creatorComponentLabels={"head-neck":"Head & Neck","upper-torso":"Upper Torso","lower-torso":"Lower Torso","left-arm":"Left Arm","right-arm":"Right Arm","left-leg":"Left Leg","right-leg":"Right Leg","left-foot":"Left Foot","right-foot":"Right Foot"};
 function clearModelCreatorComponentMeshes(restoreSources=true){
  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){mesh.removeFromParent();mesh.geometry?.dispose();}
@@ -2921,7 +2922,7 @@ function applyModelCreatorComponentWidth(component,factor){
   if(!position||!base||!center)continue;
   for(let vertex=0;vertex<position.count;vertex++)for(const axis of axes){const axisIndex=axis==="x"?0:axis==="y"?1:2,baseIndex=vertex*3+axisIndex;setModelCreatorPositionComponent(position,vertex,axis,center[axisIndex]+(base[baseIndex]-center[axisIndex])*factor);}
   position.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
-  const source=mesh.userData.modelCreatorSourceMesh,sourcePosition=source?.geometry?.getAttribute("position"),sourceBase=source?.userData?.modelCreatorBasePositions,sourceIndices=mesh.userData.modelCreatorUniqueSourceVertexIndices||[];
+  const sourceInfo=modelCreatorPartSourceInfo.get(mesh),source=sourceInfo?.source,sourcePosition=source?.geometry?.getAttribute("position"),sourceBase=source?.userData?.modelCreatorBasePositions,sourceIndices=sourceInfo?.uniqueSourceVertexIndices||[];
   if(sourcePosition&&sourceBase&&center.length===3){
    for(const sourceIndex of sourceIndices)for(const axis of axes){const axisIndex=axis==="x"?0:axis==="y"?1:2,baseIndex=sourceIndex*3+axisIndex;setModelCreatorPositionComponent(sourcePosition,sourceIndex,axis,center[axisIndex]+(sourceBase[baseIndex]-center[axisIndex])*factor);}
    sourcePosition.needsUpdate=true;source.geometry.computeVertexNormals();source.geometry.computeBoundingBox();source.geometry.computeBoundingSphere();
@@ -3014,7 +3015,7 @@ function buildModelCreatorComponents(){
     part.bind(source.skeleton,source.bindMatrix.clone());part.bindMode=source.bindMode;
     part.castShadow=source.castShadow;part.receiveShadow=source.receiveShadow;part.frustumCulled=false;
     part.name=(source.name||"Body skin")+" · "+creatorComponentLabels[component];
-    part.userData={...source.userData,modelCreatorComponent:component,modelCreatorSourceName:source.name||"unnamed skin mesh",modelCreatorSourceMesh:source,modelCreatorSourceVertexIndices:split.sourceVertexIndices};
+    part.userData={...source.userData,modelCreatorComponent:component,modelCreatorSourceName:source.name||"unnamed skin mesh"};modelCreatorPartSourceInfo.set(part,{source,sourceVertexIndices:split.sourceVertexIndices,uniqueSourceVertexIndices:[]});
     const partPosition=part.geometry.getAttribute("position");part.userData.modelCreatorBasePositions=new partPosition.array.constructor(partPosition.array);
     part.geometry.computeBoundingBox();part.userData.modelCreatorWidthCenter=part.geometry.boundingBox.getCenter(new THREE.Vector3()).toArray();
     part.visible=true;source.parent?.add(part);
@@ -3025,13 +3026,13 @@ function buildModelCreatorComponents(){
   }
   const sourceOwners=new Map();
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){
-   const source=mesh.userData.modelCreatorSourceMesh,indices=mesh.userData.modelCreatorSourceVertexIndices||[];
+   const sourceInfo=modelCreatorPartSourceInfo.get(mesh),source=sourceInfo?.source,indices=sourceInfo?.sourceVertexIndices||[];
    if(!sourceOwners.has(source))sourceOwners.set(source,new Map());
    const owners=sourceOwners.get(source);for(const index of indices)owners.set(index,(owners.get(index)||0)+1);
   }
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){
-   const owners=sourceOwners.get(mesh.userData.modelCreatorSourceMesh),indices=mesh.userData.modelCreatorSourceVertexIndices||[];
-   mesh.userData.modelCreatorUniqueSourceVertexIndices=indices.filter(index=>owners?.get(index)===1);
+   const sourceInfo=modelCreatorPartSourceInfo.get(mesh),owners=sourceOwners.get(sourceInfo?.source),indices=sourceInfo?.sourceVertexIndices||[];
+   if(sourceInfo)sourceInfo.uniqueSourceVertexIndices=indices.filter(index=>owners?.get(index)===1);
   }
   const available=MODEL_CREATOR_BODY_COMPONENTS.filter(component=>(modelCreatorComponentMeshes.get(component)||[]).length);
   if(!available.length)throw new Error("No anatomical components could be extracted from this model's skin rig.");
