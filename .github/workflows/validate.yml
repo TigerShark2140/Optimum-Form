@@ -1121,6 +1121,7 @@ jobs:
           await page.waitForFunction(() => window.__optimumPartsEditor?.stlPartState?.().loaded === true, null, { timeout: 30000 });
           const part = await page.evaluate(() => ({ state: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state() }));
           if (part.state.target !== 'stl-male-148876' || !part.state.visible || part.state.sourceFormat !== 'binary-stl' || part.state.triangleCount !== 70329 || part.editor.meshCount !== 1 || !part.editor.selectedName?.includes('148876')) throw new Error('First male STL did not become a single editable Parts & Apparel mesh: ' + JSON.stringify(part));
+          if (!part.editor.selectedPivotCentered || !part.editor.selectedGeometryBoundsCenter || Math.hypot(...part.editor.selectedGeometryBoundsCenter) > 0.0001) throw new Error('The selected STL part pivot was not centered around its own geometry: ' + JSON.stringify(part.editor));
           if (!(await page.locator('#model-canvas').isVisible()) || await page.locator('#other-placeholder').isVisible()) throw new Error('Converted STL part did not open in the standalone Parts & Apparel viewport.');
           const expectedCandidateLoadError = /$a/;
           const unexpectedBrowserErrors = errors.filter(error => !expectedCandidateLoadError.test(error));
