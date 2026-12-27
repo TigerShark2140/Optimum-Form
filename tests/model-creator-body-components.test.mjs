@@ -147,3 +147,10 @@ test("Model Creator also lists and loads saved device-local model profiles",()=>
  assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
  assert.match(main,/String\(document\.querySelector\("#creator-model-select"\)\?\.value\|\|""\)/);
 });
+
+test("component width changes are retained in saved model profiles and restored on load",()=>{
+ assert.match(main,/bodyComponentWidths:modelCreatorComponentKey/);
+ assert.match(main,/Object\.fromEntries\(modelCreatorComponentWidths\)/);
+ assert.match(main,/profile\.bodyComponentWidths\|\|\{\}/);
+ assert.match(main,/applyModelCreatorComponentWidth\(component,Number\(width\)\|\|1\)/);
+});
