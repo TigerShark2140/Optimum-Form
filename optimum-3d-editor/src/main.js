@@ -2121,8 +2121,9 @@ canvas.addEventListener("pointerup",endSelectedPartMove,true);
 canvas.addEventListener("pointercancel",endSelectedPartMove,true);
 let maleAppearanceDrag=null;
 function beginMaleAppearanceDrag(event){
- if(activeSection!=="male"||!maleAppearance?.roots)return;
- const roots=[maleAppearance.roots.hair,maleAppearance.roots.eyes,maleAppearance.roots.clothing,externalAnatomyRoot,legacyAnatomyRoot].filter(root=>root?.visible);
+ if(activeSection!=="male")return;
+ const appearanceRoots=maleAppearance?.roots||{};
+ const roots=[appearanceRoots.hair,appearanceRoots.eyes,appearanceRoots.clothing,externalAnatomyRoot,legacyAnatomyRoot].filter(root=>root?.visible);
  const ray=partsPointerRay(event),hit=ray.intersectObjects(roots,true)[0];if(!hit)return;
  let selected=hit.object;
  while(selected.parent&&!roots.includes(selected))selected=selected.parent;
