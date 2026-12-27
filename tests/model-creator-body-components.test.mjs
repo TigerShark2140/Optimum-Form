@@ -198,3 +198,7 @@ test("phone navigation keeps all five editor tabs on one row",()=>{
  assert.match(mobile,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
  assert.match(mobile,/font-size:9px;line-height:1\.12/);
 });
+
+test("the approved root/pelvis bone belongs to the lower torso",()=>{
+ assert.equal(classifyBodyBoneComponent("root"),"lower-torso");
+});
