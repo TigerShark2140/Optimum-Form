@@ -511,6 +511,28 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
    for(const option of select.options)option.selected=selected.includes(option.value);
   }else select.value=selected[0]||"";
  }
+ window.__refreshSavedPartCategoryOptions?.(sex);
+}
+async function attachSavedPartFromDropdown(value,sex){
+ const [kind,indexText]=String(value||"").split(":"),index=Number(indexText),status=activeSection==="parts"?$("#parts-editor-status"):$("#model-part-status"),report=message=>{if(status)status.textContent=message;};
+ if(!kind||!Number.isInteger(index)){report("Choose a saved part first.");return;}
+ const modelSex=activeSection==="parts"?viewerPartsSex:sex;
+ if(kind==="saved"){
+  const record=readPartsSaves()[index];if(!record){report("That saved part is no longer available.");return;}
+  if(record.target!=="external"&&record.target!=="legacy-1"){report("This saved item is not an attachable anatomy part.");return;}
+  if(modelSex!=="male"){report("This saved anatomy part is available on the Male model.");return;}
+  externalAnatomySelect.value=record.target==="legacy-1"?"legacy-1":(record.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=record.target==="legacy-1";externalAnatomyRoot.visible=record.target==="external";syncLegacyPelvicSurfaceVisibility();report("Added “"+record.name+"” to the Male model.");return;
+ }
+ if(kind==="created"){
+  const record=readCreatedParts()[index];if(!record){report("That created part is no longer available.");return;}
+  if((record.target==="legacy-1"||record.target==="external")&&modelSex!=="male"){report("This anatomy part is available on the Male model.");return;}
+  partsTargetSelect.value=(record.target==="legacy-1"||record.target==="external")?record.target:modelSex==="female"?"female-body":"male-body";refreshPartsEditor();
+  partsCreatedCategoryFilter.value=record.category||"all";partsCreatedSexFilter.value="all";populateCreatedParts();partsCreatedSelect.value=String(index);loadCreatedPart();report("Added “"+record.name+"” · "+(record.category||"body-parts").replace(/-/g," ")+" to the "+modelSex+" model.");return;
+ }
+ if(kind==="body"){
+  const record=readBodyComponents()[index];if(!record){report("That saved body component is no longer available.");return;}
+  partsTargetSelect.value=modelSex==="female"?"female-body":"male-body";refreshPartsEditor();partsCreatedCategoryFilter.value=record.category||"all";partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);report("Restoring “"+record.name+"” to the "+modelSex+" rig…");await loadSelectedBodyComponent();report("Finished attaching “"+record.name+"” to the "+modelSex+" model.");
+ }
 }
 viewerPartsSexSelect?.addEventListener("change",()=>{
  viewerPartsSex=viewerPartsSexSelect.value;
@@ -518,6 +540,7 @@ viewerPartsSexSelect?.addEventListener("change",()=>{
 });
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
+ if(select.value.startsWith("saved-")){void attachSavedPartFromDropdown(select.value,sex);return;}
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
  if(!source)return;
  if(select.multiple){
@@ -526,6 +549,9 @@ viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>
   [...source.options].forEach(option=>option.selected=selected.has(option.value));
  }else source.value=select.value;
  source.dispatchEvent(new Event("change",{bubbles:true}));
+}));
+viewerPartSelector?.querySelectorAll("[data-viewer-saved-category]").forEach(select=>select.addEventListener("change",()=>{
+ const sex=activeSection==="parts"?viewerPartsSex:activeSection==="female"?"female":"male";if(select.value.startsWith("saved-"))void attachSavedPartFromDropdown(select.value,sex);
 }));
 refreshViewerPartSelectors("male");
 document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach(source=>source.addEventListener("change",()=>{
