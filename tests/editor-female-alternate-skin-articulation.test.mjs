@@ -27,7 +27,7 @@ test("alternate female model selection keeps pose controls enabled after success
 test("alternate skin transfer reuses the approved master rig spatial index across selections",()=>{
  assert.match(main,/const skinWeightTransferIndexes=new WeakMap\(\)/);
  assert.match(main,/skinWeightTransferIndexes\.get\(masterBody\)/);
- assert.match(main,/skinWeightTransferIndexes\.set\(masterBody,transferWeights\)/);
+ assert.match(main,/skinWeightTransferIndexes\.set\(masterBody,transferCache\)/);
  assert.match(main,/if\(!transferWeights\)\{/);
  assert.match(main,/const targetVertexCount=visibleMeshes\.reduce/);
  assert.match(main,/const indexBudget=targetVertexCount>=100000\?8000:24000/);
