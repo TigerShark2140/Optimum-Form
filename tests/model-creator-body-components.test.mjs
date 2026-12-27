@@ -220,3 +220,8 @@ test("entering Model Creator with a saved model selected reloads that device-loc
  assert.match(main,/if\(creatorChoice\.startsWith\("saved:"\)\)/);
  assert.match(main,/savedList\.value=indexText;document\.querySelector\("#model-load"\)\?\.click\(\)/);
 });
+
+test("component geometry reports its source vertex mapping",()=>{
+ const {geometry}=fixture();const split=buildSkinnedBodyComponentGeometry(geometry,boneNames,"left-arm");
+ assert.deepEqual(split.sourceVertexIndices,[9,10,11]);split.geometry.dispose();geometry.dispose();
+});
