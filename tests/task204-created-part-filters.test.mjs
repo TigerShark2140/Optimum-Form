@@ -70,3 +70,13 @@ test("older saved parts without source bounds are not silently placed on a diffe
   assert.match(main, /crossBodyTarget&&!sameTarget&&\(!record\.sourceBounds\|\|record\.version<5\)/);
   assert.match(main, /This older saved part has no source-body alignment data/);
 });
+
+
+test("each saved-part category is available from Male, Female and Parts selectors", () => {
+  for (const category of ["body-parts", "breasts", "other"]) assert.match(html, new RegExp('data-viewer-saved-category="'+category+'"'));
+  for (const category of ["genitalia", "clothing", "hair", "eyes"]) assert.match(html, new RegExp('data-viewer-part-kind="'+category+'"'));
+  assert.match(main, /refreshSavedPartCategoryOptions/);
+  assert.match(main, /window\.__refreshSavedPartCategoryOptions=refreshSavedPartCategoryOptions/);
+  assert.match(main, /attachSavedPartFromDropdown\(select\.value,sex\)/);
+  assert.match(main, /window\.addEventListener\("optimum-parts-library-change",\(\)=>\{refreshComponentLibrary\(\);refreshSavedPartCategoryOptions/);
+});
