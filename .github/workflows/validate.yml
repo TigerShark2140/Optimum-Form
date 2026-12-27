@@ -498,7 +498,7 @@ jobs:
             try {
               await page.waitForFunction(expected => window.__optimum3DMale?.bodyModelState?.()?.id === expected || window.__optimum3DMale?.lastLoadErrorId === expected, expectedMaleId, { timeout: 180000 });
             } catch (error) {
-              const diagnostic = await page.evaluate(() => ({ state: window.__optimum3DMale?.bodyModelState?.(), lastLoadError: window.__optimum3DMale?.lastLoadError || null, lastLoadErrorId: window.__optimum3DMale?.lastLoadErrorId || null }));
+              const diagnostic = await page.evaluate(() => ({ state: window.__optimum3DMale?.bodyModelState?.(), lastLoadError: window.__optimum3DMale?.lastLoadError || null, lastLoadErrorId: window.__optimum3DMale?.lastLoadErrorId || null, lastLoadProgress: window.__optimum3DMale?.lastLoadProgress || null }));
               throw new Error('Male variant did not finish loading (' + modelValue + '): ' + JSON.stringify(diagnostic) + ' / ' + error.message);
             }
             const maleLoadError = await page.evaluate(() => window.__optimum3DMale?.lastLoadError || null);
