@@ -2604,8 +2604,9 @@ const maleStaticModelSources={
 async function loadStaticMaleModel(id){
  if(maleStaticModels.has(id))return maleStaticModels.get(id);
  const source=maleStaticModelSources[id];if(!source)throw new Error("Unknown male model option.");
+ window.__optimum3DMale=window.__optimum3DMale||{};window.__optimum3DMale.lastLoadProgress={id,stage:"loading-asset"};
  const gltf=await loader.loadAsync(new URL("./"+source.file,import.meta.url).href);
- const root=gltf.scene;root.name=source.label+" · Rig transfer pending";
+ const root=gltf.scene;root.name=source.label+" · Rig transfer pending";window.__optimum3DMale.lastLoadProgress={id,stage:"asset-loaded"};
  const visibleMeshes=[],hiddenMeshes=[];
  const maleExcluded=/underwear|briefs|boxers|clothing|garment|shorts|pants|pubic[\s_-]*hair|scalp[\s_-]*hair|hair|eyebrow|tongue|teeth|eye|short02/i;
  root.traverse(object=>{
@@ -2621,6 +2622,7 @@ async function loadStaticMaleModel(id){
   object.userData.skinLayer=true;object.userData.posingBody=true;visibleMeshes.push(object);
  });
  const nativeRigRegistration=registerCandidateNativeRigs({id,label:source.label,kind:"male",scene:root});
+ window.__optimum3DMale.lastLoadProgress={id,stage:"native-rig-audit",meshCount:visibleMeshes.length};
  window.__optimum3DMale=window.__optimum3DMale||{};
  window.__optimum3DMale.lastCandidateAudit={id,label:source.label,nativeRigAudit:nativeRigRegistration.audit,visibleMeshNames:visibleMeshes.map(mesh=>mesh.name||"unnamed mesh"),hiddenMeshNames:[...hiddenMeshes]};
  if(!visibleMeshes.length){
@@ -2657,13 +2659,14 @@ async function loadStaticMaleModel(id){
  }else{
   // Unrigged body studies reuse the approved Male skeleton, matching the
   // same safe skin-weight transfer path used by the alternate Female models.
-  try{rigTransfer=await bindAlternateMaleSkin(root,visibleMeshes);}
+  window.__optimum3DMale.lastLoadProgress={id,stage:"starting-weight-transfer",meshCount:visibleMeshes.length};
+  try{rigTransfer=await bindAlternateMaleSkin(root,visibleMeshes);window.__optimum3DMale.lastLoadProgress={id,stage:"weight-transfer-complete",meshCount:visibleMeshes.length};}
   catch(error){maleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved Male rig: "+(error?.message||String(error)));}
   root.name=source.label+" · Shared Male Rig Articulated";
  }
  root.userData.nonArticulated=false;
  const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y*scale,sourceHeight:size.y,normalizationScale:scale,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig:nativeRig||!!nativeRetarget,nativeRigRetargeted:!!nativeRetarget,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
- maleStaticModels.set(id,result);return result;
+ maleStaticModels.set(id,result);window.__optimum3DMale.lastLoadProgress={id,stage:"complete",meshCount:visibleMeshes.length,transferMode:rigTransfer.transferMode||"spatial"};return result;
 }
 function syncMaleBodyVisibilityLegacy(){
  const skinVisible=activeSection==="male"&&activeLayer==="skin",baseOrOverlay=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";
@@ -2678,6 +2681,7 @@ async function setMaleBodyModel(id){
  window.__optimum3DMale=window.__optimum3DMale||{};
  window.__optimum3DMale.lastLoadError=null;
  window.__optimum3DMale.lastLoadErrorId=null;
+ window.__optimum3DMale.lastLoadProgress={id,stage:"starting"};
  try{
   if(id==="male-overlay-v1"){const variant=ensureMaleOverlayVariant();variant.setRegionVisible("head",maleOverlayHeadToggle?.checked!==false);variant.setRegionVisible("torso",maleOverlayTorsoToggle?.checked!==false);}else if(id!=="base-male-v1"){if(activeSection==="male")setStatus("Preparing Male model · loading skin…");await loadStaticMaleModel(id);}
   maleBodyModelId=id;if(maleBodyModelSelect)maleBodyModelSelect.value=id;
