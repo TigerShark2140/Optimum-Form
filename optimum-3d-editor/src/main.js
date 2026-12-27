@@ -1,5 +1,6 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=37";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
+import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=1";
 import { weldAssemblyMeshes } from "./boolean-union.js";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
@@ -2580,6 +2581,20 @@ maleOverlayHeadToggle?.addEventListener("change",()=>{maleOverlayVariant?.setReg
 maleOverlayTorsoToggle?.addEventListener("change",()=>{maleOverlayVariant?.setRegionVisible("torso",maleOverlayTorsoToggle.checked);syncOverlayEditableCopies(maleOverlayVariant);});
 femaleOverlayHeadToggle?.addEventListener("change",()=>{femaleOverlayVariant?.setRegionVisible("head",femaleOverlayHeadToggle.checked);syncOverlayEditableCopies(femaleOverlayVariant);});
 femaleOverlayTorsoToggle?.addEventListener("change",()=>{femaleOverlayVariant?.setRegionVisible("torso",femaleOverlayTorsoToggle.checked);syncOverlayEditableCopies(femaleOverlayVariant);});
+function retargetNativeMaleSkinToApprovedRig(meshes,approvedSkeleton){
+ if(!approvedSkeleton?.bones?.length||!meshes.length)return null;
+ const prepared=[];
+ for(const mesh of meshes){
+  if(!mesh.isSkinnedMesh||!mesh.skeleton)return null;
+  const index=mesh.geometry.getAttribute("skinIndex"),weight=mesh.geometry.getAttribute("skinWeight");
+  if(!index||!weight||index.itemSize!==4||weight.itemSize!==4||index.count!==weight.count)return null;
+  let remapped;try{remapped=remapNativeSkinIndices({sourceIndices:index.array,sourceWeights:weight.array,sourceBoneNames:mesh.skeleton.bones.map(bone=>bone.name),targetBoneNames:approvedSkeleton.bones.map(bone=>bone.name),vertexCount:index.count});}catch(error){console.warn("Native Male skin retarget rejected:",error);return null;}
+  if(!remapped.compatible)return null;
+  prepared.push({mesh,skinIndex:remapped.skinIndex,usedBoneCount:remapped.usedBoneIndices.length,mappedBoneCount:remapped.mappedBoneCount});
+ }
+ for(const item of prepared){item.mesh.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(item.skinIndex,4));item.mesh.bind(approvedSkeleton,item.mesh.matrixWorld.clone());item.mesh.userData.approvedMaleRigRetargeted=true;}
+ return{meshCount:prepared.length,boneCount:approvedSkeleton.bones.length,meshes:prepared.map(item=>({name:item.mesh.name,usedBoneCount:item.usedBoneCount,mappedBoneCount:item.mappedBoneCount}))};
+}
 const maleStaticModelSources={
  "male-figure-study-v1":{file:"male_figure_study__base_mesh.glb",label:"Male Figure Study"},
  "male-anatomy-figure-v1":{file:"male_anatomy_figure.glb",label:"Male Anatomy Figure"},
@@ -2625,6 +2640,7 @@ async function loadStaticMaleModel(id){
  const nativeSkinnedMeshes=visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
  const approvedMaleSkeleton=malePosingBody?.visibleMeshes?.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)?.skeleton||null;
  const nativeRig=!!poseRig.bones.length&&!!poseRig.joints.shoulders.length&&nativeSkinnedMeshes.length>0&&!!approvedMaleSkeleton&&nativeSkinnedMeshes.every(mesh=>mesh.skeleton.bones.length===approvedMaleSkeleton.bones.length&&mesh.skeleton.bones.every((bone,index)=>bone===approvedMaleSkeleton.bones[index]));
+ const nativeRetarget=!nativeRig&&approvedMaleSkeleton?retargetNativeMaleSkinToApprovedRig(visibleMeshes,approvedMaleSkeleton):null;
  let rigTransfer;
  if(nativeRig){
   // Preserve a supplied rig only when it is already the approved Male rig.
@@ -2632,6 +2648,12 @@ async function loadStaticMaleModel(id){
   // Model Creator and the posing controls operate on one consistent bone set.
   rigTransfer={articulated:true,meshCount:visibleMeshes.length,vertexCount:visibleMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0),boneCount:poseRig.bones.length,sourceRig:"approved-male-native",transferMode:"preserved-approved-skin-weights"};
   root.name=source.label+" · Approved Native Rig Articulated";
+ }else if(nativeRetarget){
+  // Some supplied models carry excellent native weights but exporter-suffixed
+  // bone names. Remap those weighted indices onto the approved Male skeleton
+  // instead of spatially transferring them from a different body surface.
+  rigTransfer={articulated:true,meshCount:visibleMeshes.length,vertexCount:visibleMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0),boneCount:approvedMaleSkeleton.bones.length,sourceRig:"approved-male-native-retarget",transferMode:"native-skin-weights-remapped",retarget:nativeRetarget};
+  root.userData.approvedMaleNativeRetarget=nativeRetarget;root.name=source.label+" · Native Weights Retargeted to Approved Male Rig";
  }else{
   // Unrigged body studies reuse the approved Male skeleton, matching the
   // same safe skin-weight transfer path used by the alternate Female models.
@@ -2640,7 +2662,7 @@ async function loadStaticMaleModel(id){
   root.name=source.label+" · Shared Male Rig Articulated";
  }
  root.userData.nonArticulated=false;
- const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y*scale,sourceHeight:size.y,normalizationScale:scale,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y*scale,sourceHeight:size.y,normalizationScale:scale,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig:nativeRig||!!nativeRetarget,nativeRigRetargeted:!!nativeRetarget,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
  maleStaticModels.set(id,result);return result;
 }
 function syncMaleBodyVisibilityLegacy(){
