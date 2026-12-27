@@ -6,8 +6,8 @@ function boneSide(name){
  const compact=normalizedBoneName(name);
  if(raw.includes("left")||compact.startsWith("left"))return "left";
  if(raw.includes("right")||compact.startsWith("right"))return "right";
- if(/(?:^|[\\s._-])l[\\s._-]*(?:shoulder|elbow|wrist|hip|knee|ankle|arm|leg|foot)/i.test(raw))return "left";
- if(/(?:^|[\\s._-])r[\\s._-]*(?:shoulder|elbow|wrist|hip|knee|ankle|arm|leg|foot)/i.test(raw))return "right";
+ if(/(?:^|[\s._-])l[\s._-]*(?:shoulder|elbow|wrist|hip|knee|ankle|arm|leg|foot)/i.test(raw))return "left";
+ if(/(?:^|[\s._-])r[\s._-]*(?:shoulder|elbow|wrist|hip|knee|ankle|arm|leg|foot)/i.test(raw))return "right";
  if(/(?:^|[._ -])l$/i.test(raw)||/[0-9]l$/.test(compact)||/(?:arm|upperarm|lowerarm|forearm|humerus|hand|wrist|elbow|finger[0-9].*|metacarpal[0-9]*|femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella|foot|ankle|toe[0-9].*)l$/.test(compact))return "left";
  if(/(?:^|[._ -])r$/i.test(raw)||/[0-9]r$/.test(compact)||/(?:arm|upperarm|lowerarm|forearm|humerus|hand|wrist|elbow|finger[0-9].*|metacarpal[0-9]*|femur|thigh|upperleg|upleg|lowerleg|leg|calf|shin|knee|patella|foot|ankle|toe[0-9].*)r$/.test(compact))return "right";
  return null;
