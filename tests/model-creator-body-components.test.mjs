@@ -241,3 +241,8 @@ test("saved model width factors are restored outside the Model Creator tab",()=>
 test("reloading a saved profile clears stale component meshes before loading",()=>{
  assert.match(main,/if\(creatorChoice\.startsWith\("saved:"\)\)\{[\s\S]*?clearModelCreatorComponentMeshes\(true\);[\s\S]*?model-load/);
 });
+
+test("loading a saved profile synchronizes the Model Creator model selector",()=>{
+ assert.match(main,/savedChoice="saved:"\+target\+":"\+String\(modelList\?\.value\?\?""\)/);
+ assert.match(main,/creatorSelector\.value=savedChoice/);
+});
