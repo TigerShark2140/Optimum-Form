@@ -521,6 +521,8 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === true);
           await page.evaluate(() => { const list = document.querySelector('#model-saved-list'); if (!list) throw new Error('Saved model list missing'); list.value = '0'; document.querySelector('#model-load')?.click(); });
           await page.waitForFunction(() => window.__optimum3DEditor?.modelCreatorWidthState?.().some(item => item.widths?.['left-arm'] === 1.25 && item.hasBasePositions), null, { timeout: 90000 });
+          const savedCreatorSelection = await page.locator('#creator-model-select').inputValue();
+          if (savedCreatorSelection !== 'saved:male:0') throw new Error('Loading a saved profile did not synchronize the Model Creator selector: ' + savedCreatorSelection);
           await page.locator('#model-creator-tab').tap();
           await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
           await page.locator('#creator-split-model').tap();
