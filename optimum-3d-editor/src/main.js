@@ -3291,10 +3291,11 @@ function select(tab){
    for(const saved of profile.appearancePlacement.clothing||[]){const item=appearanceRoots.clothing.children.find(child=>child.userData.clothingStyle===saved.style);if(item){item.position.fromArray(saved.position||item.position.toArray());item.rotation.fromArray(saved.rotation||item.rotation.toArray());item.scale.fromArray(saved.scale||item.scale.toArray());}}
   }
   (target==="male"?maleRoot:femaleRoot).updateMatrixWorld(true);frameModel(target==="male"?maleRoot:femaleRoot);modelStatus.textContent="Loaded “"+profile.name+"”. Optional anatomy "+(profile.optionalAnatomy?"is enabled.":"is off.");setStatus("Saved model loaded");
-  if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true"){
+  const creatorActive=document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true";
+  if(creatorActive&&activeLayer==="skin"){
    buildModelCreatorComponents();
    for(const [component,width] of Object.entries(profile.bodyComponentWidths||{}))if(modelCreatorComponentMeshes.has(component))applyModelCreatorComponentWidth(component,Number(width)||1);
-  }
+  }else applySavedModelCreatorWidthsToSourceMeshes(profile);
  });
  $("#model-part-attach")?.addEventListener("click",()=>{
   const saved=readPartsSaves()[Number(partLibrary?.value)];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
