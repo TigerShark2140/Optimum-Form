@@ -1725,6 +1725,12 @@ async function loadSelectedBodyComponent(){
   restored.updateMatrixWorld(true);selectPartsMesh(restored);populateCombineSelect();partsMessage((crossTarget?"Retargeted ":"Restored ")+ "“"+record.name+"” as a separate "+(crossTarget||record.extractedSurface?"articulated part":"body component")+" on the "+target.replace("-body","")+" rig.");
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
+function getPartsLocalBounds(root){
+ root.updateWorldMatrix(true,true);const world=new THREE.Box3().setFromObject(root);if(world.isEmpty())return new THREE.Box3();
+ const inverse=root.matrixWorld.clone().invert(),points=[];
+ for(const x of [world.min.x,world.max.x])for(const y of [world.min.y,world.max.y])for(const z of [world.min.z,world.max.z])points.push(new THREE.Vector3(x,y,z).applyMatrix4(inverse));
+ return new THREE.Box3().setFromPoints(points);
+}
 function saveCombinedPart(){
  const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
  if(!root||!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
@@ -1736,7 +1742,9 @@ function saveCombinedPart(){
  if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"";
  if(!category){partsMessage("Choose a category before saving this part.");partsNewPartCategory?.focus();return;}
- const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other";const record={version:4,name,category,sex,target,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ root.updateWorldMatrix(true,true);group.updateMatrix();welded.updateMatrix();
+ const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",sourceBounds=getPartsLocalBounds(root);
+ const record={version:5,name,category,sex,target,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},transform:{groupPosition:group.position.toArray(),groupRotation:group.quaternion.toArray(),groupScale:group.scale.toArray(),meshPosition:welded.position.toArray(),meshRotation:welded.quaternion.toArray(),meshScale:welded.scale.toArray()}};
  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
  if(old>=0)parts[old]=record;else parts.push(record);
  const serialized=JSON.stringify(parts);
@@ -1745,17 +1753,26 @@ function saveCombinedPart(){
  catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
 }
 function loadCreatedPart(){
- const record=readCreatedParts()[Number(partsCreatedSelect?.value)];
+ const record=readCreatedParts()[Number(partsCreatedSelect?.value)],target=partsTargetSelect?.value;
  if(!record||!getPartsRoot()){partsMessage("Select a saved part and an editing target first.");return;}
- if(record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
- const root=getPartsRoot(),group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
+ const sameTarget=record.target===target,crossBodyTarget=["male-body","female-body"].includes(record.target)&&["male-body","female-body"].includes(target);
+ if(!sameTarget&&!crossBodyTarget){partsMessage("This saved part can be restored to its original target or transferred between the Male and Female body targets.");return;}
+ const root=getPartsRoot(),targetBounds=crossBodyTarget&&!sameTarget?getPartsLocalBounds(root):null,group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
  if(record.geometry?.positions?.length){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
   const material=source?(Array.isArray(source.material)?source.material[0].clone():source.material.clone()):new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
   const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;
   mesh.userData={isWeldedPart:true,isIndependentDuplicate:true,partsSourceIndex:-1,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getAttribute("position").count/3},(_,index)=>index)};
-  group.add(mesh);group.userData.meshUnionComplete=true;
+  group.add(mesh);
+  const saved=record.transform||{};
+  if(Array.isArray(saved.groupPosition))group.position.fromArray(saved.groupPosition);if(Array.isArray(saved.groupRotation)&&saved.groupRotation.length===4)group.quaternion.fromArray(saved.groupRotation);if(Array.isArray(saved.groupScale))group.scale.fromArray(saved.groupScale);
+  if(Array.isArray(saved.meshPosition))mesh.position.fromArray(saved.meshPosition);if(Array.isArray(saved.meshRotation)&&saved.meshRotation.length===4)mesh.quaternion.fromArray(saved.meshRotation);if(Array.isArray(saved.meshScale))mesh.scale.fromArray(saved.meshScale);
+  if(crossBodyTarget&&!sameTarget&&record.sourceBounds&&targetBounds&&!targetBounds.isEmpty()){
+   const sourceBounds=new THREE.Box3(new THREE.Vector3(...record.sourceBounds.min),new THREE.Vector3(...record.sourceBounds.max)),sourceSize=sourceBounds.getSize(new THREE.Vector3()),targetSize=targetBounds.getSize(new THREE.Vector3());
+   if(sourceSize.y>1e-6&&targetSize.y>1e-6){const scale=targetSize.y/sourceSize.y,sourceCenter=sourceBounds.getCenter(new THREE.Vector3()),targetCenter=targetBounds.getCenter(new THREE.Vector3()),align=new THREE.Matrix4().makeTranslation(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale).multiply(new THREE.Matrix4().makeScale(scale,scale,scale));group.updateMatrix();align.multiply(group.matrix).decompose(group.position,group.quaternion,group.scale);}
+  }
+  group.userData.meshUnionComplete=true;
  }else{
   const baseMeshes=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate);
   for(const data of record.components||[]){
