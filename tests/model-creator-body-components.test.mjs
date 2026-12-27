@@ -119,3 +119,16 @@ test("Model Creator exposes a separate Male/Female skin-layer selector",()=>{
  assert.match(main,/selectLayer\(skinTab\)/);
  assert.match(main,/if\(creatorSkinSelect\)creatorSkinSelect\.value=sex/);
 });
+
+test("all selected skins are checked against the matching sex-specific master skeleton",()=>{
+ assert.match(main,/function validateModelCreatorSkinCompatibility\(\)/);
+ assert.match(main,/masterBody=sex==="female"\?femalePosingBody:malePosingBody/);
+ assert.match(main,/mesh\.skeleton!==masterSkeleton/);
+ assert.match(main,/approved \+sex\+" skeleton/);
+ assert.match(main,/function getModelCreatorSelectedSkinMeshes\(\)/);
+ assert.match(main,/maleStaticModels\.get\(maleBodyModelId\)\?\.visibleMeshes/);
+ assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
+ assert.match(main,/bindAlternateBodySkin\(root,visibleMeshes,maleRoot,malePosingBody,"Male"\)/);
+ assert.match(main,/bindAlternateFemaleSkin\(root,visibleMeshes\)/);
+ assert.match(main,/compatibility\.masterBoneCount/);
+});
