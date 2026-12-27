@@ -11,7 +11,7 @@ function boneSide(name){
 }
 export function classifyBodyBoneComponent(name){
  const compact=normalizedBoneName(name),side=boneSide(name);
- if(/head|skull|neck|jaw|ear|eye|teeth|tongue|face|spinecervical/.test(compact))return "head-neck";
+ if(/head|skull|neck|jaw|eye|teeth|tongue|face|spinecervical|ear(?:l|r)?$/.test(compact))return "head-neck";
  if(/toe|foot|ankle/.test(compact))return side?side+"-foot":null;
  if(/humerus|upperarm|lowerarm|forearm|hand|wrist|elbow|bicep|tricep/.test(compact)||/^(left|right)arm/.test(compact))return side?side+"-arm":null;
  if(/femur|thigh|upperleg|upleg|lowerleg|calf|shin|knee|patella/.test(compact))return side?side+"-leg":null;
