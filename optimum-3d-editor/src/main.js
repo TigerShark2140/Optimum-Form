@@ -3015,6 +3015,10 @@ function select(tab){
   tabs.forEach(t=>t.setAttribute("aria-selected",String(t===tab)));panel.setAttribute("aria-labelledby",tab.id);
   const requestedSection=tab.dataset.section,modelCreator=requestedSection==="model-creator";
   if(wasModelCreator&&!modelCreator)hideModelCreatorComponentMeshes();
+  if(modelCreator&&!wasModelCreator&&(activeSection==="male"||activeSection==="female")){
+   const selector=document.querySelector("#creator-model-select"),current=String(selector?.value||""),savedSex=current.startsWith("saved:")?current.split(":")[1]:null;
+   if(selector&&savedSex!==activeSection){const currentId=activeSection==="female"?femaleBodyModelId:maleBodyModelId,currentChoice=activeSection+":"+currentId;if([...selector.options].some(option=>option.value===currentChoice))selector.value=currentChoice;}
+  }
   const creatorChoice=document.querySelector("#creator-model-select")?.value||"male:base-male-v1";
   const section=modelCreator?((creatorChoice.startsWith("female:")||creatorChoice.startsWith("saved:female:"))?"female":"male"):requestedSection;
   const modelCreatorPanel=document.querySelector("#model-creator-selector");
