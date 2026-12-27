@@ -12,7 +12,7 @@
 header{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);pointer-events:none}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}.mark{width:36px;height:36px;border:1px solid #3976b8;border-radius:11px;display:grid;place-items:center;color:var(--blue);font-weight:800}.brand h1{font-size:clamp(14px,3.4vw,18px);letter-spacing:.09em;margin:0;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.13em;margin-top:3px}
 .state{font-size:10px;letter-spacing:.1em;color:#b9cbe2;border:1px solid #344963;border-radius:30px;padding:7px 10px;white-space:nowrap;pointer-events:none}.state i{display:inline-block;width:6px;height:6px;background:#70d6a1;border-radius:50%;margin-right:6px}
-.tabs{min-width:0;position:relative;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:8px;padding:12px 0;width:100%;min-width:0;overflow:hidden}.tab{position:relative;z-index:1;display:block;width:100%;min-width:0;min-height:48px;overflow:hidden;white-space:normal;line-height:1.25;border:1px solid #2a3d56;border-radius:13px;background:#101a2a;color:#a9bad1;font-weight:700;font-size:12px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
+.tabs{min-width:0;position:relative;z-index:20;pointer-events:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:8px;padding:12px 0;width:100%;min-width:0;overflow:hidden}.tab{position:relative;z-index:1;display:block;width:100%;min-width:0;min-height:48px;overflow:hidden;white-space:normal;line-height:1.25;border:1px solid #2a3d56;border-radius:13px;background:#101a2a;color:#a9bad1;font-weight:700;font-size:12px;letter-spacing:.05em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.tab[aria-selected=true]{background:linear-gradient(180deg,#1c3b5c,#12253b);border-color:var(--blue);color:#edf6ff}
 .body-model-selector{display:flex;align-items:center;gap:10px;width:min(100% - 28px,420px);margin:8px auto 12px;padding:0 2px}
 .body-model-selector[hidden]{display:none}
 .body-model-selector label{flex:0 0 auto;color:#aeb7c8;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
@@ -44,7 +44,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .group-widget.drop-target{outline:1px solid #55a8ff;border-radius:10px}
 
 
-#staging-panel[hidden]{display:none!important}#staging-panel{min-width:0}#staging-panel .group{padding-bottom:12px}#staging-panel input[type=text]{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}#staging-panel .stage-status{font-size:10px;line-height:1.5;color:#9bb0ca;min-height:30px;margin-top:8px}@media(max-width:760px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tab{font-size:9px;padding:4px 1px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto auto}#staging-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px}#staging-panel>h3{grid-column:1/-1}#staging-panel .group:last-child{grid-column:1/-1}}@media(max-width:390px){#staging-panel{grid-template-columns:1fr}#staging-panel .group:last-child{grid-column:auto}}
+#staging-panel[hidden]{display:none!important}#staging-panel{min-width:0}#staging-panel .group{padding-bottom:12px}#staging-panel input[type=text]{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;padding:10px;font-size:12px;margin-top:6px}#staging-panel .stage-status{font-size:10px;line-height:1.5;color:#9bb0ca;min-height:30px;margin-top:8px}@media(max-width:760px){.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.tab{font-size:9px;padding:4px 1px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(430px,58vh) auto auto}#staging-panel{display:grid;grid-template-columns:1fr 1fr;gap:12px}#staging-panel>h3{grid-column:1/-1}#staging-panel .group:last-child{grid-column:1/-1}}@media(max-width:390px){#staging-panel{grid-template-columns:1fr}#staging-panel .group:last-child{grid-column:auto}}
 .control-centre{grid-column:1;min-width:0;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#111d2e,#0c1420);padding:10px 11px;display:flex;flex-direction:column;gap:7px;align-self:start}
 .control-centre h3{font-size:10px;letter-spacing:.15em;color:#9fb5d2;margin:0 0 1px}
 .control-centre-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
@@ -78,6 +78,13 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
  .control-centre-colour-item label{font-size:7px}
 }
 
+
+.model-creator-selector[hidden]{display:none!important}
+.model-creator-selector{width:100%;min-width:0;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#142238,#0c1420);display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.model-creator-selector h3{margin:0;color:#9fb5d2;font-size:10px;letter-spacing:.14em}
+.model-creator-selector label{display:flex;flex-direction:column;gap:5px;color:#aebed2;font-size:10px;font-weight:700}
+.model-creator-selector select{width:100%;min-height:38px;padding:8px 10px;border:1px solid #344963;border-radius:8px;background:#091321;color:#eef5ff;font-size:12px}
+.model-creator-selector .note{margin:0;font-size:9px;line-height:1.4;color:#9fb5d2}
 </style>
 </head>
 <body>
@@ -88,6 +95,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <button class="tab" id="female-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="female">2. FEMALE</button>
 <button class="tab" id="parts-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="parts">3. PARTS &amp; APPAREL</button>
 <button class="tab" id="staging-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="staging">4. STAGING</button>
+<button class="tab" id="model-creator-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="model-creator">5. MODEL CREATOR</button>
 </nav>
 <nav class="layer-tabs" role="tablist" aria-label="Model layers" hidden>
 <button class="layer-tab" id="skeleton-layer-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-layer="skeleton">SKELETON</button>
@@ -112,6 +120,16 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label>Hair<select id="viewer-part-hair" data-viewer-part-kind="hair"></select></label>
 <label>Genitalia<select id="viewer-part-genitalia" data-viewer-part-kind="genitalia"></select></label>
 <label>Clothing<select id="viewer-part-clothing" data-viewer-part-kind="clothing" multiple size="2" aria-label="Select clothing items"></select></label>
+</section>
+<section class="model-creator-selector" id="model-creator-selector" aria-label="Model Creator selectors" hidden>
+<h3>MODEL CREATOR · MODEL SELECTION</h3>
+<label for="creator-model-select">Model to modify
+<select id="creator-model-select" aria-label="Model to modify">
+<option value="male">Male model 1</option>
+<option value="female">Female model 1</option>
+</select>
+</label>
+<p class="note">Choose the model first. Component editing controls will be added in the next Model Creator stages.</p>
 </section>
 <main class="workspace" id="editor-panel" role="tabpanel" aria-labelledby="male-tab">
 <section class="viewport" aria-label="Interactive 3D skeleton workspace">
