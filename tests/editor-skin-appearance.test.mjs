@@ -178,6 +178,8 @@ test("Select / Drag component activates move mode for the Male and Female skin e
   assert.match(main, /if\(tool==="move"\)\{[\s\S]*?partsDragState=\{mesh:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\)/);
   assert.match(main, /function beginMaleAppearanceDrag\(event\)\{\s*if\(activeSection!==\"male\"\)return;\s*const appearanceRoots=maleAppearance\?\.roots\|\|\{\}/);
+  assert.match(main, /const roots=\[appearanceRoots\.hair,appearanceRoots\.eyes,appearanceRoots\.clothing,externalAnatomyRoot,legacyAnatomyRoot\]\.filter\(root=>root\?\.visible\)/);
+  assert.match(main, /roots\.includes\(selected\)/);
 });
 
 
