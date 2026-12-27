@@ -234,7 +234,7 @@ test("Model Creator applies width factors to the underlying source skin mesh",()
 
 test("saved model width factors are restored outside the Model Creator tab",()=>{
  assert.match(main,/function applySavedModelCreatorWidthsToSourceMeshes\(profile\)/);
- assert.match(main,/else applySavedModelCreatorWidthsToSourceMeshes\(profile\)/);
+ assert.match(main,/else\{clearModelCreatorComponentMeshes\(true\);applySavedModelCreatorWidthsToSourceMeshes\(profile\);/);
  assert.match(main,/Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
 });
 
