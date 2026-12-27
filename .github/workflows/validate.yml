@@ -1409,7 +1409,9 @@ jobs:
             const input = document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="female"]');
             Object.defineProperty(input, 'showPicker', { configurable: true, value: () => { window.__nativeColourPickerOpened = true; } });
           });
-          await page.locator('button.control-centre-colour-match').nth(1).click({ force: true });
+          await page.locator('#female-tab').tap();
+          await page.locator('button.control-centre-colour-match').nth(1).waitFor({ state: 'visible', timeout: 30000 });
+          await page.locator('button.control-centre-colour-match').nth(1).click();
           await page.waitForFunction(() => window.__nativeColourPickerOpened === true, null, { timeout: 15000 });
           if (errors.length) throw new Error('Colour Match browser errors: ' + errors.join(' | '));
           console.log('COLOUR_MATCH_BROWSER_TEST', JSON.stringify({ controls, screenWideEyeDropperApplied: true, nativePickerFallbackOpened: true }));
