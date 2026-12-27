@@ -2983,6 +2983,12 @@ function buildModelCreatorComponents(){
   return false;
  }
 }
+document.querySelector("#creator-save-model")?.addEventListener("click",()=>{
+ const name=(document.querySelector("#creator-save-name")?.value||"").trim(),sourceName=document.querySelector("#model-save-name"),status=document.querySelector("#creator-component-status");
+ if(!name){if(status)status.textContent="Enter a name before saving this model.";document.querySelector("#creator-save-name")?.focus();return;}
+ if(sourceName)sourceName.value=name;
+ document.querySelector("#model-save")?.click();
+});
 document.querySelector("#creator-split-model")?.addEventListener("click",buildModelCreatorComponents);
 document.querySelector("#creator-component-select")?.addEventListener("change",event=>{
  selectedModelCreatorComponent=event.currentTarget.value;
