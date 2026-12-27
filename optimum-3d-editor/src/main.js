@@ -1308,7 +1308,7 @@ function resetIndependentEditableCopy(source){
  const copy=makeIndependentEditableCopy(source);
  if(copy.userData.partsBaseGeometry)copy.userData.partsBaseGeometry.dispose();
  copy.geometry.dispose();copy.geometry=source.geometry.clone();
- delete copy.userData.partsBaseGeometry;delete copy.userData.partsErasedFaces;delete copy.userData.partsHiddenFaces;delete copy.userData.partsCurrentFaceMap;
+ delete copy.userData.partsBaseGeometry;delete copy.userData.partsErasedFaces;delete copy.userData.partsHiddenFaces;delete copy.userData.partsCurrentFaceMap;delete copy.userData.modelCreatorBasePositions;delete copy.userData.modelCreatorComponentWidths;
  copy.position.copy(source.position);copy.rotation.copy(source.rotation);copy.scale.copy(source.scale);
  copy.visible=true;source.visible=false;
  if(copy.userData?.overlayVariant)syncOverlayEditableCopies(copy.userData.overlayKind==="female"?femaleOverlayVariant:maleOverlayVariant);
@@ -2900,13 +2900,33 @@ function syncModelCreatorWidthControl(){
  if(value)value.textContent=Math.round(factor*100)+"%";
  if(reset)reset.disabled=!available;
 }
+function modelCreatorWidthAxes(component){return component.endsWith("-arm")?["y","z"]:component.endsWith("-foot")?["x","y"]:["x","z"];}
+function setModelCreatorPositionComponent(position,vertex,axis,value){if(axis==="x")position.setX(vertex,value);else if(axis==="y")position.setY(vertex,value);else position.setZ(vertex,value);}
+function captureModelCreatorBasePositions(source){
+ const position=source?.geometry?.getAttribute("position");if(!position)return null;
+ const base=new Float32Array(position.count*3);
+ for(let vertex=0;vertex<position.count;vertex++){base[vertex*3]=position.getX(vertex);base[vertex*3+1]=position.getY(vertex);base[vertex*3+2]=position.getZ(vertex);}
+ return base;
+}
+function restoreModelCreatorSplitPositions(split,base){
+ const position=split?.geometry?.getAttribute("position"),indices=split?.sourceVertexIndices||[];
+ if(!position||!base||indices.length!==position.count)return false;
+ for(let vertex=0;vertex<indices.length;vertex++){const sourceIndex=indices[vertex],offset=sourceIndex*3;position.setXYZ(vertex,base[offset],base[offset+1],base[offset+2]);}
+ position.needsUpdate=true;split.geometry.computeVertexNormals();split.geometry.computeBoundingBox();split.geometry.computeBoundingSphere();return true;
+}
 function applyModelCreatorComponentWidth(component,factor){
- const meshes=modelCreatorComponentMeshes.get(component)||[],axes=component.endsWith("-arm")?["y","z"]:component.endsWith("-foot")?["x","y"]:["x","z"];
+ const meshes=modelCreatorComponentMeshes.get(component)||[],axes=modelCreatorWidthAxes(component);
  for(const mesh of meshes){
   const position=mesh.geometry.getAttribute("position"),base=mesh.userData.modelCreatorBasePositions,center=mesh.userData.modelCreatorWidthCenter;
   if(!position||!base||!center)continue;
-  for(let vertex=0;vertex<position.count;vertex++)for(const axis of axes){const index=vertex*3+(axis==="x"?0:axis==="y"?1:2);position.array[index]=center[axis==="x"?0:axis==="y"?1:2]+(base[index]-center[axis==="x"?0:axis==="y"?1:2])*factor;}
+  for(let vertex=0;vertex<position.count;vertex++)for(const axis of axes){const axisIndex=axis==="x"?0:axis==="y"?1:2,baseIndex=vertex*3+axisIndex;setModelCreatorPositionComponent(position,vertex,axis,center[axisIndex]+(base[baseIndex]-center[axisIndex])*factor);}
   position.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
+  const source=mesh.userData.modelCreatorSourceMesh,sourcePosition=source?.geometry?.getAttribute("position"),sourceBase=source?.userData?.modelCreatorBasePositions,sourceIndices=mesh.userData.modelCreatorUniqueSourceVertexIndices||[];
+  if(sourcePosition&&sourceBase&&center.length===3){
+   for(const sourceIndex of sourceIndices)for(const axis of axes){const axisIndex=axis==="x"?0:axis==="y"?1:2,baseIndex=sourceIndex*3+axisIndex;setModelCreatorPositionComponent(sourcePosition,sourceIndex,axis,center[axisIndex]+(sourceBase[baseIndex]-center[axisIndex])*factor);}
+   sourcePosition.needsUpdate=true;source.geometry.computeVertexNormals();source.geometry.computeBoundingBox();source.geometry.computeBoundingSphere();
+   source.userData.modelCreatorComponentWidths||={};source.userData.modelCreatorComponentWidths[component]=factor;
+  }
  }
  modelCreatorComponentWidths.set(component,factor);syncModelCreatorWidthControl();
 }
