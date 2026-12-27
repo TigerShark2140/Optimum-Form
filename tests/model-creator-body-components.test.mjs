@@ -210,3 +210,8 @@ test("compatibility accepts separate skeleton wrappers only when their ordered b
 test("Model Creator selector panel is hidden outside its tab",()=>{
  assert.match(html,/\.model-creator-selector\[hidden\]\{display:none\}/);
 });
+
+test("entering Model Creator from Male or Female preserves the active model unless a matching saved profile is selected",()=>{
+ assert.match(main,/if\(modelCreator&&!wasModelCreator&&\(activeSection==="male"\|\|activeSection==="female"\)\)/);
+ assert.match(main,/savedSex!==activeSection/);
+});
