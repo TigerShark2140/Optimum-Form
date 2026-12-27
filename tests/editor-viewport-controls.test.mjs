@@ -70,11 +70,16 @@ test("colour controls sit at the top of the Control Centre as compact non-scroll
 });
 
 
-test("landscape phones keep the viewer visible beside an independently scrolling widget column", () => {
+test("landscape phones keep the viewer left and move every widget into a scrolling right column", () => {
   assert.match(html, /@media \(orientation:landscape\) and \(max-height:600px\)/);
+  assert.match(html, /id="landscape-widget-stack"/);
   assert.match(html, /\.workspace\{height:100%;min-height:0;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);grid-template-rows:minmax\(0,1fr\)/);
-  assert.match(html, /\.viewport\{height:100%;min-height:0/);
+  assert.match(html, /\.workspace>\.viewport\{grid-column:1;grid-row:1;height:100%;min-height:0/);
+  assert.match(html, /\.workspace>#landscape-widget-stack\{display:flex;grid-column:2;grid-row:1/);
+  assert.match(html, /overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y/);
   assert.match(html, /#model-canvas\{height:100%;min-height:0\}/);
-  assert.match(html, /\.panel\{height:100%;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto/);
-  assert.match(html, /overscroll-behavior:contain;touch-action:pan-y/);
+  assert.match(main, /function syncLandscapeWidgetStack\(\)/);
+  assert.match(main, /landscapeWidgetStack\.appendChild\(node\)/);
+  assert.match(main, /parent\.insertBefore\(node,next&&next\.parentNode===parent\?next:null\)/);
+  assert.match(main, /window\.addEventListener\("orientationchange",syncLandscapeWidgetStack/);
 });
