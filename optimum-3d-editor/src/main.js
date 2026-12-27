@@ -289,7 +289,8 @@ canvas.addEventListener("pointerdown",event=>{
  event.preventDefault();event.stopImmediatePropagation();
  const target=activeSection==="staging"?window.__optimum3DStaging?.selectedRoot?.():selectedPartMesh;
  if(!target){const status=$("#control-centre-status");if(status)status.textContent="Select a component or staged model first.";return;}
- rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,object:target,rotation:target.rotation.clone()};
+ const parent=target.parent,worldCenter=new THREE.Box3().setFromObject(target).getCenter(new THREE.Vector3());
+ rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,object:target,rotation:target.rotation.clone(),parent,centerInParent:parent?parent.worldToLocal(worldCenter.clone()):worldCenter.clone()};
  controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
 canvas.addEventListener("pointermove",event=>{
@@ -298,6 +299,10 @@ canvas.addEventListener("pointermove",event=>{
  const object=rotateObjectDrag.object;
  object.rotation.set(rotateObjectDrag.rotation.x+(event.clientY-rotateObjectDrag.y)*.01,rotateObjectDrag.rotation.y+(event.clientX-rotateObjectDrag.x)*.01,rotateObjectDrag.rotation.z);
  object.updateMatrixWorld(true);
+ // Rotate around the visible part centre, not the imported mesh origin (which
+ // is often at a corner). Compensate in parent space to keep that centre fixed.
+ const worldCenter=new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3()),currentCenter=rotateObjectDrag.parent?rotateObjectDrag.parent.worldToLocal(worldCenter):worldCenter;
+ object.position.add(rotateObjectDrag.centerInParent.clone().sub(currentCenter));object.updateMatrixWorld(true);
  if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();else syncPartTransformControls();
 },true);
 const finishObjectRotation=event=>{
