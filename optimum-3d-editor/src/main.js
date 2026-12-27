@@ -3301,7 +3301,7 @@ function select(tab){
  };
  const refreshSavedPartCategoryOptions=(sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male")=>{
   if(!viewerPartSelector)return;
-  const entries=[...readPartsSaves().filter(record=>record.target==="external"||record.target==="legacy-1").map((record,index)=>({kind:"saved",index,record})),...readCreatedParts().map((record,index)=>({kind:"created",index,record})),...readBodyComponents().map((record,index)=>({kind:"body",index,record}))];
+  const entries=[...readPartsSaves().map((record,index)=>({record,index})).filter(item=>item.record.target==="external"||item.record.target==="legacy-1").map(item=>({kind:"saved",index:item.index,record:item.record})),...readCreatedParts().map((record,index)=>({kind:"created",index,record})),...readBodyComponents().map((record,index)=>({kind:"body",index,record}))];
   const categories=["body-parts","genitalia","breasts","clothing","hair","eyes","other"];
   const visibleFor=category=>entries.filter(item=>(item.record.category||"body-parts")===category&&((item.record.sex||"other")==="other"||(item.record.sex||"other")===sex));
   for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
