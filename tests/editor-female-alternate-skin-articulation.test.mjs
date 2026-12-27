@@ -39,3 +39,8 @@ test("alternate female skin transfer yields in bounded batches and uses compact 
  assert.match(main,/setStatus\("Preparing "\+\(kind==="female"\?"Female":"Male"\)\+" model · "\+Math\.round\(progress\*100\)\+"%"\)/);
  assert.match(main,/await bindAlternateFemaleSkin\(root,visibleMeshes\)/);
 });
+
+test("Male by William Z-up export is rotated into the editor's Y-up frame before normalization",()=>{
+ assert.match(main,/if\(id==="male-by-william-v1"\)\{root\.rotation\.x\+=Math\.PI\/2;root\.updateMatrixWorld\(true\);\}/);
+ assert.match(main,/const bounds=new THREE\.Box3\(\)\.setFromObject\(root\),size=bounds\.getSize\(new THREE\.Vector3\(\)\),center=bounds\.getCenter\(new THREE\.Vector3\(\)\)/);
+});
