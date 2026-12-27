@@ -12,7 +12,7 @@ import { loadSTLPart } from "./stl-part-loader.js?v=1";
 import { createSkeletonManager, inspectSkinnedScene } from "./skeleton-manager.js?v=1";
 import * as THREE from "../../assets/vendor/three/three.module.js";
 import { GLTFLoader } from "../../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "../../assets/vendor/meshoptimizer/meshopt_decoder.mjs";
+import { MeshoptDecoder } from "../../assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js";
 import { OrbitControls } from "../../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 
 const $=selector=>document.querySelector(selector);
