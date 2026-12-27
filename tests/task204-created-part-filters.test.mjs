@@ -76,6 +76,7 @@ test("saved component library exposes created parts with their categories", () =
 test("saved part placement refuses missing source or destination body bounds", () => {
   assert.match(main, /if\(sourceBounds\.isEmpty\(\)\|\|!\[sourceBounds\.min\.x,sourceBounds\.min\.y,sourceBounds\.min\.z,sourceBounds\.max\.x,sourceBounds\.max\.y,sourceBounds\.max\.z\]\.every\(Number\.isFinite\)\)/);
   assert.match(main, /sourceBoundsValid=record\.sourceBounds&&Array\.isArray\(record\.sourceBounds\.min\)&&Array\.isArray\(record\.sourceBounds\.max\)/);
+  assert.match(main, /if\(crossBodyTarget&&!sameTarget&&\(!sourceBoundsValid\|\|record\.version<5\)\)/);
   assert.match(main, /if\(crossBodyTarget&&!sameTarget&&targetBounds\.isEmpty\(\)\)/);
 });
 
