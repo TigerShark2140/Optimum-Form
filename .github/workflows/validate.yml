@@ -452,6 +452,8 @@ jobs:
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           console.log('MODEL_CREATOR_ENTERED', await page.locator('#creator-component-status').textContent());
+          await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1', null, { timeout: 90000 });
+          await page.locator('#creator-split-model').tap();
           const layout = await page.evaluate(() => {
             const selectors = document.querySelector('#model-creator-selector').getBoundingClientRect();
             const viewer = document.querySelector('#model-canvas').getBoundingClientRect();
@@ -484,6 +486,8 @@ jobs:
           const checkedMaleModels = [];
           for (const modelValue of builtInModels.filter(value => value.startsWith('male:')).slice(1)) {
             await page.locator('#creator-model-select').selectOption(modelValue);
+            await page.waitForFunction(expected => window.__optimum3DMale?.bodyModelState?.()?.id === expected, modelValue.split(':')[1], { timeout: 90000 });
+            await page.locator('#creator-split-model').tap();
             try {
               await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
             } catch (error) {
@@ -500,6 +504,8 @@ jobs:
           }
           console.log('MODEL_CREATOR_MALE_VARIANTS_CHECKED', JSON.stringify(checkedMaleModels));
           await page.locator('#creator-model-select').selectOption('male:base-male-v1');
+          await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1', null, { timeout: 90000 });
+          await page.locator('#creator-split-model').tap();
           await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
           await page.locator('#creator-component-select').selectOption('left-arm');
           await page.locator('#creator-component-width').evaluate(el => { el.value = '125'; el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -516,6 +522,8 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKELETON'), null, { timeout: 90000 });
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
+          await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1', null, { timeout: 90000 });
+          await page.locator('#creator-split-model').tap();
           try {
             await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
           } catch (error) {
@@ -536,6 +544,8 @@ jobs:
           const checkedFemaleModels = [];
           for (const modelValue of builtInModels.filter(value => value.startsWith('female:')).slice(1)) {
             await page.locator('#creator-model-select').selectOption(modelValue);
+            await page.waitForFunction(expected => window.__optimum3DFemale?.bodyModelState?.()?.id === expected, modelValue.split(':')[1], { timeout: 90000 });
+            await page.locator('#creator-split-model').tap();
             try {
               await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
             } catch (error) {
