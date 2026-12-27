@@ -1,5 +1,5 @@
 function canonicalBoneName(name){
- return String(name||"").trim().replace(/_\\d+$/,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ return String(name||"").trim().replace(/_\d+$/,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 }
 export function buildNativeSkinBoneIndexMap(sourceBoneNames,targetBoneNames,usedBoneIndices){
  if(!Array.isArray(sourceBoneNames)||!Array.isArray(targetBoneNames)||!Array.isArray(usedBoneIndices))throw new TypeError("Native skin retargeting requires source names, target names, and used bone indices.");
