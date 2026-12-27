@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import {readFileSync} from "node:fs";
+import {MODEL_CREATOR_BODY_COMPONENTS,classifyBodyBoneComponent,classifySkinnedBodyComponents,buildSkinnedBodyComponentGeometry} from "../optimum-3d-editor/src/model-creator-body-components.js";
 const main=readFileSync(new URL("../optimum-3d-editor/src/main.js",import.meta.url),"utf8");
 const html=readFileSync(new URL("../optimum-3d-editor/index.html",import.meta.url),"utf8");
-import {MODEL_CREATOR_BODY_COMPONENTS,classifyBodyBoneComponent,classifySkinnedBodyComponents,buildSkinnedBodyComponentGeometry} from "../optimum-3d-editor/src/model-creator-body-components.js";
 
 test("bone names resolve to all nine requested body components",()=>{
  const names=["head","spine_thoracic","pelvis","humerus_l","humerus_r","femur_l","femur_r","foot_l","foot_r"];
