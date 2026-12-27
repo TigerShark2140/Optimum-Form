@@ -2919,7 +2919,7 @@ function getModelCreatorSelectedSkinMeshes(){
 function validateModelCreatorSkinCompatibility(){
  const sex=activeSection==="female"?"female":"male",masterBody=sex==="female"?femalePosingBody:malePosingBody;
  const masterMesh=(masterBody?.visibleMeshes||[]).find(mesh=>mesh?.isSkinnedMesh&&mesh.skeleton);
- const masterSkeleton=masterMesh?.skeleton,meshes=getModelCreatorSelectedSkinMeshes().filter(mesh=>mesh?.visible!==false);
+ const masterSkeleton=masterMesh?.skeleton,meshes=getModelCreatorSelectedSkinMeshes();
  const issues=[];
  if(!masterSkeleton)issues.push("The approved "+sex+" master skeleton is not loaded.");
  if(!meshes.length)issues.push("The selected "+sex+" skin has no loaded skinned meshes.");
