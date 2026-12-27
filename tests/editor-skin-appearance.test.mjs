@@ -197,7 +197,7 @@ test("Male genital accent is applied only to the explicitly tagged Legacy 1 glan
   assert.match(skin, /if\(partId==="FMA18247"\)sectionKey="legacy-1-glans";\s*else if\(partId==="FMA322817"\)sectionKey="legacy-1-shaft"/);
   assert.match(skin, /mesh\.userData\.surfaceDetail=sectionKey==="legacy-1-glans"\?"penis-head":null/);
   assert.match(skin, /const pubicHairParts=new Set\(\["FMA54319"\]\)/);
-  assert.equal((skin.match(/pubicHairParts\\.has\\(partId\\)/g)||[]).length, 2, "pubic hair must be excluded from both skin passes");
+  assert.equal((skin.match(/pubicHairParts\\.has\\(partId\\)/g)||[]).length, 3, "pubic hair must be excluded from both skin passes and fallback alignment");
   assert.match(skin, /const scalpHairParts=new Set\(\["FMA54241"\]\)/);
   assert.match(skin, /pubicHairParts\.has\(partId\)/);
   assert.match(skin, /const legacyPartIds=new Set\(\["FMA322817","FMA18247"\]\)/);
