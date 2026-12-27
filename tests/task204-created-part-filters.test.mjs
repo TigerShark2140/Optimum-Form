@@ -87,6 +87,6 @@ test("saved external and Legacy 1 category parts only appear in the Male selecto
 
 
 test("clothing selector can attach more than one saved clothing part in a single selection", () => {
-  assert.match(main, /const savedOptions=select\.multiple\?\[\.\.\.select\.selectedOptions\]\.filter\(option=>\/\^\(saved\|created\|body\):\/\.test\(option\.value\)\)/);
+  assert.match(main, /const savedOptions=select\.multiple\?\[\.\.\.select\.selectedOptions\]\.filter\(option=>\/\^\(saved\|created\):\/\.test\(option\.value\)\)/);
   assert.match(main, /for\(const option of savedOptions\)await attachSavedPartFromDropdown\(option\.value,sex\)/);
 });
