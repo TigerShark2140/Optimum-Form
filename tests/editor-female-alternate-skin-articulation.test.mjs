@@ -35,6 +35,6 @@ test("alternate female skin transfer yields in bounded batches and uses compact 
  assert.match(main,/const sourcePositions=new Float32Array\(sourceVertexCount\*3\),sourceIndices=new Uint16Array\(sourceVertexCount\*4\),sourceWeights=new Float32Array\(sourceVertexCount\*4\)/);
  assert.match(main,/sourceOffset%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
  assert.match(main,/\(vertex\+1\)%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
- assert.match(main,/Preparing Female model · /);
+ assert.match(main,/setStatus\("Preparing "\+\(kind==="female"\?"Female":"Male"\)\+" model · building rig index…"\)/);\n assert.match(main,/setStatus\("Preparing "\+\(kind==="female"\?"Female":"Male"\)\+" model · "\+Math\.round\(progress\*100\)\+"%"\)/);
  assert.match(main,/await bindAlternateFemaleSkin\(root,visibleMeshes\)/);
 });
