@@ -1030,6 +1030,19 @@ jobs:
           if (legacyDragDistance < .005) throw new Error('Legacy 1 select/drag did not move the component on the Male tab: ' + JSON.stringify({before:legacyDragBefore,after:legacyDragAfter}));
           await page.evaluate(position => window.__optimum3DEditor.setLegacyAnatomyPosition(position), legacyDragBefore.position);
           console.log('LEGACY_1_MALE_TAB_DRAG_VALIDATION', JSON.stringify({before:legacyDragBefore.position,after:legacyDragAfter.position,distance:legacyDragDistance}));
+          await page.evaluate(() => {
+            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{
+              version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1',
+              geometry: { positions: [0,0,0, .01,0,0, 0,.01,0] }, triangleCount: 1, sourceCount: 1
+            }]));
+            window.dispatchEvent(new Event('optimum-created-parts-updated'));
+          });
+          const createdPartOption = await page.locator('#model-part-library option[value="created:0"]').count();
+          if (createdPartOption !== 1) throw new Error('A newly created Legacy 1 part was not added to the Male Saved components dropdown.');
+          await page.locator('#model-part-library').selectOption('created:0');
+          await page.locator('#model-part-attach').click();
+          await page.waitForFunction(() => document.querySelector('#model-part-status')?.textContent?.includes('Added newly created “CI Created Legacy Part”'), null, { timeout: 10000 });
+          console.log('CREATED_PART_MODEL_DROPDOWN_VALIDATION', await page.locator('#model-part-status').textContent());
           await page.locator('#parts-tab').click();
           if (await page.locator('.panel[aria-label="Skeleton pose controls"]').isVisible()) throw new Error('Rig and pose controls must be hidden in Parts & Apparel.');
           await page.locator('#parts-target').selectOption('legacy-1');
