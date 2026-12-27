@@ -54,7 +54,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
    if(sensitive.has(partId)){excludedPartCounts[partId]=(excludedPartCounts[partId]||0)+1;continue;}
    // FMA54241 is the explicit scalp-hair surface; retain FMA12166 beneath it.
-   if(scalpHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel)){excludedHairTriangles++;continue;}
+   if(scalpHairParts.has(partId)||pubicHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel)){excludedHairTriangles++;continue;}
    for(let v=0;v<3;v++)sourceBounds.expandByPoint(new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
   }
   sourceMeshes.push(original);geometry.dispose();
@@ -87,7 +87,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const batches=new Map();
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
-   if(scalpHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel))continue;
+   if(scalpHairParts.has(partId)||pubicHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel))continue;
    const sectionKey=sensitive.has(partId)?(partId==="FMA18247"?"legacy-1-glans":"legacy-1-shaft"):sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
