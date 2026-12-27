@@ -83,3 +83,7 @@ test("landscape phones keep the viewer left and move every widget into a scrolli
   assert.match(main, /parent\.insertBefore\(node,next&&next\.parentNode===parent\?next:null\)/);
   assert.match(main, /window\.addEventListener\("orientationchange",syncLandscapeWidgetStack/);
 });
+
+test("the editor loads MeshoptDecoder from the bundled Three.js examples module", () => {
+  assert.match(main, /import \{ MeshoptDecoder \} from "\.\.\/\.\.\/assets\/vendor\/three\/examples\/jsm\/libs\/meshopt_decoder\.module\.js"/);
+});
