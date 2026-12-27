@@ -1726,7 +1726,10 @@ async function loadSelectedBodyComponent(){
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
 function getPartsLocalBounds(root){
- root.updateWorldMatrix(true,true);const world=new THREE.Box3().setFromObject(root);if(world.isEmpty())return new THREE.Box3();
+ const hidden=(combinedPartGroups||[]).filter(group=>group.parent===root).map(group=>({group,visible:group.visible}));
+ hidden.forEach(item=>{item.group.visible=false;});root.updateWorldMatrix(true,true);
+ const world=new THREE.Box3().setFromObject(root);hidden.forEach(item=>{item.group.visible=item.visible;});
+ if(world.isEmpty())return new THREE.Box3();
  const inverse=root.matrixWorld.clone().invert(),points=[];
  for(const x of [world.min.x,world.max.x])for(const y of [world.min.y,world.max.y])for(const z of [world.min.z,world.max.z])points.push(new THREE.Vector3(x,y,z).applyMatrix4(inverse));
  return new THREE.Box3().setFromPoints(points);
