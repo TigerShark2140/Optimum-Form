@@ -64,3 +64,9 @@ test("saved component library exposes created parts and rigged body components w
   assert.match(main, /loadCreatedPart\(\)/);
   assert.match(main, /loadSelectedBodyComponent\(\)/);
 });
+
+
+test("older saved parts without source bounds are not silently placed on a different body", () => {
+  assert.match(main, /crossBodyTarget&&!sameTarget&&\(!record\.sourceBounds\|\|record\.version<5\)/);
+  assert.match(main, /This older saved part has no source-body alignment data/);
+});
