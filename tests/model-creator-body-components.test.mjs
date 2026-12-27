@@ -271,3 +271,23 @@ test("loading a saved profile synchronizes the Model Creator model selector",()=
  assert.match(main,/savedChoice="saved:"\+target\+":"\+String\(modelList\?\.value\?\?""\)/);
  assert.match(main,/creatorSelector\.value=savedChoice/);
 });
+
+
+test("unweighted pelvis geometry is split from the lower central torso band",()=>{
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute([
+  -.01,.46,0, .01,.46,0, 0,.46,.01,
+  -.01,.80,0, .01,.80,0, 0,.80,.01,
+  0,0,0, 0,1,0
+ ],3));
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(Array(8).fill(0).flatMap(()=>[0,0,0,0]),4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(Array(8).fill(0).flatMap(()=>[1,0,0,0]),4));
+ geometry.setIndex([0,1,2,3,4,5]);
+ const lower=buildSkinnedBodyComponentGeometry(geometry,["spine_thoracic"],"lower-torso");
+ const upper=buildSkinnedBodyComponentGeometry(geometry,["spine_thoracic"],"upper-torso");
+ assert.equal(lower.faceCount,1);
+ assert.equal(upper.faceCount,1);
+ assert.deepEqual([...lower.geometry.index.array],[0,1,2]);
+ assert.deepEqual([...upper.geometry.index.array],[0,1,2]);
+ lower.geometry.dispose();upper.geometry.dispose();geometry.dispose();
+});
