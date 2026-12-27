@@ -60,6 +60,24 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 @media(max-width:760px){.viewer-part-selector{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}.viewer-part-selector h3{font-size:9px}.viewer-part-selector select{font-size:10px;padding:8px 5px}}
 @media(min-width:761px) and (max-width:1050px){.viewer-part-selector{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .control-centre-colour-group h4{margin:0;color:#9fb5d2;font-size:9px;letter-spacing:.08em}.control-centre-colours>p{font-size:9px;line-height:1.35;color:#9fb5d2}.control-centre-colours{padding-top:3px;border-top:1px solid var(--line)}
+
+/* Keep colour swatches directly under the Control Centre heading, close to the viewer. */
+.control-centre-colours{order:0;display:flex;flex-direction:column;gap:4px;margin:0 0 2px;padding:0 0 6px;border:0;border-bottom:1px solid var(--line)}
+.control-centre-colours>h3{font-size:9px;letter-spacing:.12em;margin:0}
+.control-centre-colours>p{display:none}
+.control-centre-colour-group h4{font-size:8px;letter-spacing:.06em;margin:0}
+.control-centre-colour-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:none;overflow:visible}
+.control-centre-colour-item{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:3px;padding:3px;border-radius:6px}
+.control-centre-colour-item label{font-size:8px;line-height:1.05;overflow-wrap:anywhere}
+.control-centre-colour-item input[type=color]{width:29px;height:23px;min-height:23px;padding:1px;justify-self:end;border-radius:5px}
+.control-centre-colour-item select{font-size:9px;padding:5px;min-height:26px}
+@media(max-width:390px){
+ .control-centre-colour-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .control-centre-colour-item{grid-template-columns:minmax(0,1fr) 28px;padding:2px;gap:2px}
+ .control-centre-colour-item input[type=color]{width:26px;height:22px;min-height:22px}
+ .control-centre-colour-item label{font-size:7px}
+}
+
 </style>
 </head>
 <body>
@@ -102,6 +120,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </section>
 <section class="control-centre" id="control-centre" aria-label="Control Centre">
  <h3>CONTROL CENTRE</h3>
+ <section id="control-centre-colours" class="control-centre-colours" aria-label="Colour selection controls"><h3>COLOUR SELECTION</h3><p class="note">Colour controls for the active model or Parts &amp; Apparel selection appear here.</p></section>
  <div class="control-centre-row" aria-label="View controls">
   <button class="action" id="control-zoom-in" type="button" aria-label="Zoom in">＋ Zoom</button>
   <button class="action" id="control-zoom-out" type="button" aria-label="Zoom out">－ Zoom</button>
@@ -123,7 +142,6 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
  </div>
  <p class="note" id="control-centre-status" role="status" aria-live="polite">Select a component to rotate it independently. Erase history applies to the current editing session.</p>
  <label class="placement-control control-centre-brush-control"><span id="control-centre-brush-label">Brush size · select Paint or Eraser</span><output id="control-centre-brush-value">—</output><input id="control-centre-brush" type="range" min="0.003" max="0.060" step="0.001" value="0.012" disabled></label>
- <section id="control-centre-colours" class="control-centre-colours" aria-label="Colour selection controls"><h3>COLOUR SELECTION</h3><p class="note">Colour controls for the active model or Parts &amp; Apparel selection appear here.</p></section>
 </section>
 <aside class="panel" aria-label="Skeleton pose controls">
 <h3>RIG &amp; POSE CONTROLS</h3>

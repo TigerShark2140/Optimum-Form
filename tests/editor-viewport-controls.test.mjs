@@ -56,3 +56,15 @@ test("viewer part selector is above the 3D window and offers model appearance ca
   assert.match(main, /function refreshViewerPartSelectors\(/);
   assert.match(main, /optimum-appearance-change/);
 });
+
+test("colour controls sit at the top of the Control Centre as compact non-scrolling swatches", () => {
+  const headingIndex = html.indexOf("<h3>CONTROL CENTRE</h3>");
+  const coloursIndex = html.indexOf('id="control-centre-colours"');
+  const viewControlsIndex = html.indexOf('aria-label="View controls"');
+  assert.ok(headingIndex >= 0 && coloursIndex > headingIndex && coloursIndex < viewControlsIndex,
+    "colour controls must appear immediately below the Control Centre heading and before its action rows");
+  assert.match(html, /\.control-centre-colour-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:4px;max-height:none;overflow:visible\}/);
+  assert.match(html, /\.control-centre-colour-item input\[type=color\]\{width:29px;height:23px;min-height:23px/);
+  assert.match(html, /\.control-centre-colour-item\{display:grid;grid-template-columns:minmax\(0,1fr\) 32px/);
+  assert.match(html, /\.control-centre-colour-item input\[type=color\]\{width:26px;height:22px;min-height:22px/);
+});
