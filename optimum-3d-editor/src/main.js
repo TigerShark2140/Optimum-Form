@@ -536,7 +536,7 @@ viewerPartsSexSelect?.addEventListener("change",()=>{
 });
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
- const savedOptions=select.multiple?[...select.selectedOptions].filter(option=>/^(saved|created|body):/.test(option.value)):/^(saved|created|body):/.test(select.value)?[select.selectedOptions[0]]:[];
+ const savedOptions=select.multiple?[...select.selectedOptions].filter(option=>/^(saved|created):/.test(option.value)):/^(saved|created):/.test(select.value)?[select.selectedOptions[0]]:[];
  if(savedOptions.length){savedOptions.forEach(option=>{option.selected=false;});void (async()=>{for(const option of savedOptions)await attachSavedPartFromDropdown(option.value,sex);})();return;}
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
  if(!source)return;
@@ -548,7 +548,7 @@ viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>
  source.dispatchEvent(new Event("change",{bubbles:true}));
 }));
 viewerPartSelector?.querySelectorAll("[data-viewer-saved-category]").forEach(select=>select.addEventListener("change",()=>{
- const sex=activeSection==="parts"?viewerPartsSex:activeSection==="female"?"female":"male";if(/^(saved|created|body):/.test(select.value))void attachSavedPartFromDropdown(select.value,sex);
+ const sex=activeSection==="parts"?viewerPartsSex:activeSection==="female"?"female":"male";if(/^(saved|created):/.test(select.value))void attachSavedPartFromDropdown(select.value,sex);
 }));
 refreshViewerPartSelectors("male");
 document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach(source=>source.addEventListener("change",()=>{
