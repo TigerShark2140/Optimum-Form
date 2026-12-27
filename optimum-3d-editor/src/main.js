@@ -6,7 +6,7 @@ import { createAppearanceSet } from "./appearance-renderer.js?v=29";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=24";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=5";
 import { classifySkinnedBodyFaces, regionForBone } from "./skinned-body-regions.js";
-import { MODEL_CREATOR_BODY_COMPONENTS, buildSkinnedBodyComponentGeometry } from "./model-creator-body-components.js?v=10";
+import { MODEL_CREATOR_BODY_COMPONENTS, buildSkinnedBodyComponentGeometry } from "./model-creator-body-components.js?v=11";
 import { createSkinnedBodyOverlayVariant } from "./skinned-body-overlay.js?v=1";
 import { loadSTLPart } from "./stl-part-loader.js?v=1";
 import { createSkeletonManager, inspectSkinnedScene } from "./skeleton-manager.js?v=1";
