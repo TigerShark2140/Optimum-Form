@@ -40,7 +40,15 @@ test("alternate female skin transfer yields in bounded batches and uses compact 
  assert.match(main,/await bindAlternateFemaleSkin\(root,visibleMeshes\)/);
 });
 
-test("Male by William Z-up export is rotated into the editor's Y-up frame before normalization",()=>{
- assert.match(main,/if\(id==="male-by-william-v1"\)\{root\.rotation\.x\+=Math\.PI\/2;root\.updateMatrixWorld\(true\);\}/);
+test("Male by William GLB body geometry is already Y-up and is not rotated before normalization",async()=>{
+ const bytes=await readFile(new URL("../optimum-3d-editor/src/male_by_william.glb",import.meta.url));
+ const glb=JSON.parse(bytes.toString("utf8",20,20+bytes.readUInt32LE(12)).trim());
+ const body=glb.meshes.find(mesh=>mesh.name.includes("Male_muscle_13290"));
+ assert.ok(body,"The full-body mesh must exist.");
+ const position=glb.accessors[body.primitives[0].attributes.POSITION];
+ const ySpan=position.max[1]-position.min[1],zSpan=position.max[2]-position.min[2];
+ assert.ok(ySpan>zSpan*3,"The source body height is on Y, not Z.");
+ assert.match(main,/Male by William GLB body mesh is already Y-up/);
+ assert.doesNotMatch(main,/if\(id==="male-by-william-v1"\)\{root\.rotation\.x\+=Math\.PI\/2/);
  assert.match(main,/const bounds=new THREE\.Box3\(\)\.setFromObject\(root\),size=bounds\.getSize\(new THREE\.Vector3\(\)\),center=bounds\.getCenter\(new THREE\.Vector3\(\)\)/);
 });
