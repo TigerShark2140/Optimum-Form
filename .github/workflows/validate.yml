@@ -493,6 +493,8 @@ jobs:
             if (expectedComponents.some(component => !values.includes(component))) throw new Error('Male variant is missing body components (' + modelValue + '): ' + JSON.stringify({ values, status: await page.locator('#creator-component-status').textContent() }));
             const status = await page.locator('#creator-component-status').textContent();
             if (!status?.includes('approved male skeleton')) throw new Error('Male variant is not bound to its matching rig (' + modelValue + '): ' + status);
+            const loadedId = await page.evaluate(() => window.__optimum3DMale?.bodyModelState?.()?.id);
+            if (loadedId !== modelValue.split(':')[1]) throw new Error('Model Creator selected the wrong Male model (' + modelValue + '): loaded ' + loadedId);
             checkedMaleModels.push(modelValue);
           }
           console.log('MODEL_CREATOR_MALE_VARIANTS_CHECKED', JSON.stringify(checkedMaleModels));
@@ -542,6 +544,8 @@ jobs:
             if (expectedComponents.some(component => !values.includes(component))) throw new Error('Female variant is missing body components (' + modelValue + '): ' + JSON.stringify({ values, status: await page.locator('#creator-component-status').textContent() }));
             const status = await page.locator('#creator-component-status').textContent();
             if (!status?.includes('approved female skeleton')) throw new Error('Female variant is not bound to its matching rig (' + modelValue + '): ' + status);
+            const loadedId = await page.evaluate(() => window.__optimum3DFemale?.bodyModelState?.()?.id);
+            if (loadedId !== modelValue.split(':')[1]) throw new Error('Model Creator selected the wrong Female model (' + modelValue + '): loaded ' + loadedId);
             checkedFemaleModels.push(modelValue);
           }
           console.log('MODEL_CREATOR_FEMALE_VARIANTS_CHECKED', JSON.stringify(checkedFemaleModels));
