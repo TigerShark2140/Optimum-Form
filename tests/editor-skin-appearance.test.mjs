@@ -181,7 +181,7 @@ test("Male genital accent targets the explicit Legacy 1 glans and excludes pubic
   assert.doesNotMatch(handler, /externalAnatomyRoot|!\s*\/\^Glans/i);
   assert.match(skin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
   assert.match(skin, /const pubicHairParts=new Set\(\["FMA54319"\]\)/);
-  assert.equal((skin.match(/pubicHairParts\\.has\\(partId\\)/g)||[]).length, 3, "pubic hair must be excluded from both skin passes and fallback alignment");
+  assert.equal((skin.match(/pubicHairParts\.has\(partId\)/g)||[]).length, 3, "pubic hair must be excluded from both skin passes and fallback alignment");
   assert.match(skin, /partId==="FMA18247"\?"legacy-1-glans":partId==="FMA322817"\?"legacy-1-shaft"/);
   assert.match(skin, /surfaceDetail=sectionKey==="legacy-1-glans"\?"penis-head":null/);
   assert.match(main, /skinPartBoneMap\["FMA18247"\]=\{a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:\.18\}/);
