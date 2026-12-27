@@ -71,14 +71,17 @@ test("Legacy 1 attachment gets pointer priority over the body-surface picker", a
 });
 
 
-test("Legacy 1 genital accent targets the glans anatomy ID and excludes pubic hair", async () => {
+test("Legacy 1 genital accent isolates the distal penis cap and excludes pubic hair", async () => {
   const skin = await read("../optimum-3d-editor/src/male-skin.js");
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(skin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
+  assert.match(skin, /const sensitive=new Set\(\["FMA322817"\]\)/);
   assert.match(skin, /const pubicHairParts=new Set\(\["FMA54319"\]\)/);
-  assert.match(skin, /partId==="FMA18247"\?"legacy-1-glans"/);
-  assert.match(skin, /const legacyPartIds=new Set\(\["FMA322817","FMA18247"\]\)/);
-  assert.match(main, /skinPartBoneMap\["FMA18247"\]/);
-  assert.match(main, /sourcePartIds:\["FMA322817","FMA18247"\]/);
-  assert.doesNotMatch(main, /FMA54319/);
+  assert.match(skin, /legacyPenileHeadAtMin=low\.distanceTo\(targetCenter\)>high\.distanceTo\(targetCenter\)/);
+  assert.match(skin, /legacyPenileThreshold=legacyPenileHeadAtMin\?min\[legacyPenileAxis\]\+size\[legacyPenileAxis\]\*\.2:max\[legacyPenileAxis\]-size\[legacyPenileAxis\]\*\.2/);
+  assert.match(skin, /sectionKey=isGlans\?"legacy-1-glans":"legacy-1-shaft"/);
+  assert.match(skin, /const legacyPartIds=new Set\(\["FMA322817"\]\)/);
+  assert.match(skin, /surfaceDetail:isGlans\?"penis-head":null/);
+  assert.match(main, /skinPartBoneMap\["FMA322817"\]/);
+  assert.match(main, /sourcePartIds:\["FMA322817"\]/);
+  assert.doesNotMatch(main, /FMA18247/);
 });
