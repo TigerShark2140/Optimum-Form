@@ -3076,11 +3076,12 @@ function select(tab){
  tab.addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;select(tabs[n]);tabs[n].focus();});
 });
  const modelCreatorTab=tabs.find(tab=>tab.dataset.section==="model-creator");
- const creatorModelSelect=$("#creator-model-select"),creatorSkeletonSelect=$("#creator-skeleton-select");
+ const creatorModelSelect=$("#creator-model-select"),creatorSkeletonSelect=$("#creator-skeleton-select"),creatorSkinSelect=$("#creator-skin-select");
  creatorSkeletonSelect?.addEventListener("change",()=>{
   if(!modelCreatorTab)return;
   const sex=creatorSkeletonSelect.value==="female"?"female":"male",id=sex==="female"?"base-female-v1":"base-male-v1";
   if(creatorModelSelect)creatorModelSelect.value=sex+":"+id;
+  if(creatorSkinSelect)creatorSkinSelect.value=sex;
   clearModelCreatorComponentMeshes(true);
   suppressModelCreatorAutoBuild=true;select(modelCreatorTab);suppressModelCreatorAutoBuild=false;
   void (async()=>{
@@ -3089,11 +3090,25 @@ function select(tab){
    const skeletonTab=document.querySelector("#skeleton-layer-tab");if(skeletonTab)selectLayer(skeletonTab);
   })();
  });
+ creatorSkinSelect?.addEventListener("change",()=>{
+  if(!modelCreatorTab)return;
+  const sex=creatorSkinSelect.value==="female"?"female":"male",id=sex==="female"?"base-female-v1":"base-male-v1";
+  if(creatorModelSelect)creatorModelSelect.value=sex+":"+id;
+  if(creatorSkeletonSelect)creatorSkeletonSelect.value=sex;
+  clearModelCreatorComponentMeshes(true);
+  suppressModelCreatorAutoBuild=true;select(modelCreatorTab);suppressModelCreatorAutoBuild=false;
+  void (async()=>{
+   if(sex==="female"){if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;await setFemaleBodyModel(id);}
+   else{if(maleBodyModelSelect)maleBodyModelSelect.value=id;await setMaleBodyModel(id);}
+   const skinTab=document.querySelector("#skin-layer-tab");if(skinTab)selectLayer(skinTab);
+  })();
+ });
  creatorModelSelect?.addEventListener("change",()=>{
   if(!modelCreatorTab)return;
   clearModelCreatorComponentMeshes(true);
   const [sex,id]=String(creatorModelSelect.value||"male:base-male-v1").split(":");
   if(creatorSkeletonSelect)creatorSkeletonSelect.value=sex==="female"?"female":"male";
+  if(creatorSkinSelect)creatorSkinSelect.value=sex==="female"?"female":"male";
   suppressModelCreatorAutoBuild=true;select(modelCreatorTab);suppressModelCreatorAutoBuild=false;
   void (async()=>{
    if(sex==="female"){if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;await setFemaleBodyModel(id);}
