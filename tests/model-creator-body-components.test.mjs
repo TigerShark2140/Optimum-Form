@@ -147,7 +147,7 @@ test("Model Creator exposes a separate Male/Female skin-layer selector",()=>{
 
 test("static decorative overlays are excluded from Model Creator skin rig validation",()=>{
  assert.match(main,/return meshes\.filter\(mesh=>mesh\?\.isSkinnedMesh&&mesh\.skeleton\)/);
- assert.match(main,/Decorative surface overlays .* are intentionally static/);
+ assert.match(main,/Decorative surface overlays[\s\S]*?are intentionally static/);
  assert.match(main,/function validateModelCreatorSkinCompatibility\(\)/);
 });
 
