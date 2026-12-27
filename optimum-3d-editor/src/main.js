@@ -3188,7 +3188,7 @@ function select(tab){
   if(activeSection==="female"&&!femaleReady){const ready=await loadFemaleModel();if(!ready){modelStatus.textContent="Could not prepare the female model for saving.";return;}}
   const rows=profileStore(),section=activeSection,found=rows.findIndex(x=>x.name.toLowerCase()===name.toLowerCase()&&x.section===section),payload=captureModelProfile(name);
   if(found>=0)rows[found]=payload;else rows.push(payload);
-  try{localStorage.setItem(modelProfilesKey,JSON.stringify(rows));refreshProfiles();modelList.value=String(found>=0?found:rows.length-1);modelStatus.textContent="Saved “"+name+"” on this device. The default model remains unchanged.";}catch(error){modelStatus.textContent="Could not save: "+(error?.message||String(error));}
+  try{localStorage.setItem(modelProfilesKey,JSON.stringify(rows));refreshProfiles();modelList.value=String(found>=0?found:rows.length-1);modelStatus.textContent="Saved “"+name+"” on this device. The default model remains unchanged.";if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true"){const creatorStatus=document.querySelector("#creator-component-status");if(creatorStatus)creatorStatus.textContent="Saved “"+name+"” on this device. The default model remains unchanged.";const creatorName=document.querySelector("#creator-save-name");if(creatorName)creatorName.value="";}}catch(error){modelStatus.textContent="Could not save: "+(error?.message||String(error));}
  });
  $("#model-load")?.addEventListener("click",async()=>{
   const profile=profileStore()[Number(modelList?.value)];if(!profile)return;
