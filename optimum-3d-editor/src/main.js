@@ -2956,12 +2956,14 @@ function applySavedModelCreatorWidthsToSourceMeshes(profile){
  return true;
 }
 function getModelCreatorSelectedSkinMeshes(){
+ let meshes=[];
  if(activeSection==="female"){
-  if(femaleBodyModelId==="female-overlay-v1")return femaleOverlayVariant?.visibleMeshes?.()||[];
-  return femaleBodyModelId==="base-female-v1"?(femalePosingBody?.visibleMeshes||[]):(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[]);
- }
- if(maleBodyModelId==="male-overlay-v1")return maleOverlayVariant?.visibleMeshes?.()||[];
- return maleBodyModelId==="base-male-v1"?(malePosingBody?.visibleMeshes||[]):(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[]);
+  if(femaleBodyModelId==="female-overlay-v1")meshes=femaleOverlayVariant?.visibleMeshes?.()||[];
+  else meshes=femaleBodyModelId==="base-female-v1"?(femalePosingBody?.visibleMeshes||[]):(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[]);
+ }else if(maleBodyModelId==="male-overlay-v1")meshes=maleOverlayVariant?.visibleMeshes?.()||[];
+ else meshes=maleBodyModelId==="base-male-v1"?(malePosingBody?.visibleMeshes||[]):(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[]);
+ // Decorative surface overlays remain attached but are not body sections.
+ return meshes.filter(mesh=>mesh?.isSkinnedMesh&&mesh.skeleton);
 }
 function validateModelCreatorSkinCompatibility(){
  const sex=activeSection==="female"?"female":"male",masterBody=sex==="female"?femalePosingBody:malePosingBody;
