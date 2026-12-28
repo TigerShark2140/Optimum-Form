@@ -37,3 +37,10 @@ test("attaching a created part rebuilds its saved geometry under the correct Mal
 test("created-part library refreshes immediately after a save event", () => {
   assert.match(main, /window\.addEventListener\("optimum-created-parts-updated",refreshComponentLibrary\)/);
 });
+test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-attached component", () => {
+  assert.match(main, /const editableMeshes=getCurrentEditableMeshes(),legacyMeshes=activeSection==="male"&&legacyAnatomyRoot.visible?getPartsMeshes(legacyAnatomyRoot):[]/);
+  assert.match(main, /intersectObjects([...legacyMeshes,...editableMeshes],false)/);
+  assert.match(main, /const dragObject=legacyTarget?legacyAnatomyRoot:hit.object/);
+  assert.match(main, /partsDragState.mesh.position.copy(local);if(!partsDragState.legacyTarget)syncPartTransformControls()/);
+  assert.match(main, /Select Item \/ Move control did not activate Move mode/);
+});
