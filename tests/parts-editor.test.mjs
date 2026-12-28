@@ -38,6 +38,7 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
   assert.match(rigPanel, /data-widget-id="parts-library"/);
   assert.match(main, /partsHideMain=true/);
   assert.match(main, /externalAnatomyRoot\.visible=parts\?\(partsTargetSelect\?\.value==="external"&&!partsBoneView\)/);
+  assert.match(main, /if\(section==="parts"&&activeSection!=="parts"&&!partsWorkspaceInitialized\)\{if\(partsTargetSelect\)partsTargetSelect\.value="none";partsTool="select"/);
   assert.match(main, /selectedPosition:selectedPartMesh/);
   assert.match(html, /id="part-position-x"[^>]*min="-5" max="5"/);
   assert.match(main, /maleJoints\[partsJointSelect\.value\]/);
