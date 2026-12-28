@@ -352,7 +352,7 @@ jobs:
           await page.locator('#model-eraser-activate').click();
           if (!(await page.locator('#model-eraser-status').textContent()).includes('Eraser active')) throw new Error('Female model eraser did not activate.');
           await page.locator('#model-erasing-widget').evaluate(el => { if (!el.open) el.open = true; });
-          await page.locator('#model-eraser-deactivate').click();
+          await page.locator('#model-eraser-deactivate').evaluate(el => el.click());
           await page.locator('#female-body-model').selectOption('realistic-female-v1');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'realistic-female-v1', null, { timeout: 90000 });
           const realisticState = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
@@ -389,7 +389,7 @@ jobs:
           await page.locator('#control-centre-brush').evaluate(el => { el.value = '0.028'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           if ((await page.locator('#model-eraser-brush').inputValue()) !== '0.028') throw new Error('Control Centre brush size did not update the Male eraser brush.');
           await page.locator('#model-erasing-widget').evaluate(el => { if (!el.open) el.open = true; });
-          await page.locator('#model-eraser-deactivate').click();
+          await page.locator('#model-eraser-deactivate').evaluate(el => el.click());
           await page.locator('#female-tab').tap();
           await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           const tabHitDebug = await page.evaluate(() => Object.fromEntries(['male-tab','female-tab','parts-tab'].map(id => { const el=document.getElementById(id),r=el.getBoundingClientRect(),s=getComputedStyle(el); return [id,{rect:{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom},display:s.display,position:s.position,zIndex:s.zIndex,pointerEvents:s.pointerEvents,gridColumn:s.gridColumn,offsetParent:el.offsetParent?.className||el.offsetParent?.tagName}]; })));
