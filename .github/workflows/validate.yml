@@ -1052,13 +1052,13 @@ jobs:
           savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (savedAnatomy.preset !== 'legacy-1' || !savedAnatomy.attached) throw new Error('Loading the Legacy 1 saved model did not restore its optional attachment: ' + JSON.stringify(savedAnatomy));
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
-          await page.locator('#external-anatomy-remove').click();
+          await page.locator('#external-anatomy-preset').selectOption('none');
           const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (removedLegacy.legacyVisible || removedLegacy.visibleSkin < 1 || removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must reveal the continuous male skin body without a separate pelvic cap: ' + JSON.stringify(removedLegacy));
-          await page.locator('#external-anatomy-restore').click();
+          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restoring Legacy 1 must not recreate a separate neutral pelvic surface: ' + JSON.stringify(restoredLegacy));
-          if (rigWidgetsBefore.length !== 13 || !(await rigPanel.isVisible()) || await rigPanel.locator('[data-widget-id="female-breast-controls"]').isVisible()) throw new Error('Male controls are not separated into three visible widgets, or Female breast controls leaked into Male: ' + JSON.stringify(rigWidgetsBefore));
+          if (rigWidgetsBefore.length !== 6 || !(await rigPanel.isVisible()) || await rigPanel.locator('[data-widget-id="female-breast-controls"]').isVisible()) throw new Error('Male controls are not separated into three visible widgets, or Female breast controls leaked into Male: ' + JSON.stringify(rigWidgetsBefore));
           const quickPoses = rigPanel.locator('[data-widget-id="quick-poses"]');
           await quickPoses.locator('summary').click();
           if (await quickPoses.locator('.widget-content').isVisible()) throw new Error('Male quick-pose widget did not collapse.');
@@ -1078,7 +1078,7 @@ jobs:
           const savedRigOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:Skeleton pose controls') || '[]'));
           if (JSON.stringify(rigWidgetsBefore) === JSON.stringify(rigWidgetsAfter) || JSON.stringify(savedRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Male/Female rig widgets did not reorder and persist their order: ' + JSON.stringify({ before: rigWidgetsBefore, after: rigWidgetsAfter, saved: savedRigOrder }));
           await page.locator('#female-tab').click();
-          if ((await rigPanel.locator('.group-widget').count()) !== 13 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
+          if ((await rigPanel.locator('.group-widget').count()) !== 6 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
           for (const widget of ['saved-models','parts-library']) if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the female model screen: ' + widget);
           for (const widget of ['external-anatomy','interchangeable-assembly','apparel-placement']) if (await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible()) throw new Error('Male-only optional anatomy controls must stay hidden on the female screen: ' + widget);
           const femaleRigOrder = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
@@ -1112,7 +1112,7 @@ jobs:
           if (restoredParts.erasedFaces < 1) throw new Error('Loading a named part version did not restore its localized erasures.');
           await page.locator('#parts-tool').selectOption('select');
           const anatomyOptions = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
-          if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','rest-medium','erect-medium','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while exposing resting and erect anatomy: ' + JSON.stringify(anatomyOptions));
+          if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while keeping only neutral and Legacy 1 compatibility options: ' + JSON.stringify(anatomyOptions));
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
           const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());
