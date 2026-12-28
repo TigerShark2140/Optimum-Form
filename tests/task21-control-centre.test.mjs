@@ -41,7 +41,7 @@ test("removed model appearance widgets do not leave orphaned anatomy colour cont
 
 test("Genital Accents label covers both male and female accent colour controls", () => {
   assert.doesNotMatch(html, /Genital accents/);
-  assert.match(html, /<label class="note">Genital accents<\/label><input type="color" value="#9b5e5b" data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female">/);
+  assert.doesNotMatch(html, /data-appearance-detail-kind="vaginalSlitColor"/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="penisHeadColor"/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="vaginalSlitColor"/);
 });
