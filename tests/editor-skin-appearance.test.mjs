@@ -203,6 +203,7 @@ test("programmatic model appearance updates stay separate from Parts controls", 
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   assert.match(options, /set:\(sex,kind,value\)=>setAppearanceForHost\(sex,kind,value,"model"\)/);
   assert.match(options, /setParts:\(sex,kind,value\)=>setAppearanceForHost\(sex,kind,value,"parts"\)/);
+  assert.match(options, /isPartsControl\(item\)===parts/);
   assert.match(options, /const schema=controls\.find\(item=>item\.dataset\.appearanceSex===sex&&item\.dataset\.appearanceKind===kind\)/);
   assert.match(options, /window\.dispatchEvent\(new CustomEvent\("optimum-appearance-change",\{detail:\{sex,kind,value:store\[sex\]\[kind\],host\}\}\)\)/);
 });
