@@ -36,6 +36,7 @@ if(root){
    matchButton.className="control-centre-colour-match";
    matchButton.textContent="Colour Match";
    matchButton.setAttribute("aria-label","Open the system colour picker for colour matching");
+   // Prefer screen-wide sampling where supported; iOS Safari falls back to the native colour picker.
    matchButton.addEventListener("click",async()=>{
     if(typeof window.EyeDropper==="function"){
      try{
