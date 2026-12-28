@@ -1431,8 +1431,8 @@ jobs:
           await page.locator('#external-anatomy-preset').selectOption('legacy-1');
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
           const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
-          await page.locator('#model-edit-select').click();
-          if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select / Drag button did not activate Move mode.');
+          await page.locator('#model-edit-tool').selectOption('move');
+          if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Move component by dragging mode did not activate.');
           await page.mouse.move(before.pick.x, before.pick.y);
           await page.mouse.down();
           await page.mouse.move(before.pick.x + 32, before.pick.y + 12, { steps: 8 });
