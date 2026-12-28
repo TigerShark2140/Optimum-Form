@@ -2322,6 +2322,7 @@ function syncControlCentreModes(){
  if(selectMoveButton){selectMoveButton.disabled=!supported;selectMoveButton.setAttribute("aria-pressed",String(supported&&tool==="move"));selectMoveButton.textContent=tool==="move"?"Move Item: On":"Select Item / Move";}
  if(eraserToggleButton){eraserToggleButton.disabled=!supported;const on=supported&&tool==="erase";eraserToggleButton.setAttribute("aria-pressed",String(on));eraserToggleButton.textContent=on?"Eraser: On":"Eraser: Off";}
  const paintButton=$("#control-paint-toggle");if(paintButton){const paintSupported=activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin");const paintOn=paintSupported&&(activeSection==="parts"?partsTool:modelEditTool)==="paint";paintButton.disabled=!paintSupported;paintButton.setAttribute("aria-pressed",String(paintOn));paintButton.textContent=paintOn?"Paint Brush: On":"Paint Brush: Off";paintButton.title=paintSupported?"Toggle surface painting":"Open Parts & Apparel and select a Male or Female body to paint skin";}
+ const deleteTriangleButton=$("#control-delete-triangle");if(deleteTriangleButton){const deleteSupported=activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin");const deleteOn=deleteSupported&&(activeSection==="parts"?partsTool:modelEditTool)==="delete-face";deleteTriangleButton.disabled=!deleteSupported;deleteTriangleButton.setAttribute("aria-pressed",String(deleteOn));deleteTriangleButton.textContent=deleteOn?"Delete Triangle: On":"Delete Triangle: Off";deleteTriangleButton.title=deleteSupported?"Tap one mesh triangle to remove only that face":"Open a Male or Female Skin layer, or Parts & Apparel, to delete triangles";}
  syncControlCentreBrush();
 }
 function setControlCentreTool(tool){
@@ -2339,14 +2340,15 @@ function setControlCentreTool(tool){
    $("#model-eraser-deactivate")?.click();
    modelEditTool=tool;
    const picker=$("#model-edit-tool");if(picker)picker.value=tool;
-   canvas.style.cursor=tool==="move"?"grab":tool==="paint"?"crosshair":"pointer";
-   const status=$("#model-edit-status");if(status)status.textContent=tool==="move"?"Move active. Tap a component, then drag it in the viewer.":tool==="paint"?"Paint active. Brush over the skin surface using the selected skin tone.":"Tap a skin component to select it.";
+   canvas.style.cursor=tool==="move"?"grab":tool==="paint"||tool==="delete-face"?"crosshair":"pointer";
+   const status=$("#model-edit-status");if(status)status.textContent=tool==="move"?"Move active. Tap a component, then drag it in the viewer.":tool==="paint"?"Paint active. Brush over the skin surface using the selected skin tone.":tool==="delete-face"?"Single-triangle delete active. Tap one triangle to remove only that face.":"Tap a skin component to select it.";
   }
  }
  syncControlCentreModes();
 }
 selectMoveButton?.addEventListener("click",()=>setControlCentreTool((activeSection==="parts"?partsTool:modelEditTool)==="move"?"select":"move"));
 $("#control-paint-toggle")?.addEventListener("click",()=>{if(activeSection==="parts")setControlCentreTool(partsTool==="paint"?"select":"paint");else if((activeSection==="male"||activeSection==="female")&&activeLayer==="skin")setControlCentreTool(modelEditTool==="paint"?"select":"paint");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to paint.";return;}});
+$("#control-delete-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="delete-face"?"select":"delete-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to delete a triangle.";return;}});
 $("#control-save-new")?.addEventListener("click",()=>{if(activeSection==="male"||activeSection==="female"){const name=$("#model-save-name");if(!(name?.value||"").trim()){name?.focus();name?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a model name, then tap Save New Part / Model again.";return;}$("#model-save")?.click();return;}if(activeSection==="parts"){const partName=$("#parts-new-part-name"),versionName=$("#parts-save-name");if(partName?.value.trim())$("#parts-save-new-part")?.click();else if(versionName?.value.trim())$("#parts-save")?.click();else{partName?.focus();partName?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a name for the new part or saved version first.";}}else{$("#control-centre-status").textContent="Choose a Male/Female model or Parts & Apparel item to save.";}});
 eraserToggleButton?.addEventListener("click",()=>{
  const current=activeSection==="parts"?partsTool:modelEditTool;
