@@ -1432,7 +1432,8 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
           await page.locator('#control-select-move').click();
           if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select Item / Move control did not activate Move mode.');
-          // Opening the Move tool changes the available viewport height; measure the pick afterward.
+          // Frame the small Legacy 1 assembly deterministically before measuring the drag target.
+          await page.evaluate(() => window.__optimum3DEditor.focusLegacyAnatomyForTest());
           const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const canvasBounds = await page.locator('#model-canvas').boundingBox();
           if (!canvasBounds || before.pick.x < canvasBounds.x || before.pick.x > canvasBounds.x + canvasBounds.width || before.pick.y < canvasBounds.y || before.pick.y > canvasBounds.y + canvasBounds.height) throw new Error('Legacy 1 drag target is outside the visible canvas after Move mode: ' + JSON.stringify({ before, canvasBounds }));
