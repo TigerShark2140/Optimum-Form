@@ -720,7 +720,7 @@ jobs:
           console.log('OPTIMUM_STAGING_SCENE_TEST ' + JSON.stringify({ stagedModels: 3, includesSavedModel: true, sceneSavedAndReloaded: true, movementControl: true, jointPoseControl: true }));
           await browser.close();
           NODE
-      - name: Browser smoke test interchangeable Parts & Apparel anatomy
+      - name: Browser smoke test Parts & Apparel editor and Legacy 1 compatibility
         if: always()
         run: |
           python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-apparel-http.log 2>&1 &
