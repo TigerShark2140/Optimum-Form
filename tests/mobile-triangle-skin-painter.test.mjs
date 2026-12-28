@@ -10,6 +10,8 @@ test("Control Centre exposes separate brush paint, single-triangle paint and del
   assert.match(html, /id="control-paint-triangle"/);
   assert.match(html, /id="control-delete-triangle"/);
   assert.match(html, /id="control-reset-paint"/);
+  assert.match(html, /id="parts-paint-brush"[^>]*value="0\.006"/);
+  assert.match(html, /id="control-centre-brush"[^>]*value="0\.006"/);
   assert.match(main, /\$\("#control-paint-triangle"\)\?\.addEventListener/);
   assert.match(main, /\$\("#control-delete-triangle"\)\?\.addEventListener/);
 });
