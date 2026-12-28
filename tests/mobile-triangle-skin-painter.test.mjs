@@ -66,7 +66,7 @@ test("body-component saves compact painted geometry without merging differently 
 
 test("Control Centre offers a direct colour picker used by both paint modes", () => {
   assert.match(html, /id="control-paint-colour"[^>]*type="color"/);
-  assert.match(main, /const tone=\$\("#control-paint-colour"\)\?\.value\|\|appearanceState/);
+  assert.match(main, /const controlPaintColour=\$\("#control-paint-colour"\),controlTone=controlPaintColour\?\.dataset\.userSelected==="true"\?controlPaintColour\.value:null,tone=controlTone\|\|appearanceState/);
   assert.match(main, /\$\("#control-paint-colour"\)\?\.addEventListener\("input"/);
 });
 
