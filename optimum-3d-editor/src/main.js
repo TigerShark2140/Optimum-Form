@@ -286,6 +286,14 @@ let activeLayer="skin";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
 let rotateObjectMode=false,rotateObjectDrag=null;
 canvas.addEventListener("pointerdown",event=>{
+ if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")&&attachedPartMeshes[activeSection]?.length){
+  const candidates=attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection],hit=partsPointerRay(event).intersectObjects(candidates.filter(Boolean),true).find(item=>item.object.isMesh);
+  if(attachedPartSelection){
+   if(hit&&hit.object===attachedPartSelection){event.preventDefault();event.stopImmediatePropagation();const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=attachedPartSelection;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";}
+   event.preventDefault();event.stopImmediatePropagation();return;
+  }
+  if(hit){event.preventDefault();event.stopImmediatePropagation();setAttachedPartSelection(hit.object);const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=hit.object;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";return;}
+ }
  if(!rotateObjectMode)return;
  event.preventDefault();event.stopImmediatePropagation();
  const target=activeSection==="staging"?window.__optimum3DStaging?.selectedRoot?.():attachedPartSelection||selectedPartMesh;
