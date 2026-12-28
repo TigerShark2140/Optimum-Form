@@ -96,7 +96,7 @@ test('male unified-surface normal fallback corrects reversed source triangle win
   assert.match(continuous, /sourceNormalReferences\[ia\]\.clone\(\)\.add\(sourceNormalReferences\[ib\]\)\.add\(sourceNormalReferences\[ic\]\)/);
   assert.match(continuous, /faceNormal\.dot\(reference\)<0\)faceNormal\.negate\(\)/);
   assert.match(continuous, /normal\.length\(\)<Math\.max\(\.5,count\*\.45\)/);
-  assert.match(main, /male-skin-continuous\.js\?v=41/);
+  assert.match(main, /male-skin-continuous\.js\?v=42/);
 });
 
 test('Legacy 1 splits the single FMA322817 source surface into separate shaft and glans meshes', () => {
