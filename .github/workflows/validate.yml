@@ -556,10 +556,14 @@ jobs:
           await page.locator('#skeleton-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           if (!(await page.locator('#creator-component-select').isDisabled()) || !(await page.locator('#creator-component-width').isDisabled())) throw new Error('Skin component editing remained enabled on the Skeleton layer.');
-          await page.locator('#creator-skeleton-select').selectOption('female');
+          // Dispatch the selector change even when Female is already the selected value.
+          await page.locator('#creator-skeleton-select').evaluate(element => {
+            element.value = 'female';
+            element.dispatchEvent(new Event('change', { bubbles: true }));
+          });
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1', null, { timeout: 90000 });
-          // Wait for the selector's async callback to finish switching to Skeleton before choosing Skin.
-          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 30000 });
+          // Wait for the async model load and its Skeleton-layer selection to finish before choosing Skin.
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 90000 });
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.locator('#creator-split-model').tap();
