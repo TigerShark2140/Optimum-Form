@@ -48,12 +48,15 @@ function buildTree(points,sourceIndices){
  return build(0,count,0);
 }
 function nearest(tree,points,x,y,z,count){
- const best=[];
+ // Keep the four nearest candidates in fixed-size arrays. The former
+ // per-node object allocation and Array.splice became a major cost when
+ // transferring weights onto high-poly alternate bodies.
+ const bestIndices=new Int32Array(count),bestDistances=new Float64Array(count);bestIndices.fill(-1);bestDistances.fill(Infinity);let length=0;
  const insert=(index,distance)=>{
-  let at=best.length;
-  while(at>0&&best[at-1].distance>distance)at--;
-  best.splice(at,0,{index,distance});
-  if(best.length>count)best.pop();
+  if(length===count&&distance>=bestDistances[length-1])return;
+  let at=length<count?length++:count-1;
+  while(at>0&&bestDistances[at-1]>distance){bestIndices[at]=bestIndices[at-1];bestDistances[at]=bestDistances[at-1];at--;}
+  bestIndices[at]=index;bestDistances[at]=distance;
  };
  function visit(node){
   if(!node)return;
@@ -62,11 +65,11 @@ function nearest(tree,points,x,y,z,count){
   const delta=node.axis===0?dx:node.axis===1?dy:dz;
   const near=delta<0?node.left:node.right,far=delta<0?node.right:node.left;
   visit(near);
-  const limit=best.length<count?Infinity:best[best.length-1].distance;
+  const limit=length<count?Infinity:bestDistances[length-1];
   if(delta*delta<=limit)visit(far);
  }
  visit(tree);
- return best;
+ const result=new Array(length);for(let i=0;i<length;i++)result[i]={index:bestIndices[i],distance:bestDistances[i]};return result;
 }
 function validateTransferInput(sourcePositions,sourceIndices,sourceWeights,influenceCount,maxIndexedSourceVertices){
  const arrays=[sourcePositions,sourceIndices,sourceWeights];
