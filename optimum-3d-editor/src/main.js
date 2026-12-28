@@ -392,6 +392,7 @@ const jointKeys=["shoulders","elbows","wrists","hips","knees","ankles","spine","
 const maleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]])),femaleJoints=Object.fromEntries(jointKeys.map(k=>[k,[]]));
 const malePivots={all:[]},femalePivots={all:[]};
 let joints=maleJoints,pivots=malePivots,maleReady=false,femaleReady=false,activeSection="male",pendingPose=null;
+let partsWorkspaceInitialized=false;
 const sectionCameraStates=new Map();
 function saveSectionCamera(section){if(!section)return;sectionCameraStates.set(section,{position:camera.position.toArray(),target:controls.target.toArray()});}
 function restoreSectionCamera(section){const saved=sectionCameraStates.get(section);if(!saved)return false;camera.position.fromArray(saved.position);controls.target.fromArray(saved.target);camera.lookAt(controls.target);controls.update();return true;}
@@ -3402,6 +3403,7 @@ function select(tab){
   }
   const creatorChoice=document.querySelector("#creator-model-select")?.value||"male:base-male-v1";
   const section=modelCreator?((creatorChoice.startsWith("female:")||creatorChoice.startsWith("saved:female:"))?"female":"male"):requestedSection;
+  if(section==="parts"&&activeSection!=="parts"&&!partsWorkspaceInitialized){if(partsTargetSelect)partsTargetSelect.value="none";partsTool="select";if(partsToolSelect)partsToolSelect.value="select";partsWorkspaceInitialized=true;}
   const modelCreatorPanel=document.querySelector("#model-creator-selector");
   if(modelCreatorPanel)modelCreatorPanel.hidden=!modelCreator;
   const viewerPartSelector=document.querySelector("#viewer-part-selector");
