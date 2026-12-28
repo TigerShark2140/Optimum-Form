@@ -454,10 +454,12 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
           await page.locator('#model-creator-tab').tap();
           await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
-          await page.locator('#skin-layer-tab').tap();
-          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           console.log('MODEL_CREATOR_ENTERED', await page.locator('#creator-component-status').textContent());
           await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1', null, { timeout: 90000 });
+          // Model Creator's async model selection initially selects Skeleton when its load finishes.
+          // Select Skin only after that completion so the async callback cannot overwrite the test's choice.
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.locator('#creator-split-model').tap();
           const layout = await page.evaluate(() => {
             const selectors = document.querySelector('#model-creator-selector').getBoundingClientRect();
