@@ -1774,6 +1774,7 @@ async function loadSelectedBodyComponent(){
    const materials=Array.isArray(mesh.material)?mesh.material.map(item=>item.clone()):mesh.material.clone();
    const extracted=new THREE.SkinnedMesh(geometry,materials);
    restoreBodyComponentMaterials(extracted,record.materials);
+   if(geometry.getAttribute("color"))for(const material of (Array.isArray(extracted.material)?extracted.material:[extracted.material]))if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}
    extracted.name=record.name;
    const parent=retargeted?.parent||mesh.parent||getPartsRoot();
    extracted.bind(retargeted?.targetSkeleton||mesh.skeleton,retargeted?parent.matrixWorld:mesh.bindMatrix);
