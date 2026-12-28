@@ -611,7 +611,7 @@ jobs:
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Restored'), null, { timeout: 30000 });
           const bodyRestored = await page.evaluate(() => window.__optimumPartsEditor.state());
           const bodyRestoreStatus = await page.locator('#parts-editor-status').textContent();
-          if (!bodyRestoreStatus?.includes('Restored') || bodyRestored.erasedFaces !== 0 || !bodyRestored.bodyEditState?.originalsHidden || !bodyRestored.bodyEditState?.skeletonShared) throw new Error('Restoring a saved body component must restore its geometry while retaining original protection and rig binding: ' + JSON.stringify(bodyRestored));
+          if (!bodyRestoreStatus?.includes('Restored') || bodyRestored.erasedFaces !== 0 || (bodyRestored.bodyEditState?.paintedVertices || 0) < 3 || !bodyRestored.bodyEditState?.originalsHidden || !bodyRestored.bodyEditState?.skeletonShared) throw new Error('Restoring a saved body component must restore its painted triangles, geometry, original protection and rig binding: ' + JSON.stringify(bodyRestored));
           const extractPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint('shoulder'));
           if (!extractPoint) throw new Error('Could not find a visible body surface point for extraction.');
           await page.locator('#parts-tool').selectOption('extract');
