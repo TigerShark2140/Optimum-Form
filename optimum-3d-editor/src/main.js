@@ -1596,16 +1596,21 @@ function compactPaintGeometry(source){
 }
 function prepareBodyComponentGeometry(mesh){
  const source=mesh.geometry,geometry=source.index?source.toNonIndexed():source.clone(),mask=mesh.userData.paintMask;
- if(mask){
-  let expandedMask=null;
-  if(source.index&&mask.length===source.getAttribute("position").count){
-   expandedMask=new Uint8Array(source.index.count);
-   for(let i=0;i<source.index.count;i++)expandedMask[i]=mask[source.index.getX(i)];
-  }else if(mask.length===geometry.getAttribute("position").count)expandedMask=new Uint8Array(mask);
-  else if(source.index&&mask.length===source.index.count)expandedMask=new Uint8Array(mask);
-  if(expandedMask)geometry.setAttribute("optimumPaintMask",new THREE.Uint8BufferAttribute(expandedMask,1));
+ const paintOverrides=[];
+ if(mask&&mesh.userData.paintBaseTone&&geometry.getAttribute("color")){
+  const color=geometry.getAttribute("color"),faceCount=Math.floor(geometry.getAttribute("position").count/3);
+  for(let face=0;face<faceCount;face++){
+   const first=face*3;
+   if(!mask[first]&&!mask[first+1]&&!mask[first+2])continue;
+   paintOverrides.push([face,Math.round(color.getX(first)*255),Math.round(color.getY(first)*255),Math.round(color.getZ(first)*255)]);
+  }
+  // Persist only the changed triangle colours; the unpainted surface can be
+  // reconstructed from its base skin tone when the component is reloaded.
+  geometry.deleteAttribute("color");
+  geometry.deleteAttribute("optimumPaintMask");
  }
- const compact=compactPaintGeometry(geometry);if(compact!==geometry)geometry.dispose();return compact;
+ const compact=compactPaintGeometry(geometry);if(compact!==geometry)geometry.dispose();
+ return{geometry:compact,paintOverrides};
 }
 async function saveSelectedBodyComponent(){
  const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim(),category=$("#parts-body-component-category")?.value||"";
@@ -1614,7 +1619,7 @@ async function saveSelectedBodyComponent(){
  if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}if(!category){partsMessage("Choose a category before saving this body component.");$("#parts-body-component-category")?.focus();return;}
  partsMessage("Packing and compressing the selected body component…");
  try{
-  const geometry=prepareBodyComponentGeometry(mesh),segments=[],attributes={};let totalBytes=0;
+  const prepared=prepareBodyComponentGeometry(mesh),geometry=prepared.geometry,paintOverrides=prepared.paintOverrides,segments=[],attributes={};let totalBytes=0;
   const packAttribute=(attribute,label)=>{
    if(attribute.isInterleavedBufferAttribute)throw new Error("The "+label+" attribute uses an interleaved format that cannot be saved safely yet.");
    const array=attribute.array,bytes=new Uint8Array(array.buffer,array.byteOffset,array.byteLength),alignment=array.BYTES_PER_ELEMENT;
@@ -1631,7 +1636,7 @@ async function saveSelectedBodyComponent(){
   const packed=new Uint8Array(totalBytes);for(const segment of segments)packed.set(segment.bytes,segment.offset);
   const compressed=await compressBodyBytes(packed);
   mesh.updateMatrixWorld(true);const sourceMeshWorldMatrix=mesh.matrixWorld.toArray(),boneInverses=mesh.skeleton?.boneInverses?.map(matrix=>matrix.toArray())||[];
-   const sex=target==="male-body"?"male":"female";const record={version:5,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,category,sex,target,meshName:mesh.name,paintBaseTone:mesh.userData.paintBaseTone||null,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],boneInverses,sourceMeshWorldMatrix,attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+   const sex=target==="male-body"?"male":"female";const record={version:6,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,category,sex,target,meshName:mesh.name,paintBaseTone:mesh.userData.paintBaseTone||null,paintOverrides,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],boneInverses,sourceMeshWorldMatrix,attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
@@ -1716,7 +1721,7 @@ async function loadSelectedBodyComponent(){
  const constructors={Float32Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Uint8Array};
  try{
   partsMessage("Restoring saved body component…");
-  const geometry=mesh.geometry.clone();let payloadBytes=null,payload=null;
+  let geometry=mesh.geometry.clone();let payloadBytes=null,payload=null;
   if(record.version>=4){payloadBytes=await decompressBodyBytes(record.payload);validateBodyComponentPayload(record,payloadBytes,constructors);}
   else payload=record.version>=3?await (async()=>{const binary=atob(record.payload),packed=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)packed[i]=binary.charCodeAt(i);const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));return JSON.parse(await new Response(stream).text());})():{attributes:record.attributes,index:record.index};
   const sourceAttributes=record.version>=4?record.attributes:payload.attributes;
@@ -1742,6 +1747,20 @@ async function loadSelectedBodyComponent(){
    });
   }
   geometry.morphTargetsRelative=!!record.morphTargetsRelative;
+  if(record.version>=6&&Array.isArray(record.paintOverrides)&&record.paintOverrides.length){
+   const expanded=geometry.index?geometry.toNonIndexed():geometry.clone();
+   geometry.dispose();geometry=expanded;
+   const position=geometry.getAttribute("position"),tone=new THREE.Color(record.paintBaseTone||"#c9917c"),colors=new Uint8Array(position.count*3),mask=new Uint8Array(position.count);
+   for(let vertex=0;vertex<position.count;vertex++){colors[vertex*3]=Math.round(tone.r*255);colors[vertex*3+1]=Math.round(tone.g*255);colors[vertex*3+2]=Math.round(tone.b*255);}
+   for(const entry of record.paintOverrides){
+    if(!Array.isArray(entry)||entry.length!==4)throw new Error("Invalid saved triangle paint entry.");
+    const face=Number(entry[0]),first=face*3;
+    if(!Number.isInteger(face)||face<0||first+2>=position.count)throw new Error("Saved triangle paint points outside the component geometry.");
+    for(let corner=0;corner<3;corner++){const vertex=first+corner;colors[vertex*3]=entry[1];colors[vertex*3+1]=entry[2];colors[vertex*3+2]=entry[3];mask[vertex]=1;}
+   }
+   geometry.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
+   geometry.setAttribute("optimumPaintMask",new THREE.Uint8BufferAttribute(mask,1));
+  }
   geometry.clearGroups();
   for(const group of record.groups||[])geometry.addGroup(group.start,group.count,group.materialIndex);
   geometry.computeBoundingBox();geometry.computeBoundingSphere();
