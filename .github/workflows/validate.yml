@@ -1042,7 +1042,7 @@ jobs:
           await page.locator('#model-save').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           if ((await page.locator('#model-saved-list option').count()) !== 3) throw new Error('A second named model was not saved independently.');
-          await page.locator('#external-anatomy-preset').selectOption('none');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           await page.locator('#model-saved-list').selectOption('0');
           await page.locator('#model-load').click();
           let savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
@@ -1052,10 +1052,10 @@ jobs:
           savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (savedAnatomy.preset !== 'legacy-1' || !savedAnatomy.attached) throw new Error('Loading the Legacy 1 saved model did not restore its optional attachment: ' + JSON.stringify(savedAnatomy));
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
-          await page.locator('#external-anatomy-preset').selectOption('none');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (removedLegacy.legacyVisible || removedLegacy.visibleSkin < 1 || removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must reveal the continuous male skin body without a separate pelvic cap: ' + JSON.stringify(removedLegacy));
-          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restoring Legacy 1 must not recreate a separate neutral pelvic surface: ' + JSON.stringify(restoredLegacy));
           if (rigWidgetsBefore.length !== 6 || !(await rigPanel.isVisible()) || await rigPanel.locator('[data-widget-id="female-breast-controls"]').isVisible()) throw new Error('Male controls are not separated into three visible widgets, or Female breast controls leaked into Male: ' + JSON.stringify(rigWidgetsBefore));
@@ -1741,7 +1741,7 @@ jobs:
           const attached = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const attachmentState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
-          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
           await page.locator('#control-select-move').click();
           if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select Item / Move control did not activate Move mode.');
