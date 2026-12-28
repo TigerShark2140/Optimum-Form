@@ -3588,8 +3588,9 @@ function select(tab){
   if(activeSection!=="male"&&activeSection!=="female"){partStatus.textContent="Open Male or Female before adding a part.";return;}
   if(choice.startsWith("body:")){
    const index=Number(choice.slice(5)),record=readBodyComponents()[index];if(!record){partStatus.textContent="That saved body component is no longer available.";return;}
-   const previousTarget=partsTargetSelect.value;partsTargetSelect.value=activeSection==="male"?"male-body":"female-body";bodyPartList.value=String(index);
-   const attached=await loadSelectedBodyComponent({independent:true});partsTargetSelect.value=previousTarget;
+   const previousTarget=partsTargetSelect.value,previousCategory=partsCreatedCategoryFilter?.value,previousSex=partsCreatedSexFilter?.value;partsTargetSelect.value=activeSection==="male"?"male-body":"female-body";
+   if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);
+   const attached=await loadSelectedBodyComponent({independent:true});partsTargetSelect.value=previousTarget;if(partsCreatedCategoryFilter&&previousCategory!==undefined)partsCreatedCategoryFilter.value=previousCategory;if(partsCreatedSexFilter&&previousSex!==undefined)partsCreatedSexFilter.value=previousSex;populateBodyComponents();
    if(attached){attachedPartMeshes[activeSection]=attachedPartMeshes[activeSection].filter(mesh=>mesh.userData?.restoredBodyComponentName!==record.name);attachedPartMeshes[activeSection].push(attached);setAttachedPartSelection(attached);partStatus.textContent="Added “"+record.name+"”. It is highlighted blue and exclusively selected. Drag to place it, or use Rotate Object.";}
    else partStatus.textContent="Could not add this component to the current model. Check that its rig is compatible.";
    return;
