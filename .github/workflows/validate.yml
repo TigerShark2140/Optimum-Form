@@ -1318,6 +1318,7 @@ jobs:
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
           await page.locator('#viewer-parts-sex').selectOption('female');
+          await page.locator('#apparel-panel details[data-widget-id="appearance-female-parts"]').evaluate(element => { element.open = true; });
           const femaleGenitalia = page.locator('[data-appearance-kind="genitalia"][data-appearance-sex="female"]').first();
           await femaleGenitalia.selectOption('stl-female-191644-vunn');
           await page.locator('#female-tab').click();
