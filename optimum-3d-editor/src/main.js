@@ -1747,8 +1747,10 @@ function retargetBodyComponentGeometry(geometry,record,targetMesh){
  geometry.deleteAttribute("normal");geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
  return{parent,targetSkeleton,rigSourceMeshName:targetMesh.name};
 }
-async function loadSelectedBodyComponent({independent=false}={}){
- const record=readBodyComponents()[Number(bodyPartList?.value)],target=partsTargetSelect?.value;
+let loadBodyComponentIndependently=false;
+async function loadSelectedBodyComponent(){
+ let record=readBodyComponents()[Number(bodyPartList?.value)];const target=partsTargetSelect?.value;
+ if(loadBodyComponentIndependently&&record)record={...record,extractedSurface:true};
  if(!record){partsMessage("Choose a saved body component first.");return;}
  const crossTarget=record.target!==target;
  if(crossTarget&&record.version<5){partsMessage("This older component has no saved bind-pose data for safe cross-model attachment. Restore it to its original body first.");return;}
@@ -1812,7 +1814,7 @@ async function loadSelectedBodyComponent({independent=false}={}){
   const basePaintMask=baseGeometry.getAttribute("optimumPaintMask")?new Uint8Array(baseGeometry.getAttribute("optimumPaintMask").array):null;
   geometry.deleteAttribute("optimumPaintMask");baseGeometry.deleteAttribute("optimumPaintMask");
   let restored=mesh;
-  if(record.extractedSurface||crossTarget||independent){
+  if(record.extractedSurface||crossTarget){
    const materials=Array.isArray(mesh.material)?mesh.material.map(item=>item.clone()):mesh.material.clone();
    const extracted=new THREE.SkinnedMesh(geometry,materials);
    restoreBodyComponentMaterials(extracted,record.materials);
@@ -1823,7 +1825,7 @@ async function loadSelectedBodyComponent({independent=false}={}){
    if(crossTarget){extracted.position.set(0,0,0);extracted.rotation.set(0,0,0);extracted.scale.set(1,1,1);}
    else{extracted.position.fromArray(record.transform.position);extracted.rotation.fromArray(record.transform.rotation);extracted.scale.fromArray(record.transform.scale);}
    const rigSourceName=retargeted?.rigSourceMeshName||record.rigSourceMeshName||record.meshName;
-   extracted.userData={modelEditCopy:true,extractedSurface:true,restoredBodyComponentName:record.name,rigSourceMeshName:rigSourceName,attachedPart:!!independent,partsBaseGeometry:baseGeometry,partsBasePaintMask:basePaintMask,paintMask:savedPaintMask||undefined,paintBaseTone:savedPaintBaseTone||undefined,partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:baseGeometry.getAttribute("position").count/3},(_,i)=>i)};
+   extracted.userData={modelEditCopy:true,extractedSurface:true,restoredBodyComponentName:record.name,rigSourceMeshName:rigSourceName,partsBaseGeometry:baseGeometry,partsBasePaintMask:basePaintMask,paintMask:savedPaintMask||undefined,paintBaseTone:savedPaintBaseTone||undefined,partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:baseGeometry.getAttribute("position").count/3},(_,i)=>i)};
    // Loading the same saved component twice replaces its prior restored copy
    // instead of stacking identical meshes in the viewport.
    const previous=getPartsMeshes(parent).find(item=>item!==mesh&&item.userData?.restoredBodyComponentName===record.name&&item.userData?.rigSourceMeshName===rigSourceName);
@@ -1841,7 +1843,7 @@ async function loadSelectedBodyComponent({independent=false}={}){
    mesh.position.fromArray(record.transform.position);mesh.rotation.fromArray(record.transform.rotation);mesh.scale.fromArray(record.transform.scale);
    mesh.userData.partsBaseGeometry=baseGeometry;mesh.userData.partsBasePaintMask=basePaintMask;if(savedPaintMask)mesh.userData.paintMask=savedPaintMask;else delete mesh.userData.paintMask;if(savedPaintBaseTone)mesh.userData.paintBaseTone=savedPaintBaseTone;else delete mesh.userData.paintBaseTone;mesh.userData.partsErasedFaces=new Set();mesh.userData.partsHiddenFaces=new Set();mesh.userData.partsCurrentFaceMap=Array.from({length:baseGeometry.getAttribute("position").count/3},(_,i)=>i);
   }
-  restored.updateMatrixWorld(true);selectPartsMesh(restored);populateCombineSelect();partsMessage((crossTarget?"Retargeted ":independent?"Attached ":"Restored ")+ "“"+record.name+"” as a separate "+(crossTarget||record.extractedSurface||independent?"articulated part":"body component")+" on the "+target.replace("-body","")+" rig.");return restored;
+  restored.updateMatrixWorld(true);selectPartsMesh(restored);populateCombineSelect();partsMessage((crossTarget?"Retargeted ":"Restored ")+ "“"+record.name+"” as a separate "+(crossTarget||record.extractedSurface?"articulated part":"body component")+" on the "+target.replace("-body","")+" rig.");return restored;
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
 function saveCombinedPart(){
@@ -3590,8 +3592,8 @@ function select(tab){
    const index=Number(choice.slice(5)),record=readBodyComponents()[index];if(!record){partStatus.textContent="That saved body component is no longer available.";return;}
    const previousTarget=partsTargetSelect.value,previousCategory=partsCreatedCategoryFilter?.value,previousSex=partsCreatedSexFilter?.value;partsTargetSelect.value=activeSection==="male"?"male-body":"female-body";
    if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";populateBodyComponents();bodyPartList.value=String(index);
-   const attached=await loadSelectedBodyComponent({independent:true});partsTargetSelect.value=previousTarget;if(partsCreatedCategoryFilter&&previousCategory!==undefined)partsCreatedCategoryFilter.value=previousCategory;if(partsCreatedSexFilter&&previousSex!==undefined)partsCreatedSexFilter.value=previousSex;populateBodyComponents();
-   if(attached){attachedPartMeshes[activeSection]=attachedPartMeshes[activeSection].filter(mesh=>mesh.userData?.restoredBodyComponentName!==record.name);attachedPartMeshes[activeSection].push(attached);setAttachedPartSelection(attached);partStatus.textContent="Added “"+record.name+"”. It is highlighted blue and exclusively selected. Drag to place it, or use Rotate Object.";}
+   let attached=null;loadBodyComponentIndependently=true;try{attached=await loadSelectedBodyComponent();}finally{loadBodyComponentIndependently=false;partsTargetSelect.value=previousTarget;if(partsCreatedCategoryFilter&&previousCategory!==undefined)partsCreatedCategoryFilter.value=previousCategory;if(partsCreatedSexFilter&&previousSex!==undefined)partsCreatedSexFilter.value=previousSex;populateBodyComponents();}
+   if(attached){attached.userData.attachedPart=true;attachedPartMeshes[activeSection]=attachedPartMeshes[activeSection].filter(mesh=>mesh.userData?.restoredBodyComponentName!==record.name);attachedPartMeshes[activeSection].push(attached);setAttachedPartSelection(attached);partStatus.textContent="Added “"+record.name+"”. It is highlighted blue and exclusively selected. Drag to place it, or use Rotate Object.";}
    else partStatus.textContent="Could not add this component to the current model. Check that its rig is compatible.";
    return;
   }
