@@ -10,13 +10,17 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/record\.target!==target/);
  assert.match(main,/skinIndex/);
  assert.match(main,/skinWeight/);
- assert.match(main,/for\(const key of \["position","normal","uv","color","skinIndex","skinWeight"\]\)/);
+ assert.match(main,/for\(const \[key,attribute\] of Object\.entries\(geometry\.attributes\)\)attributes\[key\]=packAttribute\(attribute,key\)/);
  assert.match(main,/geometry\.computeBoundingBox\(\);geometry\.computeBoundingSphere\(\)/);
  assert.match(main,/parts-save-body-component/);
  assert.match(main,/parts-load-body-component/);
  assert.match(html,/id="parts-body-component-tools"/);
  assert.match(html,/Save selected component/);
 
+ assert.match(main,/request\.onblocked=\(\)=>\{blocked=true;fail\(new Error\("Offline component storage is blocked/);
+ assert.match(main,/if\(blocked\|\|settled\)\{db\.close\(\);return;\}/);
+ assert.match(main,/db\.onversionchange=\(\)=>\{db\.close\(\);bodyComponentPayloadDbPromise=null;\}/);
+ assert.match(main,/bodyComponentPayloadDbPromise=null;reject\(error\)/);
  assert.match(main,/async function saveSelectedBodyComponent\(\)/);
  assert.match(main,/async function loadSelectedBodyComponent\(\)/);
  assert.match(main,/function readBodyByteRange\(payloadBytes,meta,label,Ctor\)/);
@@ -49,7 +53,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/!Number\.isFinite\(total\)/);
  assert.match(main,/Math\.abs\(total-1\)>0\.02/);
  assert.match(main,/skinWeightMeta\.normalized===true/);
- assert.match(main,/WeightCtor===Uint8Array\?255/);
+ assert.match(main,/\(WeightCtor===Uint8Array\|\|WeightCtor===Uint8ClampedArray\)\?255/);
  assert.match(main,/storedWeight\/normalizedWeightMaximum/);
  assert.match(main,/The saved component contains skin weights that are not normalized/);
  assert.match(main,/validateBodyComponentPayload\(record,payloadBytes,constructors\)/);
@@ -66,7 +70,9 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
  assert.match(main,/async function compressBodyBytes\(bytes\)/);
  assert.match(main,/async function decompressBodyBytes\(encoded\)/);
- assert.match(main,/version:5,encoding:"gzip-binary-base64"/);
+ assert.match(main,/version:7,encoding:"gzip-binary-base64"/);
+ assert.match(main,/record\.version>=6&&Array\.isArray\(record\.paintOverrides\)/);
+ assert.match(main,/paintOverrides,extractedSurface/);
  assert.match(main,/boneInverses,sourceMeshWorldMatrix/);
  assert.match(main,/function retargetBodyComponentGeometry\(geometry,record,targetMesh\)/);
  assert.match(main,/record\.version<5/);
@@ -76,11 +82,16 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/retargeted\?\.targetSkeleton/);
  assert.match(main,/encoding:"gzip-binary-base64"/);
  assert.match(main,/await compressBodyBytes\(packed\)/);
- assert.match(main,/await decompressBodyBytes\(record\.payload\)/);
+ assert.match(main,/record\.payloadStorage==="indexeddb"\?await readBodyComponentPayload\(record\.payloadKey\):record\.payload/);
+ assert.match(main,/await decompressBodyBytes\(encodedPayload\)/);
+ assert.match(main,/async function readBodyComponentPayload\(id\)/);
+ assert.match(main,/payloadStorage:"indexeddb",payloadKey/);
  assert.ok(main.indexOf("function decodeBodyArray(encoded,Ctor)") < main.indexOf("async function loadSelectedBodyComponent()"),"The decoder must be in shared scope for restore.");
  assert.match(main,/new Uint8Array\(array\.buffer,array\.byteOffset,array\.byteLength\)/);
  assert.match(main,/mesh\.geometry\.dispose\(\);mesh\.geometry=geometry/);
- assert.match(main,/mesh\.userData\.partsBaseGeometry=geometry\.clone\(\)/);
+ assert.match(main,/mesh\.userData\.partsBaseGeometry=baseGeometry/);
+ assert.match(main,/partsBasePaintMask:basePaintMask/);
+ assert.match(main,/paintMask:savedPaintMask/);
  assert.match(html,/id="parts-body-component-name"/);
  assert.match(html,/id="parts-body-component-list"/);
 });
