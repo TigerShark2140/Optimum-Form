@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Task 8 skin-tone palette is available for Male and Female in model and Parts workspaces", async () => {
+test("Task 8 skin-tone palette is available for Male and Female in Parts & Apparel", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const main = await read("../optimum-3d-editor/src/main.js");
