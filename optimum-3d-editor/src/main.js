@@ -1440,10 +1440,13 @@ let bodyComponentPayloadDbPromise=null;
 function openBodyComponentPayloadDb(){
  if(!("indexedDB" in window))return Promise.reject(new Error("This browser does not support IndexedDB for large offline body-component saves."));
  if(!bodyComponentPayloadDbPromise)bodyComponentPayloadDbPromise=new Promise((resolve,reject)=>{
+  let blocked=false,settled=false;
+  const fail=error=>{if(settled)return;settled=true;bodyComponentPayloadDbPromise=null;reject(error);};
   const request=indexedDB.open(bodyComponentPayloadDbName,1);
   request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("payloads"))db.createObjectStore("payloads",{keyPath:"id"});};
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error||new Error("Could not open offline component storage."));
+  request.onblocked=()=>{blocked=true;fail(new Error("Offline component storage is blocked by another open editor tab. Close other Optimum 3D Editor tabs, then try again."));};
+  request.onsuccess=()=>{const db=request.result;if(blocked||settled){db.close();return;}settled=true;db.onversionchange=()=>{db.close();bodyComponentPayloadDbPromise=null;};resolve(db);};
+  request.onerror=()=>fail(request.error||new Error("Could not open offline component storage."));
  });
  return bodyComponentPayloadDbPromise;
 }
