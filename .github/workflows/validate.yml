@@ -1674,6 +1674,7 @@ jobs:
             Object.defineProperty(input, 'showPicker', { configurable: true, value: () => { window.__nativeColourPickerOpened = true; } });
           });
           await page.locator('#viewer-parts-sex').selectOption('female');
+          if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must switch to Female controls when Female is selected.');
           await page.locator('button.control-centre-colour-match:visible').first().waitFor({ state: 'visible', timeout: 30000 });
           await page.locator('button.control-centre-colour-match:visible').first().click();
           await page.waitForFunction(() => window.__nativeColourPickerOpened === true, null, { timeout: 15000 });
