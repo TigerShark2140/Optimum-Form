@@ -9,8 +9,9 @@ test("Task 8 skin-tone palette is available for Male and Female in model and Par
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const main = await read("../optimum-3d-editor/src/main.js");
   const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
   for (const [widget, sex] of [
-    ["appearance-male-model", "male"], ["appearance-female-model", "female"],
     ["appearance-male-parts", "male"], ["appearance-female-parts", "female"]
   ]) {
     const start = html.indexOf('data-widget-id="' + widget + '"');
@@ -56,17 +57,15 @@ test("Task 8 Parts workspace exposes a brush that paints editable body surfaces 
   assert.match(main, /paintMask/);
 });
 
-test("Task 8 keeps nipple, vaginal detail and penis-head colours as independent settings", async () => {
+test("Task 8 keeps anatomy surface colour settings in the renderer without restoring removed model-tab widgets", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const main = await read("../optimum-3d-editor/src/main.js");
   const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
-  for (const kind of ["nippleColor", "vaginalSlitColor"]) {
-    assert.match(html, new RegExp('data-appearance-detail-kind="' + kind + '" data-appearance-sex="female"'));
+  for (const kind of ["nippleColor", "vaginalSlitColor", "penisHeadColor"]) {
+    assert.doesNotMatch(html, new RegExp('data-appearance-detail-kind="' + kind + '"'));
     assert.match(options, new RegExp(kind + ':"#[0-9a-f]{6}"'));
   }
-  assert.match(html, /data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
-  assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
   assert.match(options, /nippleColor:"#c88d82"/);
   assert.match(options, /penisHeadColor:"#d98f87"/);
   assert.match(options, /detailControls\.forEach/);
