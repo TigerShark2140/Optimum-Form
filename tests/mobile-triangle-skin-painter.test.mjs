@@ -67,6 +67,7 @@ test("body-component saves triangle paint as sparse colour overrides", () => {
   assert.match(main, /const prepared=prepareBodyComponentGeometry\(mesh\),geometry=prepared\.geometry,paintOverrides=prepared\.paintOverrides/);
   assert.match(main, /record=\{version:6,[\s\S]*?paintOverrides/);
   assert.match(main, /record\.version>=6&&Array\.isArray\(record\.paintOverrides\)/);
+  assert.match(main, /value>=0&&value<=255/);
   assert.match(main, /Saved triangle paint points outside the component geometry/);
   assert.match(main, /partsBasePaintMask:basePaintMask/);
 });
