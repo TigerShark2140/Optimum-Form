@@ -358,7 +358,19 @@ jobs:
           if (!(await page.locator('#model-eraser-status').textContent()).includes('Eraser active')) throw new Error('Female model eraser did not activate.');
           await page.locator('#model-eraser-deactivate').click();
           await page.locator('#female-body-model').selectOption('realistic-female-v1');
-          await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'realistic-female-v1', null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'realistic-female-v1', null, { timeout: 90000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              selected: document.querySelector('#female-body-model')?.value,
+              activeId: window.__optimum3DFemale?.bodyModelState?.()?.id || null,
+              lastLoadError: window.__optimum3DFemale?.lastLoadError || null,
+              lastLoadErrorId: window.__optimum3DFemale?.lastLoadErrorId || null,
+              bodyState: window.__optimum3DFemale?.bodyState?.() || null,
+              status: document.querySelector('#app-state')?.textContent || null,
+              note: document.querySelector('#female-model-articulation-note')?.textContent || null,
+              browserErrors: window.__optimumEditorErrors || []
+            }));
+            throw new Error('Realistic Female model load did not settle: ' + JSON.stringify(diagnostic) + '; ' + error.message);
+          });
           const realisticState = await page.evaluate(() => window.__optimum3DFemale.bodyModelState());
           const realisticSeamAudit = await page.evaluate(() => window.__optimum3DFemale.bodyModelState().regionSeamAudit?.() || null);
           const realisticSurfaceFitAudit = await page.evaluate(() => window.__optimum3DFemale.bodyModelState().regionSurfaceFitAudit?.() || null);
