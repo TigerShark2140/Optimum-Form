@@ -82,7 +82,10 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/retargeted\?\.targetSkeleton/);
  assert.match(main,/encoding:"gzip-binary-base64"/);
  assert.match(main,/await compressBodyBytes\(packed\)/);
- assert.match(main,/await decompressBodyBytes\(record\.payload\)/);
+ assert.match(main,/record\.payloadStorage==="indexeddb"\?await readBodyComponentPayload\(record\.payloadKey\):record\.payload/);
+ assert.match(main,/await decompressBodyBytes\(encodedPayload\)/);
+ assert.match(main,/async function readBodyComponentPayload\(id\)/);
+ assert.match(main,/payloadStorage:"indexeddb",payloadKey/);
  assert.ok(main.indexOf("function decodeBodyArray(encoded,Ctor)") < main.indexOf("async function loadSelectedBodyComponent()"),"The decoder must be in shared scope for restore.");
  assert.match(main,/new Uint8Array\(array\.buffer,array\.byteOffset,array\.byteLength\)/);
  assert.match(main,/mesh\.geometry\.dispose\(\);mesh\.geometry=geometry/);
