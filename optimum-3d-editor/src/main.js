@@ -3013,9 +3013,24 @@ function validateModelCreatorSkinCompatibility(){
  }
  return{compatible:issues.length===0,sex,masterBoneCount:masterSkeleton?.bones?.length||0,meshCount:meshes.length,issues};
 }
-function buildModelCreatorComponents(){
+async function buildModelCreatorComponents(){
  const panel=document.querySelector("#model-creator-selector");if(!panel||panel.hidden)return false;
- if(activeLayer!=="skin"){const status=document.querySelector("#creator-component-status");if(status)status.textContent="Select the Skin layer before splitting or resizing body components.";return false;}
+ const status=document.querySelector("#creator-component-status");
+ if(activeLayer!=="skin"){if(status)status.textContent="Select the Skin layer before splitting or resizing body components.";return false;}
+ if(activeSection==="male"&&!maleSkinReady){
+  if(status)status.textContent="Loading the selected Male skin before splitting it into components…";
+  if(!(await loadMaleSkin())){if(status)status.textContent="The Male skin could not be loaded, so no components were created.";return false;}
+ }
+ if(activeSection==="female"&&!femaleReady){
+  if(status)status.textContent="Loading the selected Female skin before splitting it into components…";
+  if(!(await loadFemaleModel())){if(status)status.textContent="The Female skin could not be loaded, so no components were created.";return false;}
+ }
+ if(activeSection==="male"&&maleBodyModelId!=="base-male-v1"&&maleBodyModelId!=="male-overlay-v1"&&!maleStaticModels.has(maleBodyModelId)){
+  if(!(await setMaleBodyModel(maleBodyModelId))){if(status)status.textContent="The selected Male model could not be loaded.";return false;}
+ }
+ if(activeSection==="female"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.has(femaleBodyModelId)){
+  if(!(await setFemaleBodyModel(femaleBodyModelId))){if(status)status.textContent="The selected Female model could not be loaded.";return false;}
+ }
  const compatibility=validateModelCreatorSkinCompatibility();
  if(!compatibility.compatible){const status=document.querySelector("#creator-component-status");if(status)status.textContent="This skin cannot be split yet because it is not safely bound to the approved "+compatibility.sex+" skeleton: "+compatibility.issues.join(" ");return false;}
  const desiredKey=activeSection+":"+(activeSection==="female"?femaleBodyModelId:maleBodyModelId)+":"+String(document.querySelector("#creator-model-select")?.value||"");
