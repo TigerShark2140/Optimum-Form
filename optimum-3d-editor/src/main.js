@@ -1341,7 +1341,7 @@ function rebuildPartsGeometry(mesh){
  const geometry=base.clone();geometry.setIndex(indices);if(eraserSoftEdges)geometry.computeVertexNormals();else if(base.getAttribute("normal"))geometry.setAttribute("normal",base.getAttribute("normal").clone());geometry.computeBoundingBox();geometry.computeBoundingSphere();
  mesh.userData.partsCurrentFaceMap=faceMap;
  mesh.geometry.dispose();mesh.geometry=geometry;mesh.geometryNeedsUpdate=true;
- if(mesh.userData.partsBasePaintMask)mesh.userData.paintMask=new Uint8Array(mesh.userData.partsBasePaintMask);
+ if(mesh.userData.partsBasePaintMask?.some(value=>value))mesh.userData.paintMask=new Uint8Array(mesh.userData.partsBasePaintMask);else delete mesh.userData.paintMask;
 }
 function populateCombineSelect(){
  if(!partsCombineSelect)return;
