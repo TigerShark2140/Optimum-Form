@@ -200,6 +200,7 @@ test("Male genital accent targets the explicit Legacy 1 glans and excludes pubic
 
 
 test("programmatic model appearance updates stay separate from Parts controls", async () => {
+  // Keep model appearance writes independent from the Parts workspace controls.
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   assert.match(options, /set:\(sex,kind,value\)=>setAppearanceForHost\(sex,kind,value,"model"\)/);
   assert.match(options, /setParts:\(sex,kind,value\)=>setAppearanceForHost\(sex,kind,value,"parts"\)/);
