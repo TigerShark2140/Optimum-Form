@@ -1667,8 +1667,8 @@ async function saveSelectedBodyComponent(){
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name),oldPayloadKey=existing>=0?records[existing].payloadKey:null;
   await storeBodyComponentPayload(payloadKey,compressed);
   if(existing>=0)records[existing]=record;else records.push(record);
-  try{localStorage.setItem(bodyPartsKey,JSON.stringify(records));}catch(storageError){await deleteBodyComponentPayload(payloadKey);throw new Error("Component metadata could not be saved locally: "+(storageError?.message||String(storageError)));}
-  if(oldPayloadKey&&oldPayloadKey!==payloadKey)await deleteBodyComponentPayload(oldPayloadKey);
+  try{localStorage.setItem(bodyPartsKey,JSON.stringify(records));}catch(storageError){try{await deleteBodyComponentPayload(payloadKey);}catch(cleanupError){console.warn("Could not remove the unreferenced component payload after metadata save failed.",cleanupError);}throw new Error("Component metadata could not be saved locally: "+(storageError?.message||String(storageError)));}
+  if(oldPayloadKey&&oldPayloadKey!==payloadKey){try{await deleteBodyComponentPayload(oldPayloadKey);}catch(cleanupError){console.warn("The replacement component is saved, but its previous offline payload could not be cleaned up.",cleanupError);}}
   populateBodyComponents();bodyPartList.value=String(records.findIndex(item=>item.name===name&&item.target===target&&item.meshName===mesh.name));
   partsMessage("Saved “"+name+"” with compressed geometry, skin weights and rig-bone mapping on this device.");
  }catch(error){partsMessage("Could not save this component safely: "+(error?.message||String(error)));}
