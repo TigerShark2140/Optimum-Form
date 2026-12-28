@@ -1493,7 +1493,7 @@ function validateBodyComponentPayload(record,payloadBytes,constructors){
   const skinIndices=readBodyByteRange(payloadBytes,skinIndexMeta,"skin index",IndexCtor),skinWeights=readBodyByteRange(payloadBytes,skinWeightMeta,"skin weight",WeightCtor);
   for(let i=0;i<skinIndices.length;i++)if(!Number.isInteger(skinIndices[i])||skinIndices[i]<0||skinIndices[i]>=record.boneNames.length)throw new Error("The saved component references a bone outside its recorded rig.");
   const normalizedWeights=skinWeightMeta.normalized===true;
-  const normalizedWeightMaximum=WeightCtor===Uint8Array?255:WeightCtor===Uint16Array?65535:WeightCtor===Uint32Array?4294967295:WeightCtor===Int8Array?127:WeightCtor===Int16Array?32767:WeightCtor===Int32Array?2147483647:1;
+  const normalizedWeightMaximum=(WeightCtor===Uint8Array||WeightCtor===Uint8ClampedArray)?255:WeightCtor===Uint16Array?65535:WeightCtor===Uint32Array?4294967295:WeightCtor===Int8Array?127:WeightCtor===Int16Array?32767:WeightCtor===Int32Array?2147483647:1;
   for(let vertex=0;vertex<vertexCount;vertex++){
    let total=0;
    for(let influence=0;influence<4;influence++){
@@ -1719,7 +1719,7 @@ async function loadSelectedBodyComponent(){
  if(!mesh){partsMessage("The target body rig is not available for this component.");return;}
  const bones=mesh.skeleton?.bones?.map(bone=>bone.name)||[];
  if(!crossTarget&&JSON.stringify(bones)!==JSON.stringify(record.boneNames)){partsMessage("The rig mapping does not match this model. Nothing was changed.");return;}
- const constructors={Float32Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Uint8Array};
+ const constructors={Float32Array,Float64Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Int8Array,Uint8Array,Uint8ClampedArray};
  try{
   partsMessage("Restoring saved body component…");
   let geometry=mesh.geometry.clone();let payloadBytes=null,payload=null;
