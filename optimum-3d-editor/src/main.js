@@ -529,6 +529,7 @@ const viewerPartsSexSelect=$("#viewer-parts-sex");
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male"){
  if(!viewerPartSelector)return;
  if(activeSection==="parts"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
+ for(const panelSex of ["male","female"])document.querySelectorAll('#apparel-panel [data-appearance-panel="'+panelSex+'"]').forEach(widget=>widget.hidden=activeSection!=="parts"||sex!==panelSex);
  viewerPartSelector.hidden=activeSection!=="male"&&activeSection!=="female"&&activeSection!=="parts";
  if(viewerPartsSexSelect){viewerPartsSexSelect.parentElement.hidden=activeSection!=="parts";viewerPartsSexSelect.value=viewerPartsSex;}
  for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
