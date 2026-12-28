@@ -17,7 +17,7 @@ test("Male model component library includes named saves and created parts for su
   assert.match(refresh, /readPartsSaves\(\)/);
   assert.match(refresh, /readCreatedParts\(\)/);
   assert.match(refresh, /record\.name&&record\.geometry\?\.positions\?\.length/);
-  assert.match(refresh, /o\.value="saved:"\+i/);
+  assert.match(refresh, /saved\.forEach\(\(\{record,index\}\)=>\{const o=document\.createElement\("option"\);o\.value="saved:"\+index/);
   assert.match(refresh, /o\.value="created:"\+index/);
 });
 
