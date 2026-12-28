@@ -998,7 +998,9 @@ function clearLegacyAnatomy(){
  legacyAnatomyRoot.visible=false;
 }
 function selectExternalAnatomy(){
- const preset=externalAnatomySelect.value,option=externalAnatomySelect.selectedOptions[0];
+ let preset=externalAnatomySelect.value;
+ if(preset!=="none"&&preset!=="legacy-1"){externalAnatomySelect.value="none";preset="none";}
+ const option=externalAnatomySelect.selectedOptions[0];
  if(preset==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
   syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Neutral anatomy selected. No optional component is attached.";
