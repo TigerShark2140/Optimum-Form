@@ -1435,6 +1435,30 @@ function populateCreatedParts(){
  if([...partsCreatedSelect.options].some(option=>option.value===previous))partsCreatedSelect.value=previous;
 }
 const bodyPartsKey="optimum-3d-editor-body-components-v1";
+const bodyComponentPayloadDbName="optimum-3d-editor-body-payloads-v1";
+let bodyComponentPayloadDbPromise=null;
+function openBodyComponentPayloadDb(){
+ if(!("indexedDB" in window))return Promise.reject(new Error("This browser does not support IndexedDB for large offline body-component saves."));
+ if(!bodyComponentPayloadDbPromise)bodyComponentPayloadDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open(bodyComponentPayloadDbName,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("payloads"))db.createObjectStore("payloads",{keyPath:"id"});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error("Could not open offline component storage."));
+ });
+ return bodyComponentPayloadDbPromise;
+}
+async function storeBodyComponentPayload(id,payload){
+ const db=await openBodyComponentPayloadDb();
+ await new Promise((resolve,reject)=>{const tx=db.transaction("payloads","readwrite");tx.objectStore("payloads").put({id,payload});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not write the component payload."));tx.onabort=()=>reject(tx.error||new Error("The component payload write was cancelled."));});
+}
+async function readBodyComponentPayload(id){
+ const db=await openBodyComponentPayloadDb();
+ return new Promise((resolve,reject)=>{const tx=db.transaction("payloads","readonly"),request=tx.objectStore("payloads").get(id);request.onsuccess=()=>resolve(request.result?.payload||null);request.onerror=()=>reject(request.error||new Error("Could not read the saved component payload."));});
+}
+async function deleteBodyComponentPayload(id){
+ if(!id)return;const db=await openBodyComponentPayloadDb();
+ await new Promise((resolve,reject)=>{const tx=db.transaction("payloads","readwrite");tx.objectStore("payloads").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not clean up the old component payload."));});
+}
 const bodyPartName=$("#parts-body-component-name"),bodyPartList=$("#parts-body-component-list");
 function readBodyComponents(){try{const value=JSON.parse(localStorage.getItem(bodyPartsKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}}
 function populateBodyComponents(){
