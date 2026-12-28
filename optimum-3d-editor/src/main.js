@@ -1627,7 +1627,8 @@ async function saveSelectedBodyComponent(){
    const meta={itemSize:attribute.itemSize,normalized:attribute.normalized,arrayType:array.constructor.name,offset:totalBytes,byteLength:bytes.byteLength};
    segments.push({offset:totalBytes,bytes});totalBytes+=bytes.byteLength;return meta;
   };
-  for(const key of ["position","normal","uv","color","skinIndex","skinWeight","optimumPaintMask"]){const attribute=geometry.getAttribute(key);if(attribute)attributes[key]=packAttribute(attribute,key);}
+  // Preserve every geometry attribute, including future/custom skin and editor data; never silently omit an attribute during a component save.
+  for(const [key,attribute] of Object.entries(geometry.attributes))attributes[key]=packAttribute(attribute,key);
   const morphAttributes={};
   for(const [key,list] of Object.entries(geometry.morphAttributes||{}))morphAttributes[key]=list.map((attribute,index)=>packAttribute(attribute,key+" morph "+index));
   if(!attributes.position)throw new Error("The selected component has no position data.");
