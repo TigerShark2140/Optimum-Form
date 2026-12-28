@@ -1430,9 +1430,12 @@ jobs:
           if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
           await page.locator('#external-anatomy-preset').selectOption('legacy-1');
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
-          const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           await page.locator('#control-select-move').click();
           if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select Item / Move control did not activate Move mode.');
+          // Opening the Move tool changes the available viewport height; measure the pick afterward.
+          const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
+          const canvasBounds = await page.locator('#model-canvas').boundingBox();
+          if (!canvasBounds || before.pick.x < canvasBounds.x || before.pick.x > canvasBounds.x + canvasBounds.width || before.pick.y < canvasBounds.y || before.pick.y > canvasBounds.y + canvasBounds.height) throw new Error('Legacy 1 drag target is outside the visible canvas after Move mode: ' + JSON.stringify({ before, canvasBounds }));
           await page.mouse.move(before.pick.x, before.pick.y);
           await page.mouse.down();
           await page.mouse.move(before.pick.x + 32, before.pick.y + 12, { steps: 8 });
