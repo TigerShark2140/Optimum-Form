@@ -55,3 +55,11 @@ test("Reset Paint restores the original selected skin tone and is undoable", () 
   assert.match(main, /baseMask\.fill\(0\)/);
   assert.match(main, /eraserUndoStack\.push\(captureEraserState\(mesh,true\)\)/);
 });
+
+
+test("body-component saves compact painted geometry without merging differently coloured faces", () => {
+  assert.match(main, /function compactPaintGeometry\(source\)/);
+  assert.match(main, /prepareBodyComponentGeometry\(mesh\)/);
+  assert.match(main, /optimumPaintMask/);
+  assert.match(main, /partsBasePaintMask:basePaintMask/);
+});
