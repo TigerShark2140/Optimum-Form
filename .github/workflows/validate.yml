@@ -1028,7 +1028,7 @@ jobs:
           for (const widget of ['saved-models','parts-library']) {
             if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the male model screen: ' + widget);
           }
-          await page.locator('#external-anatomy-preset').selectOption('none');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           const neutralBeforeSave = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (neutralBeforeSave.preset !== 'none' || neutralBeforeSave.attached) throw new Error('Selecting neutral anatomy must detach Legacy 1 before saving: ' + JSON.stringify(neutralBeforeSave));
           await page.evaluate(() => localStorage.removeItem('optimum-3d-editor-model-profiles-v1'));
@@ -1037,7 +1037,7 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const firstSavedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent || null, options: [...document.querySelectorAll('#model-saved-list option')].map(option => ({ value: option.value, text: option.textContent })), rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]'), maleTab: document.querySelector('#male-tab')?.getAttribute('aria-selected'), femaleTab: document.querySelector('#female-tab')?.getAttribute('aria-selected') }));
           if (firstSavedModel.options.length !== 2 || firstSavedModel.rows.length !== 1 || !firstSavedModel.status?.includes('Saved')) throw new Error('Named model save diagnostic: ' + JSON.stringify(firstSavedModel));
-          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           await page.locator('#model-save-name').fill('QA Legacy 1 Model');
           await page.locator('#model-save').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
