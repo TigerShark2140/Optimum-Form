@@ -10,7 +10,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/record\.target!==target/);
  assert.match(main,/skinIndex/);
  assert.match(main,/skinWeight/);
- assert.match(main,/for\(const key of \["position","normal","uv","color","skinIndex","skinWeight"\]\)/);
+ assert.match(main,/for\(const key of \["position","normal","uv","color","skinIndex","skinWeight","optimumPaintMask"\]\)/);
  assert.match(main,/geometry\.computeBoundingBox\(\);geometry\.computeBoundingSphere\(\)/);
  assert.match(main,/parts-save-body-component/);
  assert.match(main,/parts-load-body-component/);
@@ -80,7 +80,9 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.ok(main.indexOf("function decodeBodyArray(encoded,Ctor)") < main.indexOf("async function loadSelectedBodyComponent()"),"The decoder must be in shared scope for restore.");
  assert.match(main,/new Uint8Array\(array\.buffer,array\.byteOffset,array\.byteLength\)/);
  assert.match(main,/mesh\.geometry\.dispose\(\);mesh\.geometry=geometry/);
- assert.match(main,/mesh\.userData\.partsBaseGeometry=geometry\.clone\(\)/);
+ assert.match(main,/mesh\.userData\.partsBaseGeometry=baseGeometry/);
+ assert.match(main,/partsBasePaintMask:basePaintMask/);
+ assert.match(main,/paintMask:savedPaintMask/);
  assert.match(html,/id="parts-body-component-name"/);
  assert.match(html,/id="parts-body-component-list"/);
 });
