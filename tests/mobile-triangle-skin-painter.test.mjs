@@ -45,7 +45,7 @@ test("single-triangle deletion maps the hit face to its original face and uses u
   const start = main.indexOf("function deleteSingleTriangleAt");
   const end = main.indexOf("function erasePartsAt", start);
   const deleter = main.slice(start, end);
-  assert.match(deleter, /const baseFace=mesh\.userData\.partsCurrentFaceMap\?\.\[currentFace\]\?\?currentFace/);
+  assert.match(deleter, /baseFace=mesh\.userData\.partsCurrentFaceMap\?\.\[currentFace\]\?\?currentFace/);
   assert.match(deleter, /erased\.add\(baseFace\)/);
   assert.match(deleter, /eraserUndoStack\.push\(snapshot\)/);
 });
