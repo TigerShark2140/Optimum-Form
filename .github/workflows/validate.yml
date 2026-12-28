@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/task-23-created-parts-library, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
+    branches: [development, main, fix/remove-neutral-pelvic-surface, feature/task-23-created-parts-library, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -805,7 +805,7 @@ jobs:
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('#external-anatomy-remove').click();
           const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (removedLegacy.legacyVisible || removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must leave no separate neutral pelvic surface: ' + JSON.stringify(removedLegacy));
+          if (removedLegacy.legacyVisible || removedLegacy.visibleSkin < 1 || removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must reveal the continuous male skin body without a separate pelvic cap: ' + JSON.stringify(removedLegacy));
           await page.locator('#external-anatomy-restore').click();
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restoring Legacy 1 must not recreate a separate neutral pelvic surface: ' + JSON.stringify(restoredLegacy));
