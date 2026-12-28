@@ -351,6 +351,7 @@ jobs:
           if (freeBaseXpose.modelId !== 'free-base-female-v1' || freeBaseXpose.boneCount < 100 || !freeBaseNeutral.points.length || freeBaseMovement < .02) throw new Error('Free Base Body Female did not deform when the shared skeleton was posed: ' + JSON.stringify({ neutral: freeBaseNeutral, posed: freeBaseXpose, movement: freeBaseMovement }));
           await page.locator('#model-eraser-activate').click();
           if (!(await page.locator('#model-eraser-status').textContent()).includes('Eraser active')) throw new Error('Female model eraser did not activate.');
+          await page.locator('#model-erasing-widget').evaluate(el => { if (!el.open) el.open = true; });
           await page.locator('#model-eraser-deactivate').click();
           await page.locator('#female-body-model').selectOption('realistic-female-v1');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'realistic-female-v1', null, { timeout: 90000 });
@@ -387,6 +388,7 @@ jobs:
           if (!(await page.locator('#control-centre-brush').isEnabled())) throw new Error('Control Centre brush size did not activate for the Male eraser.');
           await page.locator('#control-centre-brush').evaluate(el => { el.value = '0.028'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           if ((await page.locator('#model-eraser-brush').inputValue()) !== '0.028') throw new Error('Control Centre brush size did not update the Male eraser brush.');
+          await page.locator('#model-erasing-widget').evaluate(el => { if (!el.open) el.open = true; });
           await page.locator('#model-eraser-deactivate').click();
           await page.locator('#female-tab').tap();
           await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
