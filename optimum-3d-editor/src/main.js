@@ -2412,7 +2412,7 @@ partsTargetSelect?.addEventListener("change",async()=>{
  if(target==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;femalePartsRoot.visible=false;
  }else if(target==="external"){
-  if(!externalAnatomyRoot.children.length||externalAnatomyRoot.children.every(child=>child.userData?.stlPart)){
+  if(!getPartsMeshes(externalAnatomyRoot).length||externalAnatomyRoot.children.every(child=>child.userData?.stlPart)){
    externalAnatomyRoot.clear();buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
   }
  }else if(target==="male-body"||target==="female-body"){
