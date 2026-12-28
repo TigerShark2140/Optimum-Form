@@ -63,3 +63,18 @@ test("body-component saves compact painted geometry without merging differently 
   assert.match(main, /optimumPaintMask/);
   assert.match(main, /partsBasePaintMask:basePaintMask/);
 });
+
+test("Control Centre offers a direct colour picker used by both paint modes", () => {
+  assert.match(html, /id="control-paint-colour"[^>]*type="color"/);
+  assert.match(main, /const tone=\$\("#control-paint-colour"\)\?\.value\|\|appearanceState/);
+  assert.match(main, /\$\("#control-paint-colour"\)\?\.addEventListener\("input"/);
+});
+
+test("single-face paint uses per-face vertices so adjacent triangles keep independent colours", () => {
+  const start = main.indexOf("function ensurePaintableMesh");
+  const end = main.indexOf("let paintStrokeActive", start);
+  const painter = main.slice(start, end);
+  assert.match(painter, /geometry\.toNonIndexed\(\)/);
+  assert.match(main, /if\(singleFaceOnly&&face!==hitFace\)continue;/);
+  assert.match(main, /if\(tool==="paint-face"\)\{paintPartsAt\(event,true\);return;\}/);
+});
