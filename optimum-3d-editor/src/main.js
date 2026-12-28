@@ -287,12 +287,12 @@ let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="s
 let rotateObjectMode=false,rotateObjectDrag=null;
 canvas.addEventListener("pointerdown",event=>{
  if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")&&attachedPartMeshes[activeSection]?.length){
-  const candidates=attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection],hit=partsPointerRay(event).intersectObjects(candidates.filter(Boolean),true).find(item=>item.object.isMesh);
+  const candidates=(attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection]).filter(Boolean),hit=partsPointerRay(event).intersectObjects(candidates,true).find(item=>item.object.isMesh),hitTarget=hit?resolveAttachedPartTarget(hit.object,candidates):null;
   if(attachedPartSelection){
-   if(hit&&hit.object===attachedPartSelection){event.preventDefault();event.stopImmediatePropagation();const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=attachedPartSelection;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";}
+   if(hit&&hitTarget===attachedPartSelection){event.preventDefault();event.stopImmediatePropagation();const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=attachedPartSelection;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";}
    event.preventDefault();event.stopImmediatePropagation();return;
   }
-  if(hit){event.preventDefault();event.stopImmediatePropagation();setAttachedPartSelection(hit.object);const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=hit.object;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";return;}
+  if(hit&&hitTarget){event.preventDefault();event.stopImmediatePropagation();setAttachedPartSelection(hitTarget);const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=hitTarget;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";return;}
  }
  if(!rotateObjectMode)return;
  event.preventDefault();event.stopImmediatePropagation();
@@ -2461,7 +2461,14 @@ rotateObjectButton?.addEventListener("click",()=>{
  if(rotateObjectMode)showRotateGizmo(target);else clearRotateGizmo();const status=$("#control-centre-status");if(status)status.textContent=rotateObjectMode?"Drag the vertical or horizontal ring to rotate the selected part.":"Rotation saved. The part keeps its new orientation.";
 });
 let attachedPartSelection=null,attachedPartMeshes={male:[],female:[]},rotateGizmoRoot=null,rotateGizmoTarget=null;
-function restoreAttachedPartMaterial(mesh){const original=mesh?.userData?.attachedPartOriginalMaterials;if(!original)return;mesh.material=original;delete mesh.userData.attachedPartOriginalMaterials;}
+function restoreAttachedPartMaterial(target){
+ if(!target)return;
+ const restore=mesh=>{const original=mesh?.userData?.attachedPartOriginalMaterials;if(!original)return;mesh.material=original;delete mesh.userData.attachedPartOriginalMaterials;};
+ if(target.isGroup){target.traverse(object=>{if(object.isMesh)restore(object);});}else restore(target);
+}
+function resolveAttachedPartTarget(object,candidates){
+ let current=object;while(current){if(candidates.includes(current))return current;current=current.parent;}return null;
+}
 function clearRotateGizmo(){if(rotateGizmoRoot){rotateGizmoRoot.removeFromParent();rotateGizmoRoot.traverse(item=>{item.geometry?.dispose?.();if(item.material)item.material.dispose?.();});}rotateGizmoRoot=null;rotateGizmoTarget=null;}
 function showRotateGizmo(target){
  clearRotateGizmo();if(!rotateObjectMode||!target)return;
@@ -2472,11 +2479,11 @@ function showRotateGizmo(target){
  let radius=target.geometry?.boundingSphere?.radius||0;if(!radius){const bounds=new THREE.Box3().setFromObject(target),size=bounds.getSize(new THREE.Vector3());radius=size.length()*.5;}
  radius=THREE.MathUtils.clamp(radius*1.2,.18,1.6);group.scale.setScalar(radius);target.add(group);group.updateMatrixWorld(true);rotateGizmoRoot=group;rotateGizmoTarget=target;
 }
-function setAttachedPartSelection(mesh){
- if(attachedPartSelection&&attachedPartSelection!==mesh)restoreAttachedPartMaterial(attachedPartSelection);attachedPartSelection=mesh||null;
- if(mesh&&!mesh.userData.attachedPartOriginalMaterials){const original=mesh.material;mesh.userData.attachedPartOriginalMaterials=original;const tint=material=>{const copy=material.clone();if(copy.emissive){copy.emissive.set("#087dff");copy.emissiveIntensity=Math.max(Number(copy.emissiveIntensity)||0,.8);}else if(copy.color)copy.color.lerp(new THREE.Color("#087dff"),.5);return copy;};mesh.material=Array.isArray(original)?original.map(tint):tint(original);}
- if(mesh){mesh.userData.attachedPart=true;selectPartsMesh(mesh);}else selectPartsMesh(null);
- const button=$("#model-part-unselect");if(button)button.disabled=!mesh;if(rotateObjectMode)showRotateGizmo(mesh||null);else clearRotateGizmo();
+function setAttachedPartSelection(target){
+ if(attachedPartSelection&&attachedPartSelection!==target)restoreAttachedPartMaterial(attachedPartSelection);attachedPartSelection=target||null;
+ const tintMesh=mesh=>{if(!mesh.isMesh||mesh.userData.attachedPartOriginalMaterials)return;const original=mesh.material;mesh.userData.attachedPartOriginalMaterials=original;const tint=material=>{const copy=material.clone();if(copy.emissive){copy.emissive.set("#087dff");copy.emissiveIntensity=Math.max(Number(copy.emissiveIntensity)||0,.8);}else if(copy.color)copy.color.lerp(new THREE.Color("#087dff"),.5);return copy;};mesh.material=Array.isArray(original)?original.map(tint):tint(original);};
+ if(target){if(target.isGroup)target.traverse(tintMesh);else tintMesh(target);target.userData.attachedPart=true;selectPartsMesh(target.isMesh?target:null);}else selectPartsMesh(null);
+ const button=$("#model-part-unselect");if(button)button.disabled=!target;if(rotateObjectMode)showRotateGizmo(target||null);else clearRotateGizmo();
 }
 const selectMoveButton=$("#control-select-move"),eraserToggleButton=$("#control-eraser-toggle");
 const controlCentreBrush=$("#control-centre-brush"),controlCentreBrushValue=$("#control-centre-brush-value");
@@ -3619,7 +3626,9 @@ function select(tab){
   const saved=readPartsSaves()[Number(choice.slice(6))];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
   if(saved.target==="external"||saved.target==="legacy-1"){
    if(activeSection!=="male"){partStatus.textContent="This saved anatomy component is mounted to the male model only. Choose Male before attaching it.";return;}
-   externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The selected model's own body surface remains underneath.";
+   externalAnatomySelect.value=saved.target==="legacy-1"?"legacy-1":(saved.preset||"rest-medium");selectExternalAnatomy();externalAnatomyAttached=true;legacyAnatomyRoot.visible=saved.target==="legacy-1"&&activeSection==="male";externalAnatomyRoot.visible=saved.target==="external"&&activeSection==="male";syncLegacyPelvicSurfaceVisibility();
+   if(saved.target==="legacy-1"&&legacyAnatomyRoot.children.length){attachedPartMeshes.male=attachedPartMeshes.male.filter(item=>item!==legacyAnatomyRoot);attachedPartMeshes.male.push(legacyAnatomyRoot);setAttachedPartSelection(legacyAnatomyRoot);partStatus.textContent="Added “"+saved.name+"” as one selectable Legacy 1 assembly. It is highlighted blue; drag anywhere on it to move the complete part, or use Rotate Object.";}
+   else partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The selected model's own body surface remains underneath.";
   }else{partStatus.textContent="This saved component type cannot be attached to this model.";}
  });
  $("#model-part-unselect")?.addEventListener("click",()=>{setAttachedPartSelection(null);partsDragState=null;rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton?.setAttribute("aria-pressed","false");if(rotateObjectButton)rotateObjectButton.textContent="Rotate Object";clearRotateGizmo();const status=$("#model-part-status");if(status)status.textContent="Part unselected. Tap another part to select it.";});
