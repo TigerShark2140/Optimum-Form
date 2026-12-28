@@ -1329,6 +1329,8 @@ function ensurePartsBase(mesh){
   mesh.userData.partsHiddenFaces=new Set();
   mesh.userData.partsCurrentFaceMap=Array.from({length:mesh.userData.partsBaseGeometry.getAttribute("position").count/3},(_,index)=>index);
  }
+ const basePosition=mesh.userData.partsBaseGeometry?.getAttribute("position");
+ if(basePosition&&!mesh.userData.partsBasePaintMask)mesh.userData.partsBasePaintMask=new Uint8Array(basePosition.count);
 }
 function rebuildPartsGeometry(mesh){
  ensurePartsBase(mesh);
@@ -1338,6 +1340,7 @@ function rebuildPartsGeometry(mesh){
  const geometry=base.clone();geometry.setIndex(indices);if(eraserSoftEdges)geometry.computeVertexNormals();else if(base.getAttribute("normal"))geometry.setAttribute("normal",base.getAttribute("normal").clone());geometry.computeBoundingBox();geometry.computeBoundingSphere();
  mesh.userData.partsCurrentFaceMap=faceMap;
  mesh.geometry.dispose();mesh.geometry=geometry;mesh.geometryNeedsUpdate=true;
+ if(mesh.userData.partsBasePaintMask)mesh.userData.paintMask=new Uint8Array(mesh.userData.partsBasePaintMask);
 }
 function populateCombineSelect(){
  if(!partsCombineSelect)return;
@@ -1896,7 +1899,13 @@ function pushEraserUndo(){
 }
 function ensurePaintableMesh(mesh,baseTone){
  let geometry=mesh.geometry;
- if(geometry.index){const expanded=geometry.toNonIndexed();geometry.dispose();mesh.geometry=geometry=expanded;}
+ if(geometry.index){
+  const sourceIndex=geometry.index,oldMask=mesh.userData.paintMask;
+  let expandedMask=null;
+  if(oldMask&&oldMask.length===geometry.getAttribute("position").count){expandedMask=new Uint8Array(sourceIndex.count);for(let i=0;i<sourceIndex.count;i++)expandedMask[i]=oldMask[sourceIndex.getX(i)];}
+  const expanded=geometry.toNonIndexed();geometry.dispose();mesh.geometry=geometry=expanded;
+  if(expandedMask)mesh.userData.paintMask=expandedMask;
+ }
  const position=geometry.getAttribute("position");
  if(!position)return null;
  let color=geometry.getAttribute("color");
@@ -1948,8 +1957,14 @@ function paintPartsAt(event,singleFaceOnly=false){
  const index=geometry.getIndex(),faceCount=index?index.count/3:position.count/3;
  const faceVertices=face=>{const first=face*3;return index?[index.getX(first),index.getX(first+1),index.getX(first+2)]:[first,first+1,first+2];};
  let changed=0,nearestFace=-1,nearestDistance=Infinity;
+ const baseGeometry=mesh.userData.partsBaseGeometry,basePosition=baseGeometry?.getAttribute("position");
+ let baseColor=baseGeometry?.getAttribute("color");
+ if(basePosition&&!baseColor){const baseColors=new Uint8Array(basePosition.count*3);for(let i=0;i<basePosition.count;i++){baseColors[i*3]=Math.round(toneColor.r*255);baseColors[i*3+1]=Math.round(toneColor.g*255);baseColors[i*3+2]=Math.round(toneColor.b*255);}baseColor=new THREE.Uint8BufferAttribute(baseColors,3,true);baseGeometry.setAttribute("color",baseColor);}
+ const baseMask=mesh.userData.partsBasePaintMask;
  const paintFace=face=>{
   for(const vertex of faceVertices(face)){color.array[vertex*3]=Math.round(toneColor.r*255);color.array[vertex*3+1]=Math.round(toneColor.g*255);color.array[vertex*3+2]=Math.round(toneColor.b*255);mask[vertex]=1;}
+  const baseFace=mesh.userData.partsCurrentFaceMap?.[face]??face;
+  if(baseColor&&baseMask){for(let corner=0;corner<3;corner++){const vertex=baseFace*3+corner;if(vertex>=basePosition.count)continue;baseColor.array[vertex*3]=Math.round(toneColor.r*255);baseColor.array[vertex*3+1]=Math.round(toneColor.g*255);baseColor.array[vertex*3+2]=Math.round(toneColor.b*255);baseMask[vertex]=1;}baseColor.needsUpdate=true;}
   changed++;mesh.userData.lastPaintFace=face;
  };
  for(let face=0;face<faceCount;face++){
@@ -2280,7 +2295,7 @@ $("#control-extract-surface")?.addEventListener("click",()=>{
  }
  try{extractSelectedSurface();}catch(error){partsMessage("Surface extraction stopped safely: "+(error?.message||String(error)));}
 });
-partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(partsTool!=="extract"){clearSurfaceSelectionOverlay();surfaceSelection={mesh:null,faces:new Set()};}if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"||partsTool==="extract"||partsTool==="delete-face"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="delete-face"?"Single-triangle delete active. Tap one triangle to remove only that face; Undo restores it.":partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="extract"?"Surface extraction active. Brush the body area you want to separate, then tap Extract selected surface.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");syncControlCentreModes();});
+partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(partsTool!=="extract"){clearSurfaceSelectionOverlay();surfaceSelection={mesh:null,faces:new Set()};}if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"||partsTool==="paint-face"||partsTool==="extract"||partsTool==="delete-face"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="delete-face"?"Single-triangle delete active. Tap one triangle to remove only that face; Undo restores it.":partsTool==="paint-face"?"Single-triangle paint active. Tap one triangle to apply the selected colour; Undo restores it.":partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="extract"?"Surface extraction active. Brush the body area you want to separate, then tap Extract selected surface.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");syncControlCentreModes();});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 const eraserBrush=$("#eraser-brush"),eraserModeSelect=$("#eraser-mode");
@@ -2406,6 +2421,19 @@ function controlCentreReset(){
  rebuildPartsGeometry(mesh);selectPartsMesh(mesh);
  const status=$("#control-centre-status");if(status)status.textContent="All erased and hidden areas restored for the selected component.";
 }
+function controlCentreResetPaint(){
+ const meshes=getCurrentEditableMeshes();let changed=0;
+ for(const mesh of meshes){
+  const base=mesh.userData.partsBaseGeometry,baseColor=base?.getAttribute("color"),baseMask=mesh.userData.partsBasePaintMask;
+  if(!baseColor||!baseMask||!baseMask.some(value=>value))continue;
+  eraserUndoStack.push(captureEraserState(mesh,true));if(eraserUndoStack.length>40)eraserUndoStack.shift();eraserRedoStack=[];
+  const tone=new THREE.Color(mesh.userData.paintBaseTone||"#c9917c");
+  for(let i=0;i<baseMask.length;i++)if(baseMask[i]){baseColor.array[i*3]=Math.round(tone.r*255);baseColor.array[i*3+1]=Math.round(tone.g*255);baseColor.array[i*3+2]=Math.round(tone.b*255);}
+  baseColor.needsUpdate=true;baseMask.fill(0);delete mesh.userData.lastPaintTone;rebuildPartsGeometry(mesh);changed++;
+ }
+ const status=$("#control-centre-status");if(status)status.textContent=changed?"Reset painted triangles on "+changed+" editable mesh component(s). Undo restores the previous colours.":"There are no painted triangles to reset.";
+}
+$("#control-reset-paint")?.addEventListener("click",controlCentreResetPaint);
 $("#control-undo")?.addEventListener("click",controlCentreUndo);
 $("#control-redo")?.addEventListener("click",controlCentreRedo);
 $("#control-reset-erased")?.addEventListener("click",controlCentreReset);
