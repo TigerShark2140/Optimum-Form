@@ -1714,12 +1714,21 @@ jobs:
           const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
-          await page.addInitScript(() => localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }])));
+          await page.addInitScript(() => {
+            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }]));
+            localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Body Component', category: 'body-parts', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }]));
+            localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([{ version: 2, name: 'CI Saved Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }]));
+          });
           await page.goto('http://127.0.0.1:8775/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
-          await page.waitForFunction(() => document.querySelector('#model-part-library option[value="created:0"]') !== null, null, { timeout: 15000 });
+          await page.waitForFunction(() => ['body:0','created:0','saved:0'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]')), null, { timeout: 15000 });
+          const libraryOptions = await page.locator('#model-part-library option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
+          for (const value of ['body:0','created:0','saved:0']) {
+            await page.locator('#model-part-library').selectOption(value);
+            if (await page.locator('#model-part-library').inputValue() !== value) throw new Error('Model Parts selector could not select ' + value + ': ' + JSON.stringify(libraryOptions));
+          }
           await page.locator('#model-part-library').selectOption('created:0');
           await page.locator('#model-part-attach').click();
           await page.waitForFunction(() => document.querySelector('#model-part-status')?.textContent?.includes('Added newly created “CI Created Legacy Part”'), null, { timeout: 15000 });
