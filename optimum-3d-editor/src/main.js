@@ -3615,7 +3615,7 @@ function select(tab){
   }
   partStatus.textContent="That saved item is not a reusable part. Save it as a body component or created part to attach it here.";
  });
- $("#model-part-unselect")?.addEventListener("click",()=>{setAttachedPartSelection(null);partsDragState=null;clearRotateGizmo();const status=$("#model-part-status");if(status)status.textContent="Part unselected. Tap another part to select it.";});
+ $("#model-part-unselect")?.addEventListener("click",()=>{setAttachedPartSelection(null);partsDragState=null;rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton?.setAttribute("aria-pressed","false");if(rotateObjectButton)rotateObjectButton.textContent="Rotate Object";clearRotateGizmo();const status=$("#model-part-status");if(status)status.textContent="Part unselected. Tap another part to select it.";});
   refreshProfiles();refreshComponentLibrary();stageRefreshChoices();window.addEventListener("optimum-created-parts-updated",refreshComponentLibrary);
  const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
  const originalSelectSection=()=>{};
