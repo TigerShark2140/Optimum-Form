@@ -10,8 +10,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const meta=metadata[0],parts=meta.parts,boxes=meta.boxes;
  if(meta.formatVersion!==1||meta.layer!=="skin"||!Array.isArray(parts)||!Array.isArray(boxes)||parts.length!==boxes.length)throw new Error("Male skin asset has an unsupported part catalogue.");
  if(!skeleton?.bones?.length||!Number.isInteger(rootBoneIndex)||!partBoneMap)throw new Error("Male skin rig is missing its bone and anatomical mapping.");
- const sensitive=new Set(["FMA322817","FMA54319"]);
+ const sensitive=new Set(["FMA322817","FMA18247"]);
  const scalpHairParts=new Set(["FMA54241"]);
+ const pubicHairParts=new Set(["FMA54319"]);
  let excludedHairTriangles=0;
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
  const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xc98279,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.86,side:THREE.DoubleSide});
@@ -39,7 +40,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
 
  const readPartIndex=(attribute,index)=>{const raw=attribute.array[index*attribute.itemSize];return attribute.normalized&&!(attribute.array instanceof Float32Array)&&!(attribute.array instanceof Float64Array)?raw:Math.round(attribute.getX(index));};
  const component=(attribute,index,c)=>c===0?attribute.getX(index):c===1?attribute.getY(index):c===2?attribute.getZ(index):attribute.getW(index);
- const sourceBounds=new THREE.Box3();
+ const sourceBounds=new THREE.Box3(),legacyExternalBounds=new THREE.Box3();
  // First pass computes the retained surface bounds without creating any geometry.
  source.traverse(original=>{
   if(!original.isMesh||!original.geometry?.attributes?.position)return;
@@ -51,10 +52,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    const partIndex=readPartIndex(part,i);
    if(partIndex<0||partIndex>=parts.length)throw new Error("Male skin mesh references an unknown anatomical part.");
    const partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
-   if(partId==="FMA22984"&&partLabel==="neutral")continue;
-   if(sensitive.has(partId)){excludedPartCounts[partId]=(excludedPartCounts[partId]||0)+1;continue;}
+   if(sensitive.has(partId)){excludedPartCounts[partId]=(excludedPartCounts[partId]||0)+1;if(partId==="FMA322817")for(let v=0;v<3;v++)legacyExternalBounds.expandByPoint(new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));continue;}
    // FMA54241 is the explicit scalp-hair surface; retain FMA12166 beneath it.
-   if(scalpHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel)){excludedHairTriangles++;continue;}
+   if(scalpHairParts.has(partId)||pubicHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel)){excludedHairTriangles++;continue;}
    for(let v=0;v<3;v++)sourceBounds.expandByPoint(new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
   }
   sourceMeshes.push(original);geometry.dispose();
@@ -67,6 +67,9 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const scale=targetSize.y/sourceSize.y;
  const offset=new THREE.Vector3(targetCenter.x-sourceCenter.x*scale,targetBounds.min.y-sourceBounds.min.y*scale,targetCenter.z-sourceCenter.z*scale);
  group.scale.setScalar(scale);group.position.copy(offset);
+ const legacyExternalSize=legacyExternalBounds.getSize(new THREE.Vector3()),legacyExternalAxis=["x","y","z"].sort((a,b)=>legacyExternalSize[b]-legacyExternalSize[a])[0],legacyExternalAvailable=!legacyExternalBounds.isEmpty()&&legacyExternalSize[legacyExternalAxis]>0;
+ const legacyLow=legacyExternalBounds.getCenter(new THREE.Vector3()),legacyHigh=legacyLow.clone();legacyLow[legacyExternalAxis]=legacyExternalBounds.min[legacyExternalAxis];legacyHigh[legacyExternalAxis]=legacyExternalBounds.max[legacyExternalAxis];
+ const sourceTargetCenter=targetCenter.clone().sub(offset).divideScalar(scale),legacyGlansAtMin=legacyExternalAvailable&&legacyLow.distanceTo(sourceTargetCenter)>legacyHigh.distanceTo(sourceTargetCenter),legacyGlansFraction=.24,legacyGlansBoundary=legacyExternalAvailable?(legacyGlansAtMin?legacyExternalBounds.min[legacyExternalAxis]+legacyExternalSize[legacyExternalAxis]*legacyGlansFraction:legacyExternalBounds.max[legacyExternalAxis]-legacyExternalSize[legacyExternalAxis]*legacyGlansFraction):null;
  let sourceTriangles=0,visibleTriangles=0,meshCount=0,skinnedVertices=0,anchoredEndpointVertices=0;
  const sectionEdgeCounts=new Map(),sectionVertexWeights=new Map(),sectionVertexNormals=new Map(),sectionMappings=new Map(),pendingBatches=[];
  const quantizedPoint=point=>[point.x,point.y,point.z].map(value=>Math.round(value*100000)).join(",");
@@ -87,13 +90,14 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
   const batches=new Map();
   for(let i=0;i<position.count;i+=3){
    const partIndex=readPartIndex(part,i),partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
-   if(partId==="FMA22984"&&partLabel==="neutral")continue;
-   if(scalpHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel))continue;
-   const sectionKey=sensitive.has(partId)?(partId==="FMA54319"?"legacy-1-glans":"legacy-1-shaft"):sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
+   if(scalpHairParts.has(partId)||pubicHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel))continue;
+   const edgePoints=[0,1,2].map(v=>new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
+   const triangleCenter=edgePoints[0].clone().add(edgePoints[1]).add(edgePoints[2]).multiplyScalar(1/3);
+   const glansTriangle=partId==="FMA18247"||(partId==="FMA322817"&&legacyExternalAvailable&&(legacyGlansAtMin?triangleCenter[legacyExternalAxis]<=legacyGlansBoundary:triangleCenter[legacyExternalAxis]>=legacyGlansBoundary));
+   const sectionKey=glansTriangle?"legacy-1-glans":partId==="FMA322817"?"legacy-1-shaft":sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
    // within that section only; no edge or vertex is shared across appendages.
-   const edgePoints=[0,1,2].map(v=>new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
    recordSectionEdge(edgePoints[0],edgePoints[1],sectionKey);
    recordSectionEdge(edgePoints[1],edgePoints[2],sectionKey);
    recordSectionEdge(edgePoints[2],edgePoints[0],sectionKey);
@@ -606,7 +610,7 @@ for(const {original,sectionKey,batch,attributes} of pendingBatches){
  if(!filtered.getAttribute("normal"))filtered.computeVertexNormals();
  filtered.computeBoundingBox();filtered.computeBoundingSphere();
  const mesh=new THREE.SkinnedMesh(filtered,sectionKey==="legacy-1-glans"?legacyGlansMaterial:sectionKey==="legacy-1-shaft"?legacySkinMaterial:skinMaterial);
- mesh.name=sectionKey==="legacy-1-glans"?"Legacy 1 · Glans":sectionKey==="legacy-1-shaft"?"Legacy 1 · Average Size":"Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;mesh.userData.legacyAnatomyPart=sectionKey.startsWith("legacy-1-");
+ mesh.name=sectionKey==="legacy-1-glans"?"Legacy 1 · Glans":sectionKey==="legacy-1-shaft"?"Legacy 1 · Average Size":"Male skinned surface · "+original.name+" · "+sectionKey;mesh.castShadow=true;mesh.receiveShadow=false;mesh.visible=false;mesh.frustumCulled=false;mesh.userData.skinLayer=true;mesh.userData.skinSection=sectionKey;mesh.userData.legacyAnatomyPart=sectionKey.startsWith("legacy-1-");mesh.userData.surfaceDetail=sectionKey==="legacy-1-glans"?"penis-head":null;
  if(sectionKey.startsWith("upper-arm")){mesh.userData.axillaryBridge=true;axillaryBridgeSections.add(sectionKey);}
  mesh.applyMatrix4(original.matrixWorld);getSectionGroup(sectionKey).add(mesh);meshCount++;
 }
@@ -672,7 +676,7 @@ if(meshCount<1||visibleTriangles<1000||skinnedVertices<3000)throw new Error("Mal
  const requiredSections=["torso-head","upper-arm-l","upper-arm-r","forearm-l","forearm-r","hand-l","hand-r","thigh-l","thigh-r","lower-leg-l","lower-leg-r","foot-l","foot-r"];
  const missingSections=requiredSections.filter(key=>!sectionCounts[key]);
  if(missingSections.length)throw new Error("Male skin is missing independently replaceable sections: "+missingSections.join(", "));
- return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sharedJointSeamCount,sharedJointSeamEndpoints:[...sharedJointSeamEndpoints].sort(),sharedTorsoSeamCount,sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,excludedHairTriangles,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
+ return{group,sections:Object.fromEntries(sectionGroups),sectionCounts,sectionBoneUsage,legacyGlansSplit:legacyExternalAvailable?{sourcePartId:"FMA322817",axis:legacyExternalAxis,atMin:legacyGlansAtMin,fraction:legacyGlansFraction,boundary:legacyGlansBoundary}:null,receivesShadow:[...sectionGroups.values()].some(section=>section.children.some(mesh=>mesh.receiveShadow)),boundaryTopology:{uniqueEdges:[...sectionEdgeCounts.values()].reduce((sum,edges)=>sum+edges.size,0),sharedSectionEdges:sharedBoundaryEdges.length,sharedBoundaryVertices:reconciledBoundaryVertices,sharedBoundaryNormals:reconciledBoundaryNormals,transitionBlendVertices,closedShellBoundaryLoops,closedShellCapTriangles,pairedBoundaryLoopPairs,closedShellEndCapCount,sleeveExtensionCount,sleeveExtensionDistanceMax:Number(sleeveExtensionDistanceMax.toFixed(4)),sharedJointSeamCount,sharedJointSeamEndpoints:[...sharedJointSeamEndpoints].sort(),sharedTorsoSeamCount,sleeveExtensionMax:Number(sleeveExtensionDistanceMax.toFixed(4)),pelvicBridgeOutwardBulge,neutralPelvicCover:true,axillaryBridgeCount:axillaryBridgeSections.size,axillaryWebCount,shoulderTransitionCount,closedShellEndCapSections:[...closedShellEndCapSections].sort(),closedShellEndCapEndpoints:[...closedShellEndCapEndpoints].sort(),boundaryLoopProximities,sectionPairs:boundaryPairs},anchoredEndpointVertices,count:meshCount,meshCount,sourceTriangles,visibleTriangles,skinnedVertices,boneCount:skeleton.bones.length,excludedParts:[...sensitive],excludedPartCounts,excludedTriangleTotal,excludedHairTriangles,sourceBounds:{min:sourceBounds.min.toArray(),max:sourceBounds.max.toArray()},scale,offset:offset.toArray()};
 }
 
 
@@ -687,7 +691,8 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
  if(metadata.length!==1)throw new Error("Legacy Average source mesh metadata is missing or duplicated.");
  const parts=metadata[0].parts;
  if(!Array.isArray(parts))throw new Error("Legacy Average source mesh part catalogue is unavailable.");
- const legacyPartIds=new Set(["FMA322817","FMA54319"]);
+ const legacyPartIds=new Set(["FMA322817","FMA18247"]);
+ const pubicHairParts=new Set(["FMA54319"]);
  const partIndices=new Set();
  parts.forEach((value,index)=>{
   const id=String(value).split("~")[0];
@@ -706,7 +711,8 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   const takeByPart=new Map();
   for(let i=0;i+2<position.count;i+=3){
    const index=Math.round(part.getX(i));
-   const tri=[i,i+1,i+2];
+   const tri=[i,i+1,i+2],partId=String(parts[index]||"").split("~")[0];
+   if(pubicHairParts.has(partId))continue;
    if(partIndices.has(index)){
     if(!takeByPart.has(index))takeByPart.set(index,[]);
     takeByPart.get(index).push(...tri);
@@ -781,42 +787,11 @@ export async function buildLegacyAverage({THREE,loader,url,targetBounds}){
   group.add(mesh);
  };
  for(const batch of prepared){
-  const position=batch.geometry.getAttribute("position"),full=batch.take,glans=[],shaft=[];
-  const axisGetter=batch.axis==="x"?"getX":batch.axis==="y"?"getY":"getZ";
-  const axisValue=index=>position[axisGetter](index);
-  const namedGlans=/glans|glans penis|head of penis/i.test(batch.partLabel||"");
-  const isPenile=batch===penileRegion&&!namedGlans;
-  const threshold=batch.headAtMin
-   ?batch.geometry.boundingBox.min[batch.axis]+batch.size[batch.axis]*.20
-   :batch.geometry.boundingBox.max[batch.axis]-batch.size[batch.axis]*.20;
-  if(namedGlans){glans.push(...full);}
-  else if(isPenile){
-   for(let i=0;i+2<full.length;i+=3){
-    const a=full[i],b=full[i+1],c=full[i+2];
-    const centroid=(axisValue(a)+axisValue(b)+axisValue(c))/3;
-    const inHead=batch.headAtMin?centroid<=threshold:centroid>=threshold;
-    (inHead?glans:shaft).push(a,b,c);
-   }
-   if(!glans.length){
-    const ordered=[];
-    for(let i=0;i+2<full.length;i+=3){
-     const a=full[i],b=full[i+1],c=full[i+2];
-     ordered.push({indices:[a,b,c],value:(axisValue(a)+axisValue(b)+axisValue(c))/3});
-    }
-    ordered.sort((a,b)=>batch.headAtMin?a.value-b.value:b.value-a.value);
-    const capCount=Math.max(1,Math.floor(ordered.length*.18));
-    for(let i=0;i<ordered.length;i++)(i<capCount?glans:shaft).push(...ordered[i].indices);
-   }
-  }else{shaft.push(...full);}
+  const full=batch.take,glans=[],shaft=[],namedGlans=batch.sourcePartId==="FMA18247"||/glans|glans penis|head of penis/i.test(batch.partLabel||"");
+  if(namedGlans)glans.push(...full);else shaft.push(...full);
   const fallbackLabel=batch.partLabel||("Source region "+batch.sourcePartId);
-  if(namedGlans){
-   addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
-  }else if(isPenile){
-   addRegionMesh(batch,shaft,"Penile shaft · "+fallbackLabel,false);
-   addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
-  }else{
-   addRegionMesh(batch,shaft,fallbackLabel,false);
-  }
+  if(namedGlans)addRegionMesh(batch,glans,"Glans · distinct natural tone",true);
+  else addRegionMesh(batch,shaft,"Penile shaft · "+fallbackLabel,false);
   regionDiagnostics.push({partId:batch.sourcePartId,label:fallbackLabel,dimensions:batch.size.toArray(),axis:batch.axis,aspectRatio:batch.aspectRatio,triangles:full.length/3,glansTriangles:glans.length/3});
   faces+=full.length/3;batch.geometry.dispose();
  }
