@@ -65,6 +65,6 @@ test("male skin build excludes the redundant neutral pelvic cap", async () => {
   assert.ok(skin.includes("!excluded.has(key)"));
   assert.ok(skin.includes("for(const key of excluded)"));
   assert.ok(skin.includes("delete source.sections[key]"));
-  assert.doesNotMatch(main, /userData\\.neutralPelvicBase/);
+  assert.doesNotMatch(main, /userData\.neutralPelvicBase/);
   assert.match(main, /neutralBaseVisible:false/);
 });
