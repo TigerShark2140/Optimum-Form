@@ -3265,7 +3265,11 @@ function select(tab){
   void (async()=>{
    if(sex==="female"){if(femaleBodyModelSelect)femaleBodyModelSelect.value=id;await setFemaleBodyModel(id);}
    else{if(maleBodyModelSelect)maleBodyModelSelect.value=id;await setMaleBodyModel(id);}
-   if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true")buildModelCreatorComponents();
+   // Choosing a model in Model Creator starts in Skin; the user can switch to Skeleton explicitly afterward.
+   if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true"){
+    const skinTab=document.querySelector("#skin-layer-tab");if(skinTab)selectLayer(skinTab);
+    buildModelCreatorComponents();
+   }
   })();
  });
  // Named model profiles and shared component catalogue (device-local, offline-first).
