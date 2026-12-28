@@ -65,6 +65,7 @@ test("body-component saves triangle paint as sparse colour overrides", () => {
   assert.doesNotMatch(main, /Math\.round\(value\*100000\)/);
   assert.match(main, /function prepareBodyComponentGeometry\(mesh\)/);
   assert.match(main, /for\(const \[key,attribute\] of Object\.entries\(geometry\.attributes\)\)attributes\[key\]=packAttribute\(attribute,key\)/);
+  assert.match(main, /const constructors=\{Float32Array,Float64Array,Uint16Array,Uint32Array,Int16Array,Int32Array,Int8Array,Uint8Array,Uint8ClampedArray\}/);
   assert.match(main, /paintOverrides\.push\(\[face,/);
   assert.match(main, /geometry\.deleteAttribute\("color"\)/);
   assert.match(main, /const prepared=prepareBodyComponentGeometry\(mesh\),geometry=prepared\.geometry,paintOverrides=prepared\.paintOverrides/);
