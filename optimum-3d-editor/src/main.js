@@ -1871,6 +1871,8 @@ function captureEraserState(mesh,includePaint=false){
  const state={mesh,erased:[...mesh.userData.partsErasedFaces],hidden:[...(mesh.userData.partsHiddenFaces||[])]};
  if(includePaint){
   state.geometry=mesh.geometry.clone();
+  state.baseGeometry=mesh.userData.partsBaseGeometry?.clone?.()||null;
+  state.basePaintMask=mesh.userData.partsBasePaintMask?[...mesh.userData.partsBasePaintMask]:null;
   state.paintMask=mesh.userData.paintMask?[...mesh.userData.paintMask]:null;
   state.paintBaseTone=mesh.userData.paintBaseTone||null;
   state.lastPaintTone=mesh.userData.lastPaintTone||null;
@@ -1884,6 +1886,8 @@ function restoreEraserState(state){
  state.mesh.userData.partsHiddenFaces=new Set(state.hidden);
  if(state.geometry){
   state.mesh.geometry.dispose();state.mesh.geometry=state.geometry.clone();
+  if(state.baseGeometry){state.mesh.userData.partsBaseGeometry?.dispose?.();state.mesh.userData.partsBaseGeometry=state.baseGeometry.clone();}
+  if(state.basePaintMask)state.mesh.userData.partsBasePaintMask=new Uint8Array(state.basePaintMask);else delete state.mesh.userData.partsBasePaintMask;
   if(state.paintMask)state.mesh.userData.paintMask=new Uint8Array(state.paintMask);else delete state.mesh.userData.paintMask;
   if(state.paintBaseTone)state.mesh.userData.paintBaseTone=state.paintBaseTone;else delete state.mesh.userData.paintBaseTone;
   if(state.lastPaintTone)state.mesh.userData.lastPaintTone=state.lastPaintTone;else delete state.mesh.userData.lastPaintTone;
