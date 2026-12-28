@@ -1753,7 +1753,7 @@ async function loadSelectedBodyComponent(){
    const position=geometry.getAttribute("position"),tone=new THREE.Color(record.paintBaseTone||"#c9917c"),colors=new Uint8Array(position.count*3),mask=new Uint8Array(position.count);
    for(let vertex=0;vertex<position.count;vertex++){colors[vertex*3]=Math.round(tone.r*255);colors[vertex*3+1]=Math.round(tone.g*255);colors[vertex*3+2]=Math.round(tone.b*255);}
    for(const entry of record.paintOverrides){
-    if(!Array.isArray(entry)||entry.length!==4)throw new Error("Invalid saved triangle paint entry.");
+    if(!Array.isArray(entry)||entry.length!==4||!entry.slice(1).every(value=>Number.isInteger(value)&&value>=0&&value<=255))throw new Error("Invalid saved triangle paint entry.");
     const face=Number(entry[0]),first=face*3;
     if(!Number.isInteger(face)||face<0||first+2>=position.count)throw new Error("Saved triangle paint points outside the component geometry.");
     for(let corner=0;corner<3;corner++){const vertex=first+corner;colors[vertex*3]=entry[1];colors[vertex*3+1]=entry[2];colors[vertex*3+2]=entry[3];mask[vertex]=1;}
