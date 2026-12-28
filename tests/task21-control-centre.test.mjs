@@ -39,7 +39,7 @@ test("removed model appearance widgets do not leave orphaned anatomy colour cont
 });
 
 
-test("Genital Accents label covers both male and female accent colour controls", () => {
+test("removed optional anatomy controls are absent from the simplified editor", () => {
   assert.doesNotMatch(html, /Genital accents/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="vaginalSlitColor"/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="penisHeadColor"/);
