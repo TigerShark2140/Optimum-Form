@@ -23,7 +23,7 @@ test("Male model component library includes named saves and created parts for su
 
 test("attaching a created part rebuilds its saved geometry under the correct Male target", () => {
   const start = main.indexOf('$("#model-part-attach")?.addEventListener("click"');
-  const end = main.indexOf("\\n });", start);
+  const end = main.indexOf("\n });", start);
   const handler = main.slice(start, end);
   assert.match(handler, /choice\\.startsWith\\("created:"\\)/);
   assert.match(handler, /record\\.geometry\\.positions/);
