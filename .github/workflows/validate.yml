@@ -1442,8 +1442,10 @@ jobs:
           await page.mouse.move(before.pick.x + 32, before.pick.y + 12, { steps: 8 });
           await page.mouse.up();
           const after = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
-          const distance = Math.hypot(...after.position.map((value, index) => value - before.position[index]));
-          if (distance < .005) throw new Error('Legacy 1 did not move after Select / Drag was activated: ' + JSON.stringify({ before, after, distance }));
+          const beforePart = before.createdParts?.find(part => part.name === 'CI Created Legacy Part');
+          const afterPart = after.createdParts?.find(part => part.name === 'CI Created Legacy Part');
+          const distance = beforePart && afterPart ? Math.hypot(...afterPart.position.map((value, index) => value - beforePart.position[index])) : 0;
+          if (!beforePart || !afterPart || distance < .005) throw new Error('The selected created Legacy 1 part did not move independently after Select / Drag was activated: ' + JSON.stringify({ before, after, distance }));
           if (errors.length) throw new Error('Task 23 browser errors: ' + errors.join('\\n'));
           console.log('TASK_23_CREATED_PART_AND_DRAG_VALIDATION', JSON.stringify({ attached: attached.visible, distance }));
           await browser.close();
