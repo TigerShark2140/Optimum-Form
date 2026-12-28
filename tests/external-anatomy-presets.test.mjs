@@ -38,6 +38,7 @@ test("Model Parts replaces the retired optional anatomy widget and keeps Legacy 
   assert.doesNotMatch(editorHtml, /id="external-anatomy-remove"/);
   assert.doesNotMatch(editorHtml, /id="external-anatomy-restore"/);
   assert.match(editorMain, /buildExternalAnatomy\(THREE,externalAnatomyRoot,preset\)/);
+  assert.match(editorMain, /if\(preset!=="none"&&preset!=="legacy-1"\)/);
   assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);
   assert.match(editorMain, /rigPanel\.hidden=parts/);
   assert.match(editorMain, /\$\("#external-anatomy-remove"\)\?\.addEventListener/);
