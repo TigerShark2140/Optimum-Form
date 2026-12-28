@@ -558,7 +558,8 @@ jobs:
           if (!(await page.locator('#creator-component-select').isDisabled()) || !(await page.locator('#creator-component-width').isDisabled())) throw new Error('Skin component editing remained enabled on the Skeleton layer.');
           await page.locator('#creator-skeleton-select').selectOption('female');
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1', null, { timeout: 90000 });
-          // The skeleton selector's async completion deliberately returns to Skeleton; choose Skin afterward.
+          // Wait for the selector's async callback to finish switching to Skeleton before choosing Skin.
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 30000 });
           await page.locator('#skin-layer-tab').tap();
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.locator('#creator-split-model').tap();
