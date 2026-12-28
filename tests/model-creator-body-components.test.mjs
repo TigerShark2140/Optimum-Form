@@ -180,8 +180,8 @@ test("Model Creator also lists and loads saved device-local model profiles",()=>
 });
 
 test("component width changes are retained in saved model profiles and restored on load",()=>{
- assert.match(main,/bodyComponentWidths:modelCreatorComponentKey/);
- assert.match(main,/Object\.fromEntries\(modelCreatorComponentWidths\)/);
+ assert.match(main,/bodyComponentWidths:Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
+ assert.match(main,/modelCreatorComponentWidths\.set\(component,factor\)/);
  assert.match(main,/profile\.bodyComponentWidths\|\|\{\}/);
  assert.match(main,/applyModelCreatorComponentWidth\(component,Number\(width\)\|\|1\)/);
 });
@@ -191,7 +191,7 @@ test("Model Creator can save width-adjusted models locally without opening the h
  assert.match(html,/id="creator-save-model"/);
  assert.match(main,/creator-save-model/);
  assert.match(main,/document\.querySelector\("#model-save"\)\?\.click\(\)/);
- assert.match(main,/bodyComponentWidths:modelCreatorComponentKey/);
+ assert.match(main,/bodyComponentWidths:Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
  assert.match(main,/creatorStatus\.textContent="Saved /);
 });
 
