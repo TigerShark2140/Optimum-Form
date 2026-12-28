@@ -68,3 +68,7 @@ test("colour controls sit at the top of the Control Centre as compact non-scroll
   assert.match(html, /\.control-centre-colour-item\{display:grid;grid-template-columns:minmax\(0,1fr\) 32px/);
   assert.match(html, /\.control-centre-colour-item input\[type=color\]\{width:26px;height:22px;min-height:22px/);
 });
+
+test("the editor loads MeshoptDecoder from the bundled Three.js examples module", () => {
+  assert.match(main, /import \{ MeshoptDecoder \} from "\.\.\/\.\.\/assets\/vendor\/three\/examples\/jsm\/libs\/meshopt_decoder\.module\.js"/);
+});

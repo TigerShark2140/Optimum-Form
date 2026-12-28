@@ -170,3 +170,23 @@ test("male and female clothing are cut from the exact visible articulated posing
   assert.ok(renderer.includes("size.x*1.12"));
   assert.ok(renderer.includes("size.z*1.24"));
 });
+
+test("Male genital accent targets the explicit Legacy 1 glans and excludes pubic hair", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const skin = await read("../optimum-3d-editor/src/male-skin.js");
+  const start = main.indexOf("if(selection?.penisHeadColor&&sex===\"male\")");
+  const end = main.indexOf("if(selection?.skinTone&&sex===\"male\")", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = main.slice(start, end);
+  assert.match(handler, /legacyAnatomyRoot\.traverse\(object=>\{/);
+  assert.match(handler, /object\.userData\?\.surfaceDetail!==\"penis-head\"/);
+  assert.doesNotMatch(handler, /externalAnatomyRoot|!\s*\/\^Glans/i);
+  assert.match(skin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
+  assert.match(skin, /const pubicHairParts=new Set\(\["FMA54319"\]\)/);
+  assert.equal((skin.match(/pubicHairParts\.has\(partId\)/g)||[]).length, 3, "pubic hair must be excluded from both skin passes and fallback alignment");
+  assert.match(skin, /glansTriangle=partId==="FMA18247"\|\|\(partId==="FMA322817"/);
+  assert.match(skin, /sectionKey=glansTriangle\?"legacy-1-glans":partId==="FMA322817"\?"legacy-1-shaft"/);
+  assert.match(skin, /surfaceDetail=sectionKey==="legacy-1-glans"\?"penis-head":null/);
+  assert.match(main, /skinPartBoneMap\["FMA18247"\]=\{a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:\.18\}/);
+});
+

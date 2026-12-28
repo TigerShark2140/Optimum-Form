@@ -6,6 +6,7 @@ const loader = readFileSync(new URL('../optimum-3d-editor/src/posing-body-loader
 const main = readFileSync(new URL('../optimum-3d-editor/src/main.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../optimum-3d-editor/index.html', import.meta.url), 'utf8');
 const workflow = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
+const maleSkin = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
 
 test('male and female body models use their native articulated GLB skin surfaces', () => {
   assert.match(main, /male-base-mesh-base_male\.glb/);
@@ -95,7 +96,15 @@ test('male unified-surface normal fallback corrects reversed source triangle win
   assert.match(continuous, /sourceNormalReferences\[ia\]\.clone\(\)\.add\(sourceNormalReferences\[ib\]\)\.add\(sourceNormalReferences\[ic\]\)/);
   assert.match(continuous, /faceNormal\.dot\(reference\)<0\)faceNormal\.negate\(\)/);
   assert.match(continuous, /normal\.length\(\)<Math\.max\(\.5,count\*\.45\)/);
-  assert.match(main, /male-skin-continuous\.js\?v=37/);
+  assert.match(main, /male-skin-continuous\.js\?v=42/);
+});
+
+test('Legacy 1 splits the single FMA322817 source surface into separate shaft and glans meshes', () => {
+  assert.match(maleSkin, /legacyExternalBounds/);
+  assert.match(maleSkin, /legacyGlansFraction=\.24/);
+  assert.match(maleSkin, /glansTriangle=partId==="FMA18247"\|\|\(partId==="FMA322817"/);
+  assert.match(maleSkin, /sectionKey=glansTriangle\?"legacy-1-glans"/);
+  assert.match(main, /legacyGlansSplit:skin\.legacyGlansSplit/);
 });
 
 

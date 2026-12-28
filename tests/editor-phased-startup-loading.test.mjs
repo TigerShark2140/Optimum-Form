@@ -15,8 +15,13 @@ test("editor startup loads only the male skeleton; skin and female assets are de
   assert.match(skinLoader, /malePosingBody=await loadPosingBody/);
   assert.match(main, /void loadMaleModel\(\);/);
   assert.doesNotMatch(main, /loadBothModels\(\)/);
-  assert.match(main, /if\(section==="female"&&!femaleReady\)void loadFemaleModel\(\)/);
+  assert.match(main, /if\(section==="female"&&!femaleReady&&!modelCreator\)void loadFemaleModel\(\)/);
   assert.match(main, /activeSection==="male"&&activeLayer==="skin"&&maleReady&&!maleSkinReady/);
+});
+
+test("alternate Male and Female skin rig transfers expose progress while building and applying weights", () => {
+  assert.match(main, /Preparing \"\+\(kind===\"female\"\?\"Female\":\"Male\"\)\+\" model · building rig index…/);
+  assert.match(main, /if\(activeSection===kind\)setStatus\(\"Preparing \"\+\(kind===\"female\"\?\"Female\":\"Male\"\)\+\" model · \"\+Math\.round\(progress\*100\)\+\"%\"\)/);
 });
 
 test("deferred model loaders are shared while a requested model is still loading", () => {
