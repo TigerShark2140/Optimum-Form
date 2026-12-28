@@ -42,11 +42,16 @@ test("anatomy colour controls remain available only in Parts & Apparel", () => {
 });
 
 
-test("removed optional anatomy controls are absent from the simplified editor", () => {
-  assert.doesNotMatch(html, /Genital accents/);
-  assert.doesNotMatch(html, /data-appearance-detail-kind="vaginalSlitColor"/);
-  assert.doesNotMatch(html, /data-appearance-detail-kind="penisHeadColor"/);
-  assert.doesNotMatch(html, /data-appearance-detail-kind="vaginalSlitColor"/);
+test("genital accent labels and controls remain in Parts & Apparel only", () => {
+  const start = html.indexOf('id="apparel-panel"');
+  const end = html.indexOf("</aside>", start);
+  const apparel = html.slice(start, end);
+  assert.match(apparel, /Genital accents · when Legacy 1 is selected/);
+  assert.match(apparel, /Genital accents/);
+  assert.match(apparel, /data-appearance-detail-kind="penisHeadColor"/);
+  assert.match(apparel, /data-appearance-detail-kind="vaginalSlitColor"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
 });
 
 
