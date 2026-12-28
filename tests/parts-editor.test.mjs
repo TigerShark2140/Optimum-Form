@@ -25,8 +25,13 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
   assert.doesNotMatch(html, /id="parts-remove-main"|id="parts-skeleton-toggle"/);
   assert.doesNotMatch(html, /id="parts-hide-main"|id="parts-bone-view"/);
   assert.match(html, /id="parts-joint-angle"/);
-  assert.match(html, /data-widget-id="external-anatomy"/);
-  assert.match(html, /data-widget-id="interchangeable-assembly"/);
+  assert.doesNotMatch(html, /data-widget-id="external-anatomy"/);
+  assert.doesNotMatch(html, /data-widget-id="interchangeable-assembly"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
+  assert.match(html, /data-widget-id="female-breast-controls"/);
+  assert.match(html, /data-widget-id="appearance-male-parts"/);
+  assert.match(html, /data-widget-id="appearance-female-parts"/);
   assert.match(html, /data-widget-id="apparel-placement"/);
   const rigPanel = html.slice(html.indexOf('aria-label="Skeleton pose controls"'), html.indexOf('</aside>', html.indexOf('aria-label="Skeleton pose controls"')));
   assert.match(rigPanel, /data-widget-id="saved-models"/);
