@@ -51,3 +51,20 @@ test("Parts colour and appearance groups follow an explicitly selected male or f
   assert.match(colours, /target==="female-body"\?"female":target==="male-body"\?"male"/);
   assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
 });
+
+test("nipple Colour Match buttons launch the native picker without replacing normal colour controls",()=>{
+ assert.match(colours,/control\.dataset\.appearanceDetailKind==="nippleColor"/);
+ assert.match(colours,/matchButton\.textContent="Colour Match"/);
+ assert.match(colours,/typeof window\.EyeDropper==="function"/);
+ assert.match(colours,/new window\.EyeDropper\(\)\.open\(\)/);
+ assert.match(colours,/result\?\.sRGBHex/);
+ assert.match(colours,/control\.dispatchEvent\(new Event\("change"/);
+ assert.match(colours,/typeof control\.showPicker==="function"/);
+ assert.match(colours,/control\.showPicker\(\)/);
+ assert.match(colours,/catch\(_\)\{control\.click\(\);\}/);
+ assert.match(colours,/item\.append\(control\)/);
+ assert.match(html,/\.control-centre-colour-match/);
+ assert.match(html,/id="control-centre-colours"/);
+ assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
+ assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
+});
