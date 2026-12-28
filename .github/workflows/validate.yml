@@ -617,7 +617,24 @@ jobs:
           }
           console.log('MODEL_CREATOR_FEMALE_VARIANTS_CHECKED', JSON.stringify(checkedFemaleModels));
           await page.locator('#creator-model-select').selectOption('saved:male:0');
-          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false && document.querySelector('#view-label')?.textContent?.trim()?.startsWith('MALE SKIN'), null, { timeout: 90000 });
+          try {
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false && document.querySelector('#view-label')?.textContent?.trim()?.startsWith('MALE SKIN'), null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              activeSection: document.querySelector('[data-section][aria-selected="true"]')?.dataset.section || null,
+              activeLayer: [...document.querySelectorAll('.layer-tab')].find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.layer || null,
+              view: document.querySelector('#view-label')?.textContent,
+              status: document.querySelector('#model-save-status')?.textContent,
+              creatorStatus: document.querySelector('#creator-component-status')?.textContent,
+              creatorChoice: document.querySelector('#creator-model-select')?.value,
+              savedChoice: document.querySelector('#model-saved-list')?.value,
+              maleState: window.__optimum3DMale?.bodyModelState?.() || null,
+              maleError: window.__optimum3DMale?.lastLoadError || null,
+              femaleState: window.__optimum3DFemale?.bodyModelState?.() || null,
+              componentDisabled: document.querySelector('#creator-component-select')?.disabled
+            }));
+            throw new Error('Saved Male handoff diagnostic: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          }
           await page.locator('#creator-component-select').selectOption('left-arm');
           const restoredWidth = await page.locator('#creator-component-width').inputValue();
           if (restoredWidth !== '125') throw new Error('Saved Male component width did not restore from its model profile: ' + restoredWidth);
