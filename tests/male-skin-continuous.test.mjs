@@ -101,7 +101,7 @@ test('male unified-surface normal fallback corrects reversed source triangle win
 
 test('Legacy 1 splits the single FMA322817 source surface into separate shaft and glans meshes', () => {
   assert.match(maleSkin, /legacyExternalBounds/);
-  assert.match(maleSkin, /legacyGlansFraction=\.28/);
+  assert.match(maleSkin, /legacyGlansFraction=\.24/);
   assert.match(maleSkin, /glansTriangle=partId==="FMA18247"\|\|\(partId==="FMA322817"/);
   assert.match(maleSkin, /sectionKey=glansTriangle\?"legacy-1-glans"/);
   assert.match(main, /legacyGlansSplit:skin\.legacyGlansSplit/);
