@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
+    branches: [development, main, feature/task-23-created-parts-library, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -1396,5 +1396,59 @@ jobs:
             dist/assets/anatomy/body-skin.glb
             dist/assets/anatomy/catalog.json
           if-no-files-found: ignore
+
+      - name: Browser smoke test Task 23 created component library and Legacy 1 drag
+        if: always()
+        run: |
+          python3 -m http.server 8775 --directory "$GITHUB_WORKSPACE/dist" >/tmp/task23-editor-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8775/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/task23-editor-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          await page.addInitScript(() => localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }])));
+          await page.goto('http://127.0.0.1:8775/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#male-tab').click();
+          await page.locator('#skin-layer-tab').click();
+          await page.waitForFunction(() => document.querySelector('#model-part-library option[value="created:0"]') !== null, null, { timeout: 15000 });
+          await page.locator('#model-part-library').selectOption('created:0');
+          await page.locator('#model-part-attach').click();
+          await page.waitForFunction(() => document.querySelector('#model-part-status')?.textContent?.includes('Added newly created “CI Created Legacy Part”'), null, { timeout: 15000 });
+          const attached = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
+          const attachmentState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
+          if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
+          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
+          await page.locator('#control-select-move').click();
+          if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select Item / Move control did not activate Move mode.');
+          // Frame the small Legacy 1 assembly deterministically before measuring the drag target.
+          await page.evaluate(() => window.__optimum3DEditor.focusLegacyAnatomyForTest());
+          const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
+          const canvasBounds = await page.locator('#model-canvas').boundingBox();
+          if (!canvasBounds || before.pick.x < canvasBounds.x || before.pick.x > canvasBounds.x + canvasBounds.width || before.pick.y < canvasBounds.y || before.pick.y > canvasBounds.y + canvasBounds.height) throw new Error('Legacy 1 drag target is outside the visible canvas after Move mode: ' + JSON.stringify({ before, canvasBounds }));
+          await page.mouse.move(before.pick.x, before.pick.y);
+          await page.mouse.down();
+          await page.mouse.move(before.pick.x + 32, before.pick.y + 12, { steps: 8 });
+          await page.mouse.up();
+          const after = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
+          const beforePart = before.createdParts?.find(part => part.name === 'CI Created Legacy Part');
+          const afterPart = after.createdParts?.find(part => part.name === 'CI Created Legacy Part');
+          const distance = beforePart && afterPart ? Math.hypot(...afterPart.position.map((value, index) => value - beforePart.position[index])) : 0;
+          if (!beforePart || !afterPart || distance < .005) throw new Error('The selected created Legacy 1 part did not move independently after Select / Drag was activated: ' + JSON.stringify({ before, after, distance }));
+          if (errors.length) throw new Error('Task 23 browser errors: ' + errors.join('\\n'));
+          console.log('TASK_23_CREATED_PART_AND_DRAG_VALIDATION', JSON.stringify({ attached: attached.visible, distance }));
+          await browser.close();
+          NODE
 
 # Re-run the verified skeleton-only editor release after the exporter fix.
