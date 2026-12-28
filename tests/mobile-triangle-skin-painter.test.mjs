@@ -61,6 +61,8 @@ test("Reset Paint restores the original selected skin tone and is undoable", () 
 
 test("body-component saves triangle paint as sparse colour overrides", () => {
   assert.match(main, /function compactPaintGeometry\(source\)/);
+  assert.match(main, /Object\.is\(value,-0\)\?"-0":String\(value\)/);
+  assert.doesNotMatch(main, /Math\.round\(value\*100000\)/);
   assert.match(main, /function prepareBodyComponentGeometry\(mesh\)/);
   assert.match(main, /paintOverrides\.push\(\[face,/);
   assert.match(main, /geometry\.deleteAttribute\("color"\)/);
