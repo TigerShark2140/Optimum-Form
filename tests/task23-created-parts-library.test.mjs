@@ -42,5 +42,5 @@ test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-atta
   assert.match(main, /intersectObjects([...legacyMeshes,...editableMeshes],false)/);
   assert.match(main, /const dragObject=legacyTarget?legacyAnatomyRoot:hit.object/);
   assert.match(main, /partsDragState.mesh.position.copy(local);if(!partsDragState.legacyTarget)syncPartTransformControls()/);
-  assert.match(main, /Select Item \/ Move control did not activate Move mode/);
+  assert.match(main, /selectMoveButton\?\.addEventListener\("click",\(\)=>setControlCentreTool\(/);
 });
