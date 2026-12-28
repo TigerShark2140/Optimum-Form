@@ -9,13 +9,13 @@ const editorMain = readFileSync(new URL("src/main.js", editorRoot), "utf8");
 const maleSkinSource = readFileSync(new URL("src/male-skin.js", editorRoot), "utf8");
 const continuousMaleSkinSource = readFileSync(new URL("src/male-skin-continuous.js", editorRoot), "utf8");
 
-test("Parts & Apparel exposes resting and erect anatomy presets while keeping the neutral default", () => {
+test("retired resting and erect anatomy presets are removed while the hidden compatibility selector keeps only neutral and Legacy 1", () => {
   const start = editorHtml.indexOf('id="external-anatomy-preset"');
   const selector = editorHtml.slice(start, editorHtml.indexOf("</select>", start));
   assert.match(selector, /value="none" selected/);
-  assert.match(selector, /value="rest-medium"/);
-  assert.match(selector, /value="erect-medium"/);
-  assert.deepEqual([...selector.matchAll(/value="([^"]+)"/g)].map(match=>match[1]), ["none","rest-medium","erect-medium","legacy-1"]);
+  assert.match(selector, /hidden aria-hidden="true"/);
+  assert.deepEqual([...selector.matchAll(/value="([^"]+)"/g)].map(match=>match[1]), ["none","legacy-1"]);
+  assert.doesNotMatch(selector, /rest-|erect-/);
   assert.match(selector, /value="legacy-1"/);
   assert.match(editorHtml, /<select id="parts-target"><option value="none" selected><\/option>|<select id="parts-target"><option value="none" selected>/);
   assert.match(editorHtml, /<option value="external">External anatomy/);
@@ -30,13 +30,18 @@ test("each preset is a single replaceable assembly with both testes and a shared
   assert.match(moduleSource, /interchangeable:true/);
 });
 
-test("Parts & Apparel provides selection, removal and restoration controls", () => {
-  assert.match(editorHtml, /id="external-anatomy-preset"/);
-  assert.match(editorHtml, /id="external-anatomy-remove"/);
-  assert.match(editorHtml, /id="external-anatomy-restore"/);
+test("Model Parts replaces the retired optional anatomy widget and keeps Legacy 1 attachable", () => {
+  assert.match(editorHtml, /data-widget-id="parts-library"/);
+  assert.match(editorHtml, /id="model-part-library"/);
+  assert.doesNotMatch(editorHtml, /data-widget-id="external-anatomy"/);
+  assert.doesNotMatch(editorHtml, /data-widget-id="interchangeable-assembly"/);
+  assert.doesNotMatch(editorHtml, /id="external-anatomy-remove"/);
+  assert.doesNotMatch(editorHtml, /id="external-anatomy-restore"/);
   assert.match(editorMain, /buildExternalAnatomy\(THREE,externalAnatomyRoot,preset\)/);
   assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);
   assert.match(editorMain, /rigPanel\.hidden=parts/);
+  assert.match(editorMain, /\$\("#external-anatomy-remove"\)\?\.addEventListener/);
+  assert.match(editorMain, /\$\("#external-anatomy-restore"\)\?\.addEventListener/);
 });
 
 
