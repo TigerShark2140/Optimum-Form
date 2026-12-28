@@ -287,12 +287,31 @@ let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="s
 let rotateObjectMode=false,rotateObjectDrag=null;
 canvas.addEventListener("pointerdown",event=>{
  if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")&&attachedPartMeshes[activeSection]?.length){
-  const candidates=(attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection]).filter(Boolean),hit=partsPointerRay(event).intersectObjects(candidates,true).find(item=>item.object.isMesh),hitTarget=hit?resolveAttachedPartTarget(hit.object,candidates):null;
+  const candidates=(attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection]).filter(Boolean);
+  const legacyRoot=activeSection==="male"&&legacyAnatomyRoot.visible&&(attachedPartSelection===legacyAnatomyRoot||attachedPartMeshes.male.includes(legacyAnatomyRoot))?legacyAnatomyRoot:null;
+  legacyRoot?.updateWorldMatrix(true,true);
+  const ray=partsPointerRay(event),hit=ray.intersectObjects(candidates,true).find(item=>item.object.isMesh);
+  let hitTarget=hit?resolveAttachedPartTarget(hit.object,candidates):null,dragPoint=hit?.point||null;
+  // Touch fallback for skinned Legacy 1: some mobile GPU/browser combinations
+  // fail to return SkinnedMesh ray hits even though the visible surface is on screen.
+  if(!hit&&legacyRoot){
+   const bounds=new THREE.Box3().setFromObject(legacyRoot);
+   if(!bounds.isEmpty()){
+    const rect=canvas.getBoundingClientRect(),corners=[];
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).project(camera));
+    const xs=corners.map(point=>rect.left+(point.x+1)*rect.width/2),ys=corners.map(point=>rect.top+(1-point.y)*rect.height/2);
+    const left=Math.min(...xs)-12,right=Math.max(...xs)+12,top=Math.min(...ys)-12,bottom=Math.max(...ys)+12;
+    if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom){
+     const center=bounds.getCenter(new THREE.Vector3()),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).normalize(),center);
+     dragPoint=ray.ray.intersectPlane(plane,new THREE.Vector3());if(dragPoint)hitTarget=legacyRoot;
+    }
+   }
+  }
   if(attachedPartSelection){
-   if(hit&&hitTarget===attachedPartSelection){event.preventDefault();event.stopImmediatePropagation();const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=attachedPartSelection;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";}
+   if(hitTarget===attachedPartSelection&&dragPoint){event.preventDefault();event.stopImmediatePropagation();const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=attachedPartSelection;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,dragPoint),offset:dragPoint.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:mesh===legacyAnatomyRoot};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";}
    event.preventDefault();event.stopImmediatePropagation();return;
   }
-  if(hit&&hitTarget){event.preventDefault();event.stopImmediatePropagation();setAttachedPartSelection(hitTarget);const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=hitTarget;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:false};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";return;}
+  if(hitTarget&&dragPoint){event.preventDefault();event.stopImmediatePropagation();setAttachedPartSelection(hitTarget);const normal=camera.getWorldDirection(new THREE.Vector3()).normalize(),mesh=hitTarget;partsDragState={mesh,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,dragPoint),offset:dragPoint.clone().sub(mesh.getWorldPosition(new THREE.Vector3())),legacyTarget:mesh===legacyAnatomyRoot};try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";return;}
  }
  if(!rotateObjectMode)return;
  event.preventDefault();event.stopImmediatePropagation();
@@ -3551,7 +3570,7 @@ function select(tab){
  const modelNameInput=$("#model-save-name"),modelList=$("#model-saved-list"),modelStatus=$("#model-save-status");
  const partLibrary=$("#model-part-library"),partStatus=$("#model-part-status");
  const profileStore=()=>{try{const v=JSON.parse(localStorage.getItem(modelProfilesKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}};
- const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().filter(record=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length&&(record.target==="legacy-1"||record.target==="external"||record.target==="male-body"||record.target==="female-body")),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach((record,i)=>{const o=document.createElement("option");o.value="saved:"+i;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";o.disabled=record.target!=="legacy-1"&&record.target!=="external";partLibrary.append(o);});};
+ const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().filter(record=>record.name&&(record.target==="legacy-1"||record.target==="external")),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length&&record.target),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach((record,i)=>{const o=document.createElement("option");o.value="saved:"+i;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});};
  const encodePaintBytes=bytes=>{let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary);};
  const decodePaintBytes=value=>{const binary=atob(String(value||"")),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;};
  function captureModelProfile(name){
@@ -3606,6 +3625,7 @@ function select(tab){
   }
   if(choice.startsWith("created:")){
    const index=Number(choice.slice(8)),record=readCreatedParts()[index];if(!record||!record.geometry?.positions?.length){partStatus.textContent="That saved part is no longer available.";return;}
+   if(record.sex&&record.sex!=="other"&&record.sex!==activeSection){partStatus.textContent="This part was saved for the "+record.sex+" model. Open the matching model tab to attach it.";return;}
    if(activeSection==="male"&&(record.target==="legacy-1"||record.target==="external")){
     const root=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
     const previous=root.children.filter(child=>child.userData?.createdComponentIndex===index);previous.forEach(child=>{restoreAttachedPartMaterial(child);root.remove(child);child.geometry?.dispose?.();if(Array.isArray(child.material))child.material.forEach(material=>material?.dispose?.());else child.material?.dispose?.();});
