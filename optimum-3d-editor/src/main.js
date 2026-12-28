@@ -1635,7 +1635,7 @@ async function saveSelectedBodyComponent(){
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
-  if(serialized.length>4500000)throw new Error("This compressed component exceeds the safe device-storage allowance.");
+  if(serialized.length>4500000)throw new Error("This compressed component exceeds the safe device-storage allowance ("+Math.round(serialized.length/1024)+" KiB of 4500 KiB; compressed geometry "+Math.round(compressed.length/1024)+" KiB; raw geometry "+Math.round(packed.byteLength/1024)+" KiB).");
   localStorage.setItem(bodyPartsKey,serialized);populateBodyComponents();bodyPartList.value=String(records.findIndex(item=>item.name===name&&item.target===target&&item.meshName===mesh.name));
   partsMessage("Saved “"+name+"” with compressed geometry, skin weights and rig-bone mapping on this device.");
  }catch(error){partsMessage("Could not save this component safely: "+(error?.message||String(error)));}
