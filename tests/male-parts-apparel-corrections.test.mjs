@@ -24,11 +24,14 @@ test("shorts do not fall through to the primitive shirt generator", async () => 
   assert.match(renderer, /style==="long-pants"/);
 });
 
-test("male appearance parts and Parts & Apparel support one-at-a-time selection and drag placement", async () => {
+test("appearance editing remains in Parts & Apparel while redundant model-tab widgets are removed", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(html, /Visible item · show one at a time/);
-  assert.match(html, /value="none" selected/);
+  assert.match(html, /data-widget-id="appearance-male-parts"/);
+  assert.match(html, /data-widget-id="appearance-female-parts"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
+  assert.match(html, /data-widget-id="parts-library"/);
   assert.match(html, /value="external">External anatomy/);
   assert.match(main, /beginMaleAppearanceDrag/);
   assert.match(main, /moveMaleAppearanceDrag/);
@@ -60,6 +63,6 @@ test("embedded source hair meshes stay hidden in the bald default", async () => 
 
 test("female appearance selectors mirror multi-item clothing and colour in both workspaces", async () => {
   const html = await read("../optimum-3d-editor/index.html");
-  assert.equal((html.match(/data-appearance-kind="clothing" data-appearance-sex="female" multiple size="5"/g)||[]).length, 2);
+  assert.equal((html.match(/data-appearance-kind="clothing" data-appearance-sex="female" multiple size="5"/g)||[]).length, 1);
   assert.equal((html.match(/data-appearance-color="female"/g)||[]).length, 2);
 });
