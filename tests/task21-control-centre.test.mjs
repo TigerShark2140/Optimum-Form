@@ -30,9 +30,9 @@ test("existing live colour inputs are centralized without merging model and part
   assert.match(html, /\.control-centre-colour-group\[hidden\]/);
 });
 
-test("colour selection includes nipple, optional penis-head, female slit, and clothing colours", () => {
+test("removed model appearance widgets do not leave orphaned anatomy colour controls", () => {
   for (const kind of ["nippleColor", "penisHeadColor", "vaginalSlitColor"]) {
-    assert.match(html, new RegExp('data-appearance-detail-kind="' + kind + '"'));
+    assert.doesNotMatch(html, new RegExp('data-appearance-detail-kind="' + kind + '"'));
   }
   assert.match(html, /data-appearance-color="male"/);
   assert.match(html, /data-appearance-color="female"/);
@@ -40,10 +40,10 @@ test("colour selection includes nipple, optional penis-head, female slit, and cl
 
 
 test("Genital Accents label covers both male and female accent colour controls", () => {
-  assert.match(html, /Genital accents · when optional anatomy is shown/);
+  assert.doesNotMatch(html, /Genital accents/);
   assert.match(html, /<label class="note">Genital accents<\/label><input type="color" value="#9b5e5b" data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female">/);
-  assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
-  assert.match(html, /data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female"/);
+  assert.doesNotMatch(html, /data-appearance-detail-kind="penisHeadColor"/);
+  assert.doesNotMatch(html, /data-appearance-detail-kind="vaginalSlitColor"/);
 });
 
 
@@ -52,19 +52,19 @@ test("Parts colour and appearance groups follow an explicitly selected male or f
   assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
 });
 
-test("nipple Colour Match buttons launch the native picker without replacing normal colour controls",()=>{
- assert.match(colours,/control\.dataset\.appearanceDetailKind==="nippleColor"/);
- assert.match(colours,/matchButton\.textContent="Colour Match"/);
- assert.match(colours,/typeof window\.EyeDropper==="function"/);
- assert.match(colours,/new window\.EyeDropper\(\)\.open\(\)/);
- assert.match(colours,/result\?\.sRGBHex/);
- assert.match(colours,/control\.dispatchEvent\(new Event\("change"/);
- assert.match(colours,/typeof control\.showPicker==="function"/);
- assert.match(colours,/control\.showPicker\(\)/);
- assert.match(colours,/catch\(_\)\{control\.click\(\);\}/);
- assert.match(colours,/item\.append\(control\)/);
- assert.match(html,/\.control-centre-colour-match/);
- assert.match(html,/id="control-centre-colours"/);
- assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
- assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
+test("removed model-tab nipple controls do not leave orphaned Colour Match buttons",()=>{
+ assert.doesNotMatch(html,/data-appearance-detail-kind="nippleColor"/);
+ assert.doesNotMatch(html,/Colour Match/);
+ assert.match(html,/data-appearance-color="male"/);
+ assert.match(html,/data-appearance-color="female"/);
+
+
+
+
+
+
+
+
+
+
 });
