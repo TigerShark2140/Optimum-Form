@@ -1,7 +1,7 @@
 name: Validate Optimum Form
 on:
   push:
-    branches: [development, main, feature/task-23-created-parts-library, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
+    branches: [development, main, feature/mobile-triangle-skin-painter, feature/task-23-created-parts-library, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
   pull_request:
     branches: [development, main]
   workflow_dispatch:
@@ -577,7 +577,18 @@ jobs:
           await page.locator('#parts-body-component-name').fill('CI Male Shoulder Component');
           await page.locator('#parts-body-component-category').selectOption('body-parts');
           await page.locator('#parts-save-body-component').click();
-          await page.waitForFunction(() => { const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]'); return rows.length === 1 && rows[0]?.encoding === 'gzip-binary-base64'; }, null, { timeout: 30000 });
+          await page.waitForFunction(() => { const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]'); return rows.length === 1 && rows[0]?.encoding === 'gzip-binary-base64'; }, null, { timeout: 30000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              status: document.querySelector('#parts-editor-status')?.textContent || null,
+              editorState: window.__optimumPartsEditor?.state?.() || null,
+              savedRecordCount: JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]').length,
+              savedBytes: (localStorage.getItem('optimum-3d-editor-body-components-v1') || '').length,
+              selectedTarget: document.querySelector('#parts-target')?.value || null,
+              selectedComponent: document.querySelector('#parts-component')?.value || null,
+              browserErrors: window.__optimumEditorErrors || []
+            }));
+            throw new Error('Body component save did not complete: ' + JSON.stringify(diagnostic) + '; ' + error.message);
+          });
           await page.waitForFunction(() => (document.querySelector('#parts-editor-status')?.textContent || '').includes('Saved'), null, { timeout: 30000 });
           const savedBodyComponent = await page.evaluate(() => {
             const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]');
