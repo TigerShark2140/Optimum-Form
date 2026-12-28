@@ -1570,7 +1570,7 @@ function compactPaintGeometry(source){
   const values=[];
   for(const {attribute} of descriptors)for(let slot=0;slot<attribute.itemSize;slot++){
    const value=raw(attribute,vertex,slot),array=attribute.isInterleavedBufferAttribute?attribute.data.array:attribute.array;
-   values.push(array instanceof Float32Array||array instanceof Float64Array?Math.round(value*100000):value);
+   values.push(array instanceof Float32Array||array instanceof Float64Array?(Object.is(value,-0)?"-0":String(value)):String(value));
   }
   return values.join(",");
  };
