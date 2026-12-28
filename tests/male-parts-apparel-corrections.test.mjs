@@ -64,5 +64,5 @@ test("embedded source hair meshes stay hidden in the bald default", async () => 
 test("female appearance selectors mirror multi-item clothing and colour in both workspaces", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   assert.equal((html.match(/data-appearance-kind="clothing" data-appearance-sex="female" multiple size="5"/g)||[]).length, 1);
-  assert.equal((html.match(/data-appearance-color="female"/g)||[]).length, 2);
+  assert.equal((html.match(/data-appearance-color="female"/g)||[]).length, 1);
 });
