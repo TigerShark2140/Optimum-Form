@@ -1602,7 +1602,7 @@ function prepareBodyComponentGeometry(mesh){
   for(let face=0;face<faceCount;face++){
    const first=face*3;
    if(!mask[first]&&!mask[first+1]&&!mask[first+2])continue;
-   paintOverrides.push([face,Math.round(color.getX(first)*255),Math.round(color.getY(first)*255),Math.round(color.getZ(first)*255)]);
+   paintOverrides.push([face,...Array.from({length:3},(_,corner)=>{const vertex=first+corner;return[Math.round(color.getX(vertex)*255),Math.round(color.getY(vertex)*255),Math.round(color.getZ(vertex)*255)];}).flat()]);
   }
   // Persist only the changed triangle colours; the unpainted surface can be
   // reconstructed from its base skin tone when the component is reloaded.
@@ -1636,7 +1636,7 @@ async function saveSelectedBodyComponent(){
   const packed=new Uint8Array(totalBytes);for(const segment of segments)packed.set(segment.bytes,segment.offset);
   const compressed=await compressBodyBytes(packed);
   mesh.updateMatrixWorld(true);const sourceMeshWorldMatrix=mesh.matrixWorld.toArray(),boneInverses=mesh.skeleton?.boneInverses?.map(matrix=>matrix.toArray())||[];
-   const sex=target==="male-body"?"male":"female";const record={version:6,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,category,sex,target,meshName:mesh.name,paintBaseTone:mesh.userData.paintBaseTone||null,paintOverrides,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],boneInverses,sourceMeshWorldMatrix,attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
+   const sex=target==="male-body"?"male":"female";const record={version:7,encoding:"gzip-binary-base64",payload:compressed,rawByteLength:packed.byteLength,name,category,sex,target,meshName:mesh.name,paintBaseTone:mesh.userData.paintBaseTone||null,paintOverrides,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],boneInverses,sourceMeshWorldMatrix,attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
   const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name);
   if(existing>=0)records[existing]=record;else records.push(record);
   const serialized=JSON.stringify(records);
@@ -1753,10 +1753,11 @@ async function loadSelectedBodyComponent(){
    const position=geometry.getAttribute("position"),tone=new THREE.Color(record.paintBaseTone||"#c9917c"),colors=new Uint8Array(position.count*3),mask=new Uint8Array(position.count);
    for(let vertex=0;vertex<position.count;vertex++){colors[vertex*3]=Math.round(tone.r*255);colors[vertex*3+1]=Math.round(tone.g*255);colors[vertex*3+2]=Math.round(tone.b*255);}
    for(const entry of record.paintOverrides){
-    if(!Array.isArray(entry)||entry.length!==4||!entry.slice(1).every(value=>Number.isInteger(value)&&value>=0&&value<=255))throw new Error("Invalid saved triangle paint entry.");
+    const legacy=record.version<7&&Array.isArray(entry)&&entry.length===4,valid=Array.isArray(entry)&&entry.length===(legacy?4:10)&&entry.slice(1).every(value=>Number.isInteger(value)&&value>=0&&value<=255);
+    if(!valid)throw new Error("Invalid saved triangle paint entry.");
     const face=Number(entry[0]),first=face*3;
     if(!Number.isInteger(face)||face<0||first+2>=position.count)throw new Error("Saved triangle paint points outside the component geometry.");
-    for(let corner=0;corner<3;corner++){const vertex=first+corner;colors[vertex*3]=entry[1];colors[vertex*3+1]=entry[2];colors[vertex*3+2]=entry[3];mask[vertex]=1;}
+    for(let corner=0;corner<3;corner++){const vertex=first+corner,offset=legacy?1:1+corner*3;colors[vertex*3]=entry[offset];colors[vertex*3+1]=entry[offset+1];colors[vertex*3+2]=entry[offset+2];mask[vertex]=1;}
    }
    geometry.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
    geometry.setAttribute("optimumPaintMask",new THREE.Uint8BufferAttribute(mask,1));
