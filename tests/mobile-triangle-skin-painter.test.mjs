@@ -59,10 +59,15 @@ test("Reset Paint restores the original selected skin tone and is undoable", () 
 });
 
 
-test("body-component saves compact painted geometry without merging differently coloured faces", () => {
+test("body-component saves triangle paint as sparse colour overrides", () => {
   assert.match(main, /function compactPaintGeometry\(source\)/);
-  assert.match(main, /prepareBodyComponentGeometry\(mesh\)/);
-  assert.match(main, /optimumPaintMask/);
+  assert.match(main, /function prepareBodyComponentGeometry\(mesh\)/);
+  assert.match(main, /paintOverrides\.push\(\[face,/);
+  assert.match(main, /geometry\.deleteAttribute\("color"\)/);
+  assert.match(main, /const prepared=prepareBodyComponentGeometry\(mesh\),geometry=prepared\.geometry,paintOverrides=prepared\.paintOverrides/);
+  assert.match(main, /record=\{version:6,[\s\S]*?paintOverrides/);
+  assert.match(main, /record\.version>=6&&Array\.isArray\(record\.paintOverrides\)/);
+  assert.match(main, /Saved triangle paint points outside the component geometry/);
   assert.match(main, /partsBasePaintMask:basePaintMask/);
 });
 
