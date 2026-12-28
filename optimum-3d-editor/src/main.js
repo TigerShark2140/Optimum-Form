@@ -2464,10 +2464,11 @@ function clearRotateGizmo(){if(rotateGizmoRoot){rotateGizmoRoot.removeFromParent
 function showRotateGizmo(target){
  clearRotateGizmo();if(!rotateObjectMode||!target)return;
  const group=new THREE.Group();group.name="Selected part rotation rings";
- const vertical=new THREE.Mesh(new THREE.TorusGeometry(.82,.025,10,96),new THREE.MeshBasicMaterial({color:0x087dff,depthTest:false,transparent:true,opacity:.98}));vertical.userData.rotateAxis="y";vertical.rotation.x=Math.PI/2;
- const horizontal=new THREE.Mesh(new THREE.TorusGeometry(.82,.025,10,96),new THREE.MeshBasicMaterial({color:0x48b6ff,depthTest:false,transparent:true,opacity:.98}));horizontal.userData.rotateAxis="z";
+ const vertical=new THREE.Mesh(new THREE.TorusGeometry(.82,.025,10,96),new THREE.MeshBasicMaterial({color:0x087dff,depthTest:false,transparent:true,opacity:.98}));vertical.userData.rotateAxis="z";
+ const horizontal=new THREE.Mesh(new THREE.TorusGeometry(.82,.025,10,96),new THREE.MeshBasicMaterial({color:0x48b6ff,depthTest:false,transparent:true,opacity:.98}));horizontal.userData.rotateAxis="y";horizontal.rotation.x=Math.PI/2;
  vertical.renderOrder=1001;horizontal.renderOrder=1001;group.add(vertical,horizontal);
- const radius=THREE.MathUtils.clamp((target.geometry?.boundingSphere?.radius||.25)*1.2,.18,1.6);group.scale.setScalar(radius);target.add(group);group.updateMatrixWorld(true);rotateGizmoRoot=group;rotateGizmoTarget=target;
+ let radius=target.geometry?.boundingSphere?.radius||0;if(!radius){const bounds=new THREE.Box3().setFromObject(target),size=bounds.getSize(new THREE.Vector3());radius=size.length()*.5;}
+ radius=THREE.MathUtils.clamp(radius*1.2,.18,1.6);group.scale.setScalar(radius);target.add(group);group.updateMatrixWorld(true);rotateGizmoRoot=group;rotateGizmoTarget=target;
 }
 function setAttachedPartSelection(mesh){
  if(attachedPartSelection&&attachedPartSelection!==mesh)restoreAttachedPartMaterial(attachedPartSelection);attachedPartSelection=mesh||null;
