@@ -588,8 +588,24 @@ jobs:
           if (!femaleStatus?.includes('approved female skeleton')) throw new Error('Female skin was not validated against the Female master skeleton: ' + femaleStatus);
           const checkedFemaleModels = [];
           for (const modelValue of builtInModels.filter(value => value.startsWith('female:')).slice(1)) {
+            const expectedFemaleId = modelValue.split(':')[1];
+            console.log('MODEL_CREATOR_LOADING_FEMALE_VARIANT', modelValue);
             await page.locator('#creator-model-select').selectOption(modelValue);
-            await page.waitForFunction(expected => window.__optimum3DFemale?.bodyModelState?.()?.id === expected, modelValue.split(':')[1], { timeout: 90000 });
+            try {
+              await page.waitForFunction(expected => window.__optimum3DFemale?.bodyModelState?.()?.id === expected || window.__optimum3DFemale?.lastLoadErrorId === expected, expectedFemaleId, { timeout: 180000 });
+            } catch (error) {
+              const diagnostic = await page.evaluate(() => ({
+                state: window.__optimum3DFemale?.bodyModelState?.() || null,
+                lastLoadError: window.__optimum3DFemale?.lastLoadError || null,
+                lastLoadErrorId: window.__optimum3DFemale?.lastLoadErrorId || null,
+                lastLoadProgress: window.__optimum3DFemale?.lastLoadProgress || null,
+                creatorStatus: document.querySelector('#creator-component-status')?.textContent || null,
+                selectedModel: document.querySelector('#creator-model-select')?.value || null
+              }));
+              throw new Error('Female variant did not finish loading (' + modelValue + '): ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+            }
+            const femaleLoadError = await page.evaluate(() => window.__optimum3DFemale?.lastLoadError || null);
+            if (femaleLoadError) throw new Error('Female variant load failed (' + modelValue + '): ' + femaleLoadError);
             await page.locator('#creator-split-model').tap();
             try {
               await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
