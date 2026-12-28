@@ -97,6 +97,11 @@ jobs:
             sleep 1
           done
           if [ "$READY" != "1" ]; then cat /tmp/optimum-editor-http.log; exit 1; fi
+          MAIN_VERSION=$(grep -oE 'src="./src/main.js\?v=[0-9]+"' "$GITHUB_WORKSPACE/dist/optimum-3d-editor/index.html" | sed -E 's/.*v=([0-9]+).*/\1/')
+          if [ -z "$MAIN_VERSION" ]; then echo "Editor main module version is missing from the release index."; exit 1; fi
+          if ! curl -fsS "http://127.0.0.1:8765/optimum-3d-editor/src/main.js?v=$MAIN_VERSION" >/dev/null; then echo "Editor main module is not reachable through the release server:"; ls -l "$GITHUB_WORKSPACE/dist/optimum-3d-editor/src/main.js"; cat /tmp/optimum-editor-http.log; exit 1; fi
+          if ! curl -fsS "http://127.0.0.1:8765/assets/vendor/three/examples/jsm/controls/OrbitControls.js" >/dev/null; then echo "Bundled OrbitControls module is not reachable through the release server:"; ls -l "$GITHUB_WORKSPACE/dist/assets/vendor/three/examples/jsm/controls/OrbitControls.js"; cat /tmp/optimum-editor-http.log; exit 1; fi
+          if ! curl -fsS "http://127.0.0.1:8765/assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js" >/dev/null; then echo "Bundled MeshoptDecoder module is not reachable through the release server:"; ls -l "$GITHUB_WORKSPACE/dist/assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js"; cat /tmp/optimum-editor-http.log; exit 1; fi
           cd /tmp/optimum-form-playwright
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
@@ -423,6 +428,209 @@ jobs:
           if (unexpectedBrowserErrors.length) throw new Error('Articulated editor browser errors: ' + unexpectedBrowserErrors.join(' | '));
           await page.screenshot({ path: '/tmp/optimum-editor-articulated.png' });
           console.log('OPTIMUM_EDITOR_DEBUG ' + JSON.stringify(debug));
+          await browser.close();
+          NODE
+      - name: Browser smoke test Model Creator components and width editing
+        if: always()
+        run: |
+          python3 -m http.server 8768 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-creator-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8768/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-creator-http.log; exit 1; fi
+          cd /tmp/optimum-form-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
+          await page.goto('http://127.0.0.1:8768/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
+          await page.locator('#model-creator-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
+          console.log('MODEL_CREATOR_ENTERED', await page.locator('#creator-component-status').textContent());
+          await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1', null, { timeout: 90000 });
+          // Model Creator's async model selection initially selects Skeleton when its load finishes.
+          // Select Skin only after that completion so the async callback cannot overwrite the test's choice.
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
+          await page.locator('#creator-split-model').tap();
+          const layout = await page.evaluate(() => {
+            const selectors = document.querySelector('#model-creator-selector').getBoundingClientRect();
+            const viewer = document.querySelector('#model-canvas').getBoundingClientRect();
+            const controls = document.querySelector('#control-centre').getBoundingClientRect();
+            return { selectorsBottom: selectors.bottom, viewerTop: viewer.top, viewerBottom: viewer.bottom, controlsTop: controls.top, layerTabsVisible: !document.querySelector('.layer-tabs').hidden, tabColumns: getComputedStyle(document.querySelector('.tabs')).gridTemplateColumns.split(" ").length };
+          });
+          if (!(layout.selectorsBottom <= layout.viewerTop && layout.viewerBottom <= layout.controlsTop && layout.layerTabsVisible && layout.tabColumns === 5)) throw new Error('Model Creator layout order or layer tabs are incorrect: ' + JSON.stringify(layout));
+          const builtInModels = await page.locator('#creator-model-select option').evaluateAll(options => options.map(option => option.value));
+          if (builtInModels.filter(value => value.startsWith('male:')).length !== 4 || builtInModels.filter(value => value.startsWith('female:')).length !== 3 || builtInModels.includes('male:male-muscle-detail-v1')) throw new Error('Model Creator must list all seven complete body skins and exclude the eye-only detail asset: ' + JSON.stringify(builtInModels));
+          try {
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              status: document.querySelector('#creator-component-status')?.textContent,
+              view: document.querySelector('#view-label')?.textContent,
+              componentSelect: document.querySelector('#creator-component-select') ? { disabled: document.querySelector('#creator-component-select').disabled, options: [...document.querySelector('#creator-component-select').options].map(option => option.value) } : null,
+              bodyState: window.__optimum3DEditor?.bodyState?.(),
+              rigCompatibility: window.__optimum3DEditor?.bodyRigCompatibility?.(),
+              maleState: window.__optimum3DMale?.bodyModelState?.(),
+              maleError: window.__optimum3DMale?.lastLoadError || null
+            }));
+            throw new Error('Male Model Creator component build did not complete: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          }
+          console.log('MODEL_CREATOR_MALE_COMPONENTS_READY', await page.locator('#creator-component-status').textContent());
+          const expectedComponents = ['head-neck','upper-torso','lower-torso','left-arm','right-arm','left-leg','right-leg','left-foot','right-foot'];
+          const maleComponents = await page.locator('#creator-component-select option').evaluateAll(options => options.map(option => option.value));
+          if (expectedComponents.some(component => !maleComponents.includes(component))) throw new Error('Male skin did not split into all nine independent components: ' + JSON.stringify({ maleComponents, status: document.querySelector('#creator-component-status')?.textContent }));
+          const maleStatus = await page.locator('#creator-component-status').textContent();
+          if (!maleStatus?.includes('approved male skeleton')) throw new Error('Male skin was not validated against the Male master skeleton: ' + maleStatus);
+          for (const [index, component] of expectedComponents.entries()) {
+            const targetWidth = index % 2 === 0 ? '110' : '90';
+            await page.locator('#creator-component-select').selectOption(component);
+            await page.locator('#creator-component-width').evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }, targetWidth);
+            const componentWidth = await page.locator('#creator-component-width').inputValue();
+            if (componentWidth !== targetWidth) throw new Error('Width control did not apply to ' + component + ': ' + componentWidth);
+            await page.locator('#creator-component-width-reset').tap();
+          }
+          const checkedMaleModels = [];
+          for (const modelValue of builtInModels.filter(value => value.startsWith('male:')).slice(1)) {
+            await page.locator('#creator-model-select').selectOption(modelValue);
+            const expectedMaleId = modelValue.split(':')[1];
+            try {
+              await page.waitForFunction(expected => window.__optimum3DMale?.bodyModelState?.()?.id === expected || window.__optimum3DMale?.lastLoadErrorId === expected, expectedMaleId, { timeout: 180000 });
+            } catch (error) {
+              const diagnostic = await page.evaluate(() => ({ state: window.__optimum3DMale?.bodyModelState?.(), lastLoadError: window.__optimum3DMale?.lastLoadError || null, lastLoadErrorId: window.__optimum3DMale?.lastLoadErrorId || null, lastLoadProgress: window.__optimum3DMale?.lastLoadProgress || null }));
+              throw new Error('Male variant did not finish loading (' + modelValue + '): ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+            }
+            const maleLoadError = await page.evaluate(() => window.__optimum3DMale?.lastLoadError || null);
+            if (maleLoadError) throw new Error('Male variant load failed (' + modelValue + '): ' + maleLoadError);
+            await page.locator('#creator-split-model').tap();
+            try {
+              await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+            } catch (error) {
+              const status = await page.locator('#creator-component-status').textContent();
+              throw new Error('Male variant failed to become editable (' + modelValue + '): ' + status + ' / ' + error.message);
+            }
+            const values = await page.locator('#creator-component-select option').evaluateAll(options => options.map(option => option.value));
+            if (expectedComponents.some(component => !values.includes(component))) throw new Error('Male variant is missing body components (' + modelValue + '): ' + JSON.stringify({ values, status: await page.locator('#creator-component-status').textContent() }));
+            const status = await page.locator('#creator-component-status').textContent();
+            if (!status?.includes('approved male skeleton')) throw new Error('Male variant is not bound to its matching rig (' + modelValue + '): ' + status);
+            const loadedId = await page.evaluate(() => window.__optimum3DMale?.bodyModelState?.()?.id);
+            if (loadedId !== modelValue.split(':')[1]) throw new Error('Model Creator selected the wrong Male model (' + modelValue + '): loaded ' + loadedId);
+            checkedMaleModels.push(modelValue);
+          }
+          console.log('MODEL_CREATOR_MALE_VARIANTS_CHECKED', JSON.stringify(checkedMaleModels));
+          await page.locator('#creator-model-select').selectOption('male:base-male-v1');
+          await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1', null, { timeout: 90000 });
+          await page.locator('#creator-split-model').tap();
+          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          await page.locator('#creator-component-select').selectOption('left-arm');
+          await page.locator('#creator-component-width').evaluate(el => { el.value = '125'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('125%'));
+          await page.locator('#creator-save-name').fill('CI Model Creator Male');
+          await page.locator('#creator-save-model').tap();
+          await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('Saved “CI Model Creator Male”'), null, { timeout: 30000 });
+          const savedMaleOption = await page.locator('#creator-model-select option[value="saved:male:0"]').count();
+          if (savedMaleOption !== 1) throw new Error('Saved Male profile was not added to the Model Creator catalogue.');
+          await page.locator('#creator-component-width-reset').tap();
+          await page.waitForFunction(() => document.querySelector('#creator-component-width')?.value === '100');
+          await page.locator('#male-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === true);
+          await page.evaluate(() => { const list = document.querySelector('#model-saved-list'); if (!list) throw new Error('Saved model list missing'); list.value = '0'; document.querySelector('#model-load')?.click(); });
+          await page.waitForFunction(() => window.__optimum3DEditor?.modelCreatorWidthState?.().some(item => item.widths?.['left-arm'] === 1.25 && item.hasBasePositions), null, { timeout: 90000 });
+          const savedCreatorSelection = await page.locator('#creator-model-select').inputValue();
+          if (savedCreatorSelection !== 'saved:male:0') throw new Error('Loading a saved profile did not synchronize the Model Creator selector: ' + savedCreatorSelection);
+          await page.locator('#model-creator-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
+          await page.locator('#creator-split-model').tap();
+          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          await page.locator('#creator-component-select').selectOption('left-arm');
+          const returnedWidth = await page.locator('#creator-component-width').inputValue();
+          if (returnedWidth !== '125') throw new Error('Saved width did not restore after loading the model in the normal Male view and returning to Model Creator: ' + returnedWidth);
+          await page.locator('#skeleton-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
+          if (!(await page.locator('#creator-component-select').isDisabled()) || !(await page.locator('#creator-component-width').isDisabled())) throw new Error('Skin component editing remained enabled on the Skeleton layer.');
+          // Dispatch the selector change even when Female is already the selected value.
+          await page.locator('#creator-skeleton-select').evaluate(element => {
+            element.value = 'female';
+            element.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1', null, { timeout: 90000 });
+          // Wait for the async model load and its Skeleton-layer selection to finish before choosing Skin.
+          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 90000 });
+          await page.locator('#skin-layer-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
+          await page.locator('#creator-split-model').tap();
+          try {
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              status: document.querySelector('#creator-component-status')?.textContent,
+              view: document.querySelector('#view-label')?.textContent,
+              componentSelect: document.querySelector('#creator-component-select') ? { disabled: document.querySelector('#creator-component-select').disabled, options: [...document.querySelector('#creator-component-select').options].map(option => option.value) } : null,
+              femaleState: window.__optimum3DFemale?.bodyModelState?.(),
+              femaleError: window.__optimum3DFemale?.lastLoadError || null
+            }));
+            throw new Error('Female Model Creator component build did not complete: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          }
+          console.log('MODEL_CREATOR_FEMALE_COMPONENTS_READY', await page.locator('#creator-component-status').textContent());
+          const femaleComponents = await page.locator('#creator-component-select option').evaluateAll(options => options.map(option => option.value));
+          if (expectedComponents.some(component => !femaleComponents.includes(component))) throw new Error('Female skin did not split into all nine independent components: ' + JSON.stringify({ femaleComponents, status: document.querySelector('#creator-component-status')?.textContent }));
+          const femaleStatus = await page.locator('#creator-component-status').textContent();
+          if (!femaleStatus?.includes('approved female skeleton')) throw new Error('Female skin was not validated against the Female master skeleton: ' + femaleStatus);
+          const checkedFemaleModels = [];
+          for (const modelValue of builtInModels.filter(value => value.startsWith('female:')).slice(1)) {
+            await page.locator('#creator-model-select').selectOption(modelValue);
+            await page.waitForFunction(expected => window.__optimum3DFemale?.bodyModelState?.()?.id === expected, modelValue.split(':')[1], { timeout: 90000 });
+            await page.locator('#creator-split-model').tap();
+            try {
+              await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+            } catch (error) {
+              const status = await page.locator('#creator-component-status').textContent();
+              throw new Error('Female variant failed to become editable (' + modelValue + '): ' + status + ' / ' + error.message);
+            }
+            const values = await page.locator('#creator-component-select option').evaluateAll(options => options.map(option => option.value));
+            if (expectedComponents.some(component => !values.includes(component))) throw new Error('Female variant is missing body components (' + modelValue + '): ' + JSON.stringify({ values, status: await page.locator('#creator-component-status').textContent() }));
+            const status = await page.locator('#creator-component-status').textContent();
+            if (!status?.includes('approved female skeleton')) throw new Error('Female variant is not bound to its matching rig (' + modelValue + '): ' + status);
+            const loadedId = await page.evaluate(() => window.__optimum3DFemale?.bodyModelState?.()?.id);
+            if (loadedId !== modelValue.split(':')[1]) throw new Error('Model Creator selected the wrong Female model (' + modelValue + '): loaded ' + loadedId);
+            checkedFemaleModels.push(modelValue);
+          }
+          console.log('MODEL_CREATOR_FEMALE_VARIANTS_CHECKED', JSON.stringify(checkedFemaleModels));
+          await page.locator('#creator-model-select').selectOption('saved:male:0');
+          try {
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false && document.querySelector('#view-label')?.textContent?.trim()?.startsWith('MALE SKIN'), null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              activeSection: document.querySelector('[data-section][aria-selected="true"]')?.dataset.section || null,
+              activeLayer: [...document.querySelectorAll('.layer-tab')].find(tab => tab.getAttribute('aria-selected') === 'true')?.dataset.layer || null,
+              view: document.querySelector('#view-label')?.textContent,
+              status: document.querySelector('#model-save-status')?.textContent,
+              creatorStatus: document.querySelector('#creator-component-status')?.textContent,
+              creatorChoice: document.querySelector('#creator-model-select')?.value,
+              savedChoice: document.querySelector('#model-saved-list')?.value,
+              maleState: window.__optimum3DMale?.bodyModelState?.() || null,
+              maleError: window.__optimum3DMale?.lastLoadError || null,
+              femaleState: window.__optimum3DFemale?.bodyModelState?.() || null,
+              componentDisabled: document.querySelector('#creator-component-select')?.disabled
+            }));
+            throw new Error('Saved Male handoff diagnostic: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          }
+          await page.locator('#creator-component-select').selectOption('left-arm');
+          const restoredWidth = await page.locator('#creator-component-width').inputValue();
+          if (restoredWidth !== '125') throw new Error('Saved Male component width did not restore from its model profile: ' + restoredWidth);
+          if (errors.length) throw new Error('Model Creator browser errors: ' + errors.join(' | '));
+          await page.screenshot({ path: '/tmp/optimum-editor-model-creator.png', fullPage: true });
+          console.log('MODEL_CREATOR_BROWSER_TEST', JSON.stringify({ layout, maleComponents, femaleComponents, savedModelLoaded: true, restoredWidth }));
           await browser.close();
           NODE
       - name: Browser test multi-model Staging scene composer
@@ -1460,6 +1668,7 @@ jobs:
             /tmp/optimum-editor-female-appearance.png
             /tmp/optimum-editor-male-skin-neutral.png
             /tmp/optimum-editor-female-skin-no-clothing.png
+            /tmp/optimum-editor-model-creator.png
             /tmp/optimum-editor-cross-retargeted-shoulder-female.png
             /tmp/optimum-editor-cross-retargeted-shoulder-female-xpose.png
             /tmp/optimum-editor-male-skin-elbow-pose.png
