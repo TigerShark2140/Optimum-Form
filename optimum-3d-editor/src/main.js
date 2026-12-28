@@ -1825,7 +1825,8 @@ function syncPartsEmptyState(){
 function syncLegacyPelvicSurfaceVisibility(){
  // The duplicate neutral pelvic mesh is excluded from male-skin.js at source.
  // Keep this compatibility hook for older call sites; it creates or displays
- // no additional pelvic geometry.
+ // no additional pelvic geometry. The continuous body surface remains the
+ // only source for this area.
 }
 function syncLegacyAttachmentParent(){
  const mount=maleRoot.userData.legacyPelvicMount;
