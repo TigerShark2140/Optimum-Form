@@ -10,13 +10,13 @@ test("saving a newly created part notifies the model component library", () => {
   assert.match(save, /window\.dispatchEvent\(new Event\("optimum-created-parts-updated"\)\)/);
 });
 
-test("Male model component library includes both named saves and supported created parts", () => {
+test("Male model component library includes named saves and created parts for supported targets", () => {
   const start = main.indexOf("const refreshComponentLibrary=");
   const end = main.indexOf("const encodePaintBytes=", start);
   const refresh = main.slice(start, end);
   assert.match(refresh, /readPartsSaves\(\)/);
   assert.match(refresh, /readCreatedParts\(\)/);
-  assert.match(refresh, /record\.target==="legacy-1"\|\|record\.target==="external"/);
+  assert.match(refresh, /record\.name&&record\.geometry\?\.positions\?\.length/);
   assert.match(refresh, /o\.value="saved:"\+i/);
   assert.match(refresh, /o\.value="created:"\+index/);
 });
@@ -42,5 +42,5 @@ test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-atta
   assert.match(main, /intersectObjects\(\[\.\.\.legacyMeshes,\.\.\.editableMeshes\],false\)/);
   assert.match(main, /const dragObject=legacyTarget\?legacyAnatomyRoot:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\);if\(!partsDragState\.legacyTarget\)syncPartTransformControls\(\)/);
-  assert.match(main, /selectMoveButton\?\.addEventListener\("click",\(\)=>setControlCentreTool\(/);
+  assert.ok(main.includes('selectMoveButton?.addEventListener("click",()=>setControlCentreTool('));
 });
