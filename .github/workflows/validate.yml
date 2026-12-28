@@ -240,7 +240,10 @@ jobs:
             const femaleStartingPose = await page.evaluate(() => ({ name: window.__optimum3DFemale.currentPose(), shoulders: window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z) }));
             if (femaleStartingPose.name !== 'aPose' || femaleStartingPose.shoulders.length !== 2 || Math.abs(femaleStartingPose.shoulders[0] + femaleStartingPose.shoulders[1]) > .002 || Math.abs(Math.abs(femaleStartingPose.shoulders[0]) - .74) > .002) throw new Error('Female model must start in the approved symmetrical A-pose: ' + JSON.stringify(femaleStartingPose));
           }
+          await page.locator('#parts-tab').evaluate(el => el.click());
+          await page.locator('#viewer-parts-sex').selectOption('female');
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('none');
+          await page.locator('#female-tab').evaluate(el => el.click());
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
