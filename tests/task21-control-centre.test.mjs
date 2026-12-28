@@ -30,12 +30,15 @@ test("existing live colour inputs are centralized without merging model and part
   assert.match(html, /\.control-centre-colour-group\[hidden\]/);
 });
 
-test("removed model appearance widgets do not leave orphaned anatomy colour controls", () => {
-  for (const kind of ["nippleColor", "penisHeadColor", "vaginalSlitColor"]) {
-    assert.doesNotMatch(html, new RegExp('data-appearance-detail-kind="' + kind + '"'));
-  }
-  assert.match(html, /data-appearance-color="male"/);
-  assert.match(html, /data-appearance-color="female"/);
+test("anatomy colour controls remain available only in Parts & Apparel", () => {
+  const start = html.indexOf('id="apparel-panel"');
+  const end = html.indexOf("</aside>", start);
+  const apparel = html.slice(start, end);
+  for (const kind of ["nippleColor", "penisHeadColor", "vaginalSlitColor"]) assert.match(apparel, new RegExp('data-appearance-detail-kind="' + kind + '"'));
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
+  assert.match(apparel, /data-appearance-color="male"/);
+  assert.match(apparel, /data-appearance-color="female"/);
 });
 
 
@@ -52,9 +55,11 @@ test("Parts colour and appearance groups follow an explicitly selected male or f
   assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
 });
 
-test("removed model-tab nipple controls do not leave orphaned Colour Match buttons",()=>{
- assert.doesNotMatch(html,/data-appearance-detail-kind="nippleColor"/);
- assert.doesNotMatch(html,/Colour Match/);
+test("nipple Colour Match buttons are generated for the Parts-only colour inputs",()=>{
+ assert.match(html,/data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
+ assert.match(html,/data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
+ assert.match(colours,/matchButton\.textContent="Colour Match"/);
+ assert.match(colours,/new window\.EyeDropper\(\)\.open\(\)/);
  assert.match(html,/data-appearance-color="male"/);
  assert.match(html,/data-appearance-color="female"/);
 
