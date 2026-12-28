@@ -281,7 +281,10 @@ jobs:
             throw new Error('Female native body rig did not deform its skinned surface from the editor joint control: ' + JSON.stringify({ baseline: femaleBodyBaseline.vertices, bones: femaleBodyBaseline.boneCount, delta: femaleBodyDelta }));
           }
           await page.locator('#reset-pose').click();
+          await page.locator('#parts-tab').evaluate(el => el.click());
+          await page.locator('#viewer-parts-sex').selectOption('female');
           await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
+          await page.locator('#female-tab').evaluate(el => el.click());
           await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           if (await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) throw new Error('Female clothing must remain hidden on the skeleton layer.');
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
@@ -1315,10 +1318,13 @@ jobs:
             }
             console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
           }
-          await page.locator('#female-tab').click();
-          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
+          await page.locator('#parts-tab').click();
+          await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
+          await page.locator('#viewer-parts-sex').selectOption('female');
           const femaleGenitalia = page.locator('[data-appearance-kind="genitalia"][data-appearance-sex="female"]').first();
           await femaleGenitalia.selectOption('stl-female-191644-vunn');
+          await page.locator('#female-tab').click();
+          await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.femaleSTLBindingState?.();
             return state?.loaded && state.skinBound && state.sharesApprovedRig;
