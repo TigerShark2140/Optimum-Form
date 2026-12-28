@@ -799,7 +799,7 @@ jobs:
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.locator('#external-anatomy-remove').click();
           const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (removedLegacy.legacyVisible || !removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must reveal the intact neutral base on the male skin model: ' + JSON.stringify(removedLegacy));
+          if (removedLegacy.legacyVisible || removedLegacy.visibleSkin < 1 || removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must reveal the continuous male skin body without a separate pelvic cap: ' + JSON.stringify(removedLegacy));
           await page.locator('#external-anatomy-restore').click();
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restoring Legacy 1 must fit over the neutral base without a visible overlap: ' + JSON.stringify(restoredLegacy));
