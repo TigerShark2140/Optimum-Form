@@ -1748,7 +1748,7 @@ async function loadSelectedBodyComponent(){
  try{
   partsMessage("Restoring saved body component…");
   let geometry=mesh.geometry.clone();let payloadBytes=null,payload=null;
-  if(record.version>=4){payloadBytes=await decompressBodyBytes(record.payload);validateBodyComponentPayload(record,payloadBytes,constructors);}
+  if(record.version>=4){const encodedPayload=record.payloadStorage==="indexeddb"?await readBodyComponentPayload(record.payloadKey):record.payload;if(typeof encodedPayload!=="string"||!encodedPayload)throw new Error("The saved body-component payload is missing from offline storage.");payloadBytes=await decompressBodyBytes(encodedPayload);validateBodyComponentPayload(record,payloadBytes,constructors);}
   else payload=record.version>=3?await (async()=>{const binary=atob(record.payload),packed=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)packed[i]=binary.charCodeAt(i);const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"));return JSON.parse(await new Response(stream).text());})():{attributes:record.attributes,index:record.index};
   const sourceAttributes=record.version>=4?record.attributes:payload.attributes;
   if(record.version>=4)for(const key of Object.keys(geometry.attributes))geometry.deleteAttribute(key);
