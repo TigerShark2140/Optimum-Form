@@ -55,6 +55,7 @@ test("Model Parts selector preserves original storage indexes for body component
     assert.match(refresh, new RegExp(source + "\\(\\)\\.map\\(\\(record,index\\)=>\\(\\{record,index\\}\\)\\)"));
   }
   assert.match(refresh, /body\.forEach\(\(\{record,index\}\)=>\{/);
+  assert.match(refresh, /option\.value="body:"\+index/);
   assert.match(refresh, /created\.forEach\(\(\{record,index\}\)=>\{/);
   assert.match(refresh, /saved\.forEach\(\(\{record,index\}\)=>\{/);
   assert.match(refresh, /o\.value="saved:"\+index/);
