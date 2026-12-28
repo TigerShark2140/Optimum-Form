@@ -3270,6 +3270,7 @@ function select(tab){
    if(creatorSkinSelect)creatorSkinSelect.value=sex;
    suppressModelCreatorAutoBuild=true;select(modelCreatorTab);suppressModelCreatorAutoBuild=false;
    if(modelList)modelList.value=String(index);
+   const skinTab=document.querySelector("#skin-layer-tab");if(skinTab)selectLayer(skinTab);
    $("#model-load")?.click();
    return;
   }
