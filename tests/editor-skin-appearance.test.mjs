@@ -20,6 +20,13 @@ test("Task 8 skin-tone palette is available for Male and Female in Parts & Appar
     const block = html.slice(start, end);
     assert.match(block, new RegExp('data-appearance-kind="skinTone" data-appearance-sex="' + sex + '"'));
     assert.equal((block.match(/<option value="#[0-9a-f]{6}">/gi) || []).length >= 8, true);
+    if (sex === "male") {
+      assert.match(block, /data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
+      assert.match(block, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
+    } else {
+      assert.match(block, /data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
+      assert.match(block, /data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female"/);
+    }
   }
   assert.match(options, /skinTone:"#c9917c"/);
   assert.match(options, /skinTone:"#d9a18d"/);
@@ -57,14 +64,16 @@ test("Task 8 Parts workspace exposes a brush that paints editable body surfaces 
   assert.match(main, /paintMask/);
 });
 
-test("Task 8 keeps anatomy surface colour settings in the renderer without restoring removed model-tab widgets", async () => {
+test("Task 8 keeps anatomy surface colour settings in Parts & Apparel without restoring model-tab widgets", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const main = await read("../optimum-3d-editor/src/main.js");
   const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
+  const apparelStart = html.indexOf('id="apparel-panel"');
+  const apparelEnd = html.indexOf("</aside>", apparelStart);
+  const apparel = html.slice(apparelStart, apparelEnd);
   for (const kind of ["nippleColor", "vaginalSlitColor", "penisHeadColor"]) {
-    assert.doesNotMatch(html, new RegExp('data-appearance-detail-kind="' + kind + '"'));
-    assert.match(options, new RegExp(kind + ':"#[0-9a-f]{6}"'));
+    assert.match(apparel, new RegExp('data-appearance-detail-kind="' + kind + '"'));
   }
   assert.match(options, /nippleColor:"#c88d82"/);
   assert.match(options, /penisHeadColor:"#d98f87"/);
