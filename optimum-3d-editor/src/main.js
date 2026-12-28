@@ -2085,13 +2085,17 @@ function handlePartsPointerDown(event){
   event.preventDefault();event.stopImmediatePropagation();paintStrokeActive=true;paintStrokeMesh=null;try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}paintPartsAt(event);return;
  }
  if(tool==="erase"){if(eraserRotateView)return;event.preventDefault();event.stopImmediatePropagation();eraserStrokeActive=true;eraserStrokeSnapshot=null;eraserStrokeMesh=null;try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}erasePartsAt(event);return;}
- const hit=partsPointerRay(event).intersectObjects(getCurrentEditableMeshes(),false)[0];
+ const editableMeshes=getCurrentEditableMeshes(),legacyMeshes=activeSection==="male"&&legacyAnatomyRoot.visible?getPartsMeshes(legacyAnatomyRoot):[];
+ const hit=partsPointerRay(event).intersectObjects([...legacyMeshes,...editableMeshes],false)[0];
  if(hit){
   event.preventDefault();event.stopImmediatePropagation();selectPartsMesh(hit.object);
   if(tool==="move"){
+   const legacyTarget=activeSection==="male"&&hit.object.userData?.legacyAnatomyPart===true;
+   const dragObject=legacyTarget?legacyAnatomyRoot:hit.object;
    const normal=camera.getWorldDirection(new THREE.Vector3()).normalize();
-   partsDragState={mesh:hit.object,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(hit.object.getWorldPosition(new THREE.Vector3()))};
+   partsDragState={mesh:dragObject,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(dragObject.getWorldPosition(new THREE.Vector3())),legacyTarget};
    try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}canvas.style.cursor="grabbing";
+   if(legacyTarget&&$("#model-edit-status"))$("#model-edit-status").textContent="Legacy 1 selected · drag to reposition the complete component.";
   }
  }
 }
@@ -2105,7 +2109,7 @@ function moveSelectedPart(event){
  event.preventDefault();event.stopImmediatePropagation();
  const point=partsPointerRay(event).ray.intersectPlane(partsDragState.plane,new THREE.Vector3());if(!point)return;
  const worldPosition=point.clone().sub(partsDragState.offset),local=partsDragState.mesh.parent.worldToLocal(worldPosition);
- partsDragState.mesh.position.copy(local);syncPartTransformControls();
+ partsDragState.mesh.position.copy(local);if(!partsDragState.legacyTarget)syncPartTransformControls();
 }
 function endSelectedPartMove(){surfaceSelectStrokeActive=false;if(eraserStrokeActive){eraserStrokeActive=false;pushEraserUndo();eraserStrokeMesh=null;}if(paintStrokeActive){paintStrokeActive=false;paintStrokeMesh=null;}if(partsDragState){partsDragState=null;canvas.style.cursor="grab";}}
 canvas.addEventListener("pointerdown",handlePartsPointerDown,true);
