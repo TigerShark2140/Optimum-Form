@@ -65,8 +65,8 @@ test("body-component saves triangle paint as sparse colour overrides", () => {
   assert.doesNotMatch(main, /Math\.round\(value\*100000\)/);
   assert.match(main, /function prepareBodyComponentGeometry\(mesh\)/);
   assert.match(main, /function storeBodyComponentPayload\(id,payload\)/);
-  assert.match(main, /catch\\(storageError\\)\\{try\\{await deleteBodyComponentPayload\\(payloadKey\\)\\}catch\\(cleanupError\\)\\{console\\.warn\\(/);
-  assert.match(main, /if\\(oldPayloadKey&&oldPayloadKey!==payloadKey\\)\\{try\\{await deleteBodyComponentPayload\\(oldPayloadKey\\)\\}catch\\(cleanupError\\)\\{console\\.warn\\(/);
+  assert.match(main, /catch\(storageError\)\{try\{await deleteBodyComponentPayload\(payloadKey\)\}catch\(cleanupError\)\{console\.warn\(/);
+  assert.match(main, /if\(oldPayloadKey&&oldPayloadKey!==payloadKey\)\{try\{await deleteBodyComponentPayload\(oldPayloadKey\)\}catch\(cleanupError\)\{console\.warn\(/);
   assert.match(main, /payloadStorage:"indexeddb",payloadKey/);
   assert.match(main, /record\.payloadStorage==="indexeddb"\?await readBodyComponentPayload\(record\.payloadKey\):record\.payload/);
   assert.match(main, /for\(const \[key,attribute\] of Object\.entries\(geometry\.attributes\)\)attributes\[key\]=packAttribute\(attribute,key\)/);
