@@ -17,6 +17,10 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(html,/id="parts-body-component-tools"/);
  assert.match(html,/Save selected component/);
 
+ assert.match(main,/request\.onblocked=\(\)=>\{blocked=true;fail\(new Error\("Offline component storage is blocked/);
+ assert.match(main,/if\(blocked\|\|settled\)\{db\.close\(\);return;\}/);
+ assert.match(main,/db\.onversionchange=\(\)=>\{db\.close\(\);bodyComponentPayloadDbPromise=null;\}/);
+ assert.match(main,/bodyComponentPayloadDbPromise=null;reject\(error\)/);
  assert.match(main,/async function saveSelectedBodyComponent\(\)/);
  assert.match(main,/async function loadSelectedBodyComponent\(\)/);
  assert.match(main,/function readBodyByteRange\(payloadBytes,meta,label,Ctor\)/);
