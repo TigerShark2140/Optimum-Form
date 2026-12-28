@@ -6,7 +6,7 @@ const main = readFileSync(new URL("../optimum-3d-editor/src/main.js", import.met
 
 test("Model Creator waits for the active articulated skin before splitting components", () => {
   const start = main.indexOf("async function buildModelCreatorComponents()");
-  const end = main.indexOf("\\nfunction ", start + 1);
+  const end = main.indexOf("\nfunction ", start + 1);
   assert.ok(start >= 0 && end > start);
   const build = main.slice(start, end);
   assert.match(build, /await loadMaleSkin\(\)/);
