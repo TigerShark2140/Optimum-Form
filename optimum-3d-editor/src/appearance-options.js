@@ -108,20 +108,64 @@ const tabObserver=new MutationObserver(updateHosts);
 document.querySelectorAll(".tab").forEach(tab=>tabObserver.observe(tab,{attributes:true,attributeFilter:["aria-selected"]}));
 updateHosts();
 window.dispatchEvent(new CustomEvent("optimum-appearance-ready",{detail:structuredClone(selections)}));
+function setAppearanceForHost(sex,kind,value,host){
+ if(!["male","female"].includes(sex)||!Object.prototype.hasOwnProperty.call(DEFAULTS[sex],kind))return false;
+ const parts=host==="parts",store=parts?partsSelections:selections;
+ const control=controls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind&&isPartsControl(item)===parts);
+ const detailControl=detailControls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceDetailKind===kind&&isPartsControl(item)===parts);
+ if(kind==="clothingColor"){
+  store[sex].clothingColor=value;
+  if(parts)partsOverrides[sex][kind]=true;else{save();if(!partsOverrides[sex][kind])partsSelections[sex][kind]=value;}
+  colourControls.filter(item=>item.dataset.appearanceColor===sex&&isPartsControl(item)===parts).forEach(item=>item.value=value);
+  window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value,host}}));
+  return true;
+ }
+ if(detailControl){
+  detailControl.value=value;
+  detailControl.dispatchEvent(new Event("input",{bubbles:true}));
+  return true;
+ }
+ if(control){
+  if(control.multiple){
+   const values=Array.isArray(value)?value:(value&&value!=="none"?[value]:[]);
+   if(values.some(key=>![...control.options].some(option=>option.value===key)))return false;
+   [...control.options].forEach(option=>option.selected=values.includes(option.value));
+  }else{
+   if(![...control.options].some(option=>option.value===value))return false;
+   control.value=value;
+  }
+  control.dispatchEvent(new Event("change",{bubbles:true}));
+  return true;
+ }
+ const schema=controls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind);
+ if(schema){
+  if(schema.multiple){
+   const values=Array.isArray(value)?value:(value&&value!=="none"?[value]:[]);
+   if(values.some(key=>![...schema.options].some(option=>option.value===key)))return false;
+   store[sex][kind]=values;
+  }else{
+   if(![...schema.options].some(option=>option.value===value))return false;
+   store[sex][kind]=value;
+  }
+ }else{
+  store[sex][kind]=value;
+ }
+ if(parts)partsOverrides[sex][kind]=true;
+ else{
+  save();
+  if(!partsOverrides[sex][kind])partsSelections[sex][kind]=store[sex][kind];
+  syncSex(sex,"model");
+ }
+ if(!parts&&sex==="male"&&kind==="genitalia"){
+  const external=document.querySelector("#external-anatomy-preset");
+  if(external&&[...external.options].some(option=>option.value===value)){external.value=value;external.dispatchEvent(new Event("change",{bubbles:true}));}
+ }
+ window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value:store[sex][kind],host}}));
+ return true;
+}
 window.__optimumAppearance={
  state:()=>structuredClone(selections),
  partsState:()=>structuredClone(partsSelections),
- set:(sex,kind,value)=>{
-  const control=controls.find(item=>item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind);
-  if(kind==="clothingColor"){
-   selections[sex].clothingColor=value;save();colourControls.filter(item=>item.dataset.appearanceColor===sex&&!isPartsControl(item)).forEach(item=>item.value=value);
-   window.dispatchEvent(new CustomEvent("optimum-appearance-change",{detail:{sex,kind,value}}));return true;
-  }
-  const detailControl=detailControls.find(item=>!isPartsControl(item)&&item.dataset.appearanceSex===sex&&item.dataset.appearanceDetailKind===kind);
-  if(detailControl){detailControl.value=value;detailControl.dispatchEvent(new Event("input",{bubbles:true}));return true;}
-  if(!control)return false;
-  if(control.multiple){const values=Array.isArray(value)?value:[value];if(values.some(key=>![...control.options].some(option=>option.value===key)))return false;[...control.options].forEach(option=>option.selected=values.includes(option.value));}
-  else{if(![...control.options].some(option=>option.value===value))return false;control.value=value;}
-  control.dispatchEvent(new Event("change",{bubbles:true}));return true;
- }
+ set:(sex,kind,value)=>setAppearanceForHost(sex,kind,value,"model"),
+ setParts:(sex,kind,value)=>setAppearanceForHost(sex,kind,value,"parts")
 };
