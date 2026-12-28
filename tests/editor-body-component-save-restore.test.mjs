@@ -66,7 +66,9 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/function decodeBodyArray\(encoded,Ctor\)/);
  assert.match(main,/async function compressBodyBytes\(bytes\)/);
  assert.match(main,/async function decompressBodyBytes\(encoded\)/);
- assert.match(main,/version:5,encoding:"gzip-binary-base64"/);
+ assert.match(main,/version:6,encoding:"gzip-binary-base64"/);
+ assert.match(main,/record\.version>=6&&Array\.isArray\(record\.paintOverrides\)/);
+ assert.match(main,/paintOverrides,extractedSurface/);
  assert.match(main,/boneInverses,sourceMeshWorldMatrix/);
  assert.match(main,/function retargetBodyComponentGeometry\(geometry,record,targetMesh\)/);
  assert.match(main,/record\.version<5/);
