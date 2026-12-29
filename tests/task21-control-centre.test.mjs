@@ -39,3 +39,18 @@ test("shared Control Centre still exposes weld, extract, and rotation actions", 
   assert.match(main, /\$\("#control-weld-mesh"\)\?\.addEventListener/);
   assert.match(main, /\$\("#control-extract-surface"\)\?\.addEventListener/);
 });
+
+
+test("New part/model title and category are entered only in the Control Centre", () => {
+  assert.match(html, /id="control-save-name"/);
+  assert.match(html, /id="control-save-category"/);
+  assert.match(html, /class="control-centre-save-fields"/);
+  for (const oldId of ["model-save-name","parts-save-name","parts-new-part-name","parts-new-part-category","parts-body-component-name","parts-body-component-category"]) {
+    assert.doesNotMatch(html, new RegExp('id="'+oldId+'"'));
+  }
+  assert.match(main, /partsNewPartName=\$\("#control-save-name"\),partsNewPartCategory=\$\("#control-save-category"\)/);
+  assert.match(main, /bodyPartName=\$\("#control-save-name"\)/);
+  assert.match(main, /const modelNameInput=\$\("#control-save-name"\)/);
+  assert.match(main, /if\(isMainBodyPartsTarget\(\)&&selectedPartMesh\?\.userData\?\.modelEditCopy\)\{saveSelectedBodyComponent\(\);return;\}/);
+  assert.match(main, /if\(isCombined\)\{saveCombinedPart\(\);return;\}/);
+});
