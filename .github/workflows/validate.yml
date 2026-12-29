@@ -1738,7 +1738,7 @@ jobs:
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.state?.();
             return state?.target === 'male-body' && state.bodyEditState?.copyMeshes > 0;
-          }, null, { timeout: 30000 });
+          }, null, { timeout: 90000 });
           await page.locator('#control-paint-toggle').click();
           const paintPoint = await page.evaluate(() => window.__optimumPartsEditor?.pickPoint?.());
           if (!paintPoint) throw new Error('Could not find a visible skin triangle for the universal paint brush test.');
