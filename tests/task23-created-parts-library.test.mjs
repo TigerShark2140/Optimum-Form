@@ -66,7 +66,7 @@ test("Model Parts selector preserves original storage indexes for body component
 
 test("Legacy 1 selection has a projected-bounds fallback when mobile skinned-mesh raycasts miss", () => {
   assert.match(main, /if\(activeSection==="male"&&legacyAnatomyRoot\.visible\)\{/);
-  assert.match(main, /if\(event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\)\{/);
+  assert.match(main, /if\(event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\|\|Math\.hypot\(event\.clientX-centerX,event\.clientY-centerY\)<=48\)hit=\{object:legacyAnatomyRoot\}/);
   assert.match(main, /if\(mesh\)hit=\{object:mesh\}/);
   assert.match(main, /function handlePartsPointerDown\(event\)\{\s*if\(selectItemMode\)return;/);
   assert.match(main, /function beginMaleAppearanceDrag\(event\)\{\s*if\(selectItemMode\|\|rotateObjectMode/);
@@ -78,7 +78,7 @@ test("Legacy 1 selection has a projected-bounds fallback when mobile skinned-mes
   const legacySelection = main.slice(legacySelectionStart, legacySelectionEnd);
   assert.doesNotMatch(legacySelection, /if\(!hit\)/);
   assert.match(legacySelection, /Always give its projected/);
-  assert.match(main, /const localBounds=mesh\.geometry\.boundingBox;[\s\S]*?if\(event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\)hit=\{object:legacyAnatomyRoot\}/);
+  assert.match(main, /const localBounds=mesh\.geometry\.boundingBox;[\s\S]*?if\(event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\|\|Math\.hypot\(event\.clientX-centerX,event\.clientY-centerY\)<=48\)hit=\{object:legacyAnatomyRoot\}/);
   assert.match(main, /if\(!hit&&legacyRoot\)\{[\s\S]*?mesh\.localToWorld\(local\.getCenter\(new THREE\.Vector3\(\)\)\)/);
   assert.match(main, /projectedBounds&&event\.clientX>=projectedBounds\.left-14[\s\S]*?dragPoint=ray\.ray\.intersectPlane\(plane,new THREE\.Vector3\(\)\);if\(dragPoint\)hitTarget=legacyRoot/);
 });
