@@ -94,3 +94,13 @@ test("skin-tone painting uses the selected appearance tone until the universal w
   assert.match(main, /const picker=\$\("#control-paint-colour"\)/);
   assert.match(main, /tone=controlTone\|\|window\.__optimumUniversalPaintTone\|\|appearanceState\?\.\[sex\]\?\.skinTone/);
 });
+
+test("named part versions preserve sparse paint overrides and restore them on reload", () => {
+  assert.match(main, /function capturePartsPaint\(mesh\)/);
+  assert.match(main, /paintOverrides\.push\(\[face,/);
+  assert.match(main, /function restorePartsPaint\(mesh,data\)/);
+  assert.match(main, /restorePartsPaint\(mesh,data\);rebuildPartsGeometry\(mesh\)/);
+  assert.match(main, /version:3,name,target:partsTargetSelect\.value/);
+  assert.match(main, /base\.setAttribute\("color",new THREE\.Uint8BufferAttribute\(colors,3,true\)\)/);
+  assert.match(main, /mesh\.userData\.partsBasePaintMask=mask/);
+});
