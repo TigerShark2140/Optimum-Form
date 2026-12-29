@@ -60,3 +60,16 @@ test("offline Boolean weld rejects mixed skeletons before changing either source
  assert.equal(first.isSkinnedMesh,true);
  assert.equal(second.isSkinnedMesh,true);
 });
+
+test("static-only body-part weld assigns every vertex to the selected category bone",()=>{
+ const group=new THREE.Group(),skeleton=new THREE.Skeleton([new THREE.Bone(),new THREE.Bone()]);
+ const first=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ const second=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());second.position.x=.25;
+ group.add(first,second);group.updateMatrixWorld(true);
+ const result=weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex:1});
+ assert.equal(result.valid,true,result.reason);
+ assert.equal(result.skeleton,skeleton);
+ assert.ok([...result.skinIndex].every((value,index)=>index%4===0?value===1:value===0));
+ assert.ok([...result.skinWeight].every((value,index)=>index%4===0?value===1:value===0));
+ assert.equal(result.skinTransfer.staticAttachment,true);
+});
