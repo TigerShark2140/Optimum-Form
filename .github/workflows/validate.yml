@@ -1391,7 +1391,8 @@ jobs:
             throw new Error('Universal paint brush did not apply the selected colour: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
           });
           await page.locator('#viewer-parts-sex').selectOption('female');
-          if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must still switch to Female when Female is selected.');
+          const panelState = await page.evaluate(() => { const female=document.querySelector('#apparel-panel [data-widget-id="appearance-female-parts"]'),male=document.querySelector('#apparel-panel [data-widget-id="appearance-male-parts"]'); return { selector:document.querySelector('#viewer-parts-sex')?.value, apparelHidden:document.querySelector('#apparel-panel')?.hidden, female:{hidden:female?.hidden,display:female?.style.display,aria:female?.getAttribute('aria-hidden')}, male:{hidden:male?.hidden,display:male?.style.display,aria:male?.getAttribute('aria-hidden')} }; });
+          if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must still switch to Female when Female is selected: ' + JSON.stringify(panelState));
           if (errors.length) throw new Error('Universal paint colour browser errors: ' + errors.join(' | '));
           console.log('UNIVERSAL_PAINT_COLOUR_BROWSER_TEST', JSON.stringify({ controls, selectedColour: await page.locator('#control-paint-colour').inputValue(), femaleWidgetSwitch: true }));
           await browser.close();
