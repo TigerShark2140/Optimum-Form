@@ -92,8 +92,9 @@ export function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIndex=0,
   if(!positions||positions.count<3)return{valid:false,reason:"A selected piece has no usable surface geometry."};
   const skinIndex=source.getAttribute("skinIndex"),skinWeight=source.getAttribute("skinWeight");
   if(Boolean(skinIndex)!==Boolean(skinWeight))return{valid:false,reason:"A source mesh has incomplete skin-weight attributes. Nothing was changed."};
+  if(skinIndex&&!mesh.isSkinnedMesh)return{valid:false,reason:"A mesh has skin attributes but is not bound to a skeleton. Nothing was changed."};
   if(mesh.isSkinnedMesh&&!mesh.skeleton)return{valid:false,reason:"An articulated source has no skeleton. Nothing was changed."};
-  if(mesh.isSkinnedMesh&&skeleton&&mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index]))return{valid:false,reason:"The assembly contains different skeletons. Retarget the pieces to one approved rig before welding."};
+  if(mesh.isSkinnedMesh&&skeleton&&(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index])))return{valid:false,reason:"The assembly contains different skeletons. Retarget the pieces to one approved rig before welding."};
   if(mesh.isSkinnedMesh&&!skeleton)skeleton=mesh.skeleton;
   triangleCount+=source.index?source.index.count/3:positions.count/3;
   if(triangleCount>20000)return{valid:false,reason:"This assembly is too detailed for a safe on-device weld (20,000-triangle limit). Reduce the number of pieces or simplify their geometry first."};
@@ -126,7 +127,7 @@ export function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIndex=0,
     if(mesh.isSkinnedMesh){
      if(!indices||!weights||!mesh.skeleton)return{valid:false,reason:"An articulated source is missing valid skin weights or skeleton data."};
      for(let slot=0;slot<4;slot++){
-      const bone=indices.getComponent(vertex,slot),weight=weights.getComponent(vertex,slot);
+      const read=slot===0?"getX":slot===1?"getY":slot===2?"getZ":"getW",bone=indices[read](vertex),weight=weights[read](vertex);
       if(weight>0&&bone>=skeleton.bones.length)return{valid:false,reason:"A source vertex references a bone outside the active skeleton."};
       sourceIndices[offset*4+slot]=bone;sourceWeights[offset*4+slot]=weight;
      }
