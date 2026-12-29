@@ -6,6 +6,11 @@ on:
     branches: [development, main]
   workflow_dispatch:
 
+# Keep only the newest validation for a pull request; superseded commits do not need full browser runs.
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   static-checks:
     runs-on: ubuntu-24.04
@@ -22,6 +27,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
       - name: Check JavaScript module syntax
         run: |
           find src anatomy-lab/src anatomy-lab-v2/src editor-source/optimum-3d-editor/src -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
@@ -80,6 +92,12 @@ jobs:
           test -f dist/service-worker.js
           test -f dist/assets/app-icon.svg
           test -f dist/assets/apple-touch-icon.png
+      - name: Cache Playwright Chromium
+        if: always()
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-v1
       - name: Prepare Playwright for articulated editor validation
         if: always()
         run: |
