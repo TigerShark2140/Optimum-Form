@@ -72,3 +72,11 @@ test("one universal colour wheel sits beside the Paint Brush control", () => {
 test("the editor loads MeshoptDecoder from the bundled Three.js examples module", () => {
   assert.match(main, /import \{ MeshoptDecoder \} from "\.\.\/\.\.\/assets\/vendor\/three\/examples\/jsm\/libs\/meshopt_decoder\.module\.js"/);
 });
+
+test("object rotation follows the pointer angle around the selected object for all three local axes", () => {
+  assert.match(main, /startAngle:Math\.atan2\(event\.clientY-centerY,event\.clientX-centerX\)/);
+  assert.match(main, /let delta=angle-drag\.startAngle;while\(delta>Math\.PI\)delta-=Math\.PI\*2;while\(delta<-Math\.PI\)delta\+=Math\.PI\*2/);
+  assert.match(main, /drag\.axis==="x"\?1:0,drag\.axis==="y"\?1:0,drag\.axis==="z"\?1:0/);
+  assert.match(main, /object\.quaternion\.copy\(drag\.quaternion\)\.multiply\(new THREE\.Quaternion\(\)\.setFromAxisAngle\(axis,delta\)\)/);
+  assert.doesNotMatch(main, /axis==="y"\?\(event\.clientX-rotateObjectDrag\.x\)/);
+});
