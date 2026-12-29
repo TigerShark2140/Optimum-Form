@@ -2665,7 +2665,14 @@ $("#control-zoom-in")?.addEventListener("click",()=>zoomView(.58));
 $("#control-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
 const rotateViewButton=$("#control-rotate-view"),rotateObjectButton=$("#control-rotate-object");
 const paintColourPicker=$("#control-paint-colour");
-paintColourPicker?.addEventListener("input",()=>{paintColourPicker.dataset.userSelected="true";});
+paintColourPicker?.addEventListener("input",()=>{
+ paintColourPicker.dataset.userSelected="true";
+ const sex=activeSection==="female"||activeSection==="parts"&&(partsTargetSelect?.value==="female-body"||$("#viewer-parts-sex")?.value==="female")?"female":"male";
+ // The same wheel controls garment colour and the brush tone; no duplicate
+ // clothing/nipple/genital colour pickers are needed in the side panels.
+ window.__optimumAppearance?.set?.(sex,"clothingColor",paintColourPicker.value);
+ window.__optimumAppearance?.setParts?.(sex,"clothingColor",paintColourPicker.value);
+});
 rotateViewButton?.addEventListener("click",()=>{
  const currentTool=activeSection==="parts"?partsTool:modelEditTool;
  if(!eraserRotateView&&currentTool==="erase")setControlCentreTool("select");
