@@ -1,5 +1,5 @@
 import { CSG } from "./vendor/three-csg.js";
-import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js";
+import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=6";
 
 function conformTJunctions(THREE,geometry,tolerance=1e-3){
  const position=geometry.getAttribute("position"),count=position?.count||0;
