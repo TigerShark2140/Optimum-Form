@@ -84,7 +84,8 @@ test('Legacy 1 is optional and no separate neutral pelvic base is retained', asy
 
 test('Legacy 1 recovered surface is explicitly enabled before it is attached', () => {
   assert.match(main, /section\.visible=true;\s*const isGlans=section===skin\.sections\["legacy-1-glans"\];\s*section\.traverse\(object=>\{[\s\S]*?object\.visible=true/);
-  assert.match(main, /legacyAnatomyRoot\.attach\(section\)/);
+  assert.match(main, /legacyAnatomySourceRoot\.attach\(section\)/);
+  assert.match(main, /legacyAnatomyRoot\.copy\(legacyAnatomySourceRoot,true\)/);
 });
 
 test("Parts target selection loads and synchronizes the Legacy 1 attachment", async () => {
