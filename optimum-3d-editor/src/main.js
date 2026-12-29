@@ -2301,7 +2301,7 @@ function paintPartsAt(event,singleFaceOnly=false){
  if(!hit)return false;
  const mesh=hit.object,sex=activeSection==="female"?"female":activeSection==="male"?"male":partsTargetSelect.value==="female-body"?"female":"male";
  const appearanceState=activeSection==="parts"?window.__optimumAppearance?.partsState?.():window.__optimumAppearance?.state?.();
- const controlPaintColour=$("#control-paint-colour"),controlTone=controlPaintColour?.dataset.userSelected==="true"?controlPaintColour.value:window.__optimumUniversalPaintTone,tone=controlTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
+ const controlPaintColour=$("#control-paint-colour"),controlTone=controlPaintColour?.value||window.__optimumUniversalPaintTone,tone=controlTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
  if(singleFaceOnly){paintStrokeSnapshot=captureEraserState(mesh,true);}
  else if(paintStrokeActive&&!paintStrokeSnapshot){paintStrokeSnapshot=captureEraserState(mesh,true);}
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;mesh.userData.lastPaintTone=tone;
