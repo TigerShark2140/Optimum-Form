@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/workflows/editor-validate.yml'
       - 'optimum-3d-editor/**'
       - 'tests/editor-*.test.mjs'
       - 'tests/parts-editor.test.mjs'
@@ -20,6 +21,7 @@ on:
   pull_request:
     branches: [development, main]
     paths:
+      - '.github/workflows/editor-validate.yml'
       - 'optimum-3d-editor/**'
       - 'tests/editor-*.test.mjs'
       - 'tests/parts-editor.test.mjs'
