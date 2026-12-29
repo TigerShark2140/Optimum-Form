@@ -1726,45 +1726,47 @@ jobs:
           page.on('pageerror', error => errors.push(error.stack || error.message));
           await page.addInitScript(() => {
             localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }]));
-            localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Body Component', category: 'body-parts', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }]));
-            localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([{ version: 2, name: 'CI Saved Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }]));
+            localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Genitalia Body Component', category: 'genitalia', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }]));
+            localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([{ version: 2, name: 'CI Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }]));
           });
           await page.goto('http://127.0.0.1:8775/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
-          await page.waitForFunction(() => ['body:0','created:0','saved:0'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]')), null, { timeout: 15000 });
-          const libraryOptions = await page.locator('#model-part-library option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
+          if (await page.locator('[data-widget-id="parts-library"]').count()) throw new Error('The old Parts & Apparel saved-components widget is still visible on the Male tab.');
+          await page.waitForFunction(() => ['body:0','created:0','saved:0'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]') && document.querySelector('#viewer-part-genitalia option[value="' + value + '"]')), null, { timeout: 15000 });
+          const genitaliaOptions = await page.locator('#viewer-part-genitalia option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
           for (const value of ['body:0','created:0','saved:0']) {
-            await page.locator('#model-part-library').selectOption(value);
-            if (await page.locator('#model-part-library').inputValue() !== value) throw new Error('Model Parts selector could not select ' + value + ': ' + JSON.stringify(libraryOptions));
+            if (!genitaliaOptions.some(option => option.value === value)) throw new Error('Saved genitalia component missing from Model Part Selector: ' + value + ' · ' + JSON.stringify(genitaliaOptions));
           }
-          await page.locator('#model-part-library').selectOption('created:0');
-          await page.locator('#model-part-attach').click();
+          await page.locator('#viewer-part-genitalia').selectOption('created:0');
           await page.waitForFunction(() => document.querySelector('#model-part-status')?.textContent?.includes('Added newly created “CI Created Legacy Part”'), null, { timeout: 15000 });
           const attached = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const attachmentState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
-          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-          await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
+          await page.locator('#viewer-part-genitalia').selectOption('legacy-1');
+          await page.waitForFunction(() => {
+            const state = window.__optimum3DEditor?.legacyAnatomyState?.();
+            return state?.pick && state.selected && state.dragEnabled && state.pick.hits > 0;
+          }, null, { timeout: 30000 });
           await page.locator('#control-select-move').click();
           if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select Item / Move control did not activate Move mode.');
-          // Frame the small Legacy 1 assembly deterministically before measuring the drag target.
           await page.evaluate(() => window.__optimum3DEditor.focusLegacyAnatomyForTest());
           const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const canvasBounds = await page.locator('#model-canvas').boundingBox();
-          if (!canvasBounds || before.pick.x < canvasBounds.x || before.pick.x > canvasBounds.x + canvasBounds.width || before.pick.y < canvasBounds.y || before.pick.y > canvasBounds.y + canvasBounds.height) throw new Error('Legacy 1 drag target is outside the visible canvas after Move mode: ' + JSON.stringify({ before, canvasBounds }));
+          if (!canvasBounds || before.pick.x < canvasBounds.x || before.pick.x > canvasBounds.x + canvasBounds.width || before.pick.y < canvasBounds.y || before.pick.y > canvasBounds.y + canvasBounds.height) throw new Error('Legacy 1 drag target is outside the visible canvas: ' + JSON.stringify({ before, canvasBounds }));
           await page.mouse.move(before.pick.x, before.pick.y);
           await page.mouse.down();
           await page.mouse.move(before.pick.x + 32, before.pick.y + 12, { steps: 8 });
           await page.mouse.up();
           const after = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
+          const distance = Math.hypot(...after.position.map((value, index) => value - before.position[index]));
           const beforePart = before.createdParts?.find(part => part.name === 'CI Created Legacy Part');
           const afterPart = after.createdParts?.find(part => part.name === 'CI Created Legacy Part');
-          const distance = beforePart && afterPart ? Math.hypot(...afterPart.position.map((value, index) => value - beforePart.position[index])) : 0;
-          if (!beforePart || !afterPart || distance < .005) throw new Error('The selected created Legacy 1 part did not move independently after Select / Drag was activated: ' + JSON.stringify({ before, after, distance }));
+          const childDistance = beforePart && afterPart ? Math.hypot(...afterPart.worldPosition.map((value, index) => value - beforePart.worldPosition[index])) : 0;
+          if (!after.selected || !after.dragEnabled || distance < .005 || childDistance < .005) throw new Error('Legacy 1 whole pelvic assembly did not remain selected and move as one object: ' + JSON.stringify({ before, after, distance, childDistance }));
           if (errors.length) throw new Error('Task 23 browser errors: ' + errors.join('\\n'));
-          console.log('TASK_23_CREATED_PART_AND_DRAG_VALIDATION', JSON.stringify({ attached: attached.visible, distance }));
+          console.log('TASK_23_GENITALIA_SELECTOR_AND_LEGACY1_ASSEMBLY_DRAG', JSON.stringify({ attached: attached.visible, distance, childDistance, options: genitaliaOptions.map(option => option.value) }));
           await browser.close();
           NODE
 
