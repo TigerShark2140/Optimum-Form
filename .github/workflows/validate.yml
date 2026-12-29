@@ -1725,7 +1725,11 @@ jobs:
             modelAppearanceWidgets: document.querySelectorAll('[data-widget-id="appearance-male-model"],[data-widget-id="appearance-female-model"]').length
           }));
           if (!controls.wheel || !controls.paintButton || controls.removedDetailInputs || controls.removedClothingInputs || controls.removedColourMatchButtons || controls.modelAppearanceWidgets) throw new Error('The single universal colour wheel or removed duplicate controls are incorrect: ' + JSON.stringify(controls));
-          await page.locator('#control-paint-colour').fill('#abc123');
+          await page.locator('#control-paint-colour').evaluate(input => {
+            input.value = '#abc123';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          });
           await page.waitForFunction(() => {
             const wheel = document.querySelector('#control-paint-colour');
             return wheel?.dataset.userSelected === 'true' && window.__optimumAppearance?.state?.()?.male?.clothingColor === '#abc123' && window.__optimumAppearance?.partsState?.()?.male?.clothingColor === '#abc123';
