@@ -85,7 +85,7 @@ test("body-component saves triangle paint as sparse colour overrides", () => {
 
 test("Control Centre offers a direct colour picker used by both paint modes", () => {
   assert.match(html, /id="control-paint-colour"[^>]*type="color"/);
-  assert.match(main, /const controlPaintColour=\$\("#control-paint-colour"\),controlTone=controlPaintColour\?\.dataset\.userSelected==="true"\?controlPaintColour\.value:window\.__optimumUniversalPaintTone,tone=controlTone\|\|appearanceState/);
+  assert.match(main, /const controlPaintColour=\$\("#control-paint-colour"\),controlTone=controlPaintColour\?\.value\|\|window\.__optimumUniversalPaintTone,tone=controlTone\|\|appearanceState/);
   assert.match(main, /\$\("#control-paint-colour"\)\?\.addEventListener\("input"/);
 });
 
