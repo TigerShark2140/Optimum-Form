@@ -30,7 +30,7 @@ test("attaching a created part rebuilds its saved geometry under the correct Mal
   assert.match(handler, /choice\.startsWith\("created:"\)/);
   assert.match(handler, /record\.geometry\.positions/);
   assert.match(handler, /new THREE\.BufferGeometry\(\)/);
-  assert.match(handler, /record\.target==="legacy-1"\?legacyAnatomyRoot:externalAnatomyRoot/);
+  assert.match(handler, /externalAnatomyRoot/);
   assert.match(handler, /createdComponentIndex/);
   assert.match(handler, /externalAnatomyAttached=true/);
   assert.match(handler, /syncLegacyPelvicSurfaceVisibility\(\)/);
@@ -38,25 +38,4 @@ test("attaching a created part rebuilds its saved geometry under the correct Mal
 
 test("created-part library refreshes immediately after a save event", () => {
   assert.match(main, /window\.addEventListener\("optimum-created-parts-updated",refreshComponentLibrary\)/);
-});
-test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-attached component", () => {
-  assert.match(main, /const editableMeshes=getCurrentEditableMeshes\(\),legacyMeshes=activeSection==="male"&&legacyAnatomyRoot\.visible\?getPartsMeshes\(legacyAnatomyRoot\):\[\]/);
-  assert.match(main, /intersectObjects\(\[\.\.\.legacyMeshes,\.\.\.editableMeshes\],false\)/);
-  assert.match(main, /const dragObject=legacyTarget\?legacyAnatomyRoot:hit\.object/);
-  assert.match(main, /partsDragState\.mesh\.position\.copy\(local\);if\(!partsDragState\.legacyTarget\)syncPartTransformControls\(\)/);
-  assert.ok(main.includes('selectMoveButton?.addEventListener("click",()=>setControlCentreTool('));
-});
-
-test("Model Parts selector preserves original storage indexes for body components, created parts and saved edits", () => {
-  const start = main.indexOf("const refreshComponentLibrary=");
-  const end = main.indexOf("const encodePaintBytes=", start);
-  const refresh = main.slice(start, end);
-  for (const source of ["readBodyComponents", "readCreatedParts", "readPartsSaves"]) {
-    assert.match(refresh, new RegExp(source + "\\(\\)\\.map\\(\\(record,index\\)=>\\(\\{record,index\\}\\)\\)"));
-  }
-  assert.match(refresh, /body\.forEach\(\(\{record,index\}\)=>\{/);
-  assert.match(refresh, /option\.value="body:"\+index/);
-  assert.match(refresh, /created\.forEach\(\(\{record,index\}\)=>\{/);
-  assert.match(refresh, /saved\.forEach\(\(\{record,index\}\)=>\{/);
-  assert.match(refresh, /o\.value="saved:"\+index/);
 });

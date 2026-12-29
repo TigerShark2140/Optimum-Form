@@ -4,77 +4,58 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
-const colours = await readFile(new URL("../optimum-3d-editor/src/control-centre-colours.js", import.meta.url), "utf8");
-const appearance = await readFile(new URL("../optimum-3d-editor/src/appearance-options.js", import.meta.url), "utf8");
 
-test("shared Control Centre exposes weld and extract actions on every editor tab", () => {
+test("Control Centre keeps one universal colour wheel beside the paint brush", () => {
+  assert.match(html, /id="control-paint-toggle"/);
+  assert.match(html, /id="control-paint-colour"/);
+  assert.match(html, /Universal colour wheel/);
+  assert.doesNotMatch(html, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor|vaginalSlitColor)"/);
+  assert.doesNotMatch(html, /data-appearance-color=/);
+  assert.doesNotMatch(html, /id="control-centre-colours"/);
+  assert.match(main, /const syncUniversalPaintTone=\(\)=>\{[\s\S]*?const picker=\$\("#control-paint-colour"\);[\s\S]*?window\.__optimumAppearance\?\.setParts\?\.\(sex,"clothingColor",picker\.value\);[\s\S]*?\};[\s\S]*?document\.addEventListener\("input",event=>\{if\(event\.target\?\.id==="control-paint-colour"\)syncUniversalPaintTone\(\);\},true\)/);
+});
+
+test("Parts painting supports selected assemblies and has an iPhone-safe surface hit fallback", () => {
+  assert.match(main, /function paintPartsAt\(event,singleFaceOnly=false\)/);
+  assert.match(main, /nearestPixels<=34\)hit=nearest/);
+  assert.doesNotMatch(main, /Skin painting is available after selecting the Male or Female body target/);
+  assert.match(main, /mesh\.userData\.lastPaintTone=tone/);
+});
+
+test("Rotate Object displays three visible orientation rings around the selected object's bounds", () => {
+  assert.match(main, /Selected part three-axis orientation rings/);
+  assert.match(main, /makeRing\("x",0x29d391/);
+  assert.match(main, /makeRing\("y",0x48b6ff/);
+  assert.match(main, /makeRing\("z",0x087dff/);
+  assert.match(main, /target\.worldToLocal\(center\.clone\(\)\)/);
+  assert.match(main, /intersectObject\(rotateGizmoRoot,true\)/);
+});
+
+test("shared Control Centre still exposes weld, extract, and rotation actions", () => {
   assert.match(html, /id="control-centre"/);
   assert.match(html, /id="control-weld-mesh"/);
   assert.match(html, /id="control-extract-surface"/);
+  assert.match(html, /id="control-rotate-object"/);
   assert.match(main, /\$\("#control-weld-mesh"\)\?\.addEventListener/);
   assert.match(main, /\$\("#control-extract-surface"\)\?\.addEventListener/);
-  assert.match(main, /if\(activeSection!=="parts"\)\$\("#parts-tab"\)\?\.click\(\)/);
-  assert.match(main, /partsToolSelect\.value="extract"/);
-});
-
-test("existing live colour inputs are centralized without merging model and parts settings", () => {
-  assert.match(html, /id="control-centre-colours"/);
-  assert.match(colours, /input\[data-appearance-detail-kind\]\[data-appearance-sex\]/);
-  assert.match(colours, /input\[data-appearance-color\]/);
-  assert.match(colours, /group\.dataset\.appearanceHost=host/);
-  assert.match(colours, /group\.dataset\.appearancePanel=sex/);
-  assert.match(colours, /group\.hidden=group\.dataset\.appearanceHost/);
-  assert.match(colours, /item\.append\(control\)/);
-  assert.match(colours, /label\.htmlFor=control\.id/);
-  assert.match(colours, /control\.id="control-centre-colour-/);
-  assert.match(html, /\.control-centre-colour-group\[hidden\]/);
-});
-
-test("anatomy colour controls remain available only in Parts & Apparel", () => {
-  const start = html.indexOf('id="apparel-panel"');
-  const end = html.indexOf("</aside>", start);
-  const apparel = html.slice(start, end);
-  for (const kind of ["nippleColor", "penisHeadColor", "vaginalSlitColor"]) assert.match(apparel, new RegExp('data-appearance-detail-kind="' + kind + '"'));
-  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
-  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
-  assert.match(apparel, /data-appearance-color="male"/);
-  assert.match(apparel, /data-appearance-color="female"/);
 });
 
 
-test("genital accent labels and controls remain in Parts & Apparel only", () => {
-  const start = html.indexOf('id="apparel-panel"');
-  const end = html.indexOf("</aside>", start);
-  const apparel = html.slice(start, end);
-  assert.match(apparel, /Genital accents · when Legacy 1 is selected/);
-  assert.match(apparel, /Genital accents/);
-  assert.match(apparel, /data-appearance-detail-kind="penisHeadColor"/);
-  assert.match(apparel, /data-appearance-detail-kind="vaginalSlitColor"/);
-  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
-  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
-});
-
-
-test("Parts colour and appearance groups follow an explicitly selected male or female body target", async () => {
-  assert.match(colours, /target==="female-body"\?"female":target==="male-body"\?"male"/);
-  assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
-});
-
-test("nipple Colour Match buttons are generated for the Parts-only colour inputs",()=>{
- assert.match(html,/data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
- assert.match(html,/data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
- assert.match(colours,/matchButton\.textContent="Colour Match"/);
- assert.match(colours,/new window\.EyeDropper\(\)\.open\(\)/);
- assert.match(html,/data-appearance-color="male"/);
- assert.match(html,/data-appearance-color="female"/);
-
-
-
-
-
-
-
-
-
-
+test("New part/model title and category are entered only in the Control Centre", () => {
+  assert.match(html, /id="control-save-name"/);
+  assert.match(html, /id="control-save-category"/);
+  assert.match(html, /class="control-centre-save-fields"/);
+  for (const oldId of ["model-save-name","parts-save-name","parts-new-part-name","parts-new-part-category","parts-body-component-name","parts-body-component-category"]) {
+    assert.doesNotMatch(html, new RegExp('id="'+oldId+'"'));
+  }
+  assert.match(main, /partsNewPartName=\$\("#control-save-name"\),partsNewPartCategory=\$\("#control-save-category"\)/);
+  assert.match(main, /bodyPartName=\$\("#control-save-name"\)/);
+  assert.match(main, /const modelNameInput=\$\("#control-save-name"\)/);
+  assert.match(main, /function partsMessage\(message\)\{if\(partsStatus\)partsStatus\.textContent=message;const centreStatus=\$\("#control-centre-status"\);if\(centreStatus\)centreStatus\.textContent=message;\}/);
+  assert.match(main, /const setModelSaveStatus=message=>\{if\(modelStatus\)modelStatus\.textContent=message;const centreStatus=\$\("#control-centre-status"\);if\(centreStatus\)centreStatus\.textContent=message;\};/);
+  assert.match(main, /try\{const rows=profileStore\(\),section=activeSection,found=rows\.findIndex\(x=>x\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&x\.section===section\),payload=captureModelProfile\(name\);/);
+  assert.match(main, /try\{const saves=readPartsSaves\(\),existing=saves\.findIndex/);
+  assert.match(main, /try\{const sex=target===\"male-body\"\|\|target===\"legacy-1\"\?\"male\"/);
+  assert.match(main, /if\(isMainBodyPartsTarget\(\)&&selectedPartMesh\?\.userData\?\.modelEditCopy\)\{saveSelectedBodyComponent\(\);return;\}/);
+  assert.match(main, /if\(isCombined\)\{saveCombinedPart\(\);return;\}/);
 });

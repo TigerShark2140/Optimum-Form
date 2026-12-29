@@ -92,7 +92,9 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/mesh\.userData\.partsBaseGeometry=baseGeometry/);
  assert.match(main,/partsBasePaintMask:basePaintMask/);
  assert.match(main,/paintMask:savedPaintMask/);
- assert.match(html,/id="parts-body-component-name"/);
+ assert.match(html,/id="control-save-name"/);
+ assert.match(html,/id="control-save-category"/);
+ assert.doesNotMatch(html,/id="parts-body-component-name"|id="parts-body-component-category"/);
  assert.match(html,/id="parts-body-component-list"/);
 });
 

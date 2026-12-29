@@ -1,6 +1,6 @@
 // Animation-first skin rebuild: preserve the proven source joint bridges, then
 // weld every body region and bridge into one continuous skinned surface.
-import { buildMaleSkin as buildSegmentedSource } from "./male-skin.js?v=29";
+import { buildMaleSkin as buildSegmentedSource } from "./male-skin.js?v=30";
 
 function createSkinTextures(THREE){
  const size=1024,colour=document.createElement("canvas"),rough=document.createElement("canvas"),bump=document.createElement("canvas");
@@ -47,7 +47,7 @@ function meshTriangles(geometry){
  return Array.from({length:geometry.getAttribute("position").count},(_,index)=>index);
 }
 function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
- const keep=new Set(["legacy-1-shaft","legacy-1-glans"]);
+ const keep=new Set();
  const excluded=new Set(["neutral-pelvis-base"]);
  const group=source.group;root.updateMatrixWorld(true);group.updateWorldMatrix(true,false);
  const inverseGroup=group.matrixWorld.clone().invert();

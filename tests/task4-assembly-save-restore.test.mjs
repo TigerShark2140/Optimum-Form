@@ -24,10 +24,11 @@ test("assembly weld is required before a named part can be saved", () => {
 
 test("saved welded parts preserve category, target and triangle geometry", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
-  assert.match(save, /category,sex,target,geometry:\{positions:Array\.from\(position\.array\)\}/);
+  assert.match(save, /category,sex,target,modelId,anchorBoneName:[\s\S]*?anchorTransform:[\s\S]*?geometry:\{positions:Array\.from\(position\.array\)\}/);
   assert.match(save, /p\.target===partsTargetSelect\.value/);
   assert.match(save, /triangleCount:position\.count\/3/);
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
+  assert.match(save, /anchorBoneName:group\.userData\.anchorBoneName/);
 });
 
 test("saved welded parts reload only to their original target as one editable mesh", () => {
@@ -42,4 +43,23 @@ test("saved welded parts reload only to their original target as one editable me
 test("same-named saved parts remain independent across male and female targets", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
   assert.match(save, /p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)[\s\S]*?\(p\.category\|\|"body-parts"\)===category[\s\S]*?p\.target===partsTargetSelect\.value/);
+});
+
+test("category-based welding anchors genitalia to the pelvis and preserves its placed transform", () => {
+  const resolver = main.slice(main.indexOf("function resolveCategoryAnchorBone("), main.indexOf("function weldSelectedAssembly("));
+  const weld = main.slice(main.indexOf("function weldSelectedAssembly("), main.indexOf("function removeSelectedFromAssembly("));
+  assert.match(resolver, /genitalia:\["pelvis","root","hips","hip"\]/);
+  assert.match(weld, /const anchorBone=resolveCategoryAnchorBone\(root,category\|\|"other"\)/);
+  assert.match(weld, /anchorBone\.attach\(group\)/);
+  assert.match(weld, /group\.userData\.anchorBoneName=anchorBone\.name/);
+  assert.match(weld, /group\.userData\.anchorTarget=partsTargetSelect\.value/);
+});
+
+test("saved category-bound welded parts restore their exact bone-local transform", () => {
+  const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
+  assert.match(load, /resolveCategoryAnchorBone\(root,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
+  assert.match(load, /\(anchorBone\|\|root\)\.add\(group\)/);
+  assert.match(load, /group\.position\.fromArray\(record\.anchorTransform\.position\|\|\[0,0,0\]\)/);
+  assert.match(load, /group\.quaternion\.fromArray\(record\.anchorTransform\.quaternion\|\|\[0,0,0,1\]\)/);
+  assert.match(load, /group\.scale\.fromArray\(record\.anchorTransform\.scale\|\|\[1,1,1\]\)/);
 });

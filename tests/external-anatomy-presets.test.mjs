@@ -9,20 +9,15 @@ const editorMain = readFileSync(new URL("src/main.js", editorRoot), "utf8");
 const maleSkinSource = readFileSync(new URL("src/male-skin.js", editorRoot), "utf8");
 const continuousMaleSkinSource = readFileSync(new URL("src/male-skin-continuous.js", editorRoot), "utf8");
 
-test("retired resting and erect anatomy presets are removed while the hidden compatibility selector keeps only neutral and Legacy 1", () => {
+test("Legacy 1 is removed from all editor selectors", () => {
   const start = editorHtml.indexOf('id="external-anatomy-preset"');
   const selector = editorHtml.slice(start, editorHtml.indexOf("</select>", start));
-  assert.match(selector, /value="none" selected/);
-  assert.match(selector, /hidden aria-hidden="true"/);
-  assert.deepEqual([...selector.matchAll(/value="([^"]+)"/g)].map(match=>match[1]), ["none","legacy-1"]);
-  assert.doesNotMatch(selector, /rest-|erect-/);
-  assert.match(selector, /value="legacy-1"/);
-  assert.match(editorHtml, /<select id="parts-target"><option value="none" selected><\/option>|<select id="parts-target"><option value="none" selected>/);
+  assert.deepEqual([...selector.matchAll(/value="([^"]+)"/g)].map(match=>match[1]), ["none"]);
+  assert.doesNotMatch(editorHtml, /value="legacy-1"|Legacy 1/i);
   assert.match(editorHtml, /<option value="external">External anatomy/);
-  assert.match(editorHtml, /<option value="legacy-1">Legacy 1/);
-  for (const preset of ["rest-small","rest-medium","rest-large","erect-small","erect-medium","erect-large"]) assert.ok(moduleSource.includes(`"${preset}"`));
+  assert.match(editorHtml, /<option value="male-body"/);
+  assert.match(editorHtml, /<option value="female-body"/);
 });
-
 test("each preset is a single replaceable assembly with both testes and a shared pelvic socket", () => {
   assert.match(moduleSource, /assembly\.name="Male external anatomy/);
   assert.match(moduleSource, /contains:\["shaft","glans","corona","scrotal-envelope","paired-testes"\]/);
@@ -30,17 +25,19 @@ test("each preset is a single replaceable assembly with both testes and a shared
   assert.match(moduleSource, /interchangeable:true/);
 });
 
-test("Model Parts replaces the retired optional anatomy widget and keeps Legacy 1 attachable", () => {
+test("Model Parts preserves the saved component workflow after Legacy 1 retirement", () => {
   assert.doesNotMatch(editorHtml, /data-widget-id="parts-library"/);
   assert.match(editorHtml, /<div hidden aria-hidden="true"><select id="model-part-library"/);
-  assert.match(editorHtml, /<label>Genitalia<select id="viewer-part-genitalia"/);
+  assert.match(editorHtml, /<label>Model Parts<select id="viewer-part-genitalia"/);
   assert.match(editorHtml, /id="model-part-library"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="external-anatomy"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="interchangeable-assembly"/);
   assert.doesNotMatch(editorHtml, /id="external-anatomy-remove"/);
   assert.doesNotMatch(editorHtml, /id="external-anatomy-restore"/);
   assert.match(editorMain, /buildExternalAnatomy\(THREE,externalAnatomyRoot,preset\)/);
-  assert.match(editorMain, /if\(preset!=="none"&&preset!=="legacy-1"\)/);
+  assert.doesNotMatch(editorHtml, /value="legacy-1"|Legacy 1/i);
+  assert.match(editorMain, /function appendSavedGenitaliaOptions\(select,sex\)/);
+  assert.match(editorMain, /readCreatedParts\(\)/);
   assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);
   assert.match(editorMain, /rigPanel\.hidden=parts/);
   assert.match(editorMain, /\$\("#external-anatomy-remove"\)\?\.addEventListener/);
@@ -126,22 +123,11 @@ test("Original Naked Skin silhouettes are no longer selectable in Parts & Appare
 });
 
 
-test("Legacy 1 reuses the original skinned source regions as independently editable pelvis anatomy", () => {
-  assert.ok(editorHtml.includes('value="legacy-1"'));
-  assert.match(editorHtml, /Legacy 1 · Average Size/);
-  assert.match(editorMain, /import \{ buildMaleSkin \} from/);
-  assert.match(editorMain, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
-  assert.match(editorMain, /legacyAnatomyRoot\.attach\(section\)/);
-  assert.match(editorMain, /legacySkinnedMeshes\.every\(mesh=>mesh\.skeleton===skinSkeleton\)/);
-  assert.match(editorMain, /integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false/);
-  assert.match(editorMain, /if\(preset==="none"\)/);
-  assert.match(editorMain, /externalAnatomyAttached=legacyReady/);
-  assert.match(editorMain, /syncLegacyPelvicSurfaceVisibility\(\)/);
-  assert.match(maleSkinSource, /FMA322817/);
-  assert.match(maleSkinSource, /FMA54319/);
-  assert.match(maleSkinSource, /legacy-1-glans/);
-  assert.match(maleSkinSource, /legacy-1-shaft/);
-  assert.match(maleSkinSource, /glansMaterial/);
-  assert.match(continuousMaleSkinSource, /const excluded=new Set\(\["neutral-pelvis-base"\]\)/);
-  assert.match(continuousMaleSkinSource, /delete source\.sections\[key\]/);
+test("saved genitalia remain supported without the retired Legacy 1 preset", () => {
+  assert.doesNotMatch(editorHtml, /value="legacy-1"|Legacy 1/i);
+  assert.match(editorMain, /function appendSavedGenitaliaOptions\(select,sex\)/);
+  assert.match(editorMain, /readCreatedParts\(\)/);
+  assert.match(editorMain, /readPartsSaves\(\)/);
+  assert.match(editorMain, /function resolveCategoryAnchorBone\(root,category,preferredBoneName=/);
 });
+

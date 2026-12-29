@@ -9,7 +9,8 @@ test("male appearance selectors support multi-item clothing and colour", async (
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const renderer = await read("../optimum-3d-editor/src/appearance-renderer.js");
   assert.match(html, /data-appearance-kind="clothing" data-appearance-sex="male" multiple/);
-  assert.match(html, /data-appearance-color="male"/);
+  assert.match(html, /id="control-paint-colour"/);
+  assert.doesNotMatch(html, /data-appearance-color=/);
   assert.match(html, /value="long-pants"/);
   assert.match(options, /control\.multiple\?\[\.\.\.control\.selectedOptions\]/);
   assert.match(options, /value:selections\[sex\]\[kind\]/);
@@ -33,7 +34,7 @@ test("appearance editing remains in Parts & Apparel while redundant model-tab wi
   assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
   assert.doesNotMatch(html, /data-widget-id="parts-library"/);
   assert.match(html, /<div hidden aria-hidden="true"><select id="model-part-library"/);
-  assert.match(html, /<label>Genitalia<select id="viewer-part-genitalia"/);
+  assert.match(html, /<label>Model Parts<select id="viewer-part-genitalia"/);
   assert.match(html, /value="external">External anatomy/);
   assert.match(main, /beginMaleAppearanceDrag/);
   assert.match(main, /moveMaleAppearanceDrag/);
@@ -66,5 +67,5 @@ test("embedded source hair meshes stay hidden in the bald default", async () => 
 test("female appearance selectors remain available in Parts & Apparel", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   assert.equal((html.match(/data-appearance-kind="clothing" data-appearance-sex="female" multiple size="5"/g)||[]).length, 1);
-  assert.equal((html.match(/data-appearance-color="female"/g)||[]).length, 1);
+  assert.equal((html.match(/data-appearance-color="female"/g)||[]).length, 0);
 });

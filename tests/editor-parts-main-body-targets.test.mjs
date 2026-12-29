@@ -16,7 +16,7 @@ test("Parts & Apparel can target existing male and female body models without re
 });
 
 test("main body targets in Parts & Apparel use protected editable copies", () => {
-  assert.ok(main.includes('if(activeSection==="parts"){\n  const meshes=getPartsMeshes();\n  return isMainBodyPartsTarget()?meshes.map(makeIndependentEditableCopy):meshes;'));
+  assert.match(main, /if\(activeSection==="parts"\)\{[\s\S]*?const meshes=\[\.\.\.new Set\(\[\.\.\.rootMeshes,\.\.\.anchoredMeshes\]\)\];[\s\S]*?makeIndependentEditableCopy\(mesh\)/);
   assert.ok(main.includes("source.userData.modelEditSourceHidden=true"));
   assert.ok(main.includes("source.visible=false"));
   assert.ok(main.includes("copy.geometry=source.geometry.clone()"));

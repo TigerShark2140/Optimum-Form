@@ -17,8 +17,9 @@ test("created parts can be filtered by category and model without changing saved
 });
 
 test("newly saved parts retain their sex and category metadata for filtering", () => {
-  assert.match(main, /const target=partsTargetSelect\.value,sex=target==="male-body"\|\|target==="legacy-1"\?"male":target==="female-body"\?"female":"other"/);
-  assert.match(main, /version:4,name,category,sex,target/);
+  assert.match(main, /const target=partsTargetSelect\.value;/);
+  assert.match(main, /const sex=target==="male-body"\|\|target==="legacy-1"\?"male":target==="female-body"\?"female":"other"/);
+  assert.match(main, /version:6,name,category,sex,target,modelId/);
   assert.match(main, /partsCreatedCategoryFilter\?\.addEventListener\("change",refreshSavedPartFilters\)/);
   assert.match(main, /partsCreatedSexFilter\?\.addEventListener\("change",refreshSavedPartFilters\)/);
 });
@@ -30,8 +31,9 @@ test("saved-part filters remain backward compatible with older local records", (
 });
 
 test("body components require a category and are filtered by category and model", () => {
-  assert.match(html, /id="parts-body-component-category" required/);
-  assert.match(main, /category=\$\("#parts-body-component-category"\)\?\.value\|\|""/);
+  assert.match(html, /id="control-save-category"/);
+  assert.doesNotMatch(html, /id="parts-body-component-category"/);
+  assert.match(main, /category=partsNewPartCategory\?\.value\|\|""/);
   assert.match(main, /Choose a category before saving this body component/);
   assert.match(main, /version:7,encoding:"gzip-binary-base64",payloadStorage:"indexeddb",payloadKey,rawByteLength:packed\.byteLength,name,category,sex,target/);
   assert.match(main, /recordCategory===category/);
@@ -40,7 +42,8 @@ test("body components require a category and are filtered by category and model"
 });
 
 test("created parts require an explicit category and do not collide across targets",()=>{
-  assert.match(html,/id="parts-new-part-category" required><option value="" selected disabled>Choose a category<\/option>/);
+  assert.match(html,/id="control-save-category"/);
+  assert.doesNotMatch(html,/id="parts-new-part-category"/);
   assert.match(main,/const category=partsNewPartCategory\?\.value\|\|""/);
   assert.match(main,/Choose a category before saving this part/);
   assert.match(main,/p\.target===target/);

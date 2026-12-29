@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+const stagingStart = main.indexOf("const stageItems=[]");
+const stagingEnd = main.indexOf("const stageRaycaster", stagingStart);
+const staging = main.slice(stagingStart, stagingEnd);
+
+test("Staging reads only valid saved created-part triangle geometry", () => {
+  assert.match(staging, /const stageCreatedParts=\(\)=>\{[\s\S]*?optimum-3d-editor-created-parts-v1/);
+  assert.match(staging, /const positions=row\.geometry\?\.positions;return Array\.isArray\(positions\)/);
+  assert.match(staging, /positions\.length>=9/);
+  assert.match(staging, /positions\.length%9===0/);
+  assert.match(staging, /positions\.length\/9<=20000/);
+  assert.match(staging, /positions\.every\(value=>Number\.isFinite\(value\)\)/);
+});
+
+test("saved parts are added as independent selectable scene objects", () => {
+  const add = staging.slice(staging.indexOf("const stageAddPart="), staging.indexOf("const stageAdd=async"));
+  assert.match(add, /new THREE\.BufferGeometry\(\)/);
+  assert.match(add, /new THREE\.Float32BufferAttribute\(record\.geometry\.positions,3\)/);
+  assert.match(add, /root\.userData\.stagePart=true/);
+  assert.match(add, /kind:"part"/);
+  assert.match(add, /partRef:\{name:record\.name,category:record\.category\|\|"body-parts",target:record\.target\}/);
+  assert.match(add, /stageItems\.length>=12/);
+  assert.match(add, /stageItems\.push\(item\)/);
+});
+
+test("part selection disables model-only pose controls", () => {
+  assert.match(staging, /const poseDisabled=disabled\|\|item\.kind==="part"/);
+  assert.match(staging, /stage-angle.*disabled=poseDisabled/);
+  assert.match(staging, /stage-joint.*disabled=poseDisabled/);
+  assert.match(staging, /stage-axis.*disabled=poseDisabled/);
+});
+
+test("saved scenes persist part identity and its independent transform", () => {
+  const saveStart = staging.indexOf('document.getElementById("stage-save-scene")');
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")', saveStart);
+  const save = staging.slice(saveStart, loadStart);
+  assert.match(save, /kind:"part",name:item\.name,partRef:item\.partRef/);
+  assert.match(save, /position:item\.root\.position\.toArray\(\)/);
+  assert.match(save, /rotation:item\.root\.rotation\.toArray\(\)/);
+  assert.match(save, /scale:item\.root\.scale\.toArray\(\)/);
+  assert.match(save, /localStorage\.setItem\(stageScenesKey,JSON\.stringify\(rows\)\)/);
+  assert.match(save, /Add at least one model or saved part before saving a scene/);
+});
+
+test("scene loading preflights required parts and device limits before clearing the current scene", () => {
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /!Array\.isArray\(saved\.items\)\|\|!saved\.items\.length/);
+  assert.match(load, /saved\.items\.length>12/);
+  assert.match(load, /saved\.items\.filter\(item=>item\.kind!=="part"\)\.length>4/);
+  assert.match(load, /const availableParts=stageCreatedParts\(\)/);
+  assert.match(load, /const missingPart=saved\.items\.find/);
+  assert.ok(load.indexOf("const missingPart=") < load.indexOf("stageItems.forEach(stageDisposeItem)"), "part preflight must happen before replacing the current scene");
+  assert.match(load, /The current scene was left unchanged/);
+});
+
+test("scene preflight rejects malformed transforms and ambiguous part references before clearing", () => {
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /const partMatches=data=>availableParts\.filter/);
+  assert.match(load, /partMatches\(data\)\.length!==1/);
+  assert.match(load, /const validVector=\(value,length\)=>/);
+  assert.match(load, /data\.scale\?\.some\(value=>Math\.abs\(value\)<1e-6\)/);
+  assert.match(load, /!Array\.isArray\(data\.pivots\|\|\[\]\)/);
+  assert.match(load, /!Array\.isArray\(data\.bodyJoints\|\|\[\]\)/);
+  assert.match(load, /That saved scene contains an invalid object or transform/);
+  assert.ok(load.indexOf("const invalidObject=") < load.indexOf("stageItems.forEach(stageDisposeItem)"), "transform validation must happen before replacing the current scene");
+});
+
+test("loading a saved scene resolves parts by name, category and target, then restores transforms", () => {
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /data\.kind==="part"&&data\.partRef/);
+  assert.match(load, /const partMatches=data=>availableParts\.filter\(part=>part\.name===data\.partRef\?\.name/);
+  assert.match(load, /\(part\.category\|\|"body-parts"\)===data\.partRef\?\.category/);
+  assert.match(load, /part\.target===data\.partRef\?\.target/);
+  assert.match(load, /const partRecord=partMatches\(data\)\[0\];[\s\S]*?stageAddPart\(partRecord\)/);
+  assert.match(load, /partItem\.root\.position\.fromArray/);
+  assert.match(load, /partItem\.root\.rotation\.fromArray/);
+  assert.match(load, /partItem\.root\.scale\.fromArray/);
+});
+
+test("failed staged model loads cannot reuse a previously selected scene item", () => {
+  const addStart = staging.indexOf("const stageAdd=async(sex,profile=null)=>");
+  const frameStart = staging.indexOf("const stageFrame=()=>", addStart);
+  const add = staging.slice(addStart, frameStart);
+  assert.match(add, /The male skin could not be loaded\.";return null/);
+  assert.match(add, /if\(!loaded\)\{stageStatus\.textContent="The saved model skin could not be loaded\.[^;]*;return null;\}/);
+  assert.match(add, /return item;/);
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /const item=await stageAdd\(data\.sex/);
+  assert.match(load, /if\(!item\|\|item\.kind==="part"\|\|item\.name!==data\.name\)/);
+  assert.match(load, /failed to load\. Successfully loaded objects remain available/);
+  assert.doesNotMatch(load, /const item=stageItems\[stageItems\.length-1\]/);
+});
+
+test("the Staging saved-parts selector refreshes after new parts are saved", () => {
+  assert.match(staging, /window\.addEventListener\("optimum-created-parts-updated",stageRefreshParts\)/);
+  assert.match(staging, /document\.getElementById\("staging-tab"\)\.addEventListener\("click",stageRefreshParts\)/);
+});
+
+test("opening Staging does not delete saved profiles or scenes that reference unavailable models", () => {
+  assert.doesNotMatch(staging, /localStorage\.setItem\(stageProfilesKey,JSON\.stringify\(savedProfiles\.filter/);
+  assert.doesNotMatch(staging, /localStorage\.setItem\(stageScenesKey,JSON\.stringify\(cleaned\)\)/);
+});
+
+test("Staging labels saved parts as scene objects rather than male models", () => {
+  assert.match(staging, /option\.textContent=\(item\.kind==="part"\?"Saved part · ":item\.sex==="female"\?"Female · ":"Male · "\)\+item\.name/);
+  assert.match(staging, /Choose a scene object/);
+  assert.match(main, /<strong>Scene objects<\/strong>/);
+});
+
+test("removing or replacing a staged saved part disposes its private geometry and materials", () => {
+  assert.match(staging, /const stageDisposeItem=item=>\{[\s\S]*?scene\.remove\(item\.root\)/);
+  assert.match(staging, /if\(item\.kind!=="part"\)return/);
+  assert.match(staging, /node\.geometry\?\.dispose\?\.\(\)/);
+  assert.match(staging, /materials\.forEach\(material=>material\?\.dispose\?\.\(\)\)/);
+  assert.match(staging, /stageDisposeItem\(stageSelected\);stageItems\.splice/);
+  assert.match(staging, /stageItems\.forEach\(stageDisposeItem\);stageItems\.length=0/);
+});

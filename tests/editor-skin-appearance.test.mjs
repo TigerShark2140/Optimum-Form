@@ -21,11 +21,9 @@ test("Task 8 skin-tone palette is available for Male and Female in Parts & Appar
     assert.match(block, new RegExp('data-appearance-kind="skinTone" data-appearance-sex="' + sex + '"'));
     assert.equal((block.match(/<option value="#[0-9a-f]{6}">/gi) || []).length >= 8, true);
     if (sex === "male") {
-      assert.match(block, /data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
-      assert.match(block, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
+      assert.doesNotMatch(block, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor)"/);
     } else {
-      assert.match(block, /data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
-      assert.match(block, /data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female"/);
+      assert.doesNotMatch(block, /data-appearance-detail-kind="(?:nippleColor|vaginalSlitColor)"/);
     }
   }
   assert.match(options, /skinTone:"#c9917c"/);
@@ -64,7 +62,7 @@ test("Task 8 Parts workspace exposes a brush that paints editable body surfaces 
   assert.match(main, /paintMask/);
 });
 
-test("Task 8 keeps anatomy surface colour settings in Parts & Apparel without restoring model-tab widgets", async () => {
+test("Task 8 keeps natural anatomy details while the universal colour wheel replaces separate accent pickers", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const main = await read("../optimum-3d-editor/src/main.js");
@@ -72,9 +70,9 @@ test("Task 8 keeps anatomy surface colour settings in Parts & Apparel without re
   const apparelStart = html.indexOf('id="apparel-panel"');
   const apparelEnd = html.indexOf("</aside>", apparelStart);
   const apparel = html.slice(apparelStart, apparelEnd);
-  for (const kind of ["nippleColor", "vaginalSlitColor", "penisHeadColor"]) {
-    assert.match(apparel, new RegExp('data-appearance-detail-kind="' + kind + '"'));
-  }
+  assert.match(html, /id="control-paint-colour"/);
+  assert.doesNotMatch(apparel, /data-appearance-detail-kind="(?:nippleColor|vaginalSlitColor|penisHeadColor)"/);
+  assert.doesNotMatch(apparel, /data-appearance-color=/);
   assert.match(options, /nippleColor:"#c88d82"/);
   assert.match(options, /penisHeadColor:"#d98f87"/);
   assert.match(options, /detailControls\.forEach/);
@@ -179,23 +177,21 @@ test("male and female clothing are cut from the exact visible articulated posing
   assert.ok(renderer.includes("size.z*1.24"));
 });
 
-test("Male genital accent targets the explicit Legacy 1 glans and excludes pubic hair", async () => {
+test("Male genital accent targets the external anatomy glans and excludes retired source anatomy", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   const skin = await read("../optimum-3d-editor/src/male-skin.js");
+  const anatomy = await read("../optimum-3d-editor/src/external-anatomy.js");
   const start = main.indexOf("if(selection?.penisHeadColor&&sex===\"male\")");
   const end = main.indexOf("if(selection?.skinTone&&sex===\"male\")", start);
   assert.ok(start >= 0 && end > start);
   const handler = main.slice(start, end);
-  assert.match(handler, /legacyAnatomyRoot\.traverse\(object=>\{/);
+  assert.match(handler, /externalAnatomyRoot\.traverse\(object=>\{/);
+  assert.doesNotMatch(handler, /legacyAnatomyRoot/);
   assert.match(handler, /object\.userData\?\.surfaceDetail!==\"penis-head\"/);
-  assert.doesNotMatch(handler, /externalAnatomyRoot|!\s*\/\^Glans/i);
-  assert.match(skin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
-  assert.match(skin, /const pubicHairParts=new Set\(\["FMA54319"\]\)/);
-  assert.equal((skin.match(/pubicHairParts\.has\(partId\)/g)||[]).length, 3, "pubic hair must be excluded from both skin passes and fallback alignment");
-  assert.match(skin, /glansTriangle=partId==="FMA18247"\|\|\(partId==="FMA322817"/);
-  assert.match(skin, /sectionKey=glansTriangle\?"legacy-1-glans":partId==="FMA322817"\?"legacy-1-shaft"/);
-  assert.match(skin, /surfaceDetail=sectionKey==="legacy-1-glans"\?"penis-head":null/);
-  assert.match(main, /skinPartBoneMap\["FMA18247"\]=\{a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:\.18\}/);
+  assert.match(anatomy, /glans\.userData\.surfaceDetail=\"penis-head\"/);
+  assert.match(skin, /const sensitive=new Set\(\[\"FMA322817\",\"FMA18247\"\]\)/);
+  assert.equal((skin.match(/pubicHairParts\.has\(partId\)/g)||[]).length, 2, "pubic hair must be excluded from both skin passes and fallback alignment");
+  assert.doesNotMatch(skin, /buildLegacyAverage|legacyGlansSplit|legacy-1-shaft|legacy-1-glans/i);
 });
 
 

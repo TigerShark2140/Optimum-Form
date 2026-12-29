@@ -89,6 +89,10 @@ export function weldAssemblyMeshes(THREE,group){
  for(const mesh of meshes){
   const source=mesh.geometry,positions=source.getAttribute("position");
   if(!positions||positions.count<3)return{valid:false,reason:"A selected piece has no usable surface geometry."};
+  // CSG union currently rebuilds positions/normals and cannot preserve skin
+  // indices, weights, or bind matrices. Never silently turn an articulated
+  // source into a static mesh; weight transfer must be completed first.
+  if(mesh.isSkinnedMesh||source.getAttribute("skinIndex")||source.getAttribute("skinWeight"))return{valid:false,reason:"This assembly contains articulated skin. Skin-weight transfer is not yet supported by Boolean Weld, so nothing was changed. Keep these pieces attached to their skeleton until the weight-transfer weld is ready."};
   triangleCount+=source.index?source.index.count/3:positions.count/3;
   if(triangleCount>20000)return{valid:false,reason:"This assembly is too detailed for a safe on-device weld (20,000-triangle limit). Reduce the number of pieces or simplify their geometry first."};
   const relative=new THREE.Matrix4().multiplyMatrices(inverseGroup,mesh.matrixWorld),geometry=source.clone();

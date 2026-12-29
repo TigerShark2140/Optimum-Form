@@ -85,8 +85,9 @@ test("body-component saves triangle paint as sparse colour overrides", () => {
 
 test("Control Centre offers a direct colour picker used by both paint modes", () => {
   assert.match(html, /id="control-paint-colour"[^>]*type="color"/);
-  assert.match(main, /const controlPaintColour=\$\("#control-paint-colour"\),controlTone=controlPaintColour\?\.dataset\.userSelected==="true"\?controlPaintColour\.value:null,tone=controlTone\|\|appearanceState/);
-  assert.match(main, /\$\("#control-paint-colour"\)\?\.addEventListener\("input"/);
+  assert.match(main, /wheelWasSelected=controlPaintColour\?\.dataset\.userSelected==="true"/);
+  assert.match(main, /controlTone=wheelWasSelected\?controlPaintColour\.value:\(controlPaintColour\?\.value!=="#c9917c"\?controlPaintColour\.value:null\),tone=controlTone\|\|window\.__optimumUniversalPaintTone\|\|appearanceState/);
+  assert.match(main, /document\.addEventListener\("input",event=>\{if\(event\.target\?\.id==="control-paint-colour"\)syncUniversalPaintTone\(\);\},true\)/);
 });
 
 test("single-face paint uses per-face vertices so adjacent triangles keep independent colours", () => {
