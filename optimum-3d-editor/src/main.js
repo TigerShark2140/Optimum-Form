@@ -852,9 +852,20 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
     section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(isGlans){object.userData.surfaceDetail="penis-head";if(object.isMesh){object.material=Array.isArray(object.material)?object.material.map(item=>item?.clone?.()||item):object.material?.clone?.()||object.material;const materials=Array.isArray(object.material)?object.material:[object.material];for(const item of materials){if(item){item.color?.setHex(0xc98279);item.roughness=.62;item.clearcoat=.18;item.clearcoatRoughness=.78;item.needsUpdate=true;}}}}object.visible=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}});
     legacyAnatomySourceRoot.attach(section);
    }
-   const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.userData.legacyPelvicMount=pelvisPivot;root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomySourceRoot);}
-   if(pelvisPivot){legacyAnatomyRoot.copy(legacyAnatomySourceRoot,true);legacyAnatomyRoot.name="Legacy 1 — Selectable Assembly";pelvisPivot.add(legacyAnatomyRoot);legacyAnatomyRoot.visible=false;legacyAnatomyRoot.updateMatrixWorld(true);}
-   const clonedSkinnedMeshes=getPartsMeshes(legacyAnatomyRoot).filter(mesh=>mesh.isSkinnedMesh);for(const mesh of clonedSkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
+   const pelvisPivot=jointSet.pelvis?.[0];
+   if(pelvisPivot){
+    root.userData.legacyPelvicMount=pelvisPivot;root.updateMatrixWorld(true);
+    pelvisPivot.attach(legacyAnatomySourceRoot);
+    // The two Legacy 1 sections are already independent skinned meshes. Move
+    // those sections into the selectable assembly instead of Object3D.clone:
+    // cloning SkinnedMesh objects can leave the copied meshes bound to a
+    // detached/duplicated skeleton, which breaks both articulation and picking.
+    pelvisPivot.attach(legacyAnatomyRoot);
+    legacyAnatomyRoot.name="Legacy 1 — Selectable Assembly";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.updateMatrixWorld(true);
+    for(const section of [...legacyAnatomySourceRoot.children])legacyAnatomyRoot.attach(section);
+   }
+   const attachedSkinnedMeshes=getPartsMeshes(legacyAnatomyRoot).filter(mesh=>mesh.isSkinnedMesh);
+   for(const mesh of attachedSkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
    legacyAnatomySourceRoot.removeFromParent();legacyAnatomySourceRoot.clear();
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
