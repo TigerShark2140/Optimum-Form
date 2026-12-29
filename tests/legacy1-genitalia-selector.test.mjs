@@ -36,3 +36,19 @@ test("choosing Legacy 1 from the model selector selects the whole pelvic attachm
   assert.match(main, /const dragObject=legacyTarget\?legacyAnatomyRoot:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\)/);
 });
+
+test("Weld Mesh joins the placed assembly to its category bone and preserves that exact attachment on save and reload", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /function resolveCategoryAnchorBone\(root,category,preferredBoneName=/);
+  assert.match(main, /genitalia:\["pelvis","root","hips","hip"\]/);
+  assert.match(main, /breasts:\["chest","spine"\]/);
+  assert.match(main, /hair:\["head","neck"\]/);
+  assert.match(main, /anchorBone\.attach\(group\)/);
+  assert.match(main, /group\.userData\.anchorBoneName=anchorBone\.name/);
+  assert.match(main, /anchorTransform:group\.userData\.anchorBoneName\?/);
+  assert.match(main, /resolveCategoryAnchorBone\(maleRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
+  assert.match(main, /resolveCategoryAnchorBone\(bodyRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
+  assert.match(main, /mesh\.quaternion\.fromArray\(record\.anchorTransform\.quaternion/);
+  assert.match(main, /Choose the new part's category before welding/);
+  assert.doesNotMatch(await read("../optimum-3d-editor/index.html"), /id="weld-position-[xyz]"/);
+});
