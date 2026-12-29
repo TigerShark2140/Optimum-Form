@@ -1081,6 +1081,7 @@ function selectExternalAnatomy(){
    if(attachedPartSelection===legacyAnatomyRoot)setAttachedPartSelection(null);
   }
   syncLegacyPelvicSurfaceVisibility();
+  if(window.__optimumAppearance?.state?.()?.male?.genitalia!=="legacy-1")window.__optimumAppearance?.set?.("male","genitalia","legacy-1");
   externalAnatomyStatus.textContent=legacyReady
    ?option.textContent+" selected. The complete Legacy 1 assembly is selected in blue. Drag anywhere on it to move it with the pelvis mount, or use Rotate Object."
    :"The original Average Size source mesh is still loading. Wait for the male model to finish, then select Legacy 1 again.";
