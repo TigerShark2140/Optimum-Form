@@ -1,5 +1,7 @@
 name: Validate Optimum 3D Editor
 
+# Keep Editor regression checks independently runnable from Original/HER validation.
+
 on:
   push:
     branches: [main]
