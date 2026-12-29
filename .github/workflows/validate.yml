@@ -1730,6 +1730,19 @@ jobs:
             const wheel = document.querySelector('#control-paint-colour');
             return wheel?.dataset.userSelected === 'true' && window.__optimumAppearance?.state?.()?.male?.clothingColor === '#abc123' && window.__optimumAppearance?.partsState?.()?.male?.clothingColor === '#abc123';
           }, null, { timeout: 15000 });
+          await page.locator('#parts-target').selectOption('male-body');
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.state?.();
+            return state?.target === 'male-body' && state.bodyEditState?.copyMeshes > 0;
+          }, null, { timeout: 30000 });
+          await page.locator('#control-paint-toggle').click();
+          const paintPoint = await page.evaluate(() => window.__optimumPartsEditor?.pickPoint?.());
+          if (!paintPoint) throw new Error('Could not find a visible skin triangle for the universal paint brush test.');
+          await page.mouse.click(paintPoint.x, paintPoint.y);
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.state?.()?.bodyEditState;
+            return state?.paintTone === '#abc123' && state.paintedVertices > 0;
+          }, null, { timeout: 15000 });
           await page.locator('#viewer-parts-sex').selectOption('female');
           if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must still switch to Female when Female is selected.');
           if (errors.length) throw new Error('Universal paint colour browser errors: ' + errors.join(' | '));
