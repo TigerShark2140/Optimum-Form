@@ -12,7 +12,7 @@ test("blue-highlighted selection can be dragged in every editor workspace", () =
   assert.match(main, /ray\.intersectPlane\(drag\.plane,new THREE\.Vector3\(\)\)/);
   assert.match(main, /drag\.parent\.worldToLocal\(world\)/);
   assert.match(main, /drag\.target\.position\.copy\(local\)/);
-  assert.match(main, /finishExplicitObjectDrag/);
+  assert.match(main, /finishExplicitObjectDrag/);\n  assert.match(main, /activeSection==="model-creator"\)candidates=Array\.from\(modelCreatorComponentMeshes\.values\(\)\)\.flat\(\)\.filter\(mesh=>mesh\?\.visible\)/);
   assert.match(main, /explicitlySelectedSection=target\?activeSection:null/);
   assert.match(main, /controls\.enabled=restoreControls/);
 });
