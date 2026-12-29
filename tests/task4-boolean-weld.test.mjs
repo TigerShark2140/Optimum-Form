@@ -159,3 +159,17 @@ test("skin transfer rejects negative, non-finite, and empty source influence row
  assert.throws(()=>transferSkinWeights({...base,sourceWeights:[NaN,0,0,0]}),/finite and non-negative/);
  assert.throws(()=>transferSkinWeights({...base,sourceWeights:[0,0,0,0]}),/at least one positive/);
 });
+
+test("offline Boolean weld rejects different mesh bind matrices on an otherwise shared skeleton",async()=>{
+ const group=new THREE.Group(),bone=new THREE.Bone(),skeleton=new THREE.Skeleton([bone]);
+ const first=new THREE.SkinnedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ const second=new THREE.SkinnedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ first.bind(skeleton,new THREE.Matrix4());
+ second.bind(skeleton,new THREE.Matrix4().makeTranslation(.2,0,0));
+ second.position.x=.25;group.add(first,second);group.updateMatrixWorld(true);
+ const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex:0});
+ assert.equal(result.valid,false);
+ assert.match(result.reason,/different mesh bind matrices/i);
+ assert.equal(first.isSkinnedMesh,true);
+ assert.equal(second.isSkinnedMesh,true);
+});
