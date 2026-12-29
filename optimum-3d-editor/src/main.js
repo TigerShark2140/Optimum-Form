@@ -307,12 +307,12 @@ canvas.addEventListener("pointerdown",event=>{
  if(selectItemMode&&!rotateObjectMode){
   event.preventDefault();event.stopImmediatePropagation();let candidates=[];
   if(activeSection==="staging"){const staging=window.__optimum3DStaging;candidates=staging?.selectableRoots?.()||staging?.roots?.()||[];}
-  else if(activeSection==="parts")candidates=[...getCurrentEditableMeshes(),...attachedPartMeshes.male,...attachedPartMeshes.female].filter(Boolean);
+  else if(activeSection==="parts")candidates=[...getCurrentEditableMeshes(),...attachedPartMeshes.male,...attachedPartMeshes.female,...combinedPartGroups.filter(group=>group.visible)].filter(Boolean);
   else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...(attachedPartMeshes[activeSection]||[])].filter(Boolean);
   const unique=[...new Set(candidates)],hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
-  if(hit){const attached=(activeSection==="male"||activeSection==="female")?(attachedPartMeshes[activeSection]||[]):[],attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
+  if(hit){const attached=(activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?(attachedPartMeshes[activeSection]||[]):[]),attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
    clearExplicitSelectionHighlight();
-   if(attachedTarget)setAttachedPartSelection(attachedTarget);else{if(attachedPartSelection)setAttachedPartSelection(null);selectPartsMesh(target);}
+   if(attachedTarget&&(activeSection==="male"||activeSection==="female"))setAttachedPartSelection(attachedTarget);else{if(attachedPartSelection)setAttachedPartSelection(null);selectPartsMesh(target);}
    applyExplicitSelectionHighlight(target);setSelectItemMode(false);const rotateButton=$("#control-rotate-object");if(rotateButton)rotateButton.disabled=false;
   }else{const status=$("#control-centre-status");if(status)status.textContent="No selectable item was hit. Tap directly on the item.";}
   return;
