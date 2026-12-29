@@ -596,7 +596,7 @@ viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>
  }else source.value=select.value;
  source.dispatchEvent(new Event("change",{bubbles:true}));
 }));
-refreshViewerPartSelectors("male");
+// Initial selector population runs after the device-local part stores are initialized.
 document.querySelectorAll("[data-appearance-kind][data-appearance-sex]").forEach(source=>source.addEventListener("change",()=>{
  if(activeSection===source.dataset.appearanceSex)refreshViewerPartSelectors(source.dataset.appearanceSex);
 }));
