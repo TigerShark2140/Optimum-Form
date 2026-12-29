@@ -84,6 +84,21 @@ test("loading a saved scene resolves parts by name, category and target, then re
   assert.match(load, /partItem\.root\.scale\.fromArray/);
 });
 
+test("failed staged model loads cannot reuse a previously selected scene item", () => {
+  const addStart = staging.indexOf("const stageAdd=async(sex,profile=null)=>");
+  const frameStart = staging.indexOf("const stageFrame=()=>", addStart);
+  const add = staging.slice(addStart, frameStart);
+  assert.match(add, /The male skin could not be loaded\.\\";return null/);
+  assert.match(add, /The saved model skin could not be loaded\.[^;]*;return null/);
+  assert.match(add, /return item;/);
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /const item=await stageAdd\(data\.sex/);
+  assert.match(load, /if\(!item\|\|item\.kind==="part"\|\|item\.name!==data\.name\)/);
+  assert.match(load, /failed to load\. Successfully loaded objects remain available/);
+  assert.doesNotMatch(load, /const item=stageItems\[stageItems\.length-1\]/);
+});
+
 test("the Staging saved-parts selector refreshes after new parts are saved", () => {
   assert.match(staging, /window\.addEventListener\("optimum-created-parts-updated",stageRefreshParts\)/);
   assert.match(staging, /document\.getElementById\("staging-tab"\)\.addEventListener\("click",stageRefreshParts\)/);
