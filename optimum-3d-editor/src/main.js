@@ -1540,7 +1540,7 @@ function weldSelectedAssembly(){
   root.updateWorldMatrix(true,true);root.add(group);group.attach(mesh);
   mesh.userData={...mesh.userData,isWeldedPart:true,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getAttribute("position").count/3},(_,index)=>index),isIndependentDuplicate:true,partsSourceIndex:-1};
   combinedPartGroups.push(group);
-  if(anchorBone){anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.userData.anchorModelId=partsTargetSelect.value==="female-body"?"":maleBodyModelId;group.updateMatrixWorld(true);}
+  if(anchorBone){anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.userData.anchorModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:maleBodyModelId;group.updateMatrixWorld(true);}
   selectedPartMesh=mesh;refreshPartsEditor();populateCombineSelect();
   partsMessage("Single part attached to "+(anchorBone?.name||"the model")+" at its placed position. The original source remains unchanged. Enter a name and save this new part.");
   return;
