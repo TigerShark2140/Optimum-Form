@@ -6,22 +6,23 @@ const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.m
 
 test("blue-highlighted selection can be dragged in every editor workspace", () => {
   assert.match(main, /explicitlySelectedObject=null,explicitlySelectedSection=null,explicitObjectDrag=null/);
-  assert.match(main, /if\(!selectItemMode&&!rotateObjectMode&&explicitlySelectedObject&&!explicitObjectDrag\)/);
+  assert.match(main, /if\(!selectItemMode&&!rotateObjectMode&&explicitlySelectedObject&&explicitlySelectedSection===activeSection&&!explicitObjectDrag\)/);
   assert.match(main, /partsPointerRay\(event\)\.intersectObject\(target,true\)\[0\]/);
   assert.match(main, /setPointerCapture\?\.\(event\.pointerId\)/);
   assert.match(main, /ray\.intersectPlane\(drag\.plane,new THREE\.Vector3\(\)\)/);
   assert.match(main, /drag\.parent\.worldToLocal\(world\)/);
   assert.match(main, /drag\.target\.position\.copy\(local\)/);
-  assert.match(main, /finishExplicitObjectDrag/);\n  assert.match(main, /explicitlySelectedSection=target\?activeSection:null/);
+  assert.match(main, /finishExplicitObjectDrag/);
+  assert.match(main, /explicitlySelectedSection=target\?activeSection:null/);
   assert.match(main, /controls\.enabled=restoreControls/);
 });
 
-test("universal selected-object dragging does not depend on a specific tab", () => {
+test("universal selected-object dragging is scoped to the tab where selection was made", () => {
   const start = main.indexOf("// A blue-highlighted item is directly draggable in every workspace.");
   const end = main.indexOf('if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")', start);
   assert.ok(start >= 0 && end > start, "Expected the universal drag handler before tab-specific part dragging");
   const handler = main.slice(start, end);
-  assert.doesNotMatch(handler, /activeSection===/);
   assert.match(handler, /explicitlySelectedObject/);
+  assert.match(handler, /explicitlySelectedSection===activeSection/);
   assert.match(handler, /target\.parent/);
 });
