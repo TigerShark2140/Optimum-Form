@@ -197,3 +197,8 @@ test("Staging attached saved parts move using world-space controls and drag offs
  assert.match(main,/offset:stageWorldPosition\(item\)\.sub\(stageHit\)/);
  assert.match(main,/const desired=stageHit\.clone\(\)\.add\(stageDrag\.offset\);stageSetWorldPosition\(stageDrag\.item,desired\)/);
 });
+
+test("Parts appearance widgets enforce exclusive Male/Female visibility",()=>{
+ assert.match(main,/const hidden=activeSection!==\"parts\"\|\|sex!==panelSex;widget\.hidden=hidden;widget\.style\.display=hidden\?\"none\":\"\";widget\.setAttribute\(\"aria-hidden\",String\(hidden\)\)/);
+ assert.match(main,/viewerPartsSexSelect\?\.addEventListener\(\"change\",\(\)=>\{viewerPartsSex=viewerPartsSexSelect\.value;refreshViewerPartSelectors\(viewerPartsSex\);\}\)/);
+});
