@@ -2,6 +2,7 @@ import { buildMaleSkin } from "./male-skin-continuous.js?v=42";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
 import { weldAssemblyMeshes } from "./boolean-union.js?v=3";
+import { getGroupToRigRootBindMatrix } from "./rig-root-transform.js?v=1";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=19";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=24";
@@ -1682,10 +1683,16 @@ async function weldSelectedAssembly(){
  const skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||getPartsMeshes(root).find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)?.skeleton||null;
  root.updateWorldMatrix(true,true);
  const bindMatrix=root.matrixWorld.clone();
+ let geometryToRigRoot=null;
+ if(skeleton){try{geometryToRigRoot=getGroupToRigRootBindMatrix(THREE,root,group,skeleton);}catch(error){partsMessage(error?.message||"The assembly could not be aligned to the rig bind pose. Nothing was changed.");return;}}
  const staticBoneIndex=skeleton&&anchorBone?skeleton.bones.indexOf(anchorBone):-1;
  partsMessage("Welding the selected pieces and transferring articulation weights…");
  const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex,onProgress:progress=>partsMessage("Transferring bone weights to welded surface · "+Math.round(progress*100)+"%")});
  if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
+ if(result.skeleton&&geometryToRigRoot){
+  result.geometry.applyMatrix4(geometryToRigRoot);
+  result.geometry.computeVertexNormals();result.geometry.computeBoundingBox();result.geometry.computeBoundingSphere();
+ }
  const sourceChildren=[...group.children];
  for(const child of sourceChildren)root.attach(child);
  const material=Array.isArray(result.material)?result.material[0]:result.material;
@@ -1701,8 +1708,9 @@ async function weldSelectedAssembly(){
  if(result.skeleton)welded.bind(result.skeleton,bindMatrix);
  group.userData.meshUnionComplete=true;group.userData.weldedTriangleCount=result.triangleCount;group.userData.weldedSourceCount=result.sourceCount;
  if(anchorBone){
-  if(result.skeleton)root.add(group);
-  else{root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);}
+  if(result.skeleton){
+   root.add(group);group.position.set(0,0,0);group.quaternion.identity();group.scale.set(1,1,1);group.updateMatrix();
+  }else{root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);}
   group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.userData.anchorModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:maleBodyModelId;group.updateMatrixWorld(true);
  }
  selectedPartMesh=welded;refreshPartsEditor();populateCombineSelect();
