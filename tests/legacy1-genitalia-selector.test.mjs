@@ -25,7 +25,7 @@ test("choosing Legacy 1 from the model selector selects the whole pelvic attachm
   const start = main.indexOf('if(preset==="legacy-1"){');
   const end = main.indexOf("\n }", start);
   const handler = main.slice(start, end);
-  assert.match(handler, /legacyAnatomyRoot\.visible=legacyReady/);
+  assert.match(handler, /setLegacyAnatomyVisible\(legacyReady&&/);
   assert.match(handler, /syncLegacyAttachmentParent\(\)/);
   assert.match(handler, /attachedPartMeshes\.male=attachedPartMeshes\.male\.filter\(item=>item!==legacyAnatomyRoot\)/);
   assert.match(handler, /attachedPartMeshes\.male\.push\(legacyAnatomyRoot\)/);
