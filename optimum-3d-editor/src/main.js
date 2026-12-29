@@ -673,46 +673,47 @@ viewerPartsSexSelect?.addEventListener("change",()=>{
 });
 async function loadViewerSavedPart(choice,sex){
  const status=$("#model-part-status");
+ const report=message=>{report(message;const visible=activeSection==="parts"?$("#parts-editor-status"):$("#control-centre-status");if(visible)visible.textContent=message;};
  const [kind,indexText]=String(choice).split(":"),index=Number(indexText);
  const body=kind==="body"?readBodyComponents()[index]:null;
  const created=kind==="created"?readCreatedParts()[index]:null;
  const saved=kind==="saved"?readPartsSaves()[index]:null;
  const record=body||created||saved;
- if(!record){if(status)status.textContent="That saved model part is no longer available. Refresh the selector.";return;}
+ if(!record){report("That saved model part is no longer available. Refresh the selector.");return;}
  // Parts & Apparel is a standalone workspace: select the saved item's original
  // target, initialize its protected editable copy, then restore the saved item.
  if(activeSection==="parts"||activeSection==="staging"||activeSection==="model-creator"){
   if(activeSection!=="parts")$("#parts-tab")?.click();
   const target=record.target||(sex==="female"?"female-body":"male-body");
-  if(target==="legacy-1"){if(status)status.textContent="This retired Legacy 1 item cannot be restored in the current editor.";return;}
+  if(target==="legacy-1"){report("This retired Legacy 1 item cannot be restored in the current editor.");return;}
   if(!partsTargetSelect||![ "male-body","female-body","external" ].includes(target)&&!target.startsWith("stl-")){
-   if(status)status.textContent="This saved item has an unsupported editing target.";return;
+   report("This saved item has an unsupported editing target.");return;
   }
   partsTargetSelect.value=target;
   await activatePartsTarget(target);
   // Clear the Parts-tab filters so a valid library selection is not hidden by
   // an unrelated category/sex filter left over from a previous editing session.
-  if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";
-  if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";
+  if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all");
+  if(partsCreatedSexFilter)partsCreatedSexFilter.value="all");
   if(kind==="body"){
    populateBodyComponents();
    if(bodyPartList)bodyPartList.value=String(index);
    const restored=await loadSelectedBodyComponent();
-   if(restored){frameModel(partsTargetSelect.value==="female-body"?femaleRoot:maleRoot);if(status)status.textContent="Loaded “"+record.name+"” in Parts & Apparel. You can select, move, paint, and save it there.";}
-   else if(status)status.textContent="Could not load “"+record.name+"”. The saved component or its matching model rig is unavailable.";
+   if(restored){frameModel(partsTargetSelect.value==="female-body"?femaleRoot:maleRoot);report("Loaded “"+record.name+"” in Parts & Apparel. You can select, move, paint, and save it there.");}
+   else report("Could not load “"+record.name+"”. The saved component or its matching model rig is unavailable.");
   }else if(kind==="created"){
    populateCreatedParts();
    if(partsCreatedSelect)partsCreatedSelect.value=String(index);
    const before=combinedPartGroups.length;
    loadCreatedPart();
    const loaded=combinedPartGroups.length>before||combinedPartGroups.some(group=>group.name===record.name);
-   if(status)status.textContent=loaded?"Loaded “"+record.name+"” in Parts & Apparel. It is ready for editing.":"Could not load “"+record.name+"” into the Parts & Apparel workspace.";
+   report(loaded?"Loaded “"+record.name+"” in Parts & Apparel. It is ready for editing.":"Could not load “"+record.name+"” into the Parts & Apparel workspace.");
   }else{
    populatePartsSaves();
    const savedIndex=readPartsSaves().findIndex(item=>item.name===record.name&&item.target===record.target);
    if(partsSavedSelect)partsSavedSelect.value=String(savedIndex);
    loadPartsVersion();
-   if(status)status.textContent=savedIndex>=0&&getPartsRoot()?"Loaded saved edits “"+record.name+"” in Parts & Apparel.":"Could not load saved edits “"+record.name+"” for this target.";
+   report(savedIndex>=0&&getPartsRoot()?"Loaded saved edits “"+record.name+"” in Parts & Apparel.":"Could not load saved edits “"+record.name+"” for this target.");
   }
   refreshViewerPartSelectors(sex);
   return;
@@ -720,9 +721,9 @@ async function loadViewerSavedPart(choice,sex){
  const backing=$("#model-part-library");
  if(backing&&[...backing.options].some(option=>option.value===choice)){
   backing.value=choice;
-  if(status)status.textContent="Adding "+record.name+" to the "+sex+" model…";
+  report("Adding "+record.name+" to the "+sex+" model…");
   $("#model-part-attach")?.click();
- }else if(status)status.textContent="That saved model part is no longer available. Refresh the selector.";
+ }else report("That saved model part is no longer available. Refresh the selector.");
 }
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",async()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex;
