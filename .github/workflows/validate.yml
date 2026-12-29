@@ -738,7 +738,7 @@ jobs:
           await page.locator('#stage-add-part').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5, null, { timeout: 15000 });
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
-          if (!rigState || rigState.count !== 4 || !rigState.independentRigs || rigState.models.filter(model => model.sex === 'male' || model.sex === 'female').some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male') || !rigState.models.some(model => model.name === 'CI Staged Part')) throw new Error('Staging must keep three independently articulated models and add the saved part as a fourth independent object: ' + JSON.stringify(rigState));
+          if (!rigState || rigState.count !== 4 || !rigState.independentRigs || rigState.models.filter(model => model.kind !== 'part' && (model.sex === 'male' || model.sex === 'female')).some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male') || !rigState.models.some(model => model.name === 'CI Staged Part')) throw new Error('Staging must keep three independently articulated models and add the saved part as a fourth independent object: ' + JSON.stringify(rigState));
           if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isDisabled())) throw new Error('A selected saved part must allow movement but not model pose controls.');
           await page.locator('#stage-model-list').selectOption('0');
           if (!(await page.locator('#stage-angle').isEnabled())) throw new Error('Selecting an articulated model must restore its pose controls.');
