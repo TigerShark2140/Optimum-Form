@@ -38,7 +38,7 @@ test("alternate skin transfer reuses the approved master rig spatial index acros
 
 test("alternate female skin transfer yields in bounded batches and uses compact typed source buffers",()=>{
  assert.match(main,/const sourcePositions=new Float32Array\(sourceVertexCount\*3\),sourceIndices=new Uint16Array\(sourceVertexCount\*4\),sourceWeights=new Float32Array\(sourceVertexCount\*4\)/);
- assert.match(main,/const sourceTriangles=new Uint32Array\\(sourceTriangleIndexCount\\)/);
+ assert.match(main,/const sourceTriangles=new Uint32Array\(sourceTriangleIndexCount\)/);
  assert.match(main,/sourceOffset%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
  assert.match(main,/\(vertex\+1\)%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
  assert.match(main,/setStatus\("Preparing "\+\(kind==="female"\?"Female":"Male"\)\+" model · building rig index…"\)/);
