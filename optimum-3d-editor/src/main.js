@@ -567,7 +567,7 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
   if(source.multiple){
    for(const option of select.options)option.selected=selected.includes(option.value);
   }else select.value=selected[0]||"";
-  if(kind==="genitalia")appendSavedGenitaliaOptions(select,sex);
+  if(kind==="genitalia"&&(activeSection==="male"||activeSection==="female"))appendSavedGenitaliaOptions(select,sex);
  }
 }
 viewerPartsSexSelect?.addEventListener("change",()=>{
@@ -1042,6 +1042,9 @@ function selectExternalAnatomy(){
  const option=externalAnatomySelect.selectedOptions[0];
  if(preset==="none"){
   legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=false;externalAnatomyAttached=false;
+  const selected=attachedPartSelection;
+  if(selected&&(selected===legacyAnatomyRoot||legacyAnatomyRoot.getObjectById(selected.id)===selected||selected===externalAnatomyRoot||externalAnatomyRoot.getObjectById(selected.id)===selected))setAttachedPartSelection(null);
+  attachedPartMeshes.male=attachedPartMeshes.male.filter(item=>item!==legacyAnatomyRoot&&item!==externalAnatomyRoot&&legacyAnatomyRoot.getObjectById(item.id)!==item&&externalAnatomyRoot.getObjectById(item.id)!==item);
   syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Neutral anatomy selected. No optional component is attached.";
   return;
  }
