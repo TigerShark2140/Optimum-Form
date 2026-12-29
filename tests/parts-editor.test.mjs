@@ -9,7 +9,7 @@ const continuousSkin = readFileSync(new URL('../optimum-3d-editor/src/male-skin-
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('Parts & Apparel exposes localized sculpting, component transforms and named saves', () => {
-  for (const id of ['parts-target','parts-tool','parts-component','parts-brush','parts-overall-scale','parts-save-name','parts-save','parts-saved-list','parts-load']) {
+  for (const id of ['parts-target','parts-tool','parts-component','parts-brush','parts-overall-scale','control-save-name','control-save-category','parts-save','parts-saved-list','parts-load']) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
   assert.match(main, /erasePartsAt/);
