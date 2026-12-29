@@ -2520,6 +2520,7 @@ function partsPointerRay(event){
  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);return raycaster;
 }
 function handlePartsPointerDown(event){
+ if(selectItemMode)return;
  const modelMode=(activeSection==="male"||activeSection==="female")&&activeLayer==="skin";
  if(modelMode&&attachedPartMeshes[activeSection]?.length){
   if(rotateObjectMode)return;
@@ -2573,7 +2574,7 @@ canvas.addEventListener("pointerup",endSelectedPartMove,true);
 canvas.addEventListener("pointercancel",endSelectedPartMove,true);
 let maleAppearanceDrag=null;
 function beginMaleAppearanceDrag(event){
- if(activeSection!=="male"||!maleAppearance?.roots)return;
+ if(selectItemMode||rotateObjectMode||activeSection!=="male"||!maleAppearance?.roots)return;
  const roots=[maleAppearance.roots.hair,maleAppearance.roots.eyes,maleAppearance.roots.clothing,externalAnatomyRoot,legacyAnatomyRoot].filter(root=>root?.visible);
  const ray=partsPointerRay(event),hit=ray.intersectObjects(roots,true)[0];if(!hit)return;
  let selected=hit.object;
