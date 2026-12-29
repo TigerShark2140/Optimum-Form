@@ -2383,9 +2383,15 @@ function ensurePaintableMesh(mesh,baseTone){
  }
  const position=geometry.getAttribute("position");
  if(!position)return null;
+ const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+ // Capture the source material colour before whitening the material for
+ // vertex-colour painting. The brush tone is NOT the base surface colour:
+ // using it here would recolour every vertex on the first local paint stroke.
+ const sourceMaterial=materials.find(material=>material?.color);
+ const originalBaseTone=mesh.userData.paintBaseTone||sourceMaterial?.color?.getStyle?.()||baseTone;
  let color=geometry.getAttribute("color");
  if(!color||color.itemSize<3){
-  const tone=new THREE.Color(baseTone),colors=new Uint8Array(position.count*3);
+  const tone=new THREE.Color(originalBaseTone),colors=new Uint8Array(position.count*3);
   for(let i=0;i<position.count;i++){colors[i*3]=Math.round(tone.r*255);colors[i*3+1]=Math.round(tone.g*255);colors[i*3+2]=Math.round(tone.b*255);}
   color=new THREE.Uint8BufferAttribute(colors,3,true);
   geometry.setAttribute("color",color);
@@ -2407,14 +2413,13 @@ function ensurePaintableMesh(mesh,baseTone){
   color=new THREE.Uint8BufferAttribute(colors,3,true);
   geometry.setAttribute("color",color);
  }
- const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
  for(const material of materials)if(material){
   material.vertexColors=true;
   material.color?.set("#ffffff");
   material.needsUpdate=true;
  }
  if(!mesh.userData.paintMask||mesh.userData.paintMask.length!==position.count)mesh.userData.paintMask=new Uint8Array(position.count);
- mesh.userData.paintBaseTone=mesh.userData.paintBaseTone||baseTone;
+ mesh.userData.paintBaseTone=originalBaseTone;
  return geometry;
 }
 let paintStrokeActive=false,paintStrokeMesh=null,paintStrokeSnapshot=null;
