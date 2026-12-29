@@ -103,3 +103,9 @@ test("Parts mesh inventory includes bone-parented saved and welded groups for th
   assert.match(inventory, /group\.traverse\(object=>\{/);
   assert.match(inventory, /return \[\.\.\.new Set\(meshes\)\]/);
 });
+
+test("Weld Mesh selects only the assembly containing the currently selected mesh", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const weld = main.slice(main.indexOf("function weldSelectedAssembly()"), main.indexOf("function removeSelectedFromAssembly()"));
+  assert.match(weld, /combinedPartGroups\.find\(item=>selectedPartMesh&&item\.getObjectById\(selectedPartMesh\.id\)===selectedPartMesh&&item\.userData\.anchorTarget===target/);
+});
