@@ -2603,7 +2603,7 @@ function savePartsVersion(){
  if(!getPartsRoot()){partsMessage("Select an object before saving an edited version.");return;}
  const name=partsSaveName.value.trim();if(!name){partsMessage("Enter a name before saving this edited version.");partsSaveName.focus();return;}
  const saves=readPartsSaves(),existing=saves.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===partsTargetSelect.value);
- const payload=capturePartsState(name);if(existing>=0)saves[existing]=payload;else saves.push(payload);
+ const payload=capturePartsState(name);payload.category=partsNewPartCategory?.value||"body-parts";if(existing>=0)saves[existing]=payload;else saves.push(payload);
  try{localStorage.setItem(partsSavesKey,JSON.stringify(saves));populatePartsSaves();partsSavedSelect.value=String(saves.length-1);window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” on this device. It is now listed in the model Parts & Apparel library.");}
  catch(error){partsMessage("Could not save this version in browser storage: "+(error?.message||String(error)));}
 }
