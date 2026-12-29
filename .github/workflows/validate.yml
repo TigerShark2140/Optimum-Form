@@ -538,7 +538,17 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('125%'));
           await page.locator('#control-save-name').fill('CI Model Creator Male');
           await page.locator('#control-save-new').tap();
-          await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('Saved “CI Model Creator Male”'), null, { timeout: 30000 });
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved “CI Model Creator Male”'), null, { timeout: 30000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              title: document.querySelector('#control-save-name')?.value,
+              activeCreatorTab: document.querySelector('#model-creator-tab')?.getAttribute('aria-selected'),
+              modelStatus: document.querySelector('#model-save-status')?.textContent,
+              creatorStatus: document.querySelector('#creator-component-status')?.textContent,
+              controlStatus: document.querySelector('#control-centre-status')?.textContent,
+              savedModels: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]').map(row => ({ name: row.name, section: row.section }))
+            }));
+            throw new Error('Control Centre model save did not complete: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          });
           const savedMaleOption = await page.locator('#creator-model-select option[value="saved:male:0"]').count();
           if (savedMaleOption !== 1) throw new Error('Saved Male profile was not added to the Model Creator catalogue.');
           await page.locator('#creator-component-width-reset').tap();
