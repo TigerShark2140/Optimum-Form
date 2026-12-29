@@ -286,14 +286,14 @@ let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skin";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
-let rotateObjectMode=false,rotateObjectDrag=null,selectItemMode=false,explicitlySelectedObject=null,explicitObjectDrag=null;
+let rotateObjectMode=false,rotateObjectDrag=null,selectItemMode=false,explicitlySelectedObject=null,explicitlySelectedSection=null,explicitObjectDrag=null;
 function clearExplicitSelectionHighlight(){
- const previous=explicitlySelectedObject;if(!previous)return;
+ const previous=explicitlySelectedObject;explicitlySelectedSection=null;if(!previous)return;
  previous.traverse?.(object=>{if(object.userData?.explicitSelectionMaterials){object.material=object.userData.explicitSelectionMaterials;delete object.userData.explicitSelectionMaterials;}});
  if(previous.isMesh&&previous.userData?.explicitSelectionMaterials){previous.material=previous.userData.explicitSelectionMaterials;delete previous.userData.explicitSelectionMaterials;}
 }
 function applyExplicitSelectionHighlight(target){
- clearExplicitSelectionHighlight();explicitlySelectedObject=target||null;if(!target)return;
+ clearExplicitSelectionHighlight();explicitlySelectedObject=target||null;explicitlySelectedSection=target?activeSection:null;if(!target)return;
  const tint=object=>{if(!object.isMesh||object.userData.explicitSelectionMaterials)return;const original=object.material;object.userData.explicitSelectionMaterials=original;const blue=material=>{const copy=material.clone();if(copy.emissive){copy.emissive.set("#087dff");copy.emissiveIntensity=Math.max(Number(copy.emissiveIntensity)||0,.85);}else if(copy.color)copy.color.lerp(new THREE.Color("#087dff"),.58);return copy;};object.material=Array.isArray(original)?original.map(blue):blue(original);};
  if(target.isGroup)target.traverse(tint);else tint(target);
 }
@@ -358,7 +358,7 @@ canvas.addEventListener("pointerdown",event=>{
  }
  // A blue-highlighted item is directly draggable in every workspace.
   // Keep the drag attached to the selected root so grouped parts move together.
-  if(!selectItemMode&&!rotateObjectMode&&explicitlySelectedObject&&!explicitObjectDrag){
+  if(!selectItemMode&&!rotateObjectMode&&explicitlySelectedObject&&explicitlySelectedSection===activeSection&&!explicitObjectDrag){
    const target=explicitlySelectedObject;
    target.updateWorldMatrix(true,true);
    const hit=partsPointerRay(event).intersectObject(target,true)[0];
