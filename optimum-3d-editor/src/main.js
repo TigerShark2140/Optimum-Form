@@ -1509,7 +1509,8 @@ function duplicateSelectedPart(){
  partsMessage("Created an independent copy. Changes to this copy will not change the original.");
 }
 function connectSelectedParts(){
- const root=getPartsRoot(),first=selectedPartMesh;
+ const root=getPartsRoot(),first=selectedPartMesh,target=partsTargetSelect?.value||"none";
+ const activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
  // An empty select value converts to Number("") === 0. Require an explicit
  // second-piece choice so tapping Add cannot silently grab the first library mesh.
  if(!partsCombineSelect||partsCombineSelect.value===""){partsMessage("Choose the second piece from the list before adding it to the assembly.");return;}
