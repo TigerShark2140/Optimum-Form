@@ -2333,7 +2333,15 @@ function paintPartsAt(event,singleFaceOnly=false){
  let changed=0,nearestFace=-1,nearestDistance=Infinity;
  const baseGeometry=mesh.userData.partsBaseGeometry,basePosition=baseGeometry?.getAttribute("position");
  let baseColor=baseGeometry?.getAttribute("color");
- if(basePosition&&!baseColor){const baseColors=new Uint8Array(basePosition.count*3);for(let i=0;i<basePosition.count;i++){baseColors[i*3]=Math.round(toneColor.r*255);baseColors[i*3+1]=Math.round(toneColor.g*255);baseColors[i*3+2]=Math.round(toneColor.b*255);}baseColor=new THREE.Uint8BufferAttribute(baseColors,3,true);baseGeometry.setAttribute("color",baseColor);}
+ if(basePosition&&(!baseColor||!(baseColor.array instanceof Uint8Array&&baseColor.itemSize===3&&baseColor.normalized))){
+  const source=baseColor,baseColors=new Uint8Array(basePosition.count*3),signedInteger=source?.array instanceof Int8Array||source?.array instanceof Int16Array||source?.array instanceof Int32Array,integerScale=source&&ArrayBuffer.isView(source.array)&&!(source.array instanceof Float32Array)&&!(source.array instanceof Float64Array)?(signedInteger?(2**(8*source.array.BYTES_PER_ELEMENT-1))-1:(2**(8*source.array.BYTES_PER_ELEMENT))-1):1;
+  for(let i=0;i<basePosition.count;i++)for(let channel=0;channel<3;channel++){
+   const value=source?(channel===0?source.getX(i):channel===1?source.getY(i):source.getZ(i)):channel===0?toneColor.r:channel===1?toneColor.g:toneColor.b;
+   const normalized=source?(source.normalized?value:value/integerScale):value;
+   baseColors[i*3+channel]=Math.round(THREE.MathUtils.clamp(normalized,0,1)*255);
+  }
+  baseColor=new THREE.Uint8BufferAttribute(baseColors,3,true);baseGeometry.setAttribute("color",baseColor);
+ }
  const baseMask=mesh.userData.partsBasePaintMask;
  const paintFace=face=>{
   for(const vertex of faceVertices(face)){color.array[vertex*3]=Math.round(toneColor.r*255);color.array[vertex*3+1]=Math.round(toneColor.g*255);color.array[vertex*3+2]=Math.round(toneColor.b*255);mask[vertex]=1;}
