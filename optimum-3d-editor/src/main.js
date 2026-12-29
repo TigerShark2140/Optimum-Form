@@ -1389,7 +1389,20 @@ function getPartsRoot(){
  return externalAnatomyRoot;
 }
 function getPartsMeshes(root=getPartsRoot()){
- const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden)meshes.push(object);});return meshes;
+ const meshes=[];root?.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden)meshes.push(object);});
+ // Include bone-parented saved/welded groups that sit beside the selected
+ // Legacy 1 assembly or body root. They must remain attached to their bone,
+ // but still participate in every Parts editor list and assembly operation.
+ if(root&&root===getPartsRoot()){
+  const target=partsTargetSelect?.value||"none";
+  const activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
+  for(const group of combinedPartGroups){
+   if(group.userData?.anchorTarget!==target)continue;
+   if(group.userData?.anchorModelId&&activeModelId&&group.userData.anchorModelId!==activeModelId)continue;
+   group.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position&&!object.userData?.modelEditSourceHidden&&!object.userData?.overlaySourceHidden)meshes.push(object);});
+  }
+ }
+ return [...new Set(meshes)];
 }
 function makeIndependentEditableCopy(source){
  if(source.userData?.modelEditCopy)return source;
