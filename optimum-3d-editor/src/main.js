@@ -648,10 +648,12 @@ function appendSavedGenitaliaOptions(select,sex){
 }
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male"){
  if(!viewerPartSelector)return;
- if(activeSection==="parts"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
+ if(activeSection!=="male"&&activeSection!=="female"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
  for(const panelSex of ["male","female"])document.querySelectorAll('#apparel-panel [data-appearance-panel="'+panelSex+'"]').forEach(widget=>widget.hidden=activeSection!=="parts"||sex!==panelSex);
- viewerPartSelector.hidden=activeSection!=="male"&&activeSection!=="female"&&activeSection!=="parts";
- if(viewerPartsSexSelect){viewerPartsSexSelect.parentElement.hidden=activeSection!=="parts";viewerPartsSexSelect.value=viewerPartsSex;}
+ // One shared selector remains visible on every editor tab. Non-sex-specific tabs
+ // expose the model toggle so the same saved-parts list can be browsed consistently.
+ viewerPartSelector.hidden=false;
+ if(viewerPartsSexSelect){viewerPartsSexSelect.parentElement.hidden=activeSection==="male"||activeSection==="female";viewerPartsSexSelect.value=sex;}
  for(const select of viewerPartSelector.querySelectorAll("[data-viewer-part-kind]")){
   const kind=select.dataset.viewerPartKind;
   const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
@@ -662,24 +664,63 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
   if(source.multiple){
    for(const option of select.options)option.selected=selected.includes(option.value);
   }else select.value=selected[0]||"";
-  if(kind==="genitalia"&&(activeSection==="male"||activeSection==="female"))appendSavedGenitaliaOptions(select,sex);
+  if(kind==="genitalia")appendSavedGenitaliaOptions(select,sex);
  }
 }
 viewerPartsSexSelect?.addEventListener("change",()=>{
  viewerPartsSex=viewerPartsSexSelect.value;
  refreshViewerPartSelectors(viewerPartsSex);
 });
-viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
- const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
- if(kind==="genitalia"&&/^(body|created|saved):[0-9]+$/.test(select.value)){
-  const backing=$("#model-part-library");
-  if(backing&&[...backing.options].some(option=>option.value===select.value)){
-   backing.value=select.value;
-   const status=$("#model-part-status");if(status)status.textContent="Adding "+select.selectedOptions[0]?.textContent+" to the "+sex+" model…";
-   $("#model-part-attach")?.click();
-  }else{
-   const status=$("#model-part-status");if(status)status.textContent="That saved genitalia component is no longer available. Refresh the selector.";
+async function loadViewerSavedPart(choice,sex){
+ const status=$("#model-part-status");
+ const [kind,indexText]=String(choice).split(":"),index=Number(indexText);
+ const body=kind==="body"?readBodyComponents()[index]:null;
+ const created=kind==="created"?readCreatedParts()[index]:null;
+ const saved=kind==="saved"?readPartsSaves()[index]:null;
+ const record=body||created||saved;
+ if(!record){if(status)status.textContent="That saved model part is no longer available. Refresh the selector.";return;}
+ // Parts & Apparel is a standalone workspace: select the saved item's original
+ // target, initialize its protected editable copy, then restore the saved item.
+ if(activeSection==="parts"||activeSection==="staging"||activeSection==="model-creator"){
+  if(activeSection!=="parts")$("#parts-tab")?.click();
+  const target=record.target||(sex==="female"?"female-body":"male-body");
+  if(target==="legacy-1"){if(status)status.textContent="This retired Legacy 1 item cannot be restored in the current editor.";return;}
+  if(!partsTargetSelect||![ "male-body","female-body","external" ].includes(target)&&!target.startsWith("stl-")){
+   if(status)status.textContent="This saved item has an unsupported editing target.";return;
   }
+  partsTargetSelect.value=target;
+  await activatePartsTarget(target);
+  if(kind==="body"){
+   populateBodyComponents();
+   if(bodyPartList)bodyPartList.value=String(index);
+   const restored=await loadSelectedBodyComponent();
+   if(restored){frameModel(partsTargetSelect.value==="female-body"?femaleRoot:maleRoot);if(status)status.textContent="Loaded “"+record.name+"” in Parts & Apparel. You can select, move, paint, and save it there.";}
+  }else if(kind==="created"){
+   populateCreatedParts();
+   if(partsCreatedSelect)partsCreatedSelect.value=String(index);
+   loadCreatedPart();
+   if(status)status.textContent="Loaded “"+record.name+"” in Parts & Apparel. It is ready for editing.";
+  }else{
+   populatePartsSaves();
+   const savedIndex=readPartsSaves().findIndex(item=>item.name===record.name&&item.target===record.target);
+   if(partsSavedSelect)partsSavedSelect.value=String(savedIndex);
+   loadPartsVersion();
+   if(status)status.textContent="Loaded saved edits “"+record.name+"” in Parts & Apparel.";
+  }
+  refreshViewerPartSelectors(sex);
+  return;
+ }
+ const backing=$("#model-part-library");
+ if(backing&&[...backing.options].some(option=>option.value===choice)){
+  backing.value=choice;
+  if(status)status.textContent="Adding "+record.name+" to the "+sex+" model…";
+  $("#model-part-attach")?.click();
+ }else if(status)status.textContent="That saved model part is no longer available. Refresh the selector.";
+}
+viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",async()=>{
+ const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex;
+ if(kind==="genitalia"&&/^(body|created|saved):[0-9]+$/.test(select.value)){
+  await loadViewerSavedPart(select.value,sex);
   return;
  }
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
@@ -2679,9 +2720,9 @@ function loadPartsVersion(){
  selectPartsMesh(meshes[0]||null);refreshPartsEditor();partsMessage("Loaded “"+save.name+"”. You can continue editing and save it under another name.");
 }
 externalAnatomySelect.addEventListener("change",()=>{if(activeSection==="parts"&&partsTargetSelect){partsTargetSelect.value=externalAnatomySelect.value==="legacy-1"?"legacy-1":"external";refreshPartsEditor();}});
-partsTargetSelect?.addEventListener("change",async()=>{
+async function activatePartsTarget(target){
  selectedPartMesh=null;
- const target=partsTargetSelect.value;
+ partsTargetSelect.value=target;
  syncPartsMainModelSelector();
  if(target==="male-body"&&!maleSkinReady){const ready=await loadMaleSkin();if(!ready){partsTargetSelect.value="none";refreshPartsEditor();syncPartsEmptyState();partsMessage("Could not load the male body skin for editing.");return;}}
  if(target==="female-body"&&!femaleReady){const ready=await loadFemaleModel();if(!ready){partsTargetSelect.value="none";refreshPartsEditor();syncPartsEmptyState();partsMessage("Could not load the female body skin for editing.");return;}}
@@ -2724,7 +2765,8 @@ partsTargetSelect?.addEventListener("change",async()=>{
   const distance=target==="male-body"||target==="female-body"?Math.max(size.y*2.15,2.4):Math.max(size.y*2.15,.72);
   controls.target.copy(center);camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
  }
-});
+}
+partsTargetSelect?.addEventListener("change",()=>{void activatePartsTarget(partsTargetSelect.value);});
 const extractSurfaceButton=$("#parts-extract-surface");extractSurfaceButton?.addEventListener("click",()=>{try{extractSelectedSurface();}catch(error){partsMessage("Surface extraction stopped safely: "+(error?.message||String(error)));}});
 $("#control-extract-surface")?.addEventListener("click",()=>{
  if(activeSection!=="parts"){
@@ -3915,7 +3957,7 @@ function select(tab){
  const setModelSaveStatus=message=>{if(modelStatus)modelStatus.textContent=message;const centreStatus=$("#control-centre-status");if(centreStatus)centreStatus.textContent=message;};
  const partLibrary=$("#model-part-library"),partStatus=$("#model-part-status");
  const profileStore=()=>{try{const v=JSON.parse(localStorage.getItem(modelProfilesKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}};
- const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach(({record,index})=>{const o=document.createElement("option");o.value="saved:"+index;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});refreshViewerPartSelectors(activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male");};
+ const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach(({record,index})=>{const o=document.createElement("option");o.value="saved:"+index;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});refreshViewerPartSelectors(activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex);};
  const encodePaintBytes=bytes=>{let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary);};
  const decodePaintBytes=value=>{const binary=atob(String(value||"")),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;};
  function captureModelProfile(name){
