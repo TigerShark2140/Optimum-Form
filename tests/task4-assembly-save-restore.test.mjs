@@ -50,7 +50,7 @@ test("category-based welding anchors genitalia to the pelvis and preserves its p
   const weld = main.slice(main.indexOf("function weldSelectedAssembly("), main.indexOf("function removeSelectedFromAssembly("));
   assert.match(resolver, /genitalia:\["pelvis","root","hips","hip"\]/);
   assert.match(weld, /const anchorBone=resolveCategoryAnchorBone\(root,category\|\|"other"\)/);
-  assert.match(weld, /anchorBone\.attach\(group\)/);
+  assert.match(weld, /if\(result\.skeleton\)root\.add\(group\)/);\n  assert.match(weld, /anchorBone\.attach\(group\)/);
   assert.match(weld, /group\.userData\.anchorBoneName=anchorBone\.name/);
   assert.match(weld, /group\.userData\.anchorTarget=partsTargetSelect\.value/);
 });
@@ -58,7 +58,7 @@ test("category-based welding anchors genitalia to the pelvis and preserves its p
 test("saved category-bound welded parts restore their exact bone-local transform", () => {
   const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
   assert.match(load, /resolveCategoryAnchorBone\(root,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
-  assert.match(load, /\(anchorBone\|\|root\)\.add\(group\)/);
+  assert.match(load, /record\.geometry\?\.skinIndices\?root:\(anchorBone\|\|root\)\.add\(group\)/);
   assert.match(load, /group\.position\.fromArray\(record\.anchorTransform\.position\|\|\[0,0,0\]\)/);
   assert.match(load, /group\.quaternion\.fromArray\(record\.anchorTransform\.quaternion\|\|\[0,0,0,1\]\)/);
   assert.match(load, /group\.scale\.fromArray\(record\.anchorTransform\.scale\|\|\[1,1,1\]\)/);
@@ -72,5 +72,5 @@ test("saved welded skin preserves four influences and validates the original rig
  assert.match(save,/skeletonBoneNames:welded\.skeleton\.bones\.map\(bone=>bone\.name\)/);
  assert.match(load,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
  assert.match(load,/new THREE\.SkinnedMesh\(geometry,material\)/);\n assert.match(load,/skeletonSource\.bindMatrix\.clone\(\)/);
- assert.match(load,/mesh\.bind\(loadedSkeleton,loadedBindMatrix\)/);
+ assert.match(load,/mesh\.bind\(loadedSkeleton,loadedBindMatrix\)/);\n assert.match(load,/record\.geometry\?\.skinIndices\?root:\(anchorBone\|\|root\)/);
 });
