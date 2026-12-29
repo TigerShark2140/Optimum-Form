@@ -297,7 +297,9 @@ function applyExplicitSelectionHighlight(target){
  if(target.isGroup)target.traverse(tint);else tint(target);
 }
 function setSelectItemMode(enabled){
- selectItemMode=!!enabled;const button=$("#control-select-move");
+ selectItemMode=!!enabled;
+ if(selectItemMode){clearExplicitSelectionHighlight();explicitlySelectedObject=null;if(attachedPartSelection)setAttachedPartSelection(null);else selectPartsMesh(null);rotateObjectMode=false;clearRotateGizmo();controls.enableRotate=eraserRotateView;const rotate=$("#control-rotate-object");if(rotate){rotate.disabled=true;rotate.setAttribute("aria-pressed","false");rotate.textContent="Rotate Object";}}
+ const button=$("#control-select-move");
  if(button){button.setAttribute("aria-pressed",String(selectItemMode));button.textContent=selectItemMode?"Tap an Item…":"Select Item";}
  const status=$("#control-centre-status");if(status)status.textContent=selectItemMode?"Tap the item you want to select. It will highlight blue; then activate Rotate Object.":explicitlySelectedObject?"Selected item is highlighted blue. Activate Rotate Object when ready.":"Select Item is off.";
 }
@@ -309,6 +311,7 @@ canvas.addEventListener("pointerdown",event=>{
   else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...(attachedPartMeshes[activeSection]||[])].filter(Boolean);
   const unique=[...new Set(candidates)],hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
   if(hit){const attached=(activeSection==="male"||activeSection==="female")?(attachedPartMeshes[activeSection]||[]):[],attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
+   clearExplicitSelectionHighlight();
    if(attachedTarget)setAttachedPartSelection(attachedTarget);else{if(attachedPartSelection)setAttachedPartSelection(null);selectPartsMesh(target);}
    applyExplicitSelectionHighlight(target);setSelectItemMode(false);const rotateButton=$("#control-rotate-object");if(rotateButton)rotateButton.disabled=false;
   }else{const status=$("#control-centre-status");if(status)status.textContent="No selectable item was hit. Tap directly on the item.";}
@@ -343,8 +346,8 @@ canvas.addEventListener("pointerdown",event=>{
  }
  if(!rotateObjectMode)return;
  event.preventDefault();event.stopImmediatePropagation();
- const target=activeSection==="staging"?window.__optimum3DStaging?.selectedRoot?.():attachedPartSelection||selectedPartMesh;
- if(!target){const status=$("#control-centre-status");if(status)status.textContent="Select a part before rotating.";return;}
+ const target=explicitlySelectedObject;
+ if(!target){const status=$("#control-centre-status");if(status)status.textContent="Select an item before rotating.";return;}
  if(!rotateGizmoRoot||rotateGizmoTarget!==target)showRotateGizmo(target);
  const ringHit=partsPointerRay(event).intersectObject(rotateGizmoRoot,true).find(hit=>hit.object.userData?.rotateAxis);
  if(!ringHit){const status=$("#control-centre-status");if(status)status.textContent="Touch and drag one of the three orientation rings.";return;}
@@ -3946,7 +3949,7 @@ function select(tab){
    else partStatus.textContent="Added “"+saved.name+"” to the "+activeSection+" model. The selected model's own body surface remains underneath.";
   }else{partStatus.textContent="This saved component type cannot be attached to this model.";}
  });
- $("#model-part-unselect")?.addEventListener("click",()=>{setAttachedPartSelection(null);partsDragState=null;rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton?.setAttribute("aria-pressed","false");if(rotateObjectButton)rotateObjectButton.textContent="Rotate Object";clearRotateGizmo();const status=$("#model-part-status");if(status)status.textContent="Part unselected. Tap another part to select it.";});
+ $("#model-part-unselect")?.addEventListener("click",()=>{clearExplicitSelectionHighlight();explicitlySelectedObject=null;const rotate=$("#control-rotate-object");if(rotate)rotate.disabled=true;setAttachedPartSelection(null);partsDragState=null;rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton?.setAttribute("aria-pressed","false");if(rotateObjectButton)rotateObjectButton.textContent="Rotate Object";clearRotateGizmo();const status=$("#model-part-status");if(status)status.textContent="Part unselected. Tap another part to select it.";});
   refreshProfiles();refreshComponentLibrary();stageRefreshChoices();window.addEventListener("optimum-created-parts-updated",refreshComponentLibrary);
  const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
  const originalSelectSection=()=>{};
