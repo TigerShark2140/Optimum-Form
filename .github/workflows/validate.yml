@@ -1317,14 +1317,11 @@ jobs:
             }
             console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
           }
-          await page.locator('#parts-tab').click();
-          await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
-          await page.locator('#viewer-parts-sex').selectOption('female');
-          await page.locator('#apparel-panel details[data-widget-id="appearance-female-parts"]').evaluate(element => { element.open = true; });
-          const femaleGenitalia = page.locator('[data-appearance-kind="genitalia"][data-appearance-sex="female"]').first();
-          await femaleGenitalia.selectOption('stl-female-191644-vunn');
           await page.locator('#female-tab').click();
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
+          await page.evaluate(() => {
+            if (!window.__optimumAppearance?.set?.('female', 'genitalia', 'stl-female-191644-vunn')) throw new Error('Female model anatomy compatibility selection was rejected.');
+          });
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.femaleSTLBindingState?.();
             return state?.loaded && state.skinBound && state.sharesApprovedRig;
