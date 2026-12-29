@@ -2754,6 +2754,7 @@ $("#parts-save-new-part")?.addEventListener("click",saveCombinedPart);
 partsWeldButton?.addEventListener("click",weldSelectedAssembly);
 $("#control-weld-mesh")?.addEventListener("click",()=>{
  const sourceSection=activeSection;
+ if(sourceSection!=="parts")$("#parts-tab")?.click();
  if(sourceSection==="male"||sourceSection==="female"){
   const desired=sourceSection==="male"?"male-body":"female-body";
   const current=partsTargetSelect?.value||"none";
@@ -2761,7 +2762,6 @@ $("#control-weld-mesh")?.addEventListener("click",()=>{
    if(partsTargetSelect){partsTargetSelect.value=desired;partsTargetSelect.dispatchEvent(new Event("change"));}
   }
  }
- if(sourceSection!=="parts")$("#parts-tab")?.click();
  partsWeldButton?.click();
 });
 $("#parts-load-created-part")?.addEventListener("click",loadCreatedPart);
