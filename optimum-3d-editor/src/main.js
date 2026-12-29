@@ -332,7 +332,7 @@ canvas.addEventListener("pointerdown",event=>{
     }
    }
   }
-  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
+  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
    clearExplicitSelectionHighlight();
    if(attachedTarget&&(activeSection==="male"||activeSection==="female"))setAttachedPartSelection(attachedTarget);else{if(attachedPartSelection)setAttachedPartSelection(null);selectPartsMesh(target);}
    applyExplicitSelectionHighlight(target);setSelectItemMode(false);const rotateButton=$("#control-rotate-object");if(rotateButton)rotateButton.disabled=false;
@@ -2732,19 +2732,21 @@ function zoomView(factor){
 $("#control-zoom-in")?.addEventListener("click",()=>zoomView(.58));
 $("#control-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
 const rotateViewButton=$("#control-rotate-view"),rotateObjectButton=$("#control-rotate-object");
-const paintColourPicker=$("#control-paint-colour");
 const syncUniversalPaintTone=()=>{
- if(!paintColourPicker)return;
- paintColourPicker.dataset.userSelected="true";
- window.__optimumUniversalPaintTone=paintColourPicker.value;
+ const picker=$("#control-paint-colour");
+ if(!picker)return;
+ picker.dataset.userSelected="true";
+ window.__optimumUniversalPaintTone=picker.value;
  const sex=activeSection==="female"||activeSection==="parts"&&(partsTargetSelect?.value==="female-body"||$("#viewer-parts-sex")?.value==="female")?"female":"male";
- // The same wheel controls garment colour and the brush tone; no duplicate
- // clothing/nipple/genital colour pickers are needed in the side panels.
- window.__optimumAppearance?.set?.(sex,"clothingColor",paintColourPicker.value);
- window.__optimumAppearance?.setParts?.(sex,"clothingColor",paintColourPicker.value);
+ // Resolve the wheel at event time because the Control Centre may be rebuilt
+ // when tabs/widgets change; never keep a stale input element reference.
+ window.__optimumAppearance?.set?.(sex,"clothingColor",picker.value);
+ window.__optimumAppearance?.setParts?.(sex,"clothingColor",picker.value);
 };
-paintColourPicker?.addEventListener("input",syncUniversalPaintTone);
-paintColourPicker?.addEventListener("change",syncUniversalPaintTone);
+// Delegate events so the universal wheel keeps working if its control is
+// replaced while the Control Centre or a tab is being refreshed.
+document.addEventListener("input",event=>{if(event.target?.id==="control-paint-colour")syncUniversalPaintTone();},true);
+document.addEventListener("change",event=>{if(event.target?.id==="control-paint-colour")syncUniversalPaintTone();},true);
 rotateViewButton?.addEventListener("click",()=>{
  const currentTool=activeSection==="parts"?partsTool:modelEditTool;
  if(!eraserRotateView&&currentTool==="erase")setControlCentreTool("select");
