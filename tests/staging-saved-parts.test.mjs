@@ -136,7 +136,10 @@ test("Staging binds saved welded skin to the matching model's cloned skeleton",(
  const add=staging.slice(staging.indexOf("const stageAddPart="),staging.indexOf("const stageDisposeItem="));
  assert.match(add,/matchingRigs=stageItems\.filter\(item=>item\.kind!==\"part\"&&item\.sex===record\.sex&&item\.modelId===record\.modelId\)/);
  assert.match(add,/new THREE\.SkinnedMesh\(geometry,material\)/);
- assert.match(add,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
+ assert.match(add,/const boneIndexMap=sourceBoneNames\.map\(name=>stageBoneIndex\.get\(name\)\)/);
+ assert.match(add,/new Set\(sourceBoneNames\)\.size!==sourceBoneNames\.length/);
+ assert.match(add,/const mappedSkinIndices=skinIndices\.map\(index=>boneIndexMap\[index\]\)/);
+ assert.match(add,/new THREE\.Uint16BufferAttribute\(mappedSkinIndices,4\)/);
  assert.match(add,/rigItem\.root\.add\(root\)/);
  assert.match(add,/mesh\.bind\(skeleton,referenceMesh\.bindMatrix\.clone\(\)\.multiply\(root\.matrix\)\)/);
  assert.match(add,/rigBinding:hasSkin\?\{mesh,skeleton,baseBindMatrix:referenceMesh\.bindMatrix\.clone\(\)\}:null/);
@@ -208,7 +211,8 @@ test("Staging attached saved parts move using world-space controls and drag offs
 });
 
 test("Parts appearance widgets enforce exclusive Male/Female visibility",()=>{
- assert.match(main,/const hidden=activeSection!==\"parts\"\|\|sex!==panelSex;widget\.hidden=hidden;widget\.style\.display=hidden\?\"none\":\"\";widget\.setAttribute\(\"aria-hidden\",String\(hidden\)\)/);
+ assert.match(main,/window\.dispatchEvent\(new Event\(\"optimum-appearance-hosts-refresh\"\)\)/);
+ assert.doesNotMatch(main,/const hidden=activeSection!==\"parts\"\|\|sex!==panelSex/);
  assert.match(main,/viewerPartsSexSelect\?\.addEventListener\(\"change\",\(\)=>\{\s*viewerPartsSex=viewerPartsSexSelect\.value;\s*refreshViewerPartSelectors\(viewerPartsSex\);/);
 });
 test("Staging diagnostics expose rig identity and compare independence only between full models",()=>{
