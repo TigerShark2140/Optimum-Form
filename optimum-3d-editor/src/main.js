@@ -540,6 +540,8 @@ function appendSavedGenitaliaOptions(select,sex){
   const explicitSex=record.sex==="male"||record.sex==="female"?record.sex:null;
   const targetSex=explicitSex|| (target==="female-body"?"female":target==="male-body"||target==="legacy-1"||target==="external"||record.category==="genitalia"?"male":"other");
   if(targetSex!=="other"&&targetSex!==sex)return;
+  const activeModelId=sex==="female"?femaleBodyModelId:maleBodyModelId;
+  if(record.modelId&&activeModelId&&record.modelId!==activeModelId)return;
   entries.push({kind,index,name:record.name,category:record.category||"body-parts"});
  };
  readBodyComponents().forEach((record,index)=>{if(record.payloadKey||record.payload||record.attributes?.position)add("body",index,record);});
@@ -1570,7 +1572,8 @@ function populateCreatedParts(){
  if(!partsCreatedSelect)return;const parts=readCreatedParts(),category=partsCreatedCategoryFilter?.value||"all",sex=partsCreatedSexFilter?.value||"all",previous=partsCreatedSelect.value;partsCreatedSelect.innerHTML="";
  const visible=parts.map((part,index)=>({part,index})).filter(({part})=>{
   const partCategory=part.category||"body-parts",partSex=part.sex||(part.target==="male-body"||part.target==="legacy-1"?"male":part.target==="female-body"?"female":"other");
-  return(category==="all"||partCategory===category)&&(sex==="all"||partSex===sex);
+  const activeModelId=partsTargetSelect?.value==="female-body"?femaleBodyModelId:partsTargetSelect?.value==="male-body"||partsTargetSelect?.value==="legacy-1"?maleBodyModelId:"";
+  return(category==="all"||partCategory===category)&&(sex==="all"||partSex===sex)&&(!part.modelId||!activeModelId||part.modelId===activeModelId);
  });
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=visible.length?"Choose a created part":parts.length?"No parts match these filters":"No created parts yet";partsCreatedSelect.append(placeholder);
  visible.forEach(({part,index})=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Body Parts");partsCreatedSelect.append(option);});
@@ -1987,7 +1990,7 @@ function saveCombinedPart(){
  if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"";
  if(!category){partsMessage("Choose a category before saving this part.");partsNewPartCategory?.focus();return;}
- const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other";const record={version:5,name,category,sex,target,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",modelId=sex==="male"?maleBodyModelId:sex==="female"?femaleBodyModelId:"";const record={version:6,name,category,sex,target,modelId,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
  if(old>=0)parts[old]=record;else parts.push(record);
  const serialized=JSON.stringify(parts);
@@ -3747,6 +3750,7 @@ function select(tab){
   }
   if(choice.startsWith("created:")){
    const index=Number(choice.slice(8)),record=readCreatedParts()[index];if(!record||!record.geometry?.positions?.length){partStatus.textContent="That saved part is no longer available.";return;}
+   const activeModelId=activeSection==="male"?maleBodyModelId:femaleBodyModelId;if(record.modelId&&activeModelId&&record.modelId!==activeModelId){partStatus.textContent="This part was saved for a different model version. Switch to that model to attach it.";return;}
    if(record.sex&&record.sex!=="other"&&record.sex!==activeSection){partStatus.textContent="This part was saved for the "+record.sex+" model. Open the matching model tab to attach it.";return;}
    if(activeSection==="male"&&(record.target==="legacy-1"||record.target==="external")){
     const container=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
