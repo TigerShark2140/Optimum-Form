@@ -45,6 +45,8 @@ test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-atta
   assert.match(main, /const dragObject=legacyTarget\?legacyAnatomyRoot:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\);if\(!partsDragState\.legacyTarget\)syncPartTransformControls\(\)/);
   assert.ok(main.includes('selectMoveButton?.addEventListener("click",()=>setSelectItemMode(!selectItemMode))'));
+  assert.match(main, /if\(!object\.isMesh\|\|object\.userData\.explicitSelectionMaterials\)return/);
+  assert.doesNotMatch(main, /if\(!object\.isMesh\|\|object\.userData\.explicitSelectionMaterials\|\|object\.userData\.attachedPartOriginalMaterials\)return/);
  assert.match(main, /activeSection==="male"&&legacyAnatomyRoot\.visible\?\[legacyAnatomyRoot\]:\[\]/);
 });
 
