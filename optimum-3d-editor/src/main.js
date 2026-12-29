@@ -285,8 +285,35 @@ let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skin";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
-let rotateObjectMode=false,rotateObjectDrag=null;
+let rotateObjectMode=false,rotateObjectDrag=null,selectItemMode=false,explicitlySelectedObject=null;
+function clearExplicitSelectionHighlight(){
+ const previous=explicitlySelectedObject;if(!previous)return;
+ previous.traverse?.(object=>{if(object.userData?.explicitSelectionMaterials){object.material=object.userData.explicitSelectionMaterials;delete object.userData.explicitSelectionMaterials;}});
+ if(previous.isMesh&&previous.userData?.explicitSelectionMaterials){previous.material=previous.userData.explicitSelectionMaterials;delete previous.userData.explicitSelectionMaterials;}
+}
+function applyExplicitSelectionHighlight(target){
+ clearExplicitSelectionHighlight();explicitlySelectedObject=target||null;if(!target)return;
+ const tint=object=>{if(!object.isMesh||object.userData.explicitSelectionMaterials)return;const original=object.material;object.userData.explicitSelectionMaterials=original;const blue=material=>{const copy=material.clone();if(copy.emissive){copy.emissive.set("#087dff");copy.emissiveIntensity=Math.max(Number(copy.emissiveIntensity)||0,.85);}else if(copy.color)copy.color.lerp(new THREE.Color("#087dff"),.58);return copy;};object.material=Array.isArray(original)?original.map(blue):blue(original);};
+ if(target.isGroup)target.traverse(tint);else tint(target);
+}
+function setSelectItemMode(enabled){
+ selectItemMode=!!enabled;const button=$("#control-select-move");
+ if(button){button.setAttribute("aria-pressed",String(selectItemMode));button.textContent=selectItemMode?"Tap an Item…":"Select Item";}
+ const status=$("#control-centre-status");if(status)status.textContent=selectItemMode?"Tap the item you want to select. It will highlight blue; then activate Rotate Object.":explicitlySelectedObject?"Selected item is highlighted blue. Activate Rotate Object when ready.":"Select Item is off.";
+}
 canvas.addEventListener("pointerdown",event=>{
+ if(selectItemMode&&!rotateObjectMode){
+  event.preventDefault();event.stopImmediatePropagation();let candidates=[];
+  if(activeSection==="staging"){const staging=window.__optimum3DStaging;candidates=staging?.selectableRoots?.()||staging?.roots?.()||[];}
+  else if(activeSection==="parts")candidates=[...getCurrentEditableMeshes(),...attachedPartMeshes.male,...attachedPartMeshes.female].filter(Boolean);
+  else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...(attachedPartMeshes[activeSection]||[])].filter(Boolean);
+  const unique=[...new Set(candidates)],hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
+  if(hit){const attached=(activeSection==="male"||activeSection==="female")?(attachedPartMeshes[activeSection]||[]):[],attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
+   if(attachedTarget)setAttachedPartSelection(attachedTarget);else{if(attachedPartSelection)setAttachedPartSelection(null);selectPartsMesh(target);}
+   applyExplicitSelectionHighlight(target);setSelectItemMode(false);const rotateButton=$("#control-rotate-object");if(rotateButton)rotateButton.disabled=false;
+  }else{const status=$("#control-centre-status");if(status)status.textContent="No selectable item was hit. Tap directly on the item.";}
+  return;
+ }
  if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")&&attachedPartMeshes[activeSection]?.length){
   const candidates=(attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection]).filter(Boolean);
   const legacyRoot=activeSection==="male"&&legacyAnatomyRoot.visible&&(attachedPartSelection===legacyAnatomyRoot||attachedPartMeshes.male.includes(legacyAnatomyRoot))?legacyAnatomyRoot:null;
@@ -2688,8 +2715,9 @@ rotateViewButton?.addEventListener("click",()=>{
  if(status)status.textContent=eraserRotateView?"Camera rotation is on. Turn it off to work on a surface without orbiting the view.":"Camera rotation is off; zoom controls remain available.";
 });
 rotateObjectButton?.addEventListener("click",()=>{
+ if(!rotateObjectMode&&!explicitlySelectedObject){const status=$("#control-centre-status");if(status)status.textContent="Tap Select Item, then tap the item you want to rotate.";return;}
  rotateObjectMode=!rotateObjectMode;controls.enableRotate=eraserRotateView&&!rotateObjectMode;rotateObjectButton.setAttribute("aria-pressed",String(rotateObjectMode));rotateObjectButton.textContent=rotateObjectMode?"Rotate Object: On":"Rotate Object";
- const target=activeSection==="staging"?window.__optimum3DStaging?.selectedRoot?.():attachedPartSelection||selectedPartMesh;
+ const target=explicitlySelectedObject;
  if(rotateObjectMode&&!target){rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton.setAttribute("aria-pressed","false");rotateObjectButton.textContent="Rotate Object";const status=$("#control-centre-status");if(status)status.textContent="Select a part first.";return;}
  if(rotateObjectMode)showRotateGizmo(target);else clearRotateGizmo();const status=$("#control-centre-status");if(status)status.textContent=rotateObjectMode?"Drag one of the X, Y or Z orientation rings to rotate the selected part.":"Rotation saved. The part keeps its new orientation.";
 });
@@ -2791,7 +2819,7 @@ function setControlCentreTool(tool){
  }
  syncControlCentreModes();
 }
-selectMoveButton?.addEventListener("click",()=>setControlCentreTool((activeSection==="parts"?partsTool:modelEditTool)==="move"?"select":"move"));
+selectMoveButton?.addEventListener("click",()=>setSelectItemMode(!selectItemMode));
 $("#control-paint-toggle")?.addEventListener("click",()=>{if(activeSection==="parts")setControlCentreTool(partsTool==="paint"?"select":"paint");else if((activeSection==="male"||activeSection==="female")&&activeLayer==="skin")setControlCentreTool(modelEditTool==="paint"?"select":"paint");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to paint.";return;}});
 $("#control-paint-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="paint-face"?"select":"paint-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to paint one triangle.";return;}});
 $("#control-paint-colour")?.addEventListener("input",event=>{event.target.dataset.userSelected="true";window.__optimumUniversalPaintTone=event.target.value;const status=$("#control-centre-status");if(status)status.textContent="Paint colour selected: "+event.target.value.toUpperCase()+". Choose Paint Triangle or Paint Brush, then tap or brush the model.";});
