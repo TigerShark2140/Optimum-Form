@@ -2381,8 +2381,29 @@ function erasePartsAt(event){
  const meshes=getCurrentEditableMeshes();
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
  const raycaster=new THREE.Raycaster();camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);raycaster.setFromCamera(pointer,camera);
- const hit=meshes.length?raycaster.intersectObjects(eraserStrokeMesh?[eraserStrokeMesh]:meshes,false)[0]:null;
- window.__optimumEraserDebug={section:activeSection,tool:activeSection==="parts"?partsTool:modelEditTool,rotateView:eraserRotateView,meshCount:meshes.length,canvasRect:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},pointer:{x:event.clientX,y:event.clientY},hit:!!hit,hitName:hit?.object?.name||null,faceIndex:hit?.faceIndex??null};
+ let hit=meshes.length?raycaster.intersectObjects(eraserStrokeMesh?[eraserStrokeMesh]:meshes,false)[0]:null;
+ // Some mobile/browser combinations miss the raycast for skinned meshes even
+ // when the pointer is placed on a point projected from that exact surface.
+ // Fall back to the nearest projected triangle centroid on the selected mesh.
+ if(!hit&&!eraserStrokeMesh&&selectedPartMesh&&meshes.includes(selectedPartMesh)){
+  const mesh=selectedPartMesh,geometry=mesh.geometry,position=geometry?.getAttribute("position"),index=geometry?.getIndex();
+  if(position){
+   mesh.updateWorldMatrix(true,false);camera.updateMatrixWorld(true);
+   const faceCount=(index?.count||position.count)/3;let nearest=null,nearestPixels=Infinity;
+   const stride=Math.max(1,Math.floor(faceCount/2400));
+   const readVertex=vertex=>mesh.getVertexPosition?mesh.getVertexPosition(vertex,new THREE.Vector3()):new THREE.Vector3().fromBufferAttribute(position,vertex);
+   for(let face=0;face<faceCount;face+=stride){
+    const a=index?index.getX(face*3):face*3,b=index?index.getX(face*3+1):face*3+1,c=index?index.getX(face*3+2):face*3+2;
+    const point=readVertex(a).add(readVertex(b)).add(readVertex(c)).multiplyScalar(1/3);
+    mesh.localToWorld(point);const projected=point.clone().project(camera);
+    const x=rect.left+(projected.x+1)*rect.width/2,y=rect.top+(1-projected.y)*rect.height/2;
+    const pixels=Math.hypot(x-event.clientX,y-event.clientY);
+    if(pixels<nearestPixels){nearestPixels=pixels;nearest={object:mesh,faceIndex:face,point};}
+   }
+   if(nearest&&nearestPixels<=28)hit=nearest;
+  }
+ }
+ window.__optimumEraserDebug={section:activeSection,tool:activeSection==="parts"?partsTool:modelEditTool,rotateView:eraserRotateView,meshCount:meshes.length,canvasRect:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},pointer:{x:event.clientX,y:event.clientY},hit:!!hit,hitName:hit?.object?.name||null,faceIndex:hit?.faceIndex??null,fallback:!!hit&&!hit.distance};
  if(!hit)return false;
  const mesh=hit.object;if(eraserStrokeActive&&!eraserStrokeMesh)eraserStrokeMesh=mesh;ensurePartsBase(mesh);const hitCurrentFace=Number.isInteger(hit.faceIndex)?hit.faceIndex:-1,hitBaseFace=hitCurrentFace>=0?(mesh.userData.partsCurrentFaceMap?.[hitCurrentFace]??hitCurrentFace):-1;
  if(!eraserStrokeSnapshot)eraserStrokeSnapshot=captureEraserState(mesh);
