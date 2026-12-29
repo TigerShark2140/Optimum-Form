@@ -2162,7 +2162,7 @@ function loadCreatedPart(){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
   const material=source?(Array.isArray(source.material)?source.material[0].clone():source.material.clone()):new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
-  let mesh;
+  let mesh,loadedSkeleton=null;
   if(record.geometry.skinIndices&&record.geometry.skinWeights){
    const skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||getPartsMeshes(root).find(item=>item.isSkinnedMesh&&item.skeleton)?.skeleton||null;
    const boneNames=skeleton?.bones?.map(bone=>bone.name)||[];
@@ -2170,11 +2170,11 @@ function loadCreatedPart(){
    if(record.geometry.skinIndices.length!==geometry.getAttribute("position").count*4||record.geometry.skinWeights.length!==record.geometry.skinIndices.length){partsMessage("The saved skin-weight data is incomplete. The part was not loaded.");return;}
    geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(record.geometry.skinIndices,4));
    geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(record.geometry.skinWeights,4));
-   mesh=new THREE.SkinnedMesh(geometry,material);mesh.frustumCulled=false;
+   loadedSkeleton=skeleton;mesh=new THREE.SkinnedMesh(geometry,material);mesh.frustumCulled=false;
   }else mesh=new THREE.Mesh(geometry,material);
   mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;
   mesh.userData={isWeldedPart:true,isIndependentDuplicate:true,partsSourceIndex:-1,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getAttribute("position").count/3},(_,index)=>index)};
-  group.add(mesh);group.updateWorldMatrix(true,true);if(mesh.isSkinnedMesh)mesh.bind(mesh.skeleton);group.userData.meshUnionComplete=true;
+  group.add(mesh);group.updateWorldMatrix(true,true);if(loadedSkeleton)mesh.bind(loadedSkeleton);group.userData.meshUnionComplete=true;
  }else{
   const baseMeshes=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate);
   for(const data of record.components||[]){
