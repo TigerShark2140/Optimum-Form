@@ -788,6 +788,36 @@ jobs:
           }, selectedPaintPoint);
           const paintedBody = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (paintedBody.tool !== 'paint' || paintedBody.bodyEditState?.paintedMeshes < 1 || paintedBody.bodyEditState?.paintedVertices < 3 || paintedBody.bodyEditState?.paintTone !== '#b77a5a') throw new Error('Selected-tone paint brush did not colour editable body vertices: ' + JSON.stringify(paintedBody.bodyEditState));
+          // Verify the universal wheel actually drives the Parts Editor brush,
+          // not just the appearance colour state.
+          await page.locator('#control-paint-colour').fill('#2e86d1');
+          await page.evaluate(({x,y}) => {
+            const canvas = document.querySelector('#model-canvas');
+            canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true }));
+            canvas.dispatchEvent(new PointerEvent('pointerup', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true }));
+          }, selectedPaintPoint);
+          const universalPaint = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (universalPaint.bodyEditState?.paintTone !== '#2e86d1') throw new Error('Universal colour wheel did not control the Parts Editor brush: ' + JSON.stringify(universalPaint.bodyEditState));
+          await page.locator('#parts-tool').selectOption('select');
+          await page.locator('#control-rotate-object').click();
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.rotateGizmoState?.();
+            return state?.active && state?.target && state.axes.length === 3;
+          }, null, { timeout: 15000 });
+          for (const axis of ['x','y','z']) {
+            const point = await page.evaluate(axis => window.__optimumPartsEditor.rotateRingPoint(axis), axis);
+            if (!point) throw new Error('Could not find an on-screen hit point for the ' + axis.toUpperCase() + ' orientation ring.');
+            await page.evaluate(({x,y,axis}) => {
+              const canvas = document.querySelector('#model-canvas');
+              canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:10, bubbles:true, cancelable:true }));
+              const drag = axis === 'y' ? {x:x+24,y} : {x,y:y+24};
+              canvas.dispatchEvent(new PointerEvent('pointermove', { clientX:drag.x, clientY:drag.y, pointerId:10, bubbles:true, cancelable:true }));
+              canvas.dispatchEvent(new PointerEvent('pointerup', { clientX:drag.x, clientY:drag.y, pointerId:10, bubbles:true, cancelable:true }));
+            }, point);
+            const rotationCheck = await page.evaluate(() => window.__optimumPartsEditor.state().selectedRotation);
+            if (!rotationCheck || Math.abs(rotationCheck[['x','y','z'].indexOf(axis)]) < 0.1) throw new Error('Dragging the ' + axis.toUpperCase() + ' ring did not rotate the selected object: ' + JSON.stringify(rotationCheck));
+          }
+          await page.locator('#control-rotate-object').click();
           await page.locator('#parts-tool').selectOption('select');
           await page.locator('#male-tab').click();
           await page.locator('#model-save-name').fill('CI Painted Skin Model');
