@@ -810,10 +810,11 @@ jobs:
           }, selectionPoint);
           const explicitSelection = await page.evaluate(() => ({
             selected: window.__optimumPartsEditor.state().explicitlySelectedName,
+            blue: window.__optimumPartsEditor.state().explicitSelectionBlue,
             rotateEnabled: !document.querySelector('#control-rotate-object').disabled,
             selectMode: document.querySelector('#control-select-move').getAttribute('aria-pressed')
           }));
-          if (!explicitSelection.selected || !explicitSelection.rotateEnabled || explicitSelection.selectMode !== 'false') throw new Error('Select Item did not select and highlight an item before rotation: ' + JSON.stringify(explicitSelection));
+          if (!explicitSelection.selected || !explicitSelection.blue || !explicitSelection.rotateEnabled || explicitSelection.selectMode !== 'false') throw new Error('Select Item did not select and blue-highlight an item before rotation: ' + JSON.stringify(explicitSelection));
           await page.locator('#control-rotate-object').click();
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.rotateGizmoState?.();
