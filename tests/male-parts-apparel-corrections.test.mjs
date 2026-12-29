@@ -33,7 +33,7 @@ test("appearance editing remains in Parts & Apparel while redundant model-tab wi
   assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
   assert.doesNotMatch(html, /data-widget-id="parts-library"/);
   assert.match(html, /<div hidden aria-hidden="true"><select id="model-part-library"/);
-  assert.match(html, /<label>Genitalia<select id="viewer-part-genitalia"/);
+  assert.match(html, /<label>Model Parts<select id="viewer-part-genitalia"/);
   assert.match(html, /value="external">External anatomy/);
   assert.match(main, /beginMaleAppearanceDrag/);
   assert.match(main, /moveMaleAppearanceDrag/);
