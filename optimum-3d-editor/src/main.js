@@ -1694,7 +1694,9 @@ async function weldSelectedAssembly(){
   result.geometry.computeVertexNormals();result.geometry.computeBoundingBox();result.geometry.computeBoundingSphere();
  }
  const sourceChildren=[...group.children];
- for(const child of sourceChildren)root.attach(child);
+ // Keep the independent source copies intact for recovery, but hide them once
+ // the single welded surface replaces the assembly in the viewer.
+ for(const child of sourceChildren){root.attach(child);child.visible=false;}
  const material=Array.isArray(result.material)?result.material[0]:result.material;
  if(result.skinIndex&&result.skinWeight){
   result.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(result.skinIndex,4));
