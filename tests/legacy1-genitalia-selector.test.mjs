@@ -62,3 +62,13 @@ test("Weld Mesh joins the placed assembly to its category bone and preserves tha
   assert.match(main, /Choose the new part's category before welding/);
   assert.doesNotMatch(await read("../optimum-3d-editor/index.html"), /id="weld-position-[xyz]"/);
 });
+
+test("bone-attached Legacy 1 welds remain selectable without breaking their skeleton parent", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const editor = main.slice(main.indexOf("function getCurrentEditableMeshes()"), main.indexOf("function resetIndependentEditableCopy()"));
+  assert.match(editor, /combinedPartGroups[\s\S]*?filter\(group=>group\.userData\?\.anchorTarget===target\)/);
+  assert.match(editor, /flatMap\(group=>getPartsMeshes\(group\)\)/);
+  assert.match(editor, /new Set\(\[\.\.\.rootMeshes,\.\.\.anchoredMeshes\]\)/);
+  assert.match(editor, /mesh\.userData\?\.isWeldedPart\?mesh:makeIndependentEditableCopy\(mesh\)/);
+  assert.match(main, /anchorBone\.attach\(group\)/);
+});
