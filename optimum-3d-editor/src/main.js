@@ -3145,7 +3145,7 @@ resize();animate();void loadMaleModel();
   panel.append(stagingPanel);
   const stageItems=[];let stageSelected=null,stageDrag=null,stageBox=null;
   const stagePartChoice=document.getElementById("stage-part-choice");
-  const stageCreatedParts=()=>{try{const rows=JSON.parse(localStorage.getItem("optimum-3d-editor-created-parts-v1")||"[]");return Array.isArray(rows)?rows.filter(row=>{const positions=row.geometry?.positions;return Array.isArray(positions)&&positions.length>=9&&positions.length%9===0&&positions.length/9<=20000&&positions.every(value=>Number.isFinite(value));}):[];}catch(_){return[];}};
+  const stageCreatedParts=()=>{try{const rows=JSON.parse(localStorage.getItem("optimum-3d-editor-created-parts-v1")||"[]");return Array.isArray(rows)?rows.filter(row=>{const geometry=row.geometry||{},positions=geometry.positions,hasIndices=Array.isArray(geometry.skinIndices),hasWeights=Array.isArray(geometry.skinWeights),skinValid=hasIndices===hasWeights&&(!hasIndices||(geometry.skinIndices.length===positions?.length/3*4&&geometry.skinWeights.length===geometry.skinIndices.length&&geometry.skinIndices.every(value=>Number.isInteger(value)&&value>=0&&value<=65535)&&geometry.skinWeights.every(value=>Number.isFinite(value)&&value>=0)&&Array.isArray(geometry.skeletonBoneNames)&&geometry.skeletonBoneNames.length>0&&geometry.skeletonBoneNames.every(name=>typeof name==="string"&&name.length>0)));return Array.isArray(positions)&&positions.length>=9&&positions.length%9===0&&positions.length/9<=20000&&positions.every(value=>Number.isFinite(value))&&skinValid;}):[];}catch(_){return[];}};
   const stageRefreshParts=()=>{const previous=stagePartChoice.value;stagePartChoice.innerHTML="";const rows=stageCreatedParts();const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a created part":"No saved parts yet";stagePartChoice.append(empty);rows.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Body Parts");stagePartChoice.append(option);});if([...stagePartChoice.options].some(option=>option.value===previous))stagePartChoice.value=previous;};
   const stageProfilesKey="optimum-3d-editor-model-profiles-v1",stageScenesKey="optimum-3d-editor-scenes-v1";
   // Keep existing offline profiles and scenes intact; unavailable model references are reported during load.
@@ -3191,17 +3191,40 @@ resize();animate();void loadMaleModel();
    item.root.traverse(node=>{if(node.isBone&&bodyRotations.has(node.name)){const rotation=bodyRotations.get(node.name);resetPosingBodyJoint(node);setPosingBodyJoint(THREE,node,"x",Number(rotation[0])||0);setPosingBodyJoint(THREE,node,"y",Number(rotation[1])||0);setPosingBodyJoint(THREE,node,"z",Number(rotation[2])||0);}});
   };
   const stageAddPart=(record)=>{
-   if(!record?.geometry?.positions?.length){stageStatus.textContent="That saved part has no usable welded geometry.";return;}
-   if(stageItems.length>=12){stageStatus.textContent="A scene is limited to twelve total objects for iPhone performance.";return;}
-   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+   const positions=record?.geometry?.positions;
+   if(!Array.isArray(positions)||positions.length<9||positions.length%9!==0||positions.length/9>20000||!positions.every(Number.isFinite)){stageStatus.textContent="That saved part has no usable welded geometry.";return null;}
+   if(stageItems.length>=12){stageStatus.textContent="A scene is limited to twelve total objects for iPhone performance.";return null;}
+   const skinIndices=record.geometry.skinIndices,skinWeights=record.geometry.skinWeights,hasSkin=Array.isArray(skinIndices)&&Array.isArray(skinWeights),needsRig=hasSkin||!!record.anchorBoneName;
+   if(Boolean(skinIndices)!==Boolean(skinWeights)){stageStatus.textContent="That saved part has incomplete skin weights and cannot be staged safely.";return null;}
+   let rigItem=null,anchorBone=null,skeleton=null;
+   if(needsRig){
+    rigItem=stageItems.find(item=>item.kind!=="part"&&item.sex===record.sex&&item.modelId===record.modelId);
+    if(!rigItem){stageStatus.textContent="Add the matching "+(record.sex==="female"?"Female":"Male")+" model version to Staging before adding this attached part.";return null;}
+    rigItem.root.updateWorldMatrix(true,true);
+    if(hasSkin){
+     rigItem.root.traverse(node=>{if(!skeleton&&node.isSkinnedMesh&&node.skeleton)skeleton=node.skeleton;});
+     const boneNames=skeleton?.bones?.map(bone=>bone.name)||[];
+     if(!skeleton||JSON.stringify(boneNames)!==JSON.stringify(record.geometry.skeletonBoneNames||[])){stageStatus.textContent="This saved part uses a different skeleton from the staged model. Add its original model version first.";return null;}
+     if(skinIndices.length!==positions.length/3*4||skinWeights.length!==skinIndices.length||skinIndices.some(value=>!Number.isInteger(value)||value<0||value>=skeleton.bones.length)||skinWeights.some(value=>!Number.isFinite(value)||value<0)){stageStatus.textContent="The saved part's skin weights do not match the staged skeleton.";return null;}
+     for(let vertex=0;vertex<positions.length/3;vertex++){const offset=vertex*4,sum=skinWeights[offset]+skinWeights[offset+1]+skinWeights[offset+2]+skinWeights[offset+3];if(!(sum>0)||Math.abs(sum-1)>.001){stageStatus.textContent="The saved part contains invalid bone weights and cannot be staged safely.";return null;}}
+    }else{
+     rigItem.root.traverse(node=>{if(!anchorBone&&node.isBone&&node.name===record.anchorBoneName)anchorBone=node;});
+     if(!anchorBone){stageStatus.textContent="The saved part's attachment bone is missing from the staged model.";return null;}
+    }
+   }
+   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+   if(hasSkin){geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));}
+   geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
    const root=new THREE.Group();root.name=record.name||"Saved part";root.userData.stagePart=true;
    const material=new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72,metalness:.02});
-   const mesh=new THREE.Mesh(geometry,material);mesh.name=root.name;mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
-   root.position.set((stageItems.length%2===0?-.48:.48),0,Math.floor(stageItems.length/2)*.08);scene.add(root);
-   const item={root,map:new Map(),sex:null,kind:"part",name:root.name,partRef:{name:record.name,category:record.category||"body-parts",target:record.target}};
-   stageItems.push(item);stageSelectItem(item);stageFrame();stageStatus.textContent="Added saved part “"+item.name+"” as an independent scene object. Move and scale it with the selected-object controls.";
+   const mesh=hasSkin?new THREE.SkinnedMesh(geometry,material):new THREE.Mesh(geometry,material);mesh.name=root.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh);
+   if(hasSkin){rigItem.root.add(root);root.position.fromArray(record.anchorTransform?.position||[0,0,0]);root.quaternion.fromArray(record.anchorTransform?.quaternion||[0,0,0,1]);root.scale.fromArray(record.anchorTransform?.scale||[1,1,1]);root.updateWorldMatrix(true,true);mesh.updateMatrixWorld(true);mesh.bind(skeleton,mesh.matrixWorld.clone());}
+   else if(anchorBone){anchorBone.add(root);root.position.fromArray(record.anchorTransform?.position||[0,0,0]);root.quaternion.fromArray(record.anchorTransform?.quaternion||[0,0,0,1]);root.scale.fromArray(record.anchorTransform?.scale||[1,1,1]);}
+   else{root.position.set((stageItems.length%2===0?-.48:.48),0,Math.floor(stageItems.length/2)*.08);scene.add(root);}
+   const item={root,map:new Map(),sex:record.sex||null,kind:"part",name:root.name,partRef:{name:record.name,category:record.category||"body-parts",target:record.target},rigModelRef:rigItem?{sex:rigItem.sex,modelId:rigItem.modelId}:null};
+   stageItems.push(item);stageSelectItem(item);stageFrame();stageStatus.textContent="Added saved part “"+item.name+"” as an independent scene object. Move and scale it with the selected-object controls.";return item;
   };
-  const stageDisposeItem=item=>{if(!item)return;scene.remove(item.root);if(item.kind!=="part")return;item.root.traverse(node=>{node.geometry?.dispose?.();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material?.dispose?.());});};
+  const stageDisposeItem=item=>{if(!item)return;item.root.removeFromParent();if(item.kind!=="part")return;item.root.traverse(node=>{node.geometry?.dispose?.();const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material?.dispose?.());});};
   const stageAdd=async(sex,profile=null)=>{
    if(stageItems.filter(item=>item.kind!=="part").length>=4){stageStatus.textContent="For iPhone performance, a scene is limited to four full models at once.";return null;}
    let ready=sex==="female"?femaleReady:maleReady;
