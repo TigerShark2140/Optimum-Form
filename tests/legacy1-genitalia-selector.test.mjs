@@ -15,7 +15,9 @@ test("Legacy 1 is retired from editor selectors and model notes", async () => {
 
 test("standard male skin excludes the retired Legacy 1 source regions", async () => {
   const skin = await read("../optimum-3d-editor/src/male-skin.js");
-  assert.match(skin, /partId==="FMA322817"\|\|partId==="FMA18247"/);
+  assert.match(skin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
+  assert.equal((skin.match(/if\(sensitive\.has\(partId\)\)/g)||[]).length,2);
+  assert.doesNotMatch(skin, /buildLegacyAverage|legacyGlansSplit|legacy-1-shaft|legacy-1-glans/i);
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /legacyAverageSource=\{loaded:false,retired:true\}/);
   assert.doesNotMatch(main, /const legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
