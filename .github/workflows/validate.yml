@@ -799,6 +799,21 @@ jobs:
           const universalPaint = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (universalPaint.bodyEditState?.paintTone !== '#2e86d1') throw new Error('Universal colour wheel did not control the Parts Editor brush: ' + JSON.stringify(universalPaint.bodyEditState));
           await page.locator('#parts-tool').selectOption('select');
+          if (await page.locator('#control-rotate-object').isEnabled()) throw new Error('Rotate Object must stay disabled until an item is explicitly selected.');
+          const selectionPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
+          if (!selectionPoint) throw new Error('Could not find a visible point on the item for explicit selection.');
+          await page.locator('#control-select-move').click();
+          await page.evaluate(({x,y}) => {
+            const canvas = document.querySelector('#model-canvas');
+            canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:8, bubbles:true, cancelable:true }));
+            canvas.dispatchEvent(new PointerEvent('pointerup', { clientX:x, clientY:y, pointerId:8, bubbles:true, cancelable:true }));
+          }, selectionPoint);
+          const explicitSelection = await page.evaluate(() => ({
+            selected: window.__optimumPartsEditor.state().explicitlySelectedName,
+            rotateEnabled: !document.querySelector('#control-rotate-object').disabled,
+            selectMode: document.querySelector('#control-select-move').getAttribute('aria-pressed')
+          }));
+          if (!explicitSelection.selected || !explicitSelection.rotateEnabled || explicitSelection.selectMode !== 'false') throw new Error('Select Item did not select and highlight an item before rotation: ' + JSON.stringify(explicitSelection));
           await page.locator('#control-rotate-object').click();
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.rotateGizmoState?.();
