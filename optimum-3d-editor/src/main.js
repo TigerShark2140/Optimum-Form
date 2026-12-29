@@ -522,6 +522,11 @@ window.addEventListener("optimum-appearance-change",event=>{
   return;
  }
  if(detail.sex==="female"&&detail.kind==="genitalia"){void selectFemaleAnatomy(detail.value);return;}
+ if(detail.sex==="male"&&detail.kind==="genitalia"){
+  const preset=String(detail.value||"none");
+  if(externalAnatomySelect.value!==preset){externalAnatomySelect.value=preset;externalAnatomySelect.dispatchEvent(new Event("change",{bubbles:true}));}
+  return;
+ }
  if(detail.sex&&detail.kind&&detail.kind!=="genitalia")applyAppearanceSelection(detail.sex,{[detail.kind]:detail.value});
 });
 const viewerPartSelector=$("#viewer-part-selector");
@@ -589,6 +594,12 @@ viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>
  }
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
  if(!source)return;
+ if(kind==="genitalia"&&sex==="male"&&(select.value==="none"||select.value==="legacy-1")){
+  source.value=select.value;
+  if(externalAnatomySelect.value!==select.value){externalAnatomySelect.value=select.value;externalAnatomySelect.dispatchEvent(new Event("change",{bubbles:true}));}
+  source.dispatchEvent(new Event("change",{bubbles:true}));
+  return;
+ }
  if(select.multiple){
   const selected=new Set([...select.selectedOptions].map(option=>option.value).filter(value=>value!=="none"));
   if(!selected.size)selected.add("none");
@@ -1048,11 +1059,16 @@ function selectExternalAnatomy(){
   const selected=attachedPartSelection;
   if(selected&&(selected===legacyAnatomyRoot||legacyAnatomyRoot.getObjectById(selected.id)===selected||selected===externalAnatomyRoot||externalAnatomyRoot.getObjectById(selected.id)===selected))setAttachedPartSelection(null);
   attachedPartMeshes.male=attachedPartMeshes.male.filter(item=>item!==legacyAnatomyRoot&&item!==externalAnatomyRoot&&legacyAnatomyRoot.getObjectById(item.id)!==item&&externalAnatomyRoot.getObjectById(item.id)!==item);
-  syncLegacyPelvicSurfaceVisibility();externalAnatomyStatus.textContent="Neutral anatomy selected. No optional component is attached.";
+  syncLegacyPelvicSurfaceVisibility();
+  if(window.__optimumAppearance?.state?.()?.male?.genitalia!=="none")window.__optimumAppearance?.set?.("male","genitalia","none");
+  externalAnatomyStatus.textContent="Neutral anatomy selected. No optional component is attached.";
   return;
  }
  if(preset==="legacy-1"){
-  const legacyReady=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
+  // Choosing Legacy 1 in the selector is an explicit restore action, even if
+  // the separate Parts & Apparel remove control hid it earlier.
+  partsLegacyRemoved=false;
+  const legacyReady=legacyAnatomyRoot.children.length>0;
   legacyAnatomyRoot.visible=legacyReady&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
   externalAnatomyRoot.visible=false;externalAnatomyAttached=legacyReady;
   if(legacyReady&&activeSection==="male"&&activeLayer==="skin"){
@@ -1065,6 +1081,7 @@ function selectExternalAnatomy(){
    if(attachedPartSelection===legacyAnatomyRoot)setAttachedPartSelection(null);
   }
   syncLegacyPelvicSurfaceVisibility();
+  if(window.__optimumAppearance?.state?.()?.male?.genitalia!=="legacy-1")window.__optimumAppearance?.set?.("male","genitalia","legacy-1");
   externalAnatomyStatus.textContent=legacyReady
    ?option.textContent+" selected. The complete Legacy 1 assembly is selected in blue. Drag anywhere on it to move it with the pelvis mount, or use Rotate Object."
    :"The original Average Size source mesh is still loading. Wait for the male model to finish, then select Legacy 1 again.";
@@ -3462,7 +3479,7 @@ function select(tab){
   if(modelCreatorPanel)modelCreatorPanel.hidden=!modelCreator;
   const viewerPartSelector=document.querySelector("#viewer-part-selector");
   if(viewerPartSelector)viewerPartSelector.hidden=modelCreator;
-  saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;if(section==="female"&&!femaleReady&&!modelCreator)void loadFemaleModel();if(section==="male"&&!modelCreator&&activeLayer==="skin"&&maleReady&&!maleSkinReady)void loadMaleSkin();refreshViewerPartSelectors(section==="female"?"female":section==="parts"?viewerPartsSex:"male");femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&window.__optimumAppearance?.state?.()?.female?.genitalia!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();if(modelCreator){$("#male-body-model-selector").hidden=true;$("#female-body-model-selector").hidden=true;}if(section==="parts"){syncPartsMainModelSelector();applyPartsVisibility();}syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();controls.minDistance=.035;controls.maxDistance=staging?12:6;
+  saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;if(section==="female"&&!femaleReady&&!modelCreator)void loadFemaleModel();if(section==="male"&&!modelCreator&&activeLayer==="skin"&&maleReady&&!maleSkinReady)void loadMaleSkin();refreshViewerPartSelectors(section==="female"?"female":section==="parts"?viewerPartsSex:"male");femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&window.__optimumAppearance?.state?.()?.female?.genitalia!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();if(modelCreator){$("#male-body-model-selector").hidden=true;$("#female-body-model-selector").hidden=true;}if(section==="parts"){syncPartsMainModelSelector();applyPartsVisibility();}syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();if(male&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1")selectExternalAnatomy();controls.minDistance=.035;controls.maxDistance=staging?12:6;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";syncControlCentreModes();

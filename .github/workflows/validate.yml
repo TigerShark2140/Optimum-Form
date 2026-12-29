@@ -1115,12 +1115,15 @@ jobs:
           const restoredParts = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (restoredParts.erasedFaces < 1) throw new Error('Loading a named part version did not restore its localized erasures.');
           await page.locator('#parts-tool').selectOption('select');
+          // Explicitly choose Legacy 1 for the Male skin return check; editing the part target alone does not attach it.
+          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
           const anatomyOptions = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
           if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while keeping only neutral and Legacy 1 compatibility options: ' + JSON.stringify(anatomyOptions));
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
-          const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!legacyOnMaleSkin.legacyVisible || legacyOnMaleSkin.neutralBaseVisible) throw new Error('Legacy 1 should attach without a separate neutral pelvic surface.');
+          await page.waitForFunction(() => window.__optimumPartsEditor?.state?.().legacyVisible === true, null, { timeout: 15000 }).catch(() => {});
+          const legacyOnMaleSkin = await page.evaluate(() => ({ parts: window.__optimumPartsEditor.state(), anatomy: window.__optimum3DEditor.externalAnatomyState(), legacy: window.__optimum3DEditor.legacyAnatomyState(), preset: document.querySelector("#external-anatomy-preset")?.value }));
+          if (!legacyOnMaleSkin.parts.legacyVisible || legacyOnMaleSkin.parts.neutralBaseVisible) throw new Error('Legacy 1 should attach without a separate neutral pelvic surface: ' + JSON.stringify(legacyOnMaleSkin));
           await page.locator('#parts-tab').click();
           await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
@@ -1729,7 +1732,10 @@ jobs:
           await page.addInitScript(() => {
             localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'other', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }]));
             localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Genitalia Body Component', category: 'genitalia', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }]));
-            localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([{ version: 2, name: 'CI Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }]));
+            localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([
+              { version: 2, name: 'CI Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] },
+              { version: 2, name: 'CI Second Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0.01,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }
+            ]));
           });
           await page.goto('http://127.0.0.1:8775/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
@@ -1737,11 +1743,11 @@ jobs:
           await page.locator('#skin-layer-tab').click();
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().sourceReady === true, null, { timeout: 90000 });
           if (await page.locator('[data-widget-id="parts-library"]').count()) throw new Error('The old Parts & Apparel saved-components widget is still visible on the Male tab.');
-          await page.waitForFunction(() => ['body:0','created:0','saved:0'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]') && document.querySelector('#viewer-part-genitalia option[value="' + value + '"]')), null, { timeout: 15000 });
+          await page.waitForFunction(() => ['body:0','created:0','saved:0','saved:1'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]') && document.querySelector('#viewer-part-genitalia option[value="' + value + '"]')), null, { timeout: 15000 });
           const genitaliaOptions = await page.locator('#viewer-part-genitalia option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
           const savedGenitaliaCount = await page.locator('#viewer-part-genitalia option[data-saved-genitalia="true"]').count();
-          if (savedGenitaliaCount !== 3) throw new Error('Expected the three saved genitalia components in the Model Part Selector, found ' + savedGenitaliaCount + ': ' + JSON.stringify(genitaliaOptions));
-          for (const value of ['body:0','created:0','saved:0']) {
+          if (savedGenitaliaCount !== 4) throw new Error('Expected all four saved genitalia components (body component, created part, and two saved edits) in the Model Part Selector, found ' + savedGenitaliaCount + ': ' + JSON.stringify(genitaliaOptions));
+          for (const value of ['body:0','created:0','saved:0','saved:1']) {
             if (!genitaliaOptions.some(option => option.value === value)) throw new Error('Saved genitalia component missing from Model Part Selector: ' + value + ' · ' + JSON.stringify(genitaliaOptions));
           }
           await page.locator('#viewer-part-genitalia').selectOption('created:0');
@@ -1770,8 +1776,17 @@ jobs:
           const afterPart = after.createdParts?.find(part => part.name === 'CI Created Legacy Part');
           const childDistance = beforePart && afterPart ? Math.hypot(...afterPart.worldPosition.map((value, index) => value - beforePart.worldPosition[index])) : 0;
           if (!after.selected || !after.dragEnabled || distance < .005 || childDistance < .005) throw new Error('Legacy 1 whole pelvic assembly did not remain selected and move as one object: ' + JSON.stringify({ before, after, distance, childDistance }));
+          await page.locator('#viewer-part-genitalia').selectOption('none');
+          await page.waitForFunction(() => {
+            const legacy = window.__optimum3DEditor?.legacyAnatomyState?.();
+            const attachment = window.__optimum3DEditor?.externalAnatomyState?.();
+            const appearance = window.__optimumAppearance?.state?.()?.male?.genitalia;
+            return legacy && attachment && !legacy.visible && !attachment.attached && appearance === 'none';
+          }, null, { timeout: 15000 });
+          const neutral = await page.evaluate(() => ({ legacy: window.__optimum3DEditor.legacyAnatomyState(), attachment: window.__optimum3DEditor.externalAnatomyState(), appearance: window.__optimumAppearance.state()?.male?.genitalia }));
+          if (neutral.legacy.visible || neutral.attachment.attached || neutral.appearance !== 'none') throw new Error('No genitalia · default did not remove Legacy 1 from the model: ' + JSON.stringify(neutral));
           if (errors.length) throw new Error('Task 23 browser errors: ' + errors.join('\\n'));
-          console.log('TASK_23_GENITALIA_SELECTOR_AND_LEGACY1_ASSEMBLY_DRAG', JSON.stringify({ attached: attached.visible, distance, childDistance, options: genitaliaOptions.map(option => option.value) }));
+          console.log('TASK_23_GENITALIA_SELECTOR_AND_LEGACY1_ASSEMBLY_DRAG', JSON.stringify({ attached: attached.visible, distance, childDistance, options: genitaliaOptions.map(option => option.value), neutral: !neutral.legacy.visible && !neutral.attachment.attached }));
           await browser.close();
           NODE
 
