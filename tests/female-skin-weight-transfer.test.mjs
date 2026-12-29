@@ -101,8 +101,9 @@ test("projects outside targets onto the closest triangle edge and normalizes inf
  });
  assert.equal(result.skinIndex[0],1);
  assert.equal(result.skinIndex[1],2);
+ assert.ok(Math.abs(result.skinWeight[0]-.5)<1e-6);
  assert.ok(Math.abs(result.skinWeight[1]-.5)<1e-6);
- assert.ok(Math.abs(result.skinWeight[2]-.5)<1e-6);
+ assert.ok(result.skinWeight[2]<1e-6);
  assert.ok(Math.abs(result.maxDistance-Math.sqrt(.5))<1e-6);
 });
 
