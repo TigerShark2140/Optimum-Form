@@ -362,6 +362,11 @@ canvas.addEventListener("pointerdown",event=>{
       const xs=projected.map(point=>rect.left+(point.x+1)*rect.width/2),ys=projected.map(point=>rect.top+(1-point.y)*rect.height/2);
       const left=Math.min(...xs)-14,right=Math.max(...xs)+14,top=Math.min(...ys)-14,bottom=Math.max(...ys)+14;
       if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom)hit={object:legacyAnatomyRoot};
+       // Match the projected centre used by legacyAnatomyState(). This small
+       // touch radius handles mobile rounding at the projected bounds edge.
+       const projectedCenter=mesh.localToWorld(localBounds.getCenter(new THREE.Vector3())).project(camera);
+       const centerX=rect.left+(projectedCenter.x+1)*rect.width/2,centerY=rect.top+(1-projectedCenter.y)*rect.height/2;
+       if(Math.hypot(event.clientX-centerX,event.clientY-centerY)<=48)hit={object:legacyAnatomyRoot};
      }
     }
    }
