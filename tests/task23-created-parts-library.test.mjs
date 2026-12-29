@@ -48,6 +48,8 @@ test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-atta
   assert.match(main, /if\(!object\.isMesh\|\|object\.userData\.explicitSelectionMaterials\)return/);
   assert.doesNotMatch(main, /if\(!object\.isMesh\|\|object\.userData\.explicitSelectionMaterials\|\|object\.userData\.attachedPartOriginalMaterials\)return/);
  assert.match(main, /activeSection==="male"&&legacyAnatomyRoot\.visible\?\[legacyAnatomyRoot\]:\[\]/);
+ assert.match(main, /legacyTarget=activeSection==="male"&&legacyAnatomyRoot\.visible\?resolveAttachedPartTarget\(hit\.object,\[legacyAnatomyRoot\]\)/);
+ assert.match(main, /if\(legacyTarget\)\{setAttachedPartSelection\(legacyTarget\);applyExplicitSelectionHighlight\(legacyTarget\);setSelectItemMode\(false\)/);
 });
 
 test("Model Parts selector preserves original storage indexes for body components, created parts and saved edits", () => {
