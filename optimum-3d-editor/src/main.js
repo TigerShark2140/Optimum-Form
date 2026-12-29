@@ -2649,7 +2649,7 @@ function savePartsVersion(){
  const name=partsSaveName.value.trim();if(!name){partsMessage("Enter a name before saving this edited version.");partsSaveName.focus();return;}
  try{const saves=readPartsSaves(),existing=saves.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===partsTargetSelect.value),saveIndex=existing>=0?existing:saves.length;
   const payload=capturePartsState(name);payload.category=partsNewPartCategory?.value||"body-parts";if(existing>=0)saves[existing]=payload;else saves.push(payload);
-  localStorage.setItem(partsSavesKey,JSON.stringify(saves));populatePartsSaves();partsSavedSelect.value=String(saveIndex);window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” on this device. It is now listed in the model Parts & Apparel library.");}
+  localStorage.setItem(partsSavesKey,JSON.stringify(saves));populatePartsSaves();partsSavedSelect.value=String(saveIndex);window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” as an editable version on this device.");}
  catch(error){partsMessage("Could not save this version in browser storage: "+(error?.message||String(error)));}
 }
 function loadPartsVersion(){
