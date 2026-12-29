@@ -1329,13 +1329,22 @@ jobs:
             return state?.target === 'male-body' && state.bodyEditState?.copyMeshes > 0;
           }, null, { timeout: 90000 });
           await page.locator('#control-paint-toggle').click();
+          await page.waitForFunction(() => window.__optimumPartsEditor?.state?.()?.tool === 'paint', null, { timeout: 10000 });
           const paintPoint = await page.evaluate(() => window.__optimumPartsEditor?.pickPoint?.());
           if (!paintPoint) throw new Error('Could not find a visible skin triangle for the universal paint brush test.');
           await page.mouse.click(paintPoint.x, paintPoint.y);
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.state?.()?.bodyEditState;
             return state?.paintTone === '#abc123' && state.paintedVertices > 0;
-          }, null, { timeout: 15000 });
+          }, null, { timeout: 15000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              editor: window.__optimumPartsEditor?.state?.(),
+              wheel: { value: document.querySelector('#control-paint-colour')?.value, selected: document.querySelector('#control-paint-colour')?.dataset.userSelected, globalTone: window.__optimumUniversalPaintTone },
+              point: window.__optimumPartsEditor?.pickPoint?.(),
+              status: document.querySelector('#control-centre-status')?.textContent
+            }));
+            throw new Error('Universal paint brush did not apply the selected colour: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          });
           await page.locator('#viewer-parts-sex').selectOption('female');
           if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must still switch to Female when Female is selected.');
           if (errors.length) throw new Error('Universal paint colour browser errors: ' + errors.join(' | '));
