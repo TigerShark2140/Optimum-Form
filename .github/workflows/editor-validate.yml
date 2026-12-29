@@ -1,0 +1,82 @@
+name: Validate Optimum 3D Editor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'optimum-3d-editor/**'
+      - 'tests/editor-*.test.mjs'
+      - 'tests/parts-editor.test.mjs'
+      - 'tests/task21-control-centre.test.mjs'
+      - 'tests/task23-created-parts-library.test.mjs'
+      - 'tests/external-anatomy-presets.test.mjs'
+      - 'tests/male-skin-continuous.test.mjs'
+      - 'tests/male-parts-apparel-corrections.test.mjs'
+      - 'tests/mobile-triangle-skin-painter.test.mjs'
+      - 'tests/model-creator-body-components.test.mjs'
+      - 'tests/task204-created-part-filters.test.mjs'
+      - 'tests/task4-assembly-save-restore.test.mjs'
+      - 'tests/task4-boolean-weld.test.mjs'
+  pull_request:
+    branches: [development, main]
+    paths:
+      - 'optimum-3d-editor/**'
+      - 'tests/editor-*.test.mjs'
+      - 'tests/parts-editor.test.mjs'
+      - 'tests/task21-control-centre.test.mjs'
+      - 'tests/task23-created-parts-library.test.mjs'
+      - 'tests/external-anatomy-presets.test.mjs'
+      - 'tests/male-skin-continuous.test.mjs'
+      - 'tests/male-parts-apparel-corrections.test.mjs'
+      - 'tests/mobile-triangle-skin-painter.test.mjs'
+      - 'tests/model-creator-body-components.test.mjs'
+      - 'tests/task204-created-part-filters.test.mjs'
+      - 'tests/task4-assembly-save-restore.test.mjs'
+      - 'tests/task4-boolean-weld.test.mjs'
+  workflow_dispatch:
+
+# Superseded editor commits should not consume another full test run.
+concurrency:
+  group: editor-validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  editor-quick-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-editor-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-editor-npm-
+      - name: Check Editor JavaScript module syntax
+        run: |
+          find optimum-3d-editor/src -type f -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done
+      - name: Install pinned Three.js test dependency
+        run: npm install --no-save three@0.180.0
+      - name: Run focused Editor regression tests
+        run: |
+          node --test \
+            tests/editor-*.test.mjs \
+            tests/parts-editor.test.mjs \
+            tests/task21-control-centre.test.mjs \
+            tests/task23-created-parts-library.test.mjs \
+            tests/external-anatomy-presets.test.mjs \
+            tests/male-skin-continuous.test.mjs \
+            tests/male-parts-apparel-corrections.test.mjs \
+            tests/mobile-triangle-skin-painter.test.mjs \
+            tests/model-creator-body-components.test.mjs \
+            tests/task204-created-part-filters.test.mjs \
+            tests/task4-assembly-save-restore.test.mjs \
+            tests/task4-boolean-weld.test.mjs
