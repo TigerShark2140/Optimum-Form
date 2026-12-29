@@ -189,3 +189,11 @@ test("Staging rejects ambiguous legacy part references but restores exact rig id
  assert.match(staging,/data\.rigModelRef\?\.stageId\?!matchingModels\.some\(model=>model\.stageId===data\.rigModelRef\.stageId\)/);
  assert.match(staging,/if\(data\.stageId\)item\.stageId=data\.stageId/);
 });
+
+test("Staging attached saved parts move using world-space controls and drag offsets",()=>{
+ assert.match(staging,/const stageWorldPosition=item=>item\.root\.getWorldPosition\(new THREE\.Vector3\(\)\)/);
+ assert.match(staging,/const stageSetWorldPosition=\(item,position\)=>\{const local=position\.clone\(\);if\(item\.root\.parent\)item\.root\.parent\.worldToLocal\(local\);item\.root\.position\.copy\(local\);\}/);
+ assert.match(staging,/const world=stageWorldPosition\(stageSelected\);world\[key\]=value;stageSetWorldPosition\(stageSelected,world\)/);
+ assert.match(staging,/offset:stageWorldPosition\(item\)\.sub\(stageHit\)/);
+ assert.match(staging,/const desired=stageHit\.clone\(\)\.add\(stageDrag\.offset\);stageSetWorldPosition\(stageDrag\.item,desired\)/);
+});
