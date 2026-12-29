@@ -331,6 +331,18 @@ canvas.addEventListener("pointerdown",event=>{
      if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom||Math.hypot(event.clientX-centerX,event.clientY-centerY)<=48)hit={object:legacyAnatomyRoot};
     }
    }
+   // Final mobile fallback uses the full world-space assembly bounds, which
+   // remain reliable when the skinned mesh’s local bounds do not match its pose.
+   if(!hit){
+    const bounds=new THREE.Box3().setFromObject(legacyAnatomyRoot);
+    if(!bounds.isEmpty()){
+     const rect=canvas.getBoundingClientRect(),corners=[];
+     for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).project(camera));
+     const xs=corners.map(point=>rect.left+(point.x+1)*rect.width/2),ys=corners.map(point=>rect.top+(1-point.y)*rect.height/2);
+     const left=Math.min(...xs)-22,right=Math.max(...xs)+22,top=Math.min(...ys)-22,bottom=Math.max(...ys)+22;
+     if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom)hit={object:legacyAnatomyRoot};
+    }
+   }
   }
   if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
    clearExplicitSelectionHighlight();
@@ -2695,7 +2707,17 @@ partsTargetSelect?.addEventListener("change",async()=>{
   selectExternalAnatomy();
   legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
  }
- applyPartsVisibility();refreshPartsEditor();syncPartsEmptyState();
+ applyPartsVisibility();
+ // Create protected editable copies from the selected model’s actual source list.
+ // This is explicit because a model can be loaded while its skin tab is hidden;
+ // the Parts workspace must not depend on a previous tab visit to initialize copies.
+ if(target==="male-body"||target==="female-body"){
+  const sources=target==="male-body"
+   ?(maleBodyModelId==="base-male-v1"?(malePosingBody?.visibleMeshes||[]):(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[]))
+   :(femaleBodyModelId==="base-female-v1"?(femalePosingBody?.visibleMeshes||[]):(femaleBodyModelId==="female-overlay-v1"?(femaleOverlayVariant?.visibleMeshes()||[]):(femaleStaticModels.get(femaleBodyModelId)?.visibleMeshes||[])));
+  for(const source of sources){if(source?.isMesh&&!modelEditCopies.has(source)){source.visible=true;makeIndependentEditableCopy(source);}}
+ }
+ refreshPartsEditor();syncPartsEmptyState();
  if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
  const selectedRoot=getPartsRoot();
  if(selectedRoot){
