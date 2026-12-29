@@ -1500,13 +1500,14 @@ function connectSelectedParts(){
  partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; weld again before saving.");
 }
 
-function resolveCategoryAnchorBone(root,category){
+function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
  if(!root)return null;
  const meshes=getPartsMeshes(root),skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||meshes.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)?.skeleton;
  const bones=skeleton?.bones||[];
  if(!bones.length)return null;
  const normalized=bone=>String(bone?.name||"").toLowerCase().replace(/[^a-z0-9]+/g,"");
  const rules={genitalia:["pelvis","root","hips","hip"],breasts:["chest","spine"],hair:["head","neck"],eyes:["head","neck"],clothing:["pelvis","hips","hip","root","spine"],"body-parts":["pelvis","root","spine","hips"],other:["pelvis","root","spine","hips"]};
+ if(preferredBoneName){const exact=bones.find(bone=>bone.name===preferredBoneName);if(exact)return exact;}
  for(const token of rules[category]||rules.other){const found=bones.find(bone=>normalized(bone).includes(token));if(found)return found;}
  return null;
 }
@@ -3721,15 +3722,17 @@ function select(tab){
    const index=Number(choice.slice(8)),record=readCreatedParts()[index];if(!record||!record.geometry?.positions?.length){partStatus.textContent="That saved part is no longer available.";return;}
    if(record.sex&&record.sex!=="other"&&record.sex!==activeSection){partStatus.textContent="This part was saved for the "+record.sex+" model. Open the matching model tab to attach it.";return;}
    if(activeSection==="male"&&(record.target==="legacy-1"||record.target==="external")){
-    const root=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
-    const previous=root.children.filter(child=>child.userData?.createdComponentIndex===index);previous.forEach(child=>{restoreAttachedPartMaterial(child);root.remove(child);child.geometry?.dispose?.();if(Array.isArray(child.material))child.material.forEach(material=>material?.dispose?.());else child.material?.dispose?.();});
+    const container=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
+    const anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(maleRoot,record.anchorCategory||record.category,record.anchorBoneName):null;
+    if(record.anchorBoneName&&!anchorBone){partStatus.textContent="The saved attachment bone is not available on this model. The part was not added.";return;}
+    attachedPartMeshes.male=attachedPartMeshes.male.filter(child=>{if(child.userData?.createdComponentIndex!==index)return true;restoreAttachedPartMaterial(child);child.removeFromParent();child.geometry?.dispose?.();if(Array.isArray(child.material))child.material.forEach(material=>material?.dispose?.());else child.material?.dispose?.();return false;});
     const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
-    const source=root.children.find(child=>child.isMesh&&child.material),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
-    const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other"};root.add(mesh);externalAnatomyAttached=true;
+    const source=container.children.find(child=>child.isMesh&&child.material),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
+    const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other",anchorBoneName:record.anchorBoneName||""};(anchorBone||container).add(mesh);if(record.anchorTransform){mesh.position.fromArray(record.anchorTransform.position||[0,0,0]);mesh.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);mesh.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}mesh.updateMatrixWorld(true);externalAnatomyAttached=true;
     if(record.target==="legacy-1"){externalAnatomySelect.value="legacy-1";legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{if(externalAnatomySelect.value==="none")externalAnatomySelect.value="rest-medium";legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=true;}
-    syncLegacyPelvicSurfaceVisibility();attachedPartMeshes.male=attachedPartMeshes.male.filter(item=>item.userData?.createdComponentIndex!==index);attachedPartMeshes.male.push(mesh);setAttachedPartSelection(mesh);partStatus.textContent="Added newly created “"+record.name+"” to the Male model. It is highlighted blue and exclusively selected.";return;
+    syncLegacyPelvicSurfaceVisibility();attachedPartMeshes.male.push(mesh);setAttachedPartSelection(mesh);partStatus.textContent="Added newly created “"+record.name+"” to the Male model at its saved "+(record.anchorBoneName||"component")+" attachment.";return;
    }
-   const sources=getCurrentEditableMeshes(),source=sources.find(mesh=>mesh?.isMesh&&mesh.material),bodyRoot=activeSection==="male"?(malePosingBody?.scene||maleRoot):(femalePosingBody?.scene||femaleRoot),anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(bodyRoot,record.anchorCategory||record.category):null,parent=anchorBone||source?.parent||bodyRoot;
+   const sources=getCurrentEditableMeshes(),source=sources.find(mesh=>mesh?.isMesh&&mesh.material),bodyRoot=activeSection==="male"?(malePosingBody?.scene||maleRoot):(femalePosingBody?.scene||femaleRoot),anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(bodyRoot,record.anchorCategory||record.category,record.anchorBoneName):null,parent=anchorBone||source?.parent||bodyRoot;
    if(record.anchorBoneName&&!anchorBone){partStatus.textContent="The saved attachment bone is not available on this model. The part was not added.";return;}
    if(!parent){partStatus.textContent="The selected model is not ready for part placement.";return;}
    const previous=attachedPartMeshes[activeSection].find(mesh=>mesh.userData?.createdComponentIndex===index);if(previous){restoreAttachedPartMaterial(previous);previous.removeFromParent();previous.geometry?.dispose?.();}
