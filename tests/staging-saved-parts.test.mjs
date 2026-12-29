@@ -82,6 +82,7 @@ test("loading a saved scene resolves parts by name, category and target, then re
   assert.match(load, /partItem\.root\.position\.fromArray/);
   assert.match(load, /partItem\.root\.rotation\.fromArray/);
   assert.match(load, /partItem\.root\.scale\.fromArray/);
+  assert.match(load, /stageUpdateRiggedPartBind\(partItem\)/);
 });
 
 test("failed staged model loads cannot reuse a previously selected scene item", () => {
@@ -198,6 +199,7 @@ test("Staging rejects ambiguous legacy part references but restores exact rig id
 test("Staging attached saved parts move using world-space controls and drag offsets",()=>{
  assert.match(staging,/const stageWorldPosition=item=>item\.root\.getWorldPosition\(new THREE\.Vector3\(\)\)/);
  assert.match(staging,/const stageUpdateRiggedPartBind=item=>\{const binding=item\?\.rigBinding/);
+ assert.match(staging,/stageSelected\.root\.scale\.setScalar\(value\);stageUpdateRiggedPartBind\(stageSelected\)/);
  assert.match(staging,/binding\.baseBindMatrix\.clone\(\)\.multiply\(item\.root\.matrix\)/);
  assert.match(staging,/const stageSetWorldPosition=\(item,position\)=>\{const local=position\.clone\(\);if\(item\.root\.parent\)item\.root\.parent\.worldToLocal\(local\);item\.root\.position\.copy\(local\);stageUpdateRiggedPartBind\(item\);\}/);
  assert.match(staging,/const world=stageWorldPosition\(stageSelected\);world\[key\]=value;stageSetWorldPosition\(stageSelected,world\)/);
