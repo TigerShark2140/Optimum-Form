@@ -113,6 +113,7 @@ export function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIndex=0,
  if(!validation.valid)return{...validation,valid:false};
  let skinIndex=null,skinWeight=null,skinTransfer=null;
  if(skeleton){
+  if(!Array.isArray(skeleton.bones)||!skeleton.bones.length)return{valid:false,reason:"The active skeleton contains no usable bones."};
   if(!Number.isInteger(staticBoneIndex)||staticBoneIndex<0||staticBoneIndex>=skeleton.bones.length)return{valid:false,reason:"The welded part has no valid attachment bone in the active skeleton."};
   let vertexCount=0;
   for(const mesh of meshes)vertexCount+=mesh.geometry.getAttribute("position").count;
@@ -123,7 +124,7 @@ export function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIndex=0,
    const relative=new THREE.Matrix4().multiplyMatrices(inverseGroup,mesh.matrixWorld),point=new THREE.Vector3();
    for(let vertex=0;vertex<position.count;vertex++){
     point.fromBufferAttribute(position,vertex).applyMatrix4(relative);
-    sourcePositions.set(point.toArray(),offset*3);
+    sourcePositions[offset*3]=point.x;sourcePositions[offset*3+1]=point.y;sourcePositions[offset*3+2]=point.z;
     if(mesh.isSkinnedMesh){
      if(!indices||!weights||!mesh.skeleton)return{valid:false,reason:"An articulated source is missing valid skin weights or skeleton data."};
      for(let slot=0;slot<4;slot++){
