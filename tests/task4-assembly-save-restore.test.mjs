@@ -24,10 +24,11 @@ test("assembly weld is required before a named part can be saved", () => {
 
 test("saved welded parts preserve category, target and triangle geometry", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
-  assert.match(save, /category,sex,target,geometry:\{positions:Array\.from\(position\.array\)\}/);
+  assert.match(save, /category,sex,target,anchorBoneName:[\s\S]*?anchorTransform:[\s\S]*?geometry:\{positions:Array\.from\(position\.array\)\}/);
   assert.match(save, /p\.target===partsTargetSelect\.value/);
   assert.match(save, /triangleCount:position\.count\/3/);
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
+  assert.match(save, /anchorBoneName:group\.userData\.anchorBoneName/);
 });
 
 test("saved welded parts reload only to their original target as one editable mesh", () => {
