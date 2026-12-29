@@ -2002,7 +2002,12 @@ function loadCreatedPart(){
  const record=readCreatedParts()[Number(partsCreatedSelect?.value)];
  if(!record||!getPartsRoot()){partsMessage("Select a saved part and an editing target first.");return;}
  if(record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
- const root=getPartsRoot(),group=new THREE.Group();group.name=record.name;group.userData.isCombinedPart=true;root.add(group);
+ const root=getPartsRoot(),activeModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:partsTargetSelect.value==="male-body"||partsTargetSelect.value==="legacy-1"?maleBodyModelId:"";
+ if(record.modelId&&activeModelId&&record.modelId!==activeModelId){partsMessage("This part was saved for a different model version. Select that model before loading it.");return;}
+ const anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(root,record.anchorCategory||record.category,record.anchorBoneName):null;
+ if(record.anchorBoneName&&!anchorBone){partsMessage("The saved attachment bone is not available on this model.");return;}
+ const group=new THREE.Group();group.name=record.name;group.userData={isCombinedPart:true,anchorBoneName:record.anchorBoneName||"",anchorCategory:record.anchorCategory||record.category||"other",anchorTarget:record.anchorBoneName?partsTargetSelect.value:""};
+ (anchorBone||root).add(group);if(record.anchorTransform){group.position.fromArray(record.anchorTransform.position||[0,0,0]);group.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);group.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}
  if(record.geometry?.positions?.length){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
