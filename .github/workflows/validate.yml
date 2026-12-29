@@ -433,6 +433,15 @@ jobs:
           await page.locator('#parts-tab').tap();
           if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || await page.locator('#model-canvas').isVisible() || !(await page.locator('#other-placeholder').isVisible())) throw new Error('Parts & Apparel must show an empty placeholder, not an unselected model preview.');
           if (!(await page.locator('#viewer-part-selector').isVisible()) || !(await page.locator('#viewer-parts-sex').isVisible())) throw new Error('The Model Part Selector is missing above the Parts & Apparel viewer.');
+          const firstPaint = await page.evaluate(() => window.__optimumPartsEditor?.state?.());
+          if (!firstPaint?.maleModelVisible || firstPaint.bodyEditState.paintedVertices >= firstPaint.bodyEditState.editableVertices) throw new Error('A single paint tap must affect only a local surface area and keep the edited model visible: ' + JSON.stringify(firstPaint));
+          await page.locator('#control-paint-colour').evaluate(input => {
+            input.value = '#55aaff';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          const secondColour = await page.evaluate(() => ({ state: window.__optimumPartsEditor?.state?.(), tone: window.__optimumUniversalPaintTone, appearanceEvents: window.__paintAppearanceEvents }));
+          if (secondColour.tone !== '#55aaff' || !secondColour.state?.maleModelVisible || secondColour.state.bodyEditState.paintedVertices !== firstPaint.bodyEditState.paintedVertices || secondColour.state.bodyEditState.paintTone !== '#abc123' || secondColour.appearanceEvents !== 0) throw new Error('Selecting another paint colour must not recolour the whole item, alter the previous brush stroke, trigger appearance preview, or hide the object: ' + JSON.stringify(secondColour));
           await page.locator('#viewer-parts-sex').selectOption('female');
           if ((await page.locator('#parts-target').inputValue()) !== 'none') throw new Error('Changing the Parts selector sex must not load a full body into the standalone workspace.');
           if (!(await page.locator('details[data-widget-id="appearance-female-parts"]').isVisible())) throw new Error('Female Parts appearance controls did not become visible.');
@@ -1345,6 +1354,10 @@ jobs:
             modelAppearanceWidgets: document.querySelectorAll('[data-widget-id="appearance-male-model"],[data-widget-id="appearance-female-model"]').length
           }));
           if (!controls.wheel || !controls.paintButton || controls.removedDetailInputs || controls.removedClothingInputs || controls.removedColourMatchButtons || controls.modelAppearanceWidgets) throw new Error('The single universal colour wheel or removed duplicate controls are incorrect: ' + JSON.stringify(controls));
+          await page.evaluate(() => {
+            window.__paintAppearanceEvents = 0;
+            window.addEventListener('optimum-appearance-change', () => window.__paintAppearanceEvents++);
+          });
           await page.locator('#control-paint-colour').evaluate(input => {
             input.value = '#abc123';
             input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1352,7 +1365,9 @@ jobs:
           });
           await page.waitForFunction(() => {
             const wheel = document.querySelector('#control-paint-colour');
-            return wheel?.dataset.userSelected === 'true' && window.__optimumAppearance?.state?.()?.male?.clothingColor === '#abc123' && window.__optimumAppearance?.partsState?.()?.male?.clothingColor === '#abc123';
+            const modelTone = window.__optimumAppearance?.state?.()?.male?.clothingColor;
+            const partsTone = window.__optimumAppearance?.partsState?.()?.male?.clothingColor;
+            return wheel?.dataset.userSelected === 'true' && window.__optimumUniversalPaintTone === '#abc123' && modelTone !== '#abc123' && partsTone !== '#abc123' && window.__paintAppearanceEvents === 0;
           }, null, { timeout: 15000 });
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => {
@@ -1379,7 +1394,7 @@ jobs:
           await page.mouse.click(paintPoint.x, paintPoint.y);
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.state?.()?.bodyEditState;
-            return state?.paintTone === '#abc123' && state.paintedVertices > 0;
+            return state?.paintTone === '#abc123' && state.paintedVertices > 0 && state.editableVertices > state.paintedVertices;
           }, null, { timeout: 15000 }).catch(async error => {
             const diagnostic = await page.evaluate(() => ({
               editor: window.__optimumPartsEditor?.state?.(),
