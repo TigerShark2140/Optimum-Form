@@ -2248,7 +2248,27 @@ function ensurePaintableMesh(mesh,baseTone){
 let paintStrokeActive=false,paintStrokeMesh=null,paintStrokeSnapshot=null;
 function paintPartsAt(event,singleFaceOnly=false){
  const meshes=getCurrentEditableMeshes();if(!meshes.length)return false;
- const ray=partsPointerRay(event),hit=ray.intersectObjects(paintStrokeMesh?[paintStrokeMesh]:meshes,false)[0];if(!hit)return false;
+ const ray=partsPointerRay(event);let hit=ray.intersectObjects(paintStrokeMesh?[paintStrokeMesh]:meshes,false)[0];
+ // iOS Safari can miss ray intersections on animated/skinned surfaces. Use the
+ // nearest projected triangle as a touch-safe fallback, matching the eraser.
+ if(!hit){
+  const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld(true);
+  let nearest=null,nearestPixels=Infinity;
+  for(const mesh of meshes){
+   const geometry=mesh.geometry,position=geometry?.getAttribute("position"),index=geometry?.getIndex();if(!position)continue;
+   mesh.updateWorldMatrix(true,false);const faceCount=(index?.count||position.count)/3,stride=Math.max(1,Math.ceil(faceCount/1800));
+   const vertexAt=(face,corner)=>index?index.getX(face*3+corner):face*3+corner;
+   for(let face=0;face<faceCount;face+=stride){
+    const point=new THREE.Vector3();
+    for(let corner=0;corner<3;corner++){const vertex=vertexAt(face,corner);point.add(mesh.getVertexPosition?mesh.getVertexPosition(vertex,new THREE.Vector3()):new THREE.Vector3().fromBufferAttribute(position,vertex));}
+    point.multiplyScalar(1/3);mesh.localToWorld(point);const projected=point.clone().project(camera);
+    const x=rect.left+(projected.x+1)*rect.width/2,y=rect.top+(1-projected.y)*rect.height/2,pixels=Math.hypot(x-event.clientX,y-event.clientY);
+    if(pixels<nearestPixels){nearestPixels=pixels;nearest={object:mesh,faceIndex:face,point};}
+   }
+  }
+  if(nearest&&nearestPixels<=34)hit=nearest;
+ }
+ if(!hit)return false;
  const mesh=hit.object,sex=activeSection==="female"?"female":activeSection==="male"?"male":partsTargetSelect.value==="female-body"?"female":"male";
  const appearanceState=activeSection==="parts"?window.__optimumAppearance?.partsState?.():window.__optimumAppearance?.state?.();
  const controlPaintColour=$("#control-paint-colour"),controlTone=controlPaintColour?.dataset.userSelected==="true"?controlPaintColour.value:null,tone=controlTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
@@ -2468,7 +2488,6 @@ function handlePartsPointerDown(event){
  if(!["select","erase","move","paint","paint-face","extract","delete-face"].includes(tool))return;
  if(tool==="extract"){event.preventDefault();event.stopImmediatePropagation();surfaceSelectStrokeActive=true;try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}selectSurfaceAt(event);return;}
  if(tool==="paint"||tool==="paint-face"){
-  if(activeSection==="parts"&&!isMainBodyPartsTarget()){partsMessage("Skin painting is available after selecting the Male or Female body target.");return;}
   event.preventDefault();event.stopImmediatePropagation();
   if(tool==="paint-face"){paintPartsAt(event,true);return;}
   paintStrokeActive=true;paintStrokeMesh=null;paintStrokeSnapshot=null;try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}paintPartsAt(event);return;
@@ -2645,6 +2664,8 @@ function zoomView(factor){
 $("#control-zoom-in")?.addEventListener("click",()=>zoomView(.58));
 $("#control-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
 const rotateViewButton=$("#control-rotate-view"),rotateObjectButton=$("#control-rotate-object");
+const paintColourPicker=$("#control-paint-colour");
+paintColourPicker?.addEventListener("input",()=>{paintColourPicker.dataset.userSelected="true";});
 rotateViewButton?.addEventListener("click",()=>{
  const currentTool=activeSection==="parts"?partsTool:modelEditTool;
  if(!eraserRotateView&&currentTool==="erase")setControlCentreTool("select");
@@ -2673,12 +2694,18 @@ function resolveAttachedPartTarget(object,candidates){
 function clearRotateGizmo(){if(rotateGizmoRoot){rotateGizmoRoot.removeFromParent();rotateGizmoRoot.traverse(item=>{item.geometry?.dispose?.();if(item.material)item.material.dispose?.();});}rotateGizmoRoot=null;rotateGizmoTarget=null;}
 function showRotateGizmo(target){
  clearRotateGizmo();if(!rotateObjectMode||!target)return;
- const group=new THREE.Group();group.name="Selected part rotation rings";
- const vertical=new THREE.Mesh(new THREE.TorusGeometry(.82,.025,10,96),new THREE.MeshBasicMaterial({color:0x087dff,depthTest:false,transparent:true,opacity:.98}));vertical.userData.rotateAxis="z";
- const horizontal=new THREE.Mesh(new THREE.TorusGeometry(.82,.025,10,96),new THREE.MeshBasicMaterial({color:0x48b6ff,depthTest:false,transparent:true,opacity:.98}));horizontal.userData.rotateAxis="y";horizontal.rotation.x=Math.PI/2;
- vertical.renderOrder=1001;horizontal.renderOrder=1001;group.add(vertical,horizontal);
- let radius=target.geometry?.boundingSphere?.radius||0;if(!radius){const bounds=new THREE.Box3().setFromObject(target),size=bounds.getSize(new THREE.Vector3());radius=size.length()*.5;}
- radius=THREE.MathUtils.clamp(radius*1.2,.18,1.6);group.scale.setScalar(radius);target.add(group);group.updateMatrixWorld(true);rotateGizmoRoot=group;rotateGizmoTarget=target;
+ target.updateWorldMatrix(true,true);
+ const bounds=new THREE.Box3().setFromObject(target);if(bounds.isEmpty())return;
+ const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),worldScale=target.getWorldScale(new THREE.Vector3());
+ const parentScale=Math.max(Math.abs(worldScale.x),Math.abs(worldScale.y),Math.abs(worldScale.z),.001);
+ const radius=THREE.MathUtils.clamp(size.length()*.72/parentScale,.18,1.6);
+ const group=new THREE.Group();group.name="Selected part three-axis orientation rings";
+ group.position.copy(target.worldToLocal(center.clone()));group.scale.setScalar(radius);
+ const makeRing=(axis,color,rotation)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.026,10,120),new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true,opacity:1}));ring.userData.rotateAxis=axis;ring.renderOrder=1001;if(rotation)ring.rotation.copy(rotation);group.add(ring);};
+ makeRing("z",0x087dff,new THREE.Euler(0,0,0));
+ makeRing("y",0x48b6ff,new THREE.Euler(Math.PI/2,0,0));
+ makeRing("x",0x29d391,new THREE.Euler(0,Math.PI/2,0));
+ target.add(group);group.updateMatrixWorld(true);rotateGizmoRoot=group;rotateGizmoTarget=target;
 }
 function setAttachedPartSelection(target){
  if(attachedPartSelection&&attachedPartSelection!==target)restoreAttachedPartMaterial(attachedPartSelection);attachedPartSelection=target||null;
