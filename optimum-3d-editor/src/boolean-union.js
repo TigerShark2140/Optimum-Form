@@ -142,7 +142,7 @@ export async function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIn
      if(!indices||!weights||!mesh.skeleton)return{valid:false,reason:"An articulated source is missing valid skin weights or skeleton data."};
      for(let slot=0;slot<4;slot++){
       const read=slot===0?"getX":slot===1?"getY":slot===2?"getZ":"getW",bone=indices[read](vertex),weight=weights[read](vertex);
-      if(weight>0&&bone>=skeleton.bones.length)return{valid:false,reason:"A source vertex references a bone outside the active skeleton."};
+      if(bone>=skeleton.bones.length)return{valid:false,reason:"A source vertex references a bone outside the active skeleton, even if that influence currently has zero weight."};
       sourceIndices[offset*4+slot]=bone;sourceWeights[offset*4+slot]=weight;
      }
     }else{
