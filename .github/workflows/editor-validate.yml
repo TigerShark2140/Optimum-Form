@@ -1,6 +1,6 @@
 name: Validate Optimum 3D Editor
 
-# Keep Editor regression checks independently runnable from Original/HER validation.
+# Keep Editor regression checks independently runnable from Original/HER validation. Re-run after Staging selector coverage updates.
 
 on:
   push:
