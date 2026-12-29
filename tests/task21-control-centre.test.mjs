@@ -12,7 +12,7 @@ test("Control Centre keeps one universal colour wheel beside the paint brush", (
   assert.doesNotMatch(html, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor|vaginalSlitColor)"/);
   assert.doesNotMatch(html, /data-appearance-color=/);
   assert.doesNotMatch(html, /id="control-centre-colours"/);
-  assert.match(main, /paintColourPicker\?\.addEventListener\("input",\(\)=>\{paintColourPicker\.dataset\.userSelected="true";\}\)/);
+  assert.match(main, /paintColourPicker\?\.addEventListener\("input",\(\)=>\{[\s\S]*?setParts\?\.\(sex,"clothingColor",paintColourPicker\.value\);[\s\S]*?\}\);/);
 });
 
 test("Parts painting supports selected assemblies and has an iPhone-safe surface hit fallback", () => {
