@@ -85,16 +85,79 @@ function prepareTarget(targetPositions){
  const targetCount=targetPositions.length/3;
  return{targetCount,skinIndex:new Uint16Array(targetCount*4),skinWeight:new Float32Array(targetCount*4)};
 }
-function transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influenceCount,targetPositions,skinIndex,skinWeight,start,end}){
+function buildTriangleAdjacency(sourceTriangles,vertexCount){
+ if(!sourceTriangles)return null;
+ if(sourceTriangles.length%3)throw new Error("Source triangle indices must contain complete triangles.");
+ const triangleCount=sourceTriangles.length/3,offsets=new Uint32Array(vertexCount+1);
+ for(let i=0;i<sourceTriangles.length;i++){
+  const vertex=Number(sourceTriangles[i]);
+  if(!Number.isInteger(vertex)||vertex<0||vertex>=vertexCount)throw new Error("Source triangle references a vertex outside the source skin.");
+  offsets[vertex+1]++;
+ }
+ for(let i=1;i<offsets.length;i++)offsets[i]+=offsets[i-1];
+ const cursor=offsets.slice(0,vertexCount),triangles=new Uint32Array(sourceTriangles.length);
+ for(let triangle=0;triangle<triangleCount;triangle++)for(let corner=0;corner<3;corner++){
+  const vertex=Number(sourceTriangles[triangle*3+corner]);triangles[cursor[vertex]++]=triangle;
+ }
+ return{offsets,triangles,triangleCount};
+}
+function closestPointOnTriangle(px,py,pz,a,b,c){
+ const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
+ const apx=px-a[0],apy=py-a[1],apz=pz-a[2],d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;
+ let u,v,w;
+ if(d1<=0&&d2<=0){u=1;v=0;w=0;}
+ else{
+  const bpx=px-b[0],bpy=py-b[1],bpz=pz-b[2],d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;
+  if(d3>=0&&d4<=d3){u=0;v=1;w=0;}
+  else{
+   const vc=d1*d4-d3*d2;
+   if(vc<=0&&d1>=0&&d3<=0){v=d1/(d1-d3);u=1-v;w=0;}
+   else{
+    const cpx=px-c[0],cpy=py-c[1],cpz=pz-c[2],d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;
+    if(d6>=0&&d5<=d6){u=0;v=0;w=1;}
+    else{
+     const vb=d5*d2-d1*d6;
+     if(vb<=0&&d2>=0&&d6<=0){w=d2/(d2-d6);u=1-w;v=0;}
+     else{
+      const va=d3*d6-d5*d4;
+      if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){w=(d4-d3)/((d4-d3)+(d5-d6));v=1-w;u=0;}
+      else{
+       const denominator=1/(va+vb+vc);v=vb*denominator;w=vc*denominator;u=1-v-w;
+      }
+     }
+    }
+   }
+  }
+ }
+ const qx=u*a[0]+v*b[0]+w*c[0],qy=u*a[1]+v*b[1]+w*c[1],qz=u*a[2]+v*b[2]+w*c[2],dx=px-qx,dy=py-qy,dz=pz-qz;
+ return{distance:dx*dx+dy*dy+dz*dz,barycentric:[u,v,w]};
+}
+function closestSourceTriangle({tree,points,triangles,adjacency,marks,stamp,nearestIndices,x,y,z}){
+ if(!adjacency)return null;
+ let best=null,bestDistance=Infinity;
+ for(let match=0;match<nearestIndices.length;match++){
+  const vertex=nearestIndices[match];if(vertex<0)continue;
+  for(let at=adjacency.offsets[vertex];at<adjacency.offsets[vertex+1];at++){
+   const triangle=adjacency.triangles[at];if(marks[triangle]===stamp)continue;marks[triangle]=stamp;
+   const offset=triangle*3,aIndex=Number(triangles[offset]),bIndex=Number(triangles[offset+1]),cIndex=Number(triangles[offset+2]);
+   const a=[coordinate(points,aIndex,0),coordinate(points,aIndex,1),coordinate(points,aIndex,2)],b=[coordinate(points,bIndex,0),coordinate(points,bIndex,1),coordinate(points,bIndex,2)],c=[coordinate(points,cIndex,0),coordinate(points,cIndex,1),coordinate(points,cIndex,2)];
+   const candidate=closestPointOnTriangle(x,y,z,a,b,c);
+   if(candidate.distance<bestDistance){bestDistance=candidate.distance;best={vertices:[aIndex,bIndex,cIndex],barycentric:candidate.barycentric,distance:candidate.distance};}
+  }
+ }
+ return best;
+}
+function transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influenceCount,targetPositions,skinIndex,skinWeight,start,end,sourceTriangles=null,triangleAdjacency=null,triangleMarks=null}){
  let maxDistance=0,totalDistance=0;
- const bestIndices=new Int32Array(4),bestDistances=new Float64Array(4),boneIds=new Uint16Array(16),boneTotals=new Float64Array(16),strongIds=new Uint16Array(4),strongTotals=new Float64Array(4);
+ const bestIndices=new Int32Array(4),bestDistances=new Float64Array(4),boneIds=new Uint16Array(16),boneTotals=new Float64Array(16),strongIds=new Uint16Array(4),strongTotals=new Float64Array(4);let triangleStamp=0;
  for(let vertex=start;vertex<end;vertex++){
   nearestInto(tree,sourcePositions,targetPositions[vertex*3],targetPositions[vertex*3+1],targetPositions[vertex*3+2],bestIndices,bestDistances);
-  const distance=Math.sqrt(bestDistances[0]===Infinity?0:bestDistances[0]);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
+  triangleStamp++;
+  const nearestTriangle=sourceTriangles?closestSourceTriangle({points:sourcePositions,triangles:sourceTriangles,adjacency:triangleAdjacency,marks:triangleMarks,stamp:triangleStamp,nearestIndices:bestIndices,x:targetPositions[vertex*3],y:targetPositions[vertex*3+1],z:targetPositions[vertex*3+2]}):null;
+  const distance=Math.sqrt(nearestTriangle?.distance??bestDistances[0]??0);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
   let unique=0;
-  for(let match=0;match<4;match++){
-   const source=bestIndices[match];if(source<0)continue;
-   const blend=1/Math.max(Math.sqrt(bestDistances[match]),1e-10);
+  const addSourceInfluences=(source,blend)=>{
+   if(!(blend>0))return;
    for(let slot=0;slot<4;slot++){
     const weight=Number(sourceWeights[source*4+slot]);if(!(weight>0))continue;
     const bone=Number(sourceIndices[source*4+slot]);let found=-1;
@@ -102,6 +165,11 @@ function transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influen
     if(found<0){found=unique;boneIds[unique]=bone;boneTotals[unique]=0;unique++;}
     boneTotals[found]+=weight*blend;
    }
+  };
+  if(nearestTriangle){
+   for(let corner=0;corner<3;corner++)addSourceInfluences(nearestTriangle.vertices[corner],nearestTriangle.barycentric[corner]);
+  }else{
+   for(let match=0;match<4;match++){const source=bestIndices[match];if(source>=0)addSourceInfluences(source,1/Math.max(Math.sqrt(bestDistances[match]),1e-10));}
   }
   strongIds.fill(0);strongTotals.fill(0);
   let strongestCount=0;
@@ -125,12 +193,13 @@ function transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influen
  }
  return{maxDistance,totalDistance};
 }
-export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,influenceCount=4,maxIndexedSourceVertices=24000}){
+export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,sourceTriangles=null,influenceCount=4,maxIndexedSourceVertices=24000}){
  validateTransferInput(sourcePositions,sourceIndices,sourceWeights,influenceCount,maxIndexedSourceVertices);
  const sourceCount=sourcePositions.length/3,sampleIndices=sampleSourceVertices(sourcePositions,maxIndexedSourceVertices),tree=buildTree(sourcePositions,sampleIndices);
+ const triangleAdjacency=buildTriangleAdjacency(sourceTriangles,sourceCount),triangleMarks=triangleAdjacency?new Uint32Array(triangleAdjacency.triangleCount):null;
  const run=(targetPositions)=>{
   const {targetCount,skinIndex,skinWeight}=prepareTarget(targetPositions);
-  const totals=transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influenceCount,targetPositions,skinIndex,skinWeight,start:0,end:targetCount});
+  const totals=transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influenceCount,targetPositions,skinIndex,skinWeight,start:0,end:targetCount,sourceTriangles,triangleAdjacency,triangleMarks});
   return{skinIndex,skinWeight,sourceVertexCount:sourceCount,indexedSourceVertexCount:sampleIndices.length,targetVertexCount:targetCount,influenceCount,maxDistance:totals.maxDistance,averageDistance:targetCount?totals.totalDistance/targetCount:0};
  };
  run.async=async(targetPositions,{chunkSize=256,onProgress=null}={})=>{
@@ -139,7 +208,7 @@ export function createSkinWeightTransferIndex({sourcePositions,sourceIndices,sou
   let maxDistance=0,totalDistance=0,lastReported=0;
   for(let start=0;start<targetCount;start+=chunk){
    const end=Math.min(targetCount,start+chunk);
-   const totals=transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influenceCount,targetPositions,skinIndex,skinWeight,start,end});
+   const totals=transferRange({tree,sourcePositions,sourceIndices,sourceWeights,influenceCount,targetPositions,skinIndex,skinWeight,start,end,sourceTriangles,triangleAdjacency,triangleMarks});
    maxDistance=Math.max(maxDistance,totals.maxDistance);totalDistance+=totals.totalDistance;
    if(typeof onProgress==="function"&&(end===targetCount||end-lastReported>=Math.max(chunk*8,Math.ceil(targetCount*.05)))){
     lastReported=end;onProgress(targetCount?end/targetCount:1);
