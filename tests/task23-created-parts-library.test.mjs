@@ -70,6 +70,8 @@ test("Legacy 1 selection has a projected-bounds fallback when mobile skinned-mes
   assert.match(main, /function beginMaleAppearanceDrag\(event\)\{\s*if\(selectItemMode\|\|rotateObjectMode/);
   assert.match(main, /new THREE\.Box3\(\)\.setFromObject\(legacyAnatomyRoot\)/);
   assert.match(main, /if\(mesh\)hit=\{object:mesh\}/);
+  assert.match(main, /Legacy 1 overlaps the base pelvic skin\. Give its visible projected/);
+  assert.match(main, /const localBounds=mesh\.geometry\.boundingBox;[\s\S]*?if\(event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\)hit=\{object:legacyAnatomyRoot\}/);
   assert.match(main, /if\(!hit&&legacyRoot\)\{[\s\S]*?mesh\.localToWorld\(local\.getCenter\(new THREE\.Vector3\(\)\)\)/);
   assert.match(main, /projectedBounds&&event\.clientX>=projectedBounds\.left-14[\s\S]*?dragPoint=ray\.ray\.intersectPlane\(plane,new THREE\.Vector3\(\)\);if\(dragPoint\)hitTarget=legacyRoot/);
 });
