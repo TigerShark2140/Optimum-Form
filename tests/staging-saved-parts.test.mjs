@@ -159,7 +159,7 @@ test("Staging preflights required rig models and loads models before their saved
  const loadStart=staging.indexOf('document.getElementById("stage-load-scene")');
  const load=staging.slice(loadStart,staging.indexOf("stageRefreshScenes();stageRefreshParts();",loadStart));
  assert.match(load,/const missingRiggedPart=saved\.items\.find/);
- assert.match(load,/saved\.items\.some\(model=>model\.kind===\"model\"&&model\.sex===record\.sex&&model\.modelId===record\.modelId\)/);
+ assert.match(load,/const matchingModels=saved\.items\.filter\(model=>model\.kind===\"model\"&&model\.sex===record\.sex&&model\.modelId===record\.modelId\)/);
  assert.match(load,/const pending=\[\.\.\.saved\.items\.filter\(item=>item\.kind===\"model\"\),\.\.\.saved\.items\.filter\(item=>item\.kind===\"part\"\)\]/);
 });
 
