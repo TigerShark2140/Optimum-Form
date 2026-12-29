@@ -280,6 +280,7 @@ function applyAlternateMalePose(name){
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
 const femalePartsRoot=new THREE.Group();femalePartsRoot.name="Female standalone STL parts";femalePartsRoot.visible=false;scene.add(femalePartsRoot);
 const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
+let attachedPartSelection=null,attachedPartMeshes={male:[],female:[]},rotateGizmoRoot=null,rotateGizmoTarget=null;
 let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skin";
@@ -526,6 +527,30 @@ window.addEventListener("optimum-appearance-change",event=>{
 const viewerPartSelector=$("#viewer-part-selector");
 let viewerPartsSex="male";
 const viewerPartsSexSelect=$("#viewer-parts-sex");
+function appendSavedGenitaliaOptions(select,sex){
+ const entries=[];
+ const add=(kind,index,record)=>{
+  if(!record?.name)return;
+  const target=record.target||"";
+  const targetSex=record.sex||(target==="female-body"?"female":target==="male-body"||target==="legacy-1"||target==="external"?"male":"other");
+  const isGenitalia=record.category==="genitalia"||target==="legacy-1"||target==="external";
+  if(!isGenitalia||targetSex!==sex)return;
+  entries.push({kind,index,name:record.name});
+ };
+ readBodyComponents().forEach((record,index)=>add("body",index,record));
+ readCreatedParts().forEach((record,index)=>add("created",index,record));
+ readPartsSaves().forEach((record,index)=>add("saved",index,record));
+ if(!entries.length)return;
+ const group=document.createElement("optgroup");group.label="Saved genitalia components";
+ for(const entry of entries){
+  const option=document.createElement("option");
+  option.value=entry.kind+":"+entry.index;
+  option.textContent=entry.name+" · Saved genitalia";
+  option.dataset.savedGenitalia="true";
+  group.append(option);
+ }
+ select.append(group);
+}
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male"){
  if(!viewerPartSelector)return;
  if(activeSection==="parts"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
@@ -542,6 +567,7 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
   if(source.multiple){
    for(const option of select.options)option.selected=selected.includes(option.value);
   }else select.value=selected[0]||"";
+  if(kind==="genitalia")appendSavedGenitaliaOptions(select,sex);
  }
 }
 viewerPartsSexSelect?.addEventListener("change",()=>{
@@ -550,6 +576,17 @@ viewerPartsSexSelect?.addEventListener("change",()=>{
 });
 viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male";
+ if(kind==="genitalia"&&/^(body|created|saved):\\d+$/.test(select.value)){
+  const backing=$("#model-part-library");
+  if(backing&&[...backing.options].some(option=>option.value===select.value)){
+   backing.value=select.value;
+   $("#model-part-attach")?.click();
+   const status=$("#model-part-status");if(status)status.textContent="Adding "+select.selectedOptions[0]?.textContent+" to the "+sex+" model…";
+  }else{
+   const status=$("#model-part-status");if(status)status.textContent="That saved genitalia component is no longer available. Refresh the selector.";
+  }
+  return;
+ }
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
  if(!source)return;
  if(select.multiple){
@@ -1009,11 +1046,21 @@ function selectExternalAnatomy(){
   return;
  }
  if(preset==="legacy-1"){
-  legacyAnatomyRoot.visible=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
-  externalAnatomyRoot.visible=false;externalAnatomyAttached=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
+  const legacyReady=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
+  legacyAnatomyRoot.visible=legacyReady&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
+  externalAnatomyRoot.visible=false;externalAnatomyAttached=legacyReady;
+  if(legacyReady&&activeSection==="male"&&activeLayer==="skin"){
+   syncLegacyAttachmentParent();
+   attachedPartMeshes.male=attachedPartMeshes.male.filter(item=>item!==legacyAnatomyRoot);
+   attachedPartMeshes.male.push(legacyAnatomyRoot);
+   setAttachedPartSelection(legacyAnatomyRoot);
+  }else{
+   attachedPartMeshes.male=attachedPartMeshes.male.filter(item=>item!==legacyAnatomyRoot);
+   if(attachedPartSelection===legacyAnatomyRoot)setAttachedPartSelection(null);
+  }
   syncLegacyPelvicSurfaceVisibility();
-  externalAnatomyStatus.textContent=legacyAnatomyRoot.children.length
-   ?option.textContent+" selected. Legacy 1 is now a removable attachment; the neutral pelvic surface remains underneath."
+  externalAnatomyStatus.textContent=legacyReady
+   ?option.textContent+" selected. The complete Legacy 1 assembly is selected in blue. Drag anywhere on it to move it with the pelvis mount, or use Rotate Object."
    :"The original Average Size source mesh is still loading. Wait for the male model to finish, then select Legacy 1 again.";
   return;
  }
@@ -2483,7 +2530,7 @@ rotateObjectButton?.addEventListener("click",()=>{
  if(rotateObjectMode&&!target){rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton.setAttribute("aria-pressed","false");rotateObjectButton.textContent="Rotate Object";const status=$("#control-centre-status");if(status)status.textContent="Select a part first.";return;}
  if(rotateObjectMode)showRotateGizmo(target);else clearRotateGizmo();const status=$("#control-centre-status");if(status)status.textContent=rotateObjectMode?"Drag the vertical or horizontal ring to rotate the selected part.":"Rotation saved. The part keeps its new orientation.";
 });
-let attachedPartSelection=null,attachedPartMeshes={male:[],female:[]},rotateGizmoRoot=null,rotateGizmoTarget=null;
+
 function restoreAttachedPartMaterial(target){
  if(!target)return;
  const restore=mesh=>{const original=mesh?.userData?.attachedPartOriginalMaterials;if(!original)return;mesh.material=original;delete mesh.userData.attachedPartOriginalMaterials;};
@@ -3576,7 +3623,7 @@ function select(tab){
  const modelNameInput=$("#model-save-name"),modelList=$("#model-saved-list"),modelStatus=$("#model-save-status");
  const partLibrary=$("#model-part-library"),partStatus=$("#model-part-status");
  const profileStore=()=>{try{const v=JSON.parse(localStorage.getItem(modelProfilesKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}};
- const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach(({record,index})=>{const o=document.createElement("option");o.value="saved:"+index;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});};
+ const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach(({record,index})=>{const o=document.createElement("option");o.value="saved:"+index;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});refreshViewerPartSelectors(activeSection==="female"?"female":"male");};
  const encodePaintBytes=bytes=>{let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary);};
  const decodePaintBytes=value=>{const binary=atob(String(value||"")),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;};
  function captureModelProfile(name){
