@@ -104,3 +104,16 @@ test("named part versions preserve sparse paint overrides and restore them on re
   assert.match(main, /base\.setAttribute\("color",new THREE\.Uint8BufferAttribute\(colors,3,true\)\)/);
   assert.match(main, /mesh\.userData\.partsBasePaintMask=mask/);
 });
+
+test("saving an existing named part keeps that exact version selected", () => {
+  assert.match(main, /existing=saves\.findIndex\(item=>item\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&item\.target===partsTargetSelect\.value\),saveIndex=existing>=0\?existing:saves\.length/);
+  assert.match(main, /partsSavedSelect\.value=String\(saveIndex\)/);
+});
+test("named part versions restore root and individual mesh rotation and scale", () => {
+  assert.match(main, /rootRotation:root\.rotation\.toArray\(\)/);
+  assert.match(main, /rootScale:root\.scale\.toArray\(\)/);
+  assert.match(main, /rotation:mesh\.rotation\.toArray\(\),scale:mesh\.scale\.toArray\(\)/);
+  assert.match(main, /root\.rotation\.fromArray\(save\.rootRotation\|\|\[0,0,0\]\)/);
+  assert.match(main, /mesh\.rotation\.fromArray\(data\.rotation\|\|\[0,0,0\]\)/);
+  assert.match(main, /mesh\.scale\.fromArray\(data\.scale\|\|\[1,1,1\]\)/);
+});
