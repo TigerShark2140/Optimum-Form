@@ -2180,7 +2180,7 @@ function loadCreatedPart(){
   }else mesh=new THREE.Mesh(geometry,material);
   mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;
   mesh.userData={isWeldedPart:true,isIndependentDuplicate:true,partsSourceIndex:-1,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getAttribute("position").count/3},(_,index)=>index)};
-  group.add(mesh);group.updateWorldMatrix(true,true);if(loadedSkeleton){mesh.updateMatrixWorld(true);mesh.bind(loadedSkeleton,mesh.matrixWorld.clone());}group.userData.meshUnionComplete=true;
+  group.add(mesh);group.updateWorldMatrix(true,true);if(loadedSkeleton){mesh.updateMatrixWorld(true);mesh.bind(loadedSkeleton,root.matrixWorld.clone());}group.userData.meshUnionComplete=true;
  }else{
   const baseMeshes=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate);
   for(const data of record.components||[]){
