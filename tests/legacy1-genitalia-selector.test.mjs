@@ -32,6 +32,7 @@ test("choosing Legacy 1 from the model selector selects the whole pelvic attachm
   assert.match(handler, /setAttachedPartSelection\(legacyAnatomyRoot\)/);
   assert.match(main, /sourceReady:legacyAnatomyRoot\.userData\?\.legacyId===1&&legacyAnatomyRoot\.userData\?\.skinnedMeshCount>0/);
   assert.match(main, /if\(externalAnatomySelect\.value==="legacy-1"&&activeSection==="male"&&activeLayer==="skin"\)selectExternalAnatomy\(\)/);
+  assert.match(main, /if\(activeSection==="male"&&activeLayer==="skin"&&externalAnatomySelect\.value==="legacy-1"&&legacyAnatomyRoot\.children\.length\)selectExternalAnatomy\(\)/);
   assert.match(main, /const dragObject=legacyTarget\?legacyAnatomyRoot:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\)/);
 });
