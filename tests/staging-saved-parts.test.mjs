@@ -68,7 +68,7 @@ test("scene preflight rejects malformed transforms and ambiguous part references
   assert.match(load, /!validJointRows\(data\.pivots\|\|\[\]\)/);
   assert.match(load, /!validJointRows\(data\.bodyJoints\|\|\[\]\)/);
   assert.match(load, /That saved scene contains an invalid object or transform/);
-  assert.ok(load.indexOf("const invalidObject=") < load.indexOf("stageItems.forEach(stageDisposeItem)"), "transform validation must happen before replacing the current scene");
+  assert.ok(load.indexOf("const invalidObject=") < load.indexOf("const previousItems=stageItems.slice()"), "transform validation must happen before replacing the current scene");
 });
 
 test("loading a saved scene resolves parts by name, category and target, then restores transforms", () => {
