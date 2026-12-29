@@ -101,5 +101,5 @@ jobs:
             tests/skinned-body-regions.test.mjs \
             tests/skin-texture-assets.test.mjs \
             tests/task5-parts-standalone-preview.test.mjs \
-            tests/torso-head-source-rig-integrity.test.mjs \\
+            tests/torso-head-source-rig-integrity.test.mjs \
             tests/staging-saved-parts.test.mjs
