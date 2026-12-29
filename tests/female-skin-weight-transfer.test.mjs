@@ -74,3 +74,10 @@ test("async transfer yields between bounded chunks and matches synchronous resul
  assert.equal(asyncResult.targetVertexCount,sync.targetVertexCount);
  assert.ok(progressCalls>=2);
 });
+
+test("rejects negative, non-finite, and empty source influence rows",()=>{
+ const base={sourcePositions:[0,0,0],sourceIndices:[0,0,0,0],targetPositions:[0,0,0]};
+ assert.throws(()=>transferSkinWeights({...base,sourceWeights:[-1,0,0,0]}),/finite and non-negative/);
+ assert.throws(()=>transferSkinWeights({...base,sourceWeights:[NaN,0,0,0]}),/finite and non-negative/);
+ assert.throws(()=>transferSkinWeights({...base,sourceWeights:[0,0,0,0]}),/at least one positive/);
+});
