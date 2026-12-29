@@ -2380,7 +2380,7 @@ function deleteSingleTriangleAt(event){
 function erasePartsAt(event){
  const meshes=getCurrentEditableMeshes();
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
- const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);
+ const raycaster=new THREE.Raycaster();camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);raycaster.setFromCamera(pointer,camera);
  const hit=meshes.length?raycaster.intersectObjects(eraserStrokeMesh?[eraserStrokeMesh]:meshes,false)[0]:null;
  window.__optimumEraserDebug={section:activeSection,tool:activeSection==="parts"?partsTool:modelEditTool,rotateView:eraserRotateView,meshCount:meshes.length,canvasRect:{left:rect.left,top:rect.top,width:rect.width,height:rect.height},pointer:{x:event.clientX,y:event.clientY},hit:!!hit,hitName:hit?.object?.name||null,faceIndex:hit?.faceIndex??null};
  if(!hit)return false;
@@ -2425,6 +2425,7 @@ function erasePartsAt(event){
 let partsDragState=null;
 function partsPointerRay(event){
  const rect=canvas.getBoundingClientRect(),pointer=new THREE.Vector2(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
+ camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(pointer,camera);return raycaster;
 }
 function handlePartsPointerDown(event){
