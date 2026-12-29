@@ -49,16 +49,10 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
   assert.match(html, /value="pelvis"/);
 });
 
-test('Legacy 1 keeps recovered source triangles and applies differentiated skin materials', () => {
-  assert.match(skin, /FMA322817/);
-  assert.match(skin, /FMA54319/);
-  assert.match(skin, /MeshPhysicalMaterial/);
-  assert.match(skin, /isGlans/);
-  assert.match(skin, /glansTone/);
-  assert.match(skin, /partLabels/);
+test('retired Legacy 1 source anatomy is not loaded into male skin', () => {
+  assert.match(skin, /partId==="FMA322817"\|\|partId==="FMA18247"/);
+  assert.match(main, /legacyAverageSource=\{loaded:false,retired:true\}/);
 });
-
-
 test('male skin adds no procedural skull cap or ears and retains buried joint overlap sleeves', () => {
   assert.doesNotMatch(skin, /Smooth bald scalp contour|defined ear|ear concha|ear tragus/);
   assert.match(skin, /Do not add procedural head accessories/);
@@ -70,28 +64,20 @@ test('male skin adds no procedural skull cap or ears and retains buried joint ov
 });
 
 
-test('Legacy 1 is optional and no separate neutral pelvic base is retained', async () => {
-  assert.match(html, /<option value="none" selected>Neutral anatomy/);
-  assert.match(html, /<option value="legacy-1">Legacy 1/);
-  assert.match(main, /interchangeable:true,neutralBaseFallback:false/);
-  assert.match(main, /if\(preset==="none"\)/);
-  assert.match(main, /externalAnatomyAttached=legacyReady/);
-  assert.match(main, /optionalAnatomy:section==="male"&&externalAnatomyAttached/);
-  assert.match(main, /saved\.target==="external"\|\|saved\.target==="legacy-1"/);
-  assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
-  assert.match(continuousSkin, /const excluded=new Set\(\["neutral-pelvis-base"\]\)/);
+test('Legacy 1 is removed from the Parts target selector', () => {
+  assert.doesNotMatch(html, /value="legacy-1"|Legacy 1/i);
+  assert.match(html, /<option value="none" selected>Select an object/);
+  assert.match(html, /<option value="external">External anatomy/);
+  assert.match(main, /saved\.target==="external"/);
 });
-
-test('Legacy 1 recovered surface is explicitly enabled before it is attached', () => {
-  assert.match(main, /section\.visible=true;\s*const isGlans=section===skin\.sections\["legacy-1-glans"\];\s*section\.traverse\(object=>\{[\s\S]*?object\.visible=true/);
-  assert.match(main, /legacyAnatomySourceRoot\.attach\(section\)/);
-  assert.match(main, /legacyAnatomyRoot\.attach\(section\)/);
+test('retired Legacy 1 surface is not reattached during male skin loading', () => {
+  assert.doesNotMatch(main, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
+  assert.doesNotMatch(main, /legacyAnatomySourceRoot\.attach\(section\)/);
 });
-
-test("Parts target selection loads and synchronizes the Legacy 1 attachment", async () => {
-  assert.match(main, /externalAnatomySelect\.value="legacy-1";\s*selectExternalAnatomy\(\)/);
+test("Parts target selection keeps the independent external anatomy assembly", async () => {
+  assert.match(main, /externalAnatomyRoot/);
+  assert.match(main, /partsTargetSelect\.value==="external"/);
 });
-
 test("Parts eraser always includes the hit triangle after face-map edits", () => {
   assert.match(main, /const hitCurrentFace=Number\.isInteger\(hit\.faceIndex\)\?hit\.faceIndex:-1,hitBaseFace=hitCurrentFace>=0\?\(mesh\.userData\.partsCurrentFaceMap\?\.\[hitCurrentFace\]\?\?hitCurrentFace\):-1/);
   assert.match(main, /let effectiveHitFace=hitBaseFace;[\s\S]*?if\(effectiveHitFace<0\)\{[\s\S]*?effectiveHitFace=face/);
