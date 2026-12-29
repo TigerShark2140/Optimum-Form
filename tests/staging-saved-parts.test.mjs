@@ -9,7 +9,7 @@ const staging = main.slice(stagingStart, stagingEnd);
 
 test("Staging reads only valid saved created-part triangle geometry", () => {
   assert.match(staging, /const stageCreatedParts=\(\)=>\{[\s\S]*?optimum-3d-editor-created-parts-v1/);
-  assert.match(staging, /const positions=row\.geometry\?\.positions;return Array\.isArray\(positions\)/);
+  assert.match(staging, /const geometry=row\.geometry\|\|\{\},positions=geometry\.positions/);
   assert.match(staging, /positions\.length>=9/);
   assert.match(staging, /positions\.length%9===0/);
   assert.match(staging, /positions\.length\/9<=20000/);
@@ -19,7 +19,7 @@ test("Staging reads only valid saved created-part triangle geometry", () => {
 test("saved parts are added as independent selectable scene objects", () => {
   const add = staging.slice(staging.indexOf("const stageAddPart="), staging.indexOf("const stageAdd=async"));
   assert.match(add, /new THREE\.BufferGeometry\(\)/);
-  assert.match(add, /new THREE\.Float32BufferAttribute\(record\.geometry\.positions,3\)/);
+  assert.match(add, /new THREE\.Float32BufferAttribute\(positions,3\)/);
   assert.match(add, /root\.userData\.stagePart=true/);
   assert.match(add, /kind:"part"/);
   assert.match(add, /partRef:\{name:record\.name,category:record\.category\|\|"body-parts",target:record\.target\}/);
@@ -54,7 +54,7 @@ test("scene loading preflights required parts and device limits before clearing 
   assert.match(load, /saved\.items\.filter\(item=>item\.kind!=="part"\)\.length>4/);
   assert.match(load, /const availableParts=stageCreatedParts\(\)/);
   assert.match(load, /const missingPart=saved\.items\.find/);
-  assert.ok(load.indexOf("const missingPart=") < load.indexOf("stageItems.forEach(stageDisposeItem)"), "part preflight must happen before replacing the current scene");
+  assert.ok(load.indexOf("const missingPart=") < load.indexOf("const previousItems=stageItems.slice()"), "part preflight must happen before replacing the current scene");
   assert.match(load, /The current scene was left unchanged/);
 });
 
@@ -65,8 +65,8 @@ test("scene preflight rejects malformed transforms and ambiguous part references
   assert.match(load, /partMatches\(data\)\.length!==1/);
   assert.match(load, /const validVector=\(value,length\)=>/);
   assert.match(load, /data\.scale\?\.some\(value=>Math\.abs\(value\)<1e-6\)/);
-  assert.match(load, /!Array\.isArray\(data\.pivots\|\|\[\]\)/);
-  assert.match(load, /!Array\.isArray\(data\.bodyJoints\|\|\[\]\)/);
+  assert.match(load, /!validJointRows\(data\.pivots\|\|\[\]\)/);
+  assert.match(load, /!validJointRows\(data\.bodyJoints\|\|\[\]\)/);
   assert.match(load, /That saved scene contains an invalid object or transform/);
   assert.ok(load.indexOf("const invalidObject=") < load.indexOf("stageItems.forEach(stageDisposeItem)"), "transform validation must happen before replacing the current scene");
 });
@@ -78,7 +78,7 @@ test("loading a saved scene resolves parts by name, category and target, then re
   assert.match(load, /const partMatches=data=>availableParts\.filter\(part=>part\.name===data\.partRef\?\.name/);
   assert.match(load, /\(part\.category\|\|"body-parts"\)===data\.partRef\?\.category/);
   assert.match(load, /part\.target===data\.partRef\?\.target/);
-  assert.match(load, /const partRecord=partMatches\(data\)\[0\];[\s\S]*?stageAddPart\(partRecord\)/);
+  assert.match(load, /const partRecord=partMatches\(data\)\[0\],partItem=stageAddPart\(partRecord\)/);
   assert.match(load, /partItem\.root\.position\.fromArray/);
   assert.match(load, /partItem\.root\.rotation\.fromArray/);
   assert.match(load, /partItem\.root\.scale\.fromArray/);
@@ -95,7 +95,7 @@ test("failed staged model loads cannot reuse a previously selected scene item", 
   const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
   assert.match(load, /const item=await stageAdd\(data\.sex/);
   assert.match(load, /if\(!item\|\|item\.kind==="part"\|\|item\.name!==data\.name\)/);
-  assert.match(load, /failed to load\. Successfully loaded objects remain available/);
+  assert.match(load, /if\(!item\|\|item\.kind==="part"\|\|item\.name!==data\.name\)\{loadFailed=true;break;\}/);
   assert.doesNotMatch(load, /const item=stageItems\[stageItems\.length-1\]/);
 });
 
@@ -116,12 +116,12 @@ test("Staging labels saved parts as scene objects rather than male models", () =
 });
 
 test("removing or replacing a staged saved part disposes its private geometry and materials", () => {
-  assert.match(staging, /const stageDisposeItem=item=>\{[\s\S]*?scene\.remove\(item\.root\)/);
+  assert.match(staging, /const stageDisposeItem=item=>\{[\s\S]*?item\.root\.removeFromParent\(\)/);
   assert.match(staging, /if\(item\.kind!=="part"\)return/);
   assert.match(staging, /node\.geometry\?\.dispose\?\.\(\)/);
   assert.match(staging, /materials\.forEach\(material=>material\?\.dispose\?\.\(\)\)/);
-  assert.match(staging, /stageDisposeItem\(stageSelected\);stageItems\.splice/);
-  assert.match(staging, /stageItems\.forEach\(stageDisposeItem\);stageItems\.length=0/);
+  assert.match(staging, /removeItems\.forEach\(item=>stageDisposeItem\(item\)\)/);
+  assert.match(staging, /previousItems\.forEach\(stageDisposeItem\)/);
 });
 
 test("Staging validates saved skin-weight payloads before listing parts",()=>{
@@ -138,7 +138,7 @@ test("Staging binds saved welded skin to the matching model's cloned skeleton",(
  assert.match(add,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
  assert.match(add,/rigItem\.root\.add\(root\)/);
  assert.match(add,/mesh\.bind\(skeleton,rigItem\.root\.matrixWorld\.clone\(\)\)/);
- assert.match(add,/rigModelRef:\{sex:rigItem\.sex,modelId:rigItem\.modelId\}/);
+ assert.match(add,/rigModelRef:rigItem\?\{sex:rigItem\.sex,modelId:rigItem\.modelId\}:null/);
 });
 
 test("Staging restores static saved-part bone attachment and its saved transform",()=>{
@@ -167,7 +167,7 @@ test("Staging scene loads are transactional and restore the previous scene after
  const loadStart=staging.indexOf('document.getElementById("stage-load-scene")');
  const load=staging.slice(loadStart,staging.indexOf("stageRefreshScenes();stageRefreshParts();",loadStart));
  assert.match(load,/const previousItems=stageItems\.slice\(\),previousSelected=stageSelected/);
- assert.match(load,/const previousTopLevel=previousItems\.filter/);
+ assert.match(load,/previousTopLevel=previousItems\.filter/);
  assert.match(load,/let loadFailed=false/);
  assert.match(load,/if\(loadFailed\)\{[\s\S]*previousItems\.forEach\(item=>stageItems\.push\(item\)\)/);
  assert.match(load,/previousTopLevel\.forEach\(item=>scene\.add\(item\.root\)\)/);
