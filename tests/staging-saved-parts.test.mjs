@@ -75,10 +75,10 @@ test("loading a saved scene resolves parts by name, category and target, then re
   const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
   const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
   assert.match(load, /data\.kind==="part"&&data\.partRef/);
-  assert.match(load, /part\.name===data\.partRef\.name/);
-  assert.match(load, /part\.category\|\|"body-parts"\)===data\.partRef\.category/);
-  assert.match(load, /part\.target===data\.partRef\.target/);
-  assert.match(load, /stageAddPart\(partRecord\)/);
+  assert.match(load, /const partMatches=data=>availableParts\.filter\(part=>part\.name===data\.partRef\?\.name/);
+  assert.match(load, /\(part\.category\|\|"body-parts"\)===data\.partRef\?\.category/);
+  assert.match(load, /part\.target===data\.partRef\?\.target/);
+  assert.match(load, /const partRecord=partMatches\(data\)\[0\];[\s\S]*?stageAddPart\(partRecord\)/);
   assert.match(load, /partItem\.root\.position\.fromArray/);
   assert.match(load, /partItem\.root\.rotation\.fromArray/);
   assert.match(load, /partItem\.root\.scale\.fromArray/);
