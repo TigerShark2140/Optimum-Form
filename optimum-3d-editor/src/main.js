@@ -532,7 +532,7 @@ function appendSavedGenitaliaOptions(select,sex){
  const add=(kind,index,record)=>{
   if(!record?.name)return;
   const target=record.target||"";
-  const targetSex=record.sex||(target==="female-body"?"female":target==="male-body"||target==="legacy-1"||target==="external"?"male":"other");
+  const targetSex=record.sex==="male"||record.sex==="female"?record.sex:target==="female-body"?"female":target==="male-body"||target==="legacy-1"||target==="external"||record.category==="genitalia"?"male":"other";
   const isGenitalia=record.category==="genitalia"||target==="legacy-1"||target==="external";
   if(!isGenitalia||targetSex!==sex)return;
   entries.push({kind,index,name:record.name});
