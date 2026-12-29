@@ -15,7 +15,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
  const pubicHairParts=new Set(["FMA54319"]);
  let excludedHairTriangles=0;
  const skinMaterial=new THREE.MeshPhysicalMaterial({color:0xe0b49a,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,side:THREE.DoubleSide});
- const glansMaterial=new THREE.MeshPhysicalMaterial({color:0xc98279,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.86,side:THREE.DoubleSide});
  const group=new THREE.Group();group.name="Male replaceable skinned outer surface";group.visible=true;
  const sectionGroups=new Map();
  const sectionForPart=(partId,partLabel="")=>{
@@ -90,7 +89,6 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    if(sensitive.has(partId))continue; // Retired source regions stay out of the standard male skin.
    if(scalpHairParts.has(partId)||pubicHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel))continue;
    const edgePoints=[0,1,2].map(v=>new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));
-   const triangleCenter=edgePoints[0].clone().add(edgePoints[1]).add(edgePoints[2]).multiplyScalar(1/3);
    const sectionKey=sectionForPart(partId,partLabel),mapping=partBoneMap[partId]||{a:rootBoneIndex};
    if(!sectionMappings.has(sectionKey))sectionMappings.set(sectionKey,mapping);
    // Record each section's own triangle edges. Boundary loops are sealed
