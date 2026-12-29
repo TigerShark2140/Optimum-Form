@@ -94,7 +94,9 @@ test('male unified-surface normal fallback corrects reversed source triangle win
 });
 
 test('Legacy 1 source regions are filtered from the male skin loader', () => {
-  assert.match(maleSkin, /partId==="FMA322817"\|\|partId==="FMA18247"/);
+  assert.match(maleSkin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
+  assert.equal((maleSkin.match(/if\(sensitive\.has\(partId\)\)/g)||[]).length,2);
+  assert.doesNotMatch(maleSkin, /buildLegacyAverage|legacyGlansSplit|legacy-1-shaft|legacy-1-glans/i);
 });
 test('duplicate neutral pelvic surface is excluded from the male skin asset entirely', () => {
   const maleSkin = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
