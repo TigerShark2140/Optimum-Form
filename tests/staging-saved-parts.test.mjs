@@ -201,7 +201,7 @@ test("Staging attached saved parts move using world-space controls and drag offs
  assert.match(staging,/const stageUpdateRiggedPartBind=item=>\{const binding=item\?\.rigBinding/);
  assert.match(staging,/stageSelected\.root\.scale\.setScalar\(value\);stageUpdateRiggedPartBind\(stageSelected\)/);
  assert.match(staging,/binding\.baseBindMatrix\.clone\(\)\.multiply\(item\.root\.matrix\)/);
- assert.match(staging,/const stageSetWorldPosition=\(item,position\)=>\{const local=position\.clone\(\);if\(item\.root\.parent\)item\.root\.parent\.worldToLocal\(local\);item\.root\.position\.copy\(local\);stageUpdateRiggedPartBind\(item\);\}/);
+ assert.match(staging,/const stageSetWorldPosition=\(item,position\)=>\{const local=position\.clone\(\);if\(item\.root\.parent\)\{item\.root\.parent\.updateWorldMatrix\(true,true\);item\.root\.parent\.worldToLocal\(local\);\}item\.root\.position\.copy\(local\);stageUpdateRiggedPartBind\(item\);\}/);
  assert.match(staging,/const world=stageWorldPosition\(stageSelected\);world\[key\]=value;stageSetWorldPosition\(stageSelected,world\)/);
  assert.match(main,/offset:stageWorldPosition\(item\)\.sub\(stageHit\)/);
  assert.match(main,/const desired=stageHit\.clone\(\)\.add\(stageDrag\.offset\);stageSetWorldPosition\(stageDrag\.item,desired\)/);
