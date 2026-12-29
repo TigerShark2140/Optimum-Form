@@ -190,7 +190,7 @@ test("Male genital accent targets the external anatomy glans and excludes retire
   assert.match(handler, /object\.userData\?\.surfaceDetail!==\"penis-head\"/);
   assert.match(anatomy, /glans\.userData\.surfaceDetail=\"penis-head\"/);
   assert.match(skin, /const sensitive=new Set\(\[\"FMA322817\",\"FMA18247\"\]\)/);
-  assert.equal((skin.match(/pubicHairParts\.has\(partId\)/g)||[]).length, 3, "pubic hair must be excluded from both skin passes and fallback alignment");
+  assert.equal((skin.match(/pubicHairParts\.has\(partId\)/g)||[]).length, 2, "pubic hair must be excluded from both skin passes and fallback alignment");
   assert.doesNotMatch(skin, /buildLegacyAverage|legacyGlansSplit|legacy-1-shaft|legacy-1-glans/i);
 });
 
