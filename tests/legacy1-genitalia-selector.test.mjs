@@ -45,6 +45,7 @@ test("Weld Mesh joins the placed assembly to its category bone and preserves tha
   assert.match(main, /hair:\["head","neck"\]/);
   assert.match(main, /anchorBone\.attach\(group\)/);
   assert.match(main, /function weldSelectedAssembly\(\)[\s\S]*?if\(!group\)[\s\S]*?makeIndependentEditableCopy\(source\)/);
+  assert.match(main, /const sourceSection=activeSection;[\s\S]*?partsTargetSelect\.value=desired/);
   assert.match(main, /group\.userData\.anchorBoneName=anchorBone\.name/);
   assert.match(main, /anchorTransform:group\.userData\.anchorBoneName\?/);
   assert.match(main, /resolveCategoryAnchorBone\(maleRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
