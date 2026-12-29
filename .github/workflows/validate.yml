@@ -763,7 +763,11 @@ jobs:
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
           const riggedPart = rigState?.models.find(model => model.name === 'CI Rigged Staged Part');
           const hostModel = rigState?.models.find(model => model.kind !== 'part' && model.name === 'CI saved male');
-          if (!rigState || rigState.count !== 5 || !rigState.independentRigs || rigState.models.filter(model => model.kind !== 'part' && (model.sex === 'male' || model.sex === 'female')).some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male') || !rigState.models.some(model => model.name === 'CI Staged Part') || !riggedPart || riggedPart.skinnedMeshes !== 1 || riggedPart.rigModelRef?.stageId !== hostModel?.stageId) throw new Error('Staging must bind the saved rigged part to the exact selected model while keeping all model rigs independent: ' + JSON.stringify(rigState));
+          if (!rigState || rigState.count !== 5 || !rigState.independentRigs || rigState.models.filter(model => model.kind !== 'part' && (model.sex === 'male' || model.sex === 'female')).some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male') || !rigState.models.some(model => model.name === 'CI Staged Part') || !riggedPart || riggedPart.skinnedMeshes !== 1 || riggedPart.rigModelRef?.stageId !== hostModel?.stageId || !riggedPart.rigBindMatrix) throw new Error('Staging must bind the saved rigged part to the exact selected model while keeping all model rigs independent: ' + JSON.stringify(rigState));
+          const originalRigBind = riggedPart.rigBindMatrix;
+          await page.locator('#stage-x').evaluate(el => { el.value = '0.55'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          const movedRiggedPart = await page.evaluate(() => window.__optimum3DStaging?.state()?.models.find(model => model.name === 'CI Rigged Staged Part'));
+          if (!movedRiggedPart || Math.abs(movedRiggedPart.position[0] - 0.55) > 0.01 || JSON.stringify(movedRiggedPart.rigBindMatrix) === JSON.stringify(originalRigBind)) throw new Error('Moving a rigged saved part must update its bind offset with its world position: ' + JSON.stringify(movedRiggedPart));
           if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isDisabled())) throw new Error('A selected saved part must allow movement but not model pose controls.');
           await page.locator('#stage-model-list').selectOption('0');
           if (!(await page.locator('#stage-angle').isEnabled())) throw new Error('Selecting an articulated model must restore its pose controls.');
@@ -780,7 +784,8 @@ jobs:
           await page.locator('#stage-load-scene').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 6, null, { timeout: 30000 });
           const restoredScene = await page.evaluate(() => window.__optimum3DStaging?.state());
-          if (!restoredScene || restoredScene.count !== 5 || !restoredScene.models.some(model => model.name === 'CI saved male') || !restoredScene.models.some(model => model.name === 'CI Staged Part') || !restoredScene.models.some(model => model.name === 'CI Rigged Staged Part' && model.skinnedMeshes === 1)) throw new Error('Saved scene did not restore its saved model profile and independent created part: ' + JSON.stringify(restoredScene));
+          const restoredRiggedPart = restoredScene?.models.find(model => model.name === 'CI Rigged Staged Part');
+          if (!restoredScene || restoredScene.count !== 5 || !restoredScene.models.some(model => model.name === 'CI saved male') || !restoredScene.models.some(model => model.name === 'CI Staged Part') || !restoredRiggedPart || restoredRiggedPart.skinnedMeshes !== 1 || !restoredRiggedPart.rigBindMatrix || Math.abs(restoredRiggedPart.position[0] - 0.55) > 0.01) throw new Error('Saved scene did not restore its saved rigged part, transform, and skeleton binding: ' + JSON.stringify(restoredScene));
           await page.screenshot({ path: '/tmp/optimum-editor-staging-scene.png', fullPage: true });
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#male-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Returning from Staging did not restore the Male editor.');
