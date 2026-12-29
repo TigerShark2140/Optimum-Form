@@ -3217,9 +3217,12 @@ resize();animate();void loadMaleModel();
     rigItem.root.updateWorldMatrix(true,true);
     if(hasSkin){
      rigItem.root.traverse(node=>{if(node.isSkinnedMesh&&node.skeleton){if(!skeleton)skeleton=node.skeleton;if(!referenceMesh&&node.skeleton===skeleton)referenceMesh=node;}});
-     const boneNames=skeleton?.bones?.map(bone=>bone.name)||[];
-     if(!skeleton||!referenceMesh||!referenceMesh.bindMatrix||JSON.stringify(boneNames)!==JSON.stringify(record.geometry.skeletonBoneNames||[])){stageStatus.textContent="This saved part uses a different skeleton or bind pose from the staged model. Add its original model version first.";return null;}
-     if(skinIndices.length!==positions.length/3*4||skinWeights.length!==skinIndices.length||skinIndices.some(value=>!Number.isInteger(value)||value<0||value>=skeleton.bones.length)||skinWeights.some(value=>!Number.isFinite(value)||value<0)){stageStatus.textContent="The saved part's skin weights do not match the staged skeleton.";return null;}
+     const boneNames=skeleton?.bones?.map(bone=>bone.name)||[],sourceBoneNames=record.geometry.skeletonBoneNames||[];
+     const stageBoneIndex=new Map(boneNames.map((name,index)=>[name,index]));
+     const boneIndexMap=sourceBoneNames.map(name=>stageBoneIndex.get(name));
+     if(!skeleton||!referenceMesh||!referenceMesh.bindMatrix||!sourceBoneNames.length||new Set(sourceBoneNames).size!==sourceBoneNames.length||boneNames.length!==sourceBoneNames.length||boneIndexMap.some(index=>!Number.isInteger(index))){stageStatus.textContent="This saved part uses a different skeleton from the staged model. Add its original model version first.";return null;}
+     const mappedSkinIndices=skinIndices.map(index=>boneIndexMap[index]);
+     if(skinIndices.length!==positions.length/3*4||skinWeights.length!==skinIndices.length||skinIndices.some(value=>!Number.isInteger(value)||value<0||value>=sourceBoneNames.length)||mappedSkinIndices.some(value=>!Number.isInteger(value))||skinWeights.some(value=>!Number.isFinite(value)||value<0)){stageStatus.textContent="The saved part's skin weights do not match the staged skeleton.";return null;}
      for(let vertex=0;vertex<positions.length/3;vertex++){const offset=vertex*4,sum=skinWeights[offset]+skinWeights[offset+1]+skinWeights[offset+2]+skinWeights[offset+3];if(!(sum>0)||Math.abs(sum-1)>.001){stageStatus.textContent="The saved part contains invalid bone weights and cannot be staged safely.";return null;}}
     }else{
      rigItem.root.traverse(node=>{if(!anchorBone&&node.isBone&&node.name===record.anchorBoneName)anchorBone=node;});
@@ -3227,7 +3230,7 @@ resize();animate();void loadMaleModel();
     }
    }
    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-   if(hasSkin){geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(skinIndices,4));geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));}
+   if(hasSkin){geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(mappedSkinIndices,4));geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(skinWeights,4));}
    geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
    const root=new THREE.Group();root.name=record.name||"Saved part";root.userData.stagePart=true;
    const material=new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72,metalness:.02});
