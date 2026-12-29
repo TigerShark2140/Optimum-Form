@@ -690,22 +690,29 @@ async function loadViewerSavedPart(choice,sex){
   }
   partsTargetSelect.value=target;
   await activatePartsTarget(target);
+  // Clear the Parts-tab filters so a valid library selection is not hidden by
+  // an unrelated category/sex filter left over from a previous editing session.
+  if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";
+  if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";
   if(kind==="body"){
    populateBodyComponents();
    if(bodyPartList)bodyPartList.value=String(index);
    const restored=await loadSelectedBodyComponent();
    if(restored){frameModel(partsTargetSelect.value==="female-body"?femaleRoot:maleRoot);if(status)status.textContent="Loaded “"+record.name+"” in Parts & Apparel. You can select, move, paint, and save it there.";}
+   else if(status)status.textContent="Could not load “"+record.name+"”. The saved component or its matching model rig is unavailable.";
   }else if(kind==="created"){
    populateCreatedParts();
    if(partsCreatedSelect)partsCreatedSelect.value=String(index);
+   const before=combinedPartGroups.length;
    loadCreatedPart();
-   if(status)status.textContent="Loaded “"+record.name+"” in Parts & Apparel. It is ready for editing.";
+   const loaded=combinedPartGroups.length>before||combinedPartGroups.some(group=>group.name===record.name);
+   if(status)status.textContent=loaded?"Loaded “"+record.name+"” in Parts & Apparel. It is ready for editing.":"Could not load “"+record.name+"” into the Parts & Apparel workspace.";
   }else{
    populatePartsSaves();
    const savedIndex=readPartsSaves().findIndex(item=>item.name===record.name&&item.target===record.target);
    if(partsSavedSelect)partsSavedSelect.value=String(savedIndex);
    loadPartsVersion();
-   if(status)status.textContent="Loaded saved edits “"+record.name+"” in Parts & Apparel.";
+   if(status)status.textContent=savedIndex>=0&&getPartsRoot()?"Loaded saved edits “"+record.name+"” in Parts & Apparel.":"Could not load saved edits “"+record.name+"” for this target.";
   }
   refreshViewerPartSelectors(sex);
   return;
@@ -2766,7 +2773,7 @@ async function activatePartsTarget(target){
   controls.target.copy(center);camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
  }
 }
-partsTargetSelect?.addEventListener("change",()=>{void activatePartsTarget(partsTargetSelect.value);});
+partsTargetSelect?.addEventListener("change",async()=>{const target=partsTargetSelect.value;await activatePartsTarget(target);});
 const extractSurfaceButton=$("#parts-extract-surface");extractSurfaceButton?.addEventListener("click",()=>{try{extractSelectedSurface();}catch(error){partsMessage("Surface extraction stopped safely: "+(error?.message||String(error)));}});
 $("#control-extract-surface")?.addEventListener("click",()=>{
  if(activeSection!=="parts"){
