@@ -324,17 +324,24 @@ canvas.addEventListener("pointerdown",event=>{
      const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
      if(mesh)hit={object:mesh};
     }
-    // The centre point used by the mobile Legacy 1 test is derived from the
-    // visible skinned mesh's local geometry bounds. Skinned world bounds can
-    // be stale or empty on some mobile/WebGL paths, so use the same projected
-    // mesh centre as a narrowly-scoped final tap fallback.
+    // Skinned world bounds may be empty on mobile WebGL. Project the
+    // mesh's own local geometry bounds through its current world transform,
+    // then accept taps inside that on-screen footprint rather than only near
+    // the centre (the visible Legacy 1 surface can occupy most of the canvas).
     if(!hit){
      const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
      if(mesh){
       mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
-      const center=mesh.localToWorld(mesh.geometry.boundingBox.getCenter(new THREE.Vector3())).project(camera);
-      const px=rect.left+(center.x+1)*rect.width/2,py=rect.top+(1-center.y)*rect.height/2;
-      if(Math.hypot(event.clientX-px,event.clientY-py)<=48)hit={object:legacyAnatomyRoot};
+      const localBounds=mesh.geometry.boundingBox;
+      if(localBounds&&!localBounds.isEmpty()){
+       const rect=canvas.getBoundingClientRect(),projected=[];
+       for(const x of [localBounds.min.x,localBounds.max.x])for(const y of [localBounds.min.y,localBounds.max.y])for(const z of [localBounds.min.z,localBounds.max.z]){
+        projected.push(mesh.localToWorld(new THREE.Vector3(x,y,z)).project(camera));
+       }
+       const xs=projected.map(point=>rect.left+(point.x+1)*rect.width/2),ys=projected.map(point=>rect.top+(1-point.y)*rect.height/2);
+       const left=Math.min(...xs)-14,right=Math.max(...xs)+14,top=Math.min(...ys)-14,bottom=Math.max(...ys)+14;
+       if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom)hit={object:legacyAnatomyRoot};
+      }
      }
     }
    }
