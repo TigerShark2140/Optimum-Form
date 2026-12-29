@@ -97,3 +97,8 @@ test("Parts eraser always includes the hit triangle after face-map edits", () =>
   assert.match(main, /let effectiveHitFace=hitBaseFace;[\s\S]*?if\(effectiveHitFace<0\)\{[\s\S]*?effectiveHitFace=face/);
   assert.match(main, /face===effectiveHitFace\|\|centroid\.distanceTo\(center\)<=radius/);
 });
+
+test("skin-tone painting uses the selected appearance tone until the universal wheel is explicitly changed", () => {
+  assert.match(main, /wheelWasSelected=controlPaintColour\?\.dataset\.userSelected==="true"/);
+  assert.match(main, /tone=controlTone\|\|appearanceState\?\.\[sex\]\?\.skinTone\|\|window\.__optimumUniversalPaintTone/);
+});
