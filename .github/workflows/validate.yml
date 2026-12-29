@@ -1757,7 +1757,7 @@ jobs:
           const attached = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const attachmentState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
-          if (!attached.sourceRootRemoved || !attached.parentedToPelvis || !attached.assemblyName?.includes('Selectable') || attached.skinnedMeshCount < 1) throw new Error('Legacy 1 replacement was not cloned into an independent pelvis-mounted skinned assembly with the original source removed: ' + JSON.stringify(attached));
+          if (!attached.sourceRootRemoved || !attached.parentedToPelvis || !attached.assemblyName?.includes('Selectable') || attached.skinnedMeshCount < 1) throw new Error('Legacy 1 replacement was not transferred into an independent pelvis-mounted skinned assembly with the original source removed: ' + JSON.stringify(attached));
           await page.locator('#viewer-part-genitalia').selectOption('legacy-1');
           await page.waitForFunction(() => {
             const state = window.__optimum3DEditor?.legacyAnatomyState?.();
