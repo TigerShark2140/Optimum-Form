@@ -70,5 +70,5 @@ test("opening Staging does not delete saved profiles or scenes that reference un
 test("Staging labels saved parts as scene objects rather than male models", () => {
   assert.match(staging, /option\.textContent=\(item\.kind==="part"\?"Saved part · ":item\.sex==="female"\?"Female · ":"Male · "\)\+item\.name/);
   assert.match(staging, /Choose a scene object/);
-  assert.match(staging, /<strong>Scene objects<\/strong>/);
+  assert.match(main, /<strong>Scene objects<\/strong>/);
 });
