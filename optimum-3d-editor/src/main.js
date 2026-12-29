@@ -3416,13 +3416,14 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
   if(!transferWeights){
    if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"building-source-index"};
    const sourceVertexCount=sourceMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
-   const sourcePositions=new Float32Array(sourceVertexCount*3),sourceIndices=new Uint16Array(sourceVertexCount*4),sourceWeights=new Float32Array(sourceVertexCount*4),sourceTriangles=[];
-   let sourceOffset=0;
+   const sourcePositions=new Float32Array(sourceVertexCount*3),sourceIndices=new Uint16Array(sourceVertexCount*4),sourceWeights=new Float32Array(sourceVertexCount*4);
+   const sourceTriangleIndexCount=sourceMeshes.reduce((sum,mesh)=>{const position=mesh.geometry.getAttribute("position");return sum+(mesh.geometry.index?.count||Math.floor((position?.count||0)/3)*3);},0);
+   const sourceTriangles=new Uint32Array(sourceTriangleIndexCount);let sourceOffset=0,sourceTriangleOffset=0;
    for(const mesh of sourceMeshes){
     const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
     if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved body skin is missing four-influence vertex weights.");
     const topology=mesh.geometry.index?.array||Uint32Array.from({length:Math.floor(position.count/3)*3},(_,index)=>index);
-    for(let triangleIndex=0;triangleIndex+2<topology.length;triangleIndex+=3)sourceTriangles.push(sourceOffset+topology[triangleIndex],sourceOffset+topology[triangleIndex+1],sourceOffset+topology[triangleIndex+2]);
+    for(let triangleIndex=0;triangleIndex+2<topology.length;triangleIndex+=3){sourceTriangles[sourceTriangleOffset++]=sourceOffset+topology[triangleIndex];sourceTriangles[sourceTriangleOffset++]=sourceOffset+topology[triangleIndex+1];sourceTriangles[sourceTriangleOffset++]=sourceOffset+topology[triangleIndex+2];}
     mesh.updateWorldMatrix(true,false);mesh.skeleton.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
     for(let vertex=0;vertex<position.count;vertex++){
      mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot);
