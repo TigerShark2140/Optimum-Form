@@ -18,6 +18,7 @@ on:
       - 'tests/task204-created-part-filters.test.mjs'
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
+      - 'tests/staging-saved-parts.test.mjs'
   pull_request:
     branches: [development, main]
     paths:
@@ -35,6 +36,7 @@ on:
       - 'tests/task204-created-part-filters.test.mjs'
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
+      - 'tests/staging-saved-parts.test.mjs'
   workflow_dispatch:
 
 # Superseded editor commits should not consume another full test run.
@@ -99,4 +101,5 @@ jobs:
             tests/skinned-body-regions.test.mjs \
             tests/skin-texture-assets.test.mjs \
             tests/task5-parts-standalone-preview.test.mjs \
-            tests/torso-head-source-rig-integrity.test.mjs
+            tests/torso-head-source-rig-integrity.test.mjs \\
+            tests/staging-saved-parts.test.mjs
