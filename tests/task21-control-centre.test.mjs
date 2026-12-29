@@ -13,7 +13,7 @@ test("shared Control Centre exposes weld and extract actions on every editor tab
   assert.match(html, /id="control-extract-surface"/);
   assert.match(main, /\$\("#control-weld-mesh"\)\?\.addEventListener/);
   assert.match(main, /\$\("#control-extract-surface"\)\?\.addEventListener/);
-  assert.match(main, /if\(activeSection!=="parts"\)\$\("#parts-tab"\)\?\.click\(\)/);
+  assert.match(main, /if\(sourceSection!=="parts"\)\$\("#parts-tab"\)\?\.click\(\)/);
   assert.match(main, /partsToolSelect\.value="extract"/);
 });
 
