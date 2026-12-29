@@ -1339,8 +1339,12 @@ jobs:
             }));
             throw new Error('Universal paint brush tool did not activate: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
           });
-          const paintPoint = await page.evaluate(() => window.__optimumPartsEditor?.pickPoint?.());
-          if (!paintPoint) throw new Error('Could not find a visible skin triangle for the universal paint brush test.');
+          await page.locator('#model-canvas').scrollIntoViewIfNeeded();
+          const paintPoint = await page.evaluate(() => {
+            const point = window.__optimumPartsEditor?.pickPoint?.();
+            return point && point.x >= 0 && point.x <= window.innerWidth && point.y >= 0 && point.y <= window.innerHeight ? point : null;
+          });
+          if (!paintPoint) throw new Error('Could not find an on-screen skin triangle for the universal paint brush test after scrolling the model canvas into view.');
           await page.mouse.click(paintPoint.x, paintPoint.y);
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.state?.()?.bodyEditState;
