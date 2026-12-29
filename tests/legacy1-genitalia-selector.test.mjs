@@ -84,3 +84,12 @@ test("bone-attached saved parts stay scoped to the exact model version", async (
   const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh()"));
   assert.match(load, /anchorModelId:record\.modelId\|\|""/);
 });
+
+test("Weld Mesh only reuses an assembly created for the active model target", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const weld = main.slice(main.indexOf("function weldSelectedAssembly()"), main.indexOf("function removeSelectedFromAssembly()"));
+  assert.match(weld, /combinedPartGroups\.find\(item=>item\.userData\.anchorTarget===target&&/);
+  assert.doesNotMatch(weld, /combinedPartGroups\.find\(item=>item\.parent===root\|\|/);
+  const assembly = main.slice(main.indexOf("function combineSelectedParts()"), main.indexOf("function resolveCategoryAnchorBone()"));
+  assert.match(assembly, /userData=\{isCombinedPart:true,anchorTarget:target,anchorModelId:activeModelId\}/);
+});
