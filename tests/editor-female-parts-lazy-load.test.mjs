@@ -5,9 +5,9 @@ import { readFile } from "node:fs/promises";
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
 test("Parts & Apparel lazily loads the selected alternate female skin before refreshing its target", () => {
-  const start = main.indexOf('partsTargetSelect?.addEventListener("change",async()=>{');
-  const end = main.indexOf("\nconst extractSurfaceButton", start);
-  assert.ok(start >= 0 && end > start, "Parts & Apparel target listener must be async");
+  const start = main.indexOf("async function activatePartsTarget(target){");
+  const end = main.indexOf('\npartsTargetSelect?.addEventListener("change",async()=>{', start);
+  assert.ok(start >= 0 && end > start, "Parts & Apparel target activation must be async");
   const listener = main.slice(start, end);
  assert.ok(listener.includes('target==="female-body"&&femaleBodyModelId!=="base-female-v1"&&femaleBodyModelId!=="female-overlay-v1"&&!femaleStaticModels.has(femaleBodyModelId)'));
   assert.match(listener, /await loadStaticFemaleModel\(femaleBodyModelId\)/);
