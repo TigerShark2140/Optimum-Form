@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+const stagingStart = main.indexOf("const stageItems=[]");
+const stagingEnd = main.indexOf("const stageRaycaster", stagingStart);
+const staging = main.slice(stagingStart, stagingEnd);
+
+test("Staging reads only valid saved created-part triangle geometry", () => {
+  assert.match(staging, /const stageCreatedParts=\(\)=>\{[\s\S]*?optimum-3d-editor-created-parts-v1/);
+  assert.match(staging, /Array\.isArray\(row\.geometry\?\.positions\)/);
+  assert.match(staging, /row\.geometry\.positions\.length>=9/);
+  assert.match(staging, /row\.geometry\.positions\.length%9===0/);
+});
+
+test("saved parts are added as independent selectable scene objects", () => {
+  const add = staging.slice(staging.indexOf("const stageAddPart="), staging.indexOf("const stageAdd=async"));
+  assert.match(add, /new THREE\.BufferGeometry\(\)/);
+  assert.match(add, /new THREE\.Float32BufferAttribute\(record\.geometry\.positions,3\)/);
+  assert.match(add, /root\.userData\.stagePart=true/);
+  assert.match(add, /kind:"part"/);
+  assert.match(add, /partRef:\{name:record\.name,category:record\.category\|\|"body-parts",target:record\.target\}/);
+  assert.match(add, /stageItems\.length>=12/);
+  assert.match(add, /stageItems\.push\(item\)/);
+});
+
+test("part selection disables model-only pose controls", () => {
+  assert.match(staging, /const poseDisabled=disabled\|\|item\.kind==="part"/);
+  assert.match(staging, /stage-angle.*disabled=poseDisabled/);
+  assert.match(staging, /stage-joint.*disabled=poseDisabled/);
+  assert.match(staging, /stage-axis.*disabled=poseDisabled/);
+});
+
+test("saved scenes persist part identity and its independent transform", () => {
+  const saveStart = staging.indexOf('document.getElementById("stage-save-scene")');
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")', saveStart);
+  const save = staging.slice(saveStart, loadStart);
+  assert.match(save, /kind:"part",name:item\.name,partRef:item\.partRef/);
+  assert.match(save, /position:item\.root\.position\.toArray\(\)/);
+  assert.match(save, /rotation:item\.root\.rotation\.toArray\(\)/);
+  assert.match(save, /scale:item\.root\.scale\.toArray\(\)/);
+  assert.match(save, /localStorage\.setItem\(stageScenesKey,JSON\.stringify\(rows\)\)/);
+  assert.match(save, /Add at least one model or saved part before saving a scene/);
+});
+
+test("loading a saved scene resolves parts by name, category and target, then restores transforms", () => {
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /data\.kind==="part"&&data\.partRef/);
+  assert.match(load, /part\.name===data\.partRef\.name/);
+  assert.match(load, /part\.category\|\|"body-parts"\)===data\.partRef\.category/);
+  assert.match(load, /part\.target===data\.partRef\.target/);
+  assert.match(load, /stageAddPart\(partRecord\)/);
+  assert.match(load, /partItem\.root\.position\.fromArray/);
+  assert.match(load, /partItem\.root\.rotation\.fromArray/);
+  assert.match(load, /partItem\.root\.scale\.fromArray/);
+});
+
+test("the Staging saved-parts selector refreshes after new parts are saved", () => {
+  assert.match(staging, /window\.addEventListener\("optimum-created-parts-updated",stageRefreshParts\)/);
+  assert.match(staging, /document\.getElementById\("staging-tab"\)\.addEventListener\("click",stageRefreshParts\)/);
+});
