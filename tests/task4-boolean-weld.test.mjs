@@ -159,3 +159,34 @@ test("skin transfer rejects negative, non-finite, and empty source influence row
  assert.throws(()=>transferSkinWeights({...base,sourceWeights:[NaN,0,0,0]}),/finite and non-negative/);
  assert.throws(()=>transferSkinWeights({...base,sourceWeights:[0,0,0,0]}),/at least one positive/);
 });
+
+test("offline Boolean weld rejects different mesh bind matrices on an otherwise shared skeleton",async()=>{
+ const group=new THREE.Group(),bone=new THREE.Bone(),skeleton=new THREE.Skeleton([bone]);
+ const first=new THREE.SkinnedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ const second=new THREE.SkinnedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ first.bind(skeleton,new THREE.Matrix4());
+ second.bind(skeleton,new THREE.Matrix4().makeTranslation(.2,0,0));
+ second.position.x=.25;group.add(first,second);group.updateMatrixWorld(true);
+ const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex:0});
+ assert.equal(result.valid,false);
+ assert.match(result.reason,/different mesh bind matrices/i);
+ assert.equal(first.isSkinnedMesh,true);
+ assert.equal(second.isSkinnedMesh,true);
+});
+
+test("offline Boolean weld rejects out-of-range bone indices even when their influence weight is zero",async()=>{
+ const group=new THREE.Group(),skeleton=new THREE.Skeleton([new THREE.Bone()]);
+ const geometry=new THREE.BoxGeometry(1,1,1,2,2,2),count=geometry.getAttribute("position").count;
+ const indices=new Uint16Array(count*4),weights=new Float32Array(count*4);
+ for(let vertex=0;vertex<count;vertex++){indices[vertex*4]=0;indices[vertex*4+1]=7;weights[vertex*4]=1;}
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(indices,4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
+ const first=new THREE.SkinnedMesh(geometry,new THREE.MeshBasicMaterial());first.bind(skeleton);
+ const second=new THREE.SkinnedMesh(geometry.clone(),new THREE.MeshBasicMaterial());second.bind(skeleton);
+ second.position.x=.2;group.add(first,second);group.updateMatrixWorld(true);
+ const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex:0});
+ assert.equal(result.valid,false);
+ assert.match(result.reason,/even if that influence currently has zero weight/i);
+ assert.equal(first.geometry.getAttribute("skinIndex").getX(0),0);
+ assert.equal(first.geometry.getAttribute("skinIndex").getY(0),7);
+});
