@@ -313,8 +313,7 @@ canvas.addEventListener("pointerdown",event=>{
   // Fallback for Legacy 1: mobile browsers can miss raycasts against its
   // pelvis-bound skinned surface even when the user taps the visible mesh.
   if(activeSection==="male"&&legacyAnatomyRoot.visible){
-   // Legacy 1 overlaps the base pelvic skin. Always give its projected
-   // footprint priority, even if the raycaster already hit the base skin.
+   // Legacy 1 overlaps the base pelvic skin. Always give its projected footprint priority, even if the raycaster already hit the base skin.
    legacyAnatomyRoot.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
    const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
    if(mesh){
