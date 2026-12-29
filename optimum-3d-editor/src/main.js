@@ -3038,19 +3038,7 @@ resize();animate();void loadMaleModel();
   const stageCreatedParts=()=>{try{const rows=JSON.parse(localStorage.getItem("optimum-3d-editor-created-parts-v1")||"[]");return Array.isArray(rows)?rows.filter(row=>Array.isArray(row.geometry?.positions)&&row.geometry.positions.length>=9&&row.geometry.positions.length%9===0):[];}catch(_){return[];}};
   const stageRefreshParts=()=>{const previous=stagePartChoice.value;stagePartChoice.innerHTML="";const rows=stageCreatedParts();const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a created part":"No saved parts yet";stagePartChoice.append(empty);rows.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Body Parts");stagePartChoice.append(option);});if([...stagePartChoice.options].some(option=>option.value===previous))stagePartChoice.value=previous;};
   const stageProfilesKey="optimum-3d-editor-model-profiles-v1",stageScenesKey="optimum-3d-editor-scenes-v1";
-  // One-time cleanup: remove saved profiles/scenes that depend on retired model presets.
-  const retiredMaleModels=new Set(["free-rigged-male-v1","male-body-v1","male-overlay-v1"]);
-  const retiredFemaleModels=new Set(["female-anatomy-highpoly-v1","sexy-girl-v1","female-overlay-v1"]);
-  const retiredModel=(sex,id)=>sex==="female"?retiredFemaleModels.has(id):retiredMaleModels.has(id);
-  try{
-   const savedProfiles=JSON.parse(localStorage.getItem(stageProfilesKey)||"[]");
-   if(Array.isArray(savedProfiles))localStorage.setItem(stageProfilesKey,JSON.stringify(savedProfiles.filter(profile=>!retiredModel(profile?.section,profile?.bodyModelId))));
-   const savedScenes=JSON.parse(localStorage.getItem(stageScenesKey)||"[]");
-   if(Array.isArray(savedScenes)){
-    const cleaned=savedScenes.map(scene=>({...scene,items:(scene.items||[]).filter(item=>!retiredModel(item?.sex,item?.modelId))})).filter(scene=>scene.items.length>0);
-    localStorage.setItem(stageScenesKey,JSON.stringify(cleaned));
-   }
-  }catch(error){console.warn("Retired model data cleanup could not complete:",error);}
+  // Keep existing offline profiles and scenes intact; unavailable model references are reported during load.
 
   const stageStatus=document.getElementById("stage-status");
   const stageProfiles=()=>{try{const value=JSON.parse(localStorage.getItem(stageProfilesKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}};
