@@ -117,3 +117,11 @@ test("new assemblies capture the active target and model id before adding parts"
   assert.match(assembly, /const activeModelId=target==="female-body"\?femaleBodyModelId:target==="male-body"\|\|target==="legacy-1"\?maleBodyModelId/);
   assert.match(assembly, /userData=\{isCombinedPart:true,anchorTarget:target,anchorModelId:activeModelId\}/);
 });
+
+test("Save Part persists only the currently selected welded assembly for the active model", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
+  assert.match(save, /g=>selectedPartMesh&&g\.getObjectById\(selectedPartMesh\.id\)===selectedPartMesh/);
+  assert.match(save, /g\.userData\.anchorTarget===target/);
+  assert.match(save, /g\.userData\.anchorModelId===activeModelId/);
+});
