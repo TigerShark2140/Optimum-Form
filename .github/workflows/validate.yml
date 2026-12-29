@@ -997,7 +997,9 @@ jobs:
             maleClothingVisible: window.__optimumAppearanceRenderer.male.clothing.visible,
             femaleClothingVisible: window.__optimumAppearanceRenderer.female.clothing.visible
           }));
-          if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
+          const maleAppearanceSummary = mirroredAppearance.male.toLowerCase();
+          const femaleAppearanceSummary = mirroredAppearance.female.toLowerCase();
+          if (!maleAppearanceSummary.includes('ponytail') || !maleAppearanceSummary.includes('green') || !maleAppearanceSummary.includes('t-shirt') || !femaleAppearanceSummary.includes('long straight') || !femaleAppearanceSummary.includes('hazel') || !femaleAppearanceSummary.includes('hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
           if (mirroredAppearance.maleClothingVisible || mirroredAppearance.femaleClothingVisible) throw new Error('Male and Female appearance garments must stay out of the independent Parts & Apparel preview: ' + JSON.stringify(mirroredAppearance));
           await page.locator('#parts-target').selectOption('female-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
