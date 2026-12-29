@@ -279,7 +279,7 @@ function applyAlternateMalePose(name){
 }
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
 const femalePartsRoot=new THREE.Group();femalePartsRoot.name="Female standalone STL parts";femalePartsRoot.visible=false;scene.add(femalePartsRoot);
-const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 · removable male anatomy component";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
+const legacyAnatomySourceRoot=new THREE.Group();legacyAnatomySourceRoot.name="Legacy 1 · temporary source assembly";legacyAnatomySourceRoot.visible=false;maleRoot.add(legacyAnatomySourceRoot);const legacyAnatomyRoot=new THREE.Group();legacyAnatomyRoot.name="Legacy 1 — Selectable Assembly";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.userData.integratedSkinLayer=true;maleRoot.add(legacyAnatomyRoot);
 let attachedPartSelection=null,attachedPartMeshes={male:[],female:[]},rotateGizmoRoot=null,rotateGizmoTarget=null;
 let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
@@ -537,20 +537,20 @@ function appendSavedGenitaliaOptions(select,sex){
  const add=(kind,index,record)=>{
   if(!record?.name)return;
   const target=record.target||"";
-  const targetSex=record.sex==="male"||record.sex==="female"?record.sex:target==="female-body"?"female":target==="male-body"||target==="legacy-1"||target==="external"||record.category==="genitalia"?"male":"other";
-  const isGenitalia=record.category==="genitalia"||target==="legacy-1"||target==="external";
-  if(!isGenitalia||targetSex!==sex)return;
-  entries.push({kind,index,name:record.name});
+  const explicitSex=record.sex==="male"||record.sex==="female"?record.sex:null;
+  const targetSex=explicitSex|| (target==="female-body"?"female":target==="male-body"||target==="legacy-1"||target==="external"||record.category==="genitalia"?"male":"other");
+  if(targetSex!=="other"&&targetSex!==sex)return;
+  entries.push({kind,index,name:record.name,category:record.category||"body-parts"});
  };
  readBodyComponents().forEach((record,index)=>{if(record.payloadKey||record.payload||record.attributes?.position)add("body",index,record);});
  readCreatedParts().forEach((record,index)=>{if(record.geometry?.positions?.length)add("created",index,record);});
  readPartsSaves().forEach((record,index)=>{if(record.target)add("saved",index,record);});
  if(!entries.length)return;
- const group=document.createElement("optgroup");group.label="Saved genitalia components";
+ const group=document.createElement("optgroup");group.label="Saved model parts and edits";
  for(const entry of entries){
   const option=document.createElement("option");
   option.value=entry.kind+":"+entry.index;
-  option.textContent=entry.name+" · Saved genitalia";
+  option.textContent=entry.name+" · "+entry.category.replace(/-/g," ")+" · "+(entry.kind==="saved"?"Saved edit":entry.kind==="created"?"Created part":"Body component");
   option.dataset.savedGenitalia="true";
   group.append(option);
  }
@@ -842,17 +842,20 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   try{
    const legacySectionKeys=["legacy-1-shaft","legacy-1-glans"];
    const legacySections=legacySectionKeys.map(key=>skin.sections[key]).filter(Boolean);
-   root.updateMatrixWorld(true);legacyAnatomyRoot.updateMatrixWorld(true);
+   root.updateMatrixWorld(true);legacyAnatomySourceRoot.updateMatrixWorld(true);
    for(const section of legacySections){
     section.visible=true;
     const isGlans=section===skin.sections["legacy-1-glans"];
     section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(isGlans){object.userData.surfaceDetail="penis-head";if(object.isMesh){object.material=Array.isArray(object.material)?object.material.map(item=>item?.clone?.()||item):object.material?.clone?.()||object.material;const materials=Array.isArray(object.material)?object.material:[object.material];for(const item of materials){if(item){item.color?.setHex(0xc98279);item.roughness=.62;item.clearcoat=.18;item.clearcoatRoughness=.78;item.needsUpdate=true;}}}}object.visible=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}});
-    legacyAnatomyRoot.attach(section);
+    legacyAnatomySourceRoot.attach(section);
    }
-   const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.userData.legacyPelvicMount=pelvisPivot;root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomyRoot);}
+   const pelvisPivot=jointSet.pelvis?.[0];if(pelvisPivot){root.userData.legacyPelvicMount=pelvisPivot;root.updateMatrixWorld(true);pelvisPivot.attach(legacyAnatomySourceRoot);}
+   if(pelvisPivot){legacyAnatomyRoot.copy(legacyAnatomySourceRoot,true);legacyAnatomyRoot.name="Legacy 1 — Selectable Assembly";pelvisPivot.add(legacyAnatomyRoot);legacyAnatomyRoot.visible=false;legacyAnatomyRoot.updateMatrixWorld(true);}
+   const clonedSkinnedMeshes=getPartsMeshes(legacyAnatomyRoot).filter(mesh=>mesh.isSkinnedMesh);for(const mesh of clonedSkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
+   legacyAnatomySourceRoot.removeFromParent();legacyAnatomySourceRoot.clear();
    const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
    const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
-   legacyAnatomyRoot.updateMatrixWorld(true);for(const mesh of legacySkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
+   legacyAnatomyRoot.updateMatrixWorld(true);
    legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft · skin of male external genitalia","Glans · geometric distal subregion"],sourcePartIds:["FMA322817"],legacyGlansSplit:skin.legacyGlansSplit,glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,glansSourceMeshCount:(()=>{let count=0;skin.sections["legacy-1-glans"]?.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;})(),sourceSectionCounts:skin.sectionCounts,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
    root.userData.legacyAverageSource={loaded:legacyMeshes.length>0,meshCount:legacyMeshes.length,...legacyAnatomyRoot.userData};
    if(activeSection==="parts")refreshPartsEditor();
