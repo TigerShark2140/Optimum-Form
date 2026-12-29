@@ -75,7 +75,7 @@ test('Legacy 1 is optional and no separate neutral pelvic base is retained', asy
   assert.match(html, /<option value="legacy-1">Legacy 1/);
   assert.match(main, /interchangeable:true,neutralBaseFallback:false/);
   assert.match(main, /if\(preset==="none"\)/);
-  assert.match(main, /externalAnatomyAttached=legacyAnatomyRoot\.children\.length>0/);
+  assert.match(main, /externalAnatomyAttached=legacyReady/);
   assert.match(main, /optionalAnatomy:section==="male"&&externalAnatomyAttached/);
   assert.match(main, /saved\.target==="external"\|\|saved\.target==="legacy-1"/);
   assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
