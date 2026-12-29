@@ -2271,7 +2271,7 @@ function paintPartsAt(event,singleFaceOnly=false){
  if(!hit)return false;
  const mesh=hit.object,sex=activeSection==="female"?"female":activeSection==="male"?"male":partsTargetSelect.value==="female-body"?"female":"male";
  const appearanceState=activeSection==="parts"?window.__optimumAppearance?.partsState?.():window.__optimumAppearance?.state?.();
- const controlPaintColour=$("#control-paint-colour"),controlTone=controlPaintColour?.dataset.userSelected==="true"?controlPaintColour.value:null,tone=controlTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
+ const controlPaintColour=$("#control-paint-colour"),controlTone=window.__optimumUniversalPaintTone||(controlPaintColour?.dataset.userSelected==="true"?controlPaintColour.value:null),tone=controlTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
  if(singleFaceOnly){paintStrokeSnapshot=captureEraserState(mesh,true);}
  else if(paintStrokeActive&&!paintStrokeSnapshot){paintStrokeSnapshot=captureEraserState(mesh,true);}
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;mesh.userData.lastPaintTone=tone;
@@ -2665,14 +2665,18 @@ $("#control-zoom-in")?.addEventListener("click",()=>zoomView(.58));
 $("#control-zoom-out")?.addEventListener("click",()=>zoomView(1.45));
 const rotateViewButton=$("#control-rotate-view"),rotateObjectButton=$("#control-rotate-object");
 const paintColourPicker=$("#control-paint-colour");
-paintColourPicker?.addEventListener("input",()=>{
+const syncUniversalPaintTone=()=>{
+ if(!paintColourPicker)return;
  paintColourPicker.dataset.userSelected="true";
+ window.__optimumUniversalPaintTone=paintColourPicker.value;
  const sex=activeSection==="female"||activeSection==="parts"&&(partsTargetSelect?.value==="female-body"||$("#viewer-parts-sex")?.value==="female")?"female":"male";
  // The same wheel controls garment colour and the brush tone; no duplicate
  // clothing/nipple/genital colour pickers are needed in the side panels.
  window.__optimumAppearance?.set?.(sex,"clothingColor",paintColourPicker.value);
  window.__optimumAppearance?.setParts?.(sex,"clothingColor",paintColourPicker.value);
-});
+};
+paintColourPicker?.addEventListener("input",syncUniversalPaintTone);
+paintColourPicker?.addEventListener("change",syncUniversalPaintTone);
 rotateViewButton?.addEventListener("click",()=>{
  const currentTool=activeSection==="parts"?partsTool:modelEditTool;
  if(!eraserRotateView&&currentTool==="erase")setControlCentreTool("select");
@@ -2786,7 +2790,7 @@ function setControlCentreTool(tool){
 selectMoveButton?.addEventListener("click",()=>setControlCentreTool((activeSection==="parts"?partsTool:modelEditTool)==="move"?"select":"move"));
 $("#control-paint-toggle")?.addEventListener("click",()=>{if(activeSection==="parts")setControlCentreTool(partsTool==="paint"?"select":"paint");else if((activeSection==="male"||activeSection==="female")&&activeLayer==="skin")setControlCentreTool(modelEditTool==="paint"?"select":"paint");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to paint.";return;}});
 $("#control-paint-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="paint-face"?"select":"paint-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to paint one triangle.";return;}});
-$("#control-paint-colour")?.addEventListener("input",event=>{event.target.dataset.userSelected="true";const status=$("#control-centre-status");if(status)status.textContent="Paint colour selected: "+event.target.value.toUpperCase()+". Choose Paint Triangle or Paint Brush, then tap or brush the model.";});
+$("#control-paint-colour")?.addEventListener("input",event=>{event.target.dataset.userSelected="true";window.__optimumUniversalPaintTone=event.target.value;const status=$("#control-centre-status");if(status)status.textContent="Paint colour selected: "+event.target.value.toUpperCase()+". Choose Paint Triangle or Paint Brush, then tap or brush the model.";});
 $("#control-delete-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="delete-face"?"select":"delete-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to delete a triangle.";return;}});
 $("#control-save-new")?.addEventListener("click",()=>{if(activeSection==="male"||activeSection==="female"){const name=$("#model-save-name");if(!(name?.value||"").trim()){name?.focus();name?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a model name, then tap Save New Part / Model again.";return;}$("#model-save")?.click();return;}if(activeSection==="parts"){const partName=$("#parts-new-part-name"),versionName=$("#parts-save-name");if(partName?.value.trim())$("#parts-save-new-part")?.click();else if(versionName?.value.trim())$("#parts-save")?.click();else{partName?.focus();partName?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a name for the new part or saved version first.";}}else{$("#control-centre-status").textContent="Choose a Male/Female model or Parts & Apparel item to save.";}});
 eraserToggleButton?.addEventListener("click",()=>{
