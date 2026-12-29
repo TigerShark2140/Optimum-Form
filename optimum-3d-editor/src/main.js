@@ -2708,10 +2708,14 @@ function showRotateGizmo(target){
  target.updateWorldMatrix(true,true);
  const bounds=new THREE.Box3().setFromObject(target);if(bounds.isEmpty())return;
  const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),worldScale=target.getWorldScale(new THREE.Vector3());
- const parentScale=Math.max(Math.abs(worldScale.x),Math.abs(worldScale.y),Math.abs(worldScale.z),.001);
- const radius=THREE.MathUtils.clamp(size.length()*.72/parentScale,.18,1.6);
+ // Use the smallest world-scale axis so non-uniformly scaled parts still have
+ // enough clearance on every side. The radius is based on the item's full
+ // bounding-box diagonal, not a fixed-size gizmo or the scene origin.
+ const minimumWorldScale=Math.max(Math.min(Math.abs(worldScale.x),Math.abs(worldScale.y),Math.abs(worldScale.z)),.001);
+ const radius=Math.max(size.length()*.62/minimumWorldScale,.18);
  const group=new THREE.Group();group.name="Selected part three-axis orientation rings";
  group.position.copy(target.worldToLocal(center.clone()));group.scale.setScalar(radius);
+ group.userData.selectedBoundsSize=size.toArray();group.userData.selectedBoundsCenter=center.toArray();group.userData.worldRingRadius=radius*minimumWorldScale*.82;
  const makeRing=(axis,color,rotation)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.026,10,120),new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true,opacity:1}));ring.userData.rotateAxis=axis;ring.renderOrder=1001;if(rotation)ring.rotation.copy(rotation);group.add(ring);};
  makeRing("z",0x087dff,new THREE.Euler(0,0,0));
  makeRing("y",0x48b6ff,new THREE.Euler(Math.PI/2,0,0));
