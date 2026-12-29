@@ -1,4 +1,5 @@
 import { CSG } from "./vendor/three-csg.js";
+import { createSurfaceSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=7";
 
 function conformTJunctions(THREE,geometry,tolerance=1e-3){
  const position=geometry.getAttribute("position"),count=position?.count||0;
@@ -77,7 +78,7 @@ function validateClosedSingleSurface(geometry,tolerance=1e-3){
  return{valid:true,components:1,openEdges:0,triangles:triangleCount};
 }
 
-export function weldAssemblyMeshes(THREE,group){
+export async function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIndex=0,maxSkinTransferDistance=.05,onProgress=null}={}){
  if(!group||!group.isGroup)return{valid:false,reason:"Select an assembly first."};
  group.updateWorldMatrix(true,true);
  const inverseGroup=new THREE.Matrix4().copy(group.matrixWorld).invert();
@@ -89,10 +90,12 @@ export function weldAssemblyMeshes(THREE,group){
  for(const mesh of meshes){
   const source=mesh.geometry,positions=source.getAttribute("position");
   if(!positions||positions.count<3)return{valid:false,reason:"A selected piece has no usable surface geometry."};
-  // CSG union currently rebuilds positions/normals and cannot preserve skin
-  // indices, weights, or bind matrices. Never silently turn an articulated
-  // source into a static mesh; weight transfer must be completed first.
-  if(mesh.isSkinnedMesh||source.getAttribute("skinIndex")||source.getAttribute("skinWeight"))return{valid:false,reason:"This assembly contains articulated skin. Skin-weight transfer is not yet supported by Boolean Weld, so nothing was changed. Keep these pieces attached to their skeleton until the weight-transfer weld is ready."};
+  const skinIndex=source.getAttribute("skinIndex"),skinWeight=source.getAttribute("skinWeight");
+  if(Boolean(skinIndex)!==Boolean(skinWeight))return{valid:false,reason:"A source mesh has incomplete skin-weight attributes. Nothing was changed."};
+  if(skinIndex&&!mesh.isSkinnedMesh)return{valid:false,reason:"A mesh has skin attributes but is not bound to a skeleton. Nothing was changed."};
+  if(mesh.isSkinnedMesh&&!mesh.skeleton)return{valid:false,reason:"An articulated source has no skeleton. Nothing was changed."};
+  if(mesh.isSkinnedMesh&&skeleton&&(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index])))return{valid:false,reason:"The assembly contains different skeletons. Retarget the pieces to one approved rig before welding."};
+  if(mesh.isSkinnedMesh&&!skeleton)skeleton=mesh.skeleton;
   triangleCount+=source.index?source.index.count/3:positions.count/3;
   if(triangleCount>20000)return{valid:false,reason:"This assembly is too detailed for a safe on-device weld (20,000-triangle limit). Reduce the number of pieces or simplify their geometry first."};
   const relative=new THREE.Matrix4().multiplyMatrices(inverseGroup,mesh.matrixWorld),geometry=source.clone();
@@ -108,5 +111,49 @@ export function weldAssemblyMeshes(THREE,group){
  result=conformTJunctions(THREE,result);
  const validation=validateClosedSingleSurface(result);
  if(!validation.valid)return{...validation,valid:false};
- return{valid:true,geometry:result,triangleCount:validation.triangles,componentCount:validation.components,sourceCount:meshes.length,material:meshes[0].material};
+ let skinIndex=null,skinWeight=null,skinTransfer=null;
+ if(skeleton){
+  if(!Array.isArray(skeleton.bones)||!skeleton.bones.length)return{valid:false,reason:"The active skeleton contains no usable bones."};
+  if(!Number.isInteger(staticBoneIndex)||staticBoneIndex<0||staticBoneIndex>=skeleton.bones.length)return{valid:false,reason:"The welded part has no valid attachment bone in the active skeleton."};
+  let vertexCount=0;
+  for(const mesh of meshes)vertexCount+=mesh.geometry.getAttribute("position").count;
+  const sourcePositions=new Float32Array(vertexCount*3),sourceIndices=new Uint16Array(vertexCount*4),sourceWeights=new Float32Array(vertexCount*4),sourceTriangleIndices=[];
+  let offset=0;
+  for(const mesh of meshes){
+   const source=mesh.geometry,position=source.getAttribute("position"),indices=source.getAttribute("skinIndex"),weights=source.getAttribute("skinWeight");
+   const relative=new THREE.Matrix4().multiplyMatrices(inverseGroup,mesh.matrixWorld),point=new THREE.Vector3();
+   const meshIndex=source.index?.array;
+   if(meshIndex){for(let index=0;index+2<meshIndex.length;index+=3){sourceTriangleIndices.push(offset+meshIndex[index],offset+meshIndex[index+1],offset+meshIndex[index+2]);}}
+   else{for(let index=0;index+2<position.count;index+=3)sourceTriangleIndices.push(offset+index,offset+index+1,offset+index+2);}
+   for(let vertex=0;vertex<position.count;vertex++){
+    point.fromBufferAttribute(position,vertex).applyMatrix4(relative);
+    sourcePositions[offset*3]=point.x;sourcePositions[offset*3+1]=point.y;sourcePositions[offset*3+2]=point.z;
+    if(mesh.isSkinnedMesh){
+     if(!indices||!weights||!mesh.skeleton)return{valid:false,reason:"An articulated source is missing valid skin weights or skeleton data."};
+     for(let slot=0;slot<4;slot++){
+      const read=slot===0?"getX":slot===1?"getY":slot===2?"getZ":"getW",bone=indices[read](vertex),weight=weights[read](vertex);
+      if(weight>0&&bone>=skeleton.bones.length)return{valid:false,reason:"A source vertex references a bone outside the active skeleton."};
+      sourceIndices[offset*4+slot]=bone;sourceWeights[offset*4+slot]=weight;
+     }
+    }else{
+     sourceIndices[offset*4]=staticBoneIndex;sourceWeights[offset*4]=1;
+    }
+    offset++;
+   }
+  }
+  const targetCount=result.getAttribute("position").count,hasSkinnedSources=meshes.some(mesh=>mesh.isSkinnedMesh);
+  if(!hasSkinnedSources){
+   skinIndex=new Uint16Array(targetCount*4);skinWeight=new Float32Array(targetCount*4);
+   for(let vertex=0;vertex<targetCount;vertex++){skinIndex[vertex*4]=staticBoneIndex;skinWeight[vertex*4]=1;}
+   skinTransfer={sourceVertexCount:vertexCount,targetVertexCount:targetCount,maxDistance:0,averageDistance:0,staticAttachment:true};
+  }else{
+   try{
+    const transfer=createSurfaceSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,sourceTriangleIndices,maxSkinTransferDistance});
+    const transferred=await transfer.async(result.getAttribute("position").array,{chunkSize:256,onProgress});
+    skinIndex=transferred.skinIndex;skinWeight=transferred.skinWeight;
+    skinTransfer={sourceVertexCount:transferred.sourceVertexCount,sourceTriangleCount:transferred.sourceTriangleCount,targetVertexCount:transferred.targetVertexCount,maxDistance:transferred.maxDistance,averageDistance:transferred.averageDistance,method:"closest-triangle-barycentric"};
+   }catch(error){return{valid:false,reason:"The welded surface could not inherit reliable bone weights: "+(error?.message||String(error))+". Nothing was changed."};}
+  }
+ }
+ return{valid:true,geometry:result,skinIndex,skinWeight,skeleton,skinTransfer,triangleCount:validation.triangles,componentCount:validation.components,sourceCount:meshes.length,material:meshes[0].material};
 }

@@ -1,7 +1,8 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=42";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
-import { weldAssemblyMeshes } from "./boolean-union.js";
+import { weldAssemblyMeshes } from "./boolean-union.js?v=3";
+import { getGroupToRigRootBindMatrix } from "./rig-root-transform.js?v=1";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=19";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=24";
@@ -1653,7 +1654,7 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
  for(const token of rules[category]||rules.other){const found=bones.find(bone=>normalized(bone).includes(token));if(found)return found;}
  return null;
 }
-function weldSelectedAssembly(){
+async function weldSelectedAssembly(){
  const root=getPartsRoot();const target=partsTargetSelect?.value||"none",activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
  let group=combinedPartGroups.find(item=>selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh&&item.userData.anchorTarget===target&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
  if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
@@ -1675,23 +1676,47 @@ function weldSelectedAssembly(){
   return;
  }
  if(group.userData.meshUnionComplete){partsMessage("This assembly is already welded into one mesh.");return;}
- partsMessage("Welding the selected pieces into one solid mesh…");
- const result=weldAssemblyMeshes(THREE,group);
- if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
  const category=partsNewPartCategory?.value||"";
- if(!category&&(isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")){partsMessage("Choose the new part's category before welding so the correct skeleton bone can be selected.");result.geometry.dispose();return;}
+ if(!category&&(isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")){partsMessage("Choose the new part's category before welding so the correct skeleton bone can be selected.");return;}
  const anchorBone=resolveCategoryAnchorBone(root,category||"other");
- if((isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")&&!anchorBone){partsMessage("The selected model's skeleton could not provide a safe attachment bone for "+(category||"this part")+". Nothing was welded.");result.geometry.dispose();return;}
+ if((isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")&&!anchorBone){partsMessage("The selected model's skeleton could not provide a safe attachment bone for "+(category||"this part")+". Nothing was welded.");return;}
+ const skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||getPartsMeshes(root).find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)?.skeleton||null;
+ root.updateWorldMatrix(true,true);
+ const bindMatrix=root.matrixWorld.clone();
+ let geometryToRigRoot=null;
+ if(skeleton){try{geometryToRigRoot=getGroupToRigRootBindMatrix(THREE,root,group,skeleton);}catch(error){partsMessage(error?.message||"The assembly could not be aligned to the rig bind pose. Nothing was changed.");return;}}
+ const staticBoneIndex=skeleton&&anchorBone?skeleton.bones.indexOf(anchorBone):-1;
+ partsMessage("Welding the selected pieces and transferring articulation weights…");
+ const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex,onProgress:progress=>partsMessage("Transferring bone weights to welded surface · "+Math.round(progress*100)+"%")});
+ if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
+ if(result.skeleton&&geometryToRigRoot){
+  result.geometry.applyMatrix4(geometryToRigRoot);
+  result.geometry.computeVertexNormals();result.geometry.computeBoundingBox();result.geometry.computeBoundingSphere();
+ }
  const sourceChildren=[...group.children];
- for(const child of sourceChildren)root.attach(child);
+ // Keep the independent source copies intact for recovery, but hide them once
+ // the single welded surface replaces the assembly in the viewer.
+ for(const child of sourceChildren){root.attach(child);child.visible=false;}
  const material=Array.isArray(result.material)?result.material[0]:result.material;
- const welded=new THREE.Mesh(result.geometry,material?.clone?.()||new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72,metalness:0}));
- welded.name="Welded assembly mesh";welded.castShadow=true;welded.receiveShadow=true;
- welded.userData={isWeldedPart:true,partsBaseGeometry:result.geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:result.geometry.getAttribute("position").count/3},(_,index)=>index),isIndependentDuplicate:true,partsSourceIndex:-1};
- group.add(welded);group.userData.meshUnionComplete=true;group.userData.weldedTriangleCount=result.triangleCount;group.userData.weldedSourceCount=result.sourceCount;
- if(anchorBone){root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.userData.anchorModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:maleBodyModelId;group.updateMatrixWorld(true);}
+ if(result.skinIndex&&result.skinWeight){
+  result.geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(result.skinIndex,4));
+  result.geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(result.skinWeight,4));
+ }
+ const defaultMaterial=material?.clone?.()||new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72,metalness:0});
+ const welded=result.skeleton?new THREE.SkinnedMesh(result.geometry,defaultMaterial):new THREE.Mesh(result.geometry,defaultMaterial);
+ welded.name="Welded assembly mesh";welded.castShadow=true;welded.receiveShadow=true;welded.frustumCulled=false;
+ welded.userData={isWeldedPart:true,partsBaseGeometry:result.geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:result.geometry.getAttribute("position").count/3},(_,index)=>index),isIndependentDuplicate:true,partsSourceIndex:-1,skinWeightTransfer:result.skinTransfer||null};
+ group.add(welded);group.updateWorldMatrix(true,true);
+ if(result.skeleton)welded.bind(result.skeleton,bindMatrix);
+ group.userData.meshUnionComplete=true;group.userData.weldedTriangleCount=result.triangleCount;group.userData.weldedSourceCount=result.sourceCount;
+ if(anchorBone){
+  if(result.skeleton){
+   root.add(group);group.position.set(0,0,0);group.quaternion.identity();group.scale.set(1,1,1);group.updateMatrix();
+  }else{root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);}
+  group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.userData.anchorModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:maleBodyModelId;group.updateMatrixWorld(true);
+ }
  selectedPartMesh=welded;refreshPartsEditor();populateCombineSelect();
- partsMessage("Weld complete: "+result.sourceCount+" pieces joined into one mesh and attached to "+(anchorBone?.name||"the assembly")+" at the placed position. Original source pieces remain unchanged.");
+ partsMessage("Weld complete: "+result.sourceCount+" pieces joined into one mesh"+(result.skeleton?" with transferred skeleton weights":"")+" and attached to "+(anchorBone?.name||"the assembly")+". Original source pieces remain unchanged.");
 }
 
 function removeSelectedFromAssembly(){
@@ -2131,7 +2156,7 @@ function saveCombinedPart(){
  if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"";
  if(!category){partsMessage("Choose a category before saving this part.");partsNewPartCategory?.focus();return;}
- try{const sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",modelId=sex==="male"?maleBodyModelId:sex==="female"?femaleBodyModelId:"";const record={version:6,name,category,sex,target,modelId,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ try{const sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",modelId=sex==="male"?maleBodyModelId:sex==="female"?femaleBodyModelId:"";const record={version:6,name,category,sex,target,modelId,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{positions:Array.from(position.array),...(welded.isSkinnedMesh?{skinIndices:Array.from(welded.geometry.getAttribute("skinIndex").array),skinWeights:Array.from(welded.geometry.getAttribute("skinWeight").array),skeletonBoneNames:welded.skeleton.bones.map(bone=>bone.name)}:{})},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
   const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
   if(old>=0)parts[old]=record;else parts.push(record);
   const serialized=JSON.stringify(parts);
@@ -2148,14 +2173,24 @@ function loadCreatedPart(){
  const anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(root,record.anchorCategory||record.category,record.anchorBoneName):null;
  if(record.anchorBoneName&&!anchorBone){partsMessage("The saved attachment bone is not available on this model.");return;}
  const group=new THREE.Group();group.name=record.name;group.userData={isCombinedPart:true,anchorBoneName:record.anchorBoneName||"",anchorCategory:record.anchorCategory||record.category||"other",anchorTarget:record.anchorBoneName?partsTargetSelect.value:"",anchorModelId:record.modelId||""};
- (anchorBone||root).add(group);if(record.anchorTransform){group.position.fromArray(record.anchorTransform.position||[0,0,0]);group.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);group.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}
+ (record.geometry?.skinIndices?root:(anchorBone||root)).add(group);if(record.anchorTransform){group.position.fromArray(record.anchorTransform.position||[0,0,0]);group.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);group.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}
  if(record.geometry?.positions?.length){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
   const material=source?(Array.isArray(source.material)?source.material[0].clone():source.material.clone()):new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
-  const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;
+  let mesh,loadedSkeleton=null;
+  if(record.geometry.skinIndices&&record.geometry.skinWeights){
+   const skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||getPartsMeshes(root).find(item=>item.isSkinnedMesh&&item.skeleton)?.skeleton||null;
+   const boneNames=skeleton?.bones?.map(bone=>bone.name)||[];
+   if(!skeleton||JSON.stringify(boneNames)!==JSON.stringify(record.geometry.skeletonBoneNames||[])){partsMessage("This saved welded part uses a different skeleton. Select its original model version before loading.");return;}
+   if(record.geometry.skinIndices.length!==geometry.getAttribute("position").count*4||record.geometry.skinWeights.length!==record.geometry.skinIndices.length){partsMessage("The saved skin-weight data is incomplete. The part was not loaded.");return;}
+   geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(record.geometry.skinIndices,4));
+   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(record.geometry.skinWeights,4));
+   loadedSkeleton=skeleton;mesh=new THREE.SkinnedMesh(geometry,material);mesh.frustumCulled=false;
+  }else mesh=new THREE.Mesh(geometry,material);
+  mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;
   mesh.userData={isWeldedPart:true,isIndependentDuplicate:true,partsSourceIndex:-1,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getAttribute("position").count/3},(_,index)=>index)};
-  group.add(mesh);group.userData.meshUnionComplete=true;
+  group.add(mesh);group.updateWorldMatrix(true,true);if(loadedSkeleton){mesh.updateMatrixWorld(true);mesh.bind(loadedSkeleton,mesh.matrixWorld.clone());}group.userData.meshUnionComplete=true;
  }else{
   const baseMeshes=getPartsMeshes(root).filter(mesh=>!mesh.userData.isIndependentDuplicate);
   for(const data of record.components||[]){
