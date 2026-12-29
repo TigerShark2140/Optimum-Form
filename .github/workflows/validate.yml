@@ -802,11 +802,13 @@ jobs:
           // Verify the universal wheel actually drives the Parts Editor brush,
           // not just the appearance colour state.
           await page.locator('#control-paint-colour').fill('#2e86d1');
+          const universalPaintPoint = await page.evaluate(() => window.__optimumPartsEditor.pickPoint());
+          if (!universalPaintPoint) throw new Error('Could not find a fresh visible body surface after the first paint stroke.');
           await page.evaluate(({x,y}) => {
             const canvas = document.querySelector('#model-canvas');
             canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true }));
             canvas.dispatchEvent(new PointerEvent('pointerup', { clientX:x, clientY:y, pointerId:2, bubbles:true, cancelable:true }));
-          }, selectedPaintPoint);
+          }, universalPaintPoint);
           const universalPaint = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (universalPaint.bodyEditState?.paintTone !== '#2e86d1') throw new Error('Universal colour wheel did not control the Parts Editor brush: ' + JSON.stringify(universalPaint.bodyEditState));
           await page.locator('#parts-tool').selectOption('select');
