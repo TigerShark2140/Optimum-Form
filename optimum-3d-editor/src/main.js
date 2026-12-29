@@ -380,16 +380,31 @@ canvas.addEventListener("pointerdown",event=>{
   // Touch fallback for skinned Legacy 1: some mobile GPU/browser combinations
   // fail to return SkinnedMesh ray hits even though the visible surface is on screen.
   if(!hit&&legacyRoot){
-   const bounds=new THREE.Box3().setFromObject(legacyRoot);
+   const rect=canvas.getBoundingClientRect(),bounds=new THREE.Box3().setFromObject(legacyRoot);
+   let projectedBounds=null,center=null;
    if(!bounds.isEmpty()){
-    const rect=canvas.getBoundingClientRect(),corners=[];
-    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).project(camera));
+    const corners=[];for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).project(camera));
     const xs=corners.map(point=>rect.left+(point.x+1)*rect.width/2),ys=corners.map(point=>rect.top+(1-point.y)*rect.height/2);
-    const left=Math.min(...xs)-12,right=Math.max(...xs)+12,top=Math.min(...ys)-12,bottom=Math.max(...ys)+12;
-    if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom){
-     const center=bounds.getCenter(new THREE.Vector3()),plane=new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).normalize(),center);
-     dragPoint=ray.ray.intersectPlane(plane,new THREE.Vector3());if(dragPoint)hitTarget=legacyRoot;
+    projectedBounds={left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
+    center=bounds.getCenter(new THREE.Vector3());
+   }else{
+    // Mobile WebGL can report empty world bounds for SkinnedMesh. Use the
+    // mesh's local geometry bounds, projected through its current transform.
+    const mesh=getPartsMeshes(legacyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyRoot).find(object=>object.isMesh);
+    if(mesh){
+     mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
+     const local=mesh.geometry.boundingBox;
+     if(local&&!local.isEmpty()){
+      const corners=[];for(const x of [local.min.x,local.max.x])for(const y of [local.min.y,local.max.y])for(const z of [local.min.z,local.max.z])corners.push(mesh.localToWorld(new THREE.Vector3(x,y,z)).project(camera));
+      const xs=corners.map(point=>rect.left+(point.x+1)*rect.width/2),ys=corners.map(point=>rect.top+(1-point.y)*rect.height/2);
+      projectedBounds={left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
+      center=mesh.localToWorld(local.getCenter(new THREE.Vector3()));
+     }
     }
+   }
+   if(projectedBounds&&event.clientX>=projectedBounds.left-14&&event.clientX<=projectedBounds.right+14&&event.clientY>=projectedBounds.top-14&&event.clientY<=projectedBounds.bottom+14&&center){
+    const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).normalize(),center);
+    dragPoint=ray.ray.intersectPlane(plane,new THREE.Vector3());if(dragPoint)hitTarget=legacyRoot;
    }
   }
   if(attachedPartSelection){
