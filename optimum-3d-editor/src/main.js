@@ -286,7 +286,7 @@ let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skin";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
-let rotateObjectMode=false,rotateObjectDrag=null,selectItemMode=false,explicitlySelectedObject=null;
+let rotateObjectMode=false,rotateObjectDrag=null,selectItemMode=false,explicitlySelectedObject=null,explicitObjectDrag=null;
 function clearExplicitSelectionHighlight(){
  const previous=explicitlySelectedObject;if(!previous)return;
  previous.traverse?.(object=>{if(object.userData?.explicitSelectionMaterials){object.material=object.userData.explicitSelectionMaterials;delete object.userData.explicitSelectionMaterials;}});
@@ -356,6 +356,23 @@ canvas.addEventListener("pointerdown",event=>{
   }else{const status=$("#control-centre-status");if(status)status.textContent="No selectable item was hit. Tap directly on the item.";}
   return;
  }
+ // A blue-highlighted item is directly draggable in every workspace.
+  // Keep the drag attached to the selected root so grouped parts move together.
+  if(!selectItemMode&&!rotateObjectMode&&explicitlySelectedObject&&!explicitObjectDrag){
+   const target=explicitlySelectedObject;
+   target.updateWorldMatrix(true,true);
+   const hit=partsPointerRay(event).intersectObject(target,true)[0];
+   if(hit){
+    event.preventDefault();event.stopImmediatePropagation();
+    const normal=camera.getWorldDirection(new THREE.Vector3()).normalize();
+    const worldOrigin=target.getWorldPosition(new THREE.Vector3());
+    explicitObjectDrag={pointerId:event.pointerId,target,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(worldOrigin),parent:target.parent};
+    controls.enabled=false;
+    try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
+    canvas.style.cursor="grabbing";
+    return;
+   }
+  }
  if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")&&attachedPartMeshes[activeSection]?.length){
   const candidates=(attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection]).filter(Boolean);
   const legacyRoot=activeSection==="male"&&legacyAnatomyRoot.visible&&(attachedPartSelection===legacyAnatomyRoot||attachedPartMeshes.male.includes(legacyAnatomyRoot))?legacyAnatomyRoot:null;
@@ -411,6 +428,17 @@ canvas.addEventListener("pointerdown",event=>{
  controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
 canvas.addEventListener("pointermove",event=>{
+ if(explicitObjectDrag&&event.pointerId===explicitObjectDrag.pointerId){
+  event.preventDefault();event.stopImmediatePropagation();
+  const drag=explicitObjectDrag,point=partsPointerRay(event).ray.intersectPlane(drag.plane,new THREE.Vector3());
+  if(point&&drag.parent){
+   const world=point.clone().sub(drag.offset),local=drag.parent.worldToLocal(world);
+   drag.target.position.copy(local);drag.target.updateMatrixWorld(true);
+   if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();
+   else syncPartTransformControls();
+  }
+  return;
+ }
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();
  const drag=rotateObjectDrag,object=drag.object,angle=Math.atan2(event.clientY-drag.centerY,event.clientX-drag.centerX);
@@ -419,6 +447,13 @@ canvas.addEventListener("pointermove",event=>{
  object.quaternion.copy(drag.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(axis,delta));object.updateMatrixWorld(true);
  if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();else syncPartTransformControls();
 },true);
+const finishExplicitObjectDrag=event=>{
+ if(!explicitObjectDrag||event.pointerId!==explicitObjectDrag.pointerId)return;
+ event.preventDefault();event.stopImmediatePropagation();explicitObjectDrag=null;
+ controls.enabled=true;canvas.style.cursor="grab";
+};
+canvas.addEventListener("pointerup",finishExplicitObjectDrag,true);
+canvas.addEventListener("pointercancel",finishExplicitObjectDrag,true);
 const finishObjectRotation=event=>{
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();rotateObjectDrag=null;controls.enableRotate=eraserRotateView&&!rotateObjectMode;
