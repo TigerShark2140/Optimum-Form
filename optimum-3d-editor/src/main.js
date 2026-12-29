@@ -1,7 +1,7 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=42";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
-import { weldAssemblyMeshes } from "./boolean-union.js?v=2";
+import { weldAssemblyMeshes } from "./boolean-union.js?v=3";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=19";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=24";
@@ -1653,7 +1653,7 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
  for(const token of rules[category]||rules.other){const found=bones.find(bone=>normalized(bone).includes(token));if(found)return found;}
  return null;
 }
-function weldSelectedAssembly(){
+async function weldSelectedAssembly(){
  const root=getPartsRoot();const target=partsTargetSelect?.value||"none",activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
  let group=combinedPartGroups.find(item=>selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh&&item.userData.anchorTarget===target&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
  if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
@@ -1684,7 +1684,7 @@ function weldSelectedAssembly(){
  const bindMatrix=root.matrixWorld.clone();
  const staticBoneIndex=skeleton&&anchorBone?skeleton.bones.indexOf(anchorBone):-1;
  partsMessage("Welding the selected pieces and transferring articulation weights…");
- const result=weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex});
+ const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex,onProgress:progress=>partsMessage("Transferring bone weights to welded surface · "+Math.round(progress*100)+"%")});
  if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
  const sourceChildren=[...group.children];
  for(const child of sourceChildren)root.attach(child);
