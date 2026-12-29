@@ -131,7 +131,7 @@ test("Legacy 1 reuses the original skinned source regions as independently edita
   assert.match(editorHtml, /Legacy 1 · Average Size/);
   assert.match(editorMain, /import \{ buildMaleSkin \} from/);
   assert.match(editorMain, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
-  assert.match(editorMain, /legacyAnatomyRoot\.attach\(section\)/);
+  assert.match(editorMain, /legacyAnatomySourceRoot\.attach\(section\)/);
   assert.match(editorMain, /legacySkinnedMeshes\.every\(mesh=>mesh\.skeleton===skinSkeleton\)/);
   assert.match(editorMain, /integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false/);
   assert.match(editorMain, /if\(preset==="none"\)/);
