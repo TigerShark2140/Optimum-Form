@@ -78,7 +78,7 @@ test('retired Legacy 1 surface is not reattached during male skin loading', () =
 });
 test("Parts target selection keeps the independent external anatomy assembly", async () => {
   assert.match(main, /externalAnatomyRoot/);
-  assert.match(main, /partsTargetSelect\.value==="external"/);
+  assert.match(main, /partsTargetSelect\?\.value==="external"/);
 });
 test("Parts eraser always includes the hit triangle after face-map edits", () => {
   assert.match(main, /const hitCurrentFace=Number\.isInteger\(hit\.faceIndex\)\?hit\.faceIndex:-1,hitBaseFace=hitCurrentFace>=0\?\(mesh\.userData\.partsCurrentFaceMap\?\.\[hitCurrentFace\]\?\?hitCurrentFace\):-1/);
