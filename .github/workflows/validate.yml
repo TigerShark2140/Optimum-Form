@@ -1736,6 +1736,8 @@ jobs:
           if (await page.locator('[data-widget-id="parts-library"]').count()) throw new Error('The old Parts & Apparel saved-components widget is still visible on the Male tab.');
           await page.waitForFunction(() => ['body:0','created:0','saved:0'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]') && document.querySelector('#viewer-part-genitalia option[value="' + value + '"]')), null, { timeout: 15000 });
           const genitaliaOptions = await page.locator('#viewer-part-genitalia option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
+          const savedGenitaliaCount = await page.locator('#viewer-part-genitalia option[data-saved-genitalia="true"]').count();
+          if (savedGenitaliaCount !== 3) throw new Error('Expected the three saved genitalia components in the Model Part Selector, found ' + savedGenitaliaCount + ': ' + JSON.stringify(genitaliaOptions));
           for (const value of ['body:0','created:0','saved:0']) {
             if (!genitaliaOptions.some(option => option.value === value)) throw new Error('Saved genitalia component missing from Model Part Selector: ' + value + ' · ' + JSON.stringify(genitaliaOptions));
           }
