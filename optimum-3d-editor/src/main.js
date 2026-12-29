@@ -2017,7 +2017,7 @@ async function loadSelectedBodyComponent(){
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
 function saveCombinedPart(){
- const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.userData.meshUnionComplete&&(g.parent===root||g.userData.anchorTarget===partsTargetSelect.value));
+ const root=getPartsRoot(),name=partsNewPartName?.value.trim(),target=partsTargetSelect?.value||"none",activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"",group=combinedPartGroups.find(g=>selectedPartMesh&&g.getObjectById(selectedPartMesh.id)===selectedPartMesh&&g.userData.meshUnionComplete&&g.userData.anchorTarget===target&&(!g.userData.anchorModelId||!activeModelId||g.userData.anchorModelId===activeModelId));
  if(!root||!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
  if(!group.userData.meshUnionComplete){partsMessage("Weld the assembly into one solid mesh before saving.");return;}
  if(!name){partsMessage("Enter a name for the new part.");partsNewPartName?.focus();return;}
