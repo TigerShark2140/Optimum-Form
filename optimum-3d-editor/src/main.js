@@ -404,14 +404,18 @@ canvas.addEventListener("pointerdown",event=>{
  if(!rotateGizmoRoot||rotateGizmoTarget!==target)showRotateGizmo(target);
  const ringHit=partsPointerRay(event).intersectObject(rotateGizmoRoot,true).find(hit=>hit.object.userData?.rotateAxis);
  if(!ringHit){const status=$("#control-centre-status");if(status)status.textContent="Touch and drag one of the three orientation rings.";return;}
- rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,object:target,axis:ringHit.object.userData.rotateAxis,rotation:target.rotation.clone()};
+ target.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(target),center=bounds.getCenter(new THREE.Vector3()).project(camera),rect=canvas.getBoundingClientRect(),centerX=rect.left+(center.x+1)*rect.width/2,centerY=rect.top+(1-center.y)*rect.height/2;
+ rotateObjectDrag={pointerId:event.pointerId,centerX,centerY,startAngle:Math.atan2(event.clientY-centerY,event.clientX-centerX),object:target,axis:ringHit.object.userData.rotateAxis,quaternion:target.quaternion.clone()};
  controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
 canvas.addEventListener("pointermove",event=>{
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();
- const axis=rotateObjectDrag.axis,delta=axis==="y"?(event.clientX-rotateObjectDrag.x):(event.clientY-rotateObjectDrag.y),object=rotateObjectDrag.object;
- object.rotation.copy(rotateObjectDrag.rotation);object.rotation[axis]+=delta*.012;object.updateMatrixWorld(true);
+ const drag=rotateObjectDrag,object=drag.object,angle=Math.atan2(event.clientY-drag.centerY,event.clientX-drag.centerX);
+ let delta=angle-drag.startAngle;while(delta>Math.PI)delta-=Math.PI*2;while(delta<-Math.PI)delta+=Math.PI*2;
+ const axis=new THREE.Vector3(drag.axis==="x"?1:0,drag.axis==="y"?1:0,drag.axis==="z"?1:0);
+ object.quaternion.copy(drag.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(axis,delta));object.updateMatrixWorld(true);
  if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();else syncPartTransformControls();
 },true);
 const finishObjectRotation=event=>{
@@ -2611,10 +2615,33 @@ function populatePartsSaves(){
  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=saves.length?"Choose saved version":"No saved versions yet";partsSavedSelect.append(placeholder);
  saves.forEach((save,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=save.name;partsSavedSelect.append(option);});
 }
+function capturePartsPaint(mesh){
+ ensurePartsBase(mesh);
+ const base=mesh.userData.partsBaseGeometry,position=base?.getAttribute("position"),color=base?.getAttribute("color"),mask=mesh.userData.partsBasePaintMask,paintOverrides=[];
+ if(position&&color&&mask)for(let face=0;face<Math.floor(position.count/3);face++){
+  const first=face*3;if(!mask[first]&&!mask[first+1]&&!mask[first+2])continue;
+  paintOverrides.push([face,...Array.from({length:3},(_,corner)=>{const vertex=first+corner;return[Math.round(color.getX(vertex)*255),Math.round(color.getY(vertex)*255),Math.round(color.getZ(vertex)*255)];}).flat()]);
+ }
+ return{paintBaseTone:mesh.userData.paintBaseTone||null,paintOverrides};
+}
+function restorePartsPaint(mesh,data){
+ ensurePartsBase(mesh);
+ const base=mesh.userData.partsBaseGeometry,position=base?.getAttribute("position");if(!position)return;
+ const tone=new THREE.Color(data?.paintBaseTone||mesh.userData.paintBaseTone||"#c9917c"),colors=new Uint8Array(position.count*3),mask=new Uint8Array(position.count);
+ for(let vertex=0;vertex<position.count;vertex++){colors[vertex*3]=Math.round(tone.r*255);colors[vertex*3+1]=Math.round(tone.g*255);colors[vertex*3+2]=Math.round(tone.b*255);}
+ for(const entry of data?.paintOverrides||[]){
+  if(!Array.isArray(entry)||entry.length!==10||!Number.isInteger(entry[0])||entry[0]<0||entry[0]*3+2>=position.count||!entry.slice(1).every(value=>Number.isInteger(value)&&value>=0&&value<=255))continue;
+  const first=entry[0]*3;for(let corner=0;corner<3;corner++){const vertex=first+corner,offset=1+corner*3;colors[vertex*3]=entry[offset];colors[vertex*3+1]=entry[offset+1];colors[vertex*3+2]=entry[offset+2];mask[vertex]=1;}
+ }
+ if((data?.paintOverrides||[]).length)base.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
+ else if(base.getAttribute("color")&&mesh.userData.paintBaseTone){const baseColor=base.getAttribute("color");for(let vertex=0;vertex<position.count;vertex++)if(mesh.userData.partsBasePaintMask?.[vertex]){baseColor.setXYZ(vertex,tone.r,tone.g,tone.b);}baseColor.needsUpdate=true;}
+ mesh.userData.partsBasePaintMask=mask;mesh.userData.paintMask=new Uint8Array(mask);mesh.userData.paintBaseTone=data?.paintBaseTone||mesh.userData.paintBaseTone||tone.getStyle();
+ const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}
+}
 function capturePartsState(name){
  const root=getPartsRoot(),meshes=getPartsMeshes(root);
- return{version:2,name,target:partsTargetSelect.value,preset:externalAnatomySelect.value,rootPosition:root.position.toArray(),rootRotation:root.rotation.toArray(),rootScale:root.scale.toArray(),joints:malePivots.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),meshes:meshes.map((mesh,index)=>{
-  ensurePartsBase(mesh);return{index,name:mesh.name,position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray(),erased:[...mesh.userData.partsErasedFaces]};
+ return{version:3,name,target:partsTargetSelect.value,preset:externalAnatomySelect.value,rootPosition:root.position.toArray(),rootRotation:root.rotation.toArray(),rootScale:root.scale.toArray(),joints:malePivots.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),meshes:meshes.map((mesh,index)=>{
+  ensurePartsBase(mesh);return{index,name:mesh.name,position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray(),erased:[...mesh.userData.partsErasedFaces],...capturePartsPaint(mesh)};
  })};
 }
 function savePartsVersion(){
@@ -2638,7 +2665,7 @@ function loadPartsVersion(){
  (save.meshes||[]).forEach(data=>{
   const mesh=meshes[data.index];if(!mesh)return;ensurePartsBase(mesh);
   mesh.position.fromArray(data.position||[0,0,0]);mesh.rotation.fromArray(data.rotation||[0,0,0]);mesh.scale.fromArray(data.scale||[1,1,1]);
-  mesh.userData.partsErasedFaces=new Set(data.erased||[]);rebuildPartsGeometry(mesh);
+  mesh.userData.partsErasedFaces=new Set(data.erased||[]);restorePartsPaint(mesh,data);rebuildPartsGeometry(mesh);
  });
  (save.joints||[]).forEach((data,index)=>{const pivot=malePivots.all[index];if(pivot&&pivot.name===data.name)pivot.rotation.fromArray(data.rotation);});
  selectPartsMesh(meshes[0]||null);refreshPartsEditor();partsMessage("Loaded “"+save.name+"”. You can continue editing and save it under another name.");
