@@ -131,7 +131,7 @@ test("Legacy 1 tap selection prioritizes projected local bounds over the overlap
   const start = main.indexOf('canvas.addEventListener("pointerdown",event=>');
   const end = main.indexOf('if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")', start);
   const handler = main.slice(start, end);
-  assert.match(handler, /Always give its projected footprint priority/);
+  assert.match(handler, /Always give its projected\s+footprint priority/);
   assert.match(handler, /mesh.geometry.computeBoundingBox\(\);mesh.updateWorldMatrix\(true,false\)/);
   assert.match(handler, /mesh.localToWorld\(new THREE\.Vector3\(x,y,z\)\)\.project\(camera\)/);
   assert.match(handler, /if\(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom\|\|Math.hypot\(event.clientX-centerX,event.clientY-centerY\)<=48\)hit=\{object:legacyAnatomyRoot\}/);
