@@ -63,7 +63,9 @@ test("Model Parts selector preserves original storage indexes for body component
 });
 
 test("Legacy 1 selection has a projected-bounds fallback when mobile skinned-mesh raycasts miss", () => {
-  assert.match(main, /if\(!hit&&activeSection==="male"&&legacyAnatomyRoot\.visible\)/);
+  assert.match(main, /if\\(activeSection==="male"&&legacyAnatomyRoot\\.visible\\)\\{/);
+  assert.match(main, /if\\(event\\.clientX>=left&&event\\.clientX<=right&&event\\.clientY>=top&&event\\.clientY<=bottom\\)\\{/);
+  assert.match(main, /if\\(mesh\\)hit=\\{object:mesh\\}/);
   assert.match(main, /new THREE\.Box3\(\)\.setFromObject\(legacyAnatomyRoot\)/);
   assert.match(main, /if\(mesh\)hit=\{object:mesh\}/);
 });
