@@ -24,3 +24,20 @@ test("offline Boolean weld rejects separated solids instead of calling them weld
  assert.equal(result.valid,false);
  assert.match(result.reason,/disconnected surfaces/i);
 });
+
+test("offline Boolean weld refuses articulated skin until weight transfer is available",()=>{
+ const group=new THREE.Group();
+ const skeleton=new THREE.Skeleton([new THREE.Bone()]);
+ const geometry=new THREE.BoxGeometry(1,1,1);
+ const count=geometry.getAttribute("position").count;
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(new Uint16Array(count*4),4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(Array.from({length:count*4},(_,i)=>i%4===0?1:0),4));
+ const a=new THREE.SkinnedMesh(geometry,new THREE.MeshBasicMaterial());
+ const b=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ a.bind(skeleton);b.position.x=.25;group.add(a,b);group.updateMatrixWorld(true);
+ const result=weldAssemblyMeshes(THREE,group);
+ assert.equal(result.valid,false);
+ assert.match(result.reason,/skin-weight transfer is not yet supported/i);
+ assert.equal(a.isSkinnedMesh,true);
+ assert.equal(a.geometry.getAttribute("skinIndex").count,count);
+});
