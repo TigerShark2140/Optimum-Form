@@ -308,6 +308,7 @@ canvas.addEventListener("pointerdown",event=>{
  if(selectItemMode&&!rotateObjectMode){
   event.preventDefault();event.stopImmediatePropagation();let candidates=[];
   if(activeSection==="staging"){const staging=window.__optimum3DStaging;candidates=staging?.selectableRoots?.()||staging?.roots?.()||[];}
+  else if(activeSection==="model-creator")candidates=Array.from(modelCreatorComponentMeshes.values()).flat().filter(mesh=>mesh?.visible);
   else if(activeSection==="parts")candidates=[...getCurrentEditableMeshes(),...attachedPartMeshes.male,...attachedPartMeshes.female,...combinedPartGroups.filter(group=>group.visible)].filter(Boolean);
   else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])].filter(Boolean);
   const unique=[...new Set(candidates)];let hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
@@ -435,7 +436,7 @@ canvas.addEventListener("pointermove",event=>{
    const world=point.clone().sub(drag.offset),local=drag.parent.worldToLocal(world);
    drag.target.position.copy(local);drag.target.updateMatrixWorld(true);
    if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();
-   else syncPartTransformControls();
+   else if(activeSection!=="model-creator")syncPartTransformControls();
   }
   return;
  }
