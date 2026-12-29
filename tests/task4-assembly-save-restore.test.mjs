@@ -63,3 +63,14 @@ test("saved category-bound welded parts restore their exact bone-local transform
   assert.match(load, /group\.quaternion\.fromArray\(record\.anchorTransform\.quaternion\|\|\[0,0,0,1\]\)/);
   assert.match(load, /group\.scale\.fromArray\(record\.anchorTransform\.scale\|\|\[1,1,1\]\)/);
 });
+
+test("saved welded skin preserves four influences and validates the original rig on restore",()=>{
+ const save=main.slice(main.indexOf("function saveCombinedPart()"),main.indexOf("function loadCreatedPart()"));
+ const load=main.slice(main.indexOf("function loadCreatedPart()"),main.indexOf("function selectPartsMesh("));
+ assert.match(save,/skinIndices:Array\.from\(welded\.geometry\.getAttribute\("skinIndex"\)\.array\)/);
+ assert.match(save,/skinWeights:Array\.from\(welded\.geometry\.getAttribute\("skinWeight"\)\.array\)/);
+ assert.match(save,/skeletonBoneNames:welded\.skeleton\.bones\.map\(bone=>bone\.name\)/);
+ assert.match(load,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
+ assert.match(load,/new THREE\.SkinnedMesh\(geometry,material\)/);
+ assert.match(load,/mesh\.bind\(loadedSkeleton\)/);
+});
