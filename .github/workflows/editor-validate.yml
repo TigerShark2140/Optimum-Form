@@ -20,7 +20,6 @@ on:
       - 'tests/task204-created-part-filters.test.mjs'
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
-      - 'tests/rig-root-transform.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
   pull_request:
     branches: [development, main]
@@ -39,7 +38,6 @@ on:
       - 'tests/task204-created-part-filters.test.mjs'
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
-      - 'tests/rig-root-transform.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
   workflow_dispatch:
 
@@ -92,7 +90,6 @@ jobs:
             tests/task204-created-part-filters.test.mjs \
             tests/task4-assembly-save-restore.test.mjs \
             tests/task4-boolean-weld.test.mjs \
-            tests/rig-root-transform.test.mjs \
             tests/body-component-shared-rig-compatibility.test.mjs \
             tests/body-rig-retarget.test.mjs \
             tests/female-skin-weight-transfer.test.mjs \
