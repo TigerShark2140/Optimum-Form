@@ -1420,7 +1420,8 @@ function bindFemaleSTLPartToSkin(mesh){
  scene.updateMatrixWorld(true);source.updateWorldMatrix(true,false);mesh.updateWorldMatrix(true,false);
  const sourcePosition=source.geometry.getAttribute("position"),sourceIndices=source.geometry.getAttribute("skinIndex"),sourceWeights=source.geometry.getAttribute("skinWeight"),targetPosition=mesh.geometry.getAttribute("position");
  if(!targetPosition?.count)throw new Error("The female STL has no usable vertex positions.");
- const transfer=createSkinWeightTransferIndex({sourcePositions:sourcePosition.array,sourceIndices:sourceIndices.array,sourceWeights:sourceWeights.array});
+ const sourceTriangles=source.geometry.index?.array||Uint32Array.from({length:Math.floor(sourcePosition.count/3)*3},(_,index)=>index);
+ const transfer=createSkinWeightTransferIndex({sourcePositions:sourcePosition.array,sourceIndices:sourceIndices.array,sourceWeights:sourceWeights.array,sourceTriangles});
  const sourceInverse=source.matrixWorld.clone().invert(),targetPositions=new Float32Array(targetPosition.count*3);
  for(let i=0;i<targetPosition.count;i++){
   const point=new THREE.Vector3().fromBufferAttribute(targetPosition,i).applyMatrix4(mesh.matrixWorld).applyMatrix4(sourceInverse);
@@ -3415,11 +3416,13 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
   if(!transferWeights){
    if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"building-source-index"};
    const sourceVertexCount=sourceMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
-   const sourcePositions=new Float32Array(sourceVertexCount*3),sourceIndices=new Uint16Array(sourceVertexCount*4),sourceWeights=new Float32Array(sourceVertexCount*4);
+   const sourcePositions=new Float32Array(sourceVertexCount*3),sourceIndices=new Uint16Array(sourceVertexCount*4),sourceWeights=new Float32Array(sourceVertexCount*4),sourceTriangles=[];
    let sourceOffset=0;
    for(const mesh of sourceMeshes){
     const position=mesh.geometry.getAttribute("position"),indices=mesh.geometry.getAttribute("skinIndex"),weights=mesh.geometry.getAttribute("skinWeight");
     if(!position||!indices||!weights||indices.itemSize!==4||weights.itemSize!==4)throw new Error("The approved body skin is missing four-influence vertex weights.");
+    const topology=mesh.geometry.index?.array||Uint32Array.from({length:Math.floor(position.count/3)*3},(_,index)=>index);
+    for(let triangleIndex=0;triangleIndex+2<topology.length;triangleIndex+=3)sourceTriangles.push(sourceOffset+topology[triangleIndex],sourceOffset+topology[triangleIndex+1],sourceOffset+topology[triangleIndex+2]);
     mesh.updateWorldMatrix(true,false);mesh.skeleton.update();const toRoot=masterRoot.matrixWorld.clone().invert().multiply(mesh.matrixWorld),point=new THREE.Vector3();
     for(let vertex=0;vertex<position.count;vertex++){
      mesh.getVertexPosition(vertex,point).applyMatrix4(toRoot);
@@ -3431,7 +3434,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    if(!sourceOffset)throw new Error("No source vertices were available for skin weight transfer.");
    if(activeSection===kind)setStatus("Preparing "+(kind==="female"?"Female":"Male")+" model · building rig index…");
    await new Promise(resolve=>setTimeout(resolve,0));
-   transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,maxIndexedSourceVertices:indexBudget});
+   transferWeights=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,sourceTriangles,maxIndexedSourceVertices:indexBudget});
    transferCache.set(indexBudget,transferWeights);
    if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"source-index-ready",sourceVertices:sourceVertexCount,indexedVertices:indexBudget};
   }
