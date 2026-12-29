@@ -173,3 +173,20 @@ test("offline Boolean weld rejects different mesh bind matrices on an otherwise 
  assert.equal(first.isSkinnedMesh,true);
  assert.equal(second.isSkinnedMesh,true);
 });
+
+test("offline Boolean weld rejects out-of-range bone indices even when their influence weight is zero",async()=>{
+ const group=new THREE.Group(),skeleton=new THREE.Skeleton([new THREE.Bone()]);
+ const geometry=new THREE.BoxGeometry(1,1,1,2,2,2),count=geometry.getAttribute("position").count;
+ const indices=new Uint16Array(count*4),weights=new Float32Array(count*4);
+ for(let vertex=0;vertex<count;vertex++){indices[vertex*4]=0;indices[vertex*4+1]=7;weights[vertex*4]=1;}
+ geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(indices,4));
+ geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
+ const first=new THREE.SkinnedMesh(geometry,new THREE.MeshBasicMaterial());first.bind(skeleton);
+ const second=new THREE.SkinnedMesh(geometry.clone(),new THREE.MeshBasicMaterial());second.bind(skeleton);
+ second.position.x=.2;group.add(first,second);group.updateMatrixWorld(true);
+ const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex:0});
+ assert.equal(result.valid,false);
+ assert.match(result.reason,/even if that influence currently has zero weight/i);
+ assert.equal(first.geometry.getAttribute("skinIndex").getX(0),0);
+ assert.equal(first.geometry.getAttribute("skinIndex").getY(0),7);
+});
