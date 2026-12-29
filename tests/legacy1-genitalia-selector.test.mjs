@@ -90,7 +90,7 @@ test("Weld Mesh only reuses an assembly created for the active model target", as
   const weld = main.slice(main.indexOf("function weldSelectedAssembly()"), main.indexOf("function removeSelectedFromAssembly()"));
   assert.match(weld, /combinedPartGroups\.find\(item=>item\.userData\.anchorTarget===target&&/);
   assert.doesNotMatch(weld, /combinedPartGroups\.find\(item=>item\.parent===root\|\|/);
-  const assembly = main.slice(main.indexOf("function combineSelectedParts()"), main.indexOf("function resolveCategoryAnchorBone()"));
+  const assembly = main.slice(main.indexOf("function connectSelectedParts()"), main.indexOf("function resolveCategoryAnchorBone()"));
   assert.match(assembly, /userData=\{isCombinedPart:true,anchorTarget:target,anchorModelId:activeModelId\}/);
 });
 
