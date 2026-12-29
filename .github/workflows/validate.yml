@@ -420,7 +420,8 @@ jobs:
           if (!(await page.locator('#control-centre-brush').isEnabled())) throw new Error('Control Centre brush size did not activate for Parts & Apparel paint.');
           await page.locator('#control-centre-brush').evaluate(el => { el.value = '0.034'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           if ((await page.locator('#parts-paint-brush').inputValue()) !== '0.034') throw new Error('Control Centre brush size did not update the paint brush.');
-          for (const selector of ['#control-save-new','#model-part-library','#external-anatomy-preset']) if (await page.locator(selector).isVisible()) throw new Error('Model-only control must stay out of the standalone Parts & Apparel workspace: ' + selector);
+          for (const selector of ['#model-part-library','#external-anatomy-preset']) if (await page.locator(selector).isVisible()) throw new Error('Model-only control must stay out of the standalone Parts & Apparel workspace: ' + selector);
+          for (const selector of ['#control-save-name','#control-save-category','#control-save-new']) if (!(await page.locator(selector).isVisible())) throw new Error('Shared save title, category, and action must be available in Parts & Apparel: ' + selector);
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           const expectedCandidateLoadError = /$a/;
