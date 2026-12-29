@@ -138,11 +138,18 @@ export function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIndex=0,
     offset++;
    }
   }
-  const transfer=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,maxIndexedSourceVertices:24000});
-  const transferred=transfer(result.getAttribute("position").array);
-  if(!Number.isFinite(transferred.maxDistance)||transferred.maxDistance>maxSkinTransferDistance)return{valid:false,reason:"The welded surface is too far from the source rig to transfer skin weights safely (maximum distance "+transferred.maxDistance.toFixed(3)+" m). Nothing was changed."};
-  skinIndex=transferred.skinIndex;skinWeight=transferred.skinWeight;
-  skinTransfer={sourceVertexCount:transferred.sourceVertexCount,targetVertexCount:transferred.targetVertexCount,maxDistance:transferred.maxDistance,averageDistance:transferred.averageDistance};
+  const targetCount=result.getAttribute("position").count,hasSkinnedSources=meshes.some(mesh=>mesh.isSkinnedMesh);
+  if(!hasSkinnedSources){
+   skinIndex=new Uint16Array(targetCount*4);skinWeight=new Float32Array(targetCount*4);
+   for(let vertex=0;vertex<targetCount;vertex++){skinIndex[vertex*4]=staticBoneIndex;skinWeight[vertex*4]=1;}
+   skinTransfer={sourceVertexCount:vertexCount,targetVertexCount:targetCount,maxDistance:0,averageDistance:0,staticAttachment:true};
+  }else{
+   const transfer=createSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,maxIndexedSourceVertices:24000});
+   const transferred=transfer(result.getAttribute("position").array);
+   if(!Number.isFinite(transferred.maxDistance)||transferred.maxDistance>maxSkinTransferDistance)return{valid:false,reason:"The welded surface is too far from the source rig to transfer skin weights safely (maximum distance "+transferred.maxDistance.toFixed(3)+" m). Nothing was changed."};
+   skinIndex=transferred.skinIndex;skinWeight=transferred.skinWeight;
+   skinTransfer={sourceVertexCount:transferred.sourceVertexCount,targetVertexCount:transferred.targetVertexCount,maxDistance:transferred.maxDistance,averageDistance:transferred.averageDistance};
+  }
  }
  return{valid:true,geometry:result,skinIndex,skinWeight,skeleton,skinTransfer,triangleCount:validation.triangles,componentCount:validation.components,sourceCount:meshes.length,material:meshes[0].material};
 }
