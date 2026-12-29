@@ -159,3 +159,163 @@ export function transferSkinWeights(options){
  const transfer=createSkinWeightTransferIndex(options);
  return transfer(options.targetPositions);
 }
+
+
+// Surface-aware transfer for Boolean output vertices. Unlike nearest-vertex
+// sampling, this finds the closest point on a source triangle and interpolates
+// its three vertices' bone influences using the exact barycentric coordinates.
+function closestPointOnTriangle(px,py,pz,a,b,c,out){
+ const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
+ const apx=px-a[0],apy=py-a[1],apz=pz-a[2];
+ const d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;
+ let u=0,v=0,w=0,qx,qy,qz;
+ if(d1<=0&&d2<=0){u=1;qx=a[0];qy=a[1];qz=a[2];}
+ else{
+  const bpx=px-b[0],bpy=py-b[1],bpz=pz-b[2],d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;
+  if(d3>=0&&d4<=d3){v=1;qx=b[0];qy=b[1];qz=b[2];}
+  else{
+   const vc=d1*d4-d3*d2;
+   if(vc<=0&&d1>=0&&d3<=0){v=d1/(d1-d3);u=1-v;qx=a[0]+v*abx;qy=a[1]+v*aby;qz=a[2]+v*abz;}
+   else{
+    const cpx=px-c[0],cpy=py-c[1],cpz=pz-c[2],d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;
+    if(d6>=0&&d5<=d6){w=1;qx=c[0];qy=c[1];qz=c[2];}
+    else{
+     const vb=d5*d2-d1*d6;
+     if(vb<=0&&d2>=0&&d6<=0){w=d2/(d2-d6);u=1-w;qx=a[0]+w*acx;qy=a[1]+w*acy;qz=a[2]+w*acz;}
+     else{
+      const va=d3*d6-d5*d4;
+      if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){w=(d4-d3)/((d4-d3)+(d5-d6));v=1-w;qx=b[0]+w*(c[0]-b[0]);qy=b[1]+w*(c[1]-b[1]);qz=b[2]+w*(c[2]-b[2]);}
+      else{const inverse=1/(va+vb+vc);v=vb*inverse;w=vc*inverse;u=1-v-w;qx=u*a[0]+v*b[0]+w*c[0];qy=u*a[1]+v*b[1]+w*c[1];qz=u*a[2]+v*b[2]+w*c[2];}
+     }
+    }
+   }
+  }
+ }
+ const dx=px-qx,dy=py-qy,dz=pz-qz;
+ out[0]=u;out[1]=v;out[2]=w;out[3]=dx*dx+dy*dy+dz*dz;
+ return out;
+}
+function boundsDistanceSq(node,x,y,z){
+ const dx=x<node.min[0]?node.min[0]-x:x>node.max[0]?x-node.max[0]:0;
+ const dy=y<node.min[1]?node.min[1]-y:y>node.max[1]?y-node.max[1]:0;
+ const dz=z<node.min[2]?node.min[2]-z:z>node.max[2]?z-node.max[2]:0;
+ return dx*dx+dy*dy+dz*dz;
+}
+function buildSurfaceTree(triangles,depth=0){
+ const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+ for(const triangle of triangles)for(let axis=0;axis<3;axis++){min[axis]=Math.min(min[axis],triangle.min[axis]);max[axis]=Math.max(max[axis],triangle.max[axis]);}
+ if(triangles.length<=8)return{min,max,triangles};
+ const axis=[0,1,2].reduce((best,value)=>max[value]-min[value]>max[best]-min[best]?value:best,0);
+ triangles.sort((a,b)=>a.center[axis]-b.center[axis]);
+ const middle=triangles.length>>1;
+ return{min,max,left:buildSurfaceTree(triangles.slice(0,middle),depth+1),right:buildSurfaceTree(triangles.slice(middle),depth+1)};
+}
+function visitSurfaceTree(node,sourcePositions,x,y,z,best,closest){
+ if(boundsDistanceSq(node,x,y,z)>best.distanceSq)return;
+ if(node.triangles){
+  for(const triangle of node.triangles){
+   const a=[coordinate(sourcePositions,triangle.a,0),coordinate(sourcePositions,triangle.a,1),coordinate(sourcePositions,triangle.a,2)];
+   const b=[coordinate(sourcePositions,triangle.b,0),coordinate(sourcePositions,triangle.b,1),coordinate(sourcePositions,triangle.b,2)];
+   const c=[coordinate(sourcePositions,triangle.c,0),coordinate(sourcePositions,triangle.c,1),coordinate(sourcePositions,triangle.c,2)];
+   const candidate=closestPointOnTriangle(x,y,z,a,b,c,closest);
+   if(candidate[3]<best.distanceSq){best.distanceSq=candidate[3];best.triangle=triangle;best.barycentric=[candidate[0],candidate[1],candidate[2]];}
+  }
+  return;
+ }
+ const leftDistance=boundsDistanceSq(node.left,x,y,z),rightDistance=boundsDistanceSq(node.right,x,y,z);
+ if(leftDistance<=rightDistance){visitSurfaceTree(node.left,sourcePositions,x,y,z,best,closest);visitSurfaceTree(node.right,sourcePositions,x,y,z,best,closest);}
+ else{visitSurfaceTree(node.right,sourcePositions,x,y,z,best,closest);visitSurfaceTree(node.left,sourcePositions,x,y,z,best,closest);}
+}
+function validateSurfaceTransferInput(sourcePositions,sourceIndices,sourceWeights,sourceTriangleIndices){
+ validateTransferInput(sourcePositions,sourceIndices,sourceWeights,4,24000);
+ if(!sourceTriangleIndices||sourceTriangleIndices.length%3)throw new Error("Surface skin transfer requires complete source triangles.");
+ const vertexCount=sourcePositions.length/3;
+ for(let i=0;i<sourceTriangleIndices.length;i++)if(!Number.isInteger(Number(sourceTriangleIndices[i]))||Number(sourceTriangleIndices[i])<0||Number(sourceTriangleIndices[i])>=vertexCount)throw new Error("A source triangle references a vertex outside the source mesh.");
+}
+export function createSurfaceSkinWeightTransferIndex({sourcePositions,sourceIndices,sourceWeights,sourceTriangleIndices,maxSkinTransferDistance=Infinity}){
+ validateSurfaceTransferInput(sourcePositions,sourceIndices,sourceWeights,sourceTriangleIndices);
+ const triangles=[];
+ for(let i=0;i<sourceTriangleIndices.length;i+=3){
+  const a=Number(sourceTriangleIndices[i]),b=Number(sourceTriangleIndices[i+1]),c=Number(sourceTriangleIndices[i+2]);
+  const ax=coordinate(sourcePositions,a,0),ay=coordinate(sourcePositions,a,1),az=coordinate(sourcePositions,a,2);
+  const bx=coordinate(sourcePositions,b,0),by=coordinate(sourcePositions,b,1),bz=coordinate(sourcePositions,b,2);
+  const cx=coordinate(sourcePositions,c,0),cy=coordinate(sourcePositions,c,1),cz=coordinate(sourcePositions,c,2);
+  const areaX=(by-ay)*(cz-az)-(bz-az)*(cy-ay),areaY=(bz-az)*(cx-ax)-(bx-ax)*(cz-az),areaZ=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+  if(areaX*areaX+areaY*areaY+areaZ*areaZ<1e-18)continue;
+  triangles.push({a,b,c,min:[Math.min(ax,bx,cx),Math.min(ay,by,cy),Math.min(az,bz,cz)],max:[Math.max(ax,bx,cx),Math.max(ay,by,cy),Math.max(az,bz,cz)],center:[(ax+bx+cx)/3,(ay+by+cy)/3,(az+bz+cz)/3]});
+ }
+ if(!triangles.length)throw new Error("Surface skin transfer found no non-degenerate source triangles.");
+ const tree=buildSurfaceTree(triangles),sourceCount=sourcePositions.length/3;
+ const run=targetPositions=>{
+  const target=prepareTarget(targetPositions),{targetCount,skinIndex,skinWeight}=target;
+  let maxDistance=0,totalDistance=0;
+  const closest=new Float64Array(4),boneIds=new Uint16Array(12),boneTotals=new Float64Array(12),strongIds=new Uint16Array(4),strongTotals=new Float64Array(4);
+  for(let vertex=0;vertex<targetCount;vertex++){
+   const x=targetPositions[vertex*3],y=targetPositions[vertex*3+1],z=targetPositions[vertex*3+2],best={distanceSq:Infinity,triangle:null,barycentric:null};
+   visitSurfaceTree(tree,sourcePositions,x,y,z,best,closest);
+   if(!best.triangle)throw new Error("No source surface could be matched to a welded vertex.");
+   const distance=Math.sqrt(best.distanceSq);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
+   if(distance>maxSkinTransferDistance)throw new Error("A welded vertex is too far from the source surface for safe skin transfer ("+distance.toFixed(3)+" m).");
+   let unique=0;
+   const sourceVertices=[best.triangle.a,best.triangle.b,best.triangle.c];
+   for(let corner=0;corner<3;corner++){
+    const source=sourceVertices[corner],blend=best.barycentric[corner];
+    if(!(blend>0))continue;
+    for(let slot=0;slot<4;slot++){
+     const weight=Number(sourceWeights[source*4+slot])*blend;if(!(weight>0))continue;
+     const bone=Number(sourceIndices[source*4+slot]);let found=-1;
+     for(let i=0;i<unique;i++)if(boneIds[i]===bone){found=i;break;}
+     if(found<0){found=unique;boneIds[unique]=bone;boneTotals[unique]=0;unique++;}
+     boneTotals[found]+=weight;
+    }
+   }
+   strongIds.fill(0);strongTotals.fill(0);let strongestCount=0;
+   for(let i=0;i<unique;i++){
+    const weight=boneTotals[i];let at=strongestCount;
+    while(at>0&&strongTotals[at-1]<weight){if(at<4){strongTotals[at]=strongTotals[at-1];strongIds[at]=strongIds[at-1];}at--;}
+    if(at<4){strongTotals[at]=weight;strongIds[at]=boneIds[i];if(strongestCount<4)strongestCount++;}
+   }
+   let sum=0;for(let i=0;i<strongestCount;i++)sum+=strongTotals[i];
+   if(!(sum>0))throw new Error("A welded vertex could not inherit any positive bone influence.");
+   const offset=vertex*4;
+   for(let slot=0;slot<4;slot++){skinIndex[offset+slot]=slot<strongestCount?strongIds[slot]:0;skinWeight[offset+slot]=slot<strongestCount?strongTotals[slot]/sum:0;}
+  }
+  return{skinIndex,skinWeight,sourceVertexCount:sourceCount,sourceTriangleCount:triangles.length,targetVertexCount:targetCount,maxDistance,averageDistance:targetCount?totalDistance/targetCount:0};
+ };
+ run.async=async(targetPositions,{chunkSize=256,onProgress=null}={})=>{
+  const target=prepareTarget(targetPositions),{targetCount,skinIndex,skinWeight}=target;
+  let maxDistance=0,totalDistance=0,lastReported=0;
+  const closest=new Float64Array(4),boneIds=new Uint16Array(12),boneTotals=new Float64Array(12),strongIds=new Uint16Array(4),strongTotals=new Float64Array(4);
+  const chunk=Math.max(32,Math.min(1024,Math.floor(Number(chunkSize)||256)));
+  for(let start=0;start<targetCount;start+=chunk){
+   const end=Math.min(targetCount,start+chunk);
+   for(let vertex=start;vertex<end;vertex++){
+    const x=targetPositions[vertex*3],y=targetPositions[vertex*3+1],z=targetPositions[vertex*3+2],best={distanceSq:Infinity,triangle:null,barycentric:null};
+    visitSurfaceTree(tree,sourcePositions,x,y,z,best,closest);
+    if(!best.triangle)throw new Error("No source surface could be matched to a welded vertex.");
+    const distance=Math.sqrt(best.distanceSq);maxDistance=Math.max(maxDistance,distance);totalDistance+=distance;
+    if(distance>maxSkinTransferDistance)throw new Error("A welded vertex is too far from the source surface for safe skin transfer ("+distance.toFixed(3)+" m).");
+    let unique=0;
+    const sourceVertices=[best.triangle.a,best.triangle.b,best.triangle.c];
+    for(let corner=0;corner<3;corner++){
+     const source=sourceVertices[corner],blend=best.barycentric[corner];if(!(blend>0))continue;
+     for(let slot=0;slot<4;slot++){
+      const weight=Number(sourceWeights[source*4+slot])*blend;if(!(weight>0))continue;
+      const bone=Number(sourceIndices[source*4+slot]);let found=-1;
+      for(let i=0;i<unique;i++)if(boneIds[i]===bone){found=i;break;}
+      if(found<0){found=unique;boneIds[unique]=bone;boneTotals[unique]=0;unique++;}
+      boneTotals[found]+=weight;
+     }
+    }
+    strongIds.fill(0);strongTotals.fill(0);let strongestCount=0;
+    for(let i=0;i<unique;i++){const weight=boneTotals[i];let at=strongestCount;while(at>0&&strongTotals[at-1]<weight){if(at<4){strongTotals[at]=strongTotals[at-1];strongIds[at]=strongIds[at-1];}at--;}if(at<4){strongTotals[at]=weight;strongIds[at]=boneIds[i];if(strongestCount<4)strongestCount++;}}
+    let sum=0;for(let i=0;i<strongestCount;i++)sum+=strongTotals[i];if(!(sum>0))throw new Error("A welded vertex could not inherit any positive bone influence.");
+    const offset=vertex*4;for(let slot=0;slot<4;slot++){skinIndex[offset+slot]=slot<strongestCount?strongIds[slot]:0;skinWeight[offset+slot]=slot<strongestCount?strongTotals[slot]/sum:0;}
+   }
+   if(typeof onProgress==="function"){lastReported=end;onProgress(targetCount?end/targetCount:1);}
+   if(end<targetCount)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  return{skinIndex,skinWeight,sourceVertexCount:sourceCount,sourceTriangleCount:triangles.length,targetVertexCount:targetCount,maxDistance,averageDistance:targetCount?totalDistance/targetCount:0};
+ };
+ return run;
+}
