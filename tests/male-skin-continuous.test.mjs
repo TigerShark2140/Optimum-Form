@@ -22,14 +22,12 @@ test('male and female body models use their native articulated GLB skin surfaces
   assert.match(main, /femalePosingBody\.scene\.visible=skinVisible&&baseOrOverlay/);
 });
 
-test('optional Legacy 1 remains separate from the new male base body', () => {
-  assert.match(main, /legacyAnatomyRoot/);
-  assert.match(main, /legacyAnatomyPart/);
+test('Legacy 1 is absent from the standard male skin scene', () => {
+  assert.match(main, /legacyAverageSource=\{loaded:false,retired:true\}/);
+  assert.doesNotMatch(main, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
   assert.match(main, /malePosingBody\.scene\.visible/);
-  assert.match(main, /legacyAnatomyRoot\.visible=/);
   assert.match(main, /externalAnatomyRoot\.visible=/);
 });
-
 test('native body models use skin colour, pore relief and device-aware shadow materials', () => {
   assert.match(loader, /function makeSkinTextures/);
   assert.match(loader, /new THREE\.CanvasTexture\(canvas\)/);
@@ -82,14 +80,10 @@ test('female base body uses the native female GLB with separate breast controls'
   assert.match(main, /pose\("aPose","female"\)/);
 });
 
-test('Legacy 1 is reparented outside the hidden pelvis skeleton in Parts view', () => {
-  assert.match(main, /root\.userData\.legacyPelvicMount=pelvisPivot/);
-  assert.match(main, /function syncLegacyAttachmentParent\(\)/);
-  assert.match(main, /partsOwnsLegacy\?maleRoot:mount/);
-  assert.match(main, /syncLegacyAttachmentParent\(\)/);
+test('Legacy 1 has no separate pelvis attachment in Parts view', () => {
+  assert.doesNotMatch(main, /root\.userData\.legacyPelvicMount=pelvisPivot/);
+  assert.doesNotMatch(main, /legacySectionKeys=\["legacy-1-shaft","legacy-1-glans"\]/);
 });
-
-
 test('male unified-surface normal fallback corrects reversed source triangle winding', () => {
   const continuous = readFileSync(new URL('../optimum-3d-editor/src/male-skin-continuous.js', import.meta.url), 'utf8');
   assert.match(continuous, /const sourceNormalReferences=Array\.from\(\{length:baseVertexCount\}/);
@@ -99,15 +93,9 @@ test('male unified-surface normal fallback corrects reversed source triangle win
   assert.match(main, /male-skin-continuous\.js\?v=42/);
 });
 
-test('Legacy 1 splits the single FMA322817 source surface into separate shaft and glans meshes', () => {
-  assert.match(maleSkin, /legacyExternalBounds/);
-  assert.match(maleSkin, /legacyGlansFraction=\.24/);
-  assert.match(maleSkin, /glansTriangle=partId==="FMA18247"\|\|\(partId==="FMA322817"/);
-  assert.match(maleSkin, /sectionKey=glansTriangle\?"legacy-1-glans"/);
-  assert.match(main, /legacyGlansSplit:skin\.legacyGlansSplit/);
+test('Legacy 1 source regions are filtered from the male skin loader', () => {
+  assert.match(maleSkin, /partId==="FMA322817"\|\|partId==="FMA18247"/);
 });
-
-
 test('duplicate neutral pelvic surface is excluded from the male skin asset entirely', () => {
   const maleSkin = readFileSync(new URL('../optimum-3d-editor/src/male-skin.js', import.meta.url), 'utf8');
   assert.equal((maleSkin.match(/partId==="FMA22984"&&partLabel==="neutral"\)continue/g) || []).length, 2);
