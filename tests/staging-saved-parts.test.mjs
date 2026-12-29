@@ -168,6 +168,8 @@ test("Staging scene loads are transactional and restore the previous scene after
  const load=staging.slice(loadStart,staging.indexOf("stageRefreshScenes();stageRefreshParts();",loadStart));
  assert.match(load,/const previousItems=stageItems\.slice\(\),previousSelected=stageSelected/);
  assert.match(load,/previousTopLevel=previousItems\.filter/);
+ assert.match(load,/const retainedSceneChildren=new Set\(scene\.children\)/);
+ assert.match(load,/for\(const child of \[\.\.\.scene\.children\]\)if\(!retainedSceneChildren\.has\(child\)\)child\.removeFromParent\(\)/);
  assert.match(load,/let loadFailed=false/);
  assert.match(load,/try\{for\(const data of pending\)/);
  assert.match(load,/catch\(error\)\{loadFailed=true;loadFailureReason=error\?\.message\|\|String\(error\)\}/);
