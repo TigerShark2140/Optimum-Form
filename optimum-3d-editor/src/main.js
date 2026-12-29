@@ -3519,6 +3519,7 @@ function select(tab){
  $("#model-editing-widget").hidden=activeSection==="parts";$("#model-erasing-widget").hidden=activeSection==="parts";
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";syncModelEditComponentOptions();
   legacyAnatomyRoot.visible=externalAnatomySelect.value==="legacy-1"&&activeSection==="male"&&activeLayer==="skin"&&!partsLegacyRemoved;syncLegacyPelvicSurfaceVisibility();
+  if(activeSection==="male"&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1"&&legacyAnatomyRoot.children.length)selectExternalAnatomy();
   // Keep the skeleton visible as the underlying reference. The separate skin
   // groups are ready for independent loading/removal once skin assets exist.
   maleSkinRoot.visible=false;
