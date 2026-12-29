@@ -83,4 +83,18 @@ jobs:
             tests/model-creator-body-components.test.mjs \
             tests/task204-created-part-filters.test.mjs \
             tests/task4-assembly-save-restore.test.mjs \
-            tests/task4-boolean-weld.test.mjs
+            tests/task4-boolean-weld.test.mjs \
+            tests/body-component-shared-rig-compatibility.test.mjs \
+            tests/body-rig-retarget.test.mjs \
+            tests/female-skin-weight-transfer.test.mjs \
+            tests/female-stl-parts.test.mjs \
+            tests/female-stl-skin-binding.test.mjs \
+            tests/five-layer-anatomy.test.mjs \
+            tests/model-creator-skin-ready.test.mjs \
+            tests/native-skin-rig-retarget.test.mjs \
+            tests/optimum-3d-editor-model-tools.test.mjs \
+            tests/shared-anatomy-bridge.test.mjs \
+            tests/skinned-body-regions.test.mjs \
+            tests/skin-texture-assets.test.mjs \
+            tests/task5-parts-standalone-preview.test.mjs \
+            tests/torso-head-source-rig-integrity.test.mjs
