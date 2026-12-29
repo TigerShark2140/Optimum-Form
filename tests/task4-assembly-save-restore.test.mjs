@@ -50,7 +50,9 @@ test("category-based welding anchors genitalia to the pelvis and preserves its p
   const weld = main.slice(main.indexOf("function weldSelectedAssembly("), main.indexOf("function removeSelectedFromAssembly("));
   assert.match(resolver, /genitalia:\["pelvis","root","hips","hip"\]/);
   assert.match(weld, /const anchorBone=resolveCategoryAnchorBone\(root,category\|\|"other"\)/);
-  assert.match(weld, /if\(result\.skeleton\)root\.add\(group\)/);
+  assert.match(weld, /getGroupToRigRootBindMatrix\(THREE,root,group,skeleton\)/);
+  assert.match(weld, /result\.geometry\.applyMatrix4\(geometryToRigRoot\)/);
+  assert.match(weld, /root\.add\(group\);group\.position\.set\(0,0,0\)/);
   assert.match(weld, /anchorBone\.attach\(group\)/);
   assert.match(weld, /group\.userData\.anchorBoneName=anchorBone\.name/);
   assert.match(weld, /group\.userData\.anchorTarget=partsTargetSelect\.value/);
