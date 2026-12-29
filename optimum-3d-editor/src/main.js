@@ -1701,7 +1701,11 @@ function weldSelectedAssembly(){
  group.add(welded);group.updateWorldMatrix(true,true);
  if(result.skeleton)welded.bind(result.skeleton,bindMatrix);
  group.userData.meshUnionComplete=true;group.userData.weldedTriangleCount=result.triangleCount;group.userData.weldedSourceCount=result.sourceCount;
- if(anchorBone){root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.userData.anchorModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:maleBodyModelId;group.updateMatrixWorld(true);}
+ if(anchorBone){
+  if(result.skeleton)root.add(group);
+  else{root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);}
+  group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.userData.anchorModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:maleBodyModelId;group.updateMatrixWorld(true);
+ }
  selectedPartMesh=welded;refreshPartsEditor();populateCombineSelect();
  partsMessage("Weld complete: "+result.sourceCount+" pieces joined into one mesh"+(result.skeleton?" with transferred skeleton weights":"")+" and attached to "+(anchorBone?.name||"the assembly")+". Original source pieces remain unchanged.");
 }
@@ -2160,7 +2164,7 @@ function loadCreatedPart(){
  const anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(root,record.anchorCategory||record.category,record.anchorBoneName):null;
  if(record.anchorBoneName&&!anchorBone){partsMessage("The saved attachment bone is not available on this model.");return;}
  const group=new THREE.Group();group.name=record.name;group.userData={isCombinedPart:true,anchorBoneName:record.anchorBoneName||"",anchorCategory:record.anchorCategory||record.category||"other",anchorTarget:record.anchorBoneName?partsTargetSelect.value:"",anchorModelId:record.modelId||""};
- (anchorBone||root).add(group);if(record.anchorTransform){group.position.fromArray(record.anchorTransform.position||[0,0,0]);group.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);group.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}
+ (record.geometry?.skinIndices?root:(anchorBone||root)).add(group);if(record.anchorTransform){group.position.fromArray(record.anchorTransform.position||[0,0,0]);group.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);group.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}
  if(record.geometry?.positions?.length){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
