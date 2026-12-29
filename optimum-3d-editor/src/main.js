@@ -673,7 +673,7 @@ viewerPartsSexSelect?.addEventListener("change",()=>{
 });
 async function loadViewerSavedPart(choice,sex){
  const status=$("#model-part-status");
- const report=message=>{report(message;const visible=activeSection==="parts"?$("#parts-editor-status"):$("#control-centre-status");if(visible)visible.textContent=message;};
+ const report=message=>{if(status)status.textContent=message;const visible=activeSection==="parts"?$("#parts-editor-status"):$("#control-centre-status");if(visible)visible.textContent=message;};
  const [kind,indexText]=String(choice).split(":"),index=Number(indexText);
  const body=kind==="body"?readBodyComponents()[index]:null;
  const created=kind==="created"?readCreatedParts()[index]:null;
@@ -693,8 +693,8 @@ async function loadViewerSavedPart(choice,sex){
   await activatePartsTarget(target);
   // Clear the Parts-tab filters so a valid library selection is not hidden by
   // an unrelated category/sex filter left over from a previous editing session.
-  if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all");
-  if(partsCreatedSexFilter)partsCreatedSexFilter.value="all");
+  if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";
+  if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";
   if(kind==="body"){
    populateBodyComponents();
    if(bodyPartList)bodyPartList.value=String(index);
