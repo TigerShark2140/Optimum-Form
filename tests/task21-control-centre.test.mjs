@@ -13,9 +13,9 @@ test("Control Centre keeps one universal colour wheel beside the paint brush", (
   assert.doesNotMatch(html, /data-appearance-color=/);
   assert.doesNotMatch(html, /id="control-centre-colours"/);
   const paintToneHandler = main.slice(main.indexOf("const syncUniversalPaintTone="), main.indexOf("// Delegate events"));
-  assert.match(paintToneHandler, /window\\.__optimumUniversalPaintTone=picker\\.value/);
+  assert.ok(paintToneHandler.includes("window.__optimumUniversalPaintTone=picker.value"));
   assert.doesNotMatch(paintToneHandler, /__optimumAppearance|clothingColor|setParts/);
-  assert.match(paintToneHandler, /document\\.addEventListener\\("input",event=>\\{if\\(event\\.target\\?\\.id==="control-paint-colour"\\)syncUniversalPaintTone\\(\\);\\},true\\)/);
+  assert.ok(paintToneHandler.includes('document.addEventListener("input",event=>{if(event.target?.id==="control-paint-colour")syncUniversalPaintTone();},true)'));
 });
 
 test("Parts painting supports selected assemblies and has an iPhone-safe surface hit fallback", () => {
