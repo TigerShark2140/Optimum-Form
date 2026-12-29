@@ -1500,6 +1500,16 @@ function connectSelectedParts(){
  partsMessage("Assembly preview updated with "+group.children.length+" components. Each piece remains independently adjustable; weld again before saving.");
 }
 
+function resolveCategoryAnchorBone(root,category){
+ if(!root)return null;
+ const meshes=getPartsMeshes(root),skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||meshes.find(mesh=>mesh.isSkinnedMesh&&mesh.skeleton)?.skeleton;
+ const bones=skeleton?.bones||[];
+ if(!bones.length)return null;
+ const normalized=bone=>String(bone?.name||"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+ const rules={genitalia:["pelvis","root","hips","hip"],breasts:["chest","spine"],hair:["head","neck"],eyes:["head","neck"],clothing:["pelvis","hips","hip","root","spine"],"body-parts":["pelvis","root","spine","hips"],other:["pelvis","root","spine","hips"]};
+ for(const token of rules[category]||rules.other){const found=bones.find(bone=>normalized(bone).includes(token));if(found)return found;}
+ return null;
+}
 function weldSelectedAssembly(){
  const root=getPartsRoot(),group=combinedPartGroups.find(item=>item.parent===root);
  if(!root||!group){partsMessage("Add at least two pieces to an assembly before welding.");return;}
@@ -1507,6 +1517,8 @@ function weldSelectedAssembly(){
  partsMessage("Welding the selected pieces into one solid mesh…");
  const result=weldAssemblyMeshes(THREE,group);
  if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
+ const category=partsNewPartCategory?.value||"other",anchorBone=resolveCategoryAnchorBone(root,category);
+ if(isMainBodyPartsTarget()&&!anchorBone){partsMessage("The selected model's skeleton could not provide a safe attachment bone for "+category+". Nothing was welded.");result.geometry.dispose();return;}
  const sourceChildren=[...group.children];
  for(const child of sourceChildren)root.attach(child);
  const material=Array.isArray(result.material)?result.material[0]:result.material;
@@ -1514,8 +1526,9 @@ function weldSelectedAssembly(){
  welded.name="Welded assembly mesh";welded.castShadow=true;welded.receiveShadow=true;
  welded.userData={isWeldedPart:true,partsBaseGeometry:result.geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:result.geometry.getAttribute("position").count/3},(_,index)=>index),isIndependentDuplicate:true,partsSourceIndex:-1};
  group.add(welded);group.userData.meshUnionComplete=true;group.userData.weldedTriangleCount=result.triangleCount;group.userData.weldedSourceCount=result.sourceCount;
+ if(anchorBone){root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.updateMatrixWorld(true);}
  selectedPartMesh=welded;refreshPartsEditor();populateCombineSelect();
- partsMessage("Weld complete: one connected, closed mesh from "+result.sourceCount+" pieces ("+result.triangleCount+" triangles). Original pieces were returned unchanged.");
+ partsMessage("Weld complete: "+result.sourceCount+" pieces joined into one mesh and attached to "+(anchorBone?.name||"the assembly")+" at the placed position. Original source pieces remain unchanged.");
 }
 
 function removeSelectedFromAssembly(){
@@ -1944,7 +1957,7 @@ async function loadSelectedBodyComponent(){
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
 function saveCombinedPart(){
- const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.parent===root);
+ const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.userData.meshUnionComplete&&(g.parent===root||g.userData.anchorBoneName));
  if(!root||!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
  if(!group.userData.meshUnionComplete){partsMessage("Weld the assembly into one solid mesh before saving.");return;}
  if(!name){partsMessage("Enter a name for the new part.");partsNewPartName?.focus();return;}
@@ -1954,7 +1967,7 @@ function saveCombinedPart(){
  if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"";
  if(!category){partsMessage("Choose a category before saving this part.");partsNewPartCategory?.focus();return;}
- const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other";const record={version:4,name,category,sex,target,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+ const target=partsTargetSelect.value,sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other";const record={version:5,name,category,sex,target,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{positions:Array.from(position.array)},triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
  if(old>=0)parts[old]=record;else parts.push(record);
  const serialized=JSON.stringify(parts);
@@ -3716,12 +3729,13 @@ function select(tab){
     if(record.target==="legacy-1"){externalAnatomySelect.value="legacy-1";legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{if(externalAnatomySelect.value==="none")externalAnatomySelect.value="rest-medium";legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=true;}
     syncLegacyPelvicSurfaceVisibility();attachedPartMeshes.male=attachedPartMeshes.male.filter(item=>item.userData?.createdComponentIndex!==index);attachedPartMeshes.male.push(mesh);setAttachedPartSelection(mesh);partStatus.textContent="Added newly created “"+record.name+"” to the Male model. It is highlighted blue and exclusively selected.";return;
    }
-   const sources=getCurrentEditableMeshes(),source=sources.find(mesh=>mesh?.isMesh&&mesh.material),parent=source?.parent||(activeSection==="male"?(malePosingBody?.scene||maleRoot):(femalePosingBody?.scene||femaleRoot));
+   const sources=getCurrentEditableMeshes(),source=sources.find(mesh=>mesh?.isMesh&&mesh.material),bodyRoot=activeSection==="male"?(malePosingBody?.scene||maleRoot):(femalePosingBody?.scene||femaleRoot),anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(bodyRoot,record.anchorCategory||record.category):null,parent=anchorBone||source?.parent||bodyRoot;
+   if(record.anchorBoneName&&!anchorBone){partStatus.textContent="The saved attachment bone is not available on this model. The part was not added.";return;}
    if(!parent){partStatus.textContent="The selected model is not ready for part placement.";return;}
    const previous=attachedPartMeshes[activeSection].find(mesh=>mesh.userData?.createdComponentIndex===index);if(previous){restoreAttachedPartMaterial(previous);previous.removeFromParent();previous.geometry?.dispose?.();}
    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
    const sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
-   const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other"};parent.add(mesh);mesh.updateMatrixWorld(true);
+   const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other",anchorBoneName:record.anchorBoneName||""};parent.add(mesh);if(record.anchorTransform){mesh.position.fromArray(record.anchorTransform.position||[0,0,0]);mesh.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);mesh.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}mesh.updateMatrixWorld(true);
    attachedPartMeshes[activeSection]=attachedPartMeshes[activeSection].filter(item=>item.userData?.createdComponentIndex!==index);attachedPartMeshes[activeSection].push(mesh);setAttachedPartSelection(mesh);partStatus.textContent="Added “"+record.name+"”. It is highlighted blue and exclusively selected. Drag to place it, or use Rotate Object.";return;
   }
   const saved=readPartsSaves()[Number(choice.slice(6))];if(!saved){partStatus.textContent="Choose a saved component first.";return;}
