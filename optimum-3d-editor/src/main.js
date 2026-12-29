@@ -324,6 +324,19 @@ canvas.addEventListener("pointerdown",event=>{
      const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
      if(mesh)hit={object:mesh};
     }
+    // The centre point used by the mobile Legacy 1 test is derived from the
+    // visible skinned mesh's local geometry bounds. Skinned world bounds can
+    // be stale or empty on some mobile/WebGL paths, so use the same projected
+    // mesh centre as a narrowly-scoped final tap fallback.
+    if(!hit){
+     const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
+     if(mesh){
+      mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
+      const center=mesh.localToWorld(mesh.geometry.boundingBox.getCenter(new THREE.Vector3())).project(camera);
+      const px=rect.left+(center.x+1)*rect.width/2,py=rect.top+(1-center.y)*rect.height/2;
+      if(Math.hypot(event.clientX-px,event.clientY-py)<=48)hit={object:legacyAnatomyRoot};
+     }
+    }
    }
   }
   if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
