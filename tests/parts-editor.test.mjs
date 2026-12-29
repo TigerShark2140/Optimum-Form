@@ -117,3 +117,21 @@ test("named part versions restore root and individual mesh rotation and scale", 
   assert.match(main, /mesh\.rotation\.fromArray\(data\.rotation\|\|\[0,0,0\]\)/);
   assert.match(main, /mesh\.scale\.fromArray\(data\.scale\|\|\[1,1,1\]\)/);
 });
+
+
+test('the same Model Part Selector stays available across every editor tab', () => {
+  assert.match(main, /viewerPartSelector\.hidden=false/);
+  assert.match(main, /viewerPartsSexSelect\.parentElement\.hidden=activeSection==="male"\|\|activeSection==="female"/);
+  assert.match(main, /if\(kind==="genitalia"\)appendSavedGenitaliaOptions\(select,sex\)/);
+  assert.match(html, /id="viewer-part-selector"/);
+  assert.match(html, /id="viewer-part-genitalia" data-viewer-part-kind="genitalia"/);
+});
+
+test('saved model parts load into the Parts & Apparel workspace from the shared selector', () => {
+  assert.match(main, /async function loadViewerSavedPart\(choice,sex\)/);
+  assert.match(main, /await activatePartsTarget\(target\)/);
+  assert.match(main, /loadSelectedBodyComponent\(\)/);
+  assert.match(main, /loadCreatedPart\(\)/);
+  assert.match(main, /loadPartsVersion\(\)/);
+  assert.match(main, /if\(activeSection==="parts"\|\|activeSection==="staging"\|\|activeSection==="model-creator"\)/);
+});
