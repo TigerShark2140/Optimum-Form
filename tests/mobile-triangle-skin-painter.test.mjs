@@ -98,3 +98,13 @@ test("single-face paint uses per-face vertices so adjacent triangles keep indepe
   assert.match(main, /if\(singleFaceOnly&&face!==hitFace\)continue;/);
   assert.match(main, /if\(tool==="paint-face"\)\{paintPartsAt\(event,true\);return;\}/);
 });
+
+test("painted base geometry normalizes existing vertex colours before writing byte RGB values", () => {
+  const start = main.indexOf("function paintPartsAt(");
+  const end = main.indexOf("function selectSurfaceAt(", start);
+  const painter = main.slice(start, end);
+  assert.match(painter, /basePosition&&\(!baseColor\|\|!\(baseColor\.array instanceof Uint8Array&&baseColor\.itemSize===3&&baseColor\.normalized\)\)/);
+  assert.match(painter, /source\.normalized\?value:value\/integerScale/);
+  assert.match(painter, /THREE\.MathUtils\.clamp\(normalized,0,1\)\*255/);
+  assert.match(painter, /baseColor=new THREE\.Uint8BufferAttribute\(baseColors,3,true\)/);
+});
