@@ -92,7 +92,7 @@ test("surface transfer uses closest-triangle barycentric weights rather than nea
  });
  const result=transfer(new Float32Array([.25,.25,.01]));
  assert.equal(result.sourceTriangleCount,1);
- assert.equal(result.maxDistance,.01);
+ assert.ok(Math.abs(result.maxDistance-.01)<1e-6);
  assert.deepEqual([...result.skinIndex],[0,1,2,0]);
  assert.ok(Math.abs(result.skinWeight[0]-.5)<1e-6);
  assert.ok(Math.abs(result.skinWeight[1]-.25)<1e-6);
