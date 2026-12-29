@@ -346,7 +346,7 @@ canvas.addEventListener("pointerdown",event=>{
     }
    }
   }
-  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
+  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),workspaceRoot=(activeSection==="staging"||activeSection==="parts")?attached.find(root=>{let node=hit.object;while(node){if(node===root)return true;node=node.parent;}return false;}):null,target=attachedTarget||workspaceRoot||hit.object;
    clearExplicitSelectionHighlight();
    // Legacy 1 is a pelvis-bound group; select the group itself, not the
    // underlying skin mesh returned by the raycaster, so blue highlight and
@@ -367,7 +367,7 @@ canvas.addEventListener("pointerdown",event=>{
     event.preventDefault();event.stopImmediatePropagation();
     const normal=camera.getWorldDirection(new THREE.Vector3()).normalize();
     const worldOrigin=target.getWorldPosition(new THREE.Vector3());
-    explicitObjectDrag={pointerId:event.pointerId,target,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(worldOrigin),parent:target.parent,controlsEnabled:controls.enabled};
+    explicitObjectDrag={pointerId:event.pointerId,target,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(worldOrigin),parent:target.parent,section:activeSection,controlsEnabled:controls.enabled};
     controls.enabled=false;
     try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
     canvas.style.cursor="grabbing";
@@ -431,6 +431,7 @@ canvas.addEventListener("pointerdown",event=>{
 canvas.addEventListener("pointermove",event=>{
  if(explicitObjectDrag&&event.pointerId===explicitObjectDrag.pointerId){
   event.preventDefault();event.stopImmediatePropagation();
+  if(explicitObjectDrag.section!==activeSection){controls.enabled=explicitObjectDrag.controlsEnabled;explicitObjectDrag=null;canvas.style.cursor="grab";return;}
   const drag=explicitObjectDrag,point=partsPointerRay(event).ray.intersectPlane(drag.plane,new THREE.Vector3());
   if(point&&drag.parent){
    const world=point.clone().sub(drag.offset),local=drag.parent.worldToLocal(world);
