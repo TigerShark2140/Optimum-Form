@@ -207,8 +207,8 @@ test("Parts appearance widgets enforce exclusive Male/Female visibility",()=>{
  assert.match(main,/viewerPartsSexSelect\?\.addEventListener\(\"change\",\(\)=>\{\s*viewerPartsSex=viewerPartsSexSelect\.value;\s*refreshViewerPartSelectors\(viewerPartsSex\);/);
 });
 test("Staging diagnostics expose rig identity and compare independence only between full models",()=>{
- assert.match(staging,/stageId:item\.stageId\|\|null/);
- assert.match(staging,/rigModelRef:item\.rigModelRef\|\|null/);
- assert.match(staging,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
- assert.match(staging,/modelRigs=models\.filter\(model=>model\.kind!=="part"\)/);
+ assert.match(main,/stageId:item\.stageId\|\|null/);
+ assert.match(main,/rigModelRef:item\.rigModelRef\|\|null/);
+ assert.match(main,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
+ assert.match(main,/modelRigs=models\.filter\(model=>model\.kind!=="part"\)/);
 });
