@@ -338,6 +338,20 @@ canvas.addEventListener("pointerdown",event=>{
      }
     }
    }
+   // Keep the projected-centre fallback independent of Box3 world bounds:
+   // skinned Legacy 1 meshes can report an empty world box on mobile WebGL.
+   if(!hit){
+    const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
+    if(mesh){
+     mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
+     const localBounds=mesh.geometry.boundingBox;
+     if(localBounds&&!localBounds.isEmpty()){
+      const rect=canvas.getBoundingClientRect(),center=mesh.localToWorld(localBounds.getCenter(new THREE.Vector3())).project(camera);
+      const px=rect.left+(center.x+1)*rect.width/2,py=rect.top+(1-center.y)*rect.height/2;
+      if(Math.hypot(event.clientX-px,event.clientY-py)<=48)hit={object:legacyAnatomyRoot};
+     }
+    }
+   }
   }
   if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
    clearExplicitSelectionHighlight();
