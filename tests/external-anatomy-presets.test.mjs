@@ -31,7 +31,9 @@ test("each preset is a single replaceable assembly with both testes and a shared
 });
 
 test("Model Parts replaces the retired optional anatomy widget and keeps Legacy 1 attachable", () => {
-  assert.match(editorHtml, /data-widget-id="parts-library"/);
+  assert.doesNotMatch(editorHtml, /data-widget-id="parts-library"/);
+  assert.match(editorHtml, /<div hidden aria-hidden="true"><select id="model-part-library"/);
+  assert.match(editorHtml, /<label>Genitalia<select id="viewer-part-genitalia"/);
   assert.match(editorHtml, /id="model-part-library"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="external-anatomy"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="interchangeable-assembly"/);
@@ -88,8 +90,8 @@ test("external anatomy uses detailed skin surfaces and a separately coloured gla
 });
 
 test("all editor control groups are collapsible and rearrangeable, with no poses in Apparel", () => {
-  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 13);
-  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 13);
+  assert.equal((editorHtml.match(/<details class="group group-widget"/g) || []).length, 12);
+  assert.equal((editorHtml.match(/data-widget-id=/g) || []).length, 12);
   assert.match(editorHtml, /\.panel\[hidden\]\{display:none!important\}/);
   assert.match(editorHtml, /widget-drag-handle/);
   assert.match(editorHtml, /pointermove/);
@@ -133,7 +135,7 @@ test("Legacy 1 reuses the original skinned source regions as independently edita
   assert.match(editorMain, /legacySkinnedMeshes\.every\(mesh=>mesh\.skeleton===skinSkeleton\)/);
   assert.match(editorMain, /integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false/);
   assert.match(editorMain, /if\(preset==="none"\)/);
-  assert.match(editorMain, /externalAnatomyAttached=legacyAnatomyRoot\.children\.length>0/);
+  assert.match(editorMain, /externalAnatomyAttached=legacyReady/);
   assert.match(editorMain, /syncLegacyPelvicSurfaceVisibility\(\)/);
   assert.match(maleSkinSource, /FMA322817/);
   assert.match(maleSkinSource, /FMA54319/);

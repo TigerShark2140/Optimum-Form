@@ -35,7 +35,8 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
   assert.match(html, /data-widget-id="apparel-placement"/);
   const rigPanel = html.slice(html.indexOf('aria-label="Skeleton pose controls"'), html.indexOf('</aside>', html.indexOf('aria-label="Skeleton pose controls"')));
   assert.match(rigPanel, /data-widget-id="saved-models"/);
-  assert.match(rigPanel, /data-widget-id="parts-library"/);
+  assert.doesNotMatch(rigPanel, /data-widget-id="parts-library"/);
+  assert.match(html, /<div hidden aria-hidden="true"><select id="model-part-library"/);
   assert.match(main, /partsHideMain=true/);
   assert.match(main, /externalAnatomyRoot\.visible=parts\?\(partsTargetSelect\?\.value==="external"&&!partsBoneView\)/);
   assert.match(main, /if\(!getPartsMeshes\(externalAnatomyRoot\)\.length\|\|externalAnatomyRoot\.children\.every\(child=>child\.userData\?\.stlPart\)\)/);
@@ -74,7 +75,7 @@ test('Legacy 1 is optional and no separate neutral pelvic base is retained', asy
   assert.match(html, /<option value="legacy-1">Legacy 1/);
   assert.match(main, /interchangeable:true,neutralBaseFallback:false/);
   assert.match(main, /if\(preset==="none"\)/);
-  assert.match(main, /externalAnatomyAttached=legacyAnatomyRoot\.children\.length>0/);
+  assert.match(main, /externalAnatomyAttached=legacyReady/);
   assert.match(main, /optionalAnatomy:section==="male"&&externalAnatomyAttached/);
   assert.match(main, /saved\.target==="external"\|\|saved\.target==="legacy-1"/);
   assert.match(main, /syncLegacyPelvicSurfaceVisibility\(\)/);
