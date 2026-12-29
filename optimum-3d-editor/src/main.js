@@ -1518,8 +1518,10 @@ function weldSelectedAssembly(){
  partsMessage("Welding the selected pieces into one solid mesh…");
  const result=weldAssemblyMeshes(THREE,group);
  if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
- const category=partsNewPartCategory?.value||"other",anchorBone=resolveCategoryAnchorBone(root,category);
- if(isMainBodyPartsTarget()&&!anchorBone){partsMessage("The selected model's skeleton could not provide a safe attachment bone for "+category+". Nothing was welded.");result.geometry.dispose();return;}
+ const category=partsNewPartCategory?.value||"";
+ if(!category&&(isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")){partsMessage("Choose the new part's category before welding so the correct skeleton bone can be selected.");result.geometry.dispose();return;}
+ const anchorBone=resolveCategoryAnchorBone(root,category||"other");
+ if((isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")&&!anchorBone){partsMessage("The selected model's skeleton could not provide a safe attachment bone for "+(category||"this part")+". Nothing was welded.");result.geometry.dispose();return;}
  const sourceChildren=[...group.children];
  for(const child of sourceChildren)root.attach(child);
  const material=Array.isArray(result.material)?result.material[0]:result.material;
@@ -1527,7 +1529,7 @@ function weldSelectedAssembly(){
  welded.name="Welded assembly mesh";welded.castShadow=true;welded.receiveShadow=true;
  welded.userData={isWeldedPart:true,partsBaseGeometry:result.geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:result.geometry.getAttribute("position").count/3},(_,index)=>index),isIndependentDuplicate:true,partsSourceIndex:-1};
  group.add(welded);group.userData.meshUnionComplete=true;group.userData.weldedTriangleCount=result.triangleCount;group.userData.weldedSourceCount=result.sourceCount;
- if(anchorBone){root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.updateMatrixWorld(true);}
+ if(anchorBone){root.updateWorldMatrix(true,true);anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.updateMatrixWorld(true);}
  selectedPartMesh=welded;refreshPartsEditor();populateCombineSelect();
  partsMessage("Weld complete: "+result.sourceCount+" pieces joined into one mesh and attached to "+(anchorBone?.name||"the assembly")+" at the placed position. Original source pieces remain unchanged.");
 }
@@ -1958,7 +1960,7 @@ async function loadSelectedBodyComponent(){
  }catch(error){partsMessage("Could not restore this component safely: "+(error?.message||String(error)));}
 }
 function saveCombinedPart(){
- const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.userData.meshUnionComplete&&(g.parent===root||g.userData.anchorBoneName));
+ const root=getPartsRoot(),name=partsNewPartName?.value.trim(),group=combinedPartGroups.find(g=>g.userData.meshUnionComplete&&(g.parent===root||g.userData.anchorTarget===partsTargetSelect.value));
  if(!root||!group){partsMessage("Add and arrange components in the assembly preview first.");return;}
  if(!group.userData.meshUnionComplete){partsMessage("Weld the assembly into one solid mesh before saving.");return;}
  if(!name){partsMessage("Enter a name for the new part.");partsNewPartName?.focus();return;}
