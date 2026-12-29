@@ -77,7 +77,7 @@ test("bone-attached saved parts stay scoped to the exact model version", async (
   const main = await read("../optimum-3d-editor/src/main.js");
   const editor = main.slice(main.indexOf("function getCurrentEditableMeshes()"), main.indexOf("function resetIndependentEditableCopy()"));
   assert.match(editor, /const activeModelId=target==="female-body"\?femaleBodyModelId:target==="male-body"\|\|target==="legacy-1"\?maleBodyModelId/);
-  assert.match(editor, /group\.userData\?\.anchorModelId===activeModelId/);
+  assert.match(editor, /group\.userData\.anchorModelId===activeModelId/);
   const weld = main.slice(main.indexOf("function weldSelectedAssembly()"), main.indexOf("function removeSelectedFromAssembly()"));
   assert.match(weld, /anchorModelId=partsTargetSelect\.value==="female-body"\?femaleBodyModelId:maleBodyModelId/);
   assert.match(weld, /anchorTarget===target[\s\S]*?anchorModelId===activeModelId/);
