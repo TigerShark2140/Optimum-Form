@@ -1512,8 +1512,25 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
  return null;
 }
 function weldSelectedAssembly(){
- const root=getPartsRoot(),group=combinedPartGroups.find(item=>item.parent===root);
- if(!root||!group){partsMessage("Add at least two pieces to an assembly before welding.");return;}
+ const root=getPartsRoot();let group=combinedPartGroups.find(item=>item.parent===root);
+ if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
+ if(!group){
+  const source=selectedPartMesh;
+  if(!source?.isMesh||root.getObjectById(source.id)!==source){partsMessage("Select a part in the model or add pieces to an assembly before welding.");return;}
+  const category=partsNewPartCategory?.value||"";
+  if(!category&&(isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")){partsMessage("Choose the new part's category before welding so the correct skeleton bone can be selected.");return;}
+  const anchorBone=resolveCategoryAnchorBone(root,category||"other");
+  if((isMainBodyPartsTarget()||partsTargetSelect.value==="legacy-1")&&!anchorBone){partsMessage("The selected model's skeleton could not provide a safe attachment bone for "+(category||"this part")+". Nothing was changed.");return;}
+  const mesh=makeIndependentEditableCopy(source),geometry=mesh.geometry;
+  group=new THREE.Group();group.name="Welded single-part assembly";group.userData={isCombinedPart:true,meshUnionComplete:true,weldedTriangleCount:(geometry.index?.count||geometry.getAttribute("position")?.count||0)/3,weldedSourceCount:1};
+  root.updateWorldMatrix(true,true);root.add(group);group.attach(mesh);
+  mesh.userData={...mesh.userData,isWeldedPart:true,partsBaseGeometry:geometry.clone(),partsErasedFaces:new Set(),partsHiddenFaces:new Set(),partsCurrentFaceMap:Array.from({length:geometry.getAttribute("position").count/3},(_,index)=>index),isIndependentDuplicate:true,partsSourceIndex:-1};
+  combinedPartGroups.push(group);
+  if(anchorBone){anchorBone.updateWorldMatrix(true,false);anchorBone.attach(group);group.userData.anchorBoneName=anchorBone.name;group.userData.anchorCategory=category;group.userData.anchorTarget=partsTargetSelect.value;group.updateMatrixWorld(true);}
+  selectedPartMesh=mesh;refreshPartsEditor();populateCombineSelect();
+  partsMessage("Single part attached to "+(anchorBone?.name||"the model")+" at its placed position. The original source remains unchanged. Enter a name and save this new part.");
+  return;
+ }
  if(group.userData.meshUnionComplete){partsMessage("This assembly is already welded into one mesh.");return;}
  partsMessage("Welding the selected pieces into one solid mesh…");
  const result=weldAssemblyMeshes(THREE,group);
