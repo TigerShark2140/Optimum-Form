@@ -105,6 +105,7 @@ function closestPointOnTriangle(px,py,pz,aIndex,bIndex,cIndex,points,out){
  const ax=coordinate(points,aIndex,0),ay=coordinate(points,aIndex,1),az=coordinate(points,aIndex,2);
  const abx=coordinate(points,bIndex,0)-ax,aby=coordinate(points,bIndex,1)-ay,abz=coordinate(points,bIndex,2)-az;
  const acx=coordinate(points,cIndex,0)-ax,acy=coordinate(points,cIndex,1)-ay,acz=coordinate(points,cIndex,2)-az;
+ const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;if(nx*nx+ny*ny+nz*nz<1e-20)return Infinity;
  const apx=px-ax,apy=py-ay,apz=pz-az,d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;
  let u,v,w;
  if(d1<=0&&d2<=0){u=1;v=0;w=0;}
