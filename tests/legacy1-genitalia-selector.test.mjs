@@ -93,3 +93,13 @@ test("Weld Mesh only reuses an assembly created for the active model target", as
   const assembly = main.slice(main.indexOf("function combineSelectedParts()"), main.indexOf("function resolveCategoryAnchorBone()"));
   assert.match(assembly, /userData=\{isCombinedPart:true,anchorTarget:target,anchorModelId:activeModelId\}/);
 });
+
+test("Parts mesh inventory includes bone-parented saved and welded groups for the active target", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const inventory = main.slice(main.indexOf("function getPartsMeshes("), main.indexOf("function makeIndependentEditableCopy("));
+  assert.match(inventory, /root===getPartsRoot\(\)/);
+  assert.match(inventory, /group\.userData\?\.anchorTarget!==target/);
+  assert.match(inventory, /group\.userData\?\.anchorModelId&&activeModelId&&group\.userData\.anchorModelId!==activeModelId/);
+  assert.match(inventory, /group\.traverse\(object=>\{/);
+  assert.match(inventory, /return \[\.\.\.new Set\(meshes\)\]/);
+});
