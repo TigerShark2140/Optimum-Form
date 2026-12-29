@@ -309,7 +309,23 @@ canvas.addEventListener("pointerdown",event=>{
   if(activeSection==="staging"){const staging=window.__optimum3DStaging;candidates=staging?.selectableRoots?.()||staging?.roots?.()||[];}
   else if(activeSection==="parts")candidates=[...getCurrentEditableMeshes(),...attachedPartMeshes.male,...attachedPartMeshes.female,...combinedPartGroups.filter(group=>group.visible)].filter(Boolean);
   else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])].filter(Boolean);
-  const unique=[...new Set(candidates)],hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
+  const unique=[...new Set(candidates)];let hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
+  // Fallback for Legacy 1: mobile browsers can miss raycasts against its
+  // pelvis-bound skinned surface even when the user taps the visible mesh.
+  if(!hit&&activeSection==="male"&&legacyAnatomyRoot.visible){
+   legacyAnatomyRoot.updateWorldMatrix(true,true);
+   const bounds=new THREE.Box3().setFromObject(legacyAnatomyRoot);
+   if(!bounds.isEmpty()){
+    const rect=canvas.getBoundingClientRect(),corners=[];
+    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).project(camera));
+    const xs=corners.map(point=>rect.left+(point.x+1)*rect.width/2),ys=corners.map(point=>rect.top+(1-point.y)*rect.height/2);
+    const left=Math.min(...xs)-12,right=Math.max(...xs)+12,top=Math.min(...ys)-12,bottom=Math.max(...ys)+12;
+    if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom){
+     const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
+     if(mesh)hit={object:mesh};
+    }
+   }
+  }
   if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],attachedTarget=resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
    clearExplicitSelectionHighlight();
    if(attachedTarget&&(activeSection==="male"||activeSection==="female"))setAttachedPartSelection(attachedTarget);else{if(attachedPartSelection)setAttachedPartSelection(null);selectPartsMesh(target);}
@@ -2301,7 +2317,7 @@ function paintPartsAt(event,singleFaceOnly=false){
  if(!hit)return false;
  const mesh=hit.object,sex=activeSection==="female"?"female":activeSection==="male"?"male":partsTargetSelect.value==="female-body"?"female":"male";
  const appearanceState=activeSection==="parts"?window.__optimumAppearance?.partsState?.():window.__optimumAppearance?.state?.();
- const controlPaintColour=$("#control-paint-colour"),controlTone=controlPaintColour?.value||window.__optimumUniversalPaintTone,tone=controlTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
+ const controlPaintColour=$("#control-paint-colour"),wheelWasSelected=controlPaintColour?.dataset.userSelected==="true",controlTone=wheelWasSelected?controlPaintColour.value:null,tone=controlTone||appearanceState?.[sex]?.skinTone||window.__optimumUniversalPaintTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
  if(singleFaceOnly){paintStrokeSnapshot=captureEraserState(mesh,true);}
  else if(paintStrokeActive&&!paintStrokeSnapshot){paintStrokeSnapshot=captureEraserState(mesh,true);}
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;mesh.userData.lastPaintTone=tone;
