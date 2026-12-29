@@ -293,7 +293,7 @@ function clearExplicitSelectionHighlight(){
 }
 function applyExplicitSelectionHighlight(target){
  clearExplicitSelectionHighlight();explicitlySelectedObject=target||null;if(!target)return;
- const tint=object=>{if(!object.isMesh||object.userData.explicitSelectionMaterials||object.userData.attachedPartOriginalMaterials)return;const original=object.material;object.userData.explicitSelectionMaterials=original;const blue=material=>{const copy=material.clone();if(copy.emissive){copy.emissive.set("#087dff");copy.emissiveIntensity=Math.max(Number(copy.emissiveIntensity)||0,.85);}else if(copy.color)copy.color.lerp(new THREE.Color("#087dff"),.58);return copy;};object.material=Array.isArray(original)?original.map(blue):blue(original);};
+ const tint=object=>{if(!object.isMesh||object.userData.explicitSelectionMaterials)return;const original=object.material;object.userData.explicitSelectionMaterials=original;const blue=material=>{const copy=material.clone();if(copy.emissive){copy.emissive.set("#087dff");copy.emissiveIntensity=Math.max(Number(copy.emissiveIntensity)||0,.85);}else if(copy.color)copy.color.lerp(new THREE.Color("#087dff"),.58);return copy;};object.material=Array.isArray(original)?original.map(blue):blue(original);};
  if(target.isGroup)target.traverse(tint);else tint(target);
 }
 function setSelectItemMode(enabled){
@@ -2377,7 +2377,7 @@ function paintPartsAt(event,singleFaceOnly=false){
  if(!hit)return false;
  const mesh=hit.object,sex=activeSection==="female"?"female":activeSection==="male"?"male":partsTargetSelect.value==="female-body"?"female":"male";
  const appearanceState=activeSection==="parts"?window.__optimumAppearance?.partsState?.():window.__optimumAppearance?.state?.();
- const controlPaintColour=$("#control-paint-colour"),wheelWasSelected=controlPaintColour?.dataset.userSelected==="true",controlTone=wheelWasSelected?(controlPaintColour.value||window.__optimumUniversalPaintTone):(controlPaintColour?.value!=="#c9917c"?controlPaintColour.value:null),tone=window.__optimumUniversalPaintTone||controlTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
+ const controlPaintColour=$("#control-paint-colour"),wheelWasSelected=controlPaintColour?.dataset.userSelected==="true",controlTone=wheelWasSelected?(controlPaintColour.value||window.__optimumUniversalPaintTone):(controlPaintColour?.value!=="#c9917c"?controlPaintColour.value:null),tone=controlTone||window.__optimumUniversalPaintTone||appearanceState?.[sex]?.skinTone||controlPaintColour?.value||(sex==="female"?"#d9a18d":"#c9917c"),toneColor=new THREE.Color(tone);
  if(singleFaceOnly){paintStrokeSnapshot=captureEraserState(mesh,true);}
  else if(paintStrokeActive&&!paintStrokeSnapshot){paintStrokeSnapshot=captureEraserState(mesh,true);}
  const geometry=ensurePaintableMesh(mesh,tone),position=geometry.getAttribute("position"),color=geometry.getAttribute("color"),mask=mesh.userData.paintMask;mesh.userData.lastPaintTone=tone;
