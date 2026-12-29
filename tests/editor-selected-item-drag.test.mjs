@@ -5,14 +5,14 @@ import { readFile } from "node:fs/promises";
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
 test("blue-highlighted selection can be dragged in every editor workspace", () => {
-  assert.match(main, /explicitlySelectedObject=null,explicitObjectDrag=null/);
+  assert.match(main, /explicitlySelectedObject=null,explicitlySelectedSection=null,explicitObjectDrag=null/);
   assert.match(main, /if\(!selectItemMode&&!rotateObjectMode&&explicitlySelectedObject&&!explicitObjectDrag\)/);
   assert.match(main, /partsPointerRay\(event\)\.intersectObject\(target,true\)\[0\]/);
   assert.match(main, /setPointerCapture\?\.\(event\.pointerId\)/);
   assert.match(main, /ray\.intersectPlane\(drag\.plane,new THREE\.Vector3\(\)\)/);
   assert.match(main, /drag\.parent\.worldToLocal\(world\)/);
   assert.match(main, /drag\.target\.position\.copy\(local\)/);
-  assert.match(main, /finishExplicitObjectDrag/);
+  assert.match(main, /finishExplicitObjectDrag/);\n  assert.match(main, /explicitlySelectedSection=target\?activeSection:null/);
   assert.match(main, /controls\.enabled=restoreControls/);
 });
 
