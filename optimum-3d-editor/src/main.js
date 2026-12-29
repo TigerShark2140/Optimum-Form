@@ -1063,9 +1063,13 @@ function updatePlacementMode(){
  for(const input of placementInputs)input.disabled=input.dataset.placement!==mode;
  if(canvas)canvas.style.cursor=mode==="move"?"grab":"default";
 }
+function setLegacyAnatomyVisible(visible){
+ legacyAnatomyRoot.visible=!!visible;
+ if(visible)legacyAnatomyRoot.traverse(object=>{if(object.userData?.legacyAnatomyPart)object.visible=true;});
+}
 function clearLegacyAnatomy(){
  // Keep the recovered source mesh cached; changing presets only hides it.
- legacyAnatomyRoot.visible=false;
+ setLegacyAnatomyVisible(false);
 }
 function selectExternalAnatomy(){
  let preset=externalAnatomySelect.value;
@@ -1086,7 +1090,7 @@ function selectExternalAnatomy(){
   // the separate Parts & Apparel remove control hid it earlier.
   partsLegacyRemoved=false;
   const legacyReady=legacyAnatomyRoot.children.length>0;
-  legacyAnatomyRoot.visible=legacyReady&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
+  setLegacyAnatomyVisible(legacyReady&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin")));
   externalAnatomyRoot.visible=false;externalAnatomyAttached=legacyReady;
   if(legacyReady&&activeSection==="male"&&activeLayer==="skin"){
    syncLegacyAttachmentParent();
@@ -3824,7 +3828,7 @@ function select(tab){
     const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
     const source=container.children.find(child=>child.isMesh&&child.material),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
     const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other",anchorBoneName:record.anchorBoneName||""};(anchorBone||container).add(mesh);if(record.anchorTransform){mesh.position.fromArray(record.anchorTransform.position||[0,0,0]);mesh.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);mesh.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}mesh.updateMatrixWorld(true);externalAnatomyAttached=true;
-    if(record.target==="legacy-1"){externalAnatomySelect.value="legacy-1";legacyAnatomyRoot.visible=true;externalAnatomyRoot.visible=false;}else{if(externalAnatomySelect.value==="none")externalAnatomySelect.value="rest-medium";legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=true;}
+    if(record.target==="legacy-1"){externalAnatomySelect.value="legacy-1";setLegacyAnatomyVisible(true);externalAnatomyRoot.visible=false;}else{if(externalAnatomySelect.value==="none")externalAnatomySelect.value="rest-medium";legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=true;}
     syncLegacyPelvicSurfaceVisibility();attachedPartMeshes.male.push(mesh);setAttachedPartSelection(mesh);partStatus.textContent="Added newly created “"+record.name+"” to the Male model at its saved "+(record.anchorBoneName||"component")+" attachment.";return;
    }
    const sources=getCurrentEditableMeshes(),source=sources.find(mesh=>mesh?.isMesh&&mesh.material),bodyRoot=activeSection==="male"?(malePosingBody?.scene||maleRoot):(femalePosingBody?.scene||femaleRoot),anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(bodyRoot,record.anchorCategory||record.category,record.anchorBoneName):null,parent=anchorBone||source?.parent||bodyRoot;
