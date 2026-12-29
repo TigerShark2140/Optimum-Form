@@ -1730,11 +1730,12 @@ jobs:
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
           await page.addInitScript(() => {
-            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'other', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }]));
-            localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Genitalia Body Component', category: 'genitalia', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }]));
+            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'other', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }, { version: 4, name: 'CI Created Body Part', category: 'body-parts', sex: 'male', target: 'male-body', geometry: { positions: [-0.04,0,0, 0.04,0,0, 0,0.08,0] }, triangleCount: 1 }]));
+            localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Genitalia Body Component', category: 'genitalia', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }, { version: 7, name: 'CI Saved Non-Genitalia Body Component', category: 'body-parts', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload-2', attributes: { position: { itemSize: 3 } } }]));
             localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([
               { version: 2, name: 'CI Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] },
-              { version: 2, name: 'CI Second Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0.01,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }
+              { version: 2, name: 'CI Second Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0.01,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] },
+              { version: 2, name: 'CI Saved Male Body Edit', category: 'body-parts', target: 'male-body', preset: 'none', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }
             ]));
           });
           await page.goto('http://127.0.0.1:8775/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -1743,10 +1744,11 @@ jobs:
           await page.locator('#skin-layer-tab').click();
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().sourceReady === true, null, { timeout: 90000 });
           if (await page.locator('[data-widget-id="parts-library"]').count()) throw new Error('The old Parts & Apparel saved-components widget is still visible on the Male tab.');
-          await page.waitForFunction(() => ['body:0','created:0','saved:0','saved:1'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]') && document.querySelector('#viewer-part-genitalia option[value="' + value + '"]')), null, { timeout: 15000 });
+          await page.waitForFunction(() => ['body:0','body:1','created:0','created:1','saved:0','saved:1','saved:2'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]') && document.querySelector('#viewer-part-genitalia option[value="' + value + '"]')), null, { timeout: 15000 });
           const genitaliaOptions = await page.locator('#viewer-part-genitalia option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
           const savedGenitaliaCount = await page.locator('#viewer-part-genitalia option[data-saved-genitalia="true"]').count();
-          if (savedGenitaliaCount !== 4) throw new Error('Expected all four saved genitalia components (body component, created part, and two saved edits) in the Model Part Selector, found ' + savedGenitaliaCount + ': ' + JSON.stringify(genitaliaOptions));
+          if (savedGenitaliaCount !== 4) throw new Error('Expected four genitalia entries in the Model Part Selector, found ' + savedGenitaliaCount + ': ' + JSON.stringify(genitaliaOptions));
+          for (const value of ['body:1','created:1','saved:2']) if (!genitaliaOptions.some(option => option.value === value)) throw new Error('A saved non-genitalia part/edit is missing from the Model Parts selector: ' + value + ' · ' + JSON.stringify(genitaliaOptions));
           for (const value of ['body:0','created:0','saved:0','saved:1']) {
             if (!genitaliaOptions.some(option => option.value === value)) throw new Error('Saved genitalia component missing from Model Part Selector: ' + value + ' · ' + JSON.stringify(genitaliaOptions));
           }
@@ -1755,6 +1757,7 @@ jobs:
           const attached = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const attachmentState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
+          if (!attached.sourceRootRemoved || !attached.parentedToPelvis || !attached.assemblyName?.includes('Selectable') || attached.skinnedMeshCount < 1) throw new Error('Legacy 1 replacement was not cloned into an independent pelvis-mounted skinned assembly with the original source removed: ' + JSON.stringify(attached));
           await page.locator('#viewer-part-genitalia').selectOption('legacy-1');
           await page.waitForFunction(() => {
             const state = window.__optimum3DEditor?.legacyAnatomyState?.();
