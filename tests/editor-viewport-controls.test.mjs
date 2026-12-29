@@ -57,16 +57,16 @@ test("viewer part selector is above the 3D window and offers model appearance ca
   assert.match(main, /optimum-appearance-change/);
 });
 
-test("colour controls sit at the top of the Control Centre as compact non-scrolling swatches", () => {
-  const headingIndex = html.indexOf("<h3>CONTROL CENTRE</h3>");
-  const coloursIndex = html.indexOf('id="control-centre-colours"');
+test("one universal colour wheel sits beside the Paint Brush control", () => {
+  const paintButtonIndex = html.indexOf('id="control-paint-toggle"');
+  const colourWheelIndex = html.indexOf('id="control-paint-colour"');
   const viewControlsIndex = html.indexOf('aria-label="View controls"');
-  assert.ok(headingIndex >= 0 && coloursIndex > headingIndex && coloursIndex < viewControlsIndex,
-    "colour controls must appear immediately below the Control Centre heading and before its action rows");
-  assert.match(html, /\.control-centre-colour-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\);gap:4px;max-height:none;overflow:visible\}/);
-  assert.match(html, /\.control-centre-colour-item input\[type=color\]\{width:29px;height:23px;min-height:23px/);
-  assert.match(html, /\.control-centre-colour-item\{display:grid;grid-template-columns:minmax\(0,1fr\) 32px/);
-  assert.match(html, /\.control-centre-colour-item input\[type=color\]\{width:26px;height:22px;min-height:22px/);
+  assert.ok(paintButtonIndex >= 0 && colourWheelIndex > paintButtonIndex && colourWheelIndex < viewControlsIndex,
+    "the universal colour wheel must sit beside the Paint Brush toggle in the Control Centre");
+  assert.match(html, /Universal colour wheel/);
+  assert.doesNotMatch(html, /id="control-centre-colours"/);
+  assert.doesNotMatch(html, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor|vaginalSlitColor)"/);
+  assert.doesNotMatch(html, /data-appearance-color=/);
 });
 
 test("the editor loads MeshoptDecoder from the bundled Three.js examples module", () => {
