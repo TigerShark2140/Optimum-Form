@@ -137,7 +137,8 @@ test("Staging binds saved welded skin to the matching model's cloned skeleton",(
  assert.match(add,/new THREE\.SkinnedMesh\(geometry,material\)/);
  assert.match(add,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
  assert.match(add,/rigItem\.root\.add\(root\)/);
- assert.match(add,/mesh\.bind\(skeleton,rigItem\.root\.matrixWorld\.clone\(\)\)/);
+ assert.match(add,/mesh\.bind\(skeleton,referenceMesh\.bindMatrix\.clone\(\)\.multiply\(root\.matrix\)\)/);
+ assert.match(add,/rigBinding:hasSkin\?\{mesh,skeleton,baseBindMatrix:referenceMesh\.bindMatrix\.clone\(\)\}:null/);
  assert.match(add,/rigModelRef:rigItem\?\{stageId:rigItem\.stageId,sex:rigItem\.sex,modelId:rigItem\.modelId\}:null/);
 });
 
@@ -196,7 +197,9 @@ test("Staging rejects ambiguous legacy part references but restores exact rig id
 
 test("Staging attached saved parts move using world-space controls and drag offsets",()=>{
  assert.match(staging,/const stageWorldPosition=item=>item\.root\.getWorldPosition\(new THREE\.Vector3\(\)\)/);
- assert.match(staging,/const stageSetWorldPosition=\(item,position\)=>\{const local=position\.clone\(\);if\(item\.root\.parent\)item\.root\.parent\.worldToLocal\(local\);item\.root\.position\.copy\(local\);\}/);
+ assert.match(staging,/const stageUpdateRiggedPartBind=item=>\{const binding=item\?\.rigBinding/);
+ assert.match(staging,/binding\.baseBindMatrix\.clone\(\)\.multiply\(item\.root\.matrix\)/);
+ assert.match(staging,/const stageSetWorldPosition=\(item,position\)=>\{const local=position\.clone\(\);if\(item\.root\.parent\)item\.root\.parent\.worldToLocal\(local\);item\.root\.position\.copy\(local\);stageUpdateRiggedPartBind\(item\);\}/);
  assert.match(staging,/const world=stageWorldPosition\(stageSelected\);world\[key\]=value;stageSetWorldPosition\(stageSelected,world\)/);
  assert.match(main,/offset:stageWorldPosition\(item\)\.sub\(stageHit\)/);
  assert.match(main,/const desired=stageHit\.clone\(\)\.add\(stageDrag\.offset\);stageSetWorldPosition\(stageDrag\.item,desired\)/);
@@ -210,5 +213,6 @@ test("Staging diagnostics expose rig identity and compare independence only betw
  assert.match(main,/stageId:item\.stageId\|\|null/);
  assert.match(main,/rigModelRef:item\.rigModelRef\|\|null/);
  assert.match(main,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
+ assert.match(main,/rigBindMatrix:item\.rigBinding\?\.mesh\.bindMatrix\.elements\.slice\(\)\|\|null/);
  assert.match(main,/modelRigs=models\.filter\(model=>model\.kind!=="part"\)/);
 });
