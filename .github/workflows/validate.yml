@@ -1733,6 +1733,7 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
+          await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().sourceReady === true, null, { timeout: 90000 });
           if (await page.locator('[data-widget-id="parts-library"]').count()) throw new Error('The old Parts & Apparel saved-components widget is still visible on the Male tab.');
           await page.waitForFunction(() => ['body:0','created:0','saved:0'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]') && document.querySelector('#viewer-part-genitalia option[value="' + value + '"]')), null, { timeout: 15000 });
           const genitaliaOptions = await page.locator('#viewer-part-genitalia option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
@@ -1749,7 +1750,7 @@ jobs:
           await page.locator('#viewer-part-genitalia').selectOption('legacy-1');
           await page.waitForFunction(() => {
             const state = window.__optimum3DEditor?.legacyAnatomyState?.();
-            return state?.pick && state.selected && state.dragEnabled && state.pick.hits > 0;
+            return state?.sourceReady && state.pick && state.selected && state.dragEnabled && state.pick.hits > 0;
           }, null, { timeout: 30000 });
           await page.locator('#control-select-move').click();
           if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select Item / Move control did not activate Move mode.');
