@@ -53,6 +53,7 @@ export async function buildMaleSkin({THREE,loader,url,targetBounds,root,skeleton
    if(partIndex<0||partIndex>=parts.length)throw new Error("Male skin mesh references an unknown anatomical part.");
    const partEntry=String(parts[partIndex]),partId=partEntry.split("~")[0],partLabel=partEntry.split("~").slice(1).join(" ").toLowerCase();
    if(partId==="FMA22984"&&partLabel==="neutral")continue;
+   if(partId==="FMA322817"||partId==="FMA18247")continue; // Retired Legacy 1 source regions.
    if(sensitive.has(partId)){excludedPartCounts[partId]=(excludedPartCounts[partId]||0)+1;if(partId==="FMA322817")for(let v=0;v<3;v++)legacyExternalBounds.expandByPoint(new THREE.Vector3(position.getX(i+v),position.getY(i+v),position.getZ(i+v)).applyMatrix4(original.matrixWorld));continue;}
    // FMA54241 is the explicit scalp-hair surface; retain FMA12166 beneath it.
    if(scalpHairParts.has(partId)||pubicHairParts.has(partId)||/\bhair\b|hairstyle|hair style|\bbeard\b|mustache|moustache|sideburn|stubble/i.test(partLabel)){excludedHairTriangles++;continue;}
