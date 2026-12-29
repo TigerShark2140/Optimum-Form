@@ -31,7 +31,9 @@ test("each preset is a single replaceable assembly with both testes and a shared
 });
 
 test("Model Parts replaces the retired optional anatomy widget and keeps Legacy 1 attachable", () => {
-  assert.match(editorHtml, /data-widget-id="parts-library"/);
+  assert.doesNotMatch(editorHtml, /data-widget-id="parts-library"/);
+  assert.match(editorHtml, /<div hidden aria-hidden="true"><select id="model-part-library"/);
+  assert.match(editorHtml, /<label>Genitalia<select id="viewer-part-genitalia"/);
   assert.match(editorHtml, /id="model-part-library"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="external-anatomy"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="interchangeable-assembly"/);
