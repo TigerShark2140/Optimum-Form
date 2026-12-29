@@ -72,3 +72,12 @@ test("Staging labels saved parts as scene objects rather than male models", () =
   assert.match(staging, /Choose a scene object/);
   assert.match(main, /<strong>Scene objects<\/strong>/);
 });
+
+test("removing or replacing a staged saved part disposes its private geometry and materials", () => {
+  assert.match(staging, /const stageDisposeItem=item=>\{[\s\S]*?scene\.remove\(item\.root\)/);
+  assert.match(staging, /if\(item\.kind!=="part"\)return/);
+  assert.match(staging, /node\.geometry\?\.dispose\?\.\(\)/);
+  assert.match(staging, /materials\.forEach\(material=>material\?\.dispose\?\.\(\)\)/);
+  assert.match(staging, /stageDisposeItem\(stageSelected\);stageItems\.splice/);
+  assert.match(staging, /stageItems\.forEach\(stageDisposeItem\);stageItems\.length=0/);
+});
