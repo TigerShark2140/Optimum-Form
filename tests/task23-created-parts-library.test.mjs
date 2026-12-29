@@ -61,3 +61,9 @@ test("Model Parts selector preserves original storage indexes for body component
   assert.match(refresh, /saved\.forEach\(\(\{record,index\}\)=>\{/);
   assert.match(refresh, /o\.value="saved:"\+index/);
 });
+
+test("Legacy 1 selection has a projected-bounds fallback when mobile skinned-mesh raycasts miss", () => {
+  assert.match(main, /if\(!hit&&activeSection==="male"&&legacyAnatomyRoot\.visible\)/);
+  assert.match(main, /new THREE\.Box3\(\)\.setFromObject\(legacyAnatomyRoot\)/);
+  assert.match(main, /if\(mesh\)hit=\{object:mesh\}/);
+});
