@@ -756,10 +756,14 @@ jobs:
             return { ok: true, modelId: male.modelId, boneCount: male.boneNames.length };
           });
           if (!riggedPartReady.ok) throw new Error('Could not prepare a rigged Staging part: ' + JSON.stringify(riggedPartReady));
-          await page.locator('#stage-model-list').selectOption('1');
+          const savedMaleIndex = await page.evaluate(() => window.__optimum3DStaging?.state()?.models.findIndex(model => model.kind !== 'part' && model.name === 'CI saved male') ?? -1);
+          if (savedMaleIndex < 0) throw new Error('The exact saved Male model was not present in the Staging object list.');
+          await page.locator('#stage-model-list').selectOption(String(savedMaleIndex));
           await page.locator('#stage-part-choice').selectOption('1');
           await page.locator('#stage-add-part').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 6, null, { timeout: 15000 });
+          await page.waitForTimeout(500);
+          const riggedPartAddDiagnostic = await page.evaluate(() => ({ optionCount: document.querySelectorAll('#stage-model-list option').length, status: document.querySelector('#stage-status')?.textContent, state: window.__optimum3DStaging?.state() }));
+          if (riggedPartAddDiagnostic.optionCount !== 6) throw new Error('The saved rigged part was not added to Staging: ' + JSON.stringify(riggedPartAddDiagnostic));
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
           const riggedPart = rigState?.models.find(model => model.name === 'CI Rigged Staged Part');
           const hostModel = rigState?.models.find(model => model.kind !== 'part' && model.name === 'CI saved male');
