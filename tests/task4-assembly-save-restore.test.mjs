@@ -59,7 +59,7 @@ test("category-based welding anchors genitalia to the pelvis and preserves its p
 test("saved category-bound welded parts restore their exact bone-local transform", () => {
   const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
   assert.match(load, /resolveCategoryAnchorBone\(root,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
-  assert.match(load, /record\.geometry\?\.skinIndices\?root:\(anchorBone\|\|root\)\.add\(group\)/);
+  assert.match(load, /\(record\.geometry\?\.skinIndices\?root:\(anchorBone\|\|root\)\)\.add\(group\)/);
   assert.match(load, /group\.position\.fromArray\(record\.anchorTransform\.position\|\|\[0,0,0\]\)/);
   assert.match(load, /group\.quaternion\.fromArray\(record\.anchorTransform\.quaternion\|\|\[0,0,0,1\]\)/);
   assert.match(load, /group\.scale\.fromArray\(record\.anchorTransform\.scale\|\|\[1,1,1\]\)/);
