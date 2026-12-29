@@ -61,3 +61,8 @@ test("the Staging saved-parts selector refreshes after new parts are saved", () 
   assert.match(staging, /window\.addEventListener\("optimum-created-parts-updated",stageRefreshParts\)/);
   assert.match(staging, /document\.getElementById\("staging-tab"\)\.addEventListener\("click",stageRefreshParts\)/);
 });
+
+test("opening Staging does not delete saved profiles or scenes that reference unavailable models", () => {
+  assert.doesNotMatch(staging, /localStorage\.setItem\(stageProfilesKey,JSON\.stringify\(savedProfiles\.filter/);
+  assert.doesNotMatch(staging, /localStorage\.setItem\(stageScenesKey,JSON\.stringify\(cleaned\)\)/);
+});
