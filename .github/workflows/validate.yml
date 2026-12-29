@@ -1328,8 +1328,17 @@ jobs:
             const state = window.__optimumPartsEditor?.state?.();
             return state?.target === 'male-body' && state.bodyEditState?.copyMeshes > 0;
           }, null, { timeout: 90000 });
-          await page.locator('#control-paint-toggle').click();
-          await page.waitForFunction(() => window.__optimumPartsEditor?.state?.()?.tool === 'paint', null, { timeout: 10000 });
+          const paintToggle = page.locator('#control-paint-toggle');
+          if (await paintToggle.isDisabled()) throw new Error('Universal paint toggle is disabled in the Parts workspace.');
+          await paintToggle.click();
+          await page.waitForFunction(() => window.__optimumPartsEditor?.state?.()?.tool === 'paint', null, { timeout: 10000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              editor: window.__optimumPartsEditor?.state?.(),
+              button: { disabled: document.querySelector('#control-paint-toggle')?.disabled, pressed: document.querySelector('#control-paint-toggle')?.getAttribute('aria-pressed') },
+              status: document.querySelector('#control-centre-status')?.textContent
+            }));
+            throw new Error('Universal paint brush tool did not activate: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          });
           const paintPoint = await page.evaluate(() => window.__optimumPartsEditor?.pickPoint?.());
           if (!paintPoint) throw new Error('Could not find a visible skin triangle for the universal paint brush test.');
           await page.mouse.click(paintPoint.x, paintPoint.y);
