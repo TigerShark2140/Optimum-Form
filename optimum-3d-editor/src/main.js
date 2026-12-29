@@ -2883,12 +2883,13 @@ const syncUniversalPaintTone=()=>{
  const picker=$("#control-paint-colour");
  if(!picker)return;
  picker.dataset.userSelected="true";
+ // This wheel selects the brush colour only. Do not route it through the
+ // appearance/clothing colour stores: those events recolour whole clothing
+ // items and the Parts preview handler hides the body while showing a
+ // standalone appearance preview. Painting must never change either view.
  window.__optimumUniversalPaintTone=picker.value;
- const sex=activeSection==="female"||activeSection==="parts"&&(partsTargetSelect?.value==="female-body"||$("#viewer-parts-sex")?.value==="female")?"female":"male";
- // Resolve the wheel at event time because the Control Centre may be rebuilt
- // when tabs/widgets change; never keep a stale input element reference.
- window.__optimumAppearance?.set?.(sex,"clothingColor",picker.value);
- window.__optimumAppearance?.setParts?.(sex,"clothingColor",picker.value);
+ const status=$("#control-centre-status");
+ if(status)status.textContent="Paint colour selected: "+picker.value.toUpperCase()+". Choose Paint Brush or Paint Triangle, then apply it to the surface.";
 };
 // Delegate events so the universal wheel keeps working if its control is
 // replaced while the Control Centre or a tab is being refreshed.
