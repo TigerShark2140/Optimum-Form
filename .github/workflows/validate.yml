@@ -434,7 +434,7 @@ jobs:
           if (!(await page.locator('#apparel-panel').isVisible()) || !(await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') || await page.locator('#model-canvas').isVisible() || !(await page.locator('#other-placeholder').isVisible())) throw new Error('Parts & Apparel must show an empty placeholder, not an unselected model preview.');
           if (!(await page.locator('#viewer-part-selector').isVisible()) || !(await page.locator('#viewer-parts-sex').isVisible())) throw new Error('The Model Part Selector is missing above the Parts & Apparel viewer.');
           const firstPaint = await page.evaluate(() => window.__optimumPartsEditor?.state?.());
-          if (!firstPaint?.maleModelVisible || firstPaint.bodyEditState.paintedVertices >= firstPaint.bodyEditState.editableVertices) throw new Error('A single paint tap must affect only a local surface area and keep the edited model visible: ' + JSON.stringify(firstPaint));
+          if (!firstPaint?.maleModelVisible || firstPaint.bodyEditState.paintedVertices >= firstPaint.bodyEditState.editableVertices || firstPaint.bodyEditState.unpaintedColor === '#abc123') throw new Error('A single paint tap must affect only a local surface area, preserve the original unpainted surface colour, and keep the edited model visible: ' + JSON.stringify(firstPaint));
           await page.locator('#control-paint-colour').evaluate(input => {
             input.value = '#55aaff';
             input.dispatchEvent(new Event('input', { bubbles: true }));
