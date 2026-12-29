@@ -50,7 +50,9 @@ test('Parts & Apparel is a standalone workspace with the main model and skeleton
 });
 
 test('retired Legacy 1 source anatomy is not loaded into male skin', () => {
-  assert.match(skin, /partId==="FMA322817"\|\|partId==="FMA18247"/);
+  assert.match(skin, /const sensitive=new Set\(\["FMA322817","FMA18247"\]\)/);
+  assert.equal((skin.match(/if\(sensitive\.has\(partId\)\)/g)||[]).length,2);
+  assert.doesNotMatch(skin, /buildLegacyAverage|legacyGlansSplit|legacy-1-shaft|legacy-1-glans/i);
   assert.match(main, /legacyAverageSource=\{loaded:false,retired:true\}/);
 });
 test('male skin adds no procedural skull cap or ears and retains buried joint overlap sleeves', () => {
