@@ -125,3 +125,14 @@ test("Save Part persists only the currently selected welded assembly for the act
   assert.match(save, /g\.userData\.anchorTarget===target/);
   assert.match(save, /g\.userData\.anchorModelId===activeModelId/);
 });
+
+test("Legacy 1 tap selection falls back to projected local bounds when skinned world bounds are empty", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const start = main.indexOf('canvas.addEventListener("pointerdown",event=>');
+  const end = main.indexOf('if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")', start);
+  const handler = main.slice(start, end);
+  assert.match(handler, /const bounds=new THREE\.Box3\(\)\.setFromObject\(legacyAnatomyRoot\)/);
+  assert.match(handler, /This local-bounds fallback is deliberately outside the world-Box3/);
+  assert.match(handler, /mesh\.localToWorld\(new THREE\.Vector3\(x,y,z\)\)\.project\(camera\)/);
+  assert.match(handler, /event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\)hit=\{object:legacyAnatomyRoot\}/);
+});
