@@ -172,7 +172,7 @@ test("Staging scene loads are transactional and restore the previous scene after
  assert.match(load,/for\(const child of \[\.\.\.scene\.children\]\)if\(!retainedSceneChildren\.has\(child\)\)child\.removeFromParent\(\)/);
  assert.match(load,/let loadFailed=false/);
  assert.match(load,/try\{for\(const data of pending\)/);
- assert.match(load,/catch\(error\)\{loadFailed=true;loadFailureReason=error\?\.message\|\|String\(error\)\}/);
+ assert.match(load,/catch\(error\)\{loadFailed=true;loadFailureReason=error\?\.message\|\|String\(error\);\}/);
  assert.match(load,/if\(loadFailed\)\{[\s\S]*previousItems\.forEach\(item=>stageItems\.push\(item\)\)/);
  assert.match(load,/previousTopLevel\.forEach\(item=>scene\.add\(item\.root\)\)/);
  assert.match(load,/The previous scene was restored unchanged/);
