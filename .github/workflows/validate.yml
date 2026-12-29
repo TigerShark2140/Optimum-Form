@@ -1119,8 +1119,9 @@ jobs:
           if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while keeping only neutral and Legacy 1 compatibility options: ' + JSON.stringify(anatomyOptions));
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
-          const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());
-          if (!legacyOnMaleSkin.legacyVisible || legacyOnMaleSkin.neutralBaseVisible) throw new Error('Legacy 1 should attach without a separate neutral pelvic surface.');
+          await page.waitForFunction(() => window.__optimumPartsEditor?.state?.().legacyVisible === true, null, { timeout: 15000 }).catch(() => {});
+          const legacyOnMaleSkin = await page.evaluate(() => ({ parts: window.__optimumPartsEditor.state(), anatomy: window.__optimum3DEditor.externalAnatomyState(), legacy: window.__optimum3DEditor.legacyAnatomyState(), preset: document.querySelector("#external-anatomy-preset")?.value }));
+          if (!legacyOnMaleSkin.parts.legacyVisible || legacyOnMaleSkin.parts.neutralBaseVisible) throw new Error('Legacy 1 should attach without a separate neutral pelvic surface: ' + JSON.stringify(legacyOnMaleSkin));
           await page.locator('#parts-tab').click();
           await page.screenshot({ path: '/tmp/optimum-editor-apparel.png', fullPage: true });
           if (errors.length) throw new Error('Browser errors during apparel validation: ' + errors.join('\n'));
