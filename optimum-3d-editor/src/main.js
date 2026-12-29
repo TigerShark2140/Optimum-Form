@@ -1401,8 +1401,18 @@ function makeIndependentEditableCopy(source){
 }
 function getCurrentEditableMeshes(){
  if(activeSection==="parts"){
-  const meshes=getPartsMeshes();
-  return isMainBodyPartsTarget()?meshes.map(makeIndependentEditableCopy):meshes;
+  const target=partsTargetSelect?.value||"none";
+  const rootMeshes=getPartsMeshes();
+  // Bone-attached groups can live beside (rather than inside) the Legacy 1
+  // selectable assembly. Include those meshes in the Parts selector without
+  // reparenting them, so their skeleton attachment and world placement remain.
+  const anchoredMeshes=combinedPartGroups
+   .filter(group=>group.userData?.anchorTarget===target)
+   .flatMap(group=>getPartsMeshes(group));
+  const meshes=[...new Set([...rootMeshes,...anchoredMeshes])];
+  return isMainBodyPartsTarget()
+   ?meshes.map(mesh=>mesh.userData?.isWeldedPart?mesh:makeIndependentEditableCopy(mesh))
+   :meshes;
  }
  const sources=activeSection==="female"&&femaleBodyModelId==="female-overlay-v1"
   ?(femaleOverlayVariant?.visibleMeshes()||[])
