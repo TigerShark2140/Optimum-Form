@@ -74,3 +74,43 @@ test("async transfer yields between bounded chunks and matches synchronous resul
  assert.equal(asyncResult.targetVertexCount,sync.targetVertexCount);
  assert.ok(progressCalls>=2);
 });
+
+test("uses closest source triangle barycentric weights instead of nearest-vertex blending",()=>{
+ const result=transferSkinWeights({
+  sourcePositions:new Float32Array([0,0,0,1,0,0,0,1,0]),
+  sourceIndices:new Uint16Array([0,0,0,0,1,0,0,0,2,0,0,0]),
+  sourceWeights:new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0]),
+  sourceTriangles:new Uint32Array([0,1,2]),
+  targetPositions:new Float32Array([.25,.25,0])
+ });
+ assert.deepEqual([...result.skinIndex],[0,1,2,0]);
+ const weights=[...result.skinWeight];
+ assert.ok(Math.abs(weights[0]-.5)<1e-6);
+ assert.ok(Math.abs(weights[1]-.25)<1e-6);
+ assert.ok(Math.abs(weights[2]-.25)<1e-6);
+ assert.ok(Math.abs(result.maxDistance)<1e-8);
+});
+
+test("projects outside targets onto the closest triangle edge and normalizes influences",()=>{
+ const result=transferSkinWeights({
+  sourcePositions:[0,0,0,1,0,0,0,1,0],
+  sourceIndices:[0,0,0,0,1,0,0,0,2,0,0,0],
+  sourceWeights:[1,0,0,0,1,0,0,0,1,0,0,0],
+  sourceTriangles:[0,1,2],
+  targetPositions:[1,1,0]
+ });
+ assert.equal(result.skinIndex[0],1);
+ assert.equal(result.skinIndex[1],2);
+ assert.ok(Math.abs(result.skinWeight[1]-.5)<1e-6);
+ assert.ok(Math.abs(result.skinWeight[2]-.5)<1e-6);
+ assert.ok(Math.abs(result.maxDistance-Math.sqrt(.5))<1e-6);
+});
+
+test("rejects source triangles that reference vertices outside the source skin",()=>{
+ assert.throws(()=>createSkinWeightTransferIndex({
+  sourcePositions:[0,0,0,1,0,0,0,1,0],
+  sourceIndices:[0,0,0,0,0,0,0,0,0,0,0,0],
+  sourceWeights:[1,0,0,0,1,0,0,0,1,0,0,0],
+  sourceTriangles:[0,1,3]
+ }),/outside the source skin/);
+});
