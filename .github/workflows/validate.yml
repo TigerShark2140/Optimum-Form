@@ -420,7 +420,7 @@ jobs:
           if (!(await page.locator('#control-centre-brush').isEnabled())) throw new Error('Control Centre brush size did not activate for Parts & Apparel paint.');
           await page.locator('#control-centre-brush').evaluate(el => { el.value = '0.034'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           if ((await page.locator('#parts-paint-brush').inputValue()) !== '0.034') throw new Error('Control Centre brush size did not update the paint brush.');
-          for (const selector of ['#model-save','#model-part-library','#external-anatomy-preset']) if (await page.locator(selector).isVisible()) throw new Error('Model-only control must stay out of the standalone Parts & Apparel workspace: ' + selector);
+          for (const selector of ['#control-save-new','#model-part-library','#external-anatomy-preset']) if (await page.locator(selector).isVisible()) throw new Error('Model-only control must stay out of the standalone Parts & Apparel workspace: ' + selector);
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#model-canvas').isVisible()) || !(await page.locator('#male-tab').getAttribute('aria-selected') === 'true')) throw new Error('Male model workspace did not return.');
           const expectedCandidateLoadError = /$a/;
@@ -676,8 +676,8 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
           await page.locator('#male-tab').tap();
           await page.locator('#male-tab').tap();
-          await page.locator('#model-save-name').fill('CI saved male');
-          await page.locator('#model-save').click();
+          await page.locator('#control-save-name').fill('CI saved male');
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           await page.waitForFunction(() => document.querySelectorAll('#model-saved-list option').length === 2, null, { timeout: 15000 });
           await page.locator('#staging-tab').tap();
@@ -743,8 +743,8 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           const defaultMaleAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (defaultMaleAnatomy.preset !== 'none' || defaultMaleAnatomy.attached) throw new Error('The default male model must start with no optional anatomy: ' + JSON.stringify(defaultMaleAnatomy));
-          await page.locator('#model-save-name').fill('CI Neutral Male');
-          await page.locator('#model-save').click();
+          await page.locator('#control-save-name').fill('CI Neutral Male');
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const savedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent, option: document.querySelector('#model-saved-list option:last-child')?.textContent, rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]') }));
           if (!savedModel.status?.includes('Saved') || !savedModel.option?.includes('CI Neutral Male') || savedModel.rows.length !== 1 || savedModel.rows[0].optionalAnatomy !== false || savedModel.rows[0].section !== 'male') throw new Error('Named model save must persist a neutral, no-optional-anatomy profile on this device: ' + JSON.stringify(savedModel));
@@ -835,8 +835,8 @@ jobs:
           await page.locator('#control-rotate-object').click();
           await page.locator('#parts-tool').selectOption('select');
           await page.locator('#male-tab').click();
-          await page.locator('#model-save-name').fill('CI Painted Skin Model');
-          await page.locator('#model-save').click();
+          await page.locator('#control-save-name').fill('CI Painted Skin Model');
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const paintedProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]').find(row => row.name === 'CI Painted Skin Model'));
           if (!paintedProfile?.bodyMeshPaint?.length || !paintedProfile.bodyMeshPaint[0]?.colors || !paintedProfile.bodyMeshPaint[0]?.painted) throw new Error('Named model save did not preserve painted skin colours: ' + JSON.stringify(paintedProfile?.bodyMeshPaint));
@@ -845,9 +845,9 @@ jobs:
           await page.locator('#parts-tab').click();
           await page.locator('#parts-target').selectOption('male-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().bodyEditState?.paintedVertices || 0) >= 3, null, { timeout: 15000 });
-          await page.locator('#parts-body-component-name').fill('CI Male Shoulder Component');
-          await page.locator('#parts-body-component-category').selectOption('body-parts');
-          await page.locator('#parts-save-body-component').click();
+          await page.locator('#control-save-name').fill('CI Male Shoulder Component');
+          await page.locator('#control-save-category').selectOption('body-parts');
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => { const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]'); return rows.length === 1 && rows[0]?.encoding === 'gzip-binary-base64'; }, null, { timeout: 30000 }).catch(async error => {
             const diagnostic = await page.evaluate(() => ({
               status: document.querySelector('#parts-editor-status')?.textContent || null,
@@ -906,8 +906,9 @@ jobs:
           const extractedSurface = await page.evaluate(() => window.__optimumPartsEditor.state());
           const extractedMesh = extractedSurface.extractedMeshes?.find(mesh => mesh.skinned && mesh.boneCount >= 20 && mesh.vertices >= 3);
           if (!extractedMesh || extractedSurface.meshCount <= beforeExtraction || !extractedSurface.selectedName?.includes('Extracted')) throw new Error('Extracting a selected body surface must create a separate skinned mesh on the articulated rig: ' + JSON.stringify(extractedSurface));
-          await page.locator('#parts-body-component-name').fill('CI Extracted Shoulder');
-          await page.locator('#parts-save-body-component').click();
+          await page.locator('#control-save-name').fill('CI Extracted Shoulder');
+          await page.locator('#control-save-category').selectOption('body-parts');
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]').some(row => row.name === 'CI Extracted Shoulder' && row.extractedSurface === true), null, { timeout: 30000 });
           const extractedRecord = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-body-components-v1') || '[]').find(row => row.name === 'CI Extracted Shoulder'));
           if (!extractedRecord?.boneNames?.length || !extractedRecord?.attributes?.skinWeight || extractedRecord.encoding !== 'gzip-binary-base64') throw new Error('The extracted articulated part was not saved with compressed geometry and skin weights: ' + JSON.stringify(extractedRecord));
@@ -1079,14 +1080,14 @@ jobs:
           const neutralBeforeSave = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (neutralBeforeSave.preset !== 'none' || neutralBeforeSave.attached) throw new Error('Selecting neutral anatomy must detach Legacy 1 before saving: ' + JSON.stringify(neutralBeforeSave));
           await page.evaluate(() => localStorage.removeItem('optimum-3d-editor-model-profiles-v1'));
-          await page.locator('#model-save-name').fill('QA Neutral Model');
-          await page.locator('#model-save').click();
+          await page.locator('#control-save-name').fill('QA Neutral Model');
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const firstSavedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent || null, options: [...document.querySelectorAll('#model-saved-list option')].map(option => ({ value: option.value, text: option.textContent })), rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]'), maleTab: document.querySelector('#male-tab')?.getAttribute('aria-selected'), femaleTab: document.querySelector('#female-tab')?.getAttribute('aria-selected') }));
           if (firstSavedModel.options.length !== 2 || firstSavedModel.rows.length !== 1 || !firstSavedModel.status?.includes('Saved')) throw new Error('Named model save diagnostic: ' + JSON.stringify(firstSavedModel));
           await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-          await page.locator('#model-save-name').fill('QA Legacy 1 Model');
-          await page.locator('#model-save').click();
+          await page.locator('#control-save-name').fill('QA Legacy 1 Model');
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           if ((await page.locator('#model-saved-list option').count()) !== 3) throw new Error('A second named model was not saved independently.');
           await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -1151,8 +1152,9 @@ jobs:
           await page.evaluate(({x,y}) => document.querySelector('#model-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, bubbles: true, cancelable: true })), erasePoint);
           const erasedState = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (erasedState.erasedFaces < 1) throw new Error('Localized eraser did not remove any triangles from the selected region: ' + JSON.stringify(erasedState));
-          await page.locator('#parts-save-name').fill('CI Legacy Sculpt');
-          await page.locator('#parts-save').click();
+          await page.locator('#control-save-name').fill('CI Legacy Sculpt');
+          await page.locator('#control-save-category').selectOption('body-parts');
+          await page.locator('#control-save-new').click();
           const savedParts = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-named-parts-v2') || '[]'));
           if (!savedParts.some(item => item.name === 'CI Legacy Sculpt' && item.meshes?.some(mesh => mesh.erased?.length))) throw new Error('Named save did not preserve the edited component and erased triangles.');
           await page.locator('#parts-saved-list').selectOption('0');
