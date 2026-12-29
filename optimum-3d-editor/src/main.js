@@ -1506,7 +1506,7 @@ function connectSelectedParts(){
  let firstGroup=groupFor(first),secondGroup=groupFor(second),group=firstGroup||secondGroup;
  if(firstGroup&&firstGroup===secondGroup){partsMessage("That component is already in this assembly. Select another piece to add.");return;}
  if(!group){
-  group=new THREE.Group();group.name="New combined part";group.userData.isCombinedPart=true;
+  group=new THREE.Group();group.name="New combined part";group.userData={isCombinedPart:true,anchorTarget:target,anchorModelId:activeModelId};
   group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.set(1,1,1);root.add(group);
   combinedPartGroups.push(group);group.add(first);group.add(second);
  }else if(firstGroup&&secondGroup&&firstGroup!==secondGroup){
@@ -1537,7 +1537,7 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
 }
 function weldSelectedAssembly(){
  const root=getPartsRoot();const target=partsTargetSelect?.value||"none",activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
- let group=combinedPartGroups.find(item=>item.parent===root||(item.userData.anchorTarget===target&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId)));
+ let group=combinedPartGroups.find(item=>item.userData.anchorTarget===target&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
  if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
  if(!group){
   const source=selectedPartMesh;
