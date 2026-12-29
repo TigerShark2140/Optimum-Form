@@ -313,61 +313,23 @@ canvas.addEventListener("pointerdown",event=>{
   // Fallback for Legacy 1: mobile browsers can miss raycasts against its
   // pelvis-bound skinned surface even when the user taps the visible mesh.
   if(activeSection==="male"&&legacyAnatomyRoot.visible){
-   legacyAnatomyRoot.updateWorldMatrix(true,true);
-   const bounds=new THREE.Box3().setFromObject(legacyAnatomyRoot);
-   if(!bounds.isEmpty()){
-    const rect=canvas.getBoundingClientRect(),corners=[];
-    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z).project(camera));
-    const xs=corners.map(point=>rect.left+(point.x+1)*rect.width/2),ys=corners.map(point=>rect.top+(1-point.y)*rect.height/2);
-    const left=Math.min(...xs)-12,right=Math.max(...xs)+12,top=Math.min(...ys)-12,bottom=Math.max(...ys)+12;
-    if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom){
-     const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
-     if(mesh)hit={object:mesh};
-    }
-    // Skinned world bounds may be empty on mobile WebGL. Project the
-    // mesh's own local geometry bounds through its current world transform,
-    // then accept taps inside that on-screen footprint rather than only near
-    // the centre (the visible Legacy 1 surface can occupy most of the canvas).
-    {
-     // Legacy 1 overlaps the base pelvic skin. Give its visible projected
-     // footprint priority even when the raycaster first reports the skin.
-     const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
-     if(mesh){
-      mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
-      const localBounds=mesh.geometry.boundingBox;
-      if(localBounds&&!localBounds.isEmpty()){
-       const rect=canvas.getBoundingClientRect(),projected=[];
-       for(const x of [localBounds.min.x,localBounds.max.x])for(const y of [localBounds.min.y,localBounds.max.y])for(const z of [localBounds.min.z,localBounds.max.z]){
-        projected.push(mesh.localToWorld(new THREE.Vector3(x,y,z)).project(camera));
-       }
-       const xs=projected.map(point=>rect.left+(point.x+1)*rect.width/2),ys=projected.map(point=>rect.top+(1-point.y)*rect.height/2);
-       const left=Math.min(...xs)-14,right=Math.max(...xs)+14,top=Math.min(...ys)-14,bottom=Math.max(...ys)+14;
-       if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom)hit={object:legacyAnatomyRoot};
-      }
+   // Legacy 1 overlaps the base pelvic skin. Always give its projected
+   // footprint priority, even if the raycaster already hit the base skin.
+   legacyAnatomyRoot.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
+   const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
+   if(mesh){
+    mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
+    const localBounds=mesh.geometry.boundingBox;
+    if(localBounds&&!localBounds.isEmpty()){
+     const rect=canvas.getBoundingClientRect(),projected=[];
+     for(const x of [localBounds.min.x,localBounds.max.x])for(const y of [localBounds.min.y,localBounds.max.y])for(const z of [localBounds.min.z,localBounds.max.z]){
+      projected.push(mesh.localToWorld(new THREE.Vector3(x,y,z)).project(camera));
      }
-    }
-   }
-   // This local-bounds fallback is deliberately outside the world-Box3
-   // branch: some mobile/WebGL skinned meshes produce an empty world bound.
-   if(!hit){
-    const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
-    if(mesh){
-     mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
-     const localBounds=mesh.geometry.boundingBox;
-     if(localBounds&&!localBounds.isEmpty()){
-      const rect=canvas.getBoundingClientRect(),projected=[];
-      for(const x of [localBounds.min.x,localBounds.max.x])for(const y of [localBounds.min.y,localBounds.max.y])for(const z of [localBounds.min.z,localBounds.max.z]){
-       projected.push(mesh.localToWorld(new THREE.Vector3(x,y,z)).project(camera));
-      }
-      const xs=projected.map(point=>rect.left+(point.x+1)*rect.width/2),ys=projected.map(point=>rect.top+(1-point.y)*rect.height/2);
-      const left=Math.min(...xs)-14,right=Math.max(...xs)+14,top=Math.min(...ys)-14,bottom=Math.max(...ys)+14;
-      if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom)hit={object:legacyAnatomyRoot};
-       // Match the projected centre used by legacyAnatomyState(). This small
-       // touch radius handles mobile rounding at the projected bounds edge.
-       const projectedCenter=mesh.localToWorld(localBounds.getCenter(new THREE.Vector3())).project(camera);
-       const centerX=rect.left+(projectedCenter.x+1)*rect.width/2,centerY=rect.top+(1-projectedCenter.y)*rect.height/2;
-       if(Math.hypot(event.clientX-centerX,event.clientY-centerY)<=48)hit={object:legacyAnatomyRoot};
-     }
+     const xs=projected.map(point=>rect.left+(point.x+1)*rect.width/2),ys=projected.map(point=>rect.top+(1-point.y)*rect.height/2);
+     const left=Math.min(...xs)-14,right=Math.max(...xs)+14,top=Math.min(...ys)-14,bottom=Math.max(...ys)+14;
+     const projectedCenter=mesh.localToWorld(localBounds.getCenter(new THREE.Vector3())).project(camera);
+     const centerX=rect.left+(projectedCenter.x+1)*rect.width/2,centerY=rect.top+(1-projectedCenter.y)*rect.height/2;
+     if(event.clientX>=left&&event.clientX<=right&&event.clientY>=top&&event.clientY<=bottom||Math.hypot(event.clientX-centerX,event.clientY-centerY)<=48)hit={object:legacyAnatomyRoot};
     }
    }
   }
