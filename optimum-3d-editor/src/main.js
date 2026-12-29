@@ -3178,7 +3178,7 @@ resize();animate();void loadMaleModel();
   const stageOutputs={x:document.getElementById("stage-x-value"),y:document.getElementById("stage-y-value"),z:document.getElementById("stage-z-value"),scale:document.getElementById("stage-scale-value")};
   const stageWorldPosition=item=>item.root.getWorldPosition(new THREE.Vector3());
   const stageUpdateRiggedPartBind=item=>{const binding=item?.rigBinding;if(!binding)return;item.root.updateMatrix();item.root.updateWorldMatrix(true,true);binding.mesh.bind(binding.skeleton,binding.baseBindMatrix.clone().multiply(item.root.matrix));binding.mesh.updateMatrixWorld(true);};
-  const stageSetWorldPosition=(item,position)=>{const local=position.clone();if(item.root.parent)item.root.parent.worldToLocal(local);item.root.position.copy(local);stageUpdateRiggedPartBind(item);};
+  const stageSetWorldPosition=(item,position)=>{const local=position.clone();if(item.root.parent){item.root.parent.updateWorldMatrix(true,true);item.root.parent.worldToLocal(local);}item.root.position.copy(local);stageUpdateRiggedPartBind(item);};
   const stageRefresh=()=>{
    stageSelect.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=stageItems.length?"Choose a scene object":"No objects in scene";stageSelect.append(empty);
    stageItems.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(item.kind==="part"?"Saved part · ":item.sex==="female"?"Female · ":"Male · ")+item.name;stageSelect.append(option);});
