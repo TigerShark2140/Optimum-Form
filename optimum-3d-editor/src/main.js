@@ -2636,7 +2636,7 @@ function restorePartsPaint(mesh,data){
  if((data?.paintOverrides||[]).length)base.setAttribute("color",new THREE.Uint8BufferAttribute(colors,3,true));
  else if(base.getAttribute("color")&&mesh.userData.paintBaseTone){const baseColor=base.getAttribute("color");for(let vertex=0;vertex<position.count;vertex++)if(mesh.userData.partsBasePaintMask?.[vertex]){baseColor.setXYZ(vertex,tone.r,tone.g,tone.b);}baseColor.needsUpdate=true;}
  mesh.userData.partsBasePaintMask=mask;mesh.userData.paintMask=new Uint8Array(mask);mesh.userData.paintBaseTone=data?.paintBaseTone||mesh.userData.paintBaseTone||tone.getStyle();
- const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=true;material.color?.set("#ffffff");material.needsUpdate=true;}
+ const hasVertexColors=!!base.getAttribute("color"),materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const material of materials)if(material){material.vertexColors=hasVertexColors;if(hasVertexColors)material.color?.set("#ffffff");material.needsUpdate=true;}
 }
 function capturePartsState(name){
  const root=getPartsRoot(),meshes=getPartsMeshes(root);
