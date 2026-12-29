@@ -61,7 +61,7 @@ test("one universal colour wheel sits beside the Paint Brush control", () => {
   const paintButtonIndex = html.indexOf('id="control-paint-toggle"');
   const colourWheelIndex = html.indexOf('id="control-paint-colour"');
   const viewControlsIndex = html.indexOf('aria-label="View controls"');
-  assert.ok(paintButtonIndex >= 0 && colourWheelIndex > paintButtonIndex && colourWheelIndex < viewControlsIndex,
+  assert.ok(viewControlsIndex >= 0 && paintButtonIndex > viewControlsIndex && colourWheelIndex > paintButtonIndex,
     "the universal colour wheel must sit beside the Paint Brush toggle in the Control Centre");
   assert.match(html, /Universal colour wheel/);
   assert.doesNotMatch(html, /id="control-centre-colours"/);
