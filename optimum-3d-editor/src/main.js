@@ -320,7 +320,7 @@ canvas.addEventListener("pointerdown",event=>{
  if(!target){const status=$("#control-centre-status");if(status)status.textContent="Select a part before rotating.";return;}
  if(!rotateGizmoRoot||rotateGizmoTarget!==target)showRotateGizmo(target);
  const ringHit=partsPointerRay(event).intersectObject(rotateGizmoRoot,true).find(hit=>hit.object.userData?.rotateAxis);
- if(!ringHit){const status=$("#control-centre-status");if(status)status.textContent="Touch and drag one of the two rings.";return;}
+ if(!ringHit){const status=$("#control-centre-status");if(status)status.textContent="Touch and drag one of the three orientation rings.";return;}
  rotateObjectDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,object:target,axis:ringHit.object.userData.rotateAxis,rotation:target.rotation.clone()};
  controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
@@ -2687,7 +2687,7 @@ rotateObjectButton?.addEventListener("click",()=>{
  rotateObjectMode=!rotateObjectMode;controls.enableRotate=eraserRotateView&&!rotateObjectMode;rotateObjectButton.setAttribute("aria-pressed",String(rotateObjectMode));rotateObjectButton.textContent=rotateObjectMode?"Rotate Object: On":"Rotate Object";
  const target=activeSection==="staging"?window.__optimum3DStaging?.selectedRoot?.():attachedPartSelection||selectedPartMesh;
  if(rotateObjectMode&&!target){rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton.setAttribute("aria-pressed","false");rotateObjectButton.textContent="Rotate Object";const status=$("#control-centre-status");if(status)status.textContent="Select a part first.";return;}
- if(rotateObjectMode)showRotateGizmo(target);else clearRotateGizmo();const status=$("#control-centre-status");if(status)status.textContent=rotateObjectMode?"Drag the vertical or horizontal ring to rotate the selected part.":"Rotation saved. The part keeps its new orientation.";
+ if(rotateObjectMode)showRotateGizmo(target);else clearRotateGizmo();const status=$("#control-centre-status");if(status)status.textContent=rotateObjectMode?"Drag one of the X, Y or Z orientation rings to rotate the selected part.":"Rotation saved. The part keeps its new orientation.";
 });
 
 function restoreAttachedPartMaterial(target){
