@@ -252,7 +252,7 @@ export function buildExternalAnatomy(THREE,group,presetId="rest-medium"){
   shaft.name="External shaft";shaft.castShadow=true;shaft.receiveShadow=true;assembly.add(shaft);
   const tip=curve.getPointAt(1),tipTangent=curve.getTangentAt(1).normalize();
   const glans=new THREE.Mesh(buildGlansGeometry(THREE,radius*1.05,glansLength),glansMaterial);
-  glans.name="Glans · distinct natural coloration";
+  glans.name="Glans · distinct natural coloration";glans.userData.surfaceDetail="penis-head";
   glans.position.copy(tip);
   glans.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tipTangent);
   const meatusMaterial=new THREE.MeshPhysicalMaterial({color:0x965c58,roughness:.88,metalness:0,clearcoat:0});
