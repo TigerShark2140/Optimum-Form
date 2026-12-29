@@ -47,7 +47,7 @@ function meshTriangles(geometry){
  return Array.from({length:geometry.getAttribute("position").count},(_,index)=>index);
 }
 function mergeBodySections(THREE,source,root,skeleton,targetBounds,partBoneMap){
- const keep=new Set(["legacy-1-shaft","legacy-1-glans"]);
+ const keep=new Set();
  const excluded=new Set(["neutral-pelvis-base"]);
  const group=source.group;root.updateMatrixWorld(true);group.updateWorldMatrix(true,false);
  const inverseGroup=group.matrixWorld.clone().invert();
