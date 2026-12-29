@@ -3035,7 +3035,7 @@ resize();animate();void loadMaleModel();
   panel.append(stagingPanel);
   const stageItems=[];let stageSelected=null,stageDrag=null,stageBox=null;
   const stagePartChoice=document.getElementById("stage-part-choice");
-  const stageCreatedParts=()=>{try{const rows=JSON.parse(localStorage.getItem("optimum-3d-editor-created-parts-v1")||"[]");return Array.isArray(rows)?rows.filter(row=>Array.isArray(row.geometry?.positions)&&row.geometry.positions.length>=9&&row.geometry.positions.length%9===0):[];}catch(_){return[];}};
+  const stageCreatedParts=()=>{try{const rows=JSON.parse(localStorage.getItem("optimum-3d-editor-created-parts-v1")||"[]");return Array.isArray(rows)?rows.filter(row=>{const positions=row.geometry?.positions;return Array.isArray(positions)&&positions.length>=9&&positions.length%9===0&&positions.length/9<=20000&&positions.every(value=>Number.isFinite(value));}):[];}catch(_){return[];}};
   const stageRefreshParts=()=>{const previous=stagePartChoice.value;stagePartChoice.innerHTML="";const rows=stageCreatedParts();const empty=document.createElement("option");empty.value="";empty.textContent=rows.length?"Choose a created part":"No saved parts yet";stagePartChoice.append(empty);rows.forEach((part,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=(part.name||"Unnamed part")+" · "+(part.category||"Body Parts");stagePartChoice.append(option);});if([...stagePartChoice.options].some(option=>option.value===previous))stagePartChoice.value=previous;};
   const stageProfilesKey="optimum-3d-editor-model-profiles-v1",stageScenesKey="optimum-3d-editor-scenes-v1";
   // Keep existing offline profiles and scenes intact; unavailable model references are reported during load.
