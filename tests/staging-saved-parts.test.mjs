@@ -58,6 +58,19 @@ test("scene loading preflights required parts and device limits before clearing 
   assert.match(load, /The current scene was left unchanged/);
 });
 
+test("scene preflight rejects malformed transforms and ambiguous part references before clearing", () => {
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /const partMatches=data=>availableParts\.filter/);
+  assert.match(load, /partMatches\(data\)\.length!==1/);
+  assert.match(load, /const validVector=\(value,length\)=>/);
+  assert.match(load, /data\.scale\?\.some\(value=>Math\.abs\(value\)<1e-6\)/);
+  assert.match(load, /!Array\.isArray\(data\.pivots\|\|\[\]\)/);
+  assert.match(load, /!Array\.isArray\(data\.bodyJoints\|\|\[\]\)/);
+  assert.match(load, /That saved scene contains an invalid object or transform/);
+  assert.ok(load.indexOf("const invalidObject=") < load.indexOf("stageItems.forEach(stageDisposeItem)"), "transform validation must happen before replacing the current scene");
+});
+
 test("loading a saved scene resolves parts by name, category and target, then restores transforms", () => {
   const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
   const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
