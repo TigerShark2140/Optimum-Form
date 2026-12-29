@@ -87,7 +87,7 @@ test("Control Centre offers a direct colour picker used by both paint modes", ()
   assert.match(html, /id="control-paint-colour"[^>]*type="color"/);
   assert.match(main, /wheelWasSelected=controlPaintColour\?\.dataset\.userSelected==="true"/);
   assert.match(main, /controlTone=wheelWasSelected\?controlPaintColour\.value:\(controlPaintColour\?\.value!=="#c9917c"\?controlPaintColour\.value:null\),tone=controlTone\|\|window\.__optimumUniversalPaintTone\|\|appearanceState/);
-  assert.match(main, /\$\("#control-paint-colour"\)\?\.addEventListener\("input"/);
+  assert.match(main, /document\.addEventListener\("input",event=>\{if\(event\.target\?\.id==="control-paint-colour"\)syncUniversalPaintTone\(\);\},true\)/);
 });
 
 test("single-face paint uses per-face vertices so adjacent triangles keep independent colours", () => {
