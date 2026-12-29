@@ -580,8 +580,8 @@ viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>
   const backing=$("#model-part-library");
   if(backing&&[...backing.options].some(option=>option.value===select.value)){
    backing.value=select.value;
-   $("#model-part-attach")?.click();
    const status=$("#model-part-status");if(status)status.textContent="Adding "+select.selectedOptions[0]?.textContent+" to the "+sex+" model…";
+   $("#model-part-attach")?.click();
   }else{
    const status=$("#model-part-status");if(status)status.textContent="That saved genitalia component is no longer available. Refresh the selector.";
   }
