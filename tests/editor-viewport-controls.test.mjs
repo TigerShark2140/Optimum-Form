@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+const deploy = await readFile(new URL("../.github/workflows/deploy-pages.yml", import.meta.url), "utf8");
 
 test("all editor tabs use the shared compact Control Centre for viewport zoom", () => {
   assert.match(main, /controls\.minDistance=\.035/);
@@ -79,4 +80,10 @@ test("object rotation follows the pointer angle around the selected object for a
   assert.match(main, /drag\.axis==="x"\?1:0,drag\.axis==="y"\?1:0,drag\.axis==="z"\?1:0/);
   assert.match(main, /object\.quaternion\.copy\(drag\.quaternion\)\.multiply\(new THREE\.Quaternion\(\)\.setFromAxisAngle\(axis,delta\)\)/);
   assert.doesNotMatch(main, /axis==="y"\?\(event\.clientX-rotateObjectDrag\.x\)/);
+});
+
+test("isolated Editor validation is the production deployment gate for the Editor release", () => {
+  assert.match(deploy, /workflows: \["Validate Optimum 3D Editor"\]/);
+  assert.match(deploy, /branches: \[main\]/);
+  assert.match(deploy, /github\.event\.workflow_run\.head_sha/);
 });
