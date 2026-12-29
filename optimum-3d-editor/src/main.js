@@ -302,7 +302,7 @@ function setSelectItemMode(enabled){
  if(selectItemMode){clearExplicitSelectionHighlight();explicitlySelectedObject=null;if(attachedPartSelection)setAttachedPartSelection(null);else selectPartsMesh(null);rotateObjectMode=false;clearRotateGizmo();controls.enableRotate=eraserRotateView;const rotate=$("#control-rotate-object");if(rotate){rotate.disabled=true;rotate.setAttribute("aria-pressed","false");rotate.textContent="Rotate Object";}}
  const button=$("#control-select-move");
  if(button){button.setAttribute("aria-pressed",String(selectItemMode));button.textContent=selectItemMode?"Tap an Item…":"Select Item";}
- const status=$("#control-centre-status");if(status)status.textContent=selectItemMode?"Tap the item you want to select. It will highlight blue; then activate Rotate Object.":explicitlySelectedObject?"Selected item is highlighted blue. Activate Rotate Object when ready.":"Select Item is off.";
+ const status=$("#control-centre-status");if(status)status.textContent=selectItemMode?"Tap the item you want to select. It will highlight blue; then activate Rotate Object.":explicitlySelectedObject?"Selected item is highlighted blue. Drag it to move, or activate Rotate Object to rotate.":"Select Item is off.";
 }
 canvas.addEventListener("pointerdown",event=>{
  if(selectItemMode&&!rotateObjectMode){
