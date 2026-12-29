@@ -286,14 +286,14 @@ let externalAnatomyAttached=false;
 buildExternalAnatomy(THREE,externalAnatomyRoot,"rest-medium");
 let activeLayer="skin";
 let partsBoneView=false,partsHideMain=true,partsLegacyRemoved=false,partsTool="select",partsBrushRadius=.012,selectedPartMesh=null;
-let rotateObjectMode=false,rotateObjectDrag=null,selectItemMode=false,explicitlySelectedObject=null;
+let rotateObjectMode=false,rotateObjectDrag=null,selectItemMode=false,explicitlySelectedObject=null,explicitlySelectedSection=null,explicitObjectDrag=null;
 function clearExplicitSelectionHighlight(){
- const previous=explicitlySelectedObject;if(!previous)return;
+ const previous=explicitlySelectedObject;explicitlySelectedSection=null;if(!previous)return;
  previous.traverse?.(object=>{if(object.userData?.explicitSelectionMaterials){object.material=object.userData.explicitSelectionMaterials;delete object.userData.explicitSelectionMaterials;}});
  if(previous.isMesh&&previous.userData?.explicitSelectionMaterials){previous.material=previous.userData.explicitSelectionMaterials;delete previous.userData.explicitSelectionMaterials;}
 }
 function applyExplicitSelectionHighlight(target){
- clearExplicitSelectionHighlight();explicitlySelectedObject=target||null;if(!target)return;
+ clearExplicitSelectionHighlight();explicitlySelectedObject=target||null;explicitlySelectedSection=target?activeSection:null;if(!target)return;
  const tint=object=>{if(!object.isMesh||object.userData.explicitSelectionMaterials)return;const original=object.material;object.userData.explicitSelectionMaterials=original;const blue=material=>{const copy=material.clone();if(copy.emissive){copy.emissive.set("#087dff");copy.emissiveIntensity=Math.max(Number(copy.emissiveIntensity)||0,.85);}else if(copy.color)copy.color.lerp(new THREE.Color("#087dff"),.58);return copy;};object.material=Array.isArray(original)?original.map(blue):blue(original);};
  if(target.isGroup)target.traverse(tint);else tint(target);
 }
@@ -302,12 +302,13 @@ function setSelectItemMode(enabled){
  if(selectItemMode){clearExplicitSelectionHighlight();explicitlySelectedObject=null;if(attachedPartSelection)setAttachedPartSelection(null);else selectPartsMesh(null);rotateObjectMode=false;clearRotateGizmo();controls.enableRotate=eraserRotateView;const rotate=$("#control-rotate-object");if(rotate){rotate.disabled=true;rotate.setAttribute("aria-pressed","false");rotate.textContent="Rotate Object";}}
  const button=$("#control-select-move");
  if(button){button.setAttribute("aria-pressed",String(selectItemMode));button.textContent=selectItemMode?"Tap an Item…":"Select Item";}
- const status=$("#control-centre-status");if(status)status.textContent=selectItemMode?"Tap the item you want to select. It will highlight blue; then activate Rotate Object.":explicitlySelectedObject?"Selected item is highlighted blue. Activate Rotate Object when ready.":"Select Item is off.";
+ const status=$("#control-centre-status");if(status)status.textContent=selectItemMode?"Tap the item you want to select. It will highlight blue; then activate Rotate Object.":explicitlySelectedObject?"Selected item is highlighted blue. Drag it to move, or activate Rotate Object to rotate.":"Select Item is off.";
 }
 canvas.addEventListener("pointerdown",event=>{
  if(selectItemMode&&!rotateObjectMode){
   event.preventDefault();event.stopImmediatePropagation();let candidates=[];
   if(activeSection==="staging"){const staging=window.__optimum3DStaging;candidates=staging?.selectableRoots?.()||staging?.roots?.()||[];}
+  else if(activeSection==="model-creator")candidates=Array.from(modelCreatorComponentMeshes.values()).flat().filter(mesh=>mesh?.visible);
   else if(activeSection==="parts")candidates=[...getCurrentEditableMeshes(),...attachedPartMeshes.male,...attachedPartMeshes.female,...combinedPartGroups.filter(group=>group.visible)].filter(Boolean);
   else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])].filter(Boolean);
   const unique=[...new Set(candidates)];let hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
@@ -345,7 +346,7 @@ canvas.addEventListener("pointerdown",event=>{
     }
    }
   }
-  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),target=attachedTarget||hit.object;
+  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),workspaceRoot=(activeSection==="staging"||activeSection==="parts")?attached.find(root=>{let node=hit.object;while(node){if(node===root)return true;node=node.parent;}return false;}):null,target=attachedTarget||workspaceRoot||hit.object;
    clearExplicitSelectionHighlight();
    // Legacy 1 is a pelvis-bound group; select the group itself, not the
    // underlying skin mesh returned by the raycaster, so blue highlight and
@@ -356,6 +357,23 @@ canvas.addEventListener("pointerdown",event=>{
   }else{const status=$("#control-centre-status");if(status)status.textContent="No selectable item was hit. Tap directly on the item.";}
   return;
  }
+ // A blue-highlighted item is directly draggable in every workspace.
+  // Keep the drag attached to the selected root so grouped parts move together.
+  if(!selectItemMode&&!rotateObjectMode&&explicitlySelectedObject&&explicitlySelectedSection===activeSection&&!explicitObjectDrag){
+   const target=explicitlySelectedObject;
+   target.updateWorldMatrix(true,true);
+   const hit=partsPointerRay(event).intersectObject(target,true)[0];
+   if(hit){
+    event.preventDefault();event.stopImmediatePropagation();
+    const normal=camera.getWorldDirection(new THREE.Vector3()).normalize();
+    const worldOrigin=target.getWorldPosition(new THREE.Vector3());
+    explicitObjectDrag={pointerId:event.pointerId,target,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(worldOrigin),parent:target.parent,section:activeSection,controlsEnabled:controls.enabled};
+    controls.enabled=false;
+    try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
+    canvas.style.cursor="grabbing";
+    return;
+   }
+  }
  if(!rotateObjectMode&&(activeSection==="male"||activeSection==="female")&&attachedPartMeshes[activeSection]?.length){
   const candidates=(attachedPartSelection?[attachedPartSelection]:attachedPartMeshes[activeSection]).filter(Boolean);
   const legacyRoot=activeSection==="male"&&legacyAnatomyRoot.visible&&(attachedPartSelection===legacyAnatomyRoot||attachedPartMeshes.male.includes(legacyAnatomyRoot))?legacyAnatomyRoot:null;
@@ -411,6 +429,18 @@ canvas.addEventListener("pointerdown",event=>{
  controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
 canvas.addEventListener("pointermove",event=>{
+ if(explicitObjectDrag&&event.pointerId===explicitObjectDrag.pointerId){
+  event.preventDefault();event.stopImmediatePropagation();
+  if(explicitObjectDrag.section!==activeSection){controls.enabled=explicitObjectDrag.controlsEnabled;explicitObjectDrag=null;canvas.style.cursor="grab";return;}
+  const drag=explicitObjectDrag,point=partsPointerRay(event).ray.intersectPlane(drag.plane,new THREE.Vector3());
+  if(point&&drag.parent){
+   const world=point.clone().sub(drag.offset),local=drag.parent.worldToLocal(world);
+   drag.target.position.copy(local);drag.target.updateMatrixWorld(true);
+   if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();
+   else if(activeSection!=="model-creator")syncPartTransformControls();
+  }
+  return;
+ }
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();
  const drag=rotateObjectDrag,object=drag.object,angle=Math.atan2(event.clientY-drag.centerY,event.clientX-drag.centerX);
@@ -419,6 +449,13 @@ canvas.addEventListener("pointermove",event=>{
  object.quaternion.copy(drag.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(axis,delta));object.updateMatrixWorld(true);
  if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();else syncPartTransformControls();
 },true);
+const finishExplicitObjectDrag=event=>{
+ if(!explicitObjectDrag||event.pointerId!==explicitObjectDrag.pointerId)return;
+ event.preventDefault();event.stopImmediatePropagation();const restoreControls=explicitObjectDrag.controlsEnabled;explicitObjectDrag=null;
+ controls.enabled=restoreControls;canvas.style.cursor="grab";
+};
+canvas.addEventListener("pointerup",finishExplicitObjectDrag,true);
+canvas.addEventListener("pointercancel",finishExplicitObjectDrag,true);
 const finishObjectRotation=event=>{
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();rotateObjectDrag=null;controls.enableRotate=eraserRotateView&&!rotateObjectMode;
