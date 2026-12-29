@@ -63,6 +63,10 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
+      - name: Prepare the editor-source path used by compatibility tests
+        run: |
+          mkdir -p editor-source
+          ln -s ../optimum-3d-editor editor-source/optimum-3d-editor
       - name: Install pinned Three.js test dependency
         run: npm install --no-save three@0.180.0
       - name: Run focused Editor regression tests
