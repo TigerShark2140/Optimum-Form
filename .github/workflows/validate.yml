@@ -1823,9 +1823,16 @@ jobs:
           await page.locator('#viewer-part-genitalia').selectOption('legacy-1');
           await page.waitForFunction(() => {
             const state = window.__optimum3DEditor?.legacyAnatomyState?.();
-            return state?.sourceReady && state.pick && state.selected && state.dragEnabled && state.pick.hits > 0;
+            return state?.sourceReady && state.selected && state.dragEnabled;
           }, null, { timeout: 30000 });
+          // Frame the part before requiring a centre-ray hit. At the default
+          // full-body camera distance, the projected bounds centre may not
+          // intersect the small Legacy 1 surface.
           await page.evaluate(() => window.__optimum3DEditor.focusLegacyAnatomyForTest());
+          await page.waitForFunction(() => {
+            const state = window.__optimum3DEditor?.legacyAnatomyState?.();
+            return state?.pick?.hits > 0;
+          }, null, { timeout: 15000 });
           const before = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const canvasBounds = await page.locator('#model-canvas').boundingBox();
           if (!canvasBounds || before.pick.x < canvasBounds.x || before.pick.x > canvasBounds.x + canvasBounds.width || before.pick.y < canvasBounds.y || before.pick.y > canvasBounds.y + canvasBounds.height) throw new Error('Legacy 1 drag target is outside the visible canvas: ' + JSON.stringify({ before, canvasBounds }));
