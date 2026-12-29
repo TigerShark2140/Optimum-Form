@@ -69,7 +69,7 @@ test("Legacy 1 selection has a projected-bounds fallback when mobile skinned-mes
   assert.match(main, /if\(event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\|\|Math\.hypot\(event\.clientX-centerX,event\.clientY-centerY\)<=48\)hit=\{object:legacyAnatomyRoot\}/);
   assert.match(main, /function handlePartsPointerDown\(event\)\{\s*if\(selectItemMode\)return;/);
   assert.match(main, /function beginMaleAppearanceDrag\(event\)\{\s*if\(selectItemMode\|\|rotateObjectMode/);
-  assert.match(main, /new THREE\.Box3\(\)\.setFromObject\(legacyAnatomyRoot\)/);
+  assert.match(main, /mesh\.localToWorld\(new THREE\.Vector3\(x,y,z\)\)\.project\(camera\)/);
   assert.match(main, /Legacy 1 overlaps the base pelvic skin\. Always give its projected footprint priority/);
   const legacySelectionStart = main.indexOf('if(activeSection==="male"&&legacyAnatomyRoot.visible){');
   const legacySelectionEnd = main.indexOf("\n  if(hit){", legacySelectionStart);
