@@ -30,6 +30,9 @@ test("paint operation retains face-local vertex colour writes", () => {
   const end = main.indexOf("function selectSurfaceAt", start);
   const painter = main.slice(start, end);
   assert.match(painter, /geometry\.toNonIndexed\(\)/);
+  assert.match(painter, /originalBaseTone=mesh\.userData\.paintBaseTone\|\|sourceMaterial\?\.color\?\.getStyle\?\.\(\)\|\|baseTone/);
+  assert.match(painter, /new THREE\.Color\(originalBaseTone\)/);
+  assert.doesNotMatch(painter, /const tone=new THREE\.Color\(baseTone\)/);
   assert.match(painter, /if\(singleFaceOnly&&face!==hitFace\)continue/);
   assert.match(painter, /for\(const vertex of faceVertices\(face\)\)/);
   assert.match(painter, /mask\[vertex\]=1/);
