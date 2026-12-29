@@ -66,6 +66,8 @@ test("Legacy 1 selection has a projected-bounds fallback when mobile skinned-mes
   assert.match(main, /if\(activeSection==="male"&&legacyAnatomyRoot\.visible\)\{/);
   assert.match(main, /if\(event\.clientX>=left&&event\.clientX<=right&&event\.clientY>=top&&event\.clientY<=bottom\)\{/);
   assert.match(main, /if\(mesh\)hit=\{object:mesh\}/);
+  assert.match(main, /function handlePartsPointerDown\(event\)\{\s*if\(selectItemMode\)return;/);
+  assert.match(main, /function beginMaleAppearanceDrag\(event\)\{\s*if\(selectItemMode\|\|rotateObjectMode/);
   assert.match(main, /new THREE\.Box3\(\)\.setFromObject\(legacyAnatomyRoot\)/);
   assert.match(main, /if\(mesh\)hit=\{object:mesh\}/);
 });
