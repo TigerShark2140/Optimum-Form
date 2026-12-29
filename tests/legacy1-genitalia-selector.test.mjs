@@ -46,6 +46,8 @@ test("Weld Mesh joins the placed assembly to its category bone and preserves tha
   assert.match(main, /anchorBone\.attach\(group\)/);
   assert.match(main, /function weldSelectedAssembly\(\)[\s\S]*?if\(!group\)[\s\S]*?makeIndependentEditableCopy\(source\)/);
   assert.match(main, /const sourceSection=activeSection;[\s\S]*?partsTargetSelect\.value=desired/);
+  const weldHandler = main.slice(main.indexOf('$("#control-weld-mesh")'), main.indexOf('$("#parts-load-created-part")'));
+  assert.ok(weldHandler.indexOf('if(sourceSection!=="parts")$("#parts-tab")?.click()') < weldHandler.indexOf("partsTargetSelect.value=desired"), "the Parts tab must open before its initialization can reset the selected target");
   assert.match(main, /group\.userData\.anchorBoneName=anchorBone\.name/);
   assert.match(main, /anchorTransform:group\.userData\.anchorBoneName\?/);
   assert.match(main, /modelId,anchorBoneName:group\.userData\.anchorBoneName/);
