@@ -48,6 +48,8 @@ test("Weld Mesh joins the placed assembly to its category bone and preserves tha
   assert.match(main, /const sourceSection=activeSection;[\s\S]*?partsTargetSelect\.value=desired/);
   assert.match(main, /group\.userData\.anchorBoneName=anchorBone\.name/);
   assert.match(main, /anchorTransform:group\.userData\.anchorBoneName\?/);
+  assert.match(main, /modelId,anchorBoneName:group\.userData\.anchorBoneName/);
+  assert.match(main, /record\.modelId&&activeModelId&&record\.modelId!==activeModelId/);
   assert.match(main, /resolveCategoryAnchorBone\(maleRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
   assert.match(main, /resolveCategoryAnchorBone\(bodyRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
   assert.match(main, /mesh\.quaternion\.fromArray\(record\.anchorTransform\.quaternion/);
