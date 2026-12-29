@@ -1400,8 +1400,8 @@ async function selectFemaleAnatomy(value=window.__optimumAppearance?.state?.()?.
 }
 
 const partsStatus=$("#parts-editor-status"),partsBrush=$("#parts-brush"),partsOverallScale=$("#parts-overall-scale");
-const partsSaveName=$("#parts-save-name"),partsSavedSelect=$("#parts-saved-list");
-const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#parts-new-part-name"),partsNewPartCategory=$("#parts-new-part-category"),partsWeldButton=$("#parts-weld-assembly");
+const partsSaveName=$("#control-save-name"),partsSavedSelect=$("#parts-saved-list");
+const partsCombineSelect=$("#parts-combine-component"),partsCreatedSelect=$("#parts-created-parts"),partsNewPartName=$("#control-save-name"),partsNewPartCategory=$("#control-save-category"),partsWeldButton=$("#parts-weld-assembly");
 const partsCreatedKey="optimum-3d-editor-created-parts-v1";
 let combinedPartGroups=[];
 const partsJointSelect=$("#parts-joint"),partsJointAxis=$("#parts-joint-axis"),partsJointAngle=$("#parts-joint-angle");
@@ -1678,7 +1678,7 @@ async function deleteBodyComponentPayload(id){
  if(!id)return;const db=await openBodyComponentPayloadDb();
  await new Promise((resolve,reject)=>{const tx=db.transaction("payloads","readwrite");tx.objectStore("payloads").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not clean up the old component payload."));});
 }
-const bodyPartName=$("#parts-body-component-name"),bodyPartList=$("#parts-body-component-list");
+const bodyPartName=$("#control-save-name"),bodyPartList=$("#parts-body-component-list");
 function readBodyComponents(){try{const value=JSON.parse(localStorage.getItem(bodyPartsKey)||"[]");return Array.isArray(value)?value:[];}catch(_){return[];}}
 function populateBodyComponents(){
  if(!bodyPartList)return;const records=readBodyComponents(),category=partsCreatedCategoryFilter?.value||"all",sex=partsCreatedSexFilter?.value||"all",previous=bodyPartList.value;bodyPartList.innerHTML="";
@@ -1856,10 +1856,10 @@ function prepareBodyComponentGeometry(mesh){
  return{geometry:compact,paintOverrides};
 }
 async function saveSelectedBodyComponent(){
- const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim(),category=$("#parts-body-component-category")?.value||"";
+ const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim(),category=partsNewPartCategory?.value||"";
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
  if(!mesh||!mesh.userData?.modelEditCopy){partsMessage("Select an editable body component first.");return;}
- if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}if(!category){partsMessage("Choose a category before saving this body component.");$("#parts-body-component-category")?.focus();return;}
+ if(!name){partsMessage("Enter a name for this body component.");bodyPartName?.focus();return;}if(!category){partsMessage("Choose a category before saving this body component.");partsNewPartCategory?.focus();return;}
  partsMessage("Packing and compressing the selected body component…");
  try{
   const prepared=prepareBodyComponentGeometry(mesh),geometry=prepared.geometry,paintOverrides=prepared.paintOverrides,segments=[],attributes={};let totalBytes=0;
@@ -2827,7 +2827,19 @@ $("#control-paint-toggle")?.addEventListener("click",()=>{if(activeSection==="pa
 $("#control-paint-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="paint-face"?"select":"paint-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to paint one triangle.";return;}});
 $("#control-paint-colour")?.addEventListener("input",event=>{event.target.dataset.userSelected="true";window.__optimumUniversalPaintTone=event.target.value;const status=$("#control-centre-status");if(status)status.textContent="Paint colour selected: "+event.target.value.toUpperCase()+". Choose Paint Triangle or Paint Brush, then tap or brush the model.";});
 $("#control-delete-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="delete-face"?"select":"delete-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to delete a triangle.";return;}});
-$("#control-save-new")?.addEventListener("click",()=>{if(activeSection==="male"||activeSection==="female"){const name=$("#model-save-name");if(!(name?.value||"").trim()){name?.focus();name?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a model name, then tap Save New Part / Model again.";return;}$("#model-save")?.click();return;}if(activeSection==="parts"){const partName=$("#parts-new-part-name"),versionName=$("#parts-save-name");if(partName?.value.trim())$("#parts-save-new-part")?.click();else if(versionName?.value.trim())$("#parts-save")?.click();else{partName?.focus();partName?.scrollIntoView({behavior:"smooth",block:"center"});$("#control-centre-status").textContent="Enter a name for the new part or saved version first.";}}else{$("#control-centre-status").textContent="Choose a Male/Female model or Parts & Apparel item to save.";}});
+$("#control-save-new")?.addEventListener("click",()=>{
+ const name=$("#control-save-name"),category=$("#control-save-category"),status=$("#control-centre-status");
+ if(!(name?.value||"").trim()){name?.focus();status.textContent="Enter a title before saving.";return;}
+ if(activeSection==="male"||activeSection==="female"){modelNameInput.value=name.value.trim();$("#model-save")?.click();return;}
+ if(activeSection==="parts"){
+  if(!(category?.value||"")){category?.focus();status.textContent="Choose a category before saving this part.";return;}
+  if(isMainBodyPartsTarget()&&selectedPartMesh?.userData?.modelEditCopy){saveSelectedBodyComponent();return;}
+  const isCombined=combinedPartGroups.some(group=>selectedPartMesh&&group.getObjectById(selectedPartMesh.id)===selectedPartMesh);
+  if(isCombined){saveCombinedPart();return;}
+  savePartsVersion();return;
+ }
+ status.textContent="Choose a Male/Female model or Parts & Apparel item to save.";
+});
 eraserToggleButton?.addEventListener("click",()=>{
  const current=activeSection==="parts"?partsTool:modelEditTool;
  if(current==="erase"){
@@ -3851,7 +3863,7 @@ function select(tab){
  };
 // Named model profiles and shared component catalogue (device-local, offline-first).
  const modelProfilesKey="optimum-3d-editor-model-profiles-v1";
- const modelNameInput=$("#model-save-name"),modelList=$("#model-saved-list"),modelStatus=$("#model-save-status");
+ const modelNameInput=$("#control-save-name"),modelList=$("#model-saved-list"),modelStatus=$("#model-save-status");
  const partLibrary=$("#model-part-library"),partStatus=$("#model-part-status");
  const profileStore=()=>{try{const v=JSON.parse(localStorage.getItem(modelProfilesKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}};
  const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach(({record,index})=>{const o=document.createElement("option");o.value="saved:"+index;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});refreshViewerPartSelectors(activeSection==="female"?"female":activeSection==="parts"?viewerPartsSex:"male");};
