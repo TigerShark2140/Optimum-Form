@@ -42,6 +42,12 @@ function conformTJunctions(THREE,geometry,tolerance=1e-3){
  return refined;
 }
 
+function matricesMatch(a,b,tolerance=1e-5){
+ if(!a?.elements||!b?.elements||a.elements.length!==16||b.elements.length!==16)return false;
+ for(let i=0;i<16;i++)if(!Number.isFinite(a.elements[i])||!Number.isFinite(b.elements[i])||Math.abs(a.elements[i]-b.elements[i])>tolerance)return false;
+ return true;
+}
+
 function validateClosedSingleSurface(geometry,tolerance=1e-3){
  const position=geometry.getAttribute("position");
  if(!position||position.count<12||position.count%3!==0)return{valid:false,reason:"The union did not produce a usable triangle surface."};
@@ -94,8 +100,12 @@ export async function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIn
   if(Boolean(skinIndex)!==Boolean(skinWeight))return{valid:false,reason:"A source mesh has incomplete skin-weight attributes. Nothing was changed."};
   if(skinIndex&&!mesh.isSkinnedMesh)return{valid:false,reason:"A mesh has skin attributes but is not bound to a skeleton. Nothing was changed."};
   if(mesh.isSkinnedMesh&&!mesh.skeleton)return{valid:false,reason:"An articulated source has no skeleton. Nothing was changed."};
-  if(mesh.isSkinnedMesh&&skeleton&&(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index])))return{valid:false,reason:"The assembly contains different skeletons. Retarget the pieces to one approved rig before welding."};
+  if(mesh.isSkinnedMesh&&skeleton&&(mesh.skeleton.bones.length!==skeleton.bones.length||mesh.skeleton.bones.some((bone,index)=>bone!==skeleton.bones[index])||mesh.skeleton.boneInverses?.length!==skeleton.boneInverses?.length||mesh.skeleton.boneInverses?.some((matrix,index)=>!matricesMatch(matrix,skeleton.boneInverses[index]))))return{valid:false,reason:"The assembly contains different skeletons or bind poses. Retarget the pieces to one approved rig before welding."};
   if(mesh.isSkinnedMesh&&!skeleton)skeleton=mesh.skeleton;
+  if(mesh.isSkinnedMesh){
+   const reference=meshes.find(item=>item.isSkinnedMesh);
+   if(reference&&(!matricesMatch(mesh.bindMatrix,reference.bindMatrix)||!matricesMatch(mesh.bindMatrixInverse,reference.bindMatrixInverse)))return{valid:false,reason:"The articulated pieces use different mesh bind matrices. Rebind them to the same neutral rig-root pose before welding; nothing was changed."};
+  }
   triangleCount+=source.index?source.index.count/3:positions.count/3;
   if(triangleCount>20000)return{valid:false,reason:"This assembly is too detailed for a safe on-device weld (20,000-triangle limit). Reduce the number of pieces or simplify their geometry first."};
   const relative=new THREE.Matrix4().multiplyMatrices(inverseGroup,mesh.matrixWorld),geometry=source.clone();
@@ -132,7 +142,7 @@ export async function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIn
      if(!indices||!weights||!mesh.skeleton)return{valid:false,reason:"An articulated source is missing valid skin weights or skeleton data."};
      for(let slot=0;slot<4;slot++){
       const read=slot===0?"getX":slot===1?"getY":slot===2?"getZ":"getW",bone=indices[read](vertex),weight=weights[read](vertex);
-      if(weight>0&&bone>=skeleton.bones.length)return{valid:false,reason:"A source vertex references a bone outside the active skeleton."};
+      if(bone>=skeleton.bones.length)return{valid:false,reason:"A source vertex references a bone outside the active skeleton, even if that influence currently has zero weight."};
       sourceIndices[offset*4+slot]=bone;sourceWeights[offset*4+slot]=weight;
      }
     }else{
