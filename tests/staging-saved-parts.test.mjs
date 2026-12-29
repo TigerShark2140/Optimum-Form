@@ -12,6 +12,8 @@ test("Staging reads only valid saved created-part triangle geometry", () => {
   assert.match(staging, /Array\.isArray\(row\.geometry\?\.positions\)/);
   assert.match(staging, /row\.geometry\.positions\.length>=9/);
   assert.match(staging, /row\.geometry\.positions\.length%9===0/);
+  assert.match(staging, /row\.geometry\.positions\.length\/9<=20000/);
+  assert.match(staging, /positions\.every\(value=>Number\.isFinite\(value\)\)/);
 });
 
 test("saved parts are added as independent selectable scene objects", () => {
