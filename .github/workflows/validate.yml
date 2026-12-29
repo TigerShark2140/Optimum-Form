@@ -8,7 +8,6 @@ on:
       - 'optimum-3d-editor/**'
       - 'tests/editor-*.test.mjs'
       - 'tests/parts-editor.test.mjs'
-      - 'tests/task21-control-centre.test.mjs'
       - 'tests/task23-created-parts-library.test.mjs'
       - 'tests/external-anatomy-presets.test.mjs'
       - 'tests/male-skin-continuous.test.mjs'
