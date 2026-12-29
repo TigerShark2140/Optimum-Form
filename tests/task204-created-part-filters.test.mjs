@@ -18,7 +18,7 @@ test("created parts can be filtered by category and model without changing saved
 
 test("newly saved parts retain their sex and category metadata for filtering", () => {
   assert.match(main, /const target=partsTargetSelect\.value,sex=target==="male-body"\|\|target==="legacy-1"\?"male":target==="female-body"\?"female":"other"/);
-  assert.match(main, /version:4,name,category,sex,target/);
+  assert.match(main, /version:6,name,category,sex,target,modelId/);
   assert.match(main, /partsCreatedCategoryFilter\?\.addEventListener\("change",refreshSavedPartFilters\)/);
   assert.match(main, /partsCreatedSexFilter\?\.addEventListener\("change",refreshSavedPartFilters\)/);
 });
