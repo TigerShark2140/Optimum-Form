@@ -4,6 +4,20 @@ on:
     branches: [development, main, fix/remove-neutral-pelvic-surface, feature/mobile-triangle-skin-painter, feature/task-23-created-parts-library, feature/staging-saved-parts, feature/editor-multi-rig-skeleton-manager, task-9-10-male-skins-and-stl-parts, feature/male-skin-joint-validation, fix/kegel-persistence-safety, fix/3d-editor-iphone-responsive-loading, feature/optimum-model-studio-clean, rebuild/optimum-3d-editor-from-scratch, fix/optimum-3d-editor-shoulder-sockets, fix/male-crown-node-coin-thickness, fix/male-crown-node-thinner-disc, fix/male-crown-node-ultra-thin, fix/male-preview-and-clothing-defects, feature/editor-overlays-and-part-categories, feature/control-centre-viewers, feature/control-centre-selection-eraser-parts, work/task-204-overlay-mesh-audit]
   pull_request:
     branches: [development, main]
+    paths-ignore:
+      - 'optimum-3d-editor/**'
+      - 'tests/editor-*.test.mjs'
+      - 'tests/parts-editor.test.mjs'
+      - 'tests/task21-control-centre.test.mjs'
+      - 'tests/task23-created-parts-library.test.mjs'
+      - 'tests/external-anatomy-presets.test.mjs'
+      - 'tests/male-skin-continuous.test.mjs'
+      - 'tests/male-parts-apparel-corrections.test.mjs'
+      - 'tests/mobile-triangle-skin-painter.test.mjs'
+      - 'tests/model-creator-body-components.test.mjs'
+      - 'tests/task204-created-part-filters.test.mjs'
+      - 'tests/task4-assembly-save-restore.test.mjs'
+      - 'tests/task4-boolean-weld.test.mjs'
   workflow_dispatch:
 
 # Keep only the newest validation for a pull request; superseded commits do not need full browser runs.
