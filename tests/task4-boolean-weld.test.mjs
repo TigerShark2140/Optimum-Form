@@ -25,19 +25,38 @@ test("offline Boolean weld rejects separated solids instead of calling them weld
  assert.match(result.reason,/disconnected surfaces/i);
 });
 
-test("offline Boolean weld refuses articulated skin until weight transfer is available",()=>{
+test("offline Boolean weld transfers source and attachment-bone weights onto the welded surface",()=>{
  const group=new THREE.Group();
  const skeleton=new THREE.Skeleton([new THREE.Bone()]);
- const geometry=new THREE.BoxGeometry(1,1,1);
- const count=geometry.getAttribute("position").count;
+ const geometry=new THREE.BoxGeometry(1,1,1,4,4,4),count=geometry.getAttribute("position").count;
  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(new Uint16Array(count*4),4));
  geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(Array.from({length:count*4},(_,i)=>i%4===0?1:0),4));
- const a=new THREE.SkinnedMesh(geometry,new THREE.MeshBasicMaterial());
- const b=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
- a.bind(skeleton);b.position.x=.25;group.add(a,b);group.updateMatrixWorld(true);
+ const articulated=new THREE.SkinnedMesh(geometry,new THREE.MeshBasicMaterial());articulated.bind(skeleton);
+ const staticPiece=new THREE.Mesh(new THREE.BoxGeometry(1,1,1,4,4,4),new THREE.MeshBasicMaterial());staticPiece.position.set(.35,.1,.1);
+ group.add(articulated,staticPiece);group.updateMatrixWorld(true);
+ const result=weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex:0,maxSkinTransferDistance:.5});
+ assert.equal(result.valid,true,result.reason);
+ assert.equal(result.skeleton,skeleton);
+ assert.equal(result.skinIndex.length,result.geometry.getAttribute("position").count*4);
+ assert.equal(result.skinWeight.length,result.skinIndex.length);
+ for(let i=0;i<result.skinWeight.length;i+=4){
+  const sum=result.skinWeight[i]+result.skinWeight[i+1]+result.skinWeight[i+2]+result.skinWeight[i+3];
+  assert.ok(Math.abs(sum-1)<1e-5);
+ }
+ assert.ok([...result.skinIndex].every(index=>index===0));
+ assert.equal(articulated.isSkinnedMesh,true);
+ assert.equal(articulated.geometry.getAttribute("skinWeight").count,count);
+});
+
+test("offline Boolean weld rejects mixed skeletons before changing either source",()=>{
+ const group=new THREE.Group();
+ const first=new THREE.SkinnedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ const second=new THREE.SkinnedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ first.bind(new THREE.Skeleton([new THREE.Bone()]));second.bind(new THREE.Skeleton([new THREE.Bone()]));
+ second.position.x=.25;group.add(first,second);group.updateMatrixWorld(true);
  const result=weldAssemblyMeshes(THREE,group);
  assert.equal(result.valid,false);
- assert.match(result.reason,/skin-weight transfer is not yet supported/i);
- assert.equal(a.isSkinnedMesh,true);
- assert.equal(a.geometry.getAttribute("skinIndex").count,count);
+ assert.match(result.reason,/different skeletons/i);
+ assert.equal(first.isSkinnedMesh,true);
+ assert.equal(second.isSkinnedMesh,true);
 });
