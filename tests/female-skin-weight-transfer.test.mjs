@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSkinWeightTransferIndex, transferSkinWeights } from "../optimum-3d-editor/src/female-skin-weight-transfer.js";
+import { createSkinWeightTransferIndex, createSurfaceSkinWeightTransferIndex, transferSkinWeights } from "../optimum-3d-editor/src/female-skin-weight-transfer.js";
 
 test("transfers influences across a different vertex layout and normalizes four weights",()=>{
  const result=transferSkinWeights({
@@ -80,4 +80,44 @@ test("rejects negative, non-finite, and empty source influence rows",()=>{
  assert.throws(()=>transferSkinWeights({...base,sourceWeights:[-1,0,0,0]}),/finite and non-negative/);
  assert.throws(()=>transferSkinWeights({...base,sourceWeights:[NaN,0,0,0]}),/finite and non-negative/);
  assert.throws(()=>transferSkinWeights({...base,sourceWeights:[0,0,0,0]}),/at least one positive/);
+});
+
+test("surface transfer uses closest-triangle barycentric weights rather than nearest vertices",()=>{
+ const transfer=createSurfaceSkinWeightTransferIndex({
+  sourcePositions:new Float32Array([0,0,0,1,0,0,0,1,0]),
+  sourceIndices:new Uint16Array([0,0,0,0,1,0,0,0,2,0,0,0]),
+  sourceWeights:new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0]),
+  sourceTriangleIndices:new Uint16Array([0,1,2]),
+  maxSkinTransferDistance:.02
+ });
+ const result=transfer(new Float32Array([.25,.25,.01]));
+ assert.equal(result.sourceTriangleCount,1);
+ assert.equal(result.maxDistance,.01);
+ assert.deepEqual([...result.skinIndex],[0,1,2,0]);
+ assert.ok(Math.abs(result.skinWeight[0]-.5)<1e-6);
+ assert.ok(Math.abs(result.skinWeight[1]-.25)<1e-6);
+ assert.ok(Math.abs(result.skinWeight[2]-.25)<1e-6);
+ assert.equal(result.skinWeight[3],0);
+});
+
+test("surface transfer async chunks match synchronous barycentric results",async()=>{
+ const transfer=createSurfaceSkinWeightTransferIndex({
+  sourcePositions:new Float32Array([0,0,0,1,0,0,0,1,0]),
+  sourceIndices:new Uint16Array([0,0,0,0,1,0,0,0,2,0,0,0]),
+  sourceWeights:new Float32Array([1,0,0,0,1,0,0,0,1,0,0,0]),
+  sourceTriangleIndices:new Uint16Array([0,1,2]),
+  maxSkinTransferDistance:.02
+ });
+ const targets=new Float32Array([.25,.25,.01,.5,.25,.005]);
+ const sync=transfer(targets),asyncResult=await transfer.async(targets,{chunkSize:32});
+ assert.deepEqual([...asyncResult.skinIndex],[...sync.skinIndex]);
+ assert.deepEqual([...asyncResult.skinWeight],[...sync.skinWeight]);
+ assert.equal(asyncResult.maxDistance,sync.maxDistance);
+});
+
+test("surface transfer rejects invalid triangle references and surfaces beyond tolerance",()=>{
+ const base={sourcePositions:[0,0,0,1,0,0,0,1,0],sourceIndices:[0,0,0,0,1,0,0,0,2,0,0,0],sourceWeights:[1,0,0,0,1,0,0,0,1,0,0,0],sourceTriangleIndices:[0,1,3]};
+ assert.throws(()=>createSurfaceSkinWeightTransferIndex(base),/outside the source mesh/);
+ const transfer=createSurfaceSkinWeightTransferIndex({...base,sourceTriangleIndices:[0,1,2],maxSkinTransferDistance:.01});
+ assert.throws(()=>transfer([.25,.25,.1]),/too far from the source surface/);
 });
