@@ -9,10 +9,10 @@ const staging = main.slice(stagingStart, stagingEnd);
 
 test("Staging reads only valid saved created-part triangle geometry", () => {
   assert.match(staging, /const stageCreatedParts=\(\)=>\{[\s\S]*?optimum-3d-editor-created-parts-v1/);
-  assert.match(staging, /Array\.isArray\(row\.geometry\?\.positions\)/);
-  assert.match(staging, /row\.geometry\.positions\.length>=9/);
-  assert.match(staging, /row\.geometry\.positions\.length%9===0/);
-  assert.match(staging, /row\.geometry\.positions\.length\/9<=20000/);
+  assert.match(staging, /const positions=row\.geometry\?\.positions;return Array\.isArray\(positions\)/);
+  assert.match(staging, /positions\.length>=9/);
+  assert.match(staging, /positions\.length%9===0/);
+  assert.match(staging, /positions\.length\/9<=20000/);
   assert.match(staging, /positions\.every\(value=>Number\.isFinite\(value\)\)/);
 });
 
