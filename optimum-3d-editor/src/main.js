@@ -537,9 +537,9 @@ function appendSavedGenitaliaOptions(select,sex){
   if(!isGenitalia||targetSex!==sex)return;
   entries.push({kind,index,name:record.name});
  };
- readBodyComponents().forEach((record,index)=>add("body",index,record));
- readCreatedParts().forEach((record,index)=>add("created",index,record));
- readPartsSaves().forEach((record,index)=>add("saved",index,record));
+ readBodyComponents().forEach((record,index)=>{if(record.payloadKey||record.payload||record.attributes?.position)add("body",index,record);});
+ readCreatedParts().forEach((record,index)=>{if(record.geometry?.positions?.length)add("created",index,record);});
+ readPartsSaves().forEach((record,index)=>{if(record.target)add("saved",index,record);});
  if(!entries.length)return;
  const group=document.createElement("optgroup");group.label="Saved genitalia components";
  for(const entry of entries){
