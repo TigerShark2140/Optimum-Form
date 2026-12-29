@@ -4,13 +4,14 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Task 8 skin-tone palette is available for Male and Female in model and Parts workspaces", async () => {
+test("Task 8 skin-tone palette is available for Male and Female in Parts & Apparel", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const main = await read("../optimum-3d-editor/src/main.js");
   const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
   for (const [widget, sex] of [
-    ["appearance-male-model", "male"], ["appearance-female-model", "female"],
     ["appearance-male-parts", "male"], ["appearance-female-parts", "female"]
   ]) {
     const start = html.indexOf('data-widget-id="' + widget + '"');
@@ -19,6 +20,13 @@ test("Task 8 skin-tone palette is available for Male and Female in model and Par
     const block = html.slice(start, end);
     assert.match(block, new RegExp('data-appearance-kind="skinTone" data-appearance-sex="' + sex + '"'));
     assert.equal((block.match(/<option value="#[0-9a-f]{6}">/gi) || []).length >= 8, true);
+    if (sex === "male") {
+      assert.match(block, /data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
+      assert.match(block, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
+    } else {
+      assert.match(block, /data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
+      assert.match(block, /data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female"/);
+    }
   }
   assert.match(options, /skinTone:"#c9917c"/);
   assert.match(options, /skinTone:"#d9a18d"/);
@@ -56,17 +64,17 @@ test("Task 8 Parts workspace exposes a brush that paints editable body surfaces 
   assert.match(main, /paintMask/);
 });
 
-test("Task 8 keeps nipple, vaginal detail and penis-head colours as independent settings", async () => {
+test("Task 8 keeps anatomy surface colour settings in Parts & Apparel without restoring model-tab widgets", async () => {
   const html = await read("../optimum-3d-editor/index.html");
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
   const main = await read("../optimum-3d-editor/src/main.js");
   const loader = await read("../optimum-3d-editor/src/posing-body-loader.js");
-  for (const kind of ["nippleColor", "vaginalSlitColor"]) {
-    assert.match(html, new RegExp('data-appearance-detail-kind="' + kind + '" data-appearance-sex="female"'));
-    assert.match(options, new RegExp(kind + ':"#[0-9a-f]{6}"'));
+  const apparelStart = html.indexOf('id="apparel-panel"');
+  const apparelEnd = html.indexOf("</aside>", apparelStart);
+  const apparel = html.slice(apparelStart, apparelEnd);
+  for (const kind of ["nippleColor", "vaginalSlitColor", "penisHeadColor"]) {
+    assert.match(apparel, new RegExp('data-appearance-detail-kind="' + kind + '"'));
   }
-  assert.match(html, /data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
-  assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
   assert.match(options, /nippleColor:"#c88d82"/);
   assert.match(options, /penisHeadColor:"#d98f87"/);
   assert.match(options, /detailControls\.forEach/);
@@ -190,3 +198,14 @@ test("Male genital accent targets the explicit Legacy 1 glans and excludes pubic
   assert.match(main, /skinPartBoneMap\["FMA18247"\]=\{a:rootBoneIndex,shoulders:hipSeamCandidates,blendRadius:\.18\}/);
 });
 
+
+test("programmatic model appearance updates stay separate from Parts controls", async () => {
+  // Keep model appearance writes independent from the Parts workspace controls.
+  const options = await read("../optimum-3d-editor/src/appearance-options.js");
+  assert.match(options, /set:\(sex,kind,value\)=>setAppearanceForHost\(sex,kind,value,"model"\)/);
+  assert.match(options, /setParts:\(sex,kind,value\)=>setAppearanceForHost\(sex,kind,value,"parts"\)/);
+  assert.match(options, /isPartsControl\(item\)===parts/);
+  assert.match(options, /controls\.find\(item=>!isPartsControl\(item\).*\)\|\|controls\.find\(item=>isPartsControl\(item\)/);
+  assert.match(options, /const schema=controls\.find\(item=>item\.dataset\.appearanceSex===sex&&item\.dataset\.appearanceKind===kind\)/);
+  assert.match(options, /window\.dispatchEvent\(new CustomEvent\("optimum-appearance-change",\{detail:\{sex,kind,value:store\[sex\]\[kind\],host\}\}\)\)/);
+});

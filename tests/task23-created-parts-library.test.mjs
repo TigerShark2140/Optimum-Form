@@ -15,9 +15,11 @@ test("Male model component library includes named saves and created parts for su
   const end = main.indexOf("const encodePaintBytes=", start);
   const refresh = main.slice(start, end);
   assert.match(refresh, /readPartsSaves\(\)/);
+  assert.match(refresh, /readBodyComponents\(\)/);
+  assert.match(refresh, /body\.forEach\(\(\{record,index\}\)=>\{const option=document\.createElement\("option"\);option\.value="body:"\+index/);
   assert.match(refresh, /readCreatedParts\(\)/);
   assert.match(refresh, /record\.name&&record\.geometry\?\.positions\?\.length/);
-  assert.match(refresh, /o\.value="saved:"\+i/);
+  assert.match(refresh, /saved\.forEach\(\(\{record,index\}\)=>\{const o=document\.createElement\("option"\);o\.value="saved:"\+index/);
   assert.match(refresh, /o\.value="created:"\+index/);
 });
 
@@ -43,4 +45,18 @@ test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-atta
   assert.match(main, /const dragObject=legacyTarget\?legacyAnatomyRoot:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\);if\(!partsDragState\.legacyTarget\)syncPartTransformControls\(\)/);
   assert.ok(main.includes('selectMoveButton?.addEventListener("click",()=>setControlCentreTool('));
+});
+
+test("Model Parts selector preserves original storage indexes for body components, created parts and saved edits", () => {
+  const start = main.indexOf("const refreshComponentLibrary=");
+  const end = main.indexOf("const encodePaintBytes=", start);
+  const refresh = main.slice(start, end);
+  for (const source of ["readBodyComponents", "readCreatedParts", "readPartsSaves"]) {
+    assert.match(refresh, new RegExp(source + "\\(\\)\\.map\\(\\(record,index\\)=>\\(\\{record,index\\}\\)\\)"));
+  }
+  assert.match(refresh, /body\.forEach\(\(\{record,index\}\)=>\{/);
+  assert.match(refresh, /option\.value="body:"\+index/);
+  assert.match(refresh, /created\.forEach\(\(\{record,index\}\)=>\{/);
+  assert.match(refresh, /saved\.forEach\(\(\{record,index\}\)=>\{/);
+  assert.match(refresh, /o\.value="saved:"\+index/);
 });

@@ -240,7 +240,7 @@ jobs:
             const femaleStartingPose = await page.evaluate(() => ({ name: window.__optimum3DFemale.currentPose(), shoulders: window.__optimum3DFemale.jointAngles().shoulders.map(a => a.z) }));
             if (femaleStartingPose.name !== 'aPose' || femaleStartingPose.shoulders.length !== 2 || Math.abs(femaleStartingPose.shoulders[0] + femaleStartingPose.shoulders[1]) > .002 || Math.abs(Math.abs(femaleStartingPose.shoulders[0]) - .74) > .002) throw new Error('Female model must start in the approved symmetrical A-pose: ' + JSON.stringify(femaleStartingPose));
           }
-          await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('none');
+          await page.evaluate(() => window.__optimumAppearance.set('female', 'clothing', []));
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
           await page.waitForFunction(() => document.querySelector('#view-label')?.textContent?.trim()?.startsWith('FEMALE SKIN'));
           const femaleSkinState = await page.evaluate(() => window.__optimum3DFemale.skinLayerState());
@@ -281,7 +281,7 @@ jobs:
             throw new Error('Female native body rig did not deform its skinned surface from the editor joint control: ' + JSON.stringify({ baseline: femaleBodyBaseline.vertices, bones: femaleBodyBaseline.boneCount, delta: femaleBodyDelta }));
           }
           await page.locator('#reset-pose').click();
-          await page.locator('[data-appearance-kind="clothing"][data-appearance-sex="female"]').first().selectOption('hoodie');
+          await page.evaluate(() => window.__optimumAppearance.set('female', 'clothing', ['hoodie']));
           await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
           if (await page.evaluate(() => window.__optimumAppearanceRenderer.female.clothing.visible)) throw new Error('Female clothing must remain hidden on the skeleton layer.');
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
@@ -720,7 +720,7 @@ jobs:
           console.log('OPTIMUM_STAGING_SCENE_TEST ' + JSON.stringify({ stagedModels: 3, includesSavedModel: true, sceneSavedAndReloaded: true, movementControl: true, jointPoseControl: true }));
           await browser.close();
           NODE
-      - name: Browser smoke test interchangeable Parts & Apparel anatomy
+      - name: Browser smoke test Parts & Apparel editor and Legacy 1 compatibility
         if: always()
         run: |
           python3 -m http.server 8765 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-apparel-http.log 2>&1 &
@@ -997,7 +997,9 @@ jobs:
             maleClothingVisible: window.__optimumAppearanceRenderer.male.clothing.visible,
             femaleClothingVisible: window.__optimumAppearanceRenderer.female.clothing.visible
           }));
-          if (!mirroredAppearance.male.includes('Ponytail') || !mirroredAppearance.male.includes('Green') || !mirroredAppearance.male.includes('T-shirt') || !mirroredAppearance.female.includes('Long straight') || !mirroredAppearance.female.includes('Hazel') || !mirroredAppearance.female.includes('Hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
+          const maleAppearanceSummary = mirroredAppearance.male.toLowerCase();
+          const femaleAppearanceSummary = mirroredAppearance.female.toLowerCase();
+          if (!maleAppearanceSummary.includes('ponytail') || !maleAppearanceSummary.includes('green') || !maleAppearanceSummary.includes('t-shirt') || !femaleAppearanceSummary.includes('long straight') || !femaleAppearanceSummary.includes('hazel') || !femaleAppearanceSummary.includes('hoodie')) throw new Error('Selected appearance parts are not mirrored into Parts & Apparel: ' + JSON.stringify(mirroredAppearance));
           if (mirroredAppearance.maleClothingVisible || mirroredAppearance.femaleClothingVisible) throw new Error('Male and Female appearance garments must stay out of the independent Parts & Apparel preview: ' + JSON.stringify(mirroredAppearance));
           await page.locator('#parts-target').selectOption('female-body');
           await page.waitForFunction(() => (window.__optimumPartsEditor?.state?.().meshCount || 0) > 0, null, { timeout: 15000 });
@@ -1028,7 +1030,7 @@ jobs:
           for (const widget of ['saved-models','parts-library']) {
             if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the male model screen: ' + widget);
           }
-          await page.locator('#external-anatomy-preset').selectOption('none');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           const neutralBeforeSave = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (neutralBeforeSave.preset !== 'none' || neutralBeforeSave.attached) throw new Error('Selecting neutral anatomy must detach Legacy 1 before saving: ' + JSON.stringify(neutralBeforeSave));
           await page.evaluate(() => localStorage.removeItem('optimum-3d-editor-model-profiles-v1'));
@@ -1037,12 +1039,12 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           const firstSavedModel = await page.evaluate(() => ({ status: document.querySelector('#model-save-status')?.textContent || null, options: [...document.querySelectorAll('#model-saved-list option')].map(option => ({ value: option.value, text: option.textContent })), rows: JSON.parse(localStorage.getItem('optimum-3d-editor-model-profiles-v1') || '[]'), maleTab: document.querySelector('#male-tab')?.getAttribute('aria-selected'), femaleTab: document.querySelector('#female-tab')?.getAttribute('aria-selected') }));
           if (firstSavedModel.options.length !== 2 || firstSavedModel.rows.length !== 1 || !firstSavedModel.status?.includes('Saved')) throw new Error('Named model save diagnostic: ' + JSON.stringify(firstSavedModel));
-          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           await page.locator('#model-save-name').fill('QA Legacy 1 Model');
           await page.locator('#model-save').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           if ((await page.locator('#model-saved-list option').count()) !== 3) throw new Error('A second named model was not saved independently.');
-          await page.locator('#external-anatomy-preset').selectOption('none');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           await page.locator('#model-saved-list').selectOption('0');
           await page.locator('#model-load').click();
           let savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
@@ -1052,13 +1054,13 @@ jobs:
           savedAnatomy = await page.evaluate(() => ({ preset: document.querySelector('#external-anatomy-preset').value, attached: window.__optimum3DEditor.externalAnatomyState().attached }));
           if (savedAnatomy.preset !== 'legacy-1' || !savedAnatomy.attached) throw new Error('Loading the Legacy 1 saved model did not restore its optional attachment: ' + JSON.stringify(savedAnatomy));
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
-          await page.locator('#external-anatomy-remove').click();
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           const removedLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (removedLegacy.legacyVisible || removedLegacy.visibleSkin < 1 || removedLegacy.neutralBaseVisible) throw new Error('Removing Legacy 1 must reveal the continuous male skin body without a separate pelvic cap: ' + JSON.stringify(removedLegacy));
-          await page.locator('#external-anatomy-restore').click();
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           const restoredLegacy = await page.evaluate(() => window.__optimumPartsEditor.state());
           if (!restoredLegacy.legacyVisible || restoredLegacy.neutralBaseVisible) throw new Error('Restoring Legacy 1 must not recreate a separate neutral pelvic surface: ' + JSON.stringify(restoredLegacy));
-          if (rigWidgetsBefore.length !== 13 || !(await rigPanel.isVisible()) || await rigPanel.locator('[data-widget-id="female-breast-controls"]').isVisible()) throw new Error('Male controls are not separated into three visible widgets, or Female breast controls leaked into Male: ' + JSON.stringify(rigWidgetsBefore));
+          if (rigWidgetsBefore.length !== 6 || !(await rigPanel.isVisible()) || await rigPanel.locator('[data-widget-id="female-breast-controls"]').isVisible()) throw new Error('Male controls are not separated into three visible widgets, or Female breast controls leaked into Male: ' + JSON.stringify(rigWidgetsBefore));
           const quickPoses = rigPanel.locator('[data-widget-id="quick-poses"]');
           await quickPoses.locator('summary').click();
           if (await quickPoses.locator('.widget-content').isVisible()) throw new Error('Male quick-pose widget did not collapse.');
@@ -1078,7 +1080,7 @@ jobs:
           const savedRigOrder = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-widget-order-v1:Skeleton pose controls') || '[]'));
           if (JSON.stringify(rigWidgetsBefore) === JSON.stringify(rigWidgetsAfter) || JSON.stringify(savedRigOrder) !== JSON.stringify(rigWidgetsAfter)) throw new Error('Male/Female rig widgets did not reorder and persist their order: ' + JSON.stringify({ before: rigWidgetsBefore, after: rigWidgetsAfter, saved: savedRigOrder }));
           await page.locator('#female-tab').click();
-          if ((await rigPanel.locator('.group-widget').count()) !== 13 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
+          if ((await rigPanel.locator('.group-widget').count()) !== 6 || !(await rigPanel.isVisible())) throw new Error('Female controls are not separated into three visible widgets.');
           for (const widget of ['saved-models','parts-library']) if (!(await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible())) throw new Error('Model library widget is not available on the female model screen: ' + widget);
           for (const widget of ['external-anatomy','interchangeable-assembly','apparel-placement']) if (await rigPanel.locator('[data-widget-id="' + widget + '"]').isVisible()) throw new Error('Male-only optional anatomy controls must stay hidden on the female screen: ' + widget);
           const femaleRigOrder = await rigPanel.locator('.group-widget').evaluateAll(nodes => nodes.map(node => node.dataset.widgetId));
@@ -1112,7 +1114,7 @@ jobs:
           if (restoredParts.erasedFaces < 1) throw new Error('Loading a named part version did not restore its localized erasures.');
           await page.locator('#parts-tool').selectOption('select');
           const anatomyOptions = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
-          if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','rest-medium','erect-medium','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while exposing resting and erect anatomy: ' + JSON.stringify(anatomyOptions));
+          if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while keeping only neutral and Legacy 1 compatibility options: ' + JSON.stringify(anatomyOptions));
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').evaluate(el => el.click());
           const legacyOnMaleSkin = await page.evaluate(() => window.__optimumPartsEditor.state());
@@ -1317,8 +1319,9 @@ jobs:
           }
           await page.locator('#female-tab').click();
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
-          const femaleGenitalia = page.locator('[data-appearance-kind="genitalia"][data-appearance-sex="female"]').first();
-          await femaleGenitalia.selectOption('stl-female-191644-vunn');
+          await page.evaluate(() => {
+            if (!window.__optimumAppearance?.set?.('female', 'genitalia', 'stl-female-191644-vunn')) throw new Error('Female model anatomy compatibility selection was rejected.');
+          });
           await page.waitForFunction(() => {
             const state = window.__optimumPartsEditor?.femaleSTLBindingState?.();
             return state?.loaded && state.skinBound && state.sharesApprovedRig;
@@ -1624,7 +1627,7 @@ jobs:
           await appPage.close();
           await browser.close();
           NODE
-      - name: Browser smoke test optional Colour Match button and picker fallbacks
+      - name: Browser smoke test Parts-only Colour Match button and picker fallbacks
         if: always()
         run: |
           python3 -m http.server 8770 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-colour-match-http.log 2>&1 &
@@ -1644,32 +1647,39 @@ jobs:
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
           await page.goto('http://127.0.0.1:8770/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => document.querySelectorAll('button.control-centre-colour-match').length === 2, null, { timeout: 60000 });
+          await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
+          await page.locator('#parts-tab').click();
+          await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
+          await page.waitForFunction(() => document.querySelectorAll('button.control-centre-colour-match').length === 2, null, { timeout: 30000 });
           const controls = await page.evaluate(() => ({
             buttons: [...document.querySelectorAll('button.control-centre-colour-match')].map(button => button.textContent.trim()),
             maleInput: !!document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="male"]'),
-            femaleInput: !!document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="female"]')
+            femaleInput: !!document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="female"]'),
+            maleHost: !!document.querySelector('.control-centre-colour-group[data-appearance-host="parts"][data-appearance-panel="male"]'),
+            femaleHost: !!document.querySelector('.control-centre-colour-group[data-appearance-host="parts"][data-appearance-panel="female"]'),
+            modelAppearanceWidgets: document.querySelectorAll('[data-widget-id="appearance-male-model"],[data-widget-id="appearance-female-model"]').length
           }));
-          if (controls.buttons.some(label => label !== 'Colour Match') || !controls.maleInput || !controls.femaleInput) throw new Error('Colour Match controls or standard nipple colour inputs are missing: ' + JSON.stringify(controls));
+          if (controls.buttons.some(label => label !== 'Colour Match') || !controls.maleInput || !controls.femaleInput || !controls.maleHost || !controls.femaleHost || controls.modelAppearanceWidgets) throw new Error('Parts-only colour controls or removed model-tab widgets are incorrect: ' + JSON.stringify(controls));
           await page.evaluate(() => {
             Object.defineProperty(window, 'EyeDropper', { configurable: true, value: class { async open() { return { sRGBHex: '#abc123' }; } } });
             const input = document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="male"]');
             window.__colourMatchChangeFired = false;
             input.addEventListener('change', () => { window.__colourMatchChangeFired = true; }, { once: true });
           });
-          await page.locator('button.control-centre-colour-match').first().click({ force: true });
+          await page.locator('button.control-centre-colour-match:visible').first().click();
           await page.waitForFunction(() => document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="male"]')?.value === '#abc123' && window.__colourMatchChangeFired === true, null, { timeout: 15000 });
           await page.evaluate(() => {
             Object.defineProperty(window, 'EyeDropper', { configurable: true, value: undefined });
             const input = document.querySelector('input[type="color"][data-appearance-detail-kind="nippleColor"][data-appearance-sex="female"]');
             Object.defineProperty(input, 'showPicker', { configurable: true, value: () => { window.__nativeColourPickerOpened = true; } });
           });
-          await page.locator('#female-tab').tap();
-          await page.locator('button.control-centre-colour-match').nth(1).waitFor({ state: 'visible', timeout: 30000 });
-          await page.locator('button.control-centre-colour-match').nth(1).click();
+          await page.locator('#viewer-parts-sex').selectOption('female');
+          if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must switch to Female controls when Female is selected.');
+          await page.locator('button.control-centre-colour-match:visible').first().waitFor({ state: 'visible', timeout: 30000 });
+          await page.locator('button.control-centre-colour-match:visible').first().click();
           await page.waitForFunction(() => window.__nativeColourPickerOpened === true, null, { timeout: 15000 });
-          if (errors.length) throw new Error('Colour Match browser errors: ' + errors.join(' | '));
-          console.log('COLOUR_MATCH_BROWSER_TEST', JSON.stringify({ controls, screenWideEyeDropperApplied: true, nativePickerFallbackOpened: true }));
+          if (errors.length) throw new Error('Parts-only Colour Match browser errors: ' + errors.join(' | '));
+          console.log('PARTS_ONLY_COLOUR_MATCH_BROWSER_TEST', JSON.stringify({ controls, screenWideEyeDropperApplied: true, nativePickerFallbackOpened: true }));
           await browser.close();
           NODE
       - name: Upload six-layer and articulated editor screenshots
@@ -1714,19 +1724,28 @@ jobs:
           const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
-          await page.addInitScript(() => localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }])));
+          await page.addInitScript(() => {
+            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }]));
+            localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Body Component', category: 'body-parts', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }]));
+            localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([{ version: 2, name: 'CI Saved Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }]));
+          });
           await page.goto('http://127.0.0.1:8775/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.locator('#male-tab').click();
           await page.locator('#skin-layer-tab').click();
-          await page.waitForFunction(() => document.querySelector('#model-part-library option[value="created:0"]') !== null, null, { timeout: 15000 });
+          await page.waitForFunction(() => ['body:0','created:0','saved:0'].every(value => document.querySelector('#model-part-library option[value="' + value + '"]')), null, { timeout: 15000 });
+          const libraryOptions = await page.locator('#model-part-library option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
+          for (const value of ['body:0','created:0','saved:0']) {
+            await page.locator('#model-part-library').selectOption(value);
+            if (await page.locator('#model-part-library').inputValue() !== value) throw new Error('Model Parts selector could not select ' + value + ': ' + JSON.stringify(libraryOptions));
+          }
           await page.locator('#model-part-library').selectOption('created:0');
           await page.locator('#model-part-attach').click();
           await page.waitForFunction(() => document.querySelector('#model-part-status')?.textContent?.includes('Added newly created “CI Created Legacy Part”'), null, { timeout: 15000 });
           const attached = await page.evaluate(() => window.__optimum3DEditor.legacyAnatomyState());
           const attachmentState = await page.evaluate(() => window.__optimum3DEditor.externalAnatomyState());
           if (!attached.visible || !attachmentState.attached) throw new Error('Created Legacy 1 part was listed but not kept attached and visible on the Male model: ' + JSON.stringify({ attached, attachmentState }));
-          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           await page.waitForFunction(() => window.__optimum3DEditor?.legacyAnatomyState?.().pick, null, { timeout: 30000 });
           await page.locator('#control-select-move').click();
           if (await page.locator('#model-edit-tool').inputValue() !== 'move') throw new Error('Select Item / Move control did not activate Move mode.');

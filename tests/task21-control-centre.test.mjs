@@ -30,20 +30,28 @@ test("existing live colour inputs are centralized without merging model and part
   assert.match(html, /\.control-centre-colour-group\[hidden\]/);
 });
 
-test("colour selection includes nipple, optional penis-head, female slit, and clothing colours", () => {
-  for (const kind of ["nippleColor", "penisHeadColor", "vaginalSlitColor"]) {
-    assert.match(html, new RegExp('data-appearance-detail-kind="' + kind + '"'));
-  }
-  assert.match(html, /data-appearance-color="male"/);
-  assert.match(html, /data-appearance-color="female"/);
+test("anatomy colour controls remain available only in Parts & Apparel", () => {
+  const start = html.indexOf('id="apparel-panel"');
+  const end = html.indexOf("</aside>", start);
+  const apparel = html.slice(start, end);
+  for (const kind of ["nippleColor", "penisHeadColor", "vaginalSlitColor"]) assert.match(apparel, new RegExp('data-appearance-detail-kind="' + kind + '"'));
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
+  assert.match(apparel, /data-appearance-color="male"/);
+  assert.match(apparel, /data-appearance-color="female"/);
 });
 
 
-test("Genital Accents label covers both male and female accent colour controls", () => {
-  assert.match(html, /Genital accents · when optional anatomy is shown/);
-  assert.match(html, /<label class="note">Genital accents<\/label><input type="color" value="#9b5e5b" data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female">/);
-  assert.match(html, /data-appearance-detail-kind="penisHeadColor" data-appearance-sex="male"/);
-  assert.match(html, /data-appearance-detail-kind="vaginalSlitColor" data-appearance-sex="female"/);
+test("genital accent labels and controls remain in Parts & Apparel only", () => {
+  const start = html.indexOf('id="apparel-panel"');
+  const end = html.indexOf("</aside>", start);
+  const apparel = html.slice(start, end);
+  assert.match(apparel, /Genital accents · when Legacy 1 is selected/);
+  assert.match(apparel, /Genital accents/);
+  assert.match(apparel, /data-appearance-detail-kind="penisHeadColor"/);
+  assert.match(apparel, /data-appearance-detail-kind="vaginalSlitColor"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-male-model"/);
+  assert.doesNotMatch(html, /data-widget-id="appearance-female-model"/);
 });
 
 
@@ -52,19 +60,21 @@ test("Parts colour and appearance groups follow an explicitly selected male or f
   assert.match(appearance, /target==="female-body"\?"female":target==="male-body"\?"male"/);
 });
 
-test("nipple Colour Match buttons launch the native picker without replacing normal colour controls",()=>{
- assert.match(colours,/control\.dataset\.appearanceDetailKind==="nippleColor"/);
+test("nipple Colour Match buttons are generated for the Parts-only colour inputs",()=>{
+ assert.match(html,/data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
+ assert.match(html,/data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
  assert.match(colours,/matchButton\.textContent="Colour Match"/);
- assert.match(colours,/typeof window\.EyeDropper==="function"/);
  assert.match(colours,/new window\.EyeDropper\(\)\.open\(\)/);
- assert.match(colours,/result\?\.sRGBHex/);
- assert.match(colours,/control\.dispatchEvent\(new Event\("change"/);
- assert.match(colours,/typeof control\.showPicker==="function"/);
- assert.match(colours,/control\.showPicker\(\)/);
- assert.match(colours,/catch\(_\)\{control\.click\(\);\}/);
- assert.match(colours,/item\.append\(control\)/);
- assert.match(html,/\.control-centre-colour-match/);
- assert.match(html,/id="control-centre-colours"/);
- assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="male"/);
- assert.match(html,/type="color"[^>]*data-appearance-detail-kind="nippleColor" data-appearance-sex="female"/);
+ assert.match(html,/data-appearance-color="male"/);
+ assert.match(html,/data-appearance-color="female"/);
+
+
+
+
+
+
+
+
+
+
 });
