@@ -328,7 +328,9 @@ canvas.addEventListener("pointerdown",event=>{
     // mesh's own local geometry bounds through its current world transform,
     // then accept taps inside that on-screen footprint rather than only near
     // the centre (the visible Legacy 1 surface can occupy most of the canvas).
-    if(!hit){
+    {
+     // Legacy 1 overlaps the base pelvic skin. Give its visible projected
+     // footprint priority even when the raycaster first reports the skin.
      const mesh=getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh&&object.visible)||getPartsMeshes(legacyAnatomyRoot).find(object=>object.isMesh);
      if(mesh){
       mesh.geometry.computeBoundingBox();mesh.updateWorldMatrix(true,false);
