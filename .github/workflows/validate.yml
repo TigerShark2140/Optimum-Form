@@ -766,6 +766,12 @@ jobs:
           }));
           if (selectorState.targets.includes('legacy-1') || selectorState.anatomy.includes('legacy-1') || selectorState.modelParts.includes('legacy-1')) throw new Error('Retired Legacy 1 selector entry remains: ' + JSON.stringify(selectorState));
           if (selectorState.anatomy.join(',') !== 'none' || selectorState.attached) throw new Error('Default Male model must start without optional external anatomy: ' + JSON.stringify(selectorState));
+          await page.locator('#parts-tab').click();
+          await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
+          const emptyParts = await page.evaluate(() => window.__optimumPartsEditor.state());
+          if (emptyParts.target !== 'none' || emptyParts.meshCount !== 0 || await page.locator('#model-canvas').isVisible() || !(await page.locator('#other-placeholder').isVisible())) throw new Error('Parts & Apparel must open blank until an object is selected: ' + JSON.stringify(emptyParts));
+          const availableTargets = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
+          if (!availableTargets.includes('male-body') || !availableTargets.includes('female-body') || !availableTargets.includes('external') || availableTargets.includes('legacy-1')) throw new Error('Parts & Apparel must offer only supported model targets: ' + JSON.stringify(availableTargets));
           for (const value of ['body:0','created:0','saved:0']) {
             if (!selectorState.library.includes(value) || !selectorState.modelParts.includes(value)) throw new Error('Saved component is missing from a model-part selector: ' + value + ' · ' + JSON.stringify(selectorState));
           }
