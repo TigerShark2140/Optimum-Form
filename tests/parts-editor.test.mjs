@@ -127,6 +127,13 @@ test('the same Model Part Selector stays available across every editor tab', () 
   assert.match(html, /id="viewer-part-genitalia" data-viewer-part-kind="genitalia"/);
 });
 
+test('created saved parts attach in the model root coordinate space so they render in the active viewer', () => {
+  assert.match(main, /const bodyRoot=activeSection==="male"\?\(malePosingBody\?\.scene\|\|maleRoot\):\(femalePosingBody\?\.scene\|\|femaleRoot\),anchorBone=record\.anchorBoneName\?resolveCategoryAnchorBone\(bodyRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\):null,parent=anchorBone\|\|bodyRoot/);
+  assert.doesNotMatch(main, /parent=anchorBone\|\|source\?\.parent\|\|bodyRoot/);
+});
+test('saved external edits restore their edited state before appearing in the male viewer', () => {
+  assert.match(main, /else if\(saved\.target==="external"\)\{[\s\S]*?partsTargetSelect\.value="external"[\s\S]*?loadPartsVersion\(\)[\s\S]*?externalAnatomyRoot\.visible=true/);
+});
 test('saved model parts load into the Parts & Apparel workspace from the shared selector', () => {
   assert.match(main, /async function loadViewerSavedPart\(choice,sex\)/);
   assert.match(main, /await activatePartsTarget\(target\)/);
