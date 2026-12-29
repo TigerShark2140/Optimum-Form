@@ -1550,7 +1550,7 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
 }
 function weldSelectedAssembly(){
  const root=getPartsRoot();const target=partsTargetSelect?.value||"none",activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
- let group=combinedPartGroups.find(item=>item.userData.anchorTarget===target&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
+ let group=combinedPartGroups.find(item=>selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh&&item.userData.anchorTarget===target&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
  if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
  if(!group){
   const source=selectedPartMesh;
