@@ -46,6 +46,18 @@ test("saved scenes persist part identity and its independent transform", () => {
   assert.match(save, /Add at least one model or saved part before saving a scene/);
 });
 
+test("scene loading preflights required parts and device limits before clearing the current scene", () => {
+  const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
+  const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
+  assert.match(load, /!Array\.isArray\(saved\.items\)\|\|!saved\.items\.length/);
+  assert.match(load, /saved\.items\.length>12/);
+  assert.match(load, /saved\.items\.filter\(item=>item\.kind!=="part"\)\.length>4/);
+  assert.match(load, /const availableParts=stageCreatedParts\(\)/);
+  assert.match(load, /const missingPart=saved\.items\.find/);
+  assert.ok(load.indexOf("const missingPart=") < load.indexOf("stageItems.forEach(stageDisposeItem)"), "part preflight must happen before replacing the current scene");
+  assert.match(load, /The current scene was left unchanged/);
+});
+
 test("loading a saved scene resolves parts by name, category and target, then restores transforms", () => {
   const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
   const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
