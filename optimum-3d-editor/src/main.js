@@ -2830,7 +2830,7 @@ $("#control-delete-triangle")?.addEventListener("click",()=>{const current=activ
 $("#control-save-new")?.addEventListener("click",()=>{
  const name=$("#control-save-name"),category=$("#control-save-category"),status=$("#control-centre-status");
  if(!(name?.value||"").trim()){name?.focus();status.textContent="Enter a title before saving.";return;}
- if(activeSection==="male"||activeSection==="female"){modelNameInput.value=name.value.trim();$("#model-save")?.click();return;}
+ if(activeSection==="male"||activeSection==="female"){$("#model-save")?.click();return;}
  if(activeSection==="parts"){
   if(!(category?.value||"")){category?.focus();status.textContent="Choose a category before saving this part.";return;}
   if(isMainBodyPartsTarget()&&selectedPartMesh?.userData?.modelEditCopy){saveSelectedBodyComponent();return;}
