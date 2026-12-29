@@ -78,6 +78,11 @@ function validateTransferInput(sourcePositions,sourceIndices,sourceWeights,influ
  if(!Number.isInteger(maxIndexedSourceVertices)||maxIndexedSourceVertices<256)throw new RangeError("The source search index must contain at least 256 vertices.");
  for(let i=0;i<sourcePositions.length;i++)if(!Number.isFinite(sourcePositions[i]))throw new Error("Source skin coordinates must be finite.");
  for(let i=0;i<sourceIndices.length;i++)if(!Number.isInteger(Number(sourceIndices[i]))||Number(sourceIndices[i])<0||Number(sourceIndices[i])>65535)throw new Error("Source rig contains a bone index outside the supported range.");
+ for(let i=0;i<sourceWeights.length;i++)if(!Number.isFinite(Number(sourceWeights[i]))||Number(sourceWeights[i])<0)throw new Error("Source skin weights must be finite and non-negative.");
+ for(let vertex=0;vertex<sourcePositions.length/3;vertex++){
+  const offset=vertex*4,sum=Number(sourceWeights[offset])+Number(sourceWeights[offset+1])+Number(sourceWeights[offset+2])+Number(sourceWeights[offset+3]);
+  if(!(sum>1e-8))throw new Error("Every source vertex must have at least one positive skin influence.");
+ }
 }
 function prepareTarget(targetPositions){
  if(!targetPositions||targetPositions.length%3)throw new Error("Target skin coordinates must contain complete xyz vertices.");
