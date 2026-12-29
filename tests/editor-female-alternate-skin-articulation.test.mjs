@@ -5,11 +5,11 @@ import { readFile } from "node:fs/promises";
 const main=await readFile(new URL("../optimum-3d-editor/src/main.js",import.meta.url),"utf8");
 
 test("both alternate female skins transfer weights to the approved master skeleton",()=>{
- assert.match(main,/import \{ createSkinWeightTransferIndex \} from "\.\/female-skin-weight-transfer\.js\?v=5"/);
+ assert.match(main,/import \{ createSkinWeightTransferIndex \} from "\.\/female-skin-weight-transfer\.js\?v=6"/);
  assert.match(main,/function bindAlternateFemaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/async function bindAlternateBodySkin\(root,visibleMeshes,masterRoot,masterBody,kind\)/);
  assert.match(main,/mesh\.getVertexPosition\(vertex,point\)\.applyMatrix4\(toRoot\)/);
- assert.match(main,/transferWeights=createSkinWeightTransferIndex\(\{sourcePositions,sourceIndices,sourceWeights,maxIndexedSourceVertices:indexBudget\}\)/);
+ assert.match(main,/transferWeights=createSkinWeightTransferIndex\(\{sourcePositions,sourceIndices,sourceWeights,sourceTriangles,maxIndexedSourceVertices:indexBudget\}\)/);
  assert.match(main,/await transferWeights\.async\(targetPositions,\{chunkSize:1024,onProgress:/);
  assert.match(main,/new THREE\.SkinnedMesh\(mesh\.geometry,mesh\.material\)/);
  assert.match(main,/skinned\.bind\(skeleton\)/);
@@ -38,6 +38,7 @@ test("alternate skin transfer reuses the approved master rig spatial index acros
 
 test("alternate female skin transfer yields in bounded batches and uses compact typed source buffers",()=>{
  assert.match(main,/const sourcePositions=new Float32Array\(sourceVertexCount\*3\),sourceIndices=new Uint16Array\(sourceVertexCount\*4\),sourceWeights=new Float32Array\(sourceVertexCount\*4\)/);
+ assert.match(main,/const sourceTriangles=new Uint32Array\(sourceTriangleIndexCount\)/);
  assert.match(main,/sourceOffset%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
  assert.match(main,/\(vertex\+1\)%512===0\)await new Promise\(resolve=>setTimeout\(resolve,0\)\)/);
  assert.match(main,/setStatus\("Preparing "\+\(kind==="female"\?"Female":"Male"\)\+" model · building rig index…"\)/);
