@@ -649,7 +649,7 @@ function appendSavedGenitaliaOptions(select,sex){
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex){
  if(!viewerPartSelector)return;
  if(activeSection!=="male"&&activeSection!=="female"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
- for(const panelSex of ["male","female"])document.querySelectorAll('#apparel-panel [data-appearance-panel="'+panelSex+'"]').forEach(widget=>widget.hidden=activeSection!=="parts"||sex!==panelSex);
+ for(const panelSex of ["male","female"])document.querySelectorAll('#apparel-panel [data-appearance-panel="'+panelSex+'"]').forEach(widget=>{const hidden=activeSection!=="parts"||sex!==panelSex;widget.hidden=hidden;widget.style.display=hidden?"none":"";widget.setAttribute("aria-hidden",String(hidden));});
  // One shared selector remains visible on every editor tab. Non-sex-specific tabs
  // expose the model toggle so the same saved-parts list can be browsed consistently.
  viewerPartSelector.hidden=false;
