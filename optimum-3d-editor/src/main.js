@@ -366,7 +366,7 @@ canvas.addEventListener("pointerdown",event=>{
     event.preventDefault();event.stopImmediatePropagation();
     const normal=camera.getWorldDirection(new THREE.Vector3()).normalize();
     const worldOrigin=target.getWorldPosition(new THREE.Vector3());
-    explicitObjectDrag={pointerId:event.pointerId,target,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(worldOrigin),parent:target.parent};
+    explicitObjectDrag={pointerId:event.pointerId,target,plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point),offset:hit.point.clone().sub(worldOrigin),parent:target.parent,controlsEnabled:controls.enabled};
     controls.enabled=false;
     try{canvas.setPointerCapture?.(event.pointerId);}catch(_){}
     canvas.style.cursor="grabbing";
@@ -449,8 +449,8 @@ canvas.addEventListener("pointermove",event=>{
 },true);
 const finishExplicitObjectDrag=event=>{
  if(!explicitObjectDrag||event.pointerId!==explicitObjectDrag.pointerId)return;
- event.preventDefault();event.stopImmediatePropagation();explicitObjectDrag=null;
- controls.enabled=true;canvas.style.cursor="grab";
+ event.preventDefault();event.stopImmediatePropagation();const restoreControls=explicitObjectDrag.controlsEnabled;explicitObjectDrag=null;
+ controls.enabled=restoreControls;canvas.style.cursor="grab";
 };
 canvas.addEventListener("pointerup",finishExplicitObjectDrag,true);
 canvas.addEventListener("pointercancel",finishExplicitObjectDrag,true);
