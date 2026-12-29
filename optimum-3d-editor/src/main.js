@@ -2,7 +2,7 @@ import { buildMaleSkin } from "./male-skin-continuous.js?v=42";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
 import { weldAssemblyMeshes } from "./boolean-union.js";
-import { buildExternalAnatomy } from "./external-anatomy.js?v=18";
+import { buildExternalAnatomy } from "./external-anatomy.js?v=19";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
 import { loadPosingBody, setPosingBodyJoint, resetPosingBodyJoint } from "./posing-body-loader.js?v=24";
 import { createSkinWeightTransferIndex } from "./female-skin-weight-transfer.js?v=5";
@@ -502,14 +502,14 @@ function applyAppearanceSelection(sex,selection){
   }
  }
  if(selection?.penisHeadColor&&sex==="male"){
-  legacyAnatomyRoot.traverse(object=>{
+  externalAnatomyRoot.traverse(object=>{
    if(object.userData?.surfaceDetail!=="penis-head")return;
    const materials=Array.isArray(object.material)?object.material:[object.material];
    for(const material of materials)if(material?.color)material.color.set(selection.penisHeadColor);
   });
  }
  if(selection?.skinTone&&sex==="male"){
-  for(const root of [externalAnatomyRoot,legacyAnatomyRoot])root.traverse(object=>{
+  externalAnatomyRoot.traverse(object=>{
    if(object.userData?.surfaceDetail==="penis-head")return;
    const materials=Array.isArray(object.material)?object.material:[object.material];
    for(const material of materials)if(material?.color)material.color.set(selection.skinTone);
