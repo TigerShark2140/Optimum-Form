@@ -20,7 +20,7 @@ const controls=[...document.querySelectorAll("[data-appearance-kind][data-appear
 const colourControls=[...document.querySelectorAll("[data-appearance-color]")];
 const detailControls=[...document.querySelectorAll("[data-appearance-detail-kind][data-appearance-sex]")];
 const labelFor=(sex,kind,value)=>{
- const control=controls.find(item=>!isPartsControl(item)&&item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind);
+ const control=controls.find(item=>!isPartsControl(item)&&item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind)||controls.find(item=>isPartsControl(item)&&item.dataset.appearanceSex===sex&&item.dataset.appearanceKind===kind);
  const values=Array.isArray(value)?value:[value];
  return values.map(key=>[...(control?.options||[])].find(item=>item.value===key)?.textContent||key).join(", ")||"None";
 };
