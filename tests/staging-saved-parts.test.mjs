@@ -78,7 +78,7 @@ test("loading a saved scene resolves parts by name, category and target, then re
   assert.match(load, /const partMatches=data=>availableParts\.filter\(part=>part\.name===data\.partRef\?\.name/);
   assert.match(load, /\(part\.category\|\|"body-parts"\)===data\.partRef\?\.category/);
   assert.match(load, /part\.target===data\.partRef\?\.target/);
-  assert.match(load, /const partRecord=partMatches\(data\)\[0\],partItem=stageAddPart\(partRecord\)/);
+  assert.match(load, /const partRecord=partMatches\(data\)\[0\],partItem=stageAddPart\(partRecord,data\.rigModelRef\|\|null\)/);
   assert.match(load, /partItem\.root\.position\.fromArray/);
   assert.match(load, /partItem\.root\.rotation\.fromArray/);
   assert.match(load, /partItem\.root\.scale\.fromArray/);
@@ -133,12 +133,12 @@ test("Staging validates saved skin-weight payloads before listing parts",()=>{
 
 test("Staging binds saved welded skin to the matching model's cloned skeleton",()=>{
  const add=staging.slice(staging.indexOf("const stageAddPart="),staging.indexOf("const stageDisposeItem="));
- assert.match(add,/stageItems\.find\(item=>item\.kind!==\"part\"&&item\.sex===record\.sex&&item\.modelId===record\.modelId\)/);
+ assert.match(add,/matchingRigs=stageItems\.filter\(item=>item\.kind!==\"part\"&&item\.sex===record\.sex&&item\.modelId===record\.modelId\)/);
  assert.match(add,/new THREE\.SkinnedMesh\(geometry,material\)/);
  assert.match(add,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
  assert.match(add,/rigItem\.root\.add\(root\)/);
  assert.match(add,/mesh\.bind\(skeleton,rigItem\.root\.matrixWorld\.clone\(\)\)/);
- assert.match(add,/rigModelRef:rigItem\?\{sex:rigItem\.sex,modelId:rigItem\.modelId\}:null/);
+ assert.match(add,/rigModelRef:rigItem\?\{stageId:rigItem\.stageId,sex:rigItem\.sex,modelId:rigItem\.modelId\}:null/);
 });
 
 test("Staging restores static saved-part bone attachment and its saved transform",()=>{
@@ -151,7 +151,7 @@ test("Staging restores static saved-part bone attachment and its saved transform
 });
 
 test("Staging removes rig-dependent saved parts when their source model is removed",()=>{
- assert.match(staging,/removeItems=selected\.kind===\"part\"\?\[selected\]:stageItems\.filter\(item=>item===selected\|\|item\.rigModelRef\?\.sex===selected\.sex&&item\.rigModelRef\?\.modelId===selected\.modelId\)/);
+ assert.match(staging,/removeItems=selected\.kind===\"part\"\?\[selected\]:stageItems\.filter\(item=>item===selected\|\|item\.rigModelRef\?\.stageId&&item\.rigModelRef\.stageId===selected\.stageId/);
  assert.match(staging,/item\.root\.removeFromParent\(\)/);
 });
 
@@ -173,4 +173,19 @@ test("Staging scene loads are transactional and restore the previous scene after
  assert.match(load,/previousTopLevel\.forEach\(item=>scene\.add\(item\.root\)\)/);
  assert.match(load,/The previous scene was restored unchanged/);
  assert.match(load,/previousItems\.forEach\(stageDisposeItem\)/);
+});
+
+test("Staging scene references preserve the exact model instance for each attached part",()=>{
+ assert.match(staging,/stageId:stageMakeId\(\)/);
+ assert.match(staging,/stageId:item\.stageId/);
+ assert.match(staging,/rigModelRef:item\.rigModelRef/);
+ assert.match(staging,/rigModelRef\?\.stageId\?matchingRigs\.find\(item=>item\.stageId===rigModelRef\.stageId\)/);
+ assert.match(staging,/matchingRigs\.length===1\?matchingRigs\[0\]:null/);
+ assert.match(staging,/Select the exact model this saved part belongs to before adding it/);
+});
+
+test("Staging rejects ambiguous legacy part references but restores exact rig identity in new scenes",()=>{
+ assert.match(staging,/matchingModels\.length!==1/);
+ assert.match(staging,/data\.rigModelRef\?\.stageId\?!matchingModels\.some\(model=>model\.stageId===data\.rigModelRef\.stageId\)/);
+ assert.match(staging,/if\(data\.stageId\)item\.stageId=data\.stageId/);
 });
