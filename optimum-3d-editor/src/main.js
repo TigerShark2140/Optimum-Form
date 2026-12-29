@@ -1065,7 +1065,10 @@ function selectExternalAnatomy(){
   return;
  }
  if(preset==="legacy-1"){
-  const legacyReady=legacyAnatomyRoot.children.length>0&&!partsLegacyRemoved;
+  // Choosing Legacy 1 in the selector is an explicit restore action, even if
+  // the separate Parts & Apparel remove control hid it earlier.
+  partsLegacyRemoved=false;
+  const legacyReady=legacyAnatomyRoot.children.length>0;
   legacyAnatomyRoot.visible=legacyReady&&(activeSection==="parts"||(activeSection==="male"&&activeLayer==="skin"));
   externalAnatomyRoot.visible=false;externalAnatomyAttached=legacyReady;
   if(legacyReady&&activeSection==="male"&&activeLayer==="skin"){
