@@ -1816,7 +1816,7 @@ jobs:
           if (!canvasBounds || before.pick.x < canvasBounds.x || before.pick.x > canvasBounds.x + canvasBounds.width || before.pick.y < canvasBounds.y || before.pick.y > canvasBounds.y + canvasBounds.height) throw new Error('Legacy 1 drag target is outside the visible canvas: ' + JSON.stringify({ before, canvasBounds }));
           await page.locator('#control-select-move').click();
           await page.mouse.click(before.pick.x, before.pick.y);
-          await page.waitForFunction(() => !!window.__optimumPartsEditor?.state?.().explicitlySelectedName, null, { timeout: 10000 });
+          await page.waitForFunction(() => { const state = window.__optimumPartsEditor?.state?.(); return !!state?.explicitlySelectedName && state.explicitSelectionBlue === true; }, null, { timeout: 10000 });
           if (await page.locator('#control-rotate-object').isDisabled()) throw new Error('Rotate Object did not enable after selecting Legacy 1.');
           await page.locator('#control-rotate-object').click();
           if (await page.locator('#control-rotate-object').getAttribute('aria-pressed') !== 'true') throw new Error('Rotate Object did not activate after selecting Legacy 1.');
