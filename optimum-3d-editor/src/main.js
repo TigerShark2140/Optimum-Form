@@ -925,44 +925,10 @@ async function loadAnatomyModel({kind,url,root,jointSet,pivotSet}){
   root.updateMatrixWorld(true);
   const skinSkeleton=new THREE.Skeleton(skinBones);skinSkeleton.calculateInverses();skinSkeleton.update();root.userData.skinSkeleton=skinSkeleton;
   const skin=await buildMaleSkin({THREE,loader,url:new URL("../assets/anatomy/body-skin.glb",import.meta.url).href,targetBounds:skinBounds,root,skeleton:skinSkeleton,rootBoneIndex,partBoneMap:skinPartBoneMap});
-  try{
-   const legacySectionKeys=["legacy-1-shaft","legacy-1-glans"];
-   const legacySections=legacySectionKeys.map(key=>skin.sections[key]).filter(Boolean);
-   root.updateMatrixWorld(true);legacyAnatomySourceRoot.updateMatrixWorld(true);
-   for(const section of legacySections){
-    section.visible=true;
-    const isGlans=section===skin.sections["legacy-1-glans"];
-    section.traverse(object=>{object.userData=object.userData||{};object.userData.legacyAnatomyPart=true;if(isGlans){object.userData.surfaceDetail="penis-head";if(object.isMesh){object.material=Array.isArray(object.material)?object.material.map(item=>item?.clone?.()||item):object.material?.clone?.()||object.material;const materials=Array.isArray(object.material)?object.material:[object.material];for(const item of materials){if(item){item.color?.setHex(0xc98279);item.roughness=.62;item.clearcoat=.18;item.clearcoatRoughness=.78;item.needsUpdate=true;}}}}object.visible=true;if(object.isSkinnedMesh){object.bind(skinSkeleton);object.castShadow=false;object.receiveShadow=false;object.frustumCulled=false;const material=Array.isArray(object.material)?object.material:[object.material];for(const item of material){if(item){item.map=null;item.vertexColors=false;item.transparent=false;item.opacity=1;item.depthTest=true;item.depthWrite=true;item.needsUpdate=true;}}}});
-    legacyAnatomySourceRoot.attach(section);
-   }
-   const pelvisPivot=jointSet.pelvis?.[0];
-   if(pelvisPivot){
-    root.userData.legacyPelvicMount=pelvisPivot;root.updateMatrixWorld(true);
-    pelvisPivot.attach(legacyAnatomySourceRoot);
-    // The two Legacy 1 sections are already independent skinned meshes. Move
-    // those sections into the selectable assembly instead of Object3D.clone:
-    // cloning SkinnedMesh objects can leave the copied meshes bound to a
-    // detached/duplicated skeleton, which breaks both articulation and picking.
-    pelvisPivot.attach(legacyAnatomyRoot);
-    legacyAnatomyRoot.name="Legacy 1 — Selectable Assembly";legacyAnatomyRoot.visible=false;legacyAnatomyRoot.updateMatrixWorld(true);
-    for(const section of [...legacyAnatomySourceRoot.children])legacyAnatomyRoot.attach(section);
-   }
-   const attachedSkinnedMeshes=getPartsMeshes(legacyAnatomyRoot).filter(mesh=>mesh.isSkinnedMesh);
-   for(const mesh of attachedSkinnedMeshes){mesh.bind(skinSkeleton);mesh.updateMatrixWorld(true);}
-   legacyAnatomySourceRoot.removeFromParent();legacyAnatomySourceRoot.clear();
-   const legacyMeshes=getPartsMeshes(legacyAnatomyRoot);
-   const legacyFaces=legacyMeshes.reduce((sum,mesh)=>sum+((mesh.geometry.index?.count||mesh.geometry.attributes.position?.count||0)/3),0);const legacySkinnedMeshes=legacyMeshes.filter(mesh=>mesh.isSkinnedMesh);
-   legacyAnatomyRoot.updateMatrixWorld(true);
-   legacyAnatomyRoot.userData={legacyId:1,label:"Legacy 1 · Average Size",source:"Original body-skin.glb skinned surface regions",faces:legacyFaces,partLabels:["Penile shaft · skin of male external genitalia","Glans · geometric distal subregion"],sourcePartIds:["FMA322817"],legacyGlansSplit:skin.legacyGlansSplit,glansToneMeshCount:getPartsMeshes(skin.sections["legacy-1-glans"]).length,glansSourceMeshCount:(()=>{let count=0;skin.sections["legacy-1-glans"]?.traverse(object=>{if(object.isSkinnedMesh)count++;});return count;})(),sourceSectionCounts:skin.sectionCounts,skinnedMeshCount:legacySkinnedMeshes.length,integratedSkinLayer:false,interchangeable:true,neutralBaseFallback:false,parentedToPelvis:legacyAnatomyRoot.parent===pelvisPivot&&legacySkinnedMeshes.length===legacyMeshes.length&&legacySkinnedMeshes.every(mesh=>mesh.skeleton===skinSkeleton)};
-   root.userData.legacyAverageSource={loaded:legacyMeshes.length>0,meshCount:legacyMeshes.length,...legacyAnatomyRoot.userData};
-   if(activeSection==="parts")refreshPartsEditor();
-  }catch(error){
-   root.userData.legacyAverageSource={loaded:false,error:error?.message||String(error)};
-   console.error("Legacy 1 skinned source regions could not be assembled:",error);
-  }
+  // Legacy 1 has been retired; standard male skin contains only the body surface.
   root.userData.maleSkinSections=Object.fromEntries(Object.entries(skin.sections).filter(([key])=>!key.startsWith("legacy-1-")));
-  root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});legacyAnatomyRoot.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
-  root.userData.maleSkinMeshCount=root.userData.maleSkinMeshes.length;
+  root.userData.maleSkinMeshes=[];skin.group.traverse(object=>{if(object.isSkinnedMesh)root.userData.maleSkinMeshes.push(object);});
+  root.userData.maleSkinMeshCount=root.userData.maleSkinMeshes.length;root.userData.legacyAverageSource={loaded:false,retired:true};
   root.userData.maleSkinSkeleton=skinSkeleton;
   root.userData.maleSkinBoneIndices={spine:spineBone,neck:neckBone,shoulders:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).shoulders)),elbows:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).elbows)),wrists:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).wrists)),hips:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).hips)),knees:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).knees)),ankles:["l","r"].map(side=>boneIndexByPivot.get(groups.get(side).ankles))};
   skin.group.visible=true;
