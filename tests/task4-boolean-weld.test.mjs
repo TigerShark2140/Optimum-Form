@@ -182,7 +182,7 @@ test("offline Boolean weld rejects out-of-range bone indices even when their inf
  geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(indices,4));
  geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(weights,4));
  const first=new THREE.SkinnedMesh(geometry,new THREE.MeshBasicMaterial());first.bind(skeleton);
- const second=new THREE.SkinnedMesh(geometry.clone(),new THREE.MeshBasicMaterial());second.bind(skeleton);
+ const second=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
  second.position.x=.2;group.add(first,second);group.updateMatrixWorld(true);
  const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex:0});
  assert.equal(result.valid,false);
