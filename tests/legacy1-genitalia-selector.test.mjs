@@ -16,7 +16,7 @@ test("saved genitalia components are moved out of the Male sidebar and into Mode
   for (const store of ["readBodyComponents()", "readCreatedParts()", "readPartsSaves()"]) assert.ok(helper.includes(store));
   assert.match(helper, /record\.category==="genitalia"\|\|target==="legacy-1"\|\|target==="external"/);
   assert.match(helper, /group\.label="Saved genitalia components"/);
-  assert.match(main, /if\(kind==="genitalia"&&\/\^\(body\|created\|saved\):\[0-9\]\+\$\//);
+  assert.ok(main.includes("if(kind===\"genitalia\"&&/^(body|created|saved):[0-9]+$/.test(select.value))"));
   assert.match(main, /\$\("#model-part-attach"\)\?\.click\(\)/);
 });
 
