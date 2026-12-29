@@ -109,3 +109,11 @@ test("Weld Mesh selects only the assembly containing the currently selected mesh
   const weld = main.slice(main.indexOf("function weldSelectedAssembly()"), main.indexOf("function removeSelectedFromAssembly()"));
   assert.match(weld, /combinedPartGroups\.find\(item=>selectedPartMesh&&item\.getObjectById\(selectedPartMesh\.id\)===selectedPartMesh&&item\.userData\.anchorTarget===target/);
 });
+
+test("new assemblies capture the active target and model id before adding parts", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const assembly = main.slice(main.indexOf("function connectSelectedParts()"), main.indexOf("function resolveCategoryAnchorBone("));
+  assert.match(assembly, /const root=getPartsRoot\(\),first=selectedPartMesh,target=partsTargetSelect\?\.value\|\|"none"/);
+  assert.match(assembly, /const activeModelId=target==="female-body"\?femaleBodyModelId:target==="male-body"\|\|target==="legacy-1"\?maleBodyModelId/);
+  assert.match(assembly, /userData=\{isCombinedPart:true,anchorTarget:target,anchorModelId:activeModelId\}/);
+});
