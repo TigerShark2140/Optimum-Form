@@ -1725,7 +1725,7 @@ jobs:
           const errors = [];
           page.on('pageerror', error => errors.push(error.stack || error.message));
           await page.addInitScript(() => {
-            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'male', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }]));
+            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify([{ version: 4, name: 'CI Created Legacy Part', category: 'genitalia', sex: 'other', target: 'legacy-1', geometry: { positions: [-0.08,0,0, 0.08,0,0, 0,0.18,0] }, triangleCount: 1 }]));
             localStorage.setItem('optimum-3d-editor-body-components-v1', JSON.stringify([{ version: 7, name: 'CI Saved Genitalia Body Component', category: 'genitalia', sex: 'male', target: 'male-body', payloadKey: 'ci-body-payload', attributes: { position: { itemSize: 3 } } }]));
             localStorage.setItem('optimum-3d-editor-named-parts-v2', JSON.stringify([{ version: 2, name: 'CI Saved Genitalia Edit', category: 'genitalia', target: 'legacy-1', preset: 'legacy-1', rootPosition: [0,0,0], rootRotation: [0,0,0], rootScale: [1,1,1], meshes: [] }]));
           });
