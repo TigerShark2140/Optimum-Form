@@ -1512,7 +1512,7 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
  return null;
 }
 function weldSelectedAssembly(){
- const root=getPartsRoot();let group=combinedPartGroups.find(item=>item.parent===root);
+ const root=getPartsRoot();let group=combinedPartGroups.find(item=>item.parent===root||item.userData.anchorTarget===partsTargetSelect?.value);
  if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
  if(!group){
   const source=selectedPartMesh;
