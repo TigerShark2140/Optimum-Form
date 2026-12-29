@@ -71,6 +71,6 @@ test("saved welded skin preserves four influences and validates the original rig
  assert.match(save,/skinWeights:Array\.from\(welded\.geometry\.getAttribute\("skinWeight"\)\.array\)/);
  assert.match(save,/skeletonBoneNames:welded\.skeleton\.bones\.map\(bone=>bone\.name\)/);
  assert.match(load,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
- assert.match(load,/new THREE\.SkinnedMesh\(geometry,material\)/);
- assert.match(load,/mesh\.bind\(loadedSkeleton\)/);
+ assert.match(load,/new THREE\.SkinnedMesh\(geometry,material\)/);\n assert.match(load,/skeletonSource\.bindMatrix\.clone\(\)/);
+ assert.match(load,/mesh\.bind\(loadedSkeleton,loadedBindMatrix\)/);
 });
