@@ -216,5 +216,7 @@ test("Staging diagnostics expose rig identity and compare independence only betw
  assert.match(main,/rigModelRef:item\.rigModelRef\|\|null/);
  assert.match(main,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
  assert.match(main,/rigBindMatrix:item\.rigBinding\?\.mesh\.bindMatrix\.elements\.slice\(\)\|\|null/);
+ assert.match(main,/rigBound:!!item\.rigBinding/);
+ assert.match(main,/rigSharesHostSkeleton=model\.kind==="part"&&model\.rigBound/);
  assert.match(main,/modelRigs=models\.filter\(model=>model\.kind!=="part"\)/);
 });
