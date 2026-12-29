@@ -535,8 +535,8 @@ jobs:
           await page.locator('#creator-component-select').selectOption('left-arm');
           await page.locator('#creator-component-width').evaluate(el => { el.value = '125'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('125%'));
-          await page.locator('#creator-save-name').fill('CI Model Creator Male');
-          await page.locator('#creator-save-model').tap();
+          await page.locator('#control-save-name').fill('CI Model Creator Male');
+          await page.locator('#control-save-new').tap();
           await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('Saved “CI Model Creator Male”'), null, { timeout: 30000 });
           const savedMaleOption = await page.locator('#creator-model-select option[value="saved:male:0"]').count();
           if (savedMaleOption !== 1) throw new Error('Saved Male profile was not added to the Model Creator catalogue.');
