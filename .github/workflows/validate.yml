@@ -737,8 +737,41 @@ jobs:
           await page.locator('#stage-part-choice').selectOption('0');
           await page.locator('#stage-add-part').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5, null, { timeout: 15000 });
+          const riggedPartReady = await page.evaluate(() => {
+            const state = window.__optimum3DStaging?.state();
+            const male = state?.models.find(model => model.kind !== 'part' && model.name === 'CI saved male');
+            if (!male?.boneNames?.length) return { ok: false, reason: 'staged male skeleton is unavailable' };
+            const skinIndices = Array(12).fill(0), skinWeights = Array(12).fill(0);
+            for (let vertex = 0; vertex < 3; vertex++) skinWeights[vertex * 4] = 1;
+            const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-created-parts-v1') || '[]');
+            rows.push({
+              version: 6, name: 'CI Rigged Staged Part', category: 'genitalia', sex: 'male', target: 'male-body', modelId: male.modelId,
+              anchorBoneName: '', anchorCategory: 'genitalia',
+              anchorTransform: { position: [0,0,0], quaternion: [0,0,0,1], scale: [1,1,1] },
+              geometry: { positions: [-0.01,0,0, 0.01,0,0, 0,0.02,0], skinIndices, skinWeights, skeletonBoneNames: male.boneNames },
+              triangleCount: 1, sourceCount: 1
+            });
+            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify(rows));
+            window.dispatchEvent(new Event('optimum-created-parts-updated'));
+            return { ok: true, modelId: male.modelId, boneCount: male.boneNames.length };
+          });
+          if (!riggedPartReady.ok) throw new Error('Could not prepare a rigged Staging part: ' + JSON.stringify(riggedPartReady));
+          const savedMaleIndex = await page.evaluate(() => window.__optimum3DStaging?.state()?.models.findIndex(model => model.kind !== 'part' && model.name === 'CI saved male') ?? -1);
+          if (savedMaleIndex < 0) throw new Error('The exact saved Male model was not present in the Staging object list.');
+          await page.locator('#stage-model-list').selectOption(String(savedMaleIndex));
+          await page.locator('#stage-part-choice').selectOption('1');
+          await page.locator('#stage-add-part').click();
+          await page.waitForTimeout(500);
+          const riggedPartAddDiagnostic = await page.evaluate(() => ({ optionCount: document.querySelectorAll('#stage-model-list option').length, status: document.querySelector('#stage-status')?.textContent, state: window.__optimum3DStaging?.state() }));
+          if (riggedPartAddDiagnostic.optionCount !== 6) throw new Error('The saved rigged part was not added to Staging: ' + JSON.stringify(riggedPartAddDiagnostic));
           const rigState = await page.evaluate(() => window.__optimum3DStaging?.state());
-          if (!rigState || rigState.count !== 4 || !rigState.independentRigs || rigState.models.filter(model => model.sex === 'male' || model.sex === 'female').some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male') || !rigState.models.some(model => model.name === 'CI Staged Part')) throw new Error('Staging must keep three independently articulated models and add the saved part as a fourth independent object: ' + JSON.stringify(rigState));
+          const riggedPart = rigState?.models.find(model => model.name === 'CI Rigged Staged Part');
+          const hostModel = rigState?.models.find(model => model.kind !== 'part' && model.name === 'CI saved male');
+          if (!rigState || rigState.count !== 5 || !rigState.independentRigs || rigState.models.filter(model => model.kind !== 'part' && (model.sex === 'male' || model.sex === 'female')).some(model => model.skinnedMeshes < 1) || !rigState.models.some(model => model.name === 'CI saved male') || !rigState.models.some(model => model.name === 'CI Staged Part') || !riggedPart || riggedPart.skinnedMeshes !== 1 || riggedPart.rigModelRef?.stageId !== hostModel?.stageId || !riggedPart.rigBindMatrix || !riggedPart.rigBound || !riggedPart.rigSharesHostSkeleton) throw new Error('Staging must bind the saved rigged part to the exact selected model while keeping all model rigs independent: ' + JSON.stringify(rigState));
+          const originalRigBind = riggedPart.rigBindMatrix;
+          await page.locator('#stage-x').evaluate(el => { el.value = '0.55'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          const movedRiggedPart = await page.evaluate(() => window.__optimum3DStaging?.state()?.models.find(model => model.name === 'CI Rigged Staged Part'));
+          if (!movedRiggedPart || Math.abs(movedRiggedPart.position[0] - 0.55) > 0.01 || JSON.stringify(movedRiggedPart.rigBindMatrix) === JSON.stringify(originalRigBind)) throw new Error('Moving a rigged saved part must update its bind offset with its world position: ' + JSON.stringify(movedRiggedPart));
           if (!(await page.locator('#stage-x').isEnabled()) || !(await page.locator('#stage-angle').isDisabled())) throw new Error('A selected saved part must allow movement but not model pose controls.');
           await page.locator('#stage-model-list').selectOption('0');
           if (!(await page.locator('#stage-angle').isEnabled())) throw new Error('Selecting an articulated model must restore its pose controls.');
@@ -751,11 +784,12 @@ jobs:
           await page.locator('#stage-save-scene').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-scene-list option').length === 2);
           await page.locator('#stage-remove-model').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4);
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5);
           await page.locator('#stage-load-scene').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5, null, { timeout: 30000 });
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 6, null, { timeout: 30000 });
           const restoredScene = await page.evaluate(() => window.__optimum3DStaging?.state());
-          if (!restoredScene || restoredScene.count !== 4 || !restoredScene.models.some(model => model.name === 'CI saved male') || !restoredScene.models.some(model => model.name === 'CI Staged Part')) throw new Error('Saved scene did not restore its saved model profile and independent created part: ' + JSON.stringify(restoredScene));
+          const restoredRiggedPart = restoredScene?.models.find(model => model.name === 'CI Rigged Staged Part');
+          if (!restoredScene || restoredScene.count !== 5 || !restoredScene.models.some(model => model.name === 'CI saved male') || !restoredScene.models.some(model => model.name === 'CI Staged Part') || !restoredRiggedPart || restoredRiggedPart.skinnedMeshes !== 1 || !restoredRiggedPart.rigBindMatrix || !restoredRiggedPart.rigBound || !restoredRiggedPart.rigSharesHostSkeleton || Math.abs(restoredRiggedPart.position[0] - 0.55) > 0.01) throw new Error('Saved scene did not restore its saved rigged part, transform, and skeleton binding: ' + JSON.stringify(restoredScene));
           await page.screenshot({ path: '/tmp/optimum-editor-staging-scene.png', fullPage: true });
           await page.locator('#male-tab').tap();
           if (!(await page.locator('#male-tab').getAttribute('aria-selected') === 'true') || !(await page.locator('#model-canvas').isVisible())) throw new Error('Returning from Staging did not restore the Male editor.');
@@ -1391,7 +1425,8 @@ jobs:
             throw new Error('Universal paint brush did not apply the selected colour: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
           });
           await page.locator('#viewer-parts-sex').selectOption('female');
-          if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must still switch to Female when Female is selected.');
+          const panelState = await page.evaluate(() => { const female=document.querySelector('#apparel-panel [data-widget-id="appearance-female-parts"]'),male=document.querySelector('#apparel-panel [data-widget-id="appearance-male-parts"]'); return { selector:document.querySelector('#viewer-parts-sex')?.value, apparelHidden:document.querySelector('#apparel-panel')?.hidden, female:{hidden:female?.hidden,display:female?.style.display,aria:female?.getAttribute('aria-hidden')}, male:{hidden:male?.hidden,display:male?.style.display,aria:male?.getAttribute('aria-hidden')} }; });
+          if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must still switch to Female when Female is selected: ' + JSON.stringify(panelState));
           if (errors.length) throw new Error('Universal paint colour browser errors: ' + errors.join(' | '));
           console.log('UNIVERSAL_PAINT_COLOUR_BROWSER_TEST', JSON.stringify({ controls, selectedColour: await page.locator('#control-paint-colour').inputValue(), femaleWidgetSwitch: true }));
           await browser.close();
