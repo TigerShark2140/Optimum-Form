@@ -45,6 +45,7 @@ test("Legacy 1 is hit-tested before the base skin and dragged as one pelvis-atta
   assert.match(main, /const dragObject=legacyTarget\?legacyAnatomyRoot:hit\.object/);
   assert.match(main, /partsDragState\.mesh\.position\.copy\(local\);if\(!partsDragState\.legacyTarget\)syncPartTransformControls\(\)/);
   assert.ok(main.includes('selectMoveButton?.addEventListener("click",()=>setSelectItemMode(!selectItemMode))'));
+ assert.match(main, /activeSection==="male"&&legacyAnatomyRoot\.visible\?\[legacyAnatomyRoot\]:\[\]/);
 });
 
 test("Model Parts selector preserves original storage indexes for body components, created parts and saved edits", () => {
