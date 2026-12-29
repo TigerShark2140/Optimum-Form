@@ -53,6 +53,9 @@ test("New part/model title and category are entered only in the Control Centre",
   assert.match(main, /const modelNameInput=\$\("#control-save-name"\)/);
   assert.match(main, /function partsMessage\(message\)\{if\(partsStatus\)partsStatus\.textContent=message;const centreStatus=\$\("#control-centre-status"\);if\(centreStatus\)centreStatus\.textContent=message;\}/);
   assert.match(main, /const setModelSaveStatus=message=>\{if\(modelStatus\)modelStatus\.textContent=message;const centreStatus=\$\("#control-centre-status"\);if\(centreStatus\)centreStatus\.textContent=message;\};/);
+  assert.match(main, /try\{const rows=profileStore\(\),section=activeSection,found=rows\.findIndex\(x=>x\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&x\.section===section\),payload=captureModelProfile\(name\);/);
+  assert.match(main, /try\{const saves=readPartsSaves\(\),existing=saves\.findIndex/);
+  assert.match(main, /try\{const sex=target===\"male-body\"\|\|target===\"legacy-1\"\?\"male\"/);
   assert.match(main, /if\(isMainBodyPartsTarget\(\)&&selectedPartMesh\?\.userData\?\.modelEditCopy\)\{saveSelectedBodyComponent\(\);return;\}/);
   assert.match(main, /if\(isCombined\)\{saveCombinedPart\(\);return;\}/);
 });
