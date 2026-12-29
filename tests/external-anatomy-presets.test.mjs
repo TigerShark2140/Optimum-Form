@@ -25,7 +25,7 @@ test("each preset is a single replaceable assembly with both testes and a shared
   assert.match(moduleSource, /interchangeable:true/);
 });
 
-test("Model Parts replaces the retired optional anatomy widget and keeps Legacy 1 attachable", () => {
+test("Model Parts preserves the saved component workflow after Legacy 1 retirement", () => {
   assert.doesNotMatch(editorHtml, /data-widget-id="parts-library"/);
   assert.match(editorHtml, /<div hidden aria-hidden="true"><select id="model-part-library"/);
   assert.match(editorHtml, /<label>Model Parts<select id="viewer-part-genitalia"/);
@@ -35,7 +35,9 @@ test("Model Parts replaces the retired optional anatomy widget and keeps Legacy 
   assert.doesNotMatch(editorHtml, /id="external-anatomy-remove"/);
   assert.doesNotMatch(editorHtml, /id="external-anatomy-restore"/);
   assert.match(editorMain, /buildExternalAnatomy\(THREE,externalAnatomyRoot,preset\)/);
-  assert.match(editorMain, /if\(preset!=="none"&&preset!=="legacy-1"\)/);
+  assert.doesNotMatch(editorHtml, /value="legacy-1"|Legacy 1/i);
+  assert.match(editorMain, /function appendSavedGenitaliaOptions\(select,sex\)/);
+  assert.match(editorMain, /readCreatedParts\(\)/);
   assert.match(editorMain, /externalAnatomyRoot\.visible=parts/);
   assert.match(editorMain, /rigPanel\.hidden=parts/);
   assert.match(editorMain, /\$\("#external-anatomy-remove"\)\?\.addEventListener/);
