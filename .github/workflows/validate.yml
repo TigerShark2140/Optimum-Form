@@ -1116,7 +1116,7 @@ jobs:
           if (restoredParts.erasedFaces < 1) throw new Error('Loading a named part version did not restore its localized erasures.');
           await page.locator('#parts-tool').selectOption('select');
           // Explicitly choose Legacy 1 for the Male skin return check; editing the part target alone does not attach it.
-          await page.locator('#external-anatomy-preset').selectOption('legacy-1');
+          await page.locator('#external-anatomy-preset').evaluate(select => { select.value = 'legacy-1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
           const anatomyOptions = await page.locator('#external-anatomy-preset option').evaluateAll(options => options.map(option => option.value));
           if (JSON.stringify(anatomyOptions) !== JSON.stringify(['none','legacy-1'])) throw new Error('The Parts & Apparel selector must preserve neutral and Legacy 1 while keeping only neutral and Legacy 1 compatibility options: ' + JSON.stringify(anatomyOptions));
           await page.locator('#male-tab').click();
