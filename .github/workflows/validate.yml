@@ -1665,7 +1665,10 @@ jobs:
           }));
           if (!controls.wheel || !controls.paintButton || controls.removedDetailInputs || controls.removedClothingInputs || controls.removedColourMatchButtons || controls.modelAppearanceWidgets) throw new Error('The single universal colour wheel or removed duplicate controls are incorrect: ' + JSON.stringify(controls));
           await page.locator('#control-paint-colour').fill('#abc123');
-          await page.waitForFunction(() => document.querySelector('#control-paint-colour')?.dataset.userSelected === 'true', null, { timeout: 15000 });
+          await page.waitForFunction(() => {
+            const wheel = document.querySelector('#control-paint-colour');
+            return wheel?.dataset.userSelected === 'true' && window.__optimumAppearance?.state?.()?.male?.clothingColor === '#abc123' && window.__optimumAppearance?.partsState?.()?.male?.clothingColor === '#abc123';
+          }, null, { timeout: 15000 });
           await page.locator('#viewer-parts-sex').selectOption('female');
           if (!(await page.locator('#apparel-panel [data-widget-id="appearance-female-parts"]').isVisible()) || await page.locator('#apparel-panel [data-widget-id="appearance-male-parts"]').isVisible()) throw new Error('The Parts & Apparel appearance widget must still switch to Female when Female is selected.');
           if (errors.length) throw new Error('Universal paint colour browser errors: ' + errors.join(' | '));
