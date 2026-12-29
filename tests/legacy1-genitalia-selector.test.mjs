@@ -53,6 +53,10 @@ test("Weld Mesh joins the placed assembly to its category bone and preserves tha
   assert.match(main, /resolveCategoryAnchorBone\(maleRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
   assert.match(main, /resolveCategoryAnchorBone\(bodyRoot,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
   assert.match(main, /mesh\.quaternion\.fromArray\(record\.anchorTransform\.quaternion/);
+  const restore = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
+  assert.match(restore, /resolveCategoryAnchorBone\(root,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
+  assert.match(restore, /group\.quaternion\.fromArray\(record\.anchorTransform\.quaternion/);
+  assert.match(restore, /record\.modelId&&activeModelId&&record\.modelId!==activeModelId/);
   assert.match(main, /Choose the new part's category before welding/);
   assert.doesNotMatch(await read("../optimum-3d-editor/index.html"), /id="weld-position-[xyz]"/);
 });
