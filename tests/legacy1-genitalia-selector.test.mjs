@@ -9,13 +9,13 @@ test("saved genitalia components are moved out of the Male sidebar and into Mode
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.doesNotMatch(html, /data-widget-id="parts-library"/);
   assert.match(html, /<section class="viewer-part-selector" id="viewer-part-selector"/);
-  assert.match(html, /<label>Genitalia<select id="viewer-part-genitalia"/);
+  assert.match(html, /<label>Model Parts<select id="viewer-part-genitalia"/);
   assert.match(html, /<div hidden aria-hidden="true"><select id="model-part-library"/);
   assert.match(main, /function appendSavedGenitaliaOptions\(select,sex\)/);
   const helper = main.slice(main.indexOf("function appendSavedGenitaliaOptions"), main.indexOf("function refreshViewerPartSelectors"));
   for (const store of ["readBodyComponents()", "readCreatedParts()", "readPartsSaves()"]) assert.ok(helper.includes(store));
-  assert.match(helper, /record\.category==="genitalia"\|\|target==="legacy-1"\|\|target==="external"/);
-  assert.match(helper, /group\.label="Saved genitalia components"/);
+  assert.match(helper, /target==="male-body"\|\|target==="legacy-1"\|\|target==="external"/);
+  assert.match(helper, /group\.label="Saved model parts and edits"/);
   assert.ok(main.includes("if(kind===\"genitalia\"&&/^(body|created|saved):[0-9]+$/.test(select.value))"));
   assert.match(main, /\$\("#model-part-attach"\)\?\.click\(\)/);
 });
