@@ -3281,6 +3281,8 @@ resize();animate();void loadMaleModel();
   };
   const stageChoice=document.getElementById("stage-model-choice");
   const stageRefreshChoices=()=>{const previous=stageChoice.value;stageChoice.innerHTML='<option value="male">Current male model</option><option value="female">Current female model</option>';stageProfiles().forEach((profile,index)=>{const option=document.createElement("option");option.value="profile:"+index;option.textContent=(profile.section==="female"?"Saved female · ":"Saved male · ")+profile.name;stageChoice.append(option);});if([...stageChoice.options].some(option=>option.value===previous))stageChoice.value=previous;};
+  window.addEventListener("optimum-created-parts-updated",stageRefreshParts);
+  window.addEventListener("optimum-created-parts-updated",stageRefreshChoices);
   stageRefreshChoices();
   document.getElementById("stage-add-model").addEventListener("click",async()=>{const value=stageChoice.value;if(value.startsWith("profile:")){const profile=stageProfiles()[Number(value.slice(8))];if(!profile){stageStatus.textContent="That saved model could not be found on this device.";return;}await stageAdd(profile.section==="female"?"female":"male",profile);}else await stageAdd(value);});
   document.getElementById("stage-add-part").addEventListener("click",()=>{const record=stageCreatedParts()[Number(stagePartChoice.value)];if(!record){stageStatus.textContent="Choose a saved created part first.";return;}stageAddPart(record);});
@@ -4172,7 +4174,7 @@ function select(tab){
    records.splice(index,1);
    localStorage.setItem(store.key,JSON.stringify(records));
    if(kind==="body"&&record.payloadKey)try{await deleteBodyComponentPayload(record.payloadKey);}catch(error){console.warn("The component entry was deleted, but its unused offline payload could not be cleaned up.",error);}
-   populateCreatedParts();populateBodyComponents();populatePartsSaves();refreshComponentLibrary();stageRefreshChoices();
+   populateCreatedParts();populateBodyComponents();populatePartsSaves();refreshViewerPartSelectors();
    window.dispatchEvent(new Event("optimum-created-parts-updated"));
    if(customDeleteStatus)customDeleteStatus.textContent="Deleted “"+label+"” from this device's custom library.";
    refreshCustomDeleteList();
