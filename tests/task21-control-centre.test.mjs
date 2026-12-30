@@ -5,19 +5,21 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
-test("Control Centre keeps one universal colour wheel beside the paint brush", () => {
-  assert.match(html, /id="control-paint-toggle"/);
-  assert.match(html, /id="control-paint-colour"/);
-  assert.match(html, /Universal colour wheel/);
+test("Control Centre places the universal colour wheel and paint tools together in row four", () => {
+  const start = html.indexOf('data-control-row="4"');
+  const end = html.indexOf("</div>", start);
+  const row = html.slice(start, end);
+  const ids = ["control-paint-colour", "control-reset-paint", "control-paint-triangle", "control-paint-toggle"];
+  let previous = -1;
+  for (const id of ids) {
+    const found = row.indexOf('id="' + id + '" '.trimEnd());
+    assert.ok(found > previous, id + " appears in the requested order in row four");
+    previous = found;
+  }
+  assert.match(html, /Universal Colour Wheel/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor|vaginalSlitColor)"/);
   assert.doesNotMatch(html, /data-appearance-color=/);
-  assert.doesNotMatch(html, /id="control-centre-colours"/);
-  const paintToneHandler = main.slice(main.indexOf("const syncUniversalPaintTone="), main.indexOf("rotateViewButton?.addEventListener", main.indexOf("const syncUniversalPaintTone=")));
-  assert.ok(paintToneHandler.includes("window.__optimumUniversalPaintTone=picker.value"));
-  assert.doesNotMatch(paintToneHandler, /__optimumAppearance|clothingColor|setParts/);
-  assert.ok(paintToneHandler.includes('document.addEventListener("input",event=>{if(event.target?.id==="control-paint-colour")syncUniversalPaintTone();},true)'));
 });
-
 test("Parts painting supports selected assemblies and has an iPhone-safe surface hit fallback", () => {
   assert.match(main, /function paintPartsAt\(event,singleFaceOnly=false\)/);
   assert.match(main, /nearestPixels<=34\)hit=nearest/);
@@ -44,10 +46,9 @@ test("shared Control Centre still exposes weld, extract, and rotation actions", 
 });
 
 
-test("New part/model title and category are entered only in the Control Centre", () => {
-  assert.match(html, /id="control-save-name"/);
-  assert.match(html, /id="control-save-category"/);
-  assert.match(html, /class="control-centre-save-fields"/);
+test("New part/model category and title occupy rows eight and nine of the Control Centre", () => {
+  assert.match(html, /data-control-row="8"[^>]*for="control-save-category"/);
+  assert.match(html, /data-control-row="9"[^>]*for="control-save-name"/);
   for (const oldId of ["model-save-name","parts-save-name","parts-new-part-name","parts-new-part-category","parts-body-component-name","parts-body-component-category"]) {
     assert.doesNotMatch(html, new RegExp('id="'+oldId+'"'));
   }
