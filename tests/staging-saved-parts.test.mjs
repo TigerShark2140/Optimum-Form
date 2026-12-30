@@ -225,7 +225,8 @@ test("Parts appearance widgets enforce exclusive Male/Female visibility",()=>{
 test("Staging diagnostics expose rig identity and compare independence only between full models",()=>{
  assert.match(main,/stageId:item\.stageId\|\|null/);
  assert.match(main,/rigModelRef:item\.rigModelRef\|\|null/);
- assert.match(main,/skeletonBoneNames:\[\.\.\.skeletons\.values\(\)\]/);\n assert.match(main,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
+ assert.match(main,/skeletonBoneNames:\[\.\.\.skeletons\.values\(\)\]/);
+ assert.match(main,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
  assert.match(main,/rigBindMatrix:item\.rigBinding\?\.mesh\.bindMatrix\.elements\.slice\(\)\|\|null/);
  assert.match(main,/rigBound:!!item\.rigBinding/);
  assert.match(main,/rigSharesHostSkeleton=model\.kind==="part"&&model\.rigBound/);
