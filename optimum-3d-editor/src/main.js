@@ -3252,7 +3252,7 @@ resize();animate();void loadMaleModel();
    if(stageItems.length>=12){stageStatus.textContent="A scene is limited to twelve total objects for iPhone performance.";return null;}
    const skinIndices=record.geometry.skinIndices,skinWeights=record.geometry.skinWeights,hasSkin=Array.isArray(skinIndices)&&Array.isArray(skinWeights),needsRig=hasSkin||!!record.anchorBoneName;
    if(Boolean(skinIndices)!==Boolean(skinWeights)){stageStatus.textContent="That saved part has incomplete skin weights and cannot be staged safely.";return null;}
-   let rigItem=null,anchorBone=null,skeleton=null,referenceMesh=null;
+   const mappedSkinIndices=[]; let rigItem=null,anchorBone=null,skeleton=null,referenceMesh=null;
    if(needsRig){
     const matchingRigs=stageItems.filter(item=>item.kind!=="part"&&item.sex===record.sex&&item.modelId===record.modelId);
     rigItem=rigModelRef?.stageId?matchingRigs.find(item=>item.stageId===rigModelRef.stageId):stageSelected&&matchingRigs.includes(stageSelected)?stageSelected:matchingRigs.length===1?matchingRigs[0]:null;
@@ -3266,7 +3266,7 @@ resize();animate();void loadMaleModel();
      const boneNames=candidate?.names||[],stageBoneIndex=new Map(boneNames.map((name,index)=>[name,index]));
      const boneIndexMap=sourceBoneNames.map(name=>stageBoneIndex.get(name));
      if(!skeleton||!referenceMesh||!sourceBoneNames.length||new Set(sourceBoneNames).size!==sourceBoneNames.length||boneIndexMap.some(index=>!Number.isInteger(index))){stageStatus.textContent="This saved part uses a different skeleton from the staged model. Add its original model version first.";return null;}
-     const mappedSkinIndices=skinIndices.map(index=>boneIndexMap[index]);
+     mappedSkinIndices.push(...skinIndices.map(index=>boneIndexMap[index]));
      if(skinIndices.length!==positions.length/3*4||skinWeights.length!==skinIndices.length||skinIndices.some(value=>!Number.isInteger(value)||value<0||value>=sourceBoneNames.length)||mappedSkinIndices.some(value=>!Number.isInteger(value))||skinWeights.some(value=>!Number.isFinite(value)||value<0)){stageStatus.textContent="The saved part's skin weights do not match the staged skeleton.";return null;}
      for(let vertex=0;vertex<positions.length/3;vertex++){const offset=vertex*4,sum=skinWeights[offset]+skinWeights[offset+1]+skinWeights[offset+2]+skinWeights[offset+3];if(!(sum>0)||Math.abs(sum-1)>.001){stageStatus.textContent="The saved part contains invalid bone weights and cannot be staged safely.";return null;}}
     }else{
