@@ -21,6 +21,8 @@ on:
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
+      - 'tests/editor-skin-appearance.test.mjs'
+      - 'tests/task204-overlay-models.test.mjs'
   pull_request:
     branches: [development, main]
     paths:
@@ -39,6 +41,8 @@ on:
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
+      - 'tests/editor-skin-appearance.test.mjs'
+      - 'tests/task204-overlay-models.test.mjs'
   workflow_dispatch:
 
 # Superseded editor commits should not consume another full test run.
@@ -104,4 +108,166 @@ jobs:
             tests/skin-texture-assets.test.mjs \
             tests/task5-parts-standalone-preview.test.mjs \
             tests/torso-head-source-rig-integrity.test.mjs \
-            tests/staging-saved-parts.test.mjs
+            tests/staging-saved-parts.test.mjs \
+            tests/editor-skin-appearance.test.mjs \
+            tests/task204-overlay-models.test.mjs
+
+  editor-staging-browser:
+    needs: editor-quick-checks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Editor source and required runtime assets
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Prepare isolated Editor browser package
+        run: |
+          set -euo pipefail
+          mkdir -p dist/assets/vendor/three/examples/jsm/{loaders,controls,libs,utils} dist/assets/anatomy editor-source
+          BASE="https://cdn.jsdelivr.net/npm/three@0.180.0"
+          curl --fail --location --retry 5 "$BASE/build/three.module.js" -o dist/assets/vendor/three/three.module.js
+          curl --fail --location --retry 5 "$BASE/build/three.core.js" -o dist/assets/vendor/three/three.core.js
+          curl --fail --location --retry 5 "$BASE/examples/jsm/loaders/GLTFLoader.js" -o dist/assets/vendor/three/examples/jsm/loaders/GLTFLoader.js
+          curl --fail --location --retry 5 "$BASE/examples/jsm/controls/OrbitControls.js" -o dist/assets/vendor/three/examples/jsm/controls/OrbitControls.js
+          curl --fail --location --retry 5 "$BASE/examples/jsm/libs/meshopt_decoder.module.js" -o dist/assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js
+          curl --fail --location --retry 5 "$BASE/examples/jsm/utils/BufferGeometryUtils.js" -o dist/assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js
+          curl --fail --location --retry 5 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb" -o dist/assets/anatomy/anatomy-male.glb
+          curl --fail --location --retry 5 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-female.glb" -o dist/assets/anatomy/anatomy-female.glb
+          curl --fail --location --retry 5 "https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/27581152ce55ea8eec81400953961650d62e21b3/packages/human-body/assets/male/skin.glb" -o dist/assets/anatomy/body-skin.glb
+          cp -R optimum-3d-editor editor-source/optimum-3d-editor
+          cp -R optimum-3d-editor dist/optimum-3d-editor
+          npm install --no-save --prefix editor-source/optimum-3d-editor @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer
+          node editor-source/optimum-3d-editor/scripts/strip-skeleton-assets.mjs dist/assets/anatomy dist/optimum-3d-editor/assets/anatomy
+          cp dist/assets/anatomy/body-skin.glb dist/optimum-3d-editor/assets/anatomy/body-skin.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/anatomy-male.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/anatomy-female.glb
+          test -s dist/optimum-3d-editor/assets/anatomy/body-skin.glb
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --prefix /tmp/optimum-editor-playwright playwright@latest
+          /tmp/optimum-editor-playwright/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser test rigged Staging part save, movement and reload
+        run: |
+          python3 -m http.server 8766 --directory "$GITHUB_WORKSPACE/dist" >/tmp/optimum-editor-staging-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8766/optimum-3d-editor/ >/dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then cat /tmp/optimum-editor-staging-http.log; exit 1; fi
+          cd /tmp/optimum-editor-playwright
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+          const page = await browser.newPage({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.stack || error.message));
+          page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+          page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
+          await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+          try {
+            await page.waitForFunction(() => {
+              const status = document.querySelector('#app-state')?.textContent || '';
+              return Boolean(window.__optimum3DEditor) || status.toLowerCase().includes('failed') || status.toLowerCase().includes('unavailable');
+            }, null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              appState: document.querySelector('#app-state')?.textContent || '',
+              editor: window.__optimum3DEditor || null,
+              maleProgress: window.__optimum3DMale?.lastLoadProgress || null,
+              maleError: window.__optimum3DMale?.lastLoadError || null,
+              canvas: Boolean(document.querySelector('#model-canvas')),
+              moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(script => script.src)
+            }));
+            throw new Error('Editor startup timed out: ' + JSON.stringify({ diagnostic, browserErrors: errors, timeout: error.message }));
+          }
+          const startup = await page.evaluate(() => {
+            const appState = document.querySelector('#app-state')?.textContent || '';
+            return { ready: Boolean(window.__optimum3DEditor) && window.__optimum3DEditor.ready !== false, appState, editorError: window.__optimum3DEditor?.error || null };
+          });
+          if (!startup.ready) throw new Error('Editor startup failed: ' + JSON.stringify(startup));
+
+          await page.locator('#control-save-name').fill('CI saved male');
+          await page.locator('#control-save-new').click();
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
+          await page.waitForFunction(() => document.querySelectorAll('#model-saved-list option').length === 2, null, { timeout: 15000 });
+          await page.locator('#staging-tab').tap();
+          await page.waitForFunction(() => document.querySelector('#staging-tab')?.getAttribute('aria-selected') === 'true');
+          await page.locator('#stage-add-model').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 2, null, { timeout: 15000 });
+          await page.locator('#stage-model-choice').selectOption('profile:0');
+          await page.locator('#stage-add-model').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 3, null, { timeout: 15000 });
+          const beforePart = await page.evaluate(() => window.__optimum3DStaging?.state());
+          const hostIndex = beforePart?.models.findIndex(model => model.name === 'CI saved male' && model.kind !== 'part') ?? -1;
+          const riggedPartSeed = await page.evaluate(() => {
+            const state = window.__optimum3DStaging?.state();
+            const host = state?.models.find(model => model.name === 'CI saved male' && model.kind !== 'part');
+            const boneNames = host?.skeletonBoneNames?.filter(names => names.length).sort((a, b) => b.length - a.length)[0];
+            if (!host || !boneNames?.length) return { ok: false, reason: 'saved Male skeleton is unavailable' };
+            const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-created-parts-v1') || '[]');
+            rows.push({
+              version: 6, name: 'CI Rigged Staged Part', category: 'genitalia', sex: 'male', target: 'male-body', modelId: host.modelId,
+              anchorBoneName: '', anchorCategory: 'genitalia',
+              anchorTransform: { position: [0,0,0], quaternion: [0,0,0,1], scale: [1,1,1] },
+              geometry: {
+                positions: [-0.01,0,0, 0.01,0,0, 0,0.02,0],
+                skinIndices: Array(12).fill(0),
+                skinWeights: [1,0,0,0, 1,0,0,0, 1,0,0,0],
+                skeletonBoneNames: boneNames
+              },
+              triangleCount: 1, sourceCount: 1
+            });
+            localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify(rows));
+            window.dispatchEvent(new Event('optimum-created-parts-updated'));
+            return { ok: true, modelId: host.modelId, boneCount: boneNames.length };
+          });
+          if (!riggedPartSeed.ok || hostIndex < 0) throw new Error('Could not prepare the saved rigged part: ' + JSON.stringify(riggedPartSeed));
+          await page.locator('#stage-model-list').selectOption(String(hostIndex));
+          await page.locator('#stage-part-choice').selectOption('0');
+          const beforeAddPartStatus = await page.locator('#stage-status').textContent();
+          await page.locator('#stage-add-part').click();
+          await page.waitForFunction(previous => document.querySelectorAll('#stage-model-list option').length === 4 || (document.querySelector('#stage-status')?.textContent || '') !== previous, beforeAddPartStatus, { timeout: 15000 }).catch(async error => {
+            const diagnostic = await page.evaluate(browserErrors => ({
+              status: document.querySelector('#stage-status')?.textContent || '',
+              partChoice: document.querySelector('#stage-part-choice')?.value || '',
+              partOptions: [...(document.querySelector('#stage-part-choice')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
+              selectedObject: document.querySelector('#stage-model-list')?.value || '',
+              objects: [...(document.querySelector('#stage-model-list')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
+              savedParts: JSON.parse(localStorage.getItem('optimum-3d-editor-created-parts-v1') || '[]').map(row => ({ name: row.name, vertices: row.geometry?.positions?.length, indices: row.geometry?.skinIndices?.length, weights: row.geometry?.skinWeights?.length, bones: row.geometry?.skeletonBoneNames?.length })),
+              state: window.__optimum3DStaging?.state(),
+              browserErrors
+            }), errors);
+            throw new Error('Saved rigged part was not added: ' + JSON.stringify(diagnostic) + ' | ' + error.message);
+          });
+          const attached = await page.evaluate(() => window.__optimum3DStaging?.state());
+          const host = attached?.models.find(model => model.name === 'CI saved male' && model.kind !== 'part');
+          const part = attached?.models.find(model => model.name === 'CI Rigged Staged Part');
+          if (!attached || attached.count !== 3 || !attached.independentRigs || !part || part.skinnedMeshes !== 1 || !part.rigBound || !part.rigSharesHostSkeleton || part.rigModelRef?.stageId !== host?.stageId || !part.rigBindMatrix) throw new Error('Rigged saved part did not bind to the exact staged model: ' + JSON.stringify(attached));
+          const originalBind = part.rigBindMatrix;
+          await page.locator('#stage-x').evaluate(el => { el.value = '0.55'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+          const moved = await page.evaluate(() => window.__optimum3DStaging?.state()?.models.find(model => model.name === 'CI Rigged Staged Part'));
+          if (!moved || Math.abs(moved.position[0] - 0.55) > 0.01 || JSON.stringify(moved.rigBindMatrix) === JSON.stringify(originalBind)) throw new Error('Moving the rigged part did not update its bind offset: ' + JSON.stringify(moved));
+          await page.locator('#stage-scene-name').fill('CI rigged Staging scene');
+          await page.locator('#stage-save-scene').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-scene-list option').length === 2, null, { timeout: 15000 });
+          await page.locator('#stage-model-list').selectOption(String(hostIndex));
+          await page.locator('#stage-remove-model').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 2, null, { timeout: 15000 });
+          await page.locator('#stage-load-scene').click();
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 90000 });
+          const restored = await page.evaluate(() => window.__optimum3DStaging?.state());
+          const restoredHost = restored?.models.find(model => model.name === 'CI saved male' && model.kind !== 'part');
+          const restoredPart = restored?.models.find(model => model.name === 'CI Rigged Staged Part');
+          if (!restored || restored.count !== 3 || !restoredPart || restoredPart.skinnedMeshes !== 1 || !restoredPart.rigBound || !restoredPart.rigSharesHostSkeleton || restoredPart.rigModelRef?.stageId !== restoredHost?.stageId || Math.abs(restoredPart.position[0] - 0.55) > 0.01) throw new Error('Scene reload did not restore the rigged part, exact skeleton binding and moved transform: ' + JSON.stringify(restored));
+          const savedRows = await page.evaluate(() => JSON.parse(localStorage.getItem('optimum-3d-editor-scenes-v1') || '[]'));
+          const savedItem = savedRows.find(scene => scene.name === 'CI rigged Staging scene')?.items?.find(item => item.kind === 'part');
+          if (!savedItem || savedItem.rotation?.length !== 3 || savedItem.rigModelRef?.stageId !== restoredHost?.stageId) throw new Error('Saved scene did not serialize the rigged part reference and XYZ rotation triple: ' + JSON.stringify(savedItem));
+          if (errors.length) throw new Error('Staging browser errors: ' + errors.join(' | '));
+          console.log('EDITOR_RIGGED_STAGING_BROWSER_TEST', JSON.stringify({ skeletonBones: riggedPartSeed.boneCount, independentPartMovement: true, bindOffsetUpdated: true, sceneReloadRestoredBinding: true }));
+          await browser.close();
+          NODE
