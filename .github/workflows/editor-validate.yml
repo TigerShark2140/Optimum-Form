@@ -229,8 +229,9 @@ jobs:
           if (!riggedPartSeed.ok || hostIndex < 0) throw new Error('Could not prepare the saved rigged part: ' + JSON.stringify(riggedPartSeed));
           await page.locator('#stage-model-list').selectOption(String(hostIndex));
           await page.locator('#stage-part-choice').selectOption('0');
+          const beforeAddPartStatus = await page.locator('#stage-status').textContent();
           await page.locator('#stage-add-part').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4 || (document.querySelector('#stage-status')?.textContent || '').length > 0 && !document.querySelector('#stage-status')?.textContent?.startsWith('Add male'), null, { timeout: 15000 }).catch(async error => {
+          await page.waitForFunction(previous => document.querySelectorAll('#stage-model-list option').length === 4 || (document.querySelector('#stage-status')?.textContent || '') !== previous, beforeAddPartStatus, { timeout: 15000 }).catch(async error => {
             const diagnostic = await page.evaluate(() => ({
               status: document.querySelector('#stage-status')?.textContent || '',
               partChoice: document.querySelector('#stage-part-choice')?.value || '',
