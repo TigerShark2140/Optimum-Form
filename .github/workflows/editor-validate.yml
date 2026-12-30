@@ -230,7 +230,18 @@ jobs:
           await page.locator('#stage-model-list').selectOption(String(hostIndex));
           await page.locator('#stage-part-choice').selectOption('0');
           await page.locator('#stage-add-part').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4, null, { timeout: 15000 });
+          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4 || (document.querySelector('#stage-status')?.textContent || '').length > 0 && !document.querySelector('#stage-status')?.textContent?.startsWith('Add male'), null, { timeout: 15000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              status: document.querySelector('#stage-status')?.textContent || '',
+              partChoice: document.querySelector('#stage-part-choice')?.value || '',
+              partOptions: [...(document.querySelector('#stage-part-choice')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
+              selectedObject: document.querySelector('#stage-model-list')?.value || '',
+              objects: [...(document.querySelector('#stage-model-list')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
+              savedParts: JSON.parse(localStorage.getItem('optimum-3d-editor-created-parts-v1') || '[]').map(row => ({ name: row.name, vertices: row.geometry?.positions?.length, indices: row.geometry?.skinIndices?.length, weights: row.geometry?.skinWeights?.length, bones: row.geometry?.skeletonBoneNames?.length })),
+              state: window.__optimum3DStaging?.state()
+            }));
+            throw new Error('Saved rigged part was not added: ' + JSON.stringify(diagnostic) + ' | ' + error.message);
+          });
           const attached = await page.evaluate(() => window.__optimum3DStaging?.state());
           const host = attached?.models.find(model => model.name === 'CI saved male' && model.kind !== 'part');
           const part = attached?.models.find(model => model.name === 'CI Rigged Staged Part');
