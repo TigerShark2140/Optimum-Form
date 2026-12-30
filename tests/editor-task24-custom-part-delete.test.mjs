@@ -7,7 +7,7 @@ const main = readFileSync(new URL("../optimum-3d-editor/src/main.js", import.met
 
 test("Parts & Apparel includes a dedicated custom-part deletion widget", () => {
   assert.match(html, /id="parts-delete-widget"/);
-  assert.match(html, /id="parts-delete-list"/);
+  assert.match(html, /id="parts-delete-list"/);\n  assert.match(html, /Select custom parts to delete/);
   assert.match(html, /id="parts-delete-selected"/);
   assert.match(html, /Built-in parts and default models are protected/);
 });
@@ -22,7 +22,7 @@ test("deletion requires confirmation and only removes the selected custom-librar
   assert.match(main, /window\.confirm\("Delete/);
   assert.match(main, /records\.splice\(index,1\)/);
   assert.match(main, /localStorage\.setItem\(store\.key,JSON\.stringify\(records\)\)/);
-  assert.match(main, /Models and parts already loaded in a scene will not be changed/);
+  assert.match(main, /Models and parts already loaded in a scene will not be changed/);\n  assert.match(main, /localStorage\\.setItem\\(store\\.key,JSON\\.stringify\\(records\\)\\)/);
 });
 
 test("deleting a saved body component also cleans up its IndexedDB payload", () => {
