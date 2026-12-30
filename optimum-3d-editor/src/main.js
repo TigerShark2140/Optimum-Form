@@ -4149,38 +4149,53 @@ function select(tab){
  const customDeleteList=$("#parts-delete-list"),customDeleteButton=$("#parts-delete-selected"),customDeleteStatus=$("#parts-delete-status");
  function refreshCustomDeleteList(){
   if(!customDeleteList)return;
-  const previous=customDeleteList.value,items=[];
+  const selected=new Set([...customDeleteList.querySelectorAll("input:checked")].map(input=>input.value)),items=[];
   readCreatedParts().forEach((item,index)=>items.push({value:"created:"+index,label:(item.name||"Unnamed part")+" · Created part"}));
   readBodyComponents().forEach((item,index)=>items.push({value:"body:"+index,label:(item.name||"Unnamed component")+" · "+(item.sex||"Body")+" component"}));
   readPartsSaves().forEach((item,index)=>items.push({value:"edit:"+index,label:(item.name||"Unnamed edit")+" · Saved edit"}));
-  customDeleteList.innerHTML="";
-  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=items.length?"Choose a custom item to delete":"No custom items available";customDeleteList.append(placeholder);
-  for(const item of items){const option=document.createElement("option");option.value=item.value;option.textContent=item.label;customDeleteList.append(option);}
-  if(items.some(item=>item.value===previous))customDeleteList.value=previous;
-  if(customDeleteButton)customDeleteButton.disabled=!customDeleteList.value;
+  customDeleteList.replaceChildren();
+  if(!items.length){const empty=document.createElement("p");empty.className="note";empty.textContent="No custom items available";customDeleteList.append(empty);}
+  for(const item of items){
+   const label=document.createElement("label");label.style.cssText="display:flex;align-items:center;gap:9px;padding:7px 3px;min-height:34px;border-bottom:1px solid var(--line);";
+   const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=item.value;checkbox.checked=selected.has(item.value);checkbox.dataset.customDeleteChoice="true";
+   const caption=document.createElement("span");caption.textContent=item.label;label.append(checkbox,caption);customDeleteList.append(label);
+  }
+  if(customDeleteButton)customDeleteButton.disabled=!customDeleteList.querySelector("input:checked");
  }
- customDeleteList?.addEventListener("change",()=>{if(customDeleteButton)customDeleteButton.disabled=!customDeleteList.value;});
+ customDeleteList?.addEventListener("change",()=>{if(customDeleteButton)customDeleteButton.disabled=!customDeleteList.querySelector("input:checked");});
  customDeleteButton?.addEventListener("click",async()=>{
-  const choice=String(customDeleteList?.value||"");if(!choice)return;
-  const [kind,indexText]=choice.split(":"),index=Number(indexText);
-  if(!Number.isInteger(index)||index<0)return;
+  const choices=[...customDeleteList.querySelectorAll("input:checked")].map(input=>String(input.value));
+  if(!choices.length)return;
   const stores={created:{key:partsCreatedKey,read:readCreatedParts},body:{key:bodyPartsKey,read:readBodyComponents},edit:{key:partsSavesKey,read:readPartsSaves}};
-  const store=stores[kind];if(!store)return;
-  const records=store.read(),record=records[index];if(!record)return;
-  const label=record.name||"Unnamed custom item";
-  if(!window.confirm("Delete “"+label+"” from your custom library on this device? This cannot be undone. Models and parts already loaded in a scene will not be changed."))return;
-  customDeleteButton.disabled=true;if(customDeleteStatus)customDeleteStatus.textContent="Deleting “"+label+"”…";
+  const grouped=new Map(),payloadKeys=[],labels=[];
+  for(const choice of choices){
+   const [kind,indexText]=choice.split(":"),index=Number(indexText),store=stores[kind];
+   if(!store||!Number.isInteger(index)||index<0)continue;
+   const records=grouped.has(kind)?grouped.get(kind).records:store.read();
+   const record=records[index];if(!record)continue;
+   if(!grouped.has(kind))grouped.set(kind,{store,records,indices:[]});
+   grouped.get(kind).indices.push(index);labels.push(record.name||"Unnamed custom item");
+   if(kind==="body"&&record.payloadKey)payloadKeys.push(record.payloadKey);
+  }
+  if(!labels.length)return;
+  const summary=labels.length===1?"Delete “"+labels[0]+"”":"Delete these "+labels.length+" custom items: "+labels.join(", ");
+  if(!window.confirm(summary+" from your custom library on this device? This cannot be undone. Built-in parts and default models are protected. Models and parts already loaded in a scene will not be changed."))return;
+  customDeleteButton.disabled=true;if(customDeleteStatus)customDeleteStatus.textContent="Deleting "+labels.length+" custom item(s)…";
+  const previousValues=new Map([...grouped.values()].map(({store})=>[store.key,localStorage.getItem(store.key)]));
   try{
-   records.splice(index,1);
-   localStorage.setItem(store.key,JSON.stringify(records));
-   if(kind==="body"&&record.payloadKey)try{await deleteBodyComponentPayload(record.payloadKey);}catch(error){console.warn("The component entry was deleted, but its unused offline payload could not be cleaned up.",error);}
+   for(const {store,records,indices} of grouped.values()){
+    for(const index of [...new Set(indices)].sort((a,b)=>b-a))records.splice(index,1);
+    localStorage.setItem(store.key,JSON.stringify(records));
+   }
+   for(const payloadKey of payloadKeys)try{await deleteBodyComponentPayload(payloadKey);}catch(error){console.warn("A deleted component's unused offline payload could not be cleaned up.",error);}
    populateCreatedParts();populateBodyComponents();populatePartsSaves();refreshViewerPartSelectors();
    window.dispatchEvent(new Event("optimum-created-parts-updated"));
-   if(customDeleteStatus)customDeleteStatus.textContent="Deleted “"+label+"” from this device's custom library.";
+   if(customDeleteStatus)customDeleteStatus.textContent="Deleted "+labels.length+" custom item(s) from this device's library.";
    refreshCustomDeleteList();
   }catch(error){
-   if(customDeleteStatus)customDeleteStatus.textContent="Could not delete this item: "+(error?.message||String(error));
-   customDeleteButton.disabled=!customDeleteList?.value;
+   for(const [key,value] of previousValues){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(rollbackError){console.error("Could not restore a custom library after a failed deletion.",rollbackError);}}
+   if(customDeleteStatus)customDeleteStatus.textContent="Could not complete deletion: "+(error?.message||String(error));
+   refreshCustomDeleteList();
   }
  });
  window.addEventListener("optimum-created-parts-updated",refreshCustomDeleteList);
