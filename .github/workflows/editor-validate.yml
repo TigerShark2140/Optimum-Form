@@ -192,7 +192,7 @@ jobs:
           if (!startup.ready) throw new Error('Editor startup failed: ' + JSON.stringify(startup));
 
           await page.locator('#control-save-name').fill('CI saved male');
-          await page.locator('#model-save').click();
+          await page.locator('#control-save-new').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           await page.waitForFunction(() => document.querySelectorAll('#model-saved-list option').length === 2, null, { timeout: 15000 });
           await page.locator('#staging-tab').tap();
