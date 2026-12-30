@@ -2880,12 +2880,14 @@ function createSavedEditAssemblyItem(save,sourceRoot,sourceMeshes){
  const relativeMatrix=sourceRoot.matrixWorld.clone().invert().multiply(source.matrixWorld);
  const savedPosition=new THREE.Vector3(...(save.rootPosition||[0,0,0])),savedRotation=new THREE.Euler(...(save.rootRotation||[0,0,0])),savedScale=new THREE.Vector3(...(save.rootScale||[1,1,1]));
  const savedRootMatrix=new THREE.Matrix4().compose(savedPosition,new THREE.Quaternion().setFromEuler(savedRotation),savedScale);
+ sourceRoot.parent?.updateWorldMatrix(true,false);
+ const parentMatrix=sourceRoot.parent?.matrixWorld?.clone()||new THREE.Matrix4();
  const geometry=(source.userData?.partsBaseGeometry||source.geometry).clone();
+ geometry.applyMatrix4(parentMatrix.multiply(savedRootMatrix).multiply(relativeMatrix));
  const material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material?.clone();
  const mesh=new THREE.Mesh(geometry,material);
  mesh.name=save.name||source.name||"Saved edited part";
  mesh.userData={...source.userData,partsBaseGeometry:geometry.clone(),partsBasePaintMask:source.userData?.partsBasePaintMask?.slice?.()||null,partsErasedFaces:new Set(data.erased||[]),userAddedPart:true,savedEditCopy:true};
- mesh.geometry.applyMatrix4(savedRootMatrix.multiply(relativeMatrix));
  mesh.position.set(0,0,0);mesh.rotation.set(0,0,0);mesh.scale.set(1,1,1);
  ensurePartsBase(mesh);mesh.userData.partsErasedFaces=new Set(data.erased||[]);
  restorePartsPaint(mesh,data);rebuildPartsGeometry(mesh);
