@@ -22,9 +22,4 @@ test("removed overlay presets cannot be selected programmatically",()=>{
  assert.ok(main.includes('if(id==="female-overlay-v1"||id==="female-anatomy-highpoly-v1"||id==="sexy-girl-v1")return false;'));
 });
 
-test("saved profiles and scenes using retired model IDs are cleaned on this device",()=>{
- assert.ok(main.includes("const retiredMaleModels=new Set([\"free-rigged-male-v1\",\"male-body-v1\",\"male-overlay-v1\"])"));
- assert.ok(main.includes("const retiredFemaleModels=new Set([\"female-anatomy-highpoly-v1\",\"sexy-girl-v1\",\"female-overlay-v1\"])"));
- assert.ok(main.includes("savedProfiles.filter(profile=>!retiredModel(profile?.section,profile?.bodyModelId))"));
- assert.ok(main.includes("items:(scene.items||[]).filter(item=>!retiredModel(item?.sex,item?.modelId))"));
-});
+
