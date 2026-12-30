@@ -233,5 +233,5 @@ test("Staging scene saves only named pivots and body joints that can be restored
  const saveStart=staging.indexOf('document.getElementById("stage-save-scene")');
  const save=staging.slice(saveStart,staging.indexOf('document.getElementById("stage-load-scene")',saveStart));
  assert.match(save,/pivots:stagePivots\(item\.sex\)\.all\.filter\(source=>typeof source\.name==="string"&&source\.name\.length>0\)/);
- assert.match(save,/femalePosingBody:malePosingBody\)\?\.all\?\.filter\(source=>typeof source\.name==="string"&&source\.name\.length>0\)/);
+ assert.ok(save.includes('(item.sex==="female"?femalePosingBody:malePosingBody)?.all?.filter(source=>typeof source.name==="string"&&source.name.length>0)'));
 });
