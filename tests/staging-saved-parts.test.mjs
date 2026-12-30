@@ -138,8 +138,8 @@ test("Staging binds saved welded skin to the matching model's cloned skeleton",(
  assert.match(add,/new THREE\.SkinnedMesh\(geometry,material\)/);
  assert.match(add,/const boneIndexMap=sourceBoneNames\.map\(name=>stageBoneIndex\.get\(name\)\)/);
  assert.match(add,/new Set\(sourceBoneNames\)\.size!==sourceBoneNames\.length/);
- assert.doesNotMatch(add,/boneNames\\.length!==sourceBoneNames\\.length/);
- assert.match(add,/boneIndexMap\\.some\\(index=>!Number\\.isInteger\\(index\\)\\)/);
+ assert.doesNotMatch(add,/boneNames\.length!==sourceBoneNames\.length/);
+ assert.match(add,/boneIndexMap\.some\(index=>!Number\.isInteger\(index\)\)/);
  assert.match(add,/const mappedSkinIndices=skinIndices\.map\(index=>boneIndexMap\[index\]\)/);
  assert.match(add,/new THREE\.Uint16BufferAttribute\(mappedSkinIndices,4\)/);
  assert.match(add,/rigItem\.root\.add\(root\)/);
