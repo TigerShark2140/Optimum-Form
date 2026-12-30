@@ -22,6 +22,13 @@ test("custom model parts and STL parts have separate dropdowns and Add Part butt
   assert.ok(js.includes('$("#viewer-model-part-add")?.addEventListener("click"'));
   assert.ok(js.includes("addViewerPart(choiceOverride=null)"));
 });
+test("Model Parts Add Part restores saved edit snapshots in their matching viewer target", () => {
+  assert.match(js, /kind==="saved"\?readPartsSaves\(\):\[\]/);
+  assert.match(js, /if\(kind==="saved"\)\{/);
+  assert.match(js, /populatePartsSaves\(\);[\s\S]*?loadPartsVersion\(\)/);
+  assert.match(js, /\^\(body\|created\|saved\):\[0-9\]\+\$/);
+});
+
 test("added parts are offset independently and joined without losing world transforms", () => {
   assert.match(js, /function offsetAddedPartAside\(object,referenceBounds\)/);
   assert.match(js, /function selectAddedPart\(mesh\)/);
