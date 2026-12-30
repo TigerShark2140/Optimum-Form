@@ -3172,7 +3172,7 @@ async function addViewerPart(){
   if(!item){partsMessage("That STL part is no longer in the library.");return;}
   let target=partsTargetSelect?.value||"none";
   if(target==="none"){
-   target=item.sex==="female"?"stl-female-"+item.id.slice("stl-female-".length):"external";
+   target=item.sex==="female"?"female-body":"male-body";
    partsTargetSelect.value=target;await activatePartsTarget(target);target=partsTargetSelect.value;
   }
   const femaleTarget=target==="female-body"||target.startsWith("stl-female-");
@@ -3219,7 +3219,7 @@ async function addViewerPart(){
 $("#viewer-part-add")?.addEventListener("click",()=>{void addViewerPart();});
 $("#control-remove-item")?.addEventListener("click",()=>{
  if(activeSection!=="parts"){partsMessage("Open Parts & Apparel and select an added item before removing it.");return;}
- const mesh=selectedPartMesh||((explicitlySelectedSection==="parts")?explicitlySelectedObject:null);
+ const mesh=(explicitlySelectedSection==="parts"&&explicitlySelectedObject)||selectedPartMesh;
  if(!mesh){partsMessage("Select an item so it highlights blue, then press Remove Item.");return;}
  const removable=mesh.userData?.userAddedPart||mesh.userData?.stlPart||mesh.userData?.restoredBodyComponentName||mesh.userData?.createdComponent||mesh.userData?.isWeldedPart||mesh.userData?.isIndependentDuplicate;
  if(!removable){partsMessage("The selected base model is protected. Only added or edited items can be removed from this viewer.");return;}
