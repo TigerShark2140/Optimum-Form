@@ -58,7 +58,7 @@ test('CI checks the native base-body surfaces and exercises their articulated ri
 test('Parts & Apparel stays blank until an object is selected', () => {
   assert.match(main, /function syncPartsEmptyState\(\)/);
   assert.match(main, /canvas\.style\.display=empty\?"none":"block"/);
-  assert.match(main, /maleRoot\.visible=!empty/);
+  assert.match(main, /maleRoot\.visible=assembly\?partsPreviewSelection\.sex==="male":!empty/);
   assert.match(main, /syncPartsEmptyState\(\)/);
   assert.match(workflow, /model-canvas.*isVisible\(\).*other-placeholder/);
 });

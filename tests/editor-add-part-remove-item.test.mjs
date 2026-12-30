@@ -67,3 +67,25 @@ test("skin-tone selection also primes the universal paint colour", () => {
   assert.match(js, /paintWheel\.dataset\.userSelected="false"/);
   assert.match(js, /window\.__optimumUniversalPaintTone=selection\.skinTone/);
 });
+
+
+test("adding an STL to a Parts appearance preview uses a standalone assembly and keeps the body hidden", () => {
+  assert.match(html, /option value="assembly">Standalone parts assembly · no body/);
+  assert.match(js, /const partsAssemblyRoot=new THREE\.Group\(\)/);
+  assert.match(js, /if\(partsTargetSelect\.value==="assembly"\)return partsAssemblyRoot/);
+  assert.match(js, /target="assembly";partsTargetSelect\.value=target;await activatePartsTarget\(target\)/);
+  assert.match(js, /femaleSTL=target\.startsWith\("stl-female-"\),assembly=target==="assembly",previewSex=partsPreviewSelection\.sex/);
+  assert.match(js, /maleRoot\.visible=assembly\?previewSex==="male"/);
+  assert.match(js, /femaleRoot\.visible=femaleBody\|\|\(assembly&&previewSex==="female"\)/);
+  assert.match(js, /const preview=assembly&&previewSex==="male"/);
+  assert.match(js, /Standalone parts assembly · no body/);
+});
+
+test("Parts appearance preview remains visible and selectable beside newly added items", () => {
+  assert.match(js, /function getPartsAppearancePreviewRoot\(\)/);
+  assert.match(js, /getPartsAppearancePreviewRoot\(\)\?\[getPartsAppearancePreviewRoot\(\)\]:\[\]/);
+  assert.match(js, /activeSection==="parts"&&partsTargetSelect\?\.value==="assembly"\?resolvePartsAppearanceSelectionTarget\(hit\.object\):null/);
+  assert.match(js, /if\(referenceBounds\.isEmpty\(\)&&partsTargetSelect\?\.value==="assembly"\)/);
+  assert.match(js, /function framePartsAssembly\(\)/);
+  assert.match(js, /if\(target==="assembly"\)\{framePartsAssembly\(\);\}/);
+});
