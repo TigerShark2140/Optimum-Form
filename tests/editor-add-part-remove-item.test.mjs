@@ -47,7 +47,8 @@ test("Control Centre has an overall item-size slider immediately below brush siz
   const sizeIndex = html.indexOf('id="control-centre-item-size"');
   assert.ok(brushIndex >= 0 && sizeIndex > brushIndex);
   assert.match(html.slice(brushIndex, sizeIndex), /Brush Size/);
-  assert.match(html.slice(sizeIndex, sizeIndex + 260), /Overall Item Size/);
+  const sizeLabelIndex = html.indexOf("Overall Item Size");
+  assert.ok(sizeLabelIndex > brushIndex && sizeIndex > sizeLabelIndex);
   assert.match(js, /controlCentreItemSize\?\.addEventListener\("input"/);
   assert.match(js, /target\.scale\.setScalar\(size\)/);
 });
