@@ -347,7 +347,7 @@ canvas.addEventListener("pointerdown",event=>{
     }
    }
   }
-  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),workspaceRoot=(activeSection==="staging"||activeSection==="parts")?attached.find(root=>{let node=hit.object;while(node){if(node===root)return true;node=node.parent;}return false;}):null,appearanceTarget=(activeSection==="male"||activeSection==="female")?resolveAppearanceSelectionTarget(hit.object):activeSection==="parts"&&partsTargetSelect?.value==="assembly"?getPartsAppearancePreviewRoot():null,target=attachedTarget||workspaceRoot||appearanceTarget||hit.object;
+  if(hit){const attached=activeSection==="staging"?(window.__optimum3DStaging?.selectableRoots?.()||[]):activeSection==="parts"?combinedPartGroups.filter(group=>group.visible):(activeSection==="male"||activeSection==="female")?[...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])]:[],legacyTarget=activeSection==="male"&&legacyAnatomyRoot.visible?resolveAttachedPartTarget(hit.object,[legacyAnatomyRoot])||(hit.object===legacyAnatomyRoot?legacyAnatomyRoot:null):null,attachedTarget=legacyTarget||resolveAttachedPartTarget(hit.object,attached),workspaceRoot=(activeSection==="staging"||activeSection==="parts")?attached.find(root=>{let node=hit.object;while(node){if(node===root)return true;node=node.parent;}return false;}):null,appearanceTarget=(activeSection==="male"||activeSection==="female")?resolveAppearanceSelectionTarget(hit.object):activeSection==="parts"&&partsTargetSelect?.value==="assembly"?resolvePartsAppearanceSelectionTarget(hit.object):null,target=attachedTarget||workspaceRoot||appearanceTarget||hit.object;
    clearExplicitSelectionHighlight();
    // Legacy 1 is a pelvis-bound group; select the group itself, not the
    // underlying skin mesh returned by the raycaster, so blue highlight and
@@ -610,6 +610,18 @@ function getPartsAppearancePreviewRoot(){
   return style?roots.clothing.children.find(item=>item.userData?.clothingStyle===style)||null:null;
  }
  return null;
+}
+function resolvePartsAppearanceSelectionTarget(object){
+ const root=getPartsAppearancePreviewRoot();if(!root||!object)return null;
+ for(let node=object;node;node=node.parent)if(node===root)return root;
+ return null;
+}
+function framePartsAssembly(){
+ const bounds=new THREE.Box3().setFromObject(partsAssemblyRoot),preview=getPartsAppearancePreviewRoot();
+ if(preview){preview.updateWorldMatrix(true,true);bounds.union(new THREE.Box3().setFromObject(preview));}
+ if(bounds.isEmpty())return;
+ const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),distance=Math.max(size.y*2.15,size.x*2.4,.72);
+ controls.target.copy(center);camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
 }
 function updatePartsAppearancePreview(detail){
  const sex=detail.sex==="female"?"female":"male",kind=detail.kind==="clothingColor"?(partsPreviewSelection.kind||"clothing"):detail.kind;
@@ -2912,7 +2924,8 @@ async function activatePartsTarget(target){
  refreshPartsEditor();syncPartsEmptyState();
  if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
  const selectedRoot=getPartsRoot();
- if(selectedRoot){
+ if(target==="assembly"){framePartsAssembly();}
+ else if(selectedRoot){
   const bounds=new THREE.Box3().setFromObject(selectedRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const distance=target==="male-body"||target==="female-body"?Math.max(size.y*2.15,2.4):Math.max(size.y*2.15,.72);
   controls.target.copy(center);camera.position.set(center.x+distance*.32,center.y+size.y*.04,center.z+distance*.95);camera.lookAt(center);controls.update();
@@ -3259,7 +3272,7 @@ async function addViewerPart(){
    const mesh=await loadSTLPart(THREE,url,item.label);
    mesh.userData={...mesh.userData,stlPart:true,sourceFormat:"stl",stlCatalogId:item.id,stlSex:item.sex||"male",stlFolder:folder,userAddedPart:true};
    mesh.name=item.label;mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);offsetAddedPartAside(mesh,referenceBounds);root.updateMatrixWorld(true);
-   selectAddedPart(mesh);partsMessage("Added “"+item.label+"” beside the existing item. It remains a separate movable piece; select both pieces in the assembly list and use Weld Mesh when ready.");
+   selectAddedPart(mesh);if(target==="assembly")framePartsAssembly();partsMessage("Added “"+item.label+"” beside the existing item. The selected appearance stays visible and the full body remains hidden.");
   }catch(error){partsMessage("Could not add this STL part: "+(error?.message||String(error)));}
   return;
  }
@@ -3285,8 +3298,8 @@ async function addViewerPart(){
   if(!group){partsMessage("Could not add that edited part to the current viewer. Check its saved model version.");return;}
   group.userData.userAddedPart=true;group.traverse(object=>{if(object.isMesh)object.userData.userAddedPart=true;});
   offsetAddedPartAside(group,referenceBounds);
-  const mesh=getPartsMeshes(group)[0];if(mesh)selectAddedPart(mesh);
-  partsMessage("Added “"+record.name+"” as a separate movable item. Position it, then use Weld Mesh when ready.");
+  const mesh=getPartsMeshes(group)[0];if(mesh)selectAddedPart(mesh);if(assemblyMode)framePartsAssembly();
+  partsMessage("Added “"+record.name+"” as a separate movable item. The selected appearance stays visible and the full body remains hidden.");
  }else{
   const previousCategory=partsCreatedCategoryFilter?.value,previousSex=partsCreatedSexFilter?.value;
   if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";
@@ -3295,7 +3308,7 @@ async function addViewerPart(){
   try{restored=await loadSelectedBodyComponent();}finally{loadBodyComponentIndependently=false;if(partsCreatedCategoryFilter&&previousCategory!==undefined)partsCreatedCategoryFilter.value=previousCategory;if(partsCreatedSexFilter&&previousSex!==undefined)partsCreatedSexFilter.value=previousSex;populateCreatedParts();populateBodyComponents();}
   if(!restored){partsMessage("Could not restore “"+record.name+"” as a separate component.");return;}
   restored.userData.userAddedPart=true;offsetAddedPartAside(restored,referenceBounds);selectAddedPart(restored);
-  partsMessage("Added “"+record.name+"” as a separate movable component. Position it, then use Weld Mesh when ready.");
+  partsMessage("Added “"+record.name+"” as a separate movable component.");
  }
 }
 $("#viewer-part-add")?.addEventListener("click",()=>{void addViewerPart();});
