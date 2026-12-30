@@ -31,6 +31,6 @@ test("deleting a saved body component also cleans up its IndexedDB payload", () 
 });
 
 test("deletion refreshes the saved-part selectors and Staging choices", () => {
-  assert.match(main, /populateCreatedParts\(\);populateBodyComponents\(\);populatePartsSaves\(\);refreshComponentLibrary\(\);stageRefreshChoices\(\)/);
+  assert.match(main, /populateCreatedParts\(\);populateBodyComponents\(\);populatePartsSaves\(\);refreshViewerPartSelectors\(\)/);\n  assert.doesNotMatch(main, /refreshComponentLibrary\(\)/);\n  assert.doesNotMatch(main, /stageRefreshChoices\(\);\\s*\\n\\s*if\\(customDeleteStatus/);\n  assert.match(main, /window\.addEventListener\("optimum-created-parts-updated",stageRefreshParts\)/);\n  assert.match(main, /window\.addEventListener\("optimum-created-parts-updated",stageRefreshChoices\)/);
   assert.match(main, /window\.addEventListener\("optimum-created-parts-updated",refreshCustomDeleteList\)/);
 });
