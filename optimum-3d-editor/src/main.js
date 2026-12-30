@@ -3281,6 +3281,8 @@ resize();animate();void loadMaleModel();
   };
   const stageChoice=document.getElementById("stage-model-choice");
   const stageRefreshChoices=()=>{const previous=stageChoice.value;stageChoice.innerHTML='<option value="male">Current male model</option><option value="female">Current female model</option>';stageProfiles().forEach((profile,index)=>{const option=document.createElement("option");option.value="profile:"+index;option.textContent=(profile.section==="female"?"Saved female · ":"Saved male · ")+profile.name;stageChoice.append(option);});if([...stageChoice.options].some(option=>option.value===previous))stageChoice.value=previous;};
+  window.addEventListener("optimum-created-parts-updated",stageRefreshParts);
+  window.addEventListener("optimum-created-parts-updated",stageRefreshChoices);
   stageRefreshChoices();
   document.getElementById("stage-add-model").addEventListener("click",async()=>{const value=stageChoice.value;if(value.startsWith("profile:")){const profile=stageProfiles()[Number(value.slice(8))];if(!profile){stageStatus.textContent="That saved model could not be found on this device.";return;}await stageAdd(profile.section==="female"?"female":"male",profile);}else await stageAdd(value);});
   document.getElementById("stage-add-part").addEventListener("click",()=>{const record=stageCreatedParts()[Number(stagePartChoice.value)];if(!record){stageStatus.textContent="Choose a saved created part first.";return;}stageAddPart(record);});
@@ -4143,7 +4145,61 @@ function select(tab){
  });
  $("#model-part-unselect")?.addEventListener("click",()=>{clearExplicitSelectionHighlight();explicitlySelectedObject=null;const rotate=$("#control-rotate-object");if(rotate)rotate.disabled=true;setAttachedPartSelection(null);partsDragState=null;rotateObjectMode=false;controls.enableRotate=eraserRotateView;rotateObjectButton?.setAttribute("aria-pressed","false");if(rotateObjectButton)rotateObjectButton.textContent="Rotate Object";clearRotateGizmo();const status=$("#model-part-status");if(status)status.textContent="Part unselected. Tap another part to select it.";});
   refreshProfiles();refreshComponentLibrary();stageRefreshChoices();window.addEventListener("optimum-created-parts-updated",refreshComponentLibrary);
- const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(refreshComponentLibrary,0));
+ const oldSaveParts=$("#parts-save");oldSaveParts?.addEventListener("click",()=>setTimeout(()=>{refreshComponentLibrary();refreshCustomDeleteList();},0));
+ const customDeleteList=$("#parts-delete-list"),customDeleteButton=$("#parts-delete-selected"),customDeleteStatus=$("#parts-delete-status");
+ function refreshCustomDeleteList(){
+  if(!customDeleteList)return;
+  const selected=new Set([...customDeleteList.querySelectorAll("input:checked")].map(input=>input.value)),items=[];
+  readCreatedParts().forEach((item,index)=>items.push({value:"created:"+index,label:(item.name||"Unnamed part")+" · Created part"}));
+  readBodyComponents().forEach((item,index)=>items.push({value:"body:"+index,label:(item.name||"Unnamed component")+" · "+(item.sex||"Body")+" component"}));
+  readPartsSaves().forEach((item,index)=>items.push({value:"edit:"+index,label:(item.name||"Unnamed edit")+" · Saved edit"}));
+  customDeleteList.replaceChildren();
+  if(!items.length){const empty=document.createElement("p");empty.className="note";empty.textContent="No custom items available";customDeleteList.append(empty);}
+  for(const item of items){
+   const label=document.createElement("label");label.style.cssText="display:flex;align-items:center;gap:9px;padding:7px 3px;min-height:34px;border-bottom:1px solid var(--line);";
+   const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=item.value;checkbox.checked=selected.has(item.value);checkbox.dataset.customDeleteChoice="true";
+   const caption=document.createElement("span");caption.textContent=item.label;label.append(checkbox,caption);customDeleteList.append(label);
+  }
+  if(customDeleteButton)customDeleteButton.disabled=!customDeleteList.querySelector("input:checked");
+ }
+ customDeleteList?.addEventListener("change",()=>{if(customDeleteButton)customDeleteButton.disabled=!customDeleteList.querySelector("input:checked");});
+ customDeleteButton?.addEventListener("click",async()=>{
+  const choices=[...customDeleteList.querySelectorAll("input:checked")].map(input=>String(input.value));
+  if(!choices.length)return;
+  const stores={created:{key:partsCreatedKey,read:readCreatedParts},body:{key:bodyPartsKey,read:readBodyComponents},edit:{key:partsSavesKey,read:readPartsSaves}};
+  const grouped=new Map(),payloadKeys=[],labels=[];
+  for(const choice of choices){
+   const [kind,indexText]=choice.split(":"),index=Number(indexText),store=stores[kind];
+   if(!store||!Number.isInteger(index)||index<0)continue;
+   const records=grouped.has(kind)?grouped.get(kind).records:store.read();
+   const record=records[index];if(!record)continue;
+   if(!grouped.has(kind))grouped.set(kind,{store,records,indices:[]});
+   grouped.get(kind).indices.push(index);labels.push(record.name||"Unnamed custom item");
+   if(kind==="body"&&record.payloadKey)payloadKeys.push(record.payloadKey);
+  }
+  if(!labels.length)return;
+  const summary=labels.length===1?"Delete “"+labels[0]+"”":"Delete these "+labels.length+" custom items: "+labels.join(", ");
+  if(!window.confirm(summary+" from your custom library on this device? This cannot be undone. Built-in parts and default models are protected. Models and parts already loaded in a scene will not be changed."))return;
+  customDeleteButton.disabled=true;if(customDeleteStatus)customDeleteStatus.textContent="Deleting "+labels.length+" custom item(s)…";
+  const previousValues=new Map([...grouped.values()].map(({store})=>[store.key,localStorage.getItem(store.key)]));
+  try{
+   for(const {store,records,indices} of grouped.values()){
+    for(const index of [...new Set(indices)].sort((a,b)=>b-a))records.splice(index,1);
+    localStorage.setItem(store.key,JSON.stringify(records));
+   }
+   for(const payloadKey of payloadKeys)try{await deleteBodyComponentPayload(payloadKey);}catch(error){console.warn("A deleted component's unused offline payload could not be cleaned up.",error);}
+   populateCreatedParts();populateBodyComponents();populatePartsSaves();refreshViewerPartSelectors();
+   window.dispatchEvent(new Event("optimum-created-parts-updated"));
+   if(customDeleteStatus)customDeleteStatus.textContent="Deleted "+labels.length+" custom item(s) from this device's library.";
+   refreshCustomDeleteList();
+  }catch(error){
+   for(const [key,value] of previousValues){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}catch(rollbackError){console.error("Could not restore a custom library after a failed deletion.",rollbackError);}}
+   if(customDeleteStatus)customDeleteStatus.textContent="Could not complete deletion: "+(error?.message||String(error));
+   refreshCustomDeleteList();
+  }
+ });
+ window.addEventListener("optimum-created-parts-updated",refreshCustomDeleteList);
+ refreshCustomDeleteList();
  const originalSelectSection=()=>{};
 
 })();
