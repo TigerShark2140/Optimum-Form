@@ -84,6 +84,8 @@ test("adding an STL to a Parts appearance preview uses a standalone assembly and
 test("Parts appearance preview remains visible and selectable beside newly added items", () => {
   assert.match(js, /function getPartsAppearancePreviewRoot\(\)/);
   assert.match(js, /getPartsAppearancePreviewRoot\(\)\?\[getPartsAppearancePreviewRoot\(\)\]:\[\]/);
-  assert.match(js, /activeSection==="parts"&&partsTargetSelect\?\.value==="assembly"\?getPartsAppearancePreviewRoot\(\):null/);
+  assert.match(js, /activeSection==="parts"&&partsTargetSelect\?\.value==="assembly"\?resolvePartsAppearanceSelectionTarget\(hit\.object\):null/);
   assert.match(js, /if\(referenceBounds\.isEmpty\(\)&&partsTargetSelect\?\.value==="assembly"\)/);
+  assert.match(js, /function framePartsAssembly\(\)/);
+  assert.match(js, /if\(target==="assembly"\)\{framePartsAssembly\(\);\}/);
 });
