@@ -1664,15 +1664,15 @@ function connectSelectedParts(){
  if(!group){
   group=new THREE.Group();group.name="New combined part";group.userData={isCombinedPart:true,anchorTarget:target,anchorModelId:activeModelId};
   group.position.set(0,0,0);group.rotation.set(0,0,0);group.scale.set(1,1,1);root.add(group);
-  combinedPartGroups.push(group);group.add(first);group.add(second);
+  combinedPartGroups.push(group);group.attach(first);group.attach(second);
  }else if(firstGroup&&secondGroup&&firstGroup!==secondGroup){
   // Both assembly roots are identity transforms, so moving the second group's
   // children into the first preserves each component's local transform.
-  for(const child of [...secondGroup.children])group.add(child);
+  for(const child of [...secondGroup.children])group.attach(child);
   secondGroup.removeFromParent();combinedPartGroups=combinedPartGroups.filter(item=>item!==secondGroup);
  }else{
   const addition=firstGroup?second:first;
-  group.add(addition);
+  group.attach(addition);
  }
  group.userData.meshUnionComplete=false;delete group.userData.weldedTriangleCount;delete group.userData.weldedSourceCount;
  selectedPartMesh=first;
