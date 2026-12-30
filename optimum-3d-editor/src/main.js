@@ -1658,7 +1658,7 @@ function connectSelectedParts(){
  if(!partsCombineSelect||partsCombineSelect.value===""){partsMessage("Choose the second piece from the list before adding it to the assembly.");return;}
  const second=getPartsMeshes()[Number(partsCombineSelect.value)];
  if(!root||!first||!second||first===second){partsMessage("Choose two different pieces to connect.");return;}
- const groupFor=mesh=>combinedPartGroups.find(group=>group===mesh.parent||group===mesh.parent?.parent&&mesh.parent.userData?.isCombinedPart);
+ const groupFor=mesh=>combinedPartGroups.find(group=>group.getObjectById(mesh.id)===mesh);
  let firstGroup=groupFor(first),secondGroup=groupFor(second),group=firstGroup||secondGroup;
  if(firstGroup&&firstGroup===secondGroup){partsMessage("That component is already in this assembly. Select another piece to add.");return;}
  if(!group){
@@ -1674,6 +1674,9 @@ function connectSelectedParts(){
   const addition=firstGroup?second:first;
   group.attach(addition);
  }
+ // Reused saved-part groups may have an empty anchorTarget. Stamp the active
+ // target whenever pieces are assembled so Weld Mesh can reliably find them.
+ group.userData.isCombinedPart=true;group.userData.anchorTarget=target;group.userData.anchorModelId=activeModelId;
  group.userData.meshUnionComplete=false;delete group.userData.weldedTriangleCount;delete group.userData.weldedSourceCount;
  selectedPartMesh=first;
  populateCombineSelect();
@@ -1724,7 +1727,10 @@ async function weldSelectedAssembly(){
  if(skeleton){try{geometryToRigRoot=getGroupToRigRootBindMatrix(THREE,root,group,skeleton);}catch(error){partsMessage(error?.message||"The assembly could not be aligned to the rig bind pose. Nothing was changed.");return;}}
  const staticBoneIndex=skeleton&&anchorBone?skeleton.bones.indexOf(anchorBone):-1;
  partsMessage("Welding the selected pieces and transferring articulation weights…");
- const result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex,onProgress:progress=>partsMessage("Transferring bone weights to welded surface · "+Math.round(progress*100)+"%")});
+ let result;
+ try{
+  result=await weldAssemblyMeshes(THREE,group,{skeleton,staticBoneIndex,onProgress:progress=>partsMessage("Transferring bone weights to welded surface · "+Math.round(progress*100)+"%")});
+ }catch(error){partsMessage("Weld failed safely: "+(error?.message||String(error))+". The separate pieces have been kept unchanged.");return;}
  if(!result.valid){partsMessage(result.reason||"The parts could not be welded into one solid mesh.");return;}
  if(result.skeleton&&geometryToRigRoot){
   result.geometry.applyMatrix4(geometryToRigRoot);
