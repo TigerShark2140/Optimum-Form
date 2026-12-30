@@ -125,13 +125,14 @@ jobs:
       - name: Prepare isolated Editor browser package
         run: |
           set -euo pipefail
-          mkdir -p dist/assets/vendor/three/examples/jsm/{loaders,controls,libs} dist/assets/anatomy editor-source
+          mkdir -p dist/assets/vendor/three/examples/jsm/{loaders,controls,libs,utils} dist/assets/anatomy editor-source
           BASE="https://cdn.jsdelivr.net/npm/three@0.180.0"
           curl --fail --location --retry 5 "$BASE/build/three.module.js" -o dist/assets/vendor/three/three.module.js
           curl --fail --location --retry 5 "$BASE/build/three.core.js" -o dist/assets/vendor/three/three.core.js
           curl --fail --location --retry 5 "$BASE/examples/jsm/loaders/GLTFLoader.js" -o dist/assets/vendor/three/examples/jsm/loaders/GLTFLoader.js
           curl --fail --location --retry 5 "$BASE/examples/jsm/controls/OrbitControls.js" -o dist/assets/vendor/three/examples/jsm/controls/OrbitControls.js
           curl --fail --location --retry 5 "$BASE/examples/jsm/libs/meshopt_decoder.module.js" -o dist/assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js
+          curl --fail --location --retry 5 "$BASE/examples/jsm/utils/BufferGeometryUtils.js" -o dist/assets/vendor/three/examples/jsm/utils/BufferGeometryUtils.js
           curl --fail --location --retry 5 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-male.glb" -o dist/assets/anatomy/anatomy-male.glb
           curl --fail --location --retry 5 "https://cdn.jsdelivr.net/npm/open-anatomy-3d@0.1.0/models/anatomy-female.glb" -o dist/assets/anatomy/anatomy-female.glb
           curl --fail --location --retry 5 "https://raw.githubusercontent.com/Nirmitee-tech/human-autonomy/27581152ce55ea8eec81400953961650d62e21b3/packages/human-body/assets/male/skin.glb" -o dist/assets/anatomy/body-skin.glb
