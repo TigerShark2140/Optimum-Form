@@ -124,7 +124,7 @@ test("removing or replacing a staged saved part disposes its private geometry an
   assert.match(staging, /stageItems\.forEach\(stageDisposeItem\);stageItems\.length=0/);
 });
 
-test("Staging scene saves Euler joint rotations as three-value XYZ vectors", () => {
+test("Staging scene saves model, part, pivot and body-joint Euler rotations as three-value XYZ vectors", () => {
   const saveStart = staging.indexOf('document.getElementById("stage-save-scene")');
   const save = staging.slice(saveStart, staging.indexOf('document.getElementById("stage-load-scene")', saveStart));
   assert.equal((save.match(/rotation:item\.map\.get\(source\)\?\.rotation\.toArray\(\)\.slice\(0,3\)\|\|\[0,0,0\]/g) || []).length, 2);
