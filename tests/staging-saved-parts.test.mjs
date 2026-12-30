@@ -136,7 +136,7 @@ test("Staging binds saved welded skin to the matching model's cloned skeleton",(
  const add=staging.slice(staging.indexOf("const stageAddPart="),staging.indexOf("const stageDisposeItem="));
  assert.match(add,/matchingRigs=stageItems\.filter\(item=>item\.kind!==\"part\"&&item\.sex===record\.sex&&item\.modelId===record\.modelId\)/);
  assert.match(add,/new THREE\.SkinnedMesh\(geometry,material\)/);
- assert.match(add,/const boneIndexMap=sourceBoneNames\.map\(name=>stageBoneIndex\.get\(name\)\)/);
+ assert.match(add,/const sourceBoneNames=record\.geometry\.skeletonBoneNames\|\|\[\],candidates=\[\]/);\n assert.match(add,/candidates\.sort\(\(a,b\)=>a\.names\.length-b\.names\.length\)/);\n assert.match(add,/sourceBoneNames\.every\(name=>names\.includes\(name\)\)/);\n assert.match(add,/const boneIndexMap=sourceBoneNames\.map\(name=>stageBoneIndex\.get\(name\)\)/);
  assert.match(add,/new Set\(sourceBoneNames\)\.size!==sourceBoneNames\.length/);
  assert.doesNotMatch(add,/boneNames\.length!==sourceBoneNames\.length/);
  assert.match(add,/boneIndexMap\.some\(index=>!Number\.isInteger\(index\)\)/);
@@ -220,7 +220,7 @@ test("Parts appearance widgets enforce exclusive Male/Female visibility",()=>{
 test("Staging diagnostics expose rig identity and compare independence only between full models",()=>{
  assert.match(main,/stageId:item\.stageId\|\|null/);
  assert.match(main,/rigModelRef:item\.rigModelRef\|\|null/);
- assert.match(main,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
+ assert.match(main,/skeletonBoneNames:\[\.\.\.skeletons\.values\(\)\]/);\n assert.match(main,/boneNames:\[\.\.\.bones\]\.map\(bone=>bone\.name\)/);
  assert.match(main,/rigBindMatrix:item\.rigBinding\?\.mesh\.bindMatrix\.elements\.slice\(\)\|\|null/);
  assert.match(main,/rigBound:!!item\.rigBinding/);
  assert.match(main,/rigSharesHostSkeleton=model\.kind==="part"&&model\.rigBound/);
