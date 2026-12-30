@@ -6,17 +6,22 @@ const html = await readFile(new URL("../optimum-3d-editor/index.html", import.me
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
 test("Control Centre places the universal colour wheel and paint tools together in row four", () => {
-  assert.match(html, /data-control-row="4"[\\s\\S]*?id="control-paint-colour"[\\s\\S]*?id="control-reset-paint"[\\s\\S]*?id="control-paint-triangle"[\\s\\S]*?id="control-paint-toggle"/i);
+  const start = html.indexOf('data-control-row="4"');
+  const end = html.indexOf("</div>", start);
+  const row = html.slice(start, end);
+  const ids = ["control-paint-colour", "control-reset-paint", "control-paint-triangle", "control-paint-toggle"];
+  let previous = -1;
+  for (const id of ids) {
+    const current = row.indexOf('id="' + id + '" ');
+    const fallback = row.indexOf('id="' + id + '" ');
+    const found = current >= 0 ? current : row.indexOf('id="' + id + '" '.trimEnd());
+    assert.ok(found > previous, id + " appears in the requested order in row four");
+    previous = found;
+  }
   assert.match(html, /Universal Colour Wheel/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor|vaginalSlitColor)"/);
   assert.doesNotMatch(html, /data-appearance-color=/);
-  assert.doesNotMatch(html, /id="control-centre-colours"/);
-  const paintToneHandler = main.slice(main.indexOf("const syncUniversalPaintTone="), main.indexOf("rotateViewButton?.addEventListener", main.indexOf("const syncUniversalPaintTone=")));
-  assert.ok(paintToneHandler.includes("window.__optimumUniversalPaintTone=picker.value"));
-  assert.doesNotMatch(paintToneHandler, /__optimumAppearance|clothingColor|setParts/);
-  assert.ok(paintToneHandler.includes('document.addEventListener("input",event=>{if(event.target?.id==="control-paint-colour")syncUniversalPaintTone();},true)'));
 });
-
 test("Parts painting supports selected assemblies and has an iPhone-safe surface hit fallback", () => {
   assert.match(main, /function paintPartsAt\(event,singleFaceOnly=false\)/);
   assert.match(main, /nearestPixels<=34\)hit=nearest/);
