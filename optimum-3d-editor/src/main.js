@@ -3198,9 +3198,12 @@ async function addViewerPart(){
  const root=getPartsRoot();if(!root){partsMessage("The selected Parts & Apparel target is not ready.");return;}
  const referenceBounds=capturePartsWorldBounds(root);
  if(kind==="created"){
+  const previousCategory=partsCreatedCategoryFilter?.value,previousSex=partsCreatedSexFilter?.value;
+  if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";
   populateCreatedParts();partsCreatedSelect.value=String(Number(value));
   const before=new Set(combinedPartGroups);
   loadCreatedPart();
+  if(partsCreatedCategoryFilter&&previousCategory!==undefined)partsCreatedCategoryFilter.value=previousCategory;if(partsCreatedSexFilter&&previousSex!==undefined)partsCreatedSexFilter.value=previousSex;populateCreatedParts();populateBodyComponents();
   const group=[...combinedPartGroups].find(item=>!before.has(item));
   if(!group){partsMessage("Could not add that edited part to the current viewer. Check its saved model version.");return;}
   group.userData.userAddedPart=true;group.traverse(object=>{if(object.isMesh)object.userData.userAddedPart=true;});
@@ -3208,9 +3211,11 @@ async function addViewerPart(){
   const mesh=getPartsMeshes(group)[0];if(mesh)selectAddedPart(mesh);
   partsMessage("Added “"+record.name+"” as a separate movable item. Position it, then use Weld Mesh when ready.");
  }else{
+  const previousCategory=partsCreatedCategoryFilter?.value,previousSex=partsCreatedSexFilter?.value;
+  if(partsCreatedCategoryFilter)partsCreatedCategoryFilter.value="all";if(partsCreatedSexFilter)partsCreatedSexFilter.value="all";
   populateBodyComponents();bodyPartList.value=String(Number(value));
   let restored=null;loadBodyComponentIndependently=true;
-  try{restored=await loadSelectedBodyComponent();}finally{loadBodyComponentIndependently=false;}
+  try{restored=await loadSelectedBodyComponent();}finally{loadBodyComponentIndependently=false;if(partsCreatedCategoryFilter&&previousCategory!==undefined)partsCreatedCategoryFilter.value=previousCategory;if(partsCreatedSexFilter&&previousSex!==undefined)partsCreatedSexFilter.value=previousSex;populateCreatedParts();populateBodyComponents();}
   if(!restored){partsMessage("Could not restore “"+record.name+"” as a separate component.");return;}
   restored.userData.userAddedPart=true;offsetAddedPartAside(restored,referenceBounds);selectAddedPart(restored);
   partsMessage("Added “"+record.name+"” as a separate movable component. Position it, then use Weld Mesh when ready.");
