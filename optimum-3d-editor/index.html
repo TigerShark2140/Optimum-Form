@@ -315,6 +315,14 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label class="placement-control">Joint angle <output id="parts-joint-angle-value">0°</output><input id="parts-joint-angle" type="range" min="-100" max="100" value="0" step="1"></label>
 <p class="note">To save an edited version, enter its title and category in the Control Centre and tap Save New Part / Model.</p><button class="action primary" id="parts-save" type="button" hidden>Save as new version</button>
 <label class="note" for="parts-saved-list">Saved versions on this device</label><select id="parts-saved-list"></select><button class="action" id="parts-load" type="button">Load selected version</button>
+<div class="group" id="parts-delete-widget">
+<strong>Delete custom parts</strong>
+<p class="note">Choose a saved part or edited version to remove it from this device's custom library. Built-in parts and default models are protected.</p>
+<label class="note" for="parts-delete-list">Custom items · created and edited</label>
+<select id="parts-delete-list"><option value="">No custom items available</option></select>
+<button class="action" id="parts-delete-selected" type="button" disabled>Delete selected custom item</button>
+<p class="note" id="parts-delete-status" role="status" aria-live="polite">Saved custom items will appear here.</p>
+</div>
 <p class="note" id="parts-editor-status" role="status" aria-live="polite">Select a model part to begin editing.</p>
 </div></details>
 <details class="group group-widget" data-widget-id="model-notes" open><summary class="widget-summary"><span>Model notes</span><span class="widget-drag-handle" aria-hidden="true">⠿</span></summary><div class="widget-content"><p class="note">Create and edit independent body parts and saved components. Attachments remain removable from the base skeleton and skin.</p></div></details>
