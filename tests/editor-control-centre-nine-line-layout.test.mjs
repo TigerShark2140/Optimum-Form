@@ -7,9 +7,9 @@ const html = await readFile(new URL("../optimum-3d-editor/index.html", import.me
 function rowIds(row) {
   const start = html.indexOf(`data-control-row="${row}"`);
   assert.notEqual(start, -1, `Control Centre row ${row} exists`);
-  const end = html.indexOf("</", start);
-  const sectionEnd = html.indexOf("</div>", start);
-  const block = html.slice(start, sectionEnd + 6);
+  const closingTag = ["5", "8", "9"].includes(String(row)) ? "</label>" : "</div>";
+  const sectionEnd = html.indexOf(closingTag, start);
+  const block = html.slice(start, sectionEnd + closingTag.length);
   return [...block.matchAll(/id="(control-[^"]+)"/g)].map(match => match[1]);
 }
 
