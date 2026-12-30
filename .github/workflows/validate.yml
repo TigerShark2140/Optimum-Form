@@ -740,7 +740,8 @@ jobs:
           const riggedPartReady = await page.evaluate(() => {
             const state = window.__optimum3DStaging?.state();
             const male = state?.models.find(model => model.kind !== 'part' && model.name === 'CI saved male');
-            if (!male?.boneNames?.length) return { ok: false, reason: 'staged male skeleton is unavailable' };
+            const sourceBoneNames = male?.skeletonBoneNames?.find(names => names.length);
+            if (!sourceBoneNames?.length) return { ok: false, reason: 'staged male mesh skeleton is unavailable' };
             const skinIndices = Array(12).fill(0), skinWeights = Array(12).fill(0);
             for (let vertex = 0; vertex < 3; vertex++) skinWeights[vertex * 4] = 1;
             const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-created-parts-v1') || '[]');
@@ -748,12 +749,12 @@ jobs:
               version: 6, name: 'CI Rigged Staged Part', category: 'genitalia', sex: 'male', target: 'male-body', modelId: male.modelId,
               anchorBoneName: '', anchorCategory: 'genitalia',
               anchorTransform: { position: [0,0,0], quaternion: [0,0,0,1], scale: [1,1,1] },
-              geometry: { positions: [-0.01,0,0, 0.01,0,0, 0,0.02,0], skinIndices, skinWeights, skeletonBoneNames: male.boneNames },
+              geometry: { positions: [-0.01,0,0, 0.01,0,0, 0,0.02,0], skinIndices, skinWeights, skeletonBoneNames: sourceBoneNames },
               triangleCount: 1, sourceCount: 1
             });
             localStorage.setItem('optimum-3d-editor-created-parts-v1', JSON.stringify(rows));
             window.dispatchEvent(new Event('optimum-created-parts-updated'));
-            return { ok: true, modelId: male.modelId, boneCount: male.boneNames.length };
+            return { ok: true, modelId: male.modelId, boneCount: sourceBoneNames.length };
           });
           if (!riggedPartReady.ok) throw new Error('Could not prepare a rigged Staging part: ' + JSON.stringify(riggedPartReady));
           const savedMaleIndex = await page.evaluate(() => window.__optimum3DStaging?.state()?.models.findIndex(model => model.kind !== 'part' && model.name === 'CI saved male') ?? -1);
