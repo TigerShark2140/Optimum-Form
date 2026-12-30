@@ -3342,7 +3342,7 @@ $("#control-remove-item")?.addEventListener("click",()=>{
  refreshPartsEditor();populateCombineSelect();refreshViewerPartAddOptions();
  partsMessage("Removed the selected item from this viewing window. Its saved library copy and original STL file remain available.");
 });
-window.addEventListener("optimum-created-parts-updated",refreshViewerPartAddOptions);
+window.addEventListener("optimum-created-parts-updated",()=>{refreshViewerPartAddOptions();refreshViewerSavedPartsOptions();});
 refreshViewerPartAddOptions();
 
 $("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
