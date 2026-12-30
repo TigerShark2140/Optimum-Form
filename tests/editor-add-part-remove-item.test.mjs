@@ -118,15 +118,15 @@ test("overall item size slider starts at its exact midpoint with room to shrink 
 });
 
 test("saved edits are added as independent copies rather than restored over the target model", () => {
-  assert.match(js, /selectedMeshIndex:meshes\\.indexOf\\(selectedPartMesh\\)/);
-  assert.match(js, /function createSavedEditAssemblyItem\\(save,sourceRoot,sourceMeshes\\)/);
-  assert.match(js, /partsAssemblyRoot\\.add\\(addition\\)/);
-  assert.match(js, /savedEditCopy:true/);
+  assert.ok(js.includes("selectedMeshIndex:meshes.indexOf(selectedPartMesh)"));
+  assert.ok(js.includes("function createSavedEditAssemblyItem(save,sourceRoot,sourceMeshes)"));
+  assert.ok(js.includes("partsAssemblyRoot.add(addition)"));
+  assert.ok(js.includes("savedEditCopy:true"));
 });
 test("adding an STL always uses the standalone Parts assembly and the assembly is hidden outside Parts & Apparel", () => {
   const addStart=js.indexOf("async function addViewerPart");
   const addEnd=js.indexOf("function ",addStart+30);
   const addPart=js.slice(addStart,addEnd);
-  assert.match(addPart, /const root=partsAssemblyRoot/);
-  assert.match(js, /partsAssemblyRoot\\.visible=parts&&partsTargetSelect\\?\\.value==="assembly"/);
+  assert.ok(addPart.includes("const root=partsAssemblyRoot"));
+  assert.ok(js.includes('partsAssemblyRoot.visible=parts&&partsTargetSelect?.value==="assembly"'));
 });
