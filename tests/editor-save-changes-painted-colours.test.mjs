@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const main = readFileSync(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 
 test("welded custom-part Save Changes serializes painted vertex colours and material settings", () => {
   const start = main.indexOf("function saveCombinedPart()");
@@ -39,5 +40,5 @@ test("Save Changes continues to update the selected custom part in place without
   assert.match(handler, /saveCombinedPart\(\)/);
   assert.match(handler, /savePartsVersion\(\)/);
   assert.match(handler, /saveSelectedBodyComponent\(recordIndex\)/);
-  assert.match(main, /Save as New Part \/ Model/);
+  assert.match(html, /Save as New Part \/ Model/);
 });
