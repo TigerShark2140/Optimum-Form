@@ -10,7 +10,7 @@ function rowIds(row) {
   const closingTag = ["5", "8", "9"].includes(String(row)) ? "</label>" : "</div>";
   const sectionEnd = html.indexOf(closingTag, start);
   const block = html.slice(start, sectionEnd + closingTag.length);
-  return [...block.matchAll(/id="(control-[^"]+)"/g)].map(match => match[1]);
+  return [...block.matchAll(/id="(control-[^"]+)"/g)].map(match => match[1]).filter(id => !/-label$|-value$/.test(id));
 }
 
 test("shared Editor Control Centre follows the requested nine-row order", () => {
