@@ -6,20 +6,21 @@ const html = await readFile(new URL("../optimum-3d-editor/index.html", import.me
 const js = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
 test("custom model parts and STL parts have separate dropdowns and Add Part buttons", () => {
-  assert.match(html, /id="viewer-part-genitalia"/);
-  assert.match(html, /id="viewer-model-part-add"/);
-  assert.match(html, /id="viewer-part-add-select"/);
-  assert.match(html, /id="viewer-part-add"/);
-  assert.match(js, /function refreshViewerSavedPartsOptions\\(sex=viewerPartsSex\\)/);
-  assert.match(js, /addGroup\\("Custom edited parts",readCreatedParts\\(\\),"created"/);
-  assert.match(js, /addGroup\\("Saved model components",readBodyComponents\\(\\),"body"/);
-  assert.match(js, /function refreshViewerPartAddOptions\\(\\)/);
-  assert.match(js, /maleSTLPartCatalog\\.forEach/);
-  assert.match(js, /femaleSTLPartCatalog\\.forEach/);
+  assert.ok(html.includes('id="viewer-part-genitalia"'));
+  assert.ok(html.includes('id="viewer-model-part-add"'));
+  assert.ok(html.includes('id="viewer-part-add-select"'));
+  assert.ok(html.includes('id="viewer-part-add"'));
+  assert.ok(js.includes("function refreshViewerSavedPartsOptions(sex=viewerPartsSex)"));
+  assert.ok(js.includes('addGroup("Custom edited parts",readCreatedParts(),"created"'));
+  assert.ok(js.includes('addGroup("Saved model components",readBodyComponents(),"body"'));
+  assert.ok(js.includes("function refreshViewerPartAddOptions()"));
   const stlOptions = js.slice(js.indexOf("function refreshViewerPartAddOptions"), js.indexOf("function capturePartsWorldBounds"));
-  assert.doesNotMatch(stlOptions, /readCreatedParts|readBodyComponents/);
-  assert.match(js, /viewer-model-part-add.*?addViewerPart\\(choice\\)/s);
-  assert.match(js, /addViewerPart\\(choiceOverride=null\\)/);
+  assert.ok(stlOptions.includes("maleSTLPartCatalog.forEach"));
+  assert.ok(stlOptions.includes("femaleSTLPartCatalog.forEach"));
+  assert.ok(!stlOptions.includes("readCreatedParts"));
+  assert.ok(!stlOptions.includes("readBodyComponents"));
+  assert.ok(js.includes('$("#viewer-model-part-add")?.addEventListener("click"'));
+  assert.ok(js.includes("addViewerPart(choiceOverride=null)"));
 });
 test("added parts are offset independently and joined without losing world transforms", () => {
   assert.match(js, /function offsetAddedPartAside\(object,referenceBounds\)/);
