@@ -3291,10 +3291,34 @@ async function addViewerPart(choiceOverride=null){
   }catch(error){partsMessage("Could not add this STL part: "+(error?.message||String(error)));}
   return;
  }
- const records=kind==="created"?readCreatedParts():kind==="body"?readBodyComponents():[];
+ const records=kind==="created"?readCreatedParts():kind==="body"?readBodyComponents():kind==="saved"?readPartsSaves():[];
  const record=records[Number(value)];
  if(!record){partsMessage("That edited part is no longer available. Refresh the Add Part list.");refreshViewerPartAddOptions();return;}
  const target=record.target||(record.sex==="female"?"female-body":"male-body");
+ // Save Changes records are complete edited-target snapshots, not standalone
+ // geometry records. Restore the snapshot into its matching Parts workspace
+ // instead of passing it through the created/body-component loaders.
+ if(kind==="saved"){
+  if(target==="legacy-1"||!partsTargetSelect||!([ "male-body","female-body","external" ].includes(target)||target.startsWith("stl-"))){
+   partsMessage("This saved edit has an unsupported or retired editing target.");return;
+  }
+  partsTargetSelect.value=target;
+  await activatePartsTarget(target);
+  const savedIndex=Number(value),savedRecord=readPartsSaves()[savedIndex];
+  if(!savedRecord||savedRecord.name!==record.name||savedRecord.target!==record.target){
+   partsMessage("That saved edit is no longer available. Refresh Model Parts and try again.");refreshViewerSavedPartsOptions();return;
+  }
+  populatePartsSaves();
+  if(partsSavedSelect)partsSavedSelect.value=String(savedIndex);
+  loadPartsVersion();
+  const restoredRoot=getPartsRoot();
+  if(!restoredRoot){partsMessage("Could not restore “"+record.name+"” into the viewing window.");return;}
+  if(target==="male-body")frameModel(maleRoot);
+  else if(target==="female-body")frameModel(femaleRoot);
+  else framePartsAssembly();
+  partsMessage("Loaded saved edit “"+record.name+"” into Parts & Apparel with its saved paint, erased areas, size, and placement restored.");
+  return;
+ }
  if(!partsTargetSelect)return;
  if(partsTargetSelect.value==="none"){partsTargetSelect.value="assembly";await activatePartsTarget("assembly");}
  const assemblyMode=partsTargetSelect.value==="assembly";
@@ -3329,7 +3353,7 @@ async function addViewerPart(choiceOverride=null){
 $("#viewer-part-add")?.addEventListener("click",()=>{void addViewerPart();});
 $("#viewer-model-part-add")?.addEventListener("click",()=>{
  const choice=String($("#viewer-part-genitalia")?.value||"");
- if(!/^(body|created):[0-9]+$/.test(choice)){partsMessage("Choose a custom edited part from Model Parts first.");return;}
+ if(!/^(body|created|saved):[0-9]+$/.test(choice)){partsMessage("Choose a custom edited part from Model Parts first.");return;}
  void addViewerPart(choice);
 });
 $("#control-remove-item")?.addEventListener("click",()=>{
