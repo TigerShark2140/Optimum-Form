@@ -310,7 +310,7 @@ canvas.addEventListener("pointerdown",event=>{
   if(activeSection==="staging"){const staging=window.__optimum3DStaging;candidates=staging?.selectableRoots?.()||staging?.roots?.()||[];}
   else if(activeSection==="model-creator")candidates=Array.from(modelCreatorComponentMeshes.values()).flat().filter(mesh=>mesh?.visible);
   else if(activeSection==="parts")candidates=[...getCurrentEditableMeshes(),...attachedPartMeshes.male,...attachedPartMeshes.female,...combinedPartGroups.filter(group=>group.visible)].filter(Boolean);
-  else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])].filter(Boolean);
+  else if(activeSection==="male"||activeSection==="female")candidates=[...getCurrentEditableMeshes(),...getCurrentAppearanceSelectableRoots(),...(attachedPartMeshes[activeSection]||[]),...(activeSection==="male"&&legacyAnatomyRoot.visible?[legacyAnatomyRoot]:[])].filter(Boolean);
   const unique=[...new Set(candidates)];let hit=partsPointerRay(event).intersectObjects(unique,true).find(item=>item.object.isMesh);
   // Fallback for Legacy 1: mobile browsers can miss raycasts against its
   // pelvis-bound skinned surface even when the user taps the visible mesh.
@@ -1591,10 +1591,13 @@ function getCurrentEditableMeshes(){
     :activeSection==="male"&&maleBodyModelId!=="base-male-v1"
      ?(maleStaticModels.get(maleBodyModelId)?.visibleMeshes||[])
      :(activeSection==="female"?femalePosingBody:activeSection==="male"?malePosingBody:null)?.visibleMeshes||[];
- const appearance=(activeSection==="female"?femaleAppearance:maleAppearance)?.roots;
- const appearanceItems=[appearance?.hair,appearance?.eyes].filter(group=>group?.visible&&group.children.some(child=>child.visible!==false))
-  .concat(appearance?.clothing?.visible?(appearance.clothing.children||[]).filter(group=>group.visible&&group.children.length):[]);
- return [...sources.map(makeIndependentEditableCopy),...appearanceItems];
+ return sources.map(makeIndependentEditableCopy);
+}
+function getCurrentAppearanceSelectableRoots(){
+ const roots=(activeSection==="female"?femaleAppearance:maleAppearance)?.roots;
+ if(!roots)return [];
+ return [roots.hair,roots.eyes].filter(group=>group?.visible&&group.children.some(child=>child.visible!==false))
+  .concat(roots.clothing?.visible?(roots.clothing.children||[]).filter(group=>group.visible&&group.children.length):[]);
 }
 function resolveAppearanceSelectionTarget(object){
  const roots=(activeSection==="female"?femaleAppearance:maleAppearance)?.roots;
