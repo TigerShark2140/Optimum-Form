@@ -3115,6 +3115,126 @@ $("#eraser-wireframe")?.addEventListener("change",e=>{eraserWireframe=e.target.c
 
 partsComponentSelect?.addEventListener("change",()=>{const meshes=getPartsMeshes();selectPartsMesh(meshes[Number(partsComponentSelect.value)]||null);});
 populateCombineSelect();populateCreatedParts();populateBodyComponents();const refreshSavedPartFilters=()=>{populateCreatedParts();populateBodyComponents();};partsCreatedCategoryFilter?.addEventListener("change",refreshSavedPartFilters);partsCreatedSexFilter?.addEventListener("change",refreshSavedPartFilters);
+function refreshViewerPartAddOptions(){
+ const select=$("#viewer-part-add-select");if(!select)return;
+ const previous=select.value;select.replaceChildren();
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a part to add…";select.append(placeholder);
+ const edited=document.createElement("optgroup");edited.label="Edited / saved parts";
+ readCreatedParts().forEach((record,index)=>{if(!record?.geometry?.positions?.length)return;const option=document.createElement("option");option.value="created:"+index;option.textContent=(record.name||"Unnamed part")+" · Edited part";edited.append(option);});
+ readBodyComponents().forEach((record,index)=>{if(!(record.payloadKey||record.payload||record.attributes?.position))return;const option=document.createElement("option");option.value="body:"+index;option.textContent=(record.name||"Unnamed component")+" · Edited component";edited.append(option);});
+ if(edited.children.length)select.append(edited);
+ const male=document.createElement("optgroup");male.label="Male STL parts";
+ maleSTLPartCatalog.forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;male.append(option);});
+ select.append(male);
+ const female=document.createElement("optgroup");female.label="Female STL parts";
+ femaleSTLPartCatalog.forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;female.append(option);});
+ select.append(female);
+ if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
+function capturePartsWorldBounds(root,exclude=null){
+ const bounds=new THREE.Box3();
+ for(const mesh of getPartsMeshes(root)){
+  if(mesh===exclude||exclude?.getObjectById?.(mesh.id)===mesh)continue;
+  mesh.updateWorldMatrix(true,false);
+  bounds.union(new THREE.Box3().setFromObject(mesh));
+ }
+ return bounds;
+}
+function offsetAddedPartAside(object,referenceBounds){
+ if(!object?.parent)return;
+ object.updateWorldMatrix(true,true);
+ const bounds=new THREE.Box3().setFromObject(object);
+ const width=bounds.isEmpty()?0:bounds.getSize(new THREE.Vector3()).x;
+ const gap=Math.max(.12,width*.12);
+ const offset=referenceBounds&&!referenceBounds.isEmpty()?referenceBounds.max.x+gap-bounds.min.x:.28;
+ const parent=object.parent;parent.updateWorldMatrix(true,false);
+ const worldPosition=object.getWorldPosition(new THREE.Vector3());worldPosition.x+=offset;
+ object.position.copy(parent.worldToLocal(worldPosition));object.updateMatrixWorld(true);
+}
+function selectAddedPart(mesh){
+ if(!mesh)return;
+ mesh.userData.userAddedPart=true;
+ const previous=getPartsMeshes().find(item=>item!==mesh&&item.userData?.userAddedPart);
+ if(previous){
+  selectedPartMesh=previous;populateCombineSelect();
+  const meshes=getPartsMeshes(),secondIndex=meshes.indexOf(mesh);
+  if(secondIndex>=0&&partsCombineSelect){partsCombineSelect.value=String(secondIndex);connectSelectedParts();}
+ }
+ selectPartsMesh(mesh);populateCombineSelect();refreshPartsEditor();
+}
+async function addViewerPart(){
+ const select=$("#viewer-part-add-select"),choice=String(select?.value||"");
+ if(!choice){partsMessage("Choose an edited part or STL component from the Add Part list first.");return;}
+ if(activeSection!=="parts")$("#parts-tab")?.click();
+ const [kind,value]=choice.split(":");
+ if(kind==="stl"){
+  const item=[...maleSTLPartCatalog,...femaleSTLPartCatalog].find(entry=>entry.id===value);
+  if(!item){partsMessage("That STL part is no longer in the library.");return;}
+  let target=partsTargetSelect?.value||"none";
+  if(target==="none"){
+   target=item.sex==="female"?"stl-female-"+item.id.slice("stl-female-".length):"external";
+   partsTargetSelect.value=target;await activatePartsTarget(target);target=partsTargetSelect.value;
+  }
+  const femaleTarget=target==="female-body"||target.startsWith("stl-female-");
+  if((item.sex==="female")!==femaleTarget){partsMessage("This STL belongs to the "+(item.sex||"male")+" model. Switch to the matching model in Parts & Apparel before adding it.");return;}
+  const root=getPartsRoot();if(!root){partsMessage("Choose a Parts & Apparel viewing target before adding an STL part.");return;}
+  const referenceBounds=capturePartsWorldBounds(root);
+  try{
+   const folder=item.folder||"male-parts",url=new URL("./"+folder+"/"+encodeURIComponent(item.file),import.meta.url).href;
+   const mesh=await loadSTLPart(THREE,url,item.label);
+   mesh.userData={...mesh.userData,stlPart:true,sourceFormat:"stl",stlCatalogId:item.id,stlSex:item.sex||"male",stlFolder:folder,userAddedPart:true};
+   mesh.name=item.label;mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);offsetAddedPartAside(mesh,referenceBounds);root.updateMatrixWorld(true);
+   selectAddedPart(mesh);partsMessage("Added “"+item.label+"” beside the existing item. It remains a separate movable piece; select both pieces in the assembly list and use Weld Mesh when ready.");
+  }catch(error){partsMessage("Could not add this STL part: "+(error?.message||String(error)));}
+  return;
+ }
+ const records=kind==="created"?readCreatedParts():kind==="body"?readBodyComponents():[];
+ const record=records[Number(value)];
+ if(!record){partsMessage("That edited part is no longer available. Refresh the Add Part list.");refreshViewerPartAddOptions();return;}
+ const target=record.target||(record.sex==="female"?"female-body":"male-body");
+ if(!partsTargetSelect)return;
+ if(partsTargetSelect.value==="none"){partsTargetSelect.value=target;await activatePartsTarget(target);}
+ if(partsTargetSelect.value!==target){partsMessage("This saved component belongs to a different model target. Switch the Parts & Apparel target first; the current item will stay in place.");return;}
+ const root=getPartsRoot();if(!root){partsMessage("The selected Parts & Apparel target is not ready.");return;}
+ const referenceBounds=capturePartsWorldBounds(root);
+ if(kind==="created"){
+  populateCreatedParts();partsCreatedSelect.value=String(Number(value));
+  const before=new Set(combinedPartGroups);
+  loadCreatedPart();
+  const group=[...combinedPartGroups].find(item=>!before.has(item));
+  if(!group){partsMessage("Could not add that edited part to the current viewer. Check its saved model version.");return;}
+  group.userData.userAddedPart=true;group.traverse(object=>{if(object.isMesh)object.userData.userAddedPart=true;});
+  offsetAddedPartAside(group,referenceBounds);
+  const mesh=getPartsMeshes(group)[0];if(mesh)selectAddedPart(mesh);
+  partsMessage("Added “"+record.name+"” as a separate movable item. Position it, then use Weld Mesh when ready.");
+ }else{
+  populateBodyComponents();bodyPartList.value=String(Number(value));
+  let restored=null;loadBodyComponentIndependently=true;
+  try{restored=await loadSelectedBodyComponent();}finally{loadBodyComponentIndependently=false;}
+  if(!restored){partsMessage("Could not restore “"+record.name+"” as a separate component.");return;}
+  restored.userData.userAddedPart=true;offsetAddedPartAside(restored,referenceBounds);selectAddedPart(restored);
+  partsMessage("Added “"+record.name+"” as a separate movable component. Position it, then use Weld Mesh when ready.");
+ }
+}
+$("#viewer-part-add")?.addEventListener("click",()=>{void addViewerPart();});
+$("#control-remove-item")?.addEventListener("click",()=>{
+ if(activeSection!=="parts"){partsMessage("Open Parts & Apparel and select an added item before removing it.");return;}
+ const mesh=selectedPartMesh||((explicitlySelectedSection==="parts")?explicitlySelectedObject:null);
+ if(!mesh){partsMessage("Select an item so it highlights blue, then press Remove Item.");return;}
+ const removable=mesh.userData?.userAddedPart||mesh.userData?.stlPart||mesh.userData?.restoredBodyComponentName||mesh.userData?.createdComponent||mesh.userData?.isWeldedPart||mesh.userData?.isIndependentDuplicate;
+ if(!removable){partsMessage("The selected base model is protected. Only added or edited items can be removed from this viewer.");return;}
+ clearExplicitSelectionHighlight();clearRotateGizmo();rotateObjectMode=false;
+ const group=combinedPartGroups.find(item=>item.getObjectById(mesh.id)===mesh);
+ if(group){group.remove(mesh);if(!group.children.some(child=>child.isMesh)){group.removeFromParent();combinedPartGroups=combinedPartGroups.filter(item=>item!==group);}}
+ else mesh.removeFromParent();
+ const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];mesh.geometry?.dispose?.();materials.forEach(material=>material?.dispose?.());
+ selectedPartMesh=null;explicitlySelectedObject=null;explicitlySelectedSection=null;
+ refreshPartsEditor();populateCombineSelect();refreshViewerPartAddOptions();
+ partsMessage("Removed the selected item from this viewing window. Its saved library copy and original STL file remain available.");
+});
+window.addEventListener("optimum-created-parts-updated",refreshViewerPartAddOptions);
+refreshViewerPartAddOptions();
+
 $("#parts-duplicate")?.addEventListener("click",duplicateSelectedPart);
 $("#parts-connect")?.addEventListener("click",connectSelectedParts);
 $("#parts-remove-from-assembly")?.addEventListener("click",removeSelectedFromAssembly);
