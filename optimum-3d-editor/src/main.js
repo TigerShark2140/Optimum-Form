@@ -1696,7 +1696,25 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
 }
 async function weldSelectedAssembly(){
  const root=getPartsRoot();const target=partsTargetSelect?.value||"none",activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
- let group=combinedPartGroups.find(item=>selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh&&item.userData.anchorTarget===target&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
+ // Resolve the assembly by selected mesh first, without depending on stale target metadata.
+ let group=combinedPartGroups.find(item=>selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
+ // Tab changes and selector refreshes can replace selectedPartMesh even while the
+ // two-piece assembly remains intact. If exactly one assembly belongs to this
+ // model, recover its visible mesh rather than treating it as a lone part.
+ if(!group&&root){
+  const candidates=combinedPartGroups.filter(item=>{
+   if(item.userData?.anchorTarget!==target)return false;
+   if(item.userData?.anchorModelId&&activeModelId&&item.userData.anchorModelId!==activeModelId)return false;
+   let visibleMeshes=0;item.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position)visibleMeshes++;});
+   return visibleMeshes>=2;
+  });
+  if(candidates.length===1){
+   group=candidates[0];
+   let recovered=null;group.traverse(object=>{if(!recovered&&object.isMesh&&object.visible&&object.geometry?.attributes?.position)recovered=object;});
+   if(recovered)selectedPartMesh=recovered;
+  }
+ }
+ if(group){group.userData.isCombinedPart=true;group.userData.anchorTarget=target;group.userData.anchorModelId=activeModelId;}
  if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
  if(!group){
   const source=selectedPartMesh;
