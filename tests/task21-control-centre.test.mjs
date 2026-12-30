@@ -5,10 +5,9 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
-test("Control Centre keeps one universal colour wheel beside the paint brush", () => {
-  assert.match(html, /id="control-paint-toggle"/);
-  assert.match(html, /id="control-paint-colour"/);
-  assert.match(html, /Universal colour wheel/);
+test("Control Centre places the universal colour wheel and paint tools together in row four", () => {
+  assert.match(html, /data-control-row="4"[\\s\\S]*?id="control-paint-colour"[\\s\\S]*?id="control-reset-paint"[\\s\\S]*?id="control-paint-triangle"[\\s\\S]*?id="control-paint-toggle"/i);
+  assert.match(html, /Universal Colour Wheel/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor|vaginalSlitColor)"/);
   assert.doesNotMatch(html, /data-appearance-color=/);
   assert.doesNotMatch(html, /id="control-centre-colours"/);
@@ -44,10 +43,9 @@ test("shared Control Centre still exposes weld, extract, and rotation actions", 
 });
 
 
-test("New part/model title and category are entered only in the Control Centre", () => {
-  assert.match(html, /id="control-save-name"/);
-  assert.match(html, /id="control-save-category"/);
-  assert.match(html, /class="control-centre-save-fields"/);
+test("New part/model category and title occupy rows eight and nine of the Control Centre", () => {
+  assert.match(html, /data-control-row="8"[^>]*for="control-save-category"/);
+  assert.match(html, /data-control-row="9"[^>]*for="control-save-name"/);
   for (const oldId of ["model-save-name","parts-save-name","parts-new-part-name","parts-new-part-category","parts-body-component-name","parts-body-component-category"]) {
     assert.doesNotMatch(html, new RegExp('id="'+oldId+'"'));
   }
