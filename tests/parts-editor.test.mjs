@@ -122,7 +122,7 @@ test("named part versions restore root and individual mesh rotation and scale", 
 test('the same Model Part Selector stays available across every editor tab', () => {
   assert.match(main, /viewerPartSelector\.hidden=false/);
   assert.match(main, /viewerPartsSexSelect\.parentElement\.hidden=activeSection==="male"\|\|activeSection==="female"/);
-  assert.match(main, /if\(kind==="genitalia"\)appendSavedGenitaliaOptions\(select,sex\)/);
+  assert.match(main, /refreshViewerSavedPartsOptions\(sex\)/);
   assert.match(html, /id="viewer-part-selector"/);
   assert.match(html, /id="viewer-part-genitalia" data-viewer-part-kind="genitalia"/);
 });
