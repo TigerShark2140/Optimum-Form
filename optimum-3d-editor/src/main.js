@@ -2869,9 +2869,35 @@ function restorePartsPaint(mesh,data){
 }
 function capturePartsState(name){
  const root=getPartsRoot(),meshes=getPartsMeshes(root);
- return{version:3,name,target:partsTargetSelect.value,preset:externalAnatomySelect.value,rootPosition:root.position.toArray(),rootRotation:root.rotation.toArray(),rootScale:root.scale.toArray(),joints:malePivots.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),meshes:meshes.map((mesh,index)=>{
+ return{version:3,name,target:partsTargetSelect.value,selectedMeshIndex:meshes.indexOf(selectedPartMesh),preset:externalAnatomySelect.value,rootPosition:root.position.toArray(),rootRotation:root.rotation.toArray(),rootScale:root.scale.toArray(),joints:malePivots.all.map(p=>({name:p.name,rotation:p.rotation.toArray()})),meshes:meshes.map((mesh,index)=>{
   ensurePartsBase(mesh);return{index,name:mesh.name,position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray(),erased:[...mesh.userData.partsErasedFaces],...capturePartsPaint(mesh)};
  })};
+}
+function createSavedEditAssemblyItem(save,sourceRoot,sourceMeshes){
+ const index=Number.isInteger(save?.selectedMeshIndex)?save.selectedMeshIndex:0,data=(save?.meshes||[]).find(item=>item.index===index),source=sourceMeshes[index];
+ if(!source||!data)return null;
+ source.updateWorldMatrix(true,false);sourceRoot.updateWorldMatrix(true,false);
+ const relativeMatrix=sourceRoot.matrixWorld.clone().invert().multiply(source.matrixWorld);
+ const savedPosition=new THREE.Vector3(...(save.rootPosition||[0,0,0])),savedRotation=new THREE.Euler(...(save.rootRotation||[0,0,0])),savedScale=new THREE.Vector3(...(save.rootScale||[1,1,1]));
+ const savedRootMatrix=new THREE.Matrix4().compose(savedPosition,new THREE.Quaternion().setFromEuler(savedRotation),savedScale);
+ sourceRoot.parent?.updateWorldMatrix(true,false);
+ const parentMatrix=sourceRoot.parent?.matrixWorld?.clone()||new THREE.Matrix4();
+ const geometry=(source.userData?.partsBaseGeometry||source.geometry).clone();
+ if(source.isSkinnedMesh){
+  const position=geometry.getAttribute("position"),vertex=new THREE.Vector3();
+  if(position)for(let i=0;i<position.count;i++){vertex.fromBufferAttribute(position,i);source.applyBoneTransform(i,vertex);position.setXYZ(i,vertex.x,vertex.y,vertex.z);}
+  if(position)position.needsUpdate=true;geometry.computeVertexNormals();
+ }
+ geometry.applyMatrix4(parentMatrix.multiply(savedRootMatrix).multiply(relativeMatrix));
+ const material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material?.clone();
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.name=save.name||source.name||"Saved edited part";
+ mesh.userData={...source.userData,partsBaseGeometry:geometry.clone(),partsBasePaintMask:source.userData?.partsBasePaintMask?.slice?.()||null,partsErasedFaces:new Set(data.erased||[]),userAddedPart:true,savedEditCopy:true};
+ mesh.position.set(0,0,0);mesh.rotation.set(0,0,0);mesh.scale.set(1,1,1);
+ ensurePartsBase(mesh);mesh.userData.partsErasedFaces=new Set(data.erased||[]);
+ restorePartsPaint(mesh,data);rebuildPartsGeometry(mesh);
+ mesh.castShadow=true;mesh.receiveShadow=true;
+ return mesh;
 }
 function savePartsVersion(){
  if(!getPartsRoot()){partsMessage("Select an object before saving an edited version.");return;}
@@ -3275,12 +3301,12 @@ async function addViewerPart(choiceOverride=null){
   const item=[...maleSTLPartCatalog,...femaleSTLPartCatalog].find(entry=>entry.id===value);
   if(!item){partsMessage("That STL part is no longer in the library.");return;}
   let target=partsTargetSelect?.value||"none";
-  if(target==="none"){
+  if(target!=="assembly"){
    target="assembly";partsTargetSelect.value=target;await activatePartsTarget(target);target=partsTargetSelect.value;
   }
   const femaleTarget=target==="female-body"||target.startsWith("stl-female-")||(target==="assembly"&&viewerPartsSex==="female");
   if((item.sex==="female")!==femaleTarget){partsMessage("This STL belongs to the "+(item.sex||"male")+" model. Switch to the matching model in Parts & Apparel before adding it.");return;}
-  const root=getPartsRoot();if(!root){partsMessage("Choose a Parts & Apparel viewing target before adding an STL part.");return;}
+  const root=partsAssemblyRoot;if(!root){partsMessage("The standalone Parts & Apparel assembly is unavailable.");return;}
   const referenceBounds=capturePartsWorldBounds(root);if(referenceBounds.isEmpty()&&partsTargetSelect?.value==="assembly"){const preview=getPartsAppearancePreviewRoot();if(preview){preview.updateWorldMatrix(true,true);referenceBounds.union(new THREE.Box3().setFromObject(preview));}}
   try{
    const folder=item.folder||"male-parts",url=new URL("./"+folder+"/"+encodeURIComponent(item.file),import.meta.url).href;
@@ -3302,21 +3328,22 @@ async function addViewerPart(choiceOverride=null){
   if(target==="legacy-1"||!partsTargetSelect||!([ "male-body","female-body","external" ].includes(target)||target.startsWith("stl-"))){
    partsMessage("This saved edit has an unsupported or retired editing target.");return;
   }
-  partsTargetSelect.value=target;
-  await activatePartsTarget(target);
   const savedIndex=Number(value),savedRecord=readPartsSaves()[savedIndex];
   if(!savedRecord||savedRecord.name!==record.name||savedRecord.target!==record.target){
    partsMessage("That saved edit is no longer available. Refresh Model Parts and try again.");refreshViewerSavedPartsOptions();return;
   }
-  populatePartsSaves();
-  if(partsSavedSelect)partsSavedSelect.value=String(savedIndex);
-  loadPartsVersion();
-  const restoredRoot=getPartsRoot();
-  if(!restoredRoot){partsMessage("Could not restore “"+record.name+"” into the viewing window.");return;}
-  if(target==="male-body")frameModel(maleRoot);
-  else if(target==="female-body")frameModel(femaleRoot);
-  else framePartsAssembly();
-  partsMessage("Loaded saved edit “"+record.name+"” into Parts & Apparel with its saved paint, erased areas, size, and placement restored.");
+  partsTargetSelect.value=target;
+  await activatePartsTarget(target);
+  const sourceRoot=getPartsRoot(),sourceMeshes=getPartsMeshes(sourceRoot);
+  const addition=createSavedEditAssemblyItem(savedRecord,sourceRoot,sourceMeshes);
+  if(!addition){partsMessage("Could not create a separate copy of “"+record.name+"”. Re-save it after selecting the part you want to add.");return;}
+  partsTargetSelect.value="assembly";
+  await activatePartsTarget("assembly");
+  const assemblyBounds=capturePartsWorldBounds(partsAssemblyRoot);
+  partsAssemblyRoot.add(addition);offsetAddedPartAside(addition,assemblyBounds);
+  selectAddedPart(addition);populatePartsSaves();if(partsSavedSelect)partsSavedSelect.value=String(savedIndex);
+  framePartsAssembly();
+  partsMessage("Added “"+record.name+"” as a separate item. Existing items stay in place, and its saved paint, erased areas, size, and placement are preserved.");
   return;
  }
  if(!partsTargetSelect)return;
@@ -4162,7 +4189,7 @@ function select(tab){
   if(modelCreatorPanel)modelCreatorPanel.hidden=!modelCreator;
   const viewerPartSelector=document.querySelector("#viewer-part-selector");
   if(viewerPartSelector)viewerPartSelector.hidden=modelCreator;
-  saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;if(section==="female"&&!femaleReady&&!modelCreator)void loadFemaleModel();if(section==="male"&&!modelCreator&&activeLayer==="skin"&&maleReady&&!maleSkinReady)void loadMaleSkin();refreshViewerPartSelectors(section==="female"?"female":section==="male"?"male":viewerPartsSex);femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&window.__optimumAppearance?.state?.()?.female?.genitalia!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();if(modelCreator){$("#male-body-model-selector").hidden=true;$("#female-body-model-selector").hidden=true;}if(section==="parts"){syncPartsMainModelSelector();applyPartsVisibility();}syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";syncLegacyAttachmentParent();if(male&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1")selectExternalAnatomy();controls.minDistance=.035;controls.maxDistance=staging?12:6;
+  saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;if(section==="female"&&!femaleReady&&!modelCreator)void loadFemaleModel();if(section==="male"&&!modelCreator&&activeLayer==="skin"&&maleReady&&!maleSkinReady)void loadMaleSkin();refreshViewerPartSelectors(section==="female"?"female":section==="male"?"male":viewerPartsSex);femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&window.__optimumAppearance?.state?.()?.female?.genitalia!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();if(modelCreator){$("#male-body-model-selector").hidden=true;$("#female-body-model-selector").hidden=true;}if(section==="parts"){syncPartsMainModelSelector();applyPartsVisibility();}syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";partsAssemblyRoot.visible=parts&&partsTargetSelect?.value==="assembly";syncLegacyAttachmentParent();if(male&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1")selectExternalAnatomy();controls.minDistance=.035;controls.maxDistance=staging?12:6;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";syncControlCentreModes();
