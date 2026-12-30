@@ -185,7 +185,7 @@ jobs:
           });
           await page.locator('#control-save-name').fill('CI saved male');
           await page.locator('#control-save-new').click();
-          await page.waitForFunction(() => document.querySelector('#control-centre-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
+          await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
           await page.waitForFunction(() => document.querySelectorAll('#model-saved-list option').length === 2, null, { timeout: 15000 });
           await page.locator('#staging-tab').tap();
           await page.waitForFunction(() => document.querySelector('#staging-tab')?.getAttribute('aria-selected') === 'true');
