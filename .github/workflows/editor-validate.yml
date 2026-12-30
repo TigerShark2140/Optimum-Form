@@ -207,7 +207,7 @@ jobs:
           const riggedPartSeed = await page.evaluate(() => {
             const state = window.__optimum3DStaging?.state();
             const host = state?.models.find(model => model.name === 'CI saved male' && model.kind !== 'part');
-            const boneNames = host?.skeletonBoneNames?.find(names => names.length);
+            const boneNames = host?.skeletonBoneNames?.filter(names => names.length).sort((a, b) => b.length - a.length)[0];
             if (!host || !boneNames?.length) return { ok: false, reason: 'saved Male skeleton is unavailable' };
             const rows = JSON.parse(localStorage.getItem('optimum-3d-editor-created-parts-v1') || '[]');
             rows.push({
