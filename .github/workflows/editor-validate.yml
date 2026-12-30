@@ -179,7 +179,7 @@ jobs:
               hint: document.querySelector('#view-hint')?.textContent || null,
               editor: window.__optimum3DEditor ? { ready: window.__optimum3DEditor.ready, source: window.__optimum3DEditor.source, error: window.__optimum3DEditor.lastLoadError } : null,
               browserErrors: window.__editorBrowserErrors || [],
-              resources: performance.getEntriesByType('resource').filter(entry => /anatomy|three|meshopt|main\\.js/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize, responseEnd: entry.responseEnd }))
+              resources: performance.getEntriesByType('resource').filter(entry => /anatomy|three|meshopt|main\.js/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize, responseEnd: entry.responseEnd }))
             }));
             throw new Error('Editor startup diagnostic: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
           });
