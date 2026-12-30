@@ -97,6 +97,6 @@ test("Parts appearance preview remains visible and selectable beside newly added
 });
 
 test("overall item size slider starts at its exact midpoint with room to shrink or enlarge", () => {
-  assert.match(html, /id="parts-overall-scale" type="range" min="0\\.25" max="1\\.75" step="0\\.01" value="1"/);
-  assert.match(js, /clamp\\(root\\.scale\\.x,\\.25,1\\.75\\)/);
+  assert.ok(html.includes('id="parts-overall-scale" type="range" min="0.25" max="1.75" step="0.01" value="1"'));
+  assert.ok(js.includes("clamp(root.scale.x,.25,1.75)"));
 });
