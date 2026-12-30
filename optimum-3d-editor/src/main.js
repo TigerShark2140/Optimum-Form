@@ -2883,6 +2883,11 @@ function createSavedEditAssemblyItem(save,sourceRoot,sourceMeshes){
  sourceRoot.parent?.updateWorldMatrix(true,false);
  const parentMatrix=sourceRoot.parent?.matrixWorld?.clone()||new THREE.Matrix4();
  const geometry=(source.userData?.partsBaseGeometry||source.geometry).clone();
+ if(source.isSkinnedMesh){
+  const position=geometry.getAttribute("position"),vertex=new THREE.Vector3();
+  if(position)for(let i=0;i<position.count;i++){vertex.fromBufferAttribute(position,i);source.applyBoneTransform(i,vertex);position.setXYZ(i,vertex.x,vertex.y,vertex.z);}
+  if(position)position.needsUpdate=true;geometry.computeVertexNormals();
+ }
  geometry.applyMatrix4(parentMatrix.multiply(savedRootMatrix).multiply(relativeMatrix));
  const material=Array.isArray(source.material)?source.material.map(item=>item.clone()):source.material?.clone();
  const mesh=new THREE.Mesh(geometry,material);
