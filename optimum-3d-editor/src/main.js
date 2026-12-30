@@ -1987,7 +1987,7 @@ function prepareBodyComponentGeometry(mesh){
  const compact=compactPaintGeometry(geometry);if(compact!==geometry)geometry.dispose();
  return{geometry:compact,paintOverrides};
 }
-async function saveSelectedBodyComponent(){
+async function saveSelectedBodyComponent(updateRecordIndex=null){
  const target=partsTargetSelect?.value,mesh=selectedPartMesh,name=bodyPartName?.value.trim(),category=partsNewPartCategory?.value||"";
  if(target!=="male-body"&&target!=="female-body"){partsMessage("Choose the male or female body before saving a component.");return;}
  if(!mesh||!mesh.userData?.modelEditCopy){partsMessage("Select an editable body component first.");return;}
@@ -2013,7 +2013,7 @@ async function saveSelectedBodyComponent(){
   const compressed=await compressBodyBytes(packed);
   mesh.updateMatrixWorld(true);const sourceMeshWorldMatrix=mesh.matrixWorld.toArray(),boneInverses=mesh.skeleton?.boneInverses?.map(matrix=>matrix.toArray())||[];
    const sex=target==="male-body"?"male":"female",payloadKey="body-component-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)),record={version:7,encoding:"gzip-binary-base64",payloadStorage:"indexeddb",payloadKey,rawByteLength:packed.byteLength,name,category,sex,target,meshName:mesh.name,paintBaseTone:mesh.userData.paintBaseTone||null,paintOverrides,extractedSurface:!!mesh.userData.extractedSurface,rigSourceMeshName:mesh.userData.rigSourceMeshName||mesh.name,groups:geometry.groups.map(group=>({start:group.start,count:group.count,materialIndex:group.materialIndex})),boneNames:mesh.skeleton?.bones?.map(bone=>bone.name)||[],boneInverses,sourceMeshWorldMatrix,attributes,morphAttributes,morphTargetsRelative:!!geometry.morphTargetsRelative,index:indexMeta,materials:captureBodyComponentMaterials(mesh),transform:{position:mesh.position.toArray(),rotation:mesh.rotation.toArray(),scale:mesh.scale.toArray()},savedAt:new Date().toISOString()};
-  const records=readBodyComponents(),existing=records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name),oldPayloadKey=existing>=0?records[existing].payloadKey:null;
+  const records=readBodyComponents(),existing=Number.isInteger(updateRecordIndex)&&updateRecordIndex>=0&&updateRecordIndex<records.length?updateRecordIndex:records.findIndex(item=>item.name.toLowerCase()===name.toLowerCase()&&item.target===target&&item.meshName===mesh.name),oldPayloadKey=existing>=0?records[existing].payloadKey:null;
   await storeBodyComponentPayload(payloadKey,compressed);
   if(existing>=0)records[existing]=record;else records.push(record);
   try{localStorage.setItem(bodyPartsKey,JSON.stringify(records));}catch(storageError){try{await deleteBodyComponentPayload(payloadKey);}catch(cleanupError){console.warn("Could not remove the unreferenced component payload after metadata save failed.",cleanupError);}throw new Error("Component metadata could not be saved locally: "+(storageError?.message||String(storageError)));}
@@ -2872,7 +2872,7 @@ $("#control-extract-surface")?.addEventListener("click",()=>{
  }
  try{extractSelectedSurface();}catch(error){partsMessage("Surface extraction stopped safely: "+(error?.message||String(error)));}
 });
-partsToolSelect?.addEventListener("change",()=>{partsTool=partsToolSelect.value;if(partsTool!=="extract"){clearSurfaceSelectionOverlay();surfaceSelection={mesh:null,faces:new Set()};}if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"||partsTool==="paint-face"||partsTool==="extract"||partsTool==="delete-face"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="delete-face"?"Single-triangle delete active. Tap one triangle to remove only that face; Undo restores it.":partsTool==="paint-face"?"Single-triangle paint active. Tap one triangle to apply the selected colour; Undo restores it.":partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="extract"?"Surface extraction active. Brush the body area you want to separate, then tap Extract selected surface.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");syncControlCentreModes();});
+partsToolSelect?.addEventListener("change",()=>{if(partsTool!==partsToolSelect.value){endSelectedPartMove();paintStrokeMesh=null;paintStrokeSnapshot=null;eraserStrokeMesh=null;eraserStrokeSnapshot=null;}partsTool=partsToolSelect.value;if(partsTool!=="extract"){clearSurfaceSelectionOverlay();surfaceSelection={mesh:null,faces:new Set()};}if(placementMode)placementMode.value=partsTool==="move"?"move":"rotate";updatePlacementMode();canvas.style.cursor=partsTool==="erase"||partsTool==="paint"||partsTool==="paint-face"||partsTool==="extract"||partsTool==="delete-face"?"crosshair":partsTool==="select"?"pointer":"grab";partsMessage(partsTool==="delete-face"?"Single-triangle delete active. Tap one triangle to remove only that face; Undo restores it.":partsTool==="paint-face"?"Single-triangle paint active. Tap one triangle to apply the selected colour; Undo restores it.":partsTool==="erase"?"Eraser active. Tap the surface to remove only nearby triangles.":partsTool==="paint"?"Paint active. Brush the selected body using its chosen skin tone.":partsTool==="extract"?"Surface extraction active. Brush the body area you want to separate, then tap Extract selected surface.":partsTool==="move"?"Move active. Drag the selected item in the 3D view.":"Selection active. Tap a component to edit its local position, orientation or scale.");syncControlCentreModes();});
 placementMode?.addEventListener("change",()=>{if(activeSection==="parts"){partsTool=placementMode.value==="move"?"move":"select";if(partsToolSelect)partsToolSelect.value=partsTool;canvas.style.cursor=partsTool==="move"?"grab":"pointer";}});
 partsBrush?.addEventListener("input",()=>{$("#parts-brush-value").textContent=(Number(partsBrush.value)*1000).toFixed(0)+" mm";});
 const eraserBrush=$("#eraser-brush"),eraserModeSelect=$("#eraser-mode");
@@ -2995,6 +2995,9 @@ function syncControlCentreModes(){
  syncControlCentreBrush();
 }
 function setControlCentreTool(tool){
+ // Flush the previous stroke before changing tools. This prevents a paint pointer
+ // capture/snapshot from surviving after Paint is switched off and leaking into Erase.
+ endSelectedPartMove();paintStrokeMesh=null;paintStrokeSnapshot=null;eraserStrokeMesh=null;eraserStrokeSnapshot=null;
  if(tool==="erase"){eraserRotateView=false;controls.enableRotate=false;if(rotateViewButton){rotateViewButton.textContent="Rotate View: Off";rotateViewButton.setAttribute("aria-pressed","false");}}
  if(activeSection==="parts"){
   partsTool=tool;
@@ -3020,6 +3023,30 @@ document.addEventListener("click",event=>{const button=event.target?.closest?.("
 $("#control-paint-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="paint-face"?"select":"paint-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to paint one triangle.";return;}});
 $("#control-paint-colour")?.addEventListener("input",event=>{event.target.dataset.userSelected="true";window.__optimumUniversalPaintTone=event.target.value;const status=$("#control-centre-status");if(status)status.textContent="Paint colour selected: "+event.target.value.toUpperCase()+". Choose Paint Triangle or Paint Brush, then tap or brush the model.";});
 $("#control-delete-triangle")?.addEventListener("click",()=>{const current=activeSection==="parts"?partsTool:modelEditTool;if(activeSection==="parts"||((activeSection==="male"||activeSection==="female")&&activeLayer==="skin"))setControlCentreTool(current==="delete-face"?"select":"delete-face");else{const status=$("#control-centre-status");if(status)status.textContent="Switch to a Male or Female Skin layer, or Parts & Apparel, to delete a triangle.";return;}});
+$("#control-save-changes")?.addEventListener("click",async()=>{
+ const status=$("#control-centre-status"),target=partsTargetSelect?.value||"none";
+ if(activeSection!=="parts"||!selectedPartMesh){status.textContent="Load a previously saved custom part in Parts & Apparel before using Save Changes.";return;}
+ if(isMainBodyPartsTarget()&&selectedPartMesh.userData?.modelEditCopy){
+  const records=readBodyComponents(),sourceName=selectedPartMesh.userData?.rigSourceMeshName||selectedPartMesh.name;
+  const recordIndex=records.findIndex(item=>item.target===target&&(item.name===selectedPartMesh.userData?.restoredBodyComponentName||item.name===selectedPartMesh.name)&&item.meshName===sourceName);
+  if(recordIndex<0){status.textContent="This body component is not a previously saved custom part. Use Save New Part instead.";return;}
+  const record=records[recordIndex];partsNewPartName.value=record.name;partsNewPartCategory.value=record.category||"body-parts";
+  await saveSelectedBodyComponent(recordIndex);return;
+ }
+ const createdIndex=partsCreatedSelect&&partsCreatedSelect.value!==""?Number(partsCreatedSelect.value):-1;
+ if(Number.isInteger(createdIndex)&&createdIndex>=0){
+  const record=readCreatedParts()[createdIndex],group=combinedPartGroups.find(item=>item.getObjectById(selectedPartMesh.id)===selectedPartMesh);
+  if(record&&group&&record.target===target){
+   partsNewPartName.value=record.name;partsNewPartCategory.value=record.category||"body-parts";saveCombinedPart();return;
+  }
+ }
+ const savedIndex=partsSavedSelect&&partsSavedSelect.value!==""?Number(partsSavedSelect.value):-1;
+ if(Number.isInteger(savedIndex)&&savedIndex>=0){
+  const record=readPartsSaves()[savedIndex];
+  if(record&&record.target===target){partsNewPartName.value=record.name;partsNewPartCategory.value=record.category||"body-parts";savePartsVersion();return;}
+ }
+ status.textContent="Select and load one of your saved custom parts first. Built-in parts cannot be overwritten; use Save New Part for a new item.";
+});
 $("#control-save-new")?.addEventListener("click",()=>{
  const name=$("#control-save-name"),category=$("#control-save-category"),status=$("#control-centre-status");
  if(!(name?.value||"").trim()){name?.focus();status.textContent="Enter a title before saving.";return;}
