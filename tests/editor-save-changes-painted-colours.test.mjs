@@ -26,7 +26,7 @@ test("reloading a welded custom part restores its saved vertex colours and mater
   const load = main.slice(start, end);
   assert.match(load, /record\.geometry\.colors!==undefined/);
   assert.match(load, /colorTypes\[record\.geometry\.colorArrayType\]/);
-  assert.match(load, /record\.geometry\.colors\.length===geometry\.getAttribute\("position"\)\.count\*itemSize/);
+  assert.match(load, /record\.geometry\.colors\.length!==geometry\.getAttribute\("position"\)\.count\*itemSize/);
   assert.match(load, /new THREE\.BufferAttribute\(new ColorArray\(record\.geometry\.colors\),itemSize,!!record\.geometry\.colorNormalized\)/);
   assert.match(load, /restoreBodyComponentMaterials\(mesh,record\.materials\)/);
   assert.match(load, /item\.vertexColors=true;item\.color\?\.set\("#ffffff"\)/);
