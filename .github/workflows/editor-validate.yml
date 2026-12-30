@@ -232,7 +232,7 @@ jobs:
           const beforeAddPartStatus = await page.locator('#stage-status').textContent();
           await page.locator('#stage-add-part').click();
           await page.waitForFunction(previous => document.querySelectorAll('#stage-model-list option').length === 4 || (document.querySelector('#stage-status')?.textContent || '') !== previous, beforeAddPartStatus, { timeout: 15000 }).catch(async error => {
-            const diagnostic = await page.evaluate(() => ({
+            const diagnostic = await page.evaluate(browserErrors => ({
               status: document.querySelector('#stage-status')?.textContent || '',
               partChoice: document.querySelector('#stage-part-choice')?.value || '',
               partOptions: [...(document.querySelector('#stage-part-choice')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
@@ -240,8 +240,8 @@ jobs:
               objects: [...(document.querySelector('#stage-model-list')?.options || [])].map(option => ({ value: option.value, text: option.textContent })),
               savedParts: JSON.parse(localStorage.getItem('optimum-3d-editor-created-parts-v1') || '[]').map(row => ({ name: row.name, vertices: row.geometry?.positions?.length, indices: row.geometry?.skinIndices?.length, weights: row.geometry?.skinWeights?.length, bones: row.geometry?.skeletonBoneNames?.length })),
               state: window.__optimum3DStaging?.state(),
-              browserErrors: errors
-            }));
+              browserErrors
+            }), errors);
             throw new Error('Saved rigged part was not added: ' + JSON.stringify(diagnostic) + ' | ' + error.message);
           });
           const attached = await page.evaluate(() => window.__optimum3DStaging?.state());
