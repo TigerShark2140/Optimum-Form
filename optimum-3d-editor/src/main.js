@@ -710,6 +710,24 @@ function appendSavedGenitaliaOptions(select,sex){
  }
  select.append(group);
 }
+function refreshViewerSavedPartsOptions(sex=viewerPartsSex){
+ const select=$("#viewer-part-genitalia");if(!select)return;
+ const previous=select.value;select.replaceChildren();
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose an edited part…";select.append(placeholder);
+ const addGroup=(label,records,kind,valid)=>{
+  const group=document.createElement("optgroup");group.label=label;
+  records.forEach((record,index)=>{
+   if(!valid(record))return;
+   const recordSex=record.sex||(record.target==="female-body"?"female":record.target==="male-body"||record.target==="legacy-1"?"male":"other");
+   if(recordSex!=="other"&&recordSex!==sex)return;
+   const option=document.createElement("option");option.value=kind+":"+index;option.textContent=(record.name||"Unnamed part")+" · "+(record.category||"Edited part").replace(/-/g," ");group.append(option);
+  });
+  if(group.children.length)select.append(group);
+ };
+ addGroup("Custom edited parts",readCreatedParts(),"created",record=>!!record?.geometry?.positions?.length);
+ addGroup("Saved model components",readBodyComponents(),"body",record=>!!(record?.payloadKey||record?.payload||record?.attributes?.position));
+ if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex){
  if(!viewerPartSelector)return;
  if(activeSection!=="male"&&activeSection!=="female"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
@@ -728,8 +746,8 @@ function refreshViewerPartSelectors(sex=activeSection==="female"?"female":active
   if(source.multiple){
    for(const option of select.options)option.selected=selected.includes(option.value);
   }else select.value=selected[0]||"";
-  if(kind==="genitalia")appendSavedGenitaliaOptions(select,sex);
  }
+ refreshViewerSavedPartsOptions(sex);
 }
 viewerPartsSexSelect?.addEventListener("change",()=>{
  viewerPartsSex=viewerPartsSexSelect.value;
@@ -789,12 +807,8 @@ async function loadViewerSavedPart(choice,sex){
   $("#model-part-attach")?.click();
  }else report("That saved model part is no longer available. Refresh the selector.");
 }
-viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]").forEach(select=>select.addEventListener("change",async()=>{
+viewerPartSelector?.querySelectorAll("[data-viewer-part-kind]:not([data-viewer-part-kind=\"genitalia\"])").forEach(select=>select.addEventListener("change",async()=>{
  const kind=select.dataset.viewerPartKind,sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex;
- if(kind==="genitalia"&&/^(body|created|saved):[0-9]+$/.test(select.value)){
-  await loadViewerSavedPart(select.value,sex);
-  return;
- }
  const source=activeSection==="parts"?document.querySelector('[data-appearance-host="parts"] [data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]'):document.querySelector('[data-appearance-kind="'+kind+'"][data-appearance-sex="'+sex+'"]');
  if(!source)return;
  if(kind==="genitalia"&&sex==="male"&&(select.value==="none"||select.value==="legacy-1")){
@@ -2345,7 +2359,7 @@ function refreshPartsEditor(){
  const meshes=getCurrentEditableMeshes();
  if(selectedPartMesh&&!meshes.includes(selectedPartMesh))selectedPartMesh=null;
  selectPartsMesh(selectedPartMesh||meshes[0]||null);
- partsOverallScale.value=String(THREE.MathUtils.clamp(root.scale.x,.35,2.5));
+ partsOverallScale.value=String(THREE.MathUtils.clamp(root.scale.x,.25,1.75));
  $("#parts-overall-scale-value").textContent=root.scale.x.toFixed(2)+"×";
  applyPartsVisibility();
 }
@@ -3207,11 +3221,7 @@ populateCombineSelect();populateCreatedParts();populateBodyComponents();const re
 function refreshViewerPartAddOptions(){
  const select=$("#viewer-part-add-select");if(!select)return;
  const previous=select.value;select.replaceChildren();
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a part to add…";select.append(placeholder);
- const edited=document.createElement("optgroup");edited.label="Edited / saved parts";
- readCreatedParts().forEach((record,index)=>{if(!record?.geometry?.positions?.length)return;const option=document.createElement("option");option.value="created:"+index;option.textContent=(record.name||"Unnamed part")+" · Edited part";edited.append(option);});
- readBodyComponents().forEach((record,index)=>{if(!(record.payloadKey||record.payload||record.attributes?.position))return;const option=document.createElement("option");option.value="body:"+index;option.textContent=(record.name||"Unnamed component")+" · Edited component";edited.append(option);});
- if(edited.children.length)select.append(edited);
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose an STL part…";select.append(placeholder);
  const male=document.createElement("optgroup");male.label="Male STL parts";
  maleSTLPartCatalog.forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;male.append(option);});
  select.append(male);
@@ -3251,9 +3261,9 @@ function selectAddedPart(mesh){
  }
  selectPartsMesh(mesh);populateCombineSelect();refreshPartsEditor();
 }
-async function addViewerPart(){
- const select=$("#viewer-part-add-select"),choice=String(select?.value||"");
- if(!choice){partsMessage("Choose an edited part or STL component from the Add Part list first.");return;}
+async function addViewerPart(choiceOverride=null){
+ const select=$("#viewer-part-add-select"),choice=String(choiceOverride??select?.value??"");
+ if(!choice){partsMessage("Choose a part from the matching dropdown first.");return;}
  if(activeSection!=="parts")$("#parts-tab")?.click();
  const [kind,value]=choice.split(":");
  if(kind==="stl"){
@@ -3312,6 +3322,11 @@ async function addViewerPart(){
  }
 }
 $("#viewer-part-add")?.addEventListener("click",()=>{void addViewerPart();});
+$("#viewer-model-part-add")?.addEventListener("click",()=>{
+ const choice=String($("#viewer-part-genitalia")?.value||"");
+ if(!/^(body|created):[0-9]+$/.test(choice)){partsMessage("Choose a custom edited part from Model Parts first.");return;}
+ void addViewerPart(choice);
+});
 $("#control-remove-item")?.addEventListener("click",()=>{
  if(activeSection!=="parts"){partsMessage("Open Parts & Apparel and select an added item before removing it.");return;}
  const mesh=(explicitlySelectedSection==="parts"&&explicitlySelectedObject)||selectedPartMesh;
