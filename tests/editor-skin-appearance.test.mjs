@@ -105,7 +105,9 @@ test("Task 8 female vaginal colour detail is a pelvis-attached skin overlay", as
 
 test("Task 8 Parts appearance controls follow the selected Male or Female body target", async () => {
   const options = await read("../optimum-3d-editor/src/appearance-options.js");
-  assert.match(options, /const partsSex=target==="female-body"\?"female":target==="male-body"\?"male":\(document\.querySelector\("#viewer-parts-sex"\)\?\.value\|\|"male"\)/);
+  assert.match(options, /const targetSex=target==="female-body"\?"female":target==="male-body"\?"male":null/);
+  assert.match(options, /const partsSex=document\.querySelector\("#viewer-parts-sex"\)\?\.value\|\|targetSex\|\|"male"/);
+  assert.match(options, /optimum-appearance-hosts-refresh/);
   assert.match(options, /node\.dataset\.appearancePanel!==partsSex/);
   assert.match(options, /querySelector\("#parts-target"\)\?\.addEventListener\("change",updateHosts\)/);
   assert.match(options, /querySelector\("#viewer-parts-sex"\)\?\.addEventListener\("change",updateHosts\)/);
