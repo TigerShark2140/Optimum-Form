@@ -59,6 +59,8 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 .viewer-part-selector select{width:100%;min-width:0;background:#091321;color:#eef5ff;border:1px solid #344963;border-radius:8px;padding:7px 5px;font-size:10px}
 @media(max-width:760px){.viewer-part-selector{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}.viewer-part-selector h3{font-size:9px}.viewer-part-selector select{font-size:10px;padding:8px 5px}}
 @media(min-width:761px) and (max-width:1050px){.viewer-part-selector{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.viewer-part-add-button{min-height:34px;align-self:end;white-space:normal}
+@media(max-width:760px){.viewer-part-add-button{width:100%;min-height:38px}}
 .control-centre-colour-group h4{margin:0;color:#9fb5d2;font-size:9px;letter-spacing:.08em}.control-centre-colours>p{font-size:9px;line-height:1.35;color:#9fb5d2}.control-centre-colours{padding-top:3px;border-top:1px solid var(--line)}
 
 /* Keep colour swatches directly under the Control Centre heading, close to the viewer. */
@@ -138,6 +140,8 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <label>Eyes<select id="viewer-part-eyes" data-viewer-part-kind="eyes"></select></label>
 <label>Hair<select id="viewer-part-hair" data-viewer-part-kind="hair"></select></label>
 <label>Model Parts<select id="viewer-part-genitalia" data-viewer-part-kind="genitalia"></select></label>
+<label>Add Part<select id="viewer-part-add-select" aria-label="Choose an edited or STL part to add"><option value="">Choose a part to add…</option></select></label>
+<button class="action primary viewer-part-add-button" id="viewer-part-add" type="button">Add Part</button>
 <label>Clothing<select id="viewer-part-clothing" data-viewer-part-kind="clothing" multiple size="2" aria-label="Select clothing items"></select></label>
 </section>
 <section class="model-creator-selector" id="model-creator-selector" aria-label="Model Creator selectors" hidden>
@@ -193,7 +197,8 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
   <button class="action" id="control-rotate-object" type="button" aria-pressed="false" disabled>Rotate Object</button>
   <button class="action" id="control-rotate-view" type="button" aria-pressed="true">Rotate View</button>
  </div>
- <div class="control-centre-row control-centre-grid control-centre-three" data-control-row="3" aria-label="Erase and triangle controls">
+ <div class="control-centre-row control-centre-grid" data-control-row="3" aria-label="Item removal, erase and triangle controls">
+  <button class="action" id="control-remove-item" type="button">Remove Item</button>
   <button class="action primary" id="control-reset-erased" type="button">Reset Erased Area</button>
   <button class="action" id="control-delete-triangle" type="button" aria-pressed="false">Delete Triangles</button>
   <button class="action" id="control-eraser-toggle" type="button" aria-pressed="false">Eraser</button>
