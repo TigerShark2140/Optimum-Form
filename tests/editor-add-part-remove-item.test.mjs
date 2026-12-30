@@ -26,7 +26,7 @@ test("Model Parts Add Part restores saved edit snapshots in their matching viewe
   assert.match(js, /kind==="saved"\?readPartsSaves\(\):\[\]/);
   assert.match(js, /if\(kind==="saved"\)\{/);
   assert.match(js, /populatePartsSaves\(\);[\s\S]*?loadPartsVersion\(\)/);
-  assert.match(js, /\^\(body\|created\|saved\):\[0-9\]\+\$/);
+  assert.ok(js.includes('if(!/^(body|created|saved):[0-9]+$/.test(choice))'));
 });
 
 test("added parts are offset independently and joined without losing world transforms", () => {
