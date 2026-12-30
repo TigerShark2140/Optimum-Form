@@ -74,7 +74,7 @@ test("adding an STL to a Parts appearance preview uses a standalone assembly and
   assert.match(js, /const partsAssemblyRoot=new THREE\.Group\(\)/);
   assert.match(js, /if\(partsTargetSelect\.value==="assembly"\)return partsAssemblyRoot/);
   assert.match(js, /target="assembly";partsTargetSelect\.value=target;await activatePartsTarget\(target\)/);
-  assert.match(js, /const assembly=target==="assembly",previewSex=partsPreviewSelection\.sex/);
+  assert.match(js, /femaleSTL=target\.startsWith\("stl-female-"\),assembly=target==="assembly",previewSex=partsPreviewSelection\.sex/);
   assert.match(js, /maleRoot\.visible=assembly\?previewSex==="male"/);
   assert.match(js, /femaleRoot\.visible=femaleBody\|\|\(assembly&&previewSex==="female"\)/);
   assert.match(js, /const preview=assembly&&previewSex==="male"/);
