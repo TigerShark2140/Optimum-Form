@@ -40,3 +40,30 @@ test("Weld Mesh can find a reused saved-part group after a second piece is added
   assert.match(js, /if\(group\)\{group\.userData\.isCombinedPart=true/);
   assert.match(js, /Weld failed safely:/);
 });
+
+
+test("Control Centre has an overall item-size slider immediately below brush size", () => {
+  const brushIndex = html.indexOf("Brush Size");
+  const sizeIndex = html.indexOf('id="control-centre-item-size"');
+  assert.ok(brushIndex >= 0 && sizeIndex > brushIndex);
+  assert.match(html.slice(brushIndex, sizeIndex), /Brush Size/);
+  const sizeLabelIndex = html.indexOf("Overall Item Size");
+  assert.ok(sizeLabelIndex > brushIndex && sizeIndex > sizeLabelIndex);
+  assert.match(js, /controlCentreItemSize\?\.addEventListener\("input"/);
+  assert.match(js, /target\.scale\.setScalar\(size\)/);
+});
+
+test("hair, eyes, and individual clothing options can be selected as complete items", () => {
+  assert.match(js, /function getCurrentAppearanceSelectableRoots\(\)/);
+  assert.match(js, /roots\.clothing\?\.visible\?/);
+  assert.match(js, /function resolveAppearanceSelectionTarget\(object\)/);
+  assert.match(js, /\.\.\.getCurrentAppearanceSelectableRoots\(\)/);
+  assert.match(js, /appearanceTarget\|\|hit\.object/);
+  assert.match(js, /const selectable=activeSection==="parts"\|\|activeSection==="male"\|\|activeSection==="female"/);
+});
+
+test("skin-tone selection also primes the universal paint colour", () => {
+  assert.match(js, /if\(selection\?\.skinTone\)\{const paintWheel=/);
+  assert.match(js, /paintWheel\.dataset\.userSelected="false"/);
+  assert.match(js, /window\.__optimumUniversalPaintTone=selection\.skinTone/);
+});
