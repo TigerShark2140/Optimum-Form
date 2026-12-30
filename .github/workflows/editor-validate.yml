@@ -21,6 +21,8 @@ on:
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
+      - 'tests/editor-skin-appearance.test.mjs'
+      - 'tests/task204-overlay-models.test.mjs'
   pull_request:
     branches: [development, main]
     paths:
