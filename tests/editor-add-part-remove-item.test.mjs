@@ -102,6 +102,7 @@ test("Model Parts picker keeps custom edited parts visible across Male and Femal
   assert.ok(selector.includes('const sexLabel=recordSex==="female"?"Female":recordSex==="male"?"Male":"Shared"'));
   assert.ok(!selector.includes("recordSex!==sex"));
   assert.ok(selector.includes('addGroup("Saved model components",readBodyComponents(),"body"'));
+  assert.ok(selector.includes('addGroup("Saved edits",readPartsSaves(),"saved"'));
 });
 
 test("overall item size slider starts at its exact midpoint with room to shrink or enlarge", () => {
