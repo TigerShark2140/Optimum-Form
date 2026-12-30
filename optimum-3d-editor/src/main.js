@@ -2940,7 +2940,7 @@ function showRotateGizmo(target){
  const group=new THREE.Group();group.name="Selected part three-axis orientation rings";
  group.position.copy(target.worldToLocal(center.clone()));group.scale.setScalar(radius);
  group.userData.selectedBoundsSize=size.toArray();group.userData.selectedBoundsCenter=center.toArray();group.userData.worldRingRadius=radius*minimumWorldScale*.82;
- const makeRing=(axis,color,rotation)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.026,10,120),new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true,opacity:1}));ring.userData.rotateAxis=axis;ring.renderOrder=1001;if(rotation)ring.rotation.copy(rotation);group.add(ring);};
+ const makeRing=(axis,color,rotation)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.065,16,144),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,depthTest:false,depthWrite:false,transparent:true,opacity:1,toneMapped:false}));ring.userData.rotateAxis=axis;ring.renderOrder=1001;ring.frustumCulled=false;if(rotation)ring.rotation.copy(rotation);group.add(ring);};
  makeRing("z",0x087dff,new THREE.Euler(0,0,0));
  makeRing("y",0x48b6ff,new THREE.Euler(Math.PI/2,0,0));
  makeRing("x",0x29d391,new THREE.Euler(0,Math.PI/2,0));
