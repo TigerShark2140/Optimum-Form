@@ -30,3 +30,10 @@ test("Remove Item removes only the selected custom part from the viewer", () => 
   assert.match(js, /The selected base model is protected/);
   assert.match(js, /Its saved library copy and original STL file remain available/);
 });
+
+test("Weld Mesh can find a reused saved-part group after a second piece is added", () => {
+  assert.match(js, /const groupFor=mesh=>combinedPartGroups\.find\(group=>group\.getObjectById\(mesh\.id\)===mesh\)/);
+  assert.match(js, /group\.userData\.isCombinedPart=true;group\.userData\.anchorTarget=target;group\.userData\.anchorModelId=activeModelId/);
+  assert.match(js, /item\.userData\.anchorTarget===target/);
+  assert.match(js, /Weld failed safely:/);
+});
