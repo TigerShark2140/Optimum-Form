@@ -35,5 +35,8 @@ test("Weld Mesh can find a reused saved-part group after a second piece is added
   assert.match(js, /const groupFor=mesh=>combinedPartGroups\.find\(group=>group\.getObjectById\(mesh\.id\)===mesh\)/);
   assert.match(js, /group\.userData\.isCombinedPart=true;group\.userData\.anchorTarget=target;group\.userData\.anchorModelId=activeModelId/);
   assert.match(js, /item\.userData\.anchorTarget===target/);
+  assert.match(js, /const candidates=combinedPartGroups\.filter/);
+  assert.match(js, /if\(candidates\.length===1\)/);
+  assert.match(js, /if\(group\)\{group\.userData\.isCombinedPart=true/);
   assert.match(js, /Weld failed safely:/);
 });
