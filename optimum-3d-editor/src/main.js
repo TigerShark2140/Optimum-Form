@@ -727,6 +727,10 @@ function refreshViewerSavedPartsOptions(sex=viewerPartsSex){
  };
  addGroup("Custom edited parts",readCreatedParts(),"created",record=>!!record?.geometry?.positions?.length);
  addGroup("Saved model components",readBodyComponents(),"body",record=>!!(record?.payloadKey||record?.payload||record?.attributes?.position));
+ // Save Changes writes named model edits to a separate local library. Include
+ // those records here too; otherwise the picker can show only its placeholder
+ // even though the user's edited models are safely saved on this device.
+ addGroup("Saved edits",readPartsSaves(),"saved",record=>!!record?.target);
  if([...select.options].some(option=>option.value===previous))select.value=previous;
 }
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex){
