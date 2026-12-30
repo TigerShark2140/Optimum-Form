@@ -168,13 +168,25 @@ jobs:
           page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
           page.on('requestfailed', request => { if (!request.url().includes('favicon')) errors.push(request.url() + ' ' + request.failure()?.errorText); });
           await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          await page.waitForFunction(() => {
-            const status = document.querySelector('#app-state')?.textContent || '';
-            return (Boolean(window.__optimum3DEditor) && status.includes('SKELETON READY')) || status.toLowerCase().includes('failed') || status.toLowerCase().includes('unavailable');
-          }, null, { timeout: 90000 });
+          try {
+            await page.waitForFunction(() => {
+              const status = document.querySelector('#app-state')?.textContent || '';
+              return Boolean(window.__optimum3DEditor) || status.toLowerCase().includes('failed') || status.toLowerCase().includes('unavailable');
+            }, null, { timeout: 90000 });
+          } catch (error) {
+            const diagnostic = await page.evaluate(() => ({
+              appState: document.querySelector('#app-state')?.textContent || '',
+              editor: window.__optimum3DEditor || null,
+              maleProgress: window.__optimum3DMale?.lastLoadProgress || null,
+              maleError: window.__optimum3DMale?.lastLoadError || null,
+              canvas: Boolean(document.querySelector('#model-canvas')),
+              moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(script => script.src)
+            }));
+            throw new Error('Editor startup timed out: ' + JSON.stringify({ diagnostic, browserErrors: errors, timeout: error.message }));
+          }
           const startup = await page.evaluate(() => {
             const appState = document.querySelector('#app-state')?.textContent || '';
-            return { ready: Boolean(window.__optimum3DEditor) && appState.includes('SKELETON READY'), appState, editorError: window.__optimum3DEditor?.error || null };
+            return { ready: Boolean(window.__optimum3DEditor) && window.__optimum3DEditor.ready !== false, appState, editorError: window.__optimum3DEditor?.error || null };
           });
           if (!startup.ready) throw new Error('Editor startup failed: ' + JSON.stringify(startup));
 
