@@ -176,15 +176,7 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true || window.__editorBrowserErrors?.length > 0 || document.querySelector('#app-state')?.textContent?.includes('FAILED'), null, { timeout: 90000 });
           const startup = await page.evaluate(() => ({ ready: window.__optimum3DEditor?.ready === true, appState: document.querySelector('#app-state')?.textContent || null, browserErrors: window.__editorBrowserErrors || [], editorError: window.__optimum3DEditor?.lastLoadError || null }));
           if (!startup.ready) throw new Error('Editor startup failed: ' + JSON.stringify(startup));
-            const diagnostic = await page.evaluate(() => ({
-              appState: document.querySelector('#app-state')?.textContent || null,
-              hint: document.querySelector('#view-hint')?.textContent || null,
-              editor: window.__optimum3DEditor ? { ready: window.__optimum3DEditor.ready, source: window.__optimum3DEditor.source, error: window.__optimum3DEditor.lastLoadError } : null,
-              browserErrors: window.__editorBrowserErrors || [],
-              resources: performance.getEntriesByType('resource').filter(entry => /anatomy|three|meshopt|main\.js/.test(entry.name)).map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize, responseEnd: entry.responseEnd }))
-            }));
-            throw new Error('Editor startup diagnostic: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
-          });
+
           await page.locator('#control-save-name').fill('CI saved male');
           await page.locator('#model-save').click();
           await page.waitForFunction(() => document.querySelector('#model-save-status')?.textContent?.includes('Saved'), null, { timeout: 90000 });
