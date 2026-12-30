@@ -318,9 +318,9 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <div class="group" id="parts-delete-widget">
 <strong>Delete custom parts</strong>
 <p class="note">Choose a saved part or edited version to remove it from this device's custom library. Built-in parts and default models are protected.</p>
-<label class="note" for="parts-delete-list">Custom items · created and edited</label>
-<select id="parts-delete-list"><option value="">No custom items available</option></select>
-<button class="action" id="parts-delete-selected" type="button" disabled>Delete selected custom item</button>
+<span class="note">Custom items · created and edited</span>
+<div id="parts-delete-list" role="group" aria-label="Select custom parts to delete" style="max-height:190px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:8px"><p class="note">No custom items available</p></div>
+<button class="action" id="parts-delete-selected" type="button" disabled>Delete selected custom items</button>
 <p class="note" id="parts-delete-status" role="status" aria-live="polite">Saved custom items will appear here.</p>
 </div>
 <p class="note" id="parts-editor-status" role="status" aria-live="polite">Select a model part to begin editing.</p>
