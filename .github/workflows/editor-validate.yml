@@ -170,7 +170,7 @@ jobs:
           await page.goto('http://127.0.0.1:8766/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => {
             const status = document.querySelector('#app-state')?.textContent || '';
-            return (Boolean(window.__optimum3DEditor) && status.includes('SKELETON READY')) || status.includes('FAILED');
+            return (Boolean(window.__optimum3DEditor) && status.includes('SKELETON READY')) || status.toLowerCase().includes('failed') || status.toLowerCase().includes('unavailable');
           }, null, { timeout: 90000 });
           const startup = await page.evaluate(() => {
             const appState = document.querySelector('#app-state')?.textContent || '';
