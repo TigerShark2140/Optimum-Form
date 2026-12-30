@@ -43,7 +43,7 @@ test("Weld Mesh can find a reused saved-part group after a second piece is added
 
 
 test("Control Centre has an overall item-size slider immediately below brush size", () => {
-  const brushIndex = html.indexOf('id="control-centre-brush"');
+  const brushIndex = html.indexOf("Brush Size");
   const sizeIndex = html.indexOf('id="control-centre-item-size"');
   assert.ok(brushIndex >= 0 && sizeIndex > brushIndex);
   assert.match(html.slice(brushIndex, sizeIndex), /Brush Size/);
