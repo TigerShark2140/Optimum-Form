@@ -228,3 +228,10 @@ test("Staging diagnostics expose rig identity and compare independence only betw
  assert.match(main,/rigSharesHostSkeleton=model\.kind==="part"&&model\.rigBound/);
  assert.match(main,/modelRigs=models\.filter\(model=>model\.kind!=="part"\)/);
 });
+
+test("Staging scene saves only named pivots and body joints that can be restored by name",()=>{
+ const saveStart=staging.indexOf('document.getElementById("stage-save-scene")');
+ const save=staging.slice(saveStart,staging.indexOf('document.getElementById("stage-load-scene")',saveStart));
+ assert.match(save,/pivots:stagePivots\(item\.sex\)\.all\.filter\(source=>typeof source\.name==="string"&&source\.name\.length>0\)/);
+ assert.match(save,/femalePosingBody:malePosingBody\)\?\.all\?\.filter\(source=>typeof source\.name==="string"&&source\.name\.length>0\)/);
+});
