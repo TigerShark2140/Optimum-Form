@@ -58,18 +58,19 @@ test("viewer part selector is above the 3D window and offers model appearance ca
   assert.match(main, /optimum-appearance-change/);
 });
 
-test("one universal colour wheel sits beside the Paint Brush control", () => {
-  const paintButtonIndex = html.indexOf('id="control-paint-toggle"');
-  const colourWheelIndex = html.indexOf('id="control-paint-colour"');
-  const viewControlsIndex = html.indexOf('aria-label="View controls"');
-  assert.ok(viewControlsIndex >= 0 && paintButtonIndex > viewControlsIndex && colourWheelIndex > paintButtonIndex,
-    "the universal colour wheel must sit beside the Paint Brush toggle in the Control Centre");
-  assert.match(html, /Universal colour wheel/);
+test("one universal colour wheel sits in row four beside the other paint tools", () => {
+  const rowStart = html.indexOf('data-control-row="4"');
+  const rowEnd = html.indexOf("</div>", rowStart);
+  const paintRow = html.slice(rowStart, rowEnd);
+  assert.ok(rowStart >= 0 && rowEnd > rowStart);
+  assert.ok(paintRow.indexOf('id="control-paint-colour"') < paintRow.indexOf('id="control-reset-paint"'));
+  assert.ok(paintRow.indexOf('id="control-reset-paint"') < paintRow.indexOf('id="control-paint-triangle"'));
+  assert.ok(paintRow.indexOf('id="control-paint-triangle"') < paintRow.indexOf('id="control-paint-toggle"'));
+  assert.match(html, /Universal Colour Wheel/);
   assert.doesNotMatch(html, /id="control-centre-colours"/);
   assert.doesNotMatch(html, /data-appearance-detail-kind="(?:nippleColor|penisHeadColor|vaginalSlitColor)"/);
   assert.doesNotMatch(html, /data-appearance-color=/);
 });
-
 test("the editor loads MeshoptDecoder from the bundled Three.js examples module", () => {
   assert.match(main, /import \{ MeshoptDecoder \} from "\.\.\/\.\.\/assets\/vendor\/three\/examples\/jsm\/libs\/meshopt_decoder\.module\.js"/);
 });
