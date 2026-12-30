@@ -719,8 +719,9 @@ function refreshViewerSavedPartsOptions(sex=viewerPartsSex){
   records.forEach((record,index)=>{
    if(!valid(record))return;
    const recordSex=record.sex||(record.target==="female-body"?"female":record.target==="male-body"||record.target==="legacy-1"?"male":"other");
-   if(recordSex!=="other"&&recordSex!==sex)return;
-   const option=document.createElement("option");option.value=kind+":"+index;option.textContent=(record.name||"Unnamed part")+" · "+(record.category||"Edited part").replace(/-/g," ");group.append(option);
+   const option=document.createElement("option");option.value=kind+":"+index;
+   const sexLabel=recordSex==="female"?"Female":recordSex==="male"?"Male":"Shared";
+   option.textContent=(record.name||"Unnamed part")+" · "+sexLabel+" · "+(record.category||"Edited part").replace(/-/g," ");group.append(option);
   });
   if(group.children.length)select.append(group);
  };
