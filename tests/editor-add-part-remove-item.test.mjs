@@ -5,17 +5,23 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 const js = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
-test("Model Part Selector has a separate Add Part library and action", () => {
-  assert.match(html, /id="viewer-part-add-select"/);
-  assert.match(html, /id="viewer-part-add"/);
-  assert.match(html, /Add Part/);
-  assert.match(js, /function refreshViewerPartAddOptions\(\)/);
-  assert.match(js, /readCreatedParts\(\)/);
-  assert.match(js, /readBodyComponents\(\)/);
-  assert.match(js, /maleSTLPartCatalog\.forEach/);
-  assert.match(js, /femaleSTLPartCatalog\.forEach/);
+test("custom model parts and STL parts have separate dropdowns and Add Part buttons", () => {
+  assert.ok(html.includes('id="viewer-part-genitalia"'));
+  assert.ok(html.includes('id="viewer-model-part-add"'));
+  assert.ok(html.includes('id="viewer-part-add-select"'));
+  assert.ok(html.includes('id="viewer-part-add"'));
+  assert.ok(js.includes("function refreshViewerSavedPartsOptions(sex=viewerPartsSex)"));
+  assert.ok(js.includes('addGroup("Custom edited parts",readCreatedParts(),"created"'));
+  assert.ok(js.includes('addGroup("Saved model components",readBodyComponents(),"body"'));
+  assert.ok(js.includes("function refreshViewerPartAddOptions()"));
+  const stlOptions = js.slice(js.indexOf("function refreshViewerPartAddOptions"), js.indexOf("function capturePartsWorldBounds"));
+  assert.ok(stlOptions.includes("maleSTLPartCatalog.forEach"));
+  assert.ok(stlOptions.includes("femaleSTLPartCatalog.forEach"));
+  assert.ok(!stlOptions.includes("readCreatedParts"));
+  assert.ok(!stlOptions.includes("readBodyComponents"));
+  assert.ok(js.includes('$("#viewer-model-part-add")?.addEventListener("click"'));
+  assert.ok(js.includes("addViewerPart(choiceOverride=null)"));
 });
-
 test("added parts are offset independently and joined without losing world transforms", () => {
   assert.match(js, /function offsetAddedPartAside\(object,referenceBounds\)/);
   assert.match(js, /function selectAddedPart\(mesh\)/);
@@ -88,4 +94,9 @@ test("Parts appearance preview remains visible and selectable beside newly added
   assert.match(js, /if\(referenceBounds\.isEmpty\(\)&&partsTargetSelect\?\.value==="assembly"\)/);
   assert.match(js, /function framePartsAssembly\(\)/);
   assert.match(js, /if\(target==="assembly"\)\{framePartsAssembly\(\);\}/);
+});
+
+test("overall item size slider starts at its exact midpoint with room to shrink or enlarge", () => {
+  assert.ok(html.includes('id="parts-overall-scale" type="range" min="0.25" max="1.75" step="0.01" value="1"'));
+  assert.ok(js.includes("clamp(root.scale.x,.25,1.75)"));
 });
