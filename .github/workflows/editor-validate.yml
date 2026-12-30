@@ -41,6 +41,8 @@ on:
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
+      - 'tests/editor-skin-appearance.test.mjs'
+      - 'tests/task204-overlay-models.test.mjs'
   workflow_dispatch:
 
 # Superseded editor commits should not consume another full test run.
@@ -106,4 +108,6 @@ jobs:
             tests/skin-texture-assets.test.mjs \
             tests/task5-parts-standalone-preview.test.mjs \
             tests/torso-head-source-rig-integrity.test.mjs \
-            tests/staging-saved-parts.test.mjs
+            tests/staging-saved-parts.test.mjs \
+            tests/editor-skin-appearance.test.mjs \
+            tests/task204-overlay-models.test.mjs
