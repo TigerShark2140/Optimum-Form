@@ -52,12 +52,15 @@ function updateHosts(){
  const partsSelected=document.querySelector("#parts-tab")?.getAttribute("aria-selected")==="true";
  const sex=document.querySelector("#female-tab")?.getAttribute("aria-selected")==="true"?"female":"male";
  const target=document.querySelector("#parts-target")?.value||"none";
- const partsSex=target==="female-body"?"female":target==="male-body"?"male":(document.querySelector("#viewer-parts-sex")?.value||"male");
+ const targetSex=target==="female-body"?"female":target==="male-body"?"male":null;
+ const partsSex=document.querySelector("#viewer-parts-sex")?.value||targetSex||"male";
  document.querySelectorAll('[data-appearance-host="model"]').forEach(node=>{
-  node.hidden=partsSelected||node.dataset.appearancePanel!==sex;
+  const hidden=partsSelected||node.dataset.appearancePanel!==sex;
+  node.hidden=hidden;node.style.display=hidden?"none":"";node.setAttribute("aria-hidden",String(hidden));
  });
  document.querySelectorAll('[data-appearance-host="parts"]').forEach(node=>{
-  node.hidden=!partsSelected||node.dataset.appearancePanel!==partsSex;
+  const hidden=!partsSelected||node.dataset.appearancePanel!==partsSex;
+  node.hidden=hidden;node.style.display=hidden?"none":"";node.setAttribute("aria-hidden",String(hidden));
  });
 }
 controls.forEach(control=>control.addEventListener("change",()=>{
@@ -104,6 +107,7 @@ for(const sex of ["male","female"]){syncSex(sex,"model");syncSex(sex,"parts");}
 document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>requestAnimationFrame(updateHosts)));
 document.querySelector("#parts-target")?.addEventListener("change",updateHosts);
 document.querySelector("#viewer-parts-sex")?.addEventListener("change",updateHosts);
+window.addEventListener("optimum-appearance-hosts-refresh",updateHosts);
 const tabObserver=new MutationObserver(updateHosts);
 document.querySelectorAll(".tab").forEach(tab=>tabObserver.observe(tab,{attributes:true,attributeFilter:["aria-selected"]}));
 updateHosts();
