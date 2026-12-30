@@ -91,6 +91,8 @@ test("failed staged model loads cannot reuse a previously selected scene item", 
   const add = staging.slice(addStart, frameStart);
   assert.match(add, /The male skin could not be loaded\.";return null/);
   assert.match(add, /if\(!loaded\)\{stageStatus\.textContent="The saved model skin could not be loaded\.[^;]*;return null;\}/);
+  assert.ok(add.indexOf("await setFemaleBodyModel(profile.bodyModelId)") < add.indexOf("const source=stageCurrentRoot(sex)"), "the source root must be resolved after the saved skin finishes loading");
+  assert.ok(add.indexOf("await setMaleBodyModel(profile.bodyModelId)") < add.indexOf("const source=stageCurrentRoot(sex)"), "the source root must be resolved after the saved skin finishes loading");
   assert.match(add, /return item;/);
   const loadStart = staging.indexOf('document.getElementById("stage-load-scene")');
   const load = staging.slice(loadStart, staging.indexOf("stageRefreshScenes();stageRefreshParts();", loadStart));
