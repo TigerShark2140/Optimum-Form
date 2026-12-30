@@ -234,4 +234,5 @@ test("Staging scene saves only named pivots and body joints that can be restored
  const save=staging.slice(saveStart,staging.indexOf('document.getElementById("stage-load-scene")',saveStart));
  assert.match(save,/pivots:stagePivots\(item\.sex\)\.all\.filter\(source=>typeof source\.name==="string"&&source\.name\.length>0\)/);
  assert.ok(save.includes('(item.sex==="female"?femalePosingBody:malePosingBody)?.all?.filter(source=>typeof source.name==="string"&&source.name.length>0)'));
+ assert.equal((save.match(/rotation:item\.map\.get\(source\)\?\.rotation\.toArray\(\)\.slice\(0,3\)\|\|\[0,0,0\]/g)||[]).length,2,"Euler rotations must serialize as XYZ triples, not four-value Three.js arrays");
 });
