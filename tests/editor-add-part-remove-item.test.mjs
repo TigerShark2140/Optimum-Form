@@ -56,7 +56,8 @@ test("hair, eyes, and individual clothing options can be selected as complete it
   assert.match(js, /function getCurrentAppearanceSelectableRoots\(\)/);
   assert.match(js, /roots\.clothing\?\.visible\?/);
   assert.match(js, /function resolveAppearanceSelectionTarget\(object\)/);
-  assert.match(js, /\.\.\.getCurrentAppearanceSelectableRoots\(\)/);\n  assert.match(js, /appearanceTarget\|\|hit\.object/);
+  assert.match(js, /\.\.\.getCurrentAppearanceSelectableRoots\(\)/);
+  assert.match(js, /appearanceTarget\|\|hit\.object/);
   assert.match(js, /const selectable=activeSection==="parts"\|\|activeSection==="male"\|\|activeSection==="female"/);
 });
 
