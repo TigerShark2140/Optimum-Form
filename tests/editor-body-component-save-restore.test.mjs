@@ -21,7 +21,7 @@ test("body component save/restore preserves rig mapping and is limited to the so
  assert.match(main,/if\(blocked\|\|settled\)\{db\.close\(\);return;\}/);
  assert.match(main,/db\.onversionchange=\(\)=>\{db\.close\(\);bodyComponentPayloadDbPromise=null;\}/);
  assert.match(main,/bodyComponentPayloadDbPromise=null;reject\(error\)/);
- assert.match(main,/async function saveSelectedBodyComponent\(\)/);
+ assert.match(main,/async function saveSelectedBodyComponent\(updateRecordIndex=null\)/);
  assert.match(main,/async function loadSelectedBodyComponent\(\)/);
  assert.match(main,/function readBodyByteRange\(payloadBytes,meta,label,Ctor\)/);
  assert.match(main,/Number\.isSafeInteger\(meta\.offset\)/);
