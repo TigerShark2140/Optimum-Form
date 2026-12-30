@@ -12,9 +12,7 @@ test("Control Centre places the universal colour wheel and paint tools together 
   const ids = ["control-paint-colour", "control-reset-paint", "control-paint-triangle", "control-paint-toggle"];
   let previous = -1;
   for (const id of ids) {
-    const current = row.indexOf('id="' + id + '" ');
-    const fallback = row.indexOf('id="' + id + '" ');
-    const found = current >= 0 ? current : row.indexOf('id="' + id + '" '.trimEnd());
+    const found = row.indexOf('id="' + id + '" '.trimEnd());
     assert.ok(found > previous, id + " appears in the requested order in row four");
     previous = found;
   }
