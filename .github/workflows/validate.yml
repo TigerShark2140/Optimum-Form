@@ -752,7 +752,9 @@ jobs:
           await page.locator('#stage-remove-model').click();
           await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 4);
           await page.locator('#stage-load-scene').click();
-          await page.waitForFunction(() => document.querySelectorAll('#stage-model-list option').length === 5, null, { timeout: 30000 });
+          await page.waitForFunction(() => { const count = document.querySelectorAll('#stage-model-list option').length; const status = document.querySelector('#stage-status')?.textContent || ''; return count === 5 || status.includes('previous scene was restored') || status.includes('left unchanged') || status.includes('could not be loaded'); }, null, { timeout: 30000 });
+          const restoreDiagnostic = await page.evaluate(() => ({ optionCount: document.querySelectorAll('#stage-model-list option').length, status: document.querySelector('#stage-status')?.textContent, state: window.__optimum3DStaging?.state() }));
+          if (restoreDiagnostic.optionCount !== 5) throw new Error('Saved scene restoration diagnostic: ' + JSON.stringify(restoreDiagnostic));
           const restoredScene = await page.evaluate(() => window.__optimum3DStaging?.state());
           if (!restoredScene || restoredScene.count !== 4 || !restoredScene.models.some(model => model.name === 'CI saved male') || !restoredScene.models.some(model => model.name === 'CI Staged Part')) throw new Error('Saved scene did not restore its saved model profile and independent created part: ' + JSON.stringify(restoredScene));
           await page.screenshot({ path: '/tmp/optimum-editor-staging-scene.png', fullPage: true });
