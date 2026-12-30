@@ -17,7 +17,7 @@ test("shared Editor Control Centre follows the requested nine-row order", () => 
   const expected = {
     1: ["control-undo", "control-redo", "control-zoom-in", "control-zoom-out"],
     2: ["control-select-move", "control-rotate-object", "control-rotate-view"],
-    3: ["control-reset-erased", "control-delete-triangle", "control-eraser-toggle"],
+    3: ["control-remove-item", "control-reset-erased", "control-delete-triangle", "control-eraser-toggle"],
     4: ["control-paint-colour", "control-reset-paint", "control-paint-triangle", "control-paint-toggle"],
     5: ["control-centre-brush"],
     6: ["control-weld-mesh", "control-extract-surface"],
@@ -35,7 +35,7 @@ test("all existing Control Centre control IDs remain available for their handler
   const ids = [
     "control-undo", "control-redo", "control-zoom-in", "control-zoom-out",
     "control-select-move", "control-rotate-object", "control-rotate-view",
-    "control-reset-erased", "control-delete-triangle", "control-eraser-toggle",
+    "control-remove-item", "control-reset-erased", "control-delete-triangle", "control-eraser-toggle",
     "control-paint-colour", "control-reset-paint", "control-paint-triangle",
     "control-paint-toggle", "control-centre-brush", "control-weld-mesh",
     "control-extract-surface", "control-save-changes", "control-save-new",
