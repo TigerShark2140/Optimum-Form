@@ -43,7 +43,7 @@ test("Male and Female skin tabs expose their loaded skin meshes to model editing
   assert.doesNotMatch(main, /if\(activeLayer==="skin"\)return \[\]/);
  assert.ok(main.includes("femaleOverlayVariant?.visibleMeshes()"));
   assert.match(main, /femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
-  assert.match(main, /return sources\.map\(makeIndependentEditableCopy\)/);
+  assert.match(main, /const editableSources=sources\.map\(makeIndependentEditableCopy\)/);\n  assert.match(main, /return \[\.\.\.editableSources,\.\.\.appearanceItems\]/);
 });
 
 
