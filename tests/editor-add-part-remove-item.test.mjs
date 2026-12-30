@@ -53,10 +53,10 @@ test("Control Centre has an overall item-size slider immediately below brush siz
 });
 
 test("hair, eyes, and individual clothing options can be selected as complete items", () => {
-  assert.match(js, /const appearanceItems=\[appearance\?\.hair,appearance\?\.eyes\]/);
-  assert.match(js, /appearance\?\.clothing\?\.visible\?/);
+  assert.match(js, /function getCurrentAppearanceSelectableRoots\(\)/);
+  assert.match(js, /roots\.clothing\?\.visible\?/);
   assert.match(js, /function resolveAppearanceSelectionTarget\(object\)/);
-  assert.match(js, /appearanceTarget\|\|hit\.object/);
+  assert.match(js, /\.\.\.getCurrentAppearanceSelectableRoots\(\)/);\n  assert.match(js, /appearanceTarget\|\|hit\.object/);
   assert.match(js, /const selectable=activeSection==="parts"\|\|activeSection==="male"\|\|activeSection==="female"/);
 });
 
