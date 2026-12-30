@@ -3249,8 +3249,8 @@ resize();animate();void loadMaleModel();
    let ready=sex==="female"?femaleReady:maleReady;
    if(!ready){const loaded=sex==="female"?await loadFemaleModel():await loadMaleModel();ready=sex==="female"?femaleReady:maleReady;if(!loaded||!ready){stageStatus.textContent="The "+sex+" model could not be loaded.";return null;}}
    if(sex==="male"&&!maleSkinReady&&!await loadMaleSkin()){stageStatus.textContent="The male skin could not be loaded.";return null;}
-   const source=stageCurrentRoot(sex);
    if(profile?.bodyModelId&&profile.bodyModelId!==stageCurrentId(sex)){stageStatus.textContent="Loading the saved "+sex+" body skin…";const loaded=sex==="female"?await setFemaleBodyModel(profile.bodyModelId):await setMaleBodyModel(profile.bodyModelId);if(!loaded){stageStatus.textContent="The saved model skin could not be loaded. Check the "+sex+" editor tab for its load error.";return null;}}
+   const source=stageCurrentRoot(sex);
    const {root,map}=stageMapClone(source);root.visible=true;
     const modelId=stageCurrentId(sex),baseId=sex==="female"?"base-female-v1":"base-male-v1",posingBody=sex==="female"?femalePosingBody:malePosingBody,posingScene=posingBody?.scene,posingClone=posingScene?map.get(posingScene):null,staticModels=sex==="female"?femaleStaticModels:maleStaticModels,staticModel=staticModels.get(modelId),staticClone=staticModel?.scene?map.get(staticModel.scene):null;
     root.traverse(node=>{if(node.userData?.skinLayer)node.visible=false;if(node.userData?.skeletonLayer)node.visible=false;});
