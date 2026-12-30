@@ -96,6 +96,14 @@ test("Parts appearance preview remains visible and selectable beside newly added
   assert.match(js, /if\(target==="assembly"\)\{framePartsAssembly\(\);\}/);
 });
 
+test("Model Parts picker keeps custom edited parts visible across Male and Female views", () => {
+  const selector = js.slice(js.indexOf("function refreshViewerSavedPartsOptions"), js.indexOf("function refreshViewerPartSelectors"));
+  assert.ok(selector.includes('addGroup("Custom edited parts",readCreatedParts(),"created"'));
+  assert.ok(selector.includes('const sexLabel=recordSex==="female"?"Female":recordSex==="male"?"Male":"Shared"'));
+  assert.ok(!selector.includes("recordSex!==sex"));
+  assert.ok(selector.includes('addGroup("Saved model components",readBodyComponents(),"body"'));
+});
+
 test("overall item size slider starts at its exact midpoint with room to shrink or enlarge", () => {
   assert.ok(html.includes('id="parts-overall-scale" type="range" min="0.25" max="1.75" step="0.01" value="1"'));
   assert.ok(js.includes("clamp(root.scale.x,.25,1.75)"));
