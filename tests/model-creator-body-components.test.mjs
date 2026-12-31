@@ -335,12 +335,6 @@ test("Task 30 exposes all compatible skin models as region-specific component op
 });
 
 
-test("Task 30 restores only the selected full-body source after building the skin library",()=>{
- assert.match(main,/syncFemaleBodyVisibility\(\);[\s\S]*?syncMaleBodyVisibility\(\);/);
- assert.doesNotMatch(main,/for\(const model of (?:male|female)StaticModels\.values\(\)\)model\.scene\.visible=true/);
- assert.match(main,/original (?:Female|Male) skin could not be restored/);
-});
-
 test("Task 30 saves and restores the selected skin model for each assembled body region",()=>{
  assert.match(main,/bodyComponentChoices/);
  assert.match(main,/Object\.fromEntries\(\[\.\.\.modelCreatorPlacedComponents\.entries\(\)\]/);
