@@ -324,6 +324,15 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
  assert.match(html,/Tap a skeleton region/);
 });
 
+test("Task 30 prevents overlapping skin-library builds and restores the prior model after a failure",()=>{
+ assert.match(main,/let modelCreatorBuildInProgress=false/);
+ assert.match(main,/if\(modelCreatorBuildInProgress\)return false/);
+ assert.match(main,/modelCreatorBuildInProgress=false;return true/);
+ assert.match(main,/catch\(restoreError\)/);
+ assert.match(main,/if\(maleBodyModelId!==restoreId\)await setMaleBodyModel\(restoreId\)/);
+ assert.match(main,/if\(femaleBodyModelId!==restoreId\)await setFemaleBodyModel\(restoreId\)/);
+});
+
 test("Task 30 reports progress as each compatible skin is prepared",()=>{
  assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
  assert.match(main,/status\.textContent="Preparing "\+\(creatorSkinModelLabels\[id\]\|\|id\)\+" \("\+\(modelIndex\+1\)\+"\/"\+catalogIds\.length\)/);
