@@ -766,29 +766,7 @@ function appendSavedGenitaliaOptions(select,sex){
  }
  select.append(group);
 }
-function refreshViewerSavedPartsOptions(sex=viewerPartsSex){
- const select=$("#viewer-part-genitalia");if(!select)return;
- const previous=select.value;select.replaceChildren();
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose an edited part…";select.append(placeholder);
- const addGroup=(label,records,kind,valid)=>{
-  const group=document.createElement("optgroup");group.label=label;
-  records.forEach((record,index)=>{
-   if(!valid(record))return;
-   const recordSex=record.sex||(record.target==="female-body"?"female":record.target==="male-body"||record.target==="legacy-1"?"male":"other");
-   const option=document.createElement("option");option.value=kind+":"+index;
-   const sexLabel=recordSex==="female"?"Female":recordSex==="male"?"Male":"Shared";
-   option.textContent=(record.name||"Unnamed part")+" · "+sexLabel+" · "+(record.category||"Edited part").replace(/-/g," ");group.append(option);
-  });
-  if(group.children.length)select.append(group);
- };
- addGroup("Custom edited parts",readCreatedParts(),"created",record=>!!record?.geometry?.positions?.length);
- addGroup("Saved model components",readBodyComponents(),"body",record=>!!(record?.payloadKey||record?.payload||record?.attributes?.position));
- // Save Changes writes named model edits to a separate local library. Include
- // those records here too; otherwise the picker can show only its placeholder
- // even though the user's edited models are safely saved on this device.
- addGroup("Saved edits",readPartsSaves(),"saved",record=>!!record?.target);
- if([...select.options].some(option=>option.value===previous))select.value=previous;
-}
+function refreshViewerSavedPartsOptions(){refreshViewerPartAddOptions();}
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex){
  if(!viewerPartSelector)return;
  if(activeSection!=="male"&&activeSection!=="female"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
@@ -1538,7 +1516,7 @@ function disposeSTLMesh(mesh){
 }
 async function loadSTLIntoPartsWorkspace(item){
  if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
- const loadSection=activeSection,workspaceLoad=loadSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:loadSection==="female"?femalePartsRoot:loadSection==="male"?maleSTLRoot:(item.sex==="female"?femalePartsRoot:maleSTLRoot);
+ const loadSection=activeSection,workspaceLoad=loadSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:loadSection==="female"?femalePartsRoot:maleSTLRoot;
  const otherRoot=partRoot===femalePartsRoot?maleSTLRoot:partRoot===maleSTLRoot?femalePartsRoot:null;
  // Do not leave the previous model-tab STL looking like the newly selected item
  // while its replacement is downloading. The Parts workspace has no model-tab root.
@@ -2377,7 +2355,7 @@ function loadCreatedPart(){
  if(!savedGeometry.positions?.length||savedGeometry.positions.length%9!==0||savedGeometry.positions.some(value=>!Number.isFinite(value))){partsMessage("Saved part “"+record.name+"” has missing or invalid vertex data. The saved copy was not added.");return;}
  const standaloneAssembly=partsTargetSelect.value==="assembly";
  if(!standaloneAssembly&&record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
- if(standaloneAssembly&&((record.target==="female-body"?"female":"male")!==viewerPartsSex)){partsMessage("Switch the Parts selector to the matching model before adding this saved part.");return;}
+ 
  const root=getPartsRoot(),activeModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:partsTargetSelect.value==="male-body"||partsTargetSelect.value==="legacy-1"?maleBodyModelId:"";
  if(record.modelId&&activeModelId&&record.modelId!==activeModelId){partsMessage("This part was saved for a different model version. Select that model before loading it.");return;}
  const anchorBone=!standaloneAssembly&&record.anchorBoneName?resolveCategoryAnchorBone(root,record.anchorCategory||record.category,record.anchorBoneName):null;
@@ -3349,13 +3327,23 @@ populateCombineSelect();populateCreatedParts();populateBodyComponents();const re
 function refreshViewerPartAddOptions(){
  const select=$("#viewer-part-add-select");if(!select)return;
  const previous=select.value;select.replaceChildren();
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose an STL part…";select.append(placeholder);
- const male=document.createElement("optgroup");male.label="Male STL parts";
- maleSTLPartCatalog.forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;male.append(option);});
- select.append(male);
- const female=document.createElement("optgroup");female.label="Female STL parts";
- femaleSTLPartCatalog.forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;female.append(option);});
- select.append(female);
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose any part…";select.append(placeholder);
+ const stl=document.createElement("optgroup");stl.label="Original STL parts · all models";
+ [...maleSTLPartCatalog,...femaleSTLPartCatalog].forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;stl.append(option);});
+ if(stl.children.length)select.append(stl);
+ const addGroup=(label,records,kind,valid)=>{
+  const group=document.createElement("optgroup");group.label=label;
+  records.forEach((record,index)=>{
+   if(!valid(record))return;
+   const option=document.createElement("option");option.value=kind+":"+index;
+   option.textContent=(record.name||"Unnamed part")+" · "+(record.category||"Edited part").replace(/-/g," ");
+   group.append(option);
+  });
+  if(group.children.length)select.append(group);
+ };
+ addGroup("Created / edited parts",readCreatedParts(),"created",record=>!!(record?.geometry?.positions?.length||record?.geometry?.packed?.positions?.length));
+ addGroup("Saved body components",readBodyComponents(),"body",record=>!!(record?.payloadKey||record?.payload||record?.attributes?.position));
+ addGroup("Saved edits",readPartsSaves(),"saved",record=>!!record?.target);
  if([...select.options].some(option=>option.value===previous))select.value=previous;
 }
 function capturePartsWorldBounds(root,exclude=null){
@@ -3388,28 +3376,27 @@ function selectAddedPart(mesh){
 }
 async function addViewerPart(choiceOverride=null){
  const select=$("#viewer-part-add-select"),choice=String(choiceOverride??select?.value??"");
- if(!choice){if(activeSection==="parts")partsMessage("Choose a part from the matching dropdown first.");else setStatus("Choose an STL part first.");return;}
+ if(!choice){if(activeSection==="parts")partsMessage("Choose a part from the Parts Library first.");else setStatus("Choose a part from the Parts Library first.");return;}
  const [kind,value]=choice.split(":");
  if(kind==="stl"){
   const item=[...maleSTLPartCatalog,...femaleSTLPartCatalog].find(entry=>entry.id===value);
   if(!item){if(activeSection==="parts")partsMessage("That STL part is no longer in the library.");else setStatus("That STL part is no longer in the library.",true);return;}
   if(activeSection==="male"||activeSection==="female"){
-   if((item.sex||"male")!==activeSection){setStatus("This is a "+(item.sex||"male")+" STL. Select it from the matching "+(item.sex||"male")+" tab so it stays in that viewer.",true);return;}
    try{
-    if(activeSection==="female"){
-     await selectFemaleAnatomy(item.id);
-     if(activeSection==="female"&&femalePartsRoot.userData.selectedSTLId===item.id&&femalePartsRoot.children.length){
-      femalePartsRoot.visible=activeLayer==="skin";syncPlacementControls();
-      setStatus(item.label+" · Female tab viewer · selection stayed in Female");
-     }
-    }else{
-     const mesh=await loadSTLIntoPartsWorkspace(item);
-     if(!mesh||activeSection!=="male")return;
-     maleSTLRoot.userData.selectedSTLId=item.id;maleSTLRoot.position.copy(placementBase);
-     applySavedPlacement();maleSTLRoot.visible=activeLayer==="skin";maleSTLRoot.updateMatrixWorld(true);
-     syncPlacementControls();
-     setStatus(item.label+" · Male tab viewer · selection stayed in Male");
+    const selectedTab=activeSection,mesh=selectedTab==="female"&&item.sex==="female"
+     ?(await selectFemaleAnatomy(item.id),femalePartsRoot.children[0]||null)
+     :await loadSTLIntoPartsWorkspace(item);
+    if(!mesh||activeSection!==selectedTab)return;
+    const root=selectedTab==="female"?femalePartsRoot:maleSTLRoot;
+    root.userData.selectedSTLId=item.id;
+    if(selectedTab==="male")root.position.copy(placementBase);
+    if(selectedTab==="female"&&item.sex!=="female"){
+     root.userData.skinBound=false;
+     root.position.set(0,0,0);
     }
+    applySavedPlacement();root.visible=activeLayer==="skin";root.updateMatrixWorld(true);
+    syncPlacementControls();
+    setStatus(item.label+" · "+(selectedTab==="female"?"Female":"Male")+" tab viewer · selection stayed in "+(selectedTab==="female"?"Female":"Male"));
    }catch(error){setStatus("Could not load this STL in the "+activeSection+" viewer: "+(error?.message||String(error)),true);}
    return;
   }
@@ -3418,13 +3405,6 @@ async function addViewerPart(choiceOverride=null){
   if(target!=="assembly"){
    target="assembly";partsTargetSelect.value=target;await activatePartsTarget(target);target=partsTargetSelect.value;
   }
-  if(target==="assembly"){
-   viewerPartsSex=item.sex||"male";
-   if(viewerPartsSexSelect)viewerPartsSexSelect.value=viewerPartsSex;
-   refreshViewerPartSelectors(viewerPartsSex);
-  }
-  const femaleTarget=target==="female-body"||target.startsWith("stl-female-")||(target==="assembly"&&viewerPartsSex==="female");
-  if((item.sex==="female")!==femaleTarget){partsMessage("This STL belongs to the "+(item.sex||"male")+" model. Switch to the matching model in Parts & Apparel before adding it.");return;}
   const root=partsAssemblyRoot;if(!root){partsMessage("The standalone Parts & Apparel assembly is unavailable.");return;}
   const referenceBounds=capturePartsWorldBounds(root);if(referenceBounds.isEmpty()&&partsTargetSelect?.value==="assembly"){const preview=getPartsAppearancePreviewRoot();if(preview){preview.updateWorldMatrix(true,true);referenceBounds.union(new THREE.Box3().setFromObject(preview));}}
   try{
@@ -3439,6 +3419,15 @@ async function addViewerPart(choiceOverride=null){
  const records=kind==="created"?readCreatedParts():kind==="body"?readBodyComponents():kind==="saved"?readPartsSaves():[];
  const record=records[Number(value)];
  if(!record){partsMessage("That edited part is no longer available. Refresh the Add Part list.");refreshViewerPartAddOptions();return;}
+ // On the Male/Female tabs, use the model attachment workflow. It retains
+ // rig checks for body components and treats saved full-body edits as snapshots.
+ if(activeSection==="male"||activeSection==="female"){
+  if(kind==="saved"){
+   partsMessage("“"+record.name+"” is a full saved edit snapshot, not a standalone part. Open Parts & Apparel to restore it safely, or extract and save the individual part you want.");
+   return;
+  }
+  await loadViewerSavedPart(choice,activeSection);return;
+ }
  const target=record.target||(record.sex==="female"?"female-body":"male-body");
  // Save Changes records are complete edited-target snapshots, not standalone
  // geometry records. Restore the snapshot into its matching Parts workspace
@@ -3469,7 +3458,7 @@ async function addViewerPart(choiceOverride=null){
  if(partsTargetSelect.value==="none"){partsTargetSelect.value="assembly";await activatePartsTarget("assembly");}
  const assemblyMode=partsTargetSelect.value==="assembly";
  if(!assemblyMode&&partsTargetSelect.value!==target){partsMessage("This saved component belongs to a different model target. Switch the Parts & Apparel target first; the current item will stay in place.");return;}
- if(assemblyMode&&((target==="female-body"?"female":"male")!==viewerPartsSex)){partsMessage("Switch the Parts selector to the matching model before adding this saved part.");return;}
+ 
  const root=getPartsRoot();if(!root){partsMessage("The selected Parts & Apparel target is not ready.");return;}
  const referenceBounds=capturePartsWorldBounds(root);
  if(kind==="created"){
@@ -4603,7 +4592,7 @@ function select(tab){
  const setModelSaveStatus=message=>{if(modelStatus)modelStatus.textContent=message;const centreStatus=$("#control-centre-status");if(centreStatus)centreStatus.textContent=message;};
  const partLibrary=$("#model-part-library"),partStatus=$("#model-part-status");
  const profileStore=()=>{try{const v=JSON.parse(localStorage.getItem(modelProfilesKey)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}};
- const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.geometry?.positions?.length),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach(({record,index})=>{const o=document.createElement("option");o.value="saved:"+index;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});refreshViewerPartSelectors(activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex);};
+ const refreshComponentLibrary=()=>{if(!partLibrary)return;const saved=readPartsSaves().map((record,index)=>({record,index})).filter(({record})=>record.name&&record.target),created=readCreatedParts().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.geometry?.positions?.length||record.geometry?.packed?.positions?.length)),body=readBodyComponents().map((record,index)=>({record,index})).filter(({record})=>record.name&&(record.payloadKey||record.payload||record.attributes?.position));partLibrary.innerHTML="";const empty=document.createElement("option");empty.value="";empty.textContent=saved.length||created.length||body.length?"Choose a saved part":"No saved parts yet";partLibrary.append(empty);const category=value=>(value||"body-parts").replace(/-/g," ");body.forEach(({record,index})=>{const option=document.createElement("option");option.value="body:"+index;option.textContent=record.name+" · "+category(record.category)+" · "+record.sex+" · Body component";partLibrary.append(option);});created.forEach(({record,index})=>{const o=document.createElement("option");o.value="created:"+index;o.textContent=record.name+" · "+category(record.category)+" · "+(record.sex||"custom")+" · Created part";partLibrary.append(o);});saved.forEach(({record,index})=>{const o=document.createElement("option");o.value="saved:"+index;o.textContent=record.name+" · "+category(record.category)+" · Saved edit";partLibrary.append(o);});refreshViewerPartSelectors(activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex);};
  const encodePaintBytes=bytes=>{let binary="";for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));return btoa(binary);};
  const decodePaintBytes=value=>{const binary=atob(String(value||"")),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;};
  function captureModelProfile(name){
@@ -4670,15 +4659,13 @@ $("#model-save")?.addEventListener("click",async()=>{
    return;
   }
   if(choice.startsWith("created:")){
-   const index=Number(choice.slice(8)),record=readCreatedParts()[index];if(!record||!record.geometry?.positions?.length){partStatus.textContent="That saved part is no longer available.";return;}
-   const activeModelId=activeSection==="male"||activeSection==="female"?(activeSection==="male"?maleBodyModelId:femaleBodyModelId):partsTargetSelect?.value==="female-body"?femaleBodyModelId:partsTargetSelect?.value==="male-body"||partsTargetSelect?.value==="legacy-1"?maleBodyModelId:"";if(record.modelId&&activeModelId&&record.modelId!==activeModelId){partStatus.textContent="This part was saved for a different model version. Switch to that model to attach it.";return;}
-   if(record.sex&&record.sex!=="other"&&record.sex!==activeSection){partStatus.textContent="This part was saved for the "+record.sex+" model. Open the matching model tab to attach it.";return;}
+   const index=Number(choice.slice(8)),record=readCreatedParts()[index];if(!record||!(record.geometry?.positions?.length||record.geometry?.packed?.positions)){partStatus.textContent="That saved part is no longer available.";return;}let decodedGeometry;try{decodedGeometry=unpackWeldedGeometry(record.geometry);}catch(error){partStatus.textContent="Could not decode the saved part: "+(error?.message||String(error));return;}if(!decodedGeometry.positions?.length||decodedGeometry.positions.length%3!==0||decodedGeometry.positions.some(value=>!Number.isFinite(value))){partStatus.textContent="The saved part has invalid vertex data. It was not added.";return;}
    if(activeSection==="male"&&(record.target==="legacy-1"||record.target==="external")){
     const container=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
     const anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(maleRoot,record.anchorCategory||record.category,record.anchorBoneName):null;
     if(record.anchorBoneName&&!anchorBone){partStatus.textContent="The saved attachment bone is not available on this model. The part was not added.";return;}
     attachedPartMeshes.male=attachedPartMeshes.male.filter(child=>{if(child.userData?.createdComponentIndex!==index)return true;restoreAttachedPartMaterial(child);child.removeFromParent();child.geometry?.dispose?.();if(Array.isArray(child.material))child.material.forEach(material=>material?.dispose?.());else child.material?.dispose?.();return false;});
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(decodedGeometry.positions,3));if(decodedGeometry.colors?.length)geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(decodedGeometry.colors),3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
     const source=container.children.find(child=>child.isMesh&&child.material),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
     const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other",anchorBoneName:record.anchorBoneName||""};(anchorBone||container).add(mesh);if(record.anchorTransform){mesh.position.fromArray(record.anchorTransform.position||[0,0,0]);mesh.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);mesh.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}mesh.updateMatrixWorld(true);externalAnatomyAttached=true;
     if(record.target==="legacy-1"){externalAnatomySelect.value="legacy-1";setLegacyAnatomyVisible(true);externalAnatomyRoot.visible=false;}else{if(externalAnatomySelect.value==="none")externalAnatomySelect.value="rest-medium";legacyAnatomyRoot.visible=false;externalAnatomyRoot.visible=true;}
@@ -4688,8 +4675,8 @@ $("#model-save")?.addEventListener("click",async()=>{
    if(record.anchorBoneName&&!anchorBone){partStatus.textContent="The saved attachment bone is not available on this model. The part was not added.";return;}
    if(!parent){partStatus.textContent="The selected model is not ready for part placement.";return;}
    const previous=attachedPartMeshes[activeSection].find(mesh=>mesh.userData?.createdComponentIndex===index);if(previous){restoreAttachedPartMaterial(previous);previous.removeFromParent();previous.geometry?.dispose?.();}
-   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
-   const sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
+   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(decodedGeometry.positions,3));if(decodedGeometry.colors?.length)geometry.setAttribute("color",new THREE.BufferAttribute(new Float32Array(decodedGeometry.colors),3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+   const source=bodyRoot.getObjectByProperty("isMesh",true),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
    const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other",anchorBoneName:record.anchorBoneName||""};parent.add(mesh);if(record.anchorTransform){mesh.position.fromArray(record.anchorTransform.position||[0,0,0]);mesh.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);mesh.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}mesh.updateMatrixWorld(true);
    attachedPartMeshes[activeSection]=attachedPartMeshes[activeSection].filter(item=>item.userData?.createdComponentIndex!==index);attachedPartMeshes[activeSection].push(mesh);setAttachedPartSelection(mesh);partStatus.textContent="Added “"+record.name+"”. It is highlighted blue and exclusively selected. Drag to place it, or use Rotate Object.";return;
   }

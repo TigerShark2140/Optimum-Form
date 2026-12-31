@@ -124,7 +124,9 @@ test('the same Model Part Selector stays available across every editor tab', () 
   assert.match(main, /viewerPartsSexSelect\.parentElement\.hidden=activeSection==="male"\|\|activeSection==="female"/);
   assert.match(main, /refreshViewerSavedPartsOptions\(sex\)/);
   assert.match(html, /id="viewer-part-selector"/);
-  assert.match(html, /id="viewer-part-genitalia" data-viewer-part-kind="genitalia"/);
+  assert.match(html, /id="viewer-part-add-select"/);
+  assert.match(html, /id="control-save-category"/);
+  for (const category of ["body-parts","genitalia","breasts","clothing","hair","eyes","other"]) assert.match(html, new RegExp('option value="'+category+'"'));
 });
 
 test('created saved parts attach in the model root coordinate space so they render in the active viewer', () => {

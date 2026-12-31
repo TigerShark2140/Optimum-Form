@@ -51,7 +51,7 @@ test("viewer part selector is above the 3D window and offers model appearance ca
   const selectorIndex = html.indexOf('id="viewer-part-selector"');
   const viewerIndex = html.indexOf('class="viewport"');
   assert.ok(selectorIndex >= 0 && selectorIndex < viewerIndex);
-  for (const id of ["viewer-part-eyes", "viewer-part-hair", "viewer-part-genitalia", "viewer-part-clothing", "viewer-part-skin-tone"]) {
+  for (const id of ["viewer-part-eyes", "viewer-part-hair", "viewer-part-clothing", "viewer-part-skin-tone", "viewer-part-add-select", "control-save-category"]) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
   assert.match(main, /function refreshViewerPartSelectors\(/);

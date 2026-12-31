@@ -791,11 +791,11 @@ jobs:
           const selectorState = await page.evaluate(() => ({
             targets: [...document.querySelectorAll('#parts-target option')].map(option => option.value),
             anatomy: [...document.querySelectorAll('#external-anatomy-preset option')].map(option => option.value),
-            library: [...document.querySelectorAll('#model-part-library option')].map(option => option.value),
-            modelParts: [...document.querySelectorAll('#viewer-part-genitalia option')].map(option => option.value),
+            partsLibrary: [...document.querySelectorAll('#viewer-part-add-select option')].map(option => option.value),
+            categories: [...document.querySelectorAll('#control-save-category option')].map(option => option.value),
             attached: window.__optimum3DEditor.externalAnatomyState().attached
           }));
-          if (selectorState.targets.includes('legacy-1') || selectorState.anatomy.includes('legacy-1') || selectorState.modelParts.includes('legacy-1')) throw new Error('Retired Legacy 1 selector entry remains: ' + JSON.stringify(selectorState));
+          if (selectorState.targets.includes('legacy-1') || selectorState.anatomy.includes('legacy-1') || selectorState.partsLibrary.includes('legacy-1')) throw new Error('Retired Legacy 1 selector entry remains: ' + JSON.stringify(selectorState));
           if (selectorState.anatomy.join(',') !== 'none' || selectorState.attached) throw new Error('Default Male model must start without optional external anatomy: ' + JSON.stringify(selectorState));
           await page.locator('#parts-tab').click();
           await page.waitForFunction(() => !document.querySelector('#apparel-panel')?.hidden, null, { timeout: 15000 });
@@ -804,8 +804,12 @@ jobs:
           const availableTargets = await page.locator('#parts-target option').evaluateAll(options => options.map(option => option.value));
           if (!availableTargets.includes('male-body') || !availableTargets.includes('female-body') || !availableTargets.includes('external') || availableTargets.includes('legacy-1')) throw new Error('Parts & Apparel must offer only supported model targets: ' + JSON.stringify(availableTargets));
           for (const value of ['body:0','created:0','saved:0']) {
-            if (!selectorState.library.includes(value) || !selectorState.modelParts.includes(value)) throw new Error('Saved component is missing from a model-part selector: ' + value + ' · ' + JSON.stringify(selectorState));
+            if (!selectorState.partsLibrary.includes(value)) throw new Error('Saved component is missing from the unified Parts Library: ' + value + ' · ' + JSON.stringify(selectorState));
           }
+          for (const category of ['body-parts','genitalia','breasts','clothing','hair','eyes','other']) {
+            if (!selectorState.categories.includes(category)) throw new Error('The saved-part category assignment is missing: ' + category + ' · ' + JSON.stringify(selectorState));
+          }
+          if (!selectorState.partsLibrary.some(value => value.startsWith('stl:stl-male-')) || !selectorState.partsLibrary.some(value => value.startsWith('stl:stl-female-'))) throw new Error('The unified Parts Library did not include both original Male and Female STL catalog entries: ' + JSON.stringify(selectorState));
           if (errors.length) throw new Error('Parts & Apparel browser errors: ' + errors.join(' | '));
           console.log('PARTS_EDITOR_SAVED_COMPONENT_LIBRARY_TEST', JSON.stringify(selectorState));
           await browser.close();

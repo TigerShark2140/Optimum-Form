@@ -42,7 +42,7 @@ test("twenty uploaded female STL files have separate Female Parts & Apparel cata
 
 test("Female Parts STL uses the shared Parts viewer; Male STL keeps its original protected root", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:loadSection==="male"\?maleSTLRoot/);
+  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:maleSTLRoot/);
   assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-"\)\)return partsSTLRoot/);
   assert.match(main, /femalePartsRoot\.visible=false/);
   assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
@@ -151,16 +151,16 @@ test("appearance previews cannot hide or replace an explicitly selected Female S
 test("Male and Female STL Add Part selections stay in their current model tab and viewer", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /const maleSTLRoot=new THREE\.Group\(\);maleSTLRoot\.name="Male standalone STL parts"/);
-  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:loadSection==="male"\?maleSTLRoot/);
+  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:maleSTLRoot/);
   const start = main.indexOf("async function addViewerPart");
   const end = main.indexOf('const records=kind==="created"', start);
   assert.ok(start >= 0 && end > start, "STL Add Part handler must be independently inspectable");
   const stlHandler = main.slice(start, end);
   assert.match(stlHandler, /if\(activeSection==="male"\|\|activeSection==="female"\)/);
-  assert.match(stlHandler, /if\(\(item\.sex\|\|"male"\)!==activeSection\)/);
+  assert.doesNotMatch(stlHandler, /if\(\(item\.sex\|\|"male"\)!==activeSection\)/);
   assert.match(stlHandler, /await selectFemaleAnatomy\(item\.id\)/);
   assert.match(stlHandler, /await loadSTLIntoPartsWorkspace\(item\)/);
-  assert.match(stlHandler, /if\(target==="assembly"\)\{\s*viewerPartsSex=item\.sex\|\|"male"/);
+  assert.doesNotMatch(stlHandler, /viewerPartsSex=item\.sex\|\|"male"/);
   const modelTabRoute = stlHandler.indexOf('if(activeSection==="male"||activeSection==="female")');
   const partsTabSwitch = stlHandler.indexOf('if(activeSection!=="parts")$("#parts-tab")?.click()');
   assert.ok(modelTabRoute >= 0 && partsTabSwitch > modelTabRoute, "model-tab routing must return before the Parts & Apparel fallback");

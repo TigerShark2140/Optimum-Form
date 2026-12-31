@@ -5,22 +5,43 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../optimum-3d-editor/index.html", import.meta.url), "utf8");
 const js = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
 
-test("custom model parts and STL parts have separate dropdowns and Add Part buttons", () => {
-  assert.ok(html.includes('id="viewer-part-genitalia"'));
-  assert.ok(html.includes('id="viewer-model-part-add"'));
+test("one combined parts library lists original STL and saved edited parts", () => {
+  assert.ok(html.includes('id="viewer-part-add-select"'));
+  assert.ok(html.includes('id="control-save-category"'));
+  assert.ok(html.includes('value="genitalia"'));
+  assert.ok(html.includes('value="eyes"'));
+  assert.ok(html.includes('value="hair"'));
   assert.ok(html.includes('id="viewer-part-add-select"'));
   assert.ok(html.includes('id="viewer-part-add"'));
-  assert.ok(js.includes("function refreshViewerSavedPartsOptions(sex=viewerPartsSex)"));
-  assert.ok(js.includes('addGroup("Custom edited parts",readCreatedParts(),"created"'));
-  assert.ok(js.includes('addGroup("Saved model components",readBodyComponents(),"body"'));
+  assert.ok(js.includes("function refreshViewerSavedPartsOptions(){refreshViewerPartAddOptions();}"));
   assert.ok(js.includes("function refreshViewerPartAddOptions()"));
-  const stlOptions = js.slice(js.indexOf("function refreshViewerPartAddOptions"), js.indexOf("function capturePartsWorldBounds"));
-  assert.ok(stlOptions.includes("maleSTLPartCatalog.forEach"));
-  assert.ok(stlOptions.includes("femaleSTLPartCatalog.forEach"));
-  assert.ok(!stlOptions.includes("readCreatedParts"));
-  assert.ok(!stlOptions.includes("readBodyComponents"));
-  assert.ok(js.includes('$("#viewer-model-part-add")?.addEventListener("click"'));
+  const picker = js.slice(js.indexOf("function refreshViewerPartAddOptions"), js.indexOf("function capturePartsWorldBounds"));
+  assert.ok(picker.includes("[...maleSTLPartCatalog,...femaleSTLPartCatalog]"));
+  assert.ok(picker.includes('addGroup("Created / edited parts",readCreatedParts(),"created"'));
+  assert.ok(picker.includes('addGroup("Saved body components",readBodyComponents(),"body"'));
+  assert.ok(picker.includes('addGroup("Saved edits",readPartsSaves(),"saved"'));
+  assert.ok(!html.includes('id="viewer-model-part-add"'));
   assert.ok(js.includes("addViewerPart(choiceOverride=null)"));
+});
+test("packed created parts remain available to the active-model attachment picker", () => {
+  const start = js.indexOf("const refreshComponentLibrary=");
+  const end = js.indexOf("const encodePaintBytes=", start);
+  assert.ok(start >= 0 && end > start);
+  const refresh = js.slice(start, end);
+  assert.ok(refresh.includes("record.geometry?.positions?.length||record.geometry?.packed?.positions?.length"));
+});
+
+test("shared Parts Library adds saved parts without a Male/Female selector gate", () => {
+  const addStart = js.indexOf("async function addViewerPart");
+  const addEnd = js.indexOf('$("#viewer-part-add")', addStart);
+  const addHandler = js.slice(addStart, addEnd);
+  assert.ok(addStart >= 0 && addEnd > addStart);
+  assert.doesNotMatch(addHandler, /Switch the Parts selector to the matching model/);
+  assert.doesNotMatch(addHandler, /\(target==="female-body"\?"female":"male"\)!==viewerPartsSex/);
+  const createdStart = js.indexOf("function loadCreatedPart");
+  const createdEnd = js.indexOf("function ", createdStart + 10);
+  const createdLoader = js.slice(createdStart, createdEnd);
+  assert.doesNotMatch(createdLoader, /\(record.target==="female-body"\?"female":"male"\)!==viewerPartsSex/);
 });
 test("Model Parts Add Part restores saved edit snapshots in their matching viewer target", () => {
   assert.match(js, /kind==="saved"\?readPartsSaves\(\):\[\]/);
@@ -116,13 +137,13 @@ test("Parts appearance preview remains visible and selectable beside newly added
   assert.match(js, /if\(target==="assembly"\)\{framePartsAssembly\(\);\}/);
 });
 
-test("Model Parts picker keeps custom edited parts visible across Male and Female views", () => {
-  const selector = js.slice(js.indexOf("function refreshViewerSavedPartsOptions"), js.indexOf("function refreshViewerPartSelectors"));
-  assert.ok(selector.includes('addGroup("Custom edited parts",readCreatedParts(),"created"'));
-  assert.ok(selector.includes('const sexLabel=recordSex==="female"?"Female":recordSex==="male"?"Male":"Shared"'));
-  assert.ok(!selector.includes("recordSex!==sex"));
-  assert.ok(selector.includes('addGroup("Saved model components",readBodyComponents(),"body"'));
+test("combined Parts Library keeps custom edited parts visible without a sex filter", () => {
+  const selector = js.slice(js.indexOf("function refreshViewerPartAddOptions"), js.indexOf("function capturePartsWorldBounds"));
+  assert.ok(selector.includes("[...maleSTLPartCatalog,...femaleSTLPartCatalog]"));
+  assert.ok(selector.includes('addGroup("Created / edited parts",readCreatedParts(),"created"'));
+  assert.ok(selector.includes('addGroup("Saved body components",readBodyComponents(),"body"'));
   assert.ok(selector.includes('addGroup("Saved edits",readPartsSaves(),"saved"'));
+  assert.ok(!selector.includes("recordSex!==sex"));
 });
 
 test("overall item size slider starts at its exact midpoint with room to shrink or enlarge", () => {
@@ -142,4 +163,61 @@ test("adding an STL always uses the standalone Parts assembly and the assembly i
   const addPart=js.slice(addStart,addEnd);
   assert.ok(addPart.includes("const root=partsAssemblyRoot"));
   assert.ok(js.includes('partsAssemblyRoot.visible=parts&&partsTargetSelect?.value==="assembly"'));
+});
+
+
+test("unified library sends saved and created parts to the active model attachment workflow", () => {
+  const addStart = js.indexOf("async function addViewerPart");
+  const addEnd = js.indexOf('$("#viewer-part-add")', addStart);
+  const addHandler = js.slice(addStart, addEnd);
+  assert.ok(addHandler.includes('if(activeSection==="male"||activeSection==="female")') && addHandler.includes("await loadViewerSavedPart(choice,activeSection);return;"));
+  const attachStart = js.indexOf('$("#model-part-attach")?.addEventListener');
+  const attachEnd = js.indexOf('$("#model-part-unselect")', attachStart);
+  const attachHandler = js.slice(attachStart, attachEnd);
+  assert.ok(attachStart >= 0 && attachEnd > attachStart);
+  assert.doesNotMatch(attachHandler, /record\.sex&&record\.sex!=="other"&&record\.sex!==activeSection/);
+  assert.match(attachHandler, /const source=bodyRoot\.getObjectByProperty\("isMesh",true\)/);
+  assert.match(attachHandler, /saved\.target==="male-body"\|\|saved\.target==="female-body"/);
+  assert.match(attachHandler, /matching model rig is unavailable|rig is compatible/);
+});
+
+
+test("saved full-edit snapshots never restore over an active Male or Female model", () => {
+  const start = js.indexOf("async function addViewerPart");
+  const end = js.indexOf('$("#viewer-part-add")', start);
+  const handler = js.slice(start, end);
+  const savedGuard = handler.indexOf('if(kind==="saved")');
+  const route = handler.indexOf("await loadViewerSavedPart(choice,activeSection)");
+  assert.ok(savedGuard >= 0 && route > savedGuard);
+  assert.match(handler.slice(savedGuard, route), /full saved edit snapshot, not a standalone part/);
+  assert.match(handler.slice(savedGuard, route), /return;/);
+  assert.doesNotMatch(handler.slice(savedGuard, route), /loadPartsVersion\(\)/);
+});
+
+
+test("created custom parts are not blocked by saved model-version metadata in active tabs", () => {
+  const start = js.indexOf('$("#model-part-attach")?.addEventListener');
+  const end = js.indexOf('$("#model-part-unselect")', start);
+  const handler = js.slice(start, end);
+  const createdStart = handler.indexOf('if(choice.startsWith("created:"))');
+  const createdEnd = handler.indexOf('const saved=readPartsSaves()', createdStart);
+  const created = handler.slice(createdStart, createdEnd);
+  assert.ok(createdStart >= 0 && createdEnd > createdStart);
+  assert.doesNotMatch(created, /record\.modelId&&activeModelId/);
+  assert.match(created, /if\(record\.anchorBoneName&&!anchorBone\)/);
+  assert.match(created, /The saved attachment bone is not available on this model/);
+});
+
+
+test("active model attachment accepts packed created-part geometry and restores vertex colours", () => {
+  const start = js.indexOf('$("#model-part-attach")?.addEventListener');
+  const end = js.indexOf('$("#model-part-unselect")', start);
+  const handler = js.slice(start, end);
+  const createdStart = handler.indexOf('if(choice.startsWith("created:"))');
+  const createdEnd = handler.indexOf('const saved=readPartsSaves()', createdStart);
+  const created = handler.slice(createdStart, createdEnd);
+  assert.match(created, /record\.geometry\?\.packed\?\.positions/);
+  assert.match(created, /unpackWeldedGeometry\(record\.geometry\)/);
+  assert.match(created, /decodedGeometry\.colors/);
+  assert.match(created, /new THREE\.Float32BufferAttribute\(decodedGeometry\.positions,3\)/);
 });
