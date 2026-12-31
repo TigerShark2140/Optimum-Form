@@ -676,16 +676,20 @@ function updatePartsAppearancePreview(detail){
  const appearance=sex==="female"?femaleAppearance:maleAppearance;
  if(["hair","eyes","clothing","clothingColor"].includes(detail.kind))appearance?.apply({[detail.kind]:detail.value});
  const root=sex==="female"?femaleRoot:maleRoot;
- maleRoot.visible=sex==="male";femaleRoot.visible=sex==="female";
+ const partsTarget=activeSection==="parts"?(partsTargetSelect?.value||"none"):"";
+ const standaloneFemaleSTL=partsTarget.startsWith("stl-female-");
+ maleRoot.visible=activeSection==="parts"?(partsTarget==="assembly"&&sex==="male"):sex==="male";
+ femaleRoot.visible=activeSection==="parts"?(partsTarget==="female-body"||(partsTarget==="assembly"&&sex==="female")):sex==="female";
  maleAppearance?.setVisible(sex==="male");femaleAppearance?.setVisible(sex==="female");
  for(const modelRoot of [maleRoot,femaleRoot])modelRoot.traverse(object=>{if(object.isMesh)object.visible=false;});
- externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;femalePartsRoot.visible=false;
+ externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;
+ femalePartsRoot.visible=activeSection==="parts"&&standaloneFemaleSTL&&!partsBoneView;
  canvas.style.display="block";const placeholder=$("#other-placeholder");if(placeholder)placeholder.hidden=true;
  const viewLabel=$("#view-label"),viewHint=$("#view-hint");if(viewLabel)viewLabel.style.display="";if(viewHint)viewHint.style.display="";
  if(kind==="genitalia"){
   const target=sex==="female"?femalePartsRoot:partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
   target.visible=target.children.length>0&&(sex==="female"||!partsLegacyRemoved);
-  if(target.visible){target.traverse(object=>{if(object.isMesh)object.visible=true;});root.visible=true;frameModel(target);setStatus("Selected anatomy · standalone Parts preview");}
+  if(target.visible){target.traverse(object=>{if(object.isMesh)object.visible=true;});const standaloneFemale=sex==="female"&&activeSection==="parts"&&partsTargetSelect?.value?.startsWith("stl-female-");if(!standaloneFemale)root.visible=true;if(standaloneFemale)framePartsObject(target);else frameModel(target);setStatus("Selected anatomy · standalone Parts preview");}
   else setStatus("Selected anatomy is still loading");
   return;
  }
