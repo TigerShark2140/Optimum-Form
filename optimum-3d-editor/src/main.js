@@ -1525,7 +1525,7 @@ femaleSTLPartCatalog.forEach(item=>{
 });
 partsTargetSelect?.append(femaleSTLPartOptionsGroup);
 refreshViewerPartSelectors(activeSection==="female"?"female":"male");
-let partsSTLLoadSequence=0;
+let partsSTLLoadSequence=0,femaleAnatomyLoadSequence=0;
 function disposeSTLMesh(mesh){
  if(!mesh)return;
  mesh.geometry?.dispose?.();
@@ -1533,7 +1533,7 @@ function disposeSTLMesh(mesh){
 }
 async function loadSTLIntoPartsWorkspace(item){
  if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
- const sequence=++partsSTLLoadSequence,partRoot=item.sex==="female"&&activeSection!=="parts"?femalePartsRoot:externalAnatomyRoot;
+ const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=item.sex==="female"&&!workspaceLoad?femalePartsRoot:externalAnatomyRoot;
  const otherRoot=partRoot===femalePartsRoot?externalAnatomyRoot:femalePartsRoot;
  // Do not leave the previous STL looking like the newly selected item while
  // its replacement is still downloading and converting.
@@ -1543,7 +1543,7 @@ async function loadSTLIntoPartsWorkspace(item){
  const folder=item.folder||"male-parts";
  const url=new URL("./"+folder+"/"+encodeURIComponent(item.file),import.meta.url).href;
  const mesh=await loadSTLPart(THREE,url,item.label);
- if(sequence!==partsSTLLoadSequence||(activeSection==="parts"&&partsTargetSelect?.value!==item.id)){
+ if(workspaceLoad?(sequence!==partsSTLLoadSequence||activeSection!=="parts"||partsTargetSelect?.value!==item.id):(sequence!==femaleAnatomyLoadSequence||activeSection==="parts")){
   disposeSTLMesh(mesh);return null;
  }
  mesh.userData.stlCatalogId=item.id;mesh.userData.stlSex=item.sex||"male";mesh.userData.stlFolder=folder;mesh.visible=true;
@@ -1587,7 +1587,9 @@ function bindFemaleSTLPartToSkin(mesh){
  return skinned;
 }
 async function selectFemaleAnatomy(value=window.__optimumAppearance?.state?.()?.female?.genitalia||"none"){
- if(value==="none"){partsSTLLoadSequence++;pendingFemaleAnatomy=null;femalePartsRoot.visible=false;return;}
+ // Female appearance controls must never cancel or replace a Parts & Apparel STL load.
+ if(activeSection==="parts")return;
+ if(value==="none"){femaleAnatomyLoadSequence++;pendingFemaleAnatomy=null;femalePartsRoot.visible=false;return;}
  if(!femaleReady||!femalePosingBody){pendingFemaleAnatomy=value;setStatus("Female skin is still loading · selected component will attach when ready");return;}
  pendingFemaleAnatomy=null;femaleSTLBindingError=null;
  const item=femaleSTLPartCatalog.find(entry=>entry.id===value);
