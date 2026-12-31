@@ -4142,7 +4142,10 @@ function validateModelCreatorSkinCompatibility(){
  }
  return{compatible:issues.length===0,sex,masterBoneCount:masterSkeleton?.bones?.length||0,meshCount:meshes.length,issues};
 }
+let modelCreatorBuildInProgress=false;
 async function buildModelCreatorComponents(){
+ if(modelCreatorBuildInProgress)return false;
+ modelCreatorBuildInProgress=true;
  const panel=document.querySelector("#model-creator-selector");if(!panel||panel.hidden)return false;
  const status=document.querySelector("#creator-component-status");
  if(activeLayer!=="skin"){if(status)status.textContent="Model Creator is preparing the skin assembly view.";activeLayer="skin";}
@@ -4154,7 +4157,7 @@ async function buildModelCreatorComponents(){
  const restoreId=catalogIds.includes(originalId)?originalId:catalogIds[0];
  const desiredKey=sex+":all-approved-skins";
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
-  return true;
+  modelCreatorBuildInProgress=false;return true;
  }
  clearModelCreatorComponentMeshes(true);modelCreatorPlacedComponents=new Map();
  try{
@@ -4234,10 +4237,15 @@ async function buildModelCreatorComponents(){
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
   syncModelCreatorWidthControl();
   if(status)status.textContent=validatedModels+" compatible "+sex+" skin models split into "+totalParts+" region meshes. Tap a skeleton area to choose its skin model; placed regions remain visible and every section shares the approved "+sex+" rig.";
-  return true;
+  modelCreatorBuildInProgress=false;return true;
  }catch(error){
   clearModelCreatorComponentMeshes(true);
-  if(status)status.textContent="Could not build the skin library safely: "+(error?.message||String(error));
+  try{
+   if(isFemale){if(femaleBodyModelId!==restoreId)await setFemaleBodyModel(restoreId);if(femalePosingBody)femalePosingBody.scene.visible=true;}
+   else{if(maleBodyModelId!==restoreId)await setMaleBodyModel(restoreId);if(malePosingBody)malePosingBody.scene.visible=true;}
+  }catch(restoreError){if(status)status.textContent="Library build failed, and the previous skin could not be restored: "+(restoreError?.message||String(restoreError));}
+  modelCreatorBuildInProgress=false;
+  if(status&&!status.textContent.startsWith("Library build failed"))status.textContent="Could not build the skin library safely: "+(error?.message||String(error));
   return false;
  }
 }
