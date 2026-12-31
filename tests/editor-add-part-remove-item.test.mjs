@@ -23,6 +23,14 @@ test("one combined parts library lists original STL and saved edited parts", () 
   assert.ok(!html.includes('id="viewer-model-part-add"'));
   assert.ok(js.includes("addViewerPart(choiceOverride=null)"));
 });
+test("packed created parts remain available to the active-model attachment picker", () => {
+  const start = js.indexOf("const refreshComponentLibrary=");
+  const end = js.indexOf("const encodePaintBytes=", start);
+  assert.ok(start >= 0 && end > start);
+  const refresh = js.slice(start, end);
+  assert.match(refresh, /record\\.geometry\\?\\.positions\\?\\.length\\|\\|record\\.geometry\\?\\.packed\\?\\.positions\\?\\.length/);
+});
+
 test("shared Parts Library adds saved parts without a Male/Female selector gate", () => {
   const addStart = js.indexOf("async function addViewerPart");
   const addEnd = js.indexOf('$("#viewer-part-add")', addStart);
