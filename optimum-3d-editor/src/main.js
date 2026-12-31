@@ -1259,7 +1259,7 @@ const placementSave=$("#apparel-placement-save");
 const placementReset=$("#apparel-placement-reset");
 const placementKey=preset=>"optimum-3d-editor-apparel-placement-v1:"+preset;
 function placementChanged(message="Unsaved changes — press Save to keep this placement on this device."){if(placementStatus)placementStatus.textContent=message;}
-function getPlacementRoot(){return activeSection==="female"?femalePartsRoot:externalAnatomyRoot;}
+function getPlacementRoot(){return activeSection==="female"?femalePartsRoot:activeSection==="parts"&&(partsTargetSelect?.value||"").startsWith("stl-")?partsSTLRoot:externalAnatomyRoot;}
 function getPlacementPreset(root=getPlacementRoot()){
  return root===femalePartsRoot?document.querySelector('[data-appearance-kind="genitalia"][data-appearance-sex="female"]')?.value||"female":externalAnatomySelect.value;
 }
@@ -1386,7 +1386,7 @@ function beginApparelDrag(event){
  const femaleMode=activeSection==="female";
  if((activeSection!=="parts"&&activeSection!=="male"&&!femaleMode)||(activeSection==="parts"&&partsTool!=="move")||(activeSection==="male"&&!externalAnatomyAttached))return;
  if(activeSection!=="parts"&&(placementMode?.value||"move")!=="move")return;
- const targetRoot=femaleMode?femalePartsRoot:activeSection==="parts"&&partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
+ const targetRoot=femaleMode?femalePartsRoot:activeSection==="parts"&&partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:activeSection==="parts"&&(partsTargetSelect?.value||"").startsWith("stl-")?partsSTLRoot:externalAnatomyRoot;
  if(!targetRoot.visible)return;
  setApparelPointer(event);apparelDragRaycaster.setFromCamera(apparelPointer,camera);
  const hits=apparelDragRaycaster.intersectObject(targetRoot,true);
