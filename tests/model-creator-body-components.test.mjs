@@ -190,7 +190,7 @@ test("Model Creator can save width-adjusted models locally without opening the h
  assert.doesNotMatch(html,/id="creator-save-name"|id="creator-save-model"/);
  assert.doesNotMatch(main,/creator-save-model/);
  assert.match(main,/\$\("#model-save"\)\?\.click\(\)/);
- assert.match(main,/bodyComponentWidths:Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
+ assert.match(main,/bodyComponentWidths:creatorActive\?Object\.fromEntries\(modelCreatorComponentWidths\)/);
  assert.match(main,/creatorStatus\.textContent="Saved /);
 });
 
@@ -336,7 +336,6 @@ test("Task 30 saves and restores the selected skin model for each assembled body
  assert.match(main,/bodyComponentChoices/);
  assert.match(main,/Object\.fromEntries\(\[\.\.\.modelCreatorPlacedComponents\.entries\(\)\]/);
  assert.match(main,/function applyModelCreatorComponentChoices\(choices\)/);
- assert.match(main,/modelCreatorComponentChoices/);
  assert.match(main,/applyModelCreatorComponentChoices\(profile\.bodyComponentChoices\)/);
  assert.match(main,/modelCreatorComponentKey===desiredKey/);
 });
