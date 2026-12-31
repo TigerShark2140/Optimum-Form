@@ -3993,10 +3993,9 @@ function showModelCreatorRegion(component){
  if(!MODEL_CREATOR_BODY_COMPONENTS.includes(component))return false;
  selectedModelCreatorComponent=component;modelCreatorSelectedMesh=null;
  const select=document.querySelector("#creator-component-select"),meshes=modelCreatorComponentMeshes.get(component)||[];
- if(select){select.innerHTML="";for(let index=0;index<meshes.length;index++){const option=document.createElement("option");option.value=component+"|"+index;option.textContent=(meshes[index].userData.modelCreatorSourceName||meshes[index].name||"Skin section")+" · option "+(index+1);select.append(option);}select.disabled=!meshes.length;}
- if(meshes.length){modelCreatorSelectedMesh=meshes[0];if(select)select.value=component+"|0";}
- for(const [key,items] of modelCreatorComponentMeshes)for(const mesh of items)mesh.visible=key===component&&mesh===modelCreatorSelectedMesh;
- syncModelCreatorWidthControl();const status=document.querySelector("#creator-component-status");if(status)status.textContent=(creatorComponentLabels[component]||"Body region")+" selected on the skeleton. Choose a matching skin component from the list.";
+ if(select){select.innerHTML='<option value="">Choose a skin component for '+(creatorComponentLabels[component]||"this region")+'…</option>';for(let index=0;index<meshes.length;index++){const option=document.createElement("option");option.value=component+"|"+index;option.textContent=(meshes[index].userData.modelCreatorSourceName||meshes[index].name||"Skin section")+" · option "+(index+1);select.append(option);}select.value="";select.disabled=!meshes.length;}
+ for(const items of modelCreatorComponentMeshes.values())for(const mesh of items)mesh.visible=false;
+ syncModelCreatorWidthControl();const status=document.querySelector("#creator-component-status");if(status)status.textContent=(creatorComponentLabels[component]||"Body region")+" selected on the skeleton. Choose a matching skin component from the list to overlay it.";
  return meshes.length>0;
 }
 function syncModelCreatorWidthControl(){
