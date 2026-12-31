@@ -1,7 +1,7 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=42";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
-import { fitMaleFigureStudyRestPose } from "./male-figure-study-rig-fit.js?v=1";
+import { fitMaleFigureStudyRestPose } from "./male-figure-study-rig-fit.js?v=2";
 import { weldAssemblyMeshes } from "./boolean-union.js?v=4";
 import { getGroupToRigRootBindMatrix } from "./rig-root-transform.js?v=1";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=19";

@@ -8,8 +8,8 @@ test("Male Figure Study arms are fitted into the approved Male rig rest pose bef
  const masterRoot=new THREE.Group();
  const bones=[];
  for(const side of [{suffix:"L",x:-.2,sign:-1},{suffix:"R",x:.2,sign:1}]){
-  const shoulder=new THREE.Bone();shoulder.name="upperarm01."+side.suffix;shoulder.position.set(side.x,1.4,0);masterRoot.add(shoulder);bones.push(shoulder);
-  const wrist=new THREE.Bone();wrist.name="lowerarm02."+side.suffix;wrist.position.set(side.sign*.3,-.3,0);shoulder.add(wrist);bones.push(wrist);
+  const shoulder=new THREE.Bone();shoulder.name="upperarm01"+side.suffix;shoulder.position.set(side.x,1.4,0);masterRoot.add(shoulder);bones.push(shoulder);
+  const wrist=new THREE.Bone();wrist.name="lowerarm02"+side.suffix;wrist.position.set(side.sign*.3,-.3,0);shoulder.add(wrist);bones.push(wrist);
  }
  const skeleton=new THREE.Skeleton(bones);
  const root=new THREE.Group();masterRoot.add(root);

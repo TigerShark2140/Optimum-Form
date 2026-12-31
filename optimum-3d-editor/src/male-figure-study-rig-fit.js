@@ -7,7 +7,7 @@ const smoothstep=(edge0,edge1,value)=>{
  return t*t*(3-2*t);
 };
 function findBone(skeleton,pattern){
- return skeleton?.bones?.find(bone=>pattern.test(bone.name))||null;
+ return skeleton?.bones?.find(bone=>pattern.test(bone.name.replace(/[._-]/g,"")))||null;
 }
 function rigPoint(THREE,masterRoot,bone){
  const point=bone.getWorldPosition(new THREE.Vector3());
@@ -21,8 +21,8 @@ export function fitMaleFigureStudyRestPose(THREE,root,meshes,masterRoot,skeleton
  masterRoot.updateWorldMatrix(true,true);root.updateWorldMatrix(true,true);
  const fits=[];
  for(const side of sides){
-  const shoulderBone=findBone(skeleton,new RegExp("^(upperarm01|shoulder01)\\."+side.suffix+"$","i"));
-  const wristBone=findBone(skeleton,new RegExp("^(lowerarm02|hand)\\."+side.suffix+"$","i"));
+  const shoulderBone=findBone(skeleton,new RegExp("^(upperarm01|shoulder01)"+side.suffix+"$","i"));
+  const wristBone=findBone(skeleton,new RegExp("^(lowerarm02|hand)"+side.suffix+"$","i"));
   if(!shoulderBone||!wristBone)throw new Error("The approved Male rig is missing "+side.suffix+" arm landmarks needed to fit Male Figure Study.");
   const shoulder=rigPoint(THREE,masterRoot,shoulderBone);
   const wrist=rigPoint(THREE,masterRoot,wristBone);
