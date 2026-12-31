@@ -162,7 +162,7 @@ test("all selected skins are checked against the matching sex-specific master sk
  assert.match(main,/const fitScale=masterSize\.y\/initialAlternateSize\.y/);
  assert.match(main,/root\.scale\.multiplyScalar\(fitScale\)/);
  assert.match(main,/root\.userData\.masterSkinFit/);
- assert.match(main,/for\(const id of catalogIds\)/);
+ assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
 });
 
 test("forearm bones are not mistaken for ear or head bones",()=>{
