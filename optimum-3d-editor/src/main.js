@@ -1530,7 +1530,7 @@ function disposeSTLMesh(mesh){
 }
 async function loadSTLIntoPartsWorkspace(item){
  if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
- const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=item.sex==="female"?femalePartsRoot:externalAnatomyRoot;
+ const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?externalAnatomyRoot:(item.sex==="female"?femalePartsRoot:externalAnatomyRoot);
  const otherRoot=partRoot===femalePartsRoot?externalAnatomyRoot:femalePartsRoot;
  // Do not leave the previous STL looking like the newly selected item while
  // its replacement is still downloading and converting.
@@ -1629,7 +1629,7 @@ function getPartsRoot(){
  if(partsTargetSelect.value==="female-body"){
   return femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody?.scene||null:femaleStaticModels.get(femaleBodyModelId)?.scene||null;
  }
- if(partsTargetSelect.value.startsWith("stl-female-"))return femalePartsRoot;
+ if(partsTargetSelect.value.startsWith("stl-female-"))return externalAnatomyRoot;
  return externalAnatomyRoot;
 }
 function getPartsMeshes(root=getPartsRoot()){
@@ -2479,8 +2479,8 @@ function syncLegacyAttachmentParent(){
 function applyPartsVisibility(){
  if(activeSection!=="parts")return;
  syncLegacyAttachmentParent();
- const target=partsTargetSelect?.value||"none",legacySelected=target==="legacy-1",maleBody=target==="male-body",femaleBody=target==="female-body",femaleSTL=target.startsWith("stl-female-"),assembly=target==="assembly",previewSex=partsPreviewSelection.sex;
- maleRoot.visible=assembly?previewSex==="male":target!=="none"&&target!=="female-body"&&!femaleSTL;
+ const target=partsTargetSelect?.value||"none",legacySelected=target==="legacy-1",maleBody=target==="male-body",femaleBody=target==="female-body",stlTarget=target.startsWith("stl-male-")||target.startsWith("stl-female-"),assembly=target==="assembly",previewSex=partsPreviewSelection.sex;
+ maleRoot.visible=assembly?previewSex==="male":target!=="none"&&target!=="female-body"&&!target.startsWith("stl-female-");
  femaleRoot.visible=femaleBody||(assembly&&previewSex==="female");
  femalePartsRoot.visible=false;
  partsAssemblyRoot.visible=assembly&&!partsBoneView;
@@ -2504,8 +2504,8 @@ function applyPartsVisibility(){
  if(femaleAppearance){const preview=assembly&&previewSex==="female";femaleAppearance.setVisible(preview&&(partsPreviewSelection.kind==="hair"||partsPreviewSelection.kind==="eyes"));femaleAppearance.setClothingVisible(preview&&partsPreviewSelection.kind==="clothing");}
  if(maleAppearance){const preview=assembly&&previewSex==="male";maleAppearance.setVisible(preview&&(partsPreviewSelection.kind==="hair"||partsPreviewSelection.kind==="eyes"));maleAppearance.setClothingVisible(preview&&partsPreviewSelection.kind==="clothing");}
  legacyAnatomyRoot.visible=target!=="none"&&!assembly&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!femaleSTL&&!partsBoneView;
-  femalePartsRoot.visible=femaleSTL&&!partsBoneView;
+ externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView;
+  femalePartsRoot.visible=false;
  syncLegacyPelvicSurfaceVisibility();
 }
 function captureEraserState(mesh,includePaint=false){
