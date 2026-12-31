@@ -21,7 +21,8 @@ test("offline Boolean weld reports the exact remaining triangle count above the 
  const group=new THREE.Group();
  const detailed=new THREE.Mesh(new THREE.BoxGeometry(1,1,1,60,60,60),new THREE.MeshBasicMaterial());
  const second=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
- const originalVertexCount=detailed.geometry.getAttribute("position").count;\n group.add(detailed,second);group.updateMatrixWorld(true);
+ const originalVertexCount=detailed.geometry.getAttribute("position").count;
+ group.add(detailed,second);group.updateMatrixWorld(true);
  const result=await weldAssemblyMeshes(THREE,group);
  assert.equal(result.valid,false);
  assert.match(result.reason,/43200 remaining input triangles.*20000/i);
