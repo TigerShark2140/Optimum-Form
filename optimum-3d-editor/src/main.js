@@ -3418,6 +3418,11 @@ async function addViewerPart(choiceOverride=null){
   if(target!=="assembly"){
    target="assembly";partsTargetSelect.value=target;await activatePartsTarget(target);target=partsTargetSelect.value;
   }
+  if(target==="assembly"){
+   viewerPartsSex=item.sex||"male";
+   if(viewerPartsSexSelect)viewerPartsSexSelect.value=viewerPartsSex;
+   refreshViewerPartSelectors(viewerPartsSex);
+  }
   const femaleTarget=target==="female-body"||target.startsWith("stl-female-")||(target==="assembly"&&viewerPartsSex==="female");
   if((item.sex==="female")!==femaleTarget){partsMessage("This STL belongs to the "+(item.sex||"male")+" model. Switch to the matching model in Parts & Apparel before adding it.");return;}
   const root=partsAssemblyRoot;if(!root){partsMessage("The standalone Parts & Apparel assembly is unavailable.");return;}
