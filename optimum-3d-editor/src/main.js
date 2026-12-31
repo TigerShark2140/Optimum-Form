@@ -3811,12 +3811,20 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
    for(const x of [worldBounds.min.x,worldBounds.max.x])for(const y of [worldBounds.min.y,worldBounds.max.y])for(const z of [worldBounds.min.z,worldBounds.max.z])points.push(masterRoot.worldToLocal(new THREE.Vector3(x,y,z)));
    return new THREE.Box3().setFromPoints(points);
   };
-  const masterBounds=boundsInRigSpace(masterBody.scene),alternateBounds=boundsInRigSpace(root,visibleMeshes);
+  const masterBounds=boundsInRigSpace(masterBody.scene),initialAlternateBounds=boundsInRigSpace(root,visibleMeshes);
+  const masterSize=masterBounds.getSize(new THREE.Vector3()),initialAlternateSize=initialAlternateBounds.getSize(new THREE.Vector3());
+  if(!(masterSize.y>0&&initialAlternateSize.y>0))throw new Error("Could not measure the master and alternate skin heights for scale matching.");
+  // Match the alternate skin's overall height to the approved master skin.
+  // This is a uniform scale, so the candidate's body proportions are preserved.
+  const fitScale=masterSize.y/initialAlternateSize.y;
+  if(!Number.isFinite(fitScale)||fitScale<.5||fitScale>2)throw new Error("The alternate skin needs an unsafe scale correction ("+fitScale.toFixed(3)+").");
+  root.scale.multiplyScalar(fitScale);root.updateWorldMatrix(true,true);
+  const alternateBounds=boundsInRigSpace(root,visibleMeshes);
   const masterCenter=masterBounds.getCenter(new THREE.Vector3()),alternateCenter=alternateBounds.getCenter(new THREE.Vector3());
-  // Keep the source model's proportions intact. Full-body envelope fitting is
-  // pose-sensitive (especially for arms-out exports), so align only centre and floor.
+  // After matching height, align the skin's centre and floor to the master rig.
   root.position.add(new THREE.Vector3(masterCenter.x-alternateCenter.x,masterBounds.min.y-alternateBounds.min.y,masterCenter.z-alternateCenter.z));
   root.updateWorldMatrix(true,true);
+  root.userData.masterSkinFit={scale:fitScale,masterHeight:masterSize.y,alternateHeightBeforeFit:initialAlternateSize.y,alternateHeightAfterFit:alternateBounds.getSize(new THREE.Vector3()).y};
   if(!transferWeights){
    if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"building-source-index"};
    const sourceVertexCount=sourceMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
