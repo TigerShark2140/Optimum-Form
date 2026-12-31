@@ -23,6 +23,8 @@ on:
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
+      - 'tests/female-stl-parts.test.mjs'
+      - 'tests/optimum-3d-editor-model-tools.test.mjs'
   pull_request:
     branches: [development, main]
     paths:
@@ -98,6 +100,7 @@ jobs:
             tests/body-rig-retarget.test.mjs \
             tests/female-skin-weight-transfer.test.mjs \
             tests/female-stl-parts.test.mjs \
+            tests/optimum-3d-editor-model-tools.test.mjs \
             tests/female-stl-skin-binding.test.mjs \
             tests/five-layer-anatomy.test.mjs \
             tests/model-creator-skin-ready.test.mjs \
