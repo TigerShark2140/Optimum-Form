@@ -35,6 +35,18 @@ function fixture(){
  return{geometry,boneNames};
 }
 
+test("actual anatomy skeleton mesh names map to the correct clickable Model Creator regions",()=>{
+ const names=[
+  ["skull","head-neck"],["mandible","head-neck"],["spine_cervical","head-neck"],
+  ["spine_thoracic","upper-torso"],["ribs_01","upper-torso"],["sternum","upper-torso"],
+  ["clavicle_l","upper-torso"],["scapula_r","upper-torso"],["spine_lumbar","lower-torso"],["pelvis","lower-torso"],
+  ["humerus_l","left-arm"],["forearm_r","right-arm"],["hand_l","left-arm"],
+  ["femur_r","right-leg"],["lower_leg_l","left-leg"],["patella_r","right-leg"],
+  ["foot_l","left-foot"],["foot_r","right-foot"]
+ ];
+ for(const [meshName,component] of names)assert.equal(classifyBodyBoneComponent(meshName),component,meshName);
+});
+
 test("compact skin rig, fingers, toes and facial muscle names map to body sections",()=>{
  const names=[
   ["Male skin rig · l shoulders","left-arm"],
