@@ -4157,6 +4157,23 @@ async function buildModelCreatorComponents(){
  const restoreId=catalogIds.includes(originalId)?originalId:catalogIds[0];
  const desiredKey=sex+":all-approved-skins";
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
+  // Re-entering Model Creator reuses the cached split meshes, but must rebuild
+  // the clean assembly visibility state after hideModelCreatorComponentMeshes().
+  for(const source of modelCreatorComponentSources)if(source?.parent)source.visible=false;
+  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
+  modelCreatorPlacedComponents.clear();modelCreatorSelectedMesh=null;
+  if(isFemale){
+   if(femalePosingBody)femalePosingBody.scene.visible=true;
+   for(const model of femaleStaticModels.values())model.scene.visible=true;
+  }else{
+   if(malePosingBody)malePosingBody.scene.visible=true;
+   for(const model of maleStaticModels.values())model.scene.visible=true;
+  }
+  selectedModelCreatorComponent=MODEL_CREATOR_BODY_COMPONENTS.find(component=>modelCreatorComponentMeshes.has(component))||"head-neck";
+  const cachedSelect=document.querySelector("#creator-component-select");
+  if(cachedSelect){cachedSelect.innerHTML='<option value="">Tap a skeleton region to choose its skin component</option>';cachedSelect.disabled=true;}
+  syncModelCreatorWidthControl();
+  if(status)status.textContent="Skin component library ready. Tap a skeleton area to start a fresh assembly.";
   modelCreatorBuildInProgress=false;return true;
  }
  clearModelCreatorComponentMeshes(true);modelCreatorPlacedComponents=new Map();
