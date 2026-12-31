@@ -144,6 +144,6 @@ test("appearance previews cannot hide or replace an explicitly selected Female S
   assert.ok(start >= 0 && end > start, "appearance preview handler must be present");
   const preview = main.slice(start, end);
   assert.ok(preview.includes('if(activeSection==="parts"&&(partsTargetSelect?.value||"none").startsWith("stl-")){applyPartsVisibility();return;}'));
-  assert.doesNotMatch(main, /\\bstlTarget\\b/, "visibility must not depend on an undeclared target variable");
+  assert.equal(main.includes("stlTarget"), false, "visibility must not depend on an undeclared target variable");
   assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
 });
