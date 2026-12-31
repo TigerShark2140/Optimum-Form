@@ -2461,10 +2461,9 @@ function syncPartsEmptyState(){
  if(viewHint)viewHint.style.display=empty?"none":"";
  maleRoot.visible=assembly?partsPreviewSelection.sex==="male":!empty&&target!=="female-body"&&!femaleSTL;
  femaleRoot.visible=assembly?partsPreviewSelection.sex==="female":!empty&&target==="female-body";
- femalePartsRoot.visible=false;
- // Every standalone STL, including Female parts, is rendered from the same external root.
- // Keep the selector empty-state sync from accidentally exposing the unused skin-bound root.
- if(femaleSTL)externalAnatomyRoot.visible=!partsBoneView&&externalAnatomyRoot.children.some(object=>object.userData?.stlPart&&object.userData?.stlCatalogId===target);
+ femalePartsRoot.visible=!empty&&femaleSTL&&!partsBoneView&&femalePartsRoot.children.some(object=>object.userData?.stlPart&&object.userData?.stlCatalogId===target);
+ // Female STL previews use their own scene-level root; never expose the Male mount for them.
+ if(femaleSTL)externalAnatomyRoot.visible=false;
  partsAssemblyRoot.visible=assembly&&!partsBoneView;
  if(empty)setStatus("Select an object to begin editing");
 }
