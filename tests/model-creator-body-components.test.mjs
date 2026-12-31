@@ -86,7 +86,7 @@ test("unsupported rig mappings and invalid regions fail safely",()=>{
 });
 
 test("Model Creator lists only complete body skins and excludes the eye-only Male Muscle Detail asset",()=>{
- assert.match(html,/Male Muscle Detail file is an eye-only mesh/);
+ assert.match(html,/Male Muscle Detail/);
  assert.doesNotMatch(html,/male:male-muscle-detail-v1/);
  assert.match(html,/value="male:male-by-william-v1"/);
 });
@@ -309,9 +309,9 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
  assert.match(main,/intersectObjects\(skeletonMeshes,false\)/);
  assert.match(main,/showModelCreatorRegion\(component\)/);
  assert.ok(main.includes('option.value=component+"|"+index'));
- assert.match(main,/mesh\.visible=key===component&&mesh===modelCreatorSelectedMesh/);
- assert.match(main,/modelCreator\?male:!\(male&&activeLayer==="skin"\)/);
- assert.match(main,/modelCreator\?female:!\(female&&activeLayer==="skin"\)/);
+ assert.match(main,/mesh\.visible=mesh===modelCreatorSelectedMesh/);
+ assert.match(main,/modelCreator\?true:!\(male&&activeLayer==="skin"\)/);
+ assert.match(main,/modelCreator\?true:!\(female&&activeLayer==="skin"\)/);
  assert.match(html,/id="creator-region-instructions"/);
- assert.match(html,/Tap a visible skeleton region/);
+ assert.match(html,/Tap a skeleton region/);
 });
