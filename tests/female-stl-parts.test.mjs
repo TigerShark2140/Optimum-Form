@@ -157,7 +157,7 @@ test("Male and Female STL Add Part selections stay in their current model tab an
   assert.ok(start >= 0 && end > start, "STL Add Part handler must be independently inspectable");
   const stlHandler = main.slice(start, end);
   assert.match(stlHandler, /if\(activeSection==="male"\|\|activeSection==="female"\)/);
-  assert.match(stlHandler, /if\(item\.sex!==activeSection\)/);
+  assert.match(stlHandler, /if\(\(item\.sex\|\|"male"\)!==activeSection\)/);
   assert.match(stlHandler, /await selectFemaleAnatomy\(item\.id\)/);
   assert.match(stlHandler, /await loadSTLIntoPartsWorkspace\(item\)/);
   const modelTabRoute = stlHandler.indexOf('if(activeSection==="male"||activeSection==="female")');
