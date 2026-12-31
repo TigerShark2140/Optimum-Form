@@ -4161,7 +4161,8 @@ async function buildModelCreatorComponents(){
   if(isFemale){if(!femaleReady&&!await loadFemaleModel())throw new Error("The approved female skeleton could not be loaded.");if(!femaleReady)throw new Error("The approved female skeleton is unavailable.");}
   else{if(!maleReady&&!await loadMaleModel())throw new Error("The approved male skeleton could not be loaded.");if(!await loadMaleSkin())throw new Error("The approved male skin could not be loaded.");}
   let totalParts=0,validatedModels=0;
-  for(const id of catalogIds){
+  for(const [modelIndex,id] of catalogIds.entries()){
+   if(status)status.textContent="Preparing "+(creatorSkinModelLabels[id]||id)+" ("+(modelIndex+1)+"/"+catalogIds.length+") for the "+sex+" skin library…";
    if(isFemale){
     if(id==="base-female-v1"){if(!await setFemaleBodyModel(id))throw new Error("Female Base skin could not be selected.");}
     else if(!await setFemaleBodyModel(id))throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded.");
