@@ -120,3 +120,10 @@ test("Female skin appearance changes cannot cancel an in-progress Parts & Appare
   assert.match(main, /workspaceLoad\?\(sequence!==partsSTLLoadSequence\|\|activeSection!=="parts"\|\|partsTargetSelect\?\.value!==item\.id\):\(sequence!==femaleAnatomyLoadSequence\|\|activeSection==="parts"\)/);
   assert.match(main, /if\(activeSection==="parts"\)return;\s*if\(value==="none"\)\{femaleAnatomyLoadSequence\+\+/);
 });
+
+test("Female STL empty-state synchronization keeps the shared external preview root visible and the skin-bound root hidden", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /femalePartsRoot\.visible=false;\s*\/\/ Every standalone STL, including Female parts, is rendered from the same external root\./);
+  assert.match(main, /if\(femaleSTL\)externalAnatomyRoot\.visible=!partsBoneView&&externalAnatomyRoot\.children\.some\(object=>object\.userData\?\.stlPart&&object\.userData\?\.stlCatalogId===target\)/);
+  assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
+});
