@@ -43,7 +43,7 @@ test("twenty uploaded female STL files have separate Female Parts & Apparel cata
 test("Female Parts STL uses the shared Parts viewer; Male STL keeps its original protected root", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:\(item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot\)/);
-  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-female-"\)\)return externalAnatomyRoot/);
+  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-"\)\)return partsSTLRoot/);
   assert.match(main, /femalePartsRoot\.visible=false/);
   assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
@@ -122,7 +122,7 @@ test("Female skin appearance changes cannot cancel an in-progress Parts & Appare
 test("Female STL visibility survives Parts empty-state synchronization without exposing the Male mount", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /femalePartsRoot\.visible=false/);
-  assert.match(main, /externalAnatomyRoot\.visible=!empty&&!assembly&&target!=="female-body"&&!partsBoneView&&\(target\.startsWith\("stl-male-"\)\|\|femaleSTL\)/);
+  assert.match(main, /partsSTLRoot\.visible=!empty&&!assembly&&!partsBoneView&&target\.startsWith\("stl-"\)/);
   assert.match(main, /Parts workspace uses its own scene-level root for both sexes/);
   assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
