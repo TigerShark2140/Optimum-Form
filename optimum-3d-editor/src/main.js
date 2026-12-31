@@ -3394,7 +3394,7 @@ async function addViewerPart(choiceOverride=null){
   const item=[...maleSTLPartCatalog,...femaleSTLPartCatalog].find(entry=>entry.id===value);
   if(!item){if(activeSection==="parts")partsMessage("That STL part is no longer in the library.");else setStatus("That STL part is no longer in the library.",true);return;}
   if(activeSection==="male"||activeSection==="female"){
-   if(item.sex!==activeSection){setStatus("This is a "+(item.sex||"male")+" STL. Select it from the matching "+(item.sex||"male")+" tab so it stays in that viewer.",true);return;}
+   if((item.sex||"male")!==activeSection){setStatus("This is a "+(item.sex||"male")+" STL. Select it from the matching "+(item.sex||"male")+" tab so it stays in that viewer.",true);return;}
    try{
     if(activeSection==="female"){
      await selectFemaleAnatomy(item.id);
