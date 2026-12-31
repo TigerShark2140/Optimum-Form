@@ -3978,7 +3978,7 @@ const creatorComponentLabels={"head-neck":"Head & Neck","upper-torso":"Upper Tor
 function clearModelCreatorComponentMeshes(restoreSources=true){
  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){mesh.removeFromParent();mesh.geometry?.dispose();}
  if(restoreSources)for(const source of modelCreatorComponentSources)if(source?.parent)source.visible=true;
- modelCreatorComponentMeshes=new Map();modelCreatorComponentSources=[];modelCreatorComponentKey=null;modelCreatorSelectedMesh=null;modelCreatorComponentWidths=new Map();
+ modelCreatorComponentMeshes=new Map();modelCreatorComponentSources=[];modelCreatorComponentKey=null;modelCreatorSelectedMesh=null;modelCreatorComponentWidths=new Map();modelCreatorPlacedComponents?.clear?.();
  const width=document.querySelector("#creator-component-width"),widthValue=document.querySelector("#creator-component-width-value"),widthReset=document.querySelector("#creator-component-width-reset");if(width){width.value="100";width.disabled=true;}if(widthValue)widthValue.textContent="100%";if(widthReset)widthReset.disabled=true;
  const select=document.querySelector("#creator-component-select");
  if(select){select.innerHTML='<option value="">Split the selected model first</option>';select.disabled=true;}
@@ -3986,6 +3986,7 @@ function clearModelCreatorComponentMeshes(restoreSources=true){
 function hideModelCreatorComponentMeshes(){
  for(const source of modelCreatorComponentSources)if(source?.parent)source.visible=true;
  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
+ modelCreatorPlacedComponents.clear();
  const select=document.querySelector("#creator-component-select");if(select)select.disabled=true;
  syncModelCreatorWidthControl();
 }
@@ -4144,11 +4145,7 @@ async function buildModelCreatorComponents(){
  const catalogIds=savedChoice?[originalId]:(isFemale?["base-female-v1",...Object.keys(femaleStaticModelSources)]:["base-male-v1",...Object.keys(maleStaticModelSources).filter(id=>id!=="male-muscle-detail-v1")]);
  const desiredKey=sex+":"+(savedChoice?"saved:"+choice:"all-approved-skins");
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
-  for(const source of modelCreatorComponentSources)source.visible=false;
-  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
-  modelCreatorPlacedComponents.clear();
-  const componentSelect=document.querySelector("#creator-component-select");if(componentSelect){componentSelect.innerHTML='<option value="">Tap a skeleton region to choose its skin component</option>';componentSelect.disabled=true;}
-  modelCreatorSelectedMesh=null;syncModelCreatorWidthControl();return true;
+  return true;
  }
  clearModelCreatorComponentMeshes(true);modelCreatorPlacedComponents=new Map();
  try{
@@ -4234,7 +4231,9 @@ async function buildModelCreatorComponents(){
   return false;
  }
 }
-document.querySelector("#creator-split-model")?.addEventListener("click",buildModelCreatorComponents);
+document.querySelector("#creator-split-model")?.addEventListener("click",()=>{
+ modelCreatorComponentKey=null;void buildModelCreatorComponents();
+});
 canvas.addEventListener("click",event=>{
  if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")!=="true")return;
  const roots=activeSection==="female"?femaleRoot:maleRoot;
@@ -4246,10 +4245,13 @@ canvas.addEventListener("click",event=>{
 });
 
 document.querySelector("#creator-component-select")?.addEventListener("change",event=>{
- const [component,indexText]=String(event.currentTarget.value||"").split("|"),meshes=modelCreatorComponentMeshes.get(component)||[],index=Number(indexText);
- if(!meshes[index])return;selectedModelCreatorComponent=component;modelCreatorSelectedMesh=meshes[index];
- for(const mesh of meshes)mesh.visible=mesh===modelCreatorSelectedMesh;
- syncModelCreatorWidthControl();const status=document.querySelector("#creator-component-status");if(status)status.textContent=(creatorComponentLabels[component]||"Body component")+" skin component added over its matching skeleton region. Other body regions remain visible.";
+ const [component,modelId]=String(event.currentTarget.value||"").split("|"),meshes=modelCreatorComponentMeshes.get(component)||[];
+ if(!component||!modelId)return;
+ const selected=meshes.filter(mesh=>mesh.userData.modelCreatorSourceModel===modelId);if(!selected.length)return;
+ for(const mesh of modelCreatorPlacedComponents.get(component)||[])mesh.visible=false;
+ for(const mesh of selected)mesh.visible=true;
+ modelCreatorPlacedComponents.set(component,selected);selectedModelCreatorComponent=component;modelCreatorSelectedMesh=selected[0];
+ syncModelCreatorWidthControl();const status=document.querySelector("#creator-component-status");if(status)status.textContent=(creatorSkinModelLabels[modelId]||modelId)+" "+(creatorComponentLabels[component]||"body region")+" added over the matching skeleton. Other placed regions remain visible.";
 });
 document.querySelector("#creator-component-width")?.addEventListener("input",event=>{
  const factor=Number(event.currentTarget.value)/100;
