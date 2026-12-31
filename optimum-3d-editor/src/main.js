@@ -4192,47 +4192,67 @@ async function buildModelCreatorComponents(){
  try{
   if(isFemale){if(!femaleReady&&!await loadFemaleModel())throw new Error("The approved female skeleton could not be loaded.");if(!femaleReady)throw new Error("The approved female skeleton is unavailable.");}
   else{if(!maleReady&&!await loadMaleModel())throw new Error("The approved male skeleton could not be loaded.");if(!await loadMaleSkin())throw new Error("The approved male skin could not be loaded.");}
-  let totalParts=0,validatedModels=0;
+  let totalParts=0,validatedModels=0;const failedModels=[];
   for(const [modelIndex,id] of catalogIds.entries()){
-   if(status)status.textContent="Preparing "+(creatorSkinModelLabels[id]||id)+" ("+(modelIndex+1)+"/"+catalogIds.length+") for the "+sex+" skin library…";
-   if(isFemale){
-    if(id==="base-female-v1"){if(!await setFemaleBodyModel(id))throw new Error("Female Base skin could not be selected.");}
-    else if(!await setFemaleBodyModel(id))throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded.");
-   }else{
-    if(id==="base-male-v1"){if(!await setMaleBodyModel(id))throw new Error("Male Base skin could not be selected.");}
-    else if(!await setMaleBodyModel(id)){const detail=window.__optimum3DMale?.lastLoadError;throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded."+(detail?" "+detail:""));}
-   }
-   const compatibility=validateModelCreatorSkinCompatibility();
-   if(!compatibility.compatible)throw new Error((creatorSkinModelLabels[id]||id)+" is not safely bound to the approved "+sex+" skeleton: "+compatibility.issues.join(" "));
-   const sources=getCurrentEditableMeshes().filter(mesh=>mesh?.isSkinnedMesh&&mesh.skeleton);
-   if(!sources.length)throw new Error((creatorSkinModelLabels[id]||id)+" has no articulated skin meshes.");
-   validatedModels++;
-   for(const source of sources){
-    const boneNames=source.skeleton.bones.map(bone=>bone.name),sourcePosition=source.geometry.getAttribute("position");
-    if(!source.userData.modelCreatorBasePositions||source.userData.modelCreatorBasePositions.length!==sourcePosition.count*3)source.userData.modelCreatorBasePositions=captureModelCreatorBasePositions(source);
-    source.userData.modelCreatorComponentWidths||={};
-    source.userData.modelCreatorSourceModel=id;
-    source.userData.modelCreatorSourceLabel=creatorSkinModelLabels[id]||id;
-    const sourceBase=source.userData.modelCreatorBasePositions;modelCreatorComponentSources.push(source);
-    for(const component of MODEL_CREATOR_BODY_COMPONENTS){
-     const split=buildSkinnedBodyComponentGeometry(source.geometry,boneNames,component);
-     if(!split.faceCount){split.geometry.dispose();continue;}
-     restoreModelCreatorSplitPositions(split,sourceBase);
-     const part=source.clone(false);part.geometry=split.geometry;part.material=source.material;
-     part.position.copy(source.position);part.quaternion.copy(source.quaternion);part.scale.copy(source.scale);
-     part.matrix.copy(source.matrix);part.matrixAutoUpdate=source.matrixAutoUpdate;
-     part.bind(source.skeleton,source.bindMatrix.clone());part.bindMode=source.bindMode;
-     part.castShadow=source.castShadow;part.receiveShadow=source.receiveShadow;part.frustumCulled=false;
-     part.name=(source.name||"Body skin")+" · "+creatorComponentLabels[component]+" · "+id;
-     part.userData={...source.userData,modelCreatorComponent:component,modelCreatorSourceName:source.name||"unnamed skin mesh",modelCreatorSourceModel:id,modelCreatorSourceLabel:creatorSkinModelLabels[id]||id};
-     modelCreatorPartSourceInfo.set(part,{source,sourceVertexIndices:split.sourceVertexIndices,uniqueSourceVertexIndices:[]});
-     const partPosition=part.geometry.getAttribute("position");part.userData.modelCreatorBasePositions=new partPosition.array.constructor(partPosition.array);
-     part.geometry.computeBoundingBox();part.userData.modelCreatorWidthCenter=part.geometry.boundingBox.getCenter(new THREE.Vector3());
-     part.visible=false;source.parent?.add(part);
-     if(!modelCreatorComponentMeshes.has(component))modelCreatorComponentMeshes.set(component,[]);
-     modelCreatorComponentMeshes.get(component).push(part);totalParts++;
+   try{
+    if(status)status.textContent="Preparing "+(creatorSkinModelLabels[id]||id)+" ("+(modelIndex+1)+"/"+catalogIds.length+") for the "+sex+" skin library…";
+    if(isFemale){
+     if(id==="base-female-v1"){if(!await setFemaleBodyModel(id))throw new Error("Female Base skin could not be selected.");}
+     else if(!await setFemaleBodyModel(id))throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded.");
+    }else{
+     if(id==="base-male-v1"){if(!await setMaleBodyModel(id))throw new Error("Male Base skin could not be selected.");}
+     else if(!await setMaleBodyModel(id)){const detail=window.__optimum3DMale?.lastLoadError;throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded."+(detail?" "+detail:""));}
     }
-    source.visible=false;
+    const compatibility=validateModelCreatorSkinCompatibility();
+    if(!compatibility.compatible)throw new Error((creatorSkinModelLabels[id]||id)+" is not safely bound to the approved "+sex+" skeleton: "+compatibility.issues.join(" "));
+    const sources=getCurrentEditableMeshes().filter(mesh=>mesh?.isSkinnedMesh&&mesh.skeleton);
+    if(!sources.length)throw new Error((creatorSkinModelLabels[id]||id)+" has no articulated skin meshes.");
+    for(const source of sources){
+     const boneNames=source.skeleton.bones.map(bone=>bone.name),sourcePosition=source.geometry.getAttribute("position");
+     if(!source.userData.modelCreatorBasePositions||source.userData.modelCreatorBasePositions.length!==sourcePosition.count*3)source.userData.modelCreatorBasePositions=captureModelCreatorBasePositions(source);
+     source.userData.modelCreatorComponentWidths||={};
+     source.userData.modelCreatorSourceModel=id;
+     source.userData.modelCreatorSourceLabel=creatorSkinModelLabels[id]||id;
+     const sourceBase=source.userData.modelCreatorBasePositions;modelCreatorComponentSources.push(source);
+     for(const component of MODEL_CREATOR_BODY_COMPONENTS){
+      const split=buildSkinnedBodyComponentGeometry(source.geometry,boneNames,component);
+      if(!split.faceCount){split.geometry.dispose();continue;}
+      restoreModelCreatorSplitPositions(split,sourceBase);
+      const part=source.clone(false);part.geometry=split.geometry;part.material=source.material;
+      part.position.copy(source.position);part.quaternion.copy(source.quaternion);part.scale.copy(source.scale);
+      part.matrix.copy(source.matrix);part.matrixAutoUpdate=source.matrixAutoUpdate;
+      part.bind(source.skeleton,source.bindMatrix.clone());part.bindMode=source.bindMode;
+      part.castShadow=source.castShadow;part.receiveShadow=source.receiveShadow;part.frustumCulled=false;
+      part.name=(source.name||"Body skin")+" · "+creatorComponentLabels[component]+" · "+id;
+      part.userData={...source.userData,modelCreatorComponent:component,modelCreatorSourceName:source.name||"unnamed skin mesh",modelCreatorSourceModel:id,modelCreatorSourceLabel:creatorSkinModelLabels[id]||id};
+      modelCreatorPartSourceInfo.set(part,{source,sourceVertexIndices:split.sourceVertexIndices,uniqueSourceVertexIndices:[]});
+      const partPosition=part.geometry.getAttribute("position");part.userData.modelCreatorBasePositions=new partPosition.array.constructor(partPosition.array);
+      part.geometry.computeBoundingBox();part.userData.modelCreatorWidthCenter=part.geometry.boundingBox.getCenter(new THREE.Vector3());
+      part.visible=false;source.parent?.add(part);
+      if(!modelCreatorComponentMeshes.has(component))modelCreatorComponentMeshes.set(component,[]);
+      modelCreatorComponentMeshes.get(component).push(part);totalParts++;
+     }
+     source.visible=false;
+    }
+    validatedModels++;
+   }catch(error){
+    const label=creatorSkinModelLabels[id]||id,reason=error?.message||String(error);
+    failedModels.push({id,label,reason});
+    let removed=0;
+    for(const [component,meshes] of modelCreatorComponentMeshes){
+     const kept=[];
+     for(const mesh of meshes){
+      if(mesh.userData?.modelCreatorSourceModel===id){
+       mesh.removeFromParent();mesh.geometry?.dispose();modelCreatorPartSourceInfo.delete(mesh);removed++;
+      }else kept.push(mesh);
+     }
+     if(kept.length)modelCreatorComponentMeshes.set(component,kept);else modelCreatorComponentMeshes.delete(component);
+    }
+    totalParts=Math.max(0,totalParts-removed);
+    modelCreatorComponentSources=modelCreatorComponentSources.filter(source=>source.userData?.modelCreatorSourceModel!==id);
+    const failedModel=id==="base-"+sex+"-v1"?(isFemale?femalePosingBody:malePosingBody):(isFemale?femaleStaticModels.get(id):maleStaticModels.get(id));
+    for(const source of failedModel?.visibleMeshes||[])source.visible=false;
+    if(status)status.textContent="Skipped "+label+" because it could not be safely aligned. Continuing with the other "+sex+" skins…";
    }
   }
   const sourceOwners=new Map();
@@ -4246,7 +4266,7 @@ async function buildModelCreatorComponents(){
    if(info)info.uniqueSourceVertexIndices=indices.filter(index=>owners?.get(index)===1);
   }
   const available=MODEL_CREATOR_BODY_COMPONENTS.filter(component=>(modelCreatorComponentMeshes.get(component)||[]).length);
-  if(!available.length)throw new Error("No anatomical components could be extracted from the selected skin library.");
+  if(!available.length)throw new Error("No anatomical components could be extracted from the selected skin library."+(failedModels.length?" "+failedModels.map(item=>item.label+": "+item.reason).join(" | "):""));
   const componentSelect=document.querySelector("#creator-component-select");
   if(componentSelect){componentSelect.innerHTML='<option value="">Tap a skeleton region to choose its skin component</option>';componentSelect.disabled=true;}
   selectedModelCreatorComponent=available[0];modelCreatorSelectedMesh=null;
@@ -4265,7 +4285,7 @@ async function buildModelCreatorComponents(){
   }
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
   syncModelCreatorWidthControl();
-  if(status)status.textContent=validatedModels+" compatible "+sex+" skin models split into "+totalParts+" region meshes. Tap a skeleton area to choose its skin model; placed regions remain visible and every section shares the approved "+sex+" rig.";
+  if(status)status.textContent=validatedModels+" compatible "+sex+" skin models split into "+totalParts+" region meshes. Tap a skeleton area to choose its skin model; placed regions remain visible and every section shares the approved "+sex+" rig."+(failedModels.length?" Skipped incompatible skin models: "+failedModels.map(item=>item.label+" — "+item.reason).join(" | "):"");
   finishBuild();return true;
  }catch(error){
   clearModelCreatorComponentMeshes(true);
