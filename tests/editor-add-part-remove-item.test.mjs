@@ -23,6 +23,18 @@ test("one combined parts library lists original STL and saved edited parts", () 
   assert.ok(!html.includes('id="viewer-model-part-add"'));
   assert.ok(js.includes("addViewerPart(choiceOverride=null)"));
 });
+test("shared Parts Library adds saved parts without a Male/Female selector gate", () => {
+  const addStart = js.indexOf("async function addViewerPart");
+  const addEnd = js.indexOf('$("#viewer-part-add")', addStart);
+  const addHandler = js.slice(addStart, addEnd);
+  assert.ok(addStart >= 0 && addEnd > addStart);
+  assert.doesNotMatch(addHandler, /Switch the Parts selector to the matching model/);
+  assert.doesNotMatch(addHandler, /\(target==="female-body"\?"female":"male"\)!==viewerPartsSex/);
+  const createdStart = js.indexOf("function loadCreatedPart");
+  const createdEnd = js.indexOf("function ", createdStart + 10);
+  const createdLoader = js.slice(createdStart, createdEnd);
+  assert.doesNotMatch(createdLoader, /\(record.target==="female-body"\?"female":"male"\)!==viewerPartsSex/);
+});
 test("Model Parts Add Part restores saved edit snapshots in their matching viewer target", () => {
   assert.match(js, /kind==="saved"\?readPartsSaves\(\):\[\]/);
   assert.match(js, /if\(kind==="saved"\)\{/);
