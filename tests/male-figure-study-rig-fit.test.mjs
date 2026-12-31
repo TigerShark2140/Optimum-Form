@@ -22,7 +22,7 @@ test("Male Figure Study arms are fitted into the approved Male rig rest pose bef
  assert.ok(result.changedVertices>=4);
  assert.ok(p.getY(0)<1.4,"left arm should rotate down toward the approved rig");
  assert.ok(p.getY(4)<1.4,"right arm should rotate down toward the approved rig");
- assert.equal(p.getY(2),1.4,"the torso centre should remain unchanged");
+ assert.ok(Math.abs(p.getY(2)-1.4)<1e-6,"the torso centre should remain unchanged");
  assert.equal(result.arms.length,2);
 });
 
