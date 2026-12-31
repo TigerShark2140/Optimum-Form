@@ -670,6 +670,8 @@ function verifyPartsViewerRender(object,kind,target,name=""){
  }));
 }
 function updatePartsAppearancePreview(detail){
+ if(activeSection==="parts"&&(partsTargetSelect?.value||"none").startsWith("stl-")){applyPartsVisibility();return;}
+
  const sex=detail.sex==="female"?"female":"male",kind=detail.kind==="clothingColor"?(partsPreviewSelection.kind||"clothing"):detail.kind;
  const value=detail.kind==="clothingColor"?partsPreviewSelection.value:detail.value;
  partsPreviewSelection={sex,kind,value};
@@ -2504,7 +2506,7 @@ function applyPartsVisibility(){
  if(femaleAppearance){const preview=assembly&&previewSex==="female";femaleAppearance.setVisible(preview&&(partsPreviewSelection.kind==="hair"||partsPreviewSelection.kind==="eyes"));femaleAppearance.setClothingVisible(preview&&partsPreviewSelection.kind==="clothing");}
  if(maleAppearance){const preview=assembly&&previewSex==="male";maleAppearance.setVisible(preview&&(partsPreviewSelection.kind==="hair"||partsPreviewSelection.kind==="eyes"));maleAppearance.setClothingVisible(preview&&partsPreviewSelection.kind==="clothing");}
  legacyAnatomyRoot.visible=target!=="none"&&!assembly&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView;
+ externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;
   femalePartsRoot.visible=false;
  syncLegacyPelvicSurfaceVisibility();
 }

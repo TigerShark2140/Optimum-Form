@@ -45,7 +45,7 @@ test("Female Parts STL uses the shared Parts viewer; Male STL keeps its original
   assert.match(main, /partRoot=workspaceLoad\?externalAnatomyRoot:\(item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot\)/);
   assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-female-"\)\)return externalAnatomyRoot/);
   assert.match(main, /femalePartsRoot\.visible=false/);
-  assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView/);
+  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
   assert.match(main, /root=activeSection==="parts"\?externalAnatomyRoot:\(requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot\)/);
 });
@@ -124,7 +124,7 @@ test("Female STL visibility survives Parts empty-state synchronization without e
   assert.match(main, /femalePartsRoot\.visible=false/);
   assert.match(main, /externalAnatomyRoot\.visible=!empty&&!assembly&&target!=="female-body"&&!partsBoneView&&\(target\.startsWith\("stl-male-"\)\|\|femaleSTL\)/);
   assert.match(main, /Both sexes use the proven shared external-anatomy mount in Parts & Apparel/);
-  assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView/);
+  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
 });
 
@@ -135,4 +135,15 @@ test("an explicit Female STL selection cannot be replaced by a remembered appear
   assert.match(main, /selectedRoot\.visible=true;selectedMeshes\.forEach\(mesh=>\{mesh\.visible=true;mesh\.frustumCulled=false;\}\);framePartsObject\(selectedMeshes\[0\]\)/);
   assert.match(main, /femaleSTL\?"FEMALE STL PART · PARTS & APPAREL"/);
   assert.match(main, /femaleSTL\?"Female STL viewer ready"/);
+});
+
+test("appearance previews cannot hide or replace an explicitly selected Female STL in Parts & Apparel", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const start = main.indexOf("function updatePartsAppearancePreview(detail)");
+  const end = main.indexOf("function ", start + 10);
+  assert.ok(start >= 0 && end > start, "appearance preview handler must be present");
+  const preview = main.slice(start, end);
+  assert.ok(preview.includes('if(activeSection==="parts"&&(partsTargetSelect?.value||"none").startsWith("stl-")){applyPartsVisibility();return;}'));
+  assert.equal(main.includes("stlTarget"), false, "visibility must not depend on an undeclared target variable");
+  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
 });
