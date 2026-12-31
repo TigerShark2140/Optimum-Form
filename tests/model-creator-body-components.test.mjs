@@ -431,7 +431,7 @@ test("Task 30 skips an incompatible skin asset without discarding other successf
  assert.match(build,/try\{/);
  assert.match(build,/failedModels\.push\(\{id,label,reason\}\)/);
  assert.match(build,/modelCreatorComponentMeshes\.delete\(component\)/);
- assert.match(build,/modelCreatorComponentSources= modelCreatorComponentSources/);
+ assert.match(build,/modelCreatorComponentSources=modelCreatorComponentSources/);
  assert.match(build,/continue with the other /);
  assert.match(main,/Skipped incompatible skin models:/);
  assert.match(main,/failedModels\.map\(item=>item\.label\+": "\+item\.reason\)/);
