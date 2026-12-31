@@ -45,7 +45,7 @@ test("Female Parts STL uses the shared Parts viewer; Male STL keeps its original
   assert.match(main, /partRoot=workspaceLoad\?externalAnatomyRoot:\(item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot\)/);
   assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-female-"\)\)return externalAnatomyRoot/);
   assert.match(main, /femalePartsRoot\.visible=false/);
-  assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView/);
+  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
   assert.match(main, /root=activeSection==="parts"\?externalAnatomyRoot:\(requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot\)/);
 });
