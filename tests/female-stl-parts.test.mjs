@@ -85,14 +85,14 @@ test("female STL target loading is race-safe, visible, and framed to the actual 
   assert.match(main, /if\(target\.startsWith\("stl-"\)\|\|target==="external"\)framePartsObject\(selectedRoot\)/);
   assert.match(main, /function framePartsObject\(object\)/);
   assert.match(main, /const horizontalFov=2\*Math\.atan\(Math\.tan\(verticalFov\/2\)\*aspect\)/);
-  assert.match(main, /camera\.near=Math\.max\(\.001,distance\/10000\);camera\.far=Math\.max\(1000,distance\*30\)/);
+  assert.match(main, /camera\.near=Math\.max\(\.00001,distance\/10000\);camera\.far=Math\.max\(1000,distance\*100\)/);
   assert.match(main, /controls\.minDistance=Math\.max\(\.000001,distance\*\.01\)/);
   assert.match(main, /controls\.maxDistance=Math\.max\(6,distance\*100\)/);
   assert.match(main, /function verifyPartsViewerRender\(object,kind,target,name=""/);
   assert.match(main, /trianglesRendered:triangles,drawCalls:calls,inFrustum,centerOnScreen/);
   assert.match(main, /verifyPartsViewerRender\(stlMeshes\[0\],"stl",target/);
   assert.match(main, /Female STL loaded · /);
-  assert.match(main, /window\.__optimumPartsViewerDebug=\{kind:"stl"/);
+  assert.match(main, /window\.__optimumPartsViewerDebug=\{kind,target,name,meshCount,trianglesRendered:triangles/);
 });
 
 test("newly saved packed STL parts are discoverable and framed when restored", async () => {
