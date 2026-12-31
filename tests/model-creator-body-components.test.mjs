@@ -203,10 +203,11 @@ test("common Mixamo left/right leg and arm names map to the correct body section
  assert.equal(classifyBodyBoneComponent("leg_r"),"right-leg");
 });
 
-test("component and width controls are disabled on the Skeleton layer and restored on Skin",()=>{
+test("component and width controls stay disabled until a skeleton region is chosen",()=>{
  assert.match(main,/activeLayer==="skin"&&modelCreatorComponentMeshes\.has\(selectedModelCreatorComponent\)/);
  assert.match(main,/if\(select\)select\.disabled=true/);
- assert.match(main,/if\(select\)select\.disabled=false/);
+ assert.match(main,/select\.disabled=!meshes\.length/);
+ assert.match(main,/showModelCreatorRegion\(component\)/);
 });
 
 test("component splitting preserves interleaved GLTF vertex and skin attributes",()=>{
@@ -307,4 +308,17 @@ test("skin compatibility validates per-vertex skin indices, weights and attribut
  assert.match(main,/totalWeight>1e-8/);
  assert.match(main,/outside its skeleton/);
  assert.match(main,/no usable skin weights/);
+});
+
+test("Task 30 keeps the skeleton visible in Model Creator and supports region-filtered skin overlays",()=>{
+ assert.match(main,/classifyBodyBoneComponent, buildSkinnedBodyComponentGeometry/);
+ assert.match(main,/canvas\.addEventListener\("click",event=>/);
+ assert.match(main,/intersectObjects\(skeletonMeshes,false\)/);
+ assert.match(main,/showModelCreatorRegion\(component\)/);
+ assert.ok(main.includes('option.value=component+"|"+index'));
+ assert.match(main,/mesh\.visible=key===component&&mesh===modelCreatorSelectedMesh/);
+ assert.match(main,/modelCreator\?male:!\(male&&activeLayer==="skin"\)/);
+ assert.match(main,/modelCreator\?female:!\(female&&activeLayer==="skin"\)/);
+ assert.match(html,/id="creator-region-instructions"/);
+ assert.match(html,/Tap a visible skeleton region/);
 });
