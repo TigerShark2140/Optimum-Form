@@ -3399,7 +3399,7 @@ async function addViewerPart(choiceOverride=null){
     if(activeSection==="female"){
      await selectFemaleAnatomy(item.id);
      if(activeSection==="female"&&femalePartsRoot.userData.selectedSTLId===item.id&&femalePartsRoot.children.length){
-      femalePartsRoot.visible=activeLayer==="skin";framePartsObject(femalePartsRoot);syncPlacementControls();
+      femalePartsRoot.visible=activeLayer==="skin";syncPlacementControls();
       setStatus(item.label+" · Female tab viewer · selection stayed in Female");
      }
     }else{
@@ -3407,7 +3407,7 @@ async function addViewerPart(choiceOverride=null){
      if(!mesh||activeSection!=="male")return;
      maleSTLRoot.userData.selectedSTLId=item.id;maleSTLRoot.position.copy(placementBase);
      applySavedPlacement();maleSTLRoot.visible=activeLayer==="skin";maleSTLRoot.updateMatrixWorld(true);
-     framePartsObject(maleSTLRoot);syncPlacementControls();
+     syncPlacementControls();
      setStatus(item.label+" · Male tab viewer · selection stayed in Male");
     }
    }catch(error){setStatus("Could not load this STL in the "+activeSection+" viewer: "+(error?.message||String(error)),true);}
