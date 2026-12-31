@@ -2296,16 +2296,20 @@ function saveCombinedPart(){
  const welded=group.children.find(child=>child.isMesh&&child.userData?.isWeldedPart);
  const position=welded?.geometry?.getAttribute("position");
  if(!welded||!position){partsMessage("The welded mesh is missing. Weld the assembly again before saving.");return;}
- if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"";
  if(!category){partsMessage("Choose a category before saving this part.");partsNewPartCategory?.focus();return;}
- try{const sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",modelId=sex==="male"?maleBodyModelId:sex==="female"?femaleBodyModelId:"",color=welded.geometry.getAttribute("color"),colorData=color?{colorItemSize:color.itemSize,colorNormalized:!!color.normalized,colorArrayType:color.array.constructor.name}:{};const record={version:7,name,category,sex,target,modelId,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{packed:packWeldedGeometry({positions:position.array,colors:color?.array||null,skinIndices:welded.isSkinnedMesh?welded.geometry.getAttribute("skinIndex").array:null,skinWeights:welded.isSkinnedMesh?welded.geometry.getAttribute("skinWeight").array:null}),...colorData,skeletonBoneNames:welded.isSkinnedMesh?welded.skeleton.bones.map(bone=>bone.name):[]},materials:captureBodyComponentMaterials(welded),triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
-  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
-  if(old>=0)parts[old]=record;else parts.push(record);
-  const serialized=JSON.stringify(parts);
+ try{
+  const sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",modelId=sex==="male"?maleBodyModelId:sex==="female"?femaleBodyModelId:"",color=welded.geometry.getAttribute("color"),skinIndices=welded.isSkinnedMesh?welded.geometry.getAttribute("skinIndex").array:null,skinWeights=welded.isSkinnedMesh?welded.geometry.getAttribute("skinWeight").array:null,skeletonBoneNames=welded.isSkinnedMesh?welded.skeleton.bones.map(bone=>bone.name):[],materials=captureBodyComponentMaterials(welded),colorData=color?{colorItemSize:color.itemSize,colorNormalized:!!color.normalized,colorArrayType:color.array.constructor.name}:{};
+  const currentParts=readCreatedParts(),old=currentParts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target),retainedLength=JSON.stringify(currentParts.filter((part,index)=>index!==old)).length;
+  const packedCharacters=[position.array,color?.array,skinIndices,skinWeights].filter(Boolean).reduce((total,array)=>total+4*Math.ceil(array.byteLength/3),0);
+  const recordBase={version:7,name,category,sex,target,modelId,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{...colorData,skeletonBoneNames},materials,triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+  if(retainedLength+JSON.stringify(recordBase).length+packedCharacters+256>3500000){partsMessage("This saved part would exceed the safe on-device storage limit, even in compact form. Remove more faces or reduce its detail before saving.");return;}
+  const record={...recordBase,geometry:{...recordBase.geometry,packed:packWeldedGeometry({positions:position.array,colors:color?.array||null,skinIndices,skinWeights})}};
+  if(old>=0)currentParts[old]=record;else currentParts.push(record);
+  const serialized=JSON.stringify(currentParts);
   if(serialized.length>3500000){partsMessage("This saved part would exceed the safe local storage limit. Reduce the mesh detail before saving.");return;}
-  localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target));window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” under "+category.replace(/-/g," ")+" on this device. Original library parts remain available.");}
- catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
+  localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(currentParts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target));window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” under "+category.replace(/-/g," ")+" on this device. Original library parts remain available.");
+ }catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
 }
 function loadCreatedPart(){
  const record=readCreatedParts()[Number(partsCreatedSelect?.value)];
