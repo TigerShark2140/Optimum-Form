@@ -60,7 +60,7 @@ test("saved model profiles retain transforms and removed body faces, then reset 
 
 test("weld recovers a still-attached assembly from the active scene when its runtime registry is stale", () => {
   const start=main.indexOf("async function weldSelectedAssembly()");
-  const end=main.indexOf("\\nfunction removeSelectedFromAssembly()",start);
+  const end=main.indexOf("function removeSelectedFromAssembly()",start);
   assert.ok(start>=0&&end>start,"The weld action must remain independently inspectable.");
   const weld=main.slice(start,end);
   for (const fragment of [
