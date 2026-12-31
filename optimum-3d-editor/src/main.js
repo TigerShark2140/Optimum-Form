@@ -2336,7 +2336,7 @@ function loadCreatedPart(){
  let savedGeometry;
  try{savedGeometry=unpackWeldedGeometry(record.geometry);}
  catch(error){partsMessage("Could not decode saved part “"+record.name+"”: "+(error?.message||String(error)));return;}
- if(!savedGeometry.positions?.length||savedGeometry.positions.length%9!==0||[...savedGeometry.positions].some(value=>!Number.isFinite(value))){partsMessage("Saved part “"+record.name+"” has missing or invalid vertex data. The saved copy was not added.");return;}
+ if(!savedGeometry.positions?.length||savedGeometry.positions.length%9!==0||savedGeometry.positions.some(value=>!Number.isFinite(value))){partsMessage("Saved part “"+record.name+"” has missing or invalid vertex data. The saved copy was not added.");return;}
  const standaloneAssembly=partsTargetSelect.value==="assembly";
  if(!standaloneAssembly&&record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
  if(standaloneAssembly&&((record.target==="female-body"?"female":"male")!==viewerPartsSex)){partsMessage("Switch the Parts selector to the matching model before adding this saved part.");return;}
