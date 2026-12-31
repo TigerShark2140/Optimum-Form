@@ -1516,7 +1516,7 @@ function disposeSTLMesh(mesh){
 }
 async function loadSTLIntoPartsWorkspace(item){
  if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
- const loadSection=activeSection,workspaceLoad=loadSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:loadSection==="female"?femalePartsRoot:loadSection==="male"?maleSTLRoot:(item.sex==="female"?femalePartsRoot:maleSTLRoot);
+ const loadSection=activeSection,workspaceLoad=loadSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:loadSection==="female"?femalePartsRoot:maleSTLRoot;
  const otherRoot=partRoot===femalePartsRoot?maleSTLRoot:partRoot===maleSTLRoot?femalePartsRoot:null;
  // Do not leave the previous model-tab STL looking like the newly selected item
  // while its replacement is downloading. The Parts workspace has no model-tab root.
