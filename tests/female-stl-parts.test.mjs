@@ -151,7 +151,7 @@ test("appearance previews cannot hide or replace an explicitly selected Female S
 test("Male and Female STL Add Part selections stay in their current model tab and viewer", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /const maleSTLRoot=new THREE\.Group\(\);maleSTLRoot\.name="Male standalone STL parts"/);
-  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:loadSection==="male"\?maleSTLRoot/);
+  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:maleSTLRoot/);
   const start = main.indexOf("async function addViewerPart");
   const end = main.indexOf('const records=kind==="created"', start);
   assert.ok(start >= 0 && end > start, "STL Add Part handler must be independently inspectable");
