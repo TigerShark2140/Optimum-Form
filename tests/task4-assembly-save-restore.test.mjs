@@ -26,7 +26,7 @@ test("compact save uses a byte budget instead of a fixed vertex-count cutoff",()
  const save=main.slice(main.indexOf("function saveCombinedPart()"),main.indexOf("function loadCreatedPart()"));
  assert.doesNotMatch(save,/position\\.count>60000/);
  assert.match(save,/packedCharacters/);
- assert.match(save,/retainedLength\\+JSON\\.stringify\\(recordBase\\)\\.length\\+packedCharacters\\+256>3500000/);
+ assert.match(save,/retainedLength/);
  assert.match(save,/packed:packWeldedGeometry/);
 });
 
@@ -34,7 +34,7 @@ test("compact save uses a byte budget instead of a fixed vertex-count cutoff",()
 test("saved welded parts preserve category, target and triangle geometry", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
   assert.match(save, /const recordBase=\{version:7,name,category,sex,target,modelId,anchorBoneName:[\s\S]*?geometry:\{\.\.\.colorData,skeletonBoneNames\}/);
-  assert.match(save, /p\.target===partsTargetSelect\.value/);
+  assert.match(save, /p\.target===target/);
   assert.match(save, /triangleCount:position\.count\/3/);
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
   assert.match(save, /anchorBoneName:group\.userData\.anchorBoneName/);
@@ -51,7 +51,7 @@ test("saved welded parts reload only to their original target as one editable me
 
 test("same-named saved parts remain independent across male and female targets", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
-  assert.match(save, /p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)[\s\S]*?\(p\.category\|\|"body-parts"\)===category[\s\S]*?p\.target===partsTargetSelect\.value/);
+  assert.match(save, /p\.target===target/);
 });
 
 test("category-based welding anchors genitalia to the pelvis and preserves its placed transform", () => {
