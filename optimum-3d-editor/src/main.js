@@ -1594,6 +1594,7 @@ async function selectFemaleAnatomy(value=window.__optimumAppearance?.state?.()?.
  if(!item){femalePartsRoot.visible=false;setStatus("Choose one of the 20 female STL components",true);return;}
  try{
   femalePartsRoot.visible=false;const mesh=await loadSTLIntoPartsWorkspace(item);if(!mesh)return;
+  if(activeSection==="parts"){femalePartsRoot.visible=false;externalAnatomyRoot.visible=partsTargetSelect?.value===item.id;externalAnatomyRoot.updateMatrixWorld(true);applySavedPlacement();setStatus(item.label+" · standalone Parts preview");return;}
   const body=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId);
   body?.scene?.updateWorldMatrix(true,true);
   const bounds=body?.scene?new THREE.Box3().setFromObject(body.scene):new THREE.Box3();
