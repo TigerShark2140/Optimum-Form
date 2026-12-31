@@ -159,6 +159,9 @@ test("all selected skins are checked against the matching sex-specific master sk
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
  assert.match(main,/bindAlternateMaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/bindAlternateFemaleSkin\(root,visibleMeshes\)/);
+ assert.match(main,/const fitScale=masterSize\.y\/initialAlternateSize\.y/);
+ assert.match(main,/root\.scale\.multiplyScalar\(fitScale\)/);
+ assert.match(main,/root\.userData\.masterSkinFit/);
  assert.match(main,/for\(const id of catalogIds\)/);
 });
 
