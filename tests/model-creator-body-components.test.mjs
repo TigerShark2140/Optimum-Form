@@ -298,3 +298,13 @@ test("unweighted pelvis geometry is split from the lower central torso band",()=
  assert.deepEqual([...upper.geometry.index.array],[0,1,2]);
  lower.geometry.dispose();upper.geometry.dispose();geometry.dispose();
 });
+
+test("skin compatibility validates per-vertex skin indices, weights and attribute counts",()=>{
+ assert.match(main,/skinIndex\.itemSize<4\|\|skinWeight\.itemSize<4/);
+ assert.match(main,/skinIndex\.count!==position\.count\|\|skinWeight\.count!==position\.count/);
+ assert.match(main,/index>=boneCount/);
+ assert.match(main,/!Number\.isFinite\(weight\)\|\|weight<0/);
+ assert.match(main,/totalWeight>1e-8/);
+ assert.match(main,/outside its skeleton/);
+ assert.match(main,/no usable skin weights/);
+});
