@@ -139,6 +139,12 @@ test("Model Creator removes the separate Skeleton and Skin tabs and keeps the sk
  assert.match(main,/modelCreator\?true:!\(female&&activeLayer==="skin"\)/);
 });
 
+test("Model Creator removes obsolete separate skin and skeleton selector handlers",()=>{
+ assert.doesNotMatch(main,/creator-skeleton-select|creator-skin-select|skeleton-layer-tab|skin-layer-tab/);
+ assert.match(main,/const creatorModelSelect=\$\("#creator-model-select"\)/);
+ assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
+});
+
 test("Model Creator automatically uses the integrated skin assembly layer",()=>{
  assert.match(main,/if\(modelCreator\).*activeLayer="skin"/);
  assert.match(main,/if\(modelCreator&&!suppressModelCreatorAutoBuild\)/);
