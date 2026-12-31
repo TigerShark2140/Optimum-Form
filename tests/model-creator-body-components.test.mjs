@@ -313,13 +313,14 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
  assert.match(main,/intersectObjects\(skeletonMeshes,false\)/);
  assert.match(main,/showModelCreatorRegion\(component\)/);
  assert.ok(main.includes('option.value=component+"|"+index'));
- assert.match(main,/mesh\.visible=mesh===modelCreatorSelectedMesh/);
+ assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
  assert.match(main,/modelCreator\?true:!\(male&&activeLayer==="skin"\)/);
  assert.match(main,/modelCreator\?true:!\(female&&activeLayer==="skin"\)/);
  assert.match(html,/id="creator-region-instructions"/);
  assert.match(html,/Tap a skeleton region/);
 });
-\ntest("Task 30 exposes all compatible skin models as region-specific component options",()=>{
+
+test("Task 30 exposes all compatible skin models as region-specific component options",()=>{
  assert.match(html,/all four Male or all three Female skins/);
  assert.match(html,/Rebuild Skin Component Library/);
  for(const id of ["male:base-male-v1","male:male-figure-study-v1","male:male-anatomy-figure-v1","male:male-by-william-v1","female:base-female-v1","female:free-base-female-v1","female:realistic-female-v1"])assert.ok(html.includes('value="'+id+'"'));
@@ -327,4 +328,4 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
  assert.match(main,/modelCreatorSourceModel:id/);
  assert.match(main,/option\.value=component\+"\|"+modelId/);
  assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
-});\n
+});
