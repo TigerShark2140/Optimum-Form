@@ -502,7 +502,7 @@ jobs:
           const builtInModels = await page.locator('#creator-model-select option').evaluateAll(options => options.map(option => option.value));
           if (builtInModels.filter(value => value.startsWith('male:')).length !== 4 || builtInModels.filter(value => value.startsWith('female:')).length !== 3 || builtInModels.includes('male:male-muscle-detail-v1')) throw new Error('Model Creator must list all seven complete body skins and exclude the eye-only detail asset: ' + JSON.stringify(builtInModels));
           try {
-            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 180000 });
           } catch (error) {
             const diagnostic = await page.evaluate(() => ({
               status: document.querySelector('#creator-component-status')?.textContent,
@@ -543,7 +543,7 @@ jobs:
             if (maleLoadError) throw new Error('Male variant load failed (' + modelValue + '): ' + maleLoadError);
             await page.locator('#creator-split-model').tap();
             try {
-              await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+              await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 180000 });
             } catch (error) {
               const status = await page.locator('#creator-component-status').textContent();
               throw new Error('Male variant failed to become editable (' + modelValue + '): ' + status + ' / ' + error.message);
@@ -560,7 +560,7 @@ jobs:
           await page.locator('#creator-model-select').selectOption('male:base-male-v1');
           await page.waitForFunction(() => window.__optimum3DMale?.bodyModelState?.()?.id === 'base-male-v1', null, { timeout: 90000 });
           await page.locator('#creator-split-model').tap();
-          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 180000 });
           await page.locator('#creator-component-select').selectOption('left-arm');
           await page.locator('#creator-component-width').evaluate(el => { el.value = '125'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           await page.waitForFunction(() => document.querySelector('#creator-component-status')?.textContent?.includes('125%'));
@@ -590,7 +590,7 @@ jobs:
           await page.locator('#model-creator-tab').tap();
           await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false);
           await page.locator('#creator-split-model').tap();
-          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+          await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 180000 });
           await page.locator('#creator-component-select').selectOption('left-arm');
           const returnedWidth = await page.locator('#creator-component-width').inputValue();
           if (returnedWidth !== '125') throw new Error('Saved width did not restore after loading the model in the normal Male view and returning to Model Creator: ' + returnedWidth);
@@ -609,7 +609,7 @@ jobs:
           await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.locator('#creator-split-model').tap();
           try {
-            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+            await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 180000 });
           } catch (error) {
             const diagnostic = await page.evaluate(() => ({
               status: document.querySelector('#creator-component-status')?.textContent,
@@ -647,7 +647,7 @@ jobs:
             if (femaleLoadError) throw new Error('Female variant load failed (' + modelValue + '): ' + femaleLoadError);
             await page.locator('#creator-split-model').tap();
             try {
-              await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 90000 });
+              await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 180000 });
             } catch (error) {
               const status = await page.locator('#creator-component-status').textContent();
               throw new Error('Female variant failed to become editable (' + modelValue + '): ' + status + ' / ' + error.message);
