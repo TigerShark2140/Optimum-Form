@@ -15,7 +15,7 @@ test("welded custom-part Save Changes serializes painted vertex colours and mate
   assert.match(save, /colorItemSize:color\.itemSize/);
   assert.match(save, /colorNormalized:!!color\.normalized/);
   assert.match(save, /colorArrayType:color\.array\.constructor\.name/);
-  assert.match(save, /materials:captureBodyComponentMaterials\(welded\)/);
+  assert.match(save, /materials=captureBodyComponentMaterials\(welded\)/);
   assert.match(save, /localStorage\.setItem\(partsCreatedKey,serialized\)/);
 });
 
