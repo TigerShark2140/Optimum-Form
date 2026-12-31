@@ -95,3 +95,9 @@ test("previously unlisted root-level male STL files are selectable", () => {
     assert.ok(main.includes(id), "Missing male STL catalogue entry: " + id);
   }
 });
+
+test("female STL remains visible when selected in Parts and Apparel without changing the male STL path", () => {
+  assert.ok(main.includes('femalePartsRoot.visible=(activeSection==="female"&&activeLayer==="skin")||(activeSection==="parts"&&partsTargetSelect?.value===item.id);'));
+  assert.ok(main.includes('const sequence=++partsSTLLoadSequence,partRoot=item.sex==="female"?femalePartsRoot:externalAnatomyRoot;'));
+  assert.ok(main.includes('if(partRoot===externalAnatomyRoot)externalAnatomyAttached=false;'));
+});
