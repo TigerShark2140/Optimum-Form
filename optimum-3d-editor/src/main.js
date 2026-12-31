@@ -4144,9 +4144,9 @@ function validateModelCreatorSkinCompatibility(){
 }
 let modelCreatorBuildInProgress=false;
 async function buildModelCreatorComponents(){
+ const panel=document.querySelector("#model-creator-selector");if(!panel||panel.hidden)return false;
  if(modelCreatorBuildInProgress)return false;
  modelCreatorBuildInProgress=true;
- const panel=document.querySelector("#model-creator-selector");if(!panel||panel.hidden)return false;
  const status=document.querySelector("#creator-component-status");
  if(activeLayer!=="skin"){if(status)status.textContent="Model Creator is preparing the skin assembly view.";activeLayer="skin";}
  const sex=activeSection==="female"?"female":"male",isFemale=sex==="female";
