@@ -63,11 +63,13 @@ test("weld recovers a still-attached assembly from the active scene when its run
   const end=main.indexOf("\\nfunction removeSelectedFromAssembly()",start);
   assert.ok(start>=0&&end>start,"The weld action must remain independently inspectable.");
   const weld=main.slice(start,end);
-  assert.match(weld,/const sceneGroups=\\[\\]/);
-  assert.match(weld,/root\\.traverse\\(object=>/);
-  assert.match(weld,/object\\.userData\\?\\.isCombinedPart/);
-  assert.match(weld,/const knownGroups=\\[\\.\\.\\.new Set\\(\\[\\.\\.\\.combinedPartGroups,\\.\\.\\.sceneGroups\\]\\)\\]/);
-  assert.match(weld,/if\\(!combinedPartGroups\\.includes\\(group\\)\\)combinedPartGroups\\.push\\(group\\)/);
+  for (const fragment of [
+    "const sceneGroups=[]",
+    "root.traverse(object=>",
+    "object.userData?.isCombinedPart",
+    "const knownGroups=[...new Set([...combinedPartGroups,...sceneGroups])]",
+    "if(!combinedPartGroups.includes(group))combinedPartGroups.push(group)"
+  ]) assert.ok(weld.includes(fragment),"Missing weld recovery behaviour: "+fragment);
 });
 
 test("custom body components are not attached until their coordinate and rig mapping is supported", () => {
