@@ -333,6 +333,16 @@ test("Task 30 prevents overlapping skin-library builds and restores the prior mo
  assert.match(main,/if\(femaleBodyModelId!==restoreId\)await setFemaleBodyModel\(restoreId\)/);
 });
 
+test("Task 30 restores a clean skeleton-only assembly view when reusing the cached component library",()=>{
+ assert.match(main,/Re-entering Model Creator reuses the cached split meshes/);
+ assert.match(main,/for\(const source of modelCreatorComponentSources\)if\(source\?\.parent\)source\.visible=false/);
+ assert.match(main,/for\(const meshes of modelCreatorComponentMeshes\.values\(\)\)for\(const mesh of meshes\)mesh\.visible=false/);
+ assert.match(main,/modelCreatorPlacedComponents\.clear\(\);modelCreatorSelectedMesh=null/);
+ assert.match(main,/if\(femalePosingBody\)femalePosingBody\.scene\.visible=true/);
+ assert.match(main,/if\(malePosingBody\)malePosingBody\.scene\.visible=true/);
+ assert.match(main,/cachedSelect\.disabled=true/);
+});
+
 test("Task 30 reports progress as each compatible skin is prepared",()=>{
  assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
  assert.ok(main.includes('status.textContent="Preparing "+(creatorSkinModelLabels[id]||id)'));
