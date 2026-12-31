@@ -127,3 +127,12 @@ test("Female STL visibility survives Parts empty-state synchronization without e
   assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!femaleSTL&&!partsBoneView/);
   assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
 });
+
+
+test("an explicit Female STL selection cannot be replaced by a remembered appearance preview", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /activeSection==="parts"&&!target\.startsWith\("stl-"\)&&partsPreviewSelection\.kind==="genitalia"/);
+  assert.match(main, /selectedRoot\.visible=true;selectedMeshes\.forEach\(mesh=>\{mesh\.visible=true;mesh\.frustumCulled=false;\}\);framePartsObject\(selectedMeshes\[0\]\)/);
+  assert.match(main, /femaleSTL\?"FEMALE STL PART · PARTS & APPAREL"/);
+  assert.match(main, /femaleSTL\?"Female STL viewer ready"/);
+});

@@ -26,7 +26,7 @@ test("Parts appearance selection displays only the chosen standalone item", () =
   assert.match(main, /preview\.traverse\(object=>\{if\(object\.isMesh\)object\.visible=true;\}\)/);
   assert.match(main, /item\.userData\?\.clothingStyle===style/);
   assert.match(main, /Selected .*standalone Parts preview/);
-  assert.match(main, /activeSection==="parts"&&partsPreviewSelection\.kind==="genitalia"/);
+  assert.match(main, /activeSection==="parts"&&!target\.startsWith\("stl-"\)&&partsPreviewSelection\.kind==="genitalia"/);
 });
 
 test("leaving Parts restores the model appearance selections", () => {
