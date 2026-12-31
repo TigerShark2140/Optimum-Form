@@ -28,7 +28,7 @@ test("packed created parts remain available to the active-model attachment picke
   const end = js.indexOf("const encodePaintBytes=", start);
   assert.ok(start >= 0 && end > start);
   const refresh = js.slice(start, end);
-  assert.ok(refresh.includes("record?.geometry?.positions?.length||record?.geometry?.packed?.positions?.length"));
+  assert.ok(refresh.includes("record.geometry?.positions?.length||record.geometry?.packed?.positions?.length"));
 });
 
 test("shared Parts Library adds saved parts without a Male/Female selector gate", () => {
@@ -170,7 +170,7 @@ test("unified library sends saved and created parts to the active model attachme
   const addStart = js.indexOf("async function addViewerPart");
   const addEnd = js.indexOf('$("#viewer-part-add")', addStart);
   const addHandler = js.slice(addStart, addEnd);
-  assert.match(addHandler, /if\(activeSection==="male"\|\|activeSection==="female"\)\{await loadViewerSavedPart\(choice,activeSection\);return;\}/);
+  assert.match(addHandler, /if\(activeSection==="male"\|\|activeSection==="female"\)\{\s*await loadViewerSavedPart\(choice,activeSection\);return;\s*\}/);
   const attachStart = js.indexOf('$("#model-part-attach")?.addEventListener');
   const attachEnd = js.indexOf('$("#model-part-unselect")', attachStart);
   const attachHandler = js.slice(attachStart, attachEnd);
@@ -219,5 +219,5 @@ test("active model attachment accepts packed created-part geometry and restores 
   assert.match(created, /record\.geometry\?\.packed\?\.positions/);
   assert.match(created, /unpackWeldedGeometry\(record\.geometry\)/);
   assert.match(created, /decodedGeometry\.colors/);
-  assert.match(created, /new Float32BufferAttribute\(decodedGeometry\.positions,3\)/);
+  assert.match(created, /new THREE\.Float32BufferAttribute\(decodedGeometry\.positions,3\)/);
 });
