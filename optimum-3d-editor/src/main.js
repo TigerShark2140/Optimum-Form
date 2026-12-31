@@ -4085,7 +4085,7 @@ function validateModelCreatorSkinCompatibility(){
   for(let vertex=0;vertex<position.count;vertex++){
    let totalWeight=0;
    for(let slot=0;slot<4;slot++){
-    const index=skinIndex.getComponent(vertex,slot),weight=skinWeight.getComponent(vertex,slot);
+    const index=slot===0?skinIndex.getX(vertex):slot===1?skinIndex.getY(vertex):slot===2?skinIndex.getZ(vertex):skinIndex.getW(vertex),weight=slot===0?skinWeight.getX(vertex):slot===1?skinWeight.getY(vertex):slot===2?skinWeight.getZ(vertex):skinWeight.getW(vertex);
     if(!Number.isInteger(index)||index<0||index>=boneCount)invalidIndices++;
     if(!Number.isFinite(weight)||weight<0)invalidWeights++;
     else totalWeight+=weight;
