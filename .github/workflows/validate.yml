@@ -1006,7 +1006,7 @@ jobs:
               return viewer?.target === id && viewer.meshCount === 1 && viewer.inFrustum && viewer.centerOnScreen && viewer.trianglesRendered > 0;
             }, { id }, { timeout: 10000 });
             const result = await page.evaluate(() => ({ stl: window.__optimumPartsEditor.stlPartState(), editor: window.__optimumPartsEditor.state(), viewer: window.__optimumPartsViewerDebug }));
-            if (!result.stl.visible || !['binary-stl','ascii-stl'].includes(result.stl.sourceFormat) || result.editor.meshCount !== 1 || !result.editor.selectedName?.includes(label) || result.editor.maleModelVisible || result.editor.femaleModelVisible || !result.editor.femalePartsRootVisible || result.editor.externalVisible || !result.stl.rootVisible || !result.stl.worldVisible || !result.viewer?.inFrustum || !result.viewer?.centerOnScreen || result.viewer.trianglesRendered < 1) {
+            if (!result.stl.visible || !['binary-stl','ascii-stl'].includes(result.stl.sourceFormat) || result.editor.meshCount !== 1 || !result.editor.selectedName?.includes(label) || result.editor.maleModelVisible || result.editor.femaleModelVisible || result.editor.femalePartsRootVisible || !result.editor.externalVisible || !result.stl.rootVisible || !result.stl.worldVisible || !result.viewer?.inFrustum || !result.viewer?.centerOnScreen || result.viewer.trianglesRendered < 1) {
               throw new Error('Female STL did not load as one visible, independently editable part in the camera view: ' + id + ' ' + JSON.stringify(result));
             }
             console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
