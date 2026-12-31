@@ -683,11 +683,11 @@ function updatePartsAppearancePreview(detail){
  maleAppearance?.setVisible(sex==="male");femaleAppearance?.setVisible(sex==="female");
  for(const modelRoot of [maleRoot,femaleRoot])modelRoot.traverse(object=>{if(object.isMesh)object.visible=false;});
  externalAnatomyRoot.visible=false;legacyAnatomyRoot.visible=false;
- femalePartsRoot.visible=false;externalAnatomyRoot.visible=activeSection==="parts"&&standaloneFemaleSTL&&!partsBoneView;
+ femalePartsRoot.visible=activeSection==="parts"&&standaloneFemaleSTL&&!partsBoneView;externalAnatomyRoot.visible=false;
  canvas.style.display="block";const placeholder=$("#other-placeholder");if(placeholder)placeholder.hidden=true;
  const viewLabel=$("#view-label"),viewHint=$("#view-hint");if(viewLabel)viewLabel.style.display="";if(viewHint)viewHint.style.display="";
  if(kind==="genitalia"){
-  const target=sex==="female"&&!(activeSection==="parts"&&partsTargetSelect?.value?.startsWith("stl-female-"))?femalePartsRoot:partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
+  const target=sex==="female"?femalePartsRoot:partsTargetSelect?.value==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
   target.visible=target.children.length>0&&(sex==="female"||!partsLegacyRemoved);
   if(target.visible){target.traverse(object=>{if(object.isMesh)object.visible=true;});const standaloneFemale=sex==="female"&&activeSection==="parts"&&partsTargetSelect?.value?.startsWith("stl-female-");if(!standaloneFemale)root.visible=true;if(standaloneFemale)framePartsObject(target);else frameModel(target);setStatus("Selected anatomy · standalone Parts preview");}
   else setStatus("Selected anatomy is still loading");
@@ -1533,7 +1533,7 @@ function disposeSTLMesh(mesh){
 }
 async function loadSTLIntoPartsWorkspace(item){
  if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
- const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=item.sex==="female"&&!workspaceLoad?femalePartsRoot:externalAnatomyRoot;
+ const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=item.sex==="female"?femalePartsRoot:externalAnatomyRoot;
  const otherRoot=partRoot===femalePartsRoot?externalAnatomyRoot:femalePartsRoot;
  // Do not leave the previous STL looking like the newly selected item while
  // its replacement is still downloading and converting.
@@ -1632,7 +1632,7 @@ function getPartsRoot(){
  if(partsTargetSelect.value==="female-body"){
   return femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody?.scene||null:femaleStaticModels.get(femaleBodyModelId)?.scene||null;
  }
- if(partsTargetSelect.value.startsWith("stl-female-"))return externalAnatomyRoot;
+ if(partsTargetSelect.value.startsWith("stl-female-"))return femalePartsRoot;
  return externalAnatomyRoot;
 }
 function getPartsMeshes(root=getPartsRoot()){
@@ -2508,7 +2508,7 @@ function applyPartsVisibility(){
  if(femaleAppearance){const preview=assembly&&previewSex==="female";femaleAppearance.setVisible(preview&&(partsPreviewSelection.kind==="hair"||partsPreviewSelection.kind==="eyes"));femaleAppearance.setClothingVisible(preview&&partsPreviewSelection.kind==="clothing");}
  if(maleAppearance){const preview=assembly&&previewSex==="male";maleAppearance.setVisible(preview&&(partsPreviewSelection.kind==="hair"||partsPreviewSelection.kind==="eyes"));maleAppearance.setClothingVisible(preview&&partsPreviewSelection.kind==="clothing");}
  legacyAnatomyRoot.visible=target!=="none"&&!assembly&&legacySelected&&!partsBoneView&&!partsLegacyRemoved;
- externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!partsBoneView;
+ externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!femaleSTL&&!partsBoneView;\n  femalePartsRoot.visible=femaleSTL&&!partsBoneView;
  syncLegacyPelvicSurfaceVisibility();
 }
 function captureEraserState(mesh,includePaint=false){
