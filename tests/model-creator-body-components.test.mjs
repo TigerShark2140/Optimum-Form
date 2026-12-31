@@ -135,7 +135,11 @@ test("Model Creator uses one integrated skeleton and skin assembly view",()=>{
  assert.match(html,/matching articulated skeleton appears automatically/);
  assert.match(html,/Added sections stay visible while you assemble the rest of the body/);
  assert.match(main,/const roots=activeSection==="female"\?femaleRoot:maleRoot/);
- assert.match(main,/mesh\.visible=mesh===modelCreatorSelectedMesh/);
+ assert.match(main,/modelCreatorSourceModel/);
+ assert.match(main,/creatorSkinModelLabels/);
+ assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
+ assert.match(main,/all-approved-skins/);
+ assert.match(main,/for\(const id of catalogIds\)/);
 });
 
 test("static decorative overlays are excluded from Model Creator skin rig validation",()=>{
@@ -315,3 +319,12 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
  assert.match(html,/id="creator-region-instructions"/);
  assert.match(html,/Tap a skeleton region/);
 });
+\ntest("Task 30 exposes all compatible skin models as region-specific component options",()=>{
+ assert.match(html,/all four Male or all three Female skins/);
+ assert.match(html,/Rebuild Skin Component Library/);
+ for(const id of ["male:base-male-v1","male:male-figure-study-v1","male:male-anatomy-figure-v1","male:male-by-william-v1","female:base-female-v1","female:free-base-female-v1","female:realistic-female-v1"])assert.ok(html.includes('value="'+id+'"'));
+ assert.match(main,/const catalogIds=savedChoice\?\[originalId\]/);
+ assert.match(main,/modelCreatorSourceModel:id/);
+ assert.match(main,/option\.value=component\+"\|"+modelId/);
+ assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
+});\n
