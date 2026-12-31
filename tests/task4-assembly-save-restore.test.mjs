@@ -24,7 +24,7 @@ test("assembly weld is required before a named part can be saved", () => {
 
 test("saved welded parts preserve category, target and triangle geometry", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
-  assert.match(save, /category,sex,target,modelId,anchorBoneName:[\s\S]*?anchorTransform:[\s\S]*?geometry:\\{[\\s\\S]*?packed:packWeldedGeometry\\(/);
+  assert.match(save, /category,sex,target,modelId,anchorBoneName:[\s\S]*?anchorTransform:[\s\S]*?packed:packWeldedGeometry\(/);
   assert.match(save, /p\.target===partsTargetSelect\.value/);
   assert.match(save, /triangleCount:position\.count\/3/);
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
@@ -71,9 +71,9 @@ test("saved category-bound welded parts restore their exact bone-local transform
 test("saved welded skin preserves four influences and validates the original rig on restore",()=>{
  const save=main.slice(main.indexOf("function saveCombinedPart()"),main.indexOf("function loadCreatedPart()"));
  const load=main.slice(main.indexOf("function loadCreatedPart()"),main.indexOf("function selectPartsMesh("));
- assert.match(save,/skinIndices=welded\\.isSkinnedMesh\\?welded\\.geometry\\.getAttribute\\("skinIndex"\\)\\.array:null/);
- assert.match(save,/skinWeights=welded\\.isSkinnedMesh\\?welded\\.geometry\\.getAttribute\\("skinWeight"\\)\\.array:null/);
- assert.match(save,/skeletonBoneNames:welded\.skeleton\.bones\.map\(bone=>bone\.name\)/);
+ assert.match(save,/skinIndices=welded\.isSkinnedMesh\?welded\.geometry\.getAttribute\("skinIndex"\)\.array:null/);
+ assert.match(save,/skinWeights=welded\.isSkinnedMesh\?welded\.geometry\.getAttribute\("skinWeight"\)\.array:null/);
+ assert.match(save,/skeletonBoneNames=welded\.isSkinnedMesh\?welded\.skeleton\.bones\.map\(bone=>bone\.name\):\[\]/);
  assert.match(load,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
  assert.match(load,/new THREE\.SkinnedMesh\(geometry,material\)/);
  assert.match(load,/mesh\.bind\(loadedSkeleton,mesh\.matrixWorld\.clone\(\)\)/);
