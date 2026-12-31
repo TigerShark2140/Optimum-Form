@@ -30,7 +30,7 @@ test("Male Figure Study is a full-body mesh asset, not an eye-only accessory", a
 test("Male Figure Study remains registered as an alternate male skin with shared-rig binding", async () => {
   const main = await readFile(new URL("../optimum-3d-editor/src/main.js", import.meta.url), "utf8");
   assert.match(main, /"male-figure-study-v1":\{file:"male_figure_study__base_mesh\.glb",label:"Male Figure Study"\}/);
-  assert.match(main, /function bindAlternateMaleSkin\(root,visibleMeshes\)/);
+  assert.match(main, /function bindAlternateMaleSkin\(root,visibleMeshes,modelId\)/);
   assert.match(main, /rigTransfer=await bindAlternateMaleSkin\(root,visibleMeshes\)/);
 });
 
