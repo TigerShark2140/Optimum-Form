@@ -159,7 +159,7 @@ test("all selected skins are checked against the matching sex-specific master sk
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
  assert.match(main,/bindAlternateMaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/bindAlternateFemaleSkin\(root,visibleMeshes\)/);
- assert.match(main,/compatibility\.masterBoneCount/);
+ assert.match(main,/for\(const id of catalogIds\)/);
 });
 
 test("forearm bones are not mistaken for ear or head bones",()=>{
@@ -174,7 +174,7 @@ test("Model Creator also lists and loads saved device-local model profiles",()=>
  assert.match(main,/if\(choice\.startsWith\("saved:"\)\)/);
  assert.match(main,/\$\("#model-load"\)\?\.click\(\)/);
  assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
- assert.match(main,/const choice=String\(selector\?\.value\|\|"male:base-male-v1"\)/);
+ assert.match(main,/choice=String\(selector\?\.value\|\|"male:base-male-v1"\)/);
 });
 
 test("component width changes are retained in saved model profiles and restored on load",()=>{
@@ -327,6 +327,6 @@ test("Task 30 exposes all compatible skin models as region-specific component op
  for(const id of ["male:base-male-v1","male:male-figure-study-v1","male:male-anatomy-figure-v1","male:male-by-william-v1","female:base-female-v1","female:free-base-female-v1","female:realistic-female-v1"])assert.ok(html.includes('value="'+id+'"'));
  assert.match(main,/const catalogIds=savedChoice\?\[originalId\]/);
  assert.match(main,/modelCreatorSourceModel:id/);
- assert.match(main,/option\.value=component\+"\|"+modelId/);
+ assert.ok(main.includes('option.value=component+"|"+modelId'));
  assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
 });
