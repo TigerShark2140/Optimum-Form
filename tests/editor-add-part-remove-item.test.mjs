@@ -172,3 +172,16 @@ test("unified library sends saved and created parts to the active model attachme
   assert.match(attachHandler, /saved\.target==="male-body"\|\|saved\.target==="female-body"/);
   assert.match(attachHandler, /matching model rig is unavailable|rig is compatible/);
 });
+
+
+test("saved full-edit snapshots never restore over an active Male or Female model", () => {
+  const start = js.indexOf("async function addViewerPart");
+  const end = js.indexOf('$("#viewer-part-add")', start);
+  const handler = js.slice(start, end);
+  const savedGuard = handler.indexOf('if(kind==="saved")');
+  const route = handler.indexOf("await loadViewerSavedPart(choice,activeSection)");
+  assert.ok(savedGuard >= 0 && route > savedGuard);
+  assert.match(handler.slice(savedGuard, route), /full saved edit snapshot, not a standalone part/);
+  assert.match(handler.slice(savedGuard, route), /return;/);
+  assert.doesNotMatch(handler.slice(savedGuard, route), /loadPartsVersion\(\)/);
+});
