@@ -399,10 +399,10 @@ test("Task 30 saves and restores the selected skin model for each assembled body
  assert.match(main,/modelCreatorComponentKey===desiredKey/);
 });
 
-test("Task 30 keeps all unselected source skin models hidden on first build and cached re-entry",()=>{
+test("Task 30 hides original skin meshes while keeping split component parents renderable",()=>{
  for(const family of ["male","female"]){
-  const hidden="for(const model of "+family+"StaticModels.values())model.scene.visible=false;";
-  assert.equal(main.split(hidden).length-1,2,family+" source skins must remain hidden in both startup paths");
-  assert.doesNotMatch(main,/for\(const model of "+family+"StaticModels\.values\(\)\)model\.scene\.visible=true;/);
+  const visible="for(const model of "+family+"StaticModels.values()){model.scene.visible=true;for(const mesh of model.visibleMeshes||[])mesh.visible=false;}";
+  assert.equal(main.split(visible).length-1,2,family+" component parent scenes must stay renderable in both startup paths");
  }
+ assert.match(main,/part\.visible=false;source\.parent\?\.add\(part\)/);
 });

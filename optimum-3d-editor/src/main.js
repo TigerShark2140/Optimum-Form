@@ -4167,10 +4167,10 @@ async function buildModelCreatorComponents(){
   modelCreatorPlacedComponents.clear();modelCreatorSelectedMesh=null;
   if(isFemale){
    if(femalePosingBody)femalePosingBody.scene.visible=true;
-   for(const model of femaleStaticModels.values())model.scene.visible=false;
+   for(const model of femaleStaticModels.values()){model.scene.visible=true;for(const mesh of model.visibleMeshes||[])mesh.visible=false;}
   }else{
    if(malePosingBody)malePosingBody.scene.visible=true;
-   for(const model of maleStaticModels.values())model.scene.visible=false;
+   for(const model of maleStaticModels.values()){model.scene.visible=true;for(const mesh of model.visibleMeshes||[])mesh.visible=false;}
   }
   selectedModelCreatorComponent=MODEL_CREATOR_BODY_COMPONENTS.find(component=>modelCreatorComponentMeshes.has(component))||"head-neck";
   const cachedSelect=document.querySelector("#creator-component-select");
@@ -4248,11 +4248,11 @@ async function buildModelCreatorComponents(){
   if(isFemale){
    if(femaleBodyModelId!==restoreId)await setFemaleBodyModel(restoreId);
    if(femalePosingBody)femalePosingBody.scene.visible=true;
-   for(const model of femaleStaticModels.values())model.scene.visible=false;
+   for(const model of femaleStaticModels.values()){model.scene.visible=true;for(const mesh of model.visibleMeshes||[])mesh.visible=false;}
   }else{
    if(maleBodyModelId!==restoreId)await setMaleBodyModel(restoreId);
    if(malePosingBody)malePosingBody.scene.visible=true;
-   for(const model of maleStaticModels.values())model.scene.visible=false;
+   for(const model of maleStaticModels.values()){model.scene.visible=true;for(const mesh of model.visibleMeshes||[])mesh.visible=false;}
   }
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
   syncModelCreatorWidthControl();
