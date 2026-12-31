@@ -766,29 +766,7 @@ function appendSavedGenitaliaOptions(select,sex){
  }
  select.append(group);
 }
-function refreshViewerSavedPartsOptions(sex=viewerPartsSex){
- const select=$("#viewer-part-genitalia");if(!select)return;
- const previous=select.value;select.replaceChildren();
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose an edited part…";select.append(placeholder);
- const addGroup=(label,records,kind,valid)=>{
-  const group=document.createElement("optgroup");group.label=label;
-  records.forEach((record,index)=>{
-   if(!valid(record))return;
-   const recordSex=record.sex||(record.target==="female-body"?"female":record.target==="male-body"||record.target==="legacy-1"?"male":"other");
-   const option=document.createElement("option");option.value=kind+":"+index;
-   const sexLabel=recordSex==="female"?"Female":recordSex==="male"?"Male":"Shared";
-   option.textContent=(record.name||"Unnamed part")+" · "+sexLabel+" · "+(record.category||"Edited part").replace(/-/g," ");group.append(option);
-  });
-  if(group.children.length)select.append(group);
- };
- addGroup("Custom edited parts",readCreatedParts(),"created",record=>!!record?.geometry?.positions?.length);
- addGroup("Saved model components",readBodyComponents(),"body",record=>!!(record?.payloadKey||record?.payload||record?.attributes?.position));
- // Save Changes writes named model edits to a separate local library. Include
- // those records here too; otherwise the picker can show only its placeholder
- // even though the user's edited models are safely saved on this device.
- addGroup("Saved edits",readPartsSaves(),"saved",record=>!!record?.target);
- if([...select.options].some(option=>option.value===previous))select.value=previous;
-}
+function refreshViewerSavedPartsOptions(){refreshViewerPartAddOptions();}
 function refreshViewerPartSelectors(sex=activeSection==="female"?"female":activeSection==="male"?"male":viewerPartsSex){
  if(!viewerPartSelector)return;
  if(activeSection!=="male"&&activeSection!=="female"&&(sex==="male"||sex==="female"))viewerPartsSex=sex;
@@ -3349,13 +3327,23 @@ populateCombineSelect();populateCreatedParts();populateBodyComponents();const re
 function refreshViewerPartAddOptions(){
  const select=$("#viewer-part-add-select");if(!select)return;
  const previous=select.value;select.replaceChildren();
- const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose an STL part…";select.append(placeholder);
- const male=document.createElement("optgroup");male.label="Male STL parts";
- maleSTLPartCatalog.forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;male.append(option);});
- select.append(male);
- const female=document.createElement("optgroup");female.label="Female STL parts";
- femaleSTLPartCatalog.forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;female.append(option);});
- select.append(female);
+ const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose any part…";select.append(placeholder);
+ const stl=document.createElement("optgroup");stl.label="Original STL parts · all models";
+ [...maleSTLPartCatalog,...femaleSTLPartCatalog].forEach(item=>{const option=document.createElement("option");option.value="stl:"+item.id;option.textContent=item.label;stl.append(option);});
+ if(stl.children.length)select.append(stl);
+ const addGroup=(label,records,kind,valid)=>{
+  const group=document.createElement("optgroup");group.label=label;
+  records.forEach((record,index)=>{
+   if(!valid(record))return;
+   const option=document.createElement("option");option.value=kind+":"+index;
+   option.textContent=(record.name||"Unnamed part")+" · "+(record.category||"Edited part").replace(/-/g," ");
+   group.append(option);
+  });
+  if(group.children.length)select.append(group);
+ };
+ addGroup("Created / edited parts",readCreatedParts(),"created",record=>!!(record?.geometry?.positions?.length||record?.geometry?.packed?.positions?.length));
+ addGroup("Saved body components",readBodyComponents(),"body",record=>!!(record?.payloadKey||record?.payload||record?.attributes?.position));
+ addGroup("Saved edits",readPartsSaves(),"saved",record=>!!record?.target);
  if([...select.options].some(option=>option.value===previous))select.value=previous;
 }
 function capturePartsWorldBounds(root,exclude=null){
@@ -3394,7 +3382,6 @@ async function addViewerPart(choiceOverride=null){
   const item=[...maleSTLPartCatalog,...femaleSTLPartCatalog].find(entry=>entry.id===value);
   if(!item){if(activeSection==="parts")partsMessage("That STL part is no longer in the library.");else setStatus("That STL part is no longer in the library.",true);return;}
   if(activeSection==="male"||activeSection==="female"){
-   if((item.sex||"male")!==activeSection){setStatus("This is a "+(item.sex||"male")+" STL. Select it from the matching "+(item.sex||"male")+" tab so it stays in that viewer.",true);return;}
    try{
     if(activeSection==="female"){
      await selectFemaleAnatomy(item.id);
@@ -3418,13 +3405,6 @@ async function addViewerPart(choiceOverride=null){
   if(target!=="assembly"){
    target="assembly";partsTargetSelect.value=target;await activatePartsTarget(target);target=partsTargetSelect.value;
   }
-  if(target==="assembly"){
-   viewerPartsSex=item.sex||"male";
-   if(viewerPartsSexSelect)viewerPartsSexSelect.value=viewerPartsSex;
-   refreshViewerPartSelectors(viewerPartsSex);
-  }
-  const femaleTarget=target==="female-body"||target.startsWith("stl-female-")||(target==="assembly"&&viewerPartsSex==="female");
-  if((item.sex==="female")!==femaleTarget){partsMessage("This STL belongs to the "+(item.sex||"male")+" model. Switch to the matching model in Parts & Apparel before adding it.");return;}
   const root=partsAssemblyRoot;if(!root){partsMessage("The standalone Parts & Apparel assembly is unavailable.");return;}
   const referenceBounds=capturePartsWorldBounds(root);if(referenceBounds.isEmpty()&&partsTargetSelect?.value==="assembly"){const preview=getPartsAppearancePreviewRoot();if(preview){preview.updateWorldMatrix(true,true);referenceBounds.union(new THREE.Box3().setFromObject(preview));}}
   try{
