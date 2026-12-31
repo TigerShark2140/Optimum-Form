@@ -86,7 +86,7 @@ test("unsupported rig mappings and invalid regions fail safely",()=>{
 });
 
 test("Model Creator lists only complete body skins and excludes the eye-only Male Muscle Detail asset",()=>{
- assert.match(html,/Male Muscle Detail/);
+ assert.doesNotMatch(html,/male-muscle-detail-v1/);
  assert.doesNotMatch(html,/male:male-muscle-detail-v1/);
  assert.match(html,/value="male:male-by-william-v1"/);
 });
