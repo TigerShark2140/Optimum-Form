@@ -3421,7 +3421,13 @@ async function addViewerPart(choiceOverride=null){
  if(!record){partsMessage("That edited part is no longer available. Refresh the Add Part list.");refreshViewerPartAddOptions();return;}
  // On the Male/Female tabs, use the model attachment workflow. It retains
  // rig checks for body components and treats saved full-body edits as snapshots.
- if(activeSection==="male"||activeSection==="female"){await loadViewerSavedPart(choice,activeSection);return;}
+ if(activeSection==="male"||activeSection==="female"){
+  if(kind==="saved"){
+   partsMessage("“"+record.name+"” is a full saved edit snapshot, not a standalone part. Open Parts & Apparel to restore it safely, or extract and save the individual part you want.");
+   return;
+  }
+  await loadViewerSavedPart(choice,activeSection);return;
+ }
  const target=record.target||(record.sex==="female"?"female-body":"male-body");
  // Save Changes records are complete edited-target snapshots, not standalone
  // geometry records. Restore the snapshot into its matching Parts workspace
