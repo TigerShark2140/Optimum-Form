@@ -85,6 +85,6 @@ test("Parts & Apparel offers the first male STL as a separately selectable item"
 test("retired Male model 2 is removed from the alternate skin registry and selector", () => {
   assert.doesNotMatch(main, /free_rigged_male_basemesh\.glb/);
   assert.doesNotMatch(html, /free-rigged-male-v1/);
-  assert.match(main, /function bindAlternateMaleSkin\(root,visibleMeshes\)/);
+  assert.match(main, /function bindAlternateMaleSkin\(root,visibleMeshes,modelId\)/);
   assert.match(main, /function syncMaleBodyVisibility\(\)/);
 });
