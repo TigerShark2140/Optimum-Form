@@ -4148,8 +4148,8 @@ async function buildModelCreatorComponents(){
  if(modelCreatorBuildInProgress)return false;
  modelCreatorBuildInProgress=true;
  const selector=document.querySelector("#creator-model-select"),rebuildButton=document.querySelector("#creator-split-model");
- const finishBuild=()=>{modelCreatorBuildInProgress=false;if(selector)selector.disabled=false;if(rebuildButton)rebuildButton.disabled=false;};
- if(selector)selector.disabled=true;if(rebuildButton)rebuildButton.disabled=true;
+ const finishBuild=()=>{modelCreatorBuildInProgress=false;if(selector)selector.disabled=false;if(rebuildButton)rebuildButton.disabled=false;tabs.forEach(tab=>tab.disabled=false);};
+ if(selector)selector.disabled=true;if(rebuildButton)rebuildButton.disabled=true;tabs.forEach(tab=>tab.disabled=true);
  const status=document.querySelector("#creator-component-status");
  if(activeLayer!=="skin"){if(status)status.textContent="Model Creator is preparing the skin assembly view.";activeLayer="skin";}
  const sex=activeSection==="female"?"female":"male",isFemale=sex==="female";
@@ -4273,7 +4273,7 @@ document.querySelector("#creator-split-model")?.addEventListener("click",()=>{
  modelCreatorComponentKey=null;void buildModelCreatorComponents();
 });
 canvas.addEventListener("click",event=>{
- if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")!=="true")return;
+ if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")!=="true"||modelCreatorBuildInProgress)return;
  const roots=activeSection==="female"?femaleRoot:maleRoot;
  roots.updateMatrixWorld(true);camera.updateMatrixWorld(true);
  const skeletonMeshes=[];roots.traverse(object=>{if(object.isMesh&&object.userData?.skeletonLayer&&object.visible)skeletonMeshes.push(object);});
