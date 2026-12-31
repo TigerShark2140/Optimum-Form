@@ -49,7 +49,7 @@ test("female STL preview uses its own scene root and never displays the Male mod
   assert.match(main, /femalePartsRootVisible:!!femalePartsRoot\.visible/);
   assert.match(main, /femalePartsRoot\.visible=femaleSTL&&!partsBoneView/);
   assert.match(main, /externalAnatomyRoot\.visible=false;legacyAnatomyRoot\.visible=false;femalePartsRoot\.visible=false/);
-  assert.match(main, /const partRoot=item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot/);
+  assert.match(main, /const sequence=\+\+partsSTLLoadSequence,partRoot=item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot/);
 });
 
 test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
