@@ -3774,7 +3774,8 @@ async function setMaleBodyModel(id){
   window.__optimum3DMale.lastLoadError=error?.stack||error?.message||String(error);
   window.__optimum3DMale.lastLoadErrorId=id;
   console.error("Male model load failed:",error);if(maleBodyModelSelect)maleBodyModelSelect.value=maleBodyModelId;
-  setStatus("Male model failed to load",true);$("#view-hint").textContent=error?.message||String(error);return false;
+  const creatorActive=document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true";
+  setStatus(creatorActive?"Model Creator skin library stopped":"Male model failed to load",!creatorActive);$("#view-hint").textContent=error?.message||String(error);return false;
  }
 }
 const femaleStaticModelSources={
@@ -3983,9 +3984,16 @@ femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(fe
 let modelCreatorComponentMeshes=new Map(),modelCreatorComponentSources=[],modelCreatorComponentKey=null,selectedModelCreatorComponent="head-neck",modelCreatorSelectedMesh=null,modelCreatorComponentWidths=new Map(),suppressModelCreatorAutoBuild=false;
 const modelCreatorPartSourceInfo=new WeakMap();
 const creatorComponentLabels={"head-neck":"Head & Neck","upper-torso":"Upper Torso","lower-torso":"Lower Torso","left-arm":"Left Arm","right-arm":"Right Arm","left-leg":"Left Leg","right-leg":"Right Leg","left-foot":"Left Foot","right-foot":"Right Foot"};
+function hideModelCreatorSourceSkinMeshes(){
+ const hide=body=>{for(const mesh of body?.visibleMeshes||[])mesh.visible=false;};
+ hide(malePosingBody);hide(femalePosingBody);
+ for(const model of maleStaticModels.values())hide(model);
+ for(const model of femaleStaticModels.values())hide(model);
+}
 function clearModelCreatorComponentMeshes(restoreSources=true){
  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){mesh.removeFromParent();mesh.geometry?.dispose();}
- if(restoreSources)for(const source of modelCreatorComponentSources)if(source?.parent)source.visible=true;
+ if(restoreSources)for(const source of modelCreatorComponentSources)if(source?.parent)source.visible=document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")!=="true";
+ if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true")hideModelCreatorSourceSkinMeshes();
  modelCreatorComponentMeshes=new Map();modelCreatorComponentSources=[];modelCreatorComponentKey=null;modelCreatorSelectedMesh=null;modelCreatorComponentWidths=new Map();modelCreatorPlacedComponents?.clear?.();
  const width=document.querySelector("#creator-component-width"),widthValue=document.querySelector("#creator-component-width-value"),widthReset=document.querySelector("#creator-component-width-reset");if(width){width.value="100";width.disabled=true;}if(widthValue)widthValue.textContent="100%";if(widthReset)widthReset.disabled=true;
  const select=document.querySelector("#creator-component-select");
@@ -3997,6 +4005,7 @@ function hideModelCreatorComponentMeshes(){
  modelCreatorPlacedComponents.clear();
  const select=document.querySelector("#creator-component-select");if(select)select.disabled=true;
  syncModelCreatorWidthControl();
+ syncMaleBodyVisibility();syncFemaleBodyVisibility();
 }
 const creatorSkinModelLabels={
  "base-male-v1":"Male 1 · Base",
@@ -4191,7 +4200,7 @@ async function buildModelCreatorComponents(){
     else if(!await setFemaleBodyModel(id))throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded.");
    }else{
     if(id==="base-male-v1"){if(!await setMaleBodyModel(id))throw new Error("Male Base skin could not be selected.");}
-    else if(!await setMaleBodyModel(id))throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded.");
+    else if(!await setMaleBodyModel(id)){const detail=window.__optimum3DMale?.lastLoadError;throw new Error((creatorSkinModelLabels[id]||id)+" could not be loaded."+(detail?" "+detail:""));}
    }
    const compatibility=validateModelCreatorSkinCompatibility();
    if(!compatibility.compatible)throw new Error((creatorSkinModelLabels[id]||id)+" is not safely bound to the approved "+sex+" skeleton: "+compatibility.issues.join(" "));
@@ -4264,6 +4273,8 @@ async function buildModelCreatorComponents(){
    if(isFemale){if(femaleBodyModelId!==restoreId)await setFemaleBodyModel(restoreId);if(femalePosingBody)femalePosingBody.scene.visible=true;}
    else{if(maleBodyModelId!==restoreId)await setMaleBodyModel(restoreId);if(malePosingBody)malePosingBody.scene.visible=true;}
   }catch(restoreError){if(status)status.textContent="Library build failed, and the previous skin could not be restored: "+(restoreError?.message||String(restoreError));}
+  const creatorActive=document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true";
+  if(creatorActive){hideModelCreatorSourceSkinMeshes();setStatus("Model Creator skin library stopped",false);}
   finishBuild();
   if(status&&!status.textContent.startsWith("Library build failed"))status.textContent="Could not build the skin library safely: "+(error?.message||String(error));
   return false;

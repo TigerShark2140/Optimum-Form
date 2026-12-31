@@ -406,3 +406,18 @@ test("Task 30 hides original skin meshes while keeping split component parents r
  }
  assert.match(main,/part\.visible=false;source\.parent\?\.add\(part\)/);
 });
+test("Task 30 never restores original source skin meshes over the skeleton when Model Creator cleanup fails",()=>{
+ assert.match(main,/function hideModelCreatorSourceSkinMeshes\(\)/);
+ assert.match(main,/hide\(malePosingBody\);hide\(femalePosingBody\)/);
+ assert.match(main,/for\(const model of maleStaticModels\.values\(\)\)hide\(model\)/);
+ assert.match(main,/for\(const model of femaleStaticModels\.values\(\)\)hide\(model\)/);
+ assert.match(main,/source\.visible=document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)!=="true"/);
+ assert.match(main,/if\(creatorActive\)\{hideModelCreatorSourceSkinMeshes\(\);setStatus\("Model Creator skin library stopped",false\);\}/);
+});
+test("Task 30 reports the actual failed male skin load without the Male tab's red error state",()=>{
+ assert.match(main,/const creatorActive=document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true";\s*setStatus\(creatorActive\?"Model Creator skin library stopped":"Male model failed to load",!creatorActive\)/);
+ assert.match(main,/const detail=window\.__optimum3DMale\?\.lastLoadError/);
+});
+test("Task 30 restores normal Male and Female visibility only after leaving Model Creator",()=>{
+ assert.match(main,/syncMaleBodyVisibility\(\);syncFemaleBodyVisibility\(\);\s*\}/);
+});
