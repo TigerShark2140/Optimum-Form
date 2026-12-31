@@ -29,9 +29,15 @@ test("Model Parts Add Part restores saved edit snapshots in their matching viewe
   assert.ok(js.includes('if(!/^(body|created|saved):[0-9]+$/.test(choice))'));
 });
 
-test("added parts are offset independently and joined without losing world transforms", () => {
+test("added parts remain independent until the user explicitly connects them", () => {
   assert.match(js, /function offsetAddedPartAside\(object,referenceBounds\)/);
   assert.match(js, /function selectAddedPart\(mesh\)/);
+  const start=js.indexOf("function selectAddedPart(mesh)");
+  const end=js.indexOf("async function addViewerPart",start);
+  const addSelection=js.slice(start,end);
+  assert.match(addSelection, /selectPartsMesh\(mesh\)/);
+  assert.doesNotMatch(addSelection, /connectSelectedParts\(\)/);
+  assert.doesNotMatch(addSelection, /group\.attach/);
   assert.match(js, /group\.attach\(first\);group\.attach\(second\)/);
   assert.match(js, /group\.attach\(addition\)/);
   assert.match(js, /Each piece remains independently adjustable/);
