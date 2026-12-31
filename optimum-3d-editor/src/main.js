@@ -1768,25 +1768,33 @@ function resolveCategoryAnchorBone(root,category,preferredBoneName=""){
 }
 async function weldSelectedAssembly(){
  const root=getPartsRoot();const target=partsTargetSelect?.value||"none",activeModelId=target==="female-body"?femaleBodyModelId:target==="male-body"||target==="legacy-1"?maleBodyModelId:"";
- // Resolve the assembly by selected mesh first, without depending on stale target metadata.
- let group=combinedPartGroups.find(item=>selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
- // Tab changes and selector refreshes can replace selectedPartMesh even while the
- // two-piece assembly remains intact. If exactly one assembly belongs to this
- // model, recover its visible mesh rather than treating it as a lone part.
+ // Recover assemblies from the active scene as well as the runtime registry.
+ // The registry can become stale when a tab/selector refresh replaces the
+ // selected mesh, but the assembly group itself may still be safely attached.
+ const sceneGroups=[];
+ if(root)root.traverse(object=>{
+  if(!object.isGroup||!object.userData?.isCombinedPart)return;
+  let visibleMeshes=0;object.traverse(child=>{if(child.isMesh&&child.visible&&child.geometry?.attributes?.position)visibleMeshes++;});
+  if(visibleMeshes>=2)sceneGroups.push(object);
+ });
+ const knownGroups=[...new Set([...combinedPartGroups,...sceneGroups])].filter(item=>root&&root.getObjectById(item.id)===item);
+ // Resolve by selected mesh first, without depending on stale target metadata.
+ let group=knownGroups.find(item=>selectedPartMesh&&item.getObjectById(selectedPartMesh.id)===selectedPartMesh&&(!item.userData.anchorModelId||!activeModelId||item.userData.anchorModelId===activeModelId));
+ // If selection was lost, recover only when exactly one matching assembly exists.
  if(!group&&root){
-  const candidates=combinedPartGroups.filter(item=>{
+  const candidates=knownGroups.filter(item=>{
    if(item.userData?.anchorTarget!==target)return false;
    if(item.userData?.anchorModelId&&activeModelId&&item.userData.anchorModelId!==activeModelId)return false;
-   let visibleMeshes=0;item.traverse(object=>{if(object.isMesh&&object.visible&&object.geometry?.attributes?.position)visibleMeshes++;});
-   return visibleMeshes>=2;
+   return sceneGroups.includes(item)||combinedPartGroups.includes(item);
   });
   if(candidates.length===1){
    group=candidates[0];
+   if(!combinedPartGroups.includes(group))combinedPartGroups.push(group);
    let recovered=null;group.traverse(object=>{if(!recovered&&object.isMesh&&object.visible&&object.geometry?.attributes?.position)recovered=object;});
    if(recovered)selectedPartMesh=recovered;
   }
  }
- if(group){group.userData.isCombinedPart=true;group.userData.anchorTarget=target;group.userData.anchorModelId=activeModelId;}
+ if(group){if(!combinedPartGroups.includes(group))combinedPartGroups.push(group);group.userData.isCombinedPart=true;group.userData.anchorTarget=target;group.userData.anchorModelId=activeModelId;}
  if(!root){partsMessage("Choose a model before welding or attaching a part.");return;}
  if(!group){
   const source=selectedPartMesh;
