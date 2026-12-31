@@ -3283,13 +3283,10 @@ function offsetAddedPartAside(object,referenceBounds){
 }
 function selectAddedPart(mesh){
  if(!mesh)return;
+ // Never auto-connect a newly added item to the previously selected part.
+ // Keeping each addition as its own object preserves individual highlighting
+ // and drag movement. Explicit Connect/Weld controls remain unchanged.
  mesh.userData.userAddedPart=true;
- const previous=getPartsMeshes().find(item=>item!==mesh&&item.userData?.userAddedPart);
- if(previous){
-  selectedPartMesh=previous;populateCombineSelect();
-  const meshes=getPartsMeshes(),secondIndex=meshes.indexOf(mesh);
-  if(secondIndex>=0&&partsCombineSelect){partsCombineSelect.value=String(secondIndex);connectSelectedParts();}
- }
  selectPartsMesh(mesh);populateCombineSelect();refreshPartsEditor();
 }
 async function addViewerPart(choiceOverride=null){
