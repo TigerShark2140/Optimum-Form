@@ -42,18 +42,18 @@ test("twenty uploaded female STL files have separate Female Parts & Apparel cata
 
 test("Female Parts STL uses the shared Parts viewer; Male STL keeps its original protected root", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(main, /partRoot=workspaceLoad\?externalAnatomyRoot:\(item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot\)/);
-  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-female-"\)\)return externalAnatomyRoot/);
+  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:\(item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot\)/);
+  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-"\)\)return partsSTLRoot/);
   assert.match(main, /femalePartsRoot\.visible=false/);
-  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
+  assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
-  assert.match(main, /root=activeSection==="parts"\?externalAnatomyRoot:\(requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot\)/);
+  assert.match(main, /root=activeSection==="parts"\?partsSTLRoot/);
 });
 test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
   assert.match(main, /new URL\("\.\/"\+folder\+"\/"\+encodeURIComponent\(item\.file\)/);
-  assert.match(main, /stlPartState:\(\)=>\{const requestedTarget=partsTargetSelect\?\.value\|\|null,root=activeSection==="parts"\?externalAnatomyRoot/);
+  assert.match(main, /root=activeSection==="parts"\?partsSTLRoot/);
   assert.match(main, /target=mesh\?\.userData\?\.stlCatalogId\|\|null,matchesSelection=!!mesh&&target===requestedTarget/);
   assert.match(main, /loaded:matchesSelection,visible:matchesSelection&&!!mesh\.visible/);
 });
@@ -122,9 +122,9 @@ test("Female skin appearance changes cannot cancel an in-progress Parts & Appare
 test("Female STL visibility survives Parts empty-state synchronization without exposing the Male mount", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /femalePartsRoot\.visible=false/);
-  assert.match(main, /externalAnatomyRoot\.visible=!empty&&!assembly&&target!=="female-body"&&!partsBoneView&&\(target\.startsWith\("stl-male-"\)\|\|femaleSTL\)/);
-  assert.match(main, /Both sexes use the proven shared external-anatomy mount in Parts & Apparel/);
-  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
+  assert.match(main, /partsSTLRoot\.visible=!empty&&!assembly&&!partsBoneView&&target\.startsWith\("stl-"\)/);
+  assert.match(main, /Parts workspace uses its own scene-level root for both sexes/);
+  assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
 });
 
@@ -145,5 +145,5 @@ test("appearance previews cannot hide or replace an explicitly selected Female S
   const preview = main.slice(start, end);
   assert.ok(preview.includes('if(activeSection==="parts"&&(partsTargetSelect?.value||"none").startsWith("stl-")){applyPartsVisibility();return;}'));
   assert.equal(main.includes("stlTarget"), false, "visibility must not depend on an undeclared target variable");
-  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
+  assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
 });

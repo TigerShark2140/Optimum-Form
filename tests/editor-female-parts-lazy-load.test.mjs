@@ -32,6 +32,6 @@ test("all twenty female STL files populate the Female Genitalia selector and can
   assert.match(main, /femaleGenitaliaSelect\?\.append\(appearanceOption\)/);
   assert.match(main, /async function selectFemaleAnatomy\(/);
   assert.match(main, /femalePartsRoot\.visible=activeSection==="female"&&activeLayer==="skin"/);
-  assert.match(main, /function getPlacementRoot\(\)\{return activeSection==="female"\?femalePartsRoot:externalAnatomyRoot;\}/);
+  assert.match(main, /function getPlacementRoot\(\)\{return activeSection==="female"\?femalePartsRoot:activeSection==="parts"&&\(partsTargetSelect\?\.value\|\|""\)\.startsWith\("stl-"\)\?partsSTLRoot:externalAnatomyRoot;\}/);
   assert.match(main, /const femaleMode=activeSection==="female"/);
 });
