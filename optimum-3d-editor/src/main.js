@@ -4147,10 +4147,13 @@ async function buildModelCreatorComponents(){
  const panel=document.querySelector("#model-creator-selector");if(!panel||panel.hidden)return false;
  if(modelCreatorBuildInProgress)return false;
  modelCreatorBuildInProgress=true;
+ const selector=document.querySelector("#creator-model-select"),rebuildButton=document.querySelector("#creator-split-model");
+ const finishBuild=()=>{modelCreatorBuildInProgress=false;if(selector)selector.disabled=false;if(rebuildButton)rebuildButton.disabled=false;};
+ if(selector)selector.disabled=true;if(rebuildButton)rebuildButton.disabled=true;
  const status=document.querySelector("#creator-component-status");
  if(activeLayer!=="skin"){if(status)status.textContent="Model Creator is preparing the skin assembly view.";activeLayer="skin";}
  const sex=activeSection==="female"?"female":"male",isFemale=sex==="female";
- const selector=document.querySelector("#creator-model-select"),choice=String(selector?.value||"male:base-male-v1");
+ const choice=String(selector?.value||"male:base-male-v1");
  const savedChoice=choice.startsWith("saved:");
  const originalId=isFemale?femaleBodyModelId:maleBodyModelId;
  const catalogIds=isFemale?["base-female-v1",...Object.keys(femaleStaticModelSources)]:["base-male-v1",...Object.keys(maleStaticModelSources).filter(id=>id!=="male-muscle-detail-v1")];
@@ -4174,7 +4177,7 @@ async function buildModelCreatorComponents(){
   if(cachedSelect){cachedSelect.innerHTML='<option value="">Tap a skeleton region to choose its skin component</option>';cachedSelect.disabled=true;}
   syncModelCreatorWidthControl();
   if(status)status.textContent="Skin component library ready. Tap a skeleton area to start a fresh assembly.";
-  modelCreatorBuildInProgress=false;return true;
+  finishBuild();return true;
  }
  clearModelCreatorComponentMeshes(true);modelCreatorPlacedComponents=new Map();
  try{
@@ -4254,14 +4257,14 @@ async function buildModelCreatorComponents(){
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
   syncModelCreatorWidthControl();
   if(status)status.textContent=validatedModels+" compatible "+sex+" skin models split into "+totalParts+" region meshes. Tap a skeleton area to choose its skin model; placed regions remain visible and every section shares the approved "+sex+" rig.";
-  modelCreatorBuildInProgress=false;return true;
+  finishBuild();return true;
  }catch(error){
   clearModelCreatorComponentMeshes(true);
   try{
    if(isFemale){if(femaleBodyModelId!==restoreId)await setFemaleBodyModel(restoreId);if(femalePosingBody)femalePosingBody.scene.visible=true;}
    else{if(maleBodyModelId!==restoreId)await setMaleBodyModel(restoreId);if(malePosingBody)malePosingBody.scene.visible=true;}
   }catch(restoreError){if(status)status.textContent="Library build failed, and the previous skin could not be restored: "+(restoreError?.message||String(restoreError));}
-  modelCreatorBuildInProgress=false;
+  finishBuild();
   if(status&&!status.textContent.startsWith("Library build failed"))status.textContent="Could not build the skin library safely: "+(error?.message||String(error));
   return false;
  }
