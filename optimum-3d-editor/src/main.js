@@ -1602,7 +1602,7 @@ async function selectFemaleAnatomy(value=window.__optimumAppearance?.state?.()?.
   let skinBound=false,bindingErrorText="";
   try{bindFemaleSTLPartToSkin(mesh);skinBound=true;}
   catch(bindingError){femaleSTLBindingError=bindingError?.stack||bindingError?.message||String(bindingError);femalePartsRoot.userData.skinBound=false;femalePartsRoot.position.copy(base);bindingErrorText=bindingError?.message||String(bindingError);}
-  femalePartsRoot.visible=activeSection==="female"&&activeLayer==="skin";
+  femalePartsRoot.visible=(activeSection==="female"&&activeLayer==="skin")||(activeSection==="parts"&&partsTargetSelect?.value===item.id);
   femalePartsRoot.updateMatrixWorld(true);applySavedPlacement();
   setStatus(skinBound?item.label+" · bound to Female skin weights and articulation":item.label+" · movable only; skin binding failed: "+bindingErrorText);
  }catch(error){femalePartsRoot.visible=false;setStatus("Female STL could not be loaded: "+(error?.message||String(error)),true);}
