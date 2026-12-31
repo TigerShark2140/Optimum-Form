@@ -1,6 +1,7 @@
 import { buildMaleSkin } from "./male-skin-continuous.js?v=42";
 import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
+import { fitMaleFigureStudyRestPose } from "./male-figure-study-rig-fit.js?v=1";
 import { weldAssemblyMeshes } from "./boolean-union.js?v=4";
 import { getGroupToRigRootBindMatrix } from "./rig-root-transform.js?v=1";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=19";
@@ -3730,7 +3731,7 @@ async function loadStaticMaleModel(id){
   // Unrigged body studies reuse the approved Male skeleton, matching the
   // same safe skin-weight transfer path used by the alternate Female models.
   window.__optimum3DMale.lastLoadProgress={id,stage:"starting-weight-transfer",meshCount:visibleMeshes.length};
-  try{rigTransfer=await bindAlternateMaleSkin(root,visibleMeshes);window.__optimum3DMale.lastLoadProgress={id,stage:"weight-transfer-complete",meshCount:visibleMeshes.length};}
+  try{rigTransfer=await bindAlternateMaleSkin(root,visibleMeshes,id);window.__optimum3DMale.lastLoadProgress={id,stage:"weight-transfer-complete",meshCount:visibleMeshes.length,armPoseFit:root.userData.masterSkinFit?.armPoseFit||null};}
   catch(error){maleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved Male rig: "+(error?.message||String(error)));}
   root.name=source.label+" · Shared Male Rig Articulated";
  }
@@ -3785,7 +3786,7 @@ const femaleStaticModelSources={
 // The approved master rig is stable across alternate-model selections. Keep its
 // neutral-pose spatial index so each newly selected body does not rebuild it.
 const skinWeightTransferIndexes=new WeakMap();
-async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind){
+async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,kind,modelId=null){
  if(!masterBody)throw new Error("The approved "+kind+" master rig is not ready.");
  const sourceMeshes=masterBody.visibleMeshes.filter(mesh=>mesh.isSkinnedMesh&&mesh.skeleton);
  if(!sourceMeshes.length)throw new Error("The approved body skin has no skinned source meshes.");
@@ -3825,7 +3826,8 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
   // After matching height, align the skin's centre and floor to the master rig.
   root.position.add(new THREE.Vector3(masterCenter.x-alternateCenter.x,masterBounds.min.y-alternateBounds.min.y,masterCenter.z-alternateCenter.z));
   root.updateWorldMatrix(true,true);
-  root.userData.masterSkinFit={scale:fitScale,masterHeight:masterSize.y,alternateHeightBeforeFit:initialAlternateSize.y,alternateHeightAfterFit:alternateBounds.getSize(new THREE.Vector3()).y};
+  const armPoseFit=kind==="male"&&modelId==="male-figure-study-v1"?fitMaleFigureStudyRestPose(THREE,root,visibleMeshes,masterRoot,skeleton):null;
+  root.userData.masterSkinFit={scale:fitScale,masterHeight:masterSize.y,alternateHeightBeforeFit:initialAlternateSize.y,alternateHeightAfterFit:alternateBounds.getSize(new THREE.Vector3()).y,armPoseFit};
   if(!transferWeights){
    if(kind==="male")window.__optimum3DMale.lastLoadProgress={id:root.name,stage:"building-source-index"};
    const sourceVertexCount=sourceMeshes.reduce((sum,mesh)=>sum+(mesh.geometry.getAttribute("position")?.count||0),0);
@@ -3882,7 +3884,7 @@ async function bindAlternateBodySkin(root,visibleMeshes,masterRoot,masterBody,ki
  }
 }
 function bindAlternateFemaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,femaleRoot,femalePosingBody,"female");}
-function bindAlternateMaleSkin(root,visibleMeshes){return bindAlternateBodySkin(root,visibleMeshes,maleRoot,malePosingBody,"male");}
+function bindAlternateMaleSkin(root,visibleMeshes,modelId){return bindAlternateBodySkin(root,visibleMeshes,maleRoot,malePosingBody,"male",modelId);}
 
 async function loadStaticFemaleModel(id){
  if(femaleStaticModels.has(id))return femaleStaticModels.get(id);
