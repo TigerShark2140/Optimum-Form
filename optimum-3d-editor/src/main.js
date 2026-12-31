@@ -281,6 +281,7 @@ function applyAlternateMalePose(name){
  const model=maleStaticModels.get(maleBodyModelId);model?.scene?.updateMatrixWorld(true);
 }
 const externalAnatomyRoot=new THREE.Group();externalAnatomyRoot.name="Interchangeable external anatomy mount";externalAnatomyRoot.visible=false;maleRoot.add(externalAnatomyRoot);
+const maleSTLRoot=new THREE.Group();maleSTLRoot.name="Male standalone STL parts";maleSTLRoot.visible=false;maleRoot.add(maleSTLRoot);
 const femalePartsRoot=new THREE.Group();femalePartsRoot.name="Female standalone STL parts";femalePartsRoot.visible=false;scene.add(femalePartsRoot);
 // Parts & Apparel owns a neutral scene-level STL root. Do not parent this
 // workspace preview to the Male rig: Female parts must render independently.
@@ -1259,11 +1260,13 @@ const placementSave=$("#apparel-placement-save");
 const placementReset=$("#apparel-placement-reset");
 const placementKey=preset=>"optimum-3d-editor-apparel-placement-v1:"+preset;
 function placementChanged(message="Unsaved changes — press Save to keep this placement on this device."){if(placementStatus)placementStatus.textContent=message;}
-function getPlacementRoot(){return activeSection==="female"?femalePartsRoot:activeSection==="parts"&&(partsTargetSelect?.value||"").startsWith("stl-")?partsSTLRoot:externalAnatomyRoot;}
+function getPlacementRoot(){return activeSection==="female"?femalePartsRoot:activeSection==="male"&&maleSTLRoot.children.length?maleSTLRoot:activeSection==="parts"&&(partsTargetSelect?.value||"").startsWith("stl-")?partsSTLRoot:externalAnatomyRoot;}
 function getPlacementPreset(root=getPlacementRoot()){
- return root===femalePartsRoot?document.querySelector('[data-appearance-kind="genitalia"][data-appearance-sex="female"]')?.value||"female":externalAnatomySelect.value;
+ if(root===maleSTLRoot)return root.userData.selectedSTLId||"male-stl";
+ return root===femalePartsRoot?root.userData.selectedSTLId||document.querySelector('[data-appearance-kind="genitalia"][data-appearance-sex="female"]')?.value||"female":externalAnatomySelect.value;
 }
 function getPlacementBase(root=getPlacementRoot()){
+ if(root===maleSTLRoot)return placementBase;
  if(root!==femalePartsRoot)return placementBase;
  if(root.userData.skinBound)return new THREE.Vector3(0,0,0);
  const body=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId);
@@ -1535,8 +1538,8 @@ function disposeSTLMesh(mesh){
 }
 async function loadSTLIntoPartsWorkspace(item){
  if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
- const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:(item.sex==="female"?femalePartsRoot:externalAnatomyRoot);
- const otherRoot=partRoot===femalePartsRoot?externalAnatomyRoot:femalePartsRoot;
+ const loadSection=activeSection,workspaceLoad=loadSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:loadSection==="female"?femalePartsRoot:loadSection==="male"?maleSTLRoot:(item.sex==="female"?femalePartsRoot:maleSTLRoot);
+ const otherRoot=partRoot===femalePartsRoot?maleSTLRoot:partRoot===maleSTLRoot?femalePartsRoot:null;
  // Do not leave the previous STL looking like the newly selected item while
  // its replacement is still downloading and converting.
  otherRoot.visible=false;partRoot.visible=false;
@@ -1545,11 +1548,13 @@ async function loadSTLIntoPartsWorkspace(item){
  const folder=item.folder||"male-parts";
  const url=new URL("./"+folder+"/"+encodeURIComponent(item.file),import.meta.url).href;
  const mesh=await loadSTLPart(THREE,url,item.label);
- if(workspaceLoad?(sequence!==partsSTLLoadSequence||activeSection!=="parts"||partsTargetSelect?.value!==item.id):(sequence!==femaleAnatomyLoadSequence||activeSection==="parts")){
+ if(workspaceLoad?(sequence!==partsSTLLoadSequence||activeSection!=="parts"||partsTargetSelect?.value!==item.id):(sequence!==femaleAnatomyLoadSequence||activeSection!==loadSection)){
   disposeSTLMesh(mesh);return null;
  }
  mesh.userData.stlCatalogId=item.id;mesh.userData.stlSex=item.sex||"male";mesh.userData.stlFolder=folder;mesh.visible=true;
  partRoot.add(mesh);partRoot.visible=true;partRoot.position.set(0,0,0);partRoot.rotation.set(0,0,0);partRoot.scale.setScalar(1);partRoot.updateWorldMatrix(true,true);
+ if(partRoot===maleSTLRoot)maleSTLRoot.userData.selectedSTLId=item.id;
+ if(partRoot===femalePartsRoot)femalePartsRoot.userData.selectedSTLId=item.id;
  if(partRoot===externalAnatomyRoot)externalAnatomyAttached=false;
  return mesh;
 }
@@ -1591,14 +1596,14 @@ function bindFemaleSTLPartToSkin(mesh){
 async function selectFemaleAnatomy(value=window.__optimumAppearance?.state?.()?.female?.genitalia||"none"){
  // Female appearance controls must never cancel or replace a Parts & Apparel STL load.
  if(activeSection==="parts")return;
- if(value==="none"){femaleAnatomyLoadSequence++;pendingFemaleAnatomy=null;femalePartsRoot.visible=false;return;}
+ if(value==="none"){femaleAnatomyLoadSequence++;pendingFemaleAnatomy=null;femalePartsRoot.userData.selectedSTLId=null;femalePartsRoot.visible=false;return;}
  if(!femaleReady||!femalePosingBody){pendingFemaleAnatomy=value;setStatus("Female skin is still loading · selected component will attach when ready");return;}
  pendingFemaleAnatomy=null;femaleSTLBindingError=null;
  const item=femaleSTLPartCatalog.find(entry=>entry.id===value);
  if(!item){femalePartsRoot.visible=false;setStatus("Choose one of the 20 female STL components",true);return;}
  try{
   femalePartsRoot.visible=false;const mesh=await loadSTLIntoPartsWorkspace(item);if(!mesh)return;
-  if(activeSection==="parts"){femalePartsRoot.visible=false;externalAnatomyRoot.visible=partsTargetSelect?.value===item.id;externalAnatomyRoot.updateMatrixWorld(true);applySavedPlacement();setStatus(item.label+" · standalone Parts preview");return;}
+  femalePartsRoot.userData.selectedSTLId=item.id;
   const body=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1"?femalePosingBody:femaleStaticModels.get(femaleBodyModelId);
   body?.scene?.updateWorldMatrix(true,true);
   const bounds=body?.scene?new THREE.Box3().setFromObject(body.scene):new THREE.Box3();
@@ -2892,7 +2897,7 @@ canvas.addEventListener("pointercancel",endSelectedPartMove,true);
 let maleAppearanceDrag=null;
 function beginMaleAppearanceDrag(event){
  if(selectItemMode||rotateObjectMode||activeSection!=="male"||!maleAppearance?.roots)return;
- const roots=[maleAppearance.roots.hair,maleAppearance.roots.eyes,maleAppearance.roots.clothing,externalAnatomyRoot,legacyAnatomyRoot].filter(root=>root?.visible);
+ const roots=[maleAppearance.roots.hair,maleAppearance.roots.eyes,maleAppearance.roots.clothing,maleSTLRoot,externalAnatomyRoot,legacyAnatomyRoot].filter(root=>root?.visible);
  const ray=partsPointerRay(event),hit=ray.intersectObjects(roots,true)[0];if(!hit)return;
  let selected=hit.object;
  while(selected.parent&&!roots.includes(selected))selected=selected.parent;
@@ -4435,7 +4440,7 @@ function select(tab){
   if(modelCreatorPanel)modelCreatorPanel.hidden=!modelCreator;
   const viewerPartSelector=document.querySelector("#viewer-part-selector");
   if(viewerPartSelector)viewerPartSelector.hidden=modelCreator;
-  saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();partsSTLRoot.visible=false;femalePartsRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;if(section==="female"&&!femaleReady&&!modelCreator)void loadFemaleModel();if(section==="male"&&!modelCreator&&activeLayer==="skin"&&maleReady&&!maleSkinReady)void loadMaleSkin();refreshViewerPartSelectors(section==="female"?"female":section==="male"?"male":viewerPartsSex);femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&window.__optimumAppearance?.state?.()?.female?.genitalia!=="none"&&femalePartsRoot.children.length>0;syncBodyModelSelectors();if(modelCreator){$("#male-body-model-selector").hidden=true;$("#female-body-model-selector").hidden=true;activeLayer="skin";}if(section==="parts"){syncPartsMainModelSelector();applyPartsVisibility();}syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";partsAssemblyRoot.visible=parts&&partsTargetSelect?.value==="assembly";syncLegacyAttachmentParent();if(male&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1")selectExternalAnatomy();controls.minDistance=.035;controls.maxDistance=staging?12:6;
+  saveSectionCamera(activeSection);if(section==="parts"&&(activeSection==="male"||activeSection==="female"))viewerPartsSex=activeSection;if(activeSection==="parts"&&section!=="parts"){const saved=window.__optimumAppearance?.state?.();partsSTLRoot.visible=false;femalePartsRoot.visible=false;maleSTLRoot.visible=false;if(saved?.male)applyAppearanceSelection("male",saved.male);if(saved?.female)applyAppearanceSelection("female",saved.female);partsPreviewSelection={sex:null,kind:null,value:null};}activeSection=section;if(section==="female"&&!femaleReady&&!modelCreator)void loadFemaleModel();if(section==="male"&&!modelCreator&&activeLayer==="skin"&&maleReady&&!maleSkinReady)void loadMaleSkin();refreshViewerPartSelectors(section==="female"?"female":section==="male"?"male":viewerPartsSex);femalePartsRoot.visible=section==="female"&&activeLayer==="skin"&&!!femalePartsRoot.userData.selectedSTLId&&femalePartsRoot.children.length>0;maleSTLRoot.visible=section==="male"&&activeLayer==="skin"&&!!maleSTLRoot.userData.selectedSTLId&&maleSTLRoot.children.length>0;syncBodyModelSelectors();if(modelCreator){$("#male-body-model-selector").hidden=true;$("#female-body-model-selector").hidden=true;activeLayer="skin";}if(section==="parts"){syncPartsMainModelSelector();applyPartsVisibility();}syncModelEditComponentOptions();const male=section==="male",female=section==="female",parts=section==="parts",staging=section==="staging";partsAssemblyRoot.visible=parts&&partsTargetSelect?.value==="assembly";syncLegacyAttachmentParent();if(male&&activeLayer==="skin"&&externalAnatomySelect.value==="legacy-1")selectExternalAnatomy();controls.minDistance=.035;controls.maxDistance=staging?12:6;
   if(partsViewToolbar)partsViewToolbar.hidden=!parts;
  $("#model-editing-widget").hidden=!(!parts&&(male||female));$("#model-erasing-widget").hidden=!(!parts&&(male||female));
  modelEditTool="select";if($("#model-edit-tool"))$("#model-edit-tool").value="select";canvas.style.cursor="default";syncControlCentreModes();
@@ -4445,6 +4450,7 @@ function select(tab){
   if(!staging){maleRoot.traverse(o=>{if(o.userData?.skinLayer){if(o.userData?.legacyAnatomyPart)o.visible=!parts&&externalAnatomySelect.value==="legacy-1"&&male&&activeLayer==="skin"&&!partsLegacyRemoved;else o.visible=!parts&&!!o.userData?.posingBody&&!o.userData?.modelEditSourceHidden&&male&&activeLayer==="skin";}});syncMaleBodyVisibility();}
   legacyAnatomyRoot.visible=parts?(partsTargetSelect?.value==="legacy-1"&&!partsBoneView&&!partsLegacyRemoved):(externalAnatomySelect.value==="legacy-1"&&(male&&activeLayer==="skin")&&!partsLegacyRemoved);syncLegacyPelvicSurfaceVisibility();
   partsSTLRoot.visible=parts&&!!partsTargetSelect?.value?.startsWith("stl-")&&!partsBoneView;
+  maleSTLRoot.visible=male&&activeLayer==="skin"&&!!maleSTLRoot.userData.selectedSTLId&&maleSTLRoot.children.length>0;
   externalAnatomyRoot.visible=parts?(partsTargetSelect?.value==="external"&&!partsBoneView):(male&&externalAnatomyAttached);
   skinLayerNotice.hidden=activeLayer==="skin"||parts||(male&&maleReady)||(female&&femaleSkinLayer?.ready);
   skinLayerNotice.textContent=female?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
@@ -4506,7 +4512,8 @@ function select(tab){
   maleAppearance?.setClothingVisible?.(activeSection==="male"&&activeLayer==="skin");
   femaleAppearance?.setClothingVisible?.(activeSection==="female"&&activeLayer==="skin");
   femaleRoot.traverse(o=>{if(o.userData?.skeletonLayer)o.visible=creatorActive&&activeSection==="female"?true:!(activeSection==="female"&&activeLayer==="skin");});
-  femalePartsRoot.visible=activeSection==="female"&&activeLayer==="skin"&&window.__optimumAppearance?.state?.()?.female?.genitalia!=="none"&&femalePartsRoot.children.length>0;
+  femalePartsRoot.visible=activeSection==="female"&&activeLayer==="skin"&&!!femalePartsRoot.userData.selectedSTLId&&femalePartsRoot.children.length>0;
+  maleSTLRoot.visible=activeSection==="male"&&activeLayer==="skin"&&!!maleSTLRoot.userData.selectedSTLId&&maleSTLRoot.children.length>0;
   skinLayerNotice.hidden=activeLayer==="skin"||(activeSection==="male"&&maleReady)||(activeSection==="female"&&femaleSkinLayer?.ready);
   skinLayerNotice.textContent=activeSection==="female"?"The female skin layer follows the articulated rig. Select Skeleton to inspect the bones underneath.":"The male skin shell is a separate articulated layer. Select Skeleton to inspect the rig underneath.";
   if(activeLayer==="skeleton"){label.textContent=activeSection==="female"&&femaleBodyModelId!=="base-female-v1"?"FEMALE SKELETON · ARTICULATED REFERENCE":(activeSection==="male"?"MALE":"FEMALE")+" SKELETON · ARTICULATED RIG";setStatus(activeSection==="female"&&femaleBodyModelId!=="base-female-v1"?"Reference skeleton is not linked to the selected non-articulated body":"Skeleton layer selected");}
