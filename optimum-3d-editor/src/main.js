@@ -425,8 +425,10 @@ canvas.addEventListener("pointerdown",event=>{
  const ringHit=partsPointerRay(event).intersectObject(rotateGizmoRoot,true).find(hit=>hit.object.userData?.rotateAxis);
  if(!ringHit){const status=$("#control-centre-status");if(status)status.textContent="Touch and drag one of the three orientation rings.";return;}
  target.updateWorldMatrix(true,true);camera.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(target),center=bounds.getCenter(new THREE.Vector3()).project(camera),rect=canvas.getBoundingClientRect(),centerX=rect.left+(center.x+1)*rect.width/2,centerY=rect.top+(1-center.y)*rect.height/2;
- rotateObjectDrag={pointerId:event.pointerId,centerX,centerY,startAngle:Math.atan2(event.clientY-centerY,event.clientX-centerX),object:target,axis:ringHit.object.userData.rotateAxis,quaternion:target.quaternion.clone()};
+ const bounds=new THREE.Box3().setFromObject(target),pivotWorld=bounds.getCenter(new THREE.Vector3()),axisLocal=new THREE.Vector3(ringHit.object.userData.rotateAxis==="x"?1:0,ringHit.object.userData.rotateAxis==="y"?1:0,ringHit.object.userData.rotateAxis==="z"?1:0),startWorldQuaternion=target.getWorldQuaternion(new THREE.Quaternion()),axisWorld=axisLocal.clone().applyQuaternion(startWorldQuaternion).normalize(),rotationPlane=new THREE.Plane().setFromNormalAndCoplanarPoint(axisWorld,pivotWorld),startPoint=partsPointerRay(event).ray.intersectPlane(rotationPlane,new THREE.Vector3());
+ if(!startPoint){const status=$("#control-centre-status");if(status)status.textContent="Touch the ring itself to begin rotating.";return;}
+ const startVector=startPoint.sub(pivotWorld).normalize(),parent=target.parent,parentWorldQuaternion=parent?parent.getWorldQuaternion(new THREE.Quaternion()):new THREE.Quaternion();
+ rotateObjectDrag={pointerId:event.pointerId,pivotWorld:pivotWorld.clone(),rotationPlane,startVector,object:target,axisLocal,axisWorld,startWorldQuaternion,parentWorldQuaternion};
  controls.enableRotate=false;try{canvas.setPointerCapture(event.pointerId);}catch(_){}
 },true);
 canvas.addEventListener("pointermove",event=>{
@@ -444,10 +446,15 @@ canvas.addEventListener("pointermove",event=>{
  }
  if(!rotateObjectDrag||event.pointerId!==rotateObjectDrag.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();
- const drag=rotateObjectDrag,object=drag.object,angle=Math.atan2(event.clientY-drag.centerY,event.clientX-drag.centerX);
- let delta=angle-drag.startAngle;while(delta>Math.PI)delta-=Math.PI*2;while(delta<-Math.PI)delta+=Math.PI*2;
- const axis=new THREE.Vector3(drag.axis==="x"?1:0,drag.axis==="y"?1:0,drag.axis==="z"?1:0);
- object.quaternion.copy(drag.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(axis,delta));object.updateMatrixWorld(true);
+ const drag=rotateObjectDrag,object=drag.object,point=partsPointerRay(event).ray.intersectPlane(drag.rotationPlane,new THREE.Vector3());
+ if(!point)return;
+ const currentVector=point.sub(drag.pivotWorld).normalize();if(currentVector.lengthSq()<1e-8)return;
+ const delta=Math.atan2(new THREE.Vector3().crossVectors(drag.startVector,currentVector).dot(drag.axisWorld),THREE.MathUtils.clamp(drag.startVector.dot(currentVector),-1,1));
+ const worldRotation=new THREE.Quaternion().setFromAxisAngle(drag.axisWorld,delta).multiply(drag.startWorldQuaternion);
+ object.quaternion.copy(drag.parentWorldQuaternion.clone().invert().multiply(worldRotation));
+ object.updateMatrixWorld(true);
+ const currentBounds=new THREE.Box3().setFromObject(object),currentCenter=currentBounds.getCenter(new THREE.Vector3()),localCorrection=object.parent?object.parent.worldToLocal(drag.pivotWorld.clone()).sub(object.parent.worldToLocal(currentCenter.clone())):drag.pivotWorld.clone().sub(currentCenter);
+ object.position.add(localCorrection);object.updateMatrixWorld(true);
  if(activeSection==="staging")window.__optimum3DStaging?.refresh?.();else syncPartTransformControls();
 },true);
 const finishExplicitObjectDrag=event=>{
