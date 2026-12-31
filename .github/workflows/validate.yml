@@ -1335,32 +1335,58 @@ jobs:
           await page.goto('http://127.0.0.1:8771/optimum-3d-editor/', { waitUntil: 'domcontentloaded', timeout: 60000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.ready === true, null, { timeout: 90000 });
           await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
-          await page.locator('#male-body-model').selectOption('male-figure-study-v1');
+          await page.locator('#model-creator-tab').click({ force: true });
+          await page.waitForFunction(() => document.querySelector('#model-creator-selector')?.hidden === false, null, { timeout: 15000 });
+          await page.waitForFunction(() => {
+            const status = document.querySelector('#creator-component-status')?.textContent || '';
+            return status.includes('4 compatible male skin models split into');
+          }, null, { timeout: 180000 }).catch(async error => {
+            const diagnostic = await page.evaluate(() => ({
+              status: document.querySelector('#creator-component-status')?.textContent,
+              male3: window.__optimum3DMale?.lastLoadProgress || null,
+              loadError: window.__optimum3DMale?.lastLoadError || null,
+              creator: window.__optimum3DModelCreatorState?.() || null
+            }));
+            throw new Error('Male 3 was not accepted into the complete Model Creator skin library: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+          });
+          const creator = await page.evaluate(() => window.__optimum3DModelCreatorState());
+          const missing = Object.entries(creator.components).filter(([name, counts]) => counts.maleFigureStudy < 1).map(([name]) => name);
+          if (!creator.built || creator.sourceMeshes < 1 || missing.length) throw new Error('Male 3 skin sections are incomplete in Model Creator: ' + JSON.stringify({ creator, missing }));
+          await page.locator('#male-tab').click({ force: true });
+          await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true' && document.querySelector('#model-creator-selector')?.hidden === true, null, { timeout: 15000 });
+          await page.evaluate(() => {
+            const selector = document.querySelector('#male-body-model');
+            selector.value = 'male-figure-study-v1';
+            selector.dispatchEvent(new Event('change', { bubbles: true }));
+          });
           await page.waitForFunction(() => {
             const state = window.__optimum3DMale?.bodyModelState?.();
             return state?.id === 'male-figure-study-v1' && state.articulated && state.visible && state.meshCount > 0;
           }, null, { timeout: 120000 }).catch(async error => {
             const diagnostic = await page.evaluate(() => ({
               state: window.__optimum3DMale?.bodyModelState?.() || null,
-              lastLoadError: window.__optimum3DMale?.lastLoadError || null,
-              lastLoadErrorId: window.__optimum3DMale?.lastLoadErrorId || null,
+              loadError: window.__optimum3DMale?.lastLoadError || null,
               progress: window.__optimum3DMale?.lastLoadProgress || null,
-              hint: document.querySelector('#view-hint')?.textContent,
               status: document.querySelector('#app-state')?.textContent
             }));
-            throw new Error('Male 3 did not finish loading as a visible articulated skin: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
+            throw new Error('Male 3 did not return as a visible articulated skin in the Male workspace: ' + JSON.stringify(diagnostic) + ' / ' + error.message);
           });
           const loaded = await page.evaluate(() => window.__optimum3DMale.bodyModelState());
-          if (loaded.rigTransfer?.maxTransferDistance > 0.3) throw new Error('Male 3 exceeded the approved rig transfer safety limit: ' + JSON.stringify(loaded.rigTransfer));
-          if (loaded.rigTransfer?.boneCount < 100 || loaded.meshCount < 1) throw new Error('Male 3 is missing its approved articulated rig or skin meshes: ' + JSON.stringify(loaded));
+          if (loaded.rigTransfer?.maxTransferDistance > 0.3 || loaded.rigTransfer?.boneCount < 100 || loaded.meshCount < 1) throw new Error('Male 3 failed approved rig safety checks: ' + JSON.stringify(loaded));
           const before = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
           await page.locator('[data-pose="tpose"]').click();
           await page.waitForTimeout(700);
           const after = await page.evaluate(() => window.__optimum3DMale.bodyDeformationProbe());
           const moved = before.points.some((point, index) => after.points[index] && Math.hypot(point[0]-after.points[index][0], point[1]-after.points[index][1], point[2]-after.points[index][2]) > 0.0001);
           if (!moved) throw new Error('Male 3 skin did not deform when the approved Male rig changed pose.');
+          await page.locator('#parts-tab').click({ force: true });
+          await page.locator('#male-tab').click({ force: true });
+          await page.waitForFunction(() => {
+            const state = window.__optimum3DMale?.bodyModelState?.();
+            return document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true' && state?.id === 'male-figure-study-v1' && state.visible;
+          }, null, { timeout: 15000 });
           if (errors.length) throw new Error('Male 3 browser errors: ' + errors.join(' | '));
-          console.log('MALE_3_FIGURE_STUDY_BROWSER_VALIDATION', JSON.stringify({ id: loaded.id, articulated: loaded.articulated, visible: loaded.visible, meshCount: loaded.meshCount, rigTransfer: loaded.rigTransfer, vertices: before.vertices, boneCount: before.boneCount, deformed: moved }));
+          console.log('MALE_3_FIGURE_STUDY_BROWSER_VALIDATION', JSON.stringify({ id: loaded.id, articulated: loaded.articulated, visible: loaded.visible, meshCount: loaded.meshCount, rigTransfer: loaded.rigTransfer, vertices: before.vertices, boneCount: before.boneCount, deformed: moved, creator }));
           await browser.close();
           NODE
       - name: Browser smoke test universal paint colour wheel
