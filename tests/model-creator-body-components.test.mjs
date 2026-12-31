@@ -145,6 +145,13 @@ test("Model Creator removes obsolete separate skin and skeleton selector handler
  assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
 });
 
+test("Model Creator prevents model-family changes during a skin-library build",()=>{
+ assert.match(main,/const finishBuild=\(\)=>\{modelCreatorBuildInProgress=false;if\(selector\)selector\.disabled=false;if\(rebuildButton\)rebuildButton\.disabled=false;\}/);
+ assert.match(main,/if\(selector\)selector\.disabled=true;if\(rebuildButton\)rebuildButton\.disabled=true/);
+ assert.match(main,/finishBuild\(\);return true/);
+ assert.match(main,/finishBuild\(\);\s*if\(status&&!status\.textContent\.startsWith/);
+});
+
 test("Model Creator automatically uses the integrated skin assembly layer",()=>{
  assert.match(main,/if\(modelCreator\).*activeLayer="skin"/);
  assert.match(main,/if\(modelCreator&&!suppressModelCreatorAutoBuild\)/);
