@@ -3735,7 +3735,7 @@ async function loadStaticMaleModel(id){
   root.name=source.label+" · Shared Male Rig Articulated";
  }
  root.userData.nonArticulated=false;
- const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y*scale,sourceHeight:size.y,normalizationScale:scale,articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig:nativeRig||!!nativeRetarget,nativeRigRetargeted:!!nativeRetarget,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,height:size.y*scale*(root.userData.masterSkinFit?.scale||1),sourceHeight:size.y,normalizationScale:scale*(root.userData.masterSkinFit?.scale||1),articulated:true,rigTransfer,poseRig:nativeRig?poseRig:null,nativeRig:nativeRig||!!nativeRetarget,nativeRigRetargeted:!!nativeRetarget,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
  maleStaticModels.set(id,result);window.__optimum3DMale.lastLoadProgress={id,stage:"complete",meshCount:visibleMeshes.length,transferMode:rigTransfer.transferMode||"spatial"};return result;
 }
 function syncMaleBodyVisibilityLegacy(){
@@ -3931,7 +3931,7 @@ async function loadStaticFemaleModel(id){
  femaleRoot.add(root);
  let rigTransfer;
  try{setStatus("Preparing "+source.label+" for iPhone…");rigTransfer=await bindAlternateFemaleSkin(root,visibleMeshes);root.name=source.label+" · Articulated";root.userData.nonArticulated=false;}catch(error){femaleRoot.remove(root);throw new Error(source.label+" could not be attached to the approved female rig: "+(error?.message||String(error)));}
- const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},height:size.y*scale,sourceHeight:size.y,normalizationScale:scale,articulated:true,rigTransfer,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
+ const result={id,label:source.label,source:source.file,scene:root,visibleMeshes,hiddenMeshes,bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},height:size.y*scale*(root.userData.masterSkinFit?.scale||1),sourceHeight:size.y,normalizationScale:scale*(root.userData.masterSkinFit?.scale||1),articulated:true,rigTransfer,nativeRigAudit:nativeRigRegistration.audit,nativeRigProfiles:nativeRigRegistration.profiles.map(profile=>profile.id)};
  femaleStaticModels.set(id,result);return result;
 }
 function syncFemaleBodyVisibility(){
