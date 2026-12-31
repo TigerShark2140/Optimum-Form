@@ -3978,7 +3978,7 @@ const creatorComponentLabels={"head-neck":"Head & Neck","upper-torso":"Upper Tor
 function clearModelCreatorComponentMeshes(restoreSources=true){
  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes){mesh.removeFromParent();mesh.geometry?.dispose();}
  if(restoreSources)for(const source of modelCreatorComponentSources)if(source?.parent)source.visible=true;
- modelCreatorComponentMeshes=new Map();modelCreatorComponentSources=[];modelCreatorComponentKey=null;modelCreatorComponentWidths=new Map();
+ modelCreatorComponentMeshes=new Map();modelCreatorComponentSources=[];modelCreatorComponentKey=null;modelCreatorSelectedMesh=null;modelCreatorComponentWidths=new Map();
  const width=document.querySelector("#creator-component-width"),widthValue=document.querySelector("#creator-component-width-value"),widthReset=document.querySelector("#creator-component-width-reset");if(width){width.value="100";width.disabled=true;}if(widthValue)widthValue.textContent="100%";if(widthReset)widthReset.disabled=true;
  const select=document.querySelector("#creator-component-select");
  if(select){select.innerHTML='<option value="">Split the selected model first</option>';select.disabled=true;}
@@ -4132,9 +4132,9 @@ async function buildModelCreatorComponents(){
  const desiredKey=activeSection+":"+(activeSection==="female"?femaleBodyModelId:maleBodyModelId)+":"+String(document.querySelector("#creator-model-select")?.value||"");
  if(modelCreatorComponentKey===desiredKey&&modelCreatorComponentMeshes.size){
   for(const source of modelCreatorComponentSources)source.visible=false;
-  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=true;
-  const select=document.querySelector("#creator-component-select");if(select)select.disabled=false;
-  syncModelCreatorWidthControl();return true;
+  for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
+  const select=document.querySelector("#creator-component-select");if(select){select.innerHTML='<option value="">Tap a skeleton region to choose its skin component</option>';select.disabled=true;}
+  modelCreatorSelectedMesh=null;syncModelCreatorWidthControl();return true;
  }
  clearModelCreatorComponentMeshes(true);
  const sources=getCurrentEditableMeshes().filter(mesh=>mesh?.isSkinnedMesh&&mesh.skeleton);
