@@ -119,30 +119,23 @@ test("each Model Creator body component has an independent width control with re
  assert.match(main,/width reset to 100%/);
 });
 
-test("Model Creator exposes the Skeleton tab with separate Male and Female rig choices",()=>{
- assert.match(html,/id="creator-skeleton-select"/);
- assert.match(html,/option value="male">Male skeleton/);
- assert.match(html,/option value="female">Female skeleton/);
- assert.match(main,/creatorSkeletonSelect\?\.addEventListener\("change"/);
- assert.match(main,/const skeletonTab=document\.querySelector\("#skeleton-layer-tab"\)/);
- assert.match(main,/selectLayer\(skeletonTab\)/);
- assert.match(main,/creatorActive&&activeLayer==="skeleton"\)hideModelCreatorComponentMeshes\(\)/);
- assert.match(main,/creatorActive&&activeLayer==="skin"\)buildModelCreatorComponents\(\)/);
- assert.match(main,/document\.querySelector\("\.layer-tabs"\)\.hidden=parts\|\|staging/);
+test("Model Creator removes the separate Skeleton and Skin tabs and keeps the skeleton visible",()=>{
+ assert.doesNotMatch(html,/id="skeleton-layer-tab"|id="skin-layer-tab"/);
+ assert.doesNotMatch(html,/id="creator-skeleton-select"|id="creator-skin-select"/);
+ assert.match(main,/document\.querySelector\("\.layer-tabs"\)\.hidden=true/);
+ assert.match(main,/modelCreator\?true:!\(male&&activeLayer==="skin"\)/);
+ assert.match(main,/modelCreator\?true:!\(female&&activeLayer==="skin"\)/);
 });
 
 test("component splitting is disabled while the Skeleton layer is active",()=>{
  assert.match(main,/if\(activeLayer!=="skin"\).*Select the Skin layer before splitting or resizing body components/);
 });
 
-test("Model Creator exposes a separate Male/Female skin-layer selector",()=>{
- assert.match(html,/id="creator-skin-select"/);
- assert.match(html,/option value="male">Male skin layer/);
- assert.match(html,/option value="female">Female skin layer/);
- assert.match(main,/creatorSkinSelect\?\.addEventListener\("change"/);
- assert.match(main,/const skinTab=document\.querySelector\("#skin-layer-tab"\)/);
- assert.match(main,/selectLayer\(skinTab\)/);
- assert.match(main,/if\(creatorSkinSelect\)creatorSkinSelect\.value=sex/);
+test("Model Creator uses one integrated skeleton and skin assembly view",()=>{
+ assert.match(html,/matching articulated skeleton appears automatically/);
+ assert.match(html,/Added sections stay visible while you assemble the rest of the body/);
+ assert.match(main,/const roots=activeSection==="female"\?femaleRoot:maleRoot/);
+ assert.match(main,/mesh\.visible=mesh===modelCreatorSelectedMesh/);
 });
 
 test("static decorative overlays are excluded from Model Creator skin rig validation",()=>{
