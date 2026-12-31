@@ -18,7 +18,7 @@ test("Male model component library includes named saves and created parts for su
   assert.match(refresh, /readBodyComponents\(\)/);
   assert.match(refresh, /body\.forEach\(\(\{record,index\}\)=>\{const option=document\.createElement\("option"\);option\.value="body:"\+index/);
   assert.match(refresh, /readCreatedParts\(\)/);
-  assert.match(refresh, /record\.name&&record\.geometry\?\.positions\?\.length/);
+  assert.match(refresh, /record\.name&&\(record\.geometry\?\.positions\?\.length\|\|record\.geometry\?\.packed\?\.positions\?\.length\)/);
   assert.match(refresh, /saved\.forEach\(\(\{record,index\}\)=>\{const o=document\.createElement\("option"\);o\.value="saved:"\+index/);
   assert.match(refresh, /o\.value="created:"\+index/);
 });
@@ -28,7 +28,7 @@ test("attaching a created part rebuilds its saved geometry under the correct Mal
   const end = main.indexOf("\n });", start);
   const handler = main.slice(start, end);
   assert.match(handler, /choice\.startsWith\("created:"\)/);
-  assert.match(handler, /record\.geometry\.positions/);
+  assert.match(handler, /unpackWeldedGeometry\(record\.geometry\)/);
   assert.match(handler, /new THREE\.BufferGeometry\(\)/);
   assert.match(handler, /externalAnatomyRoot/);
   assert.match(handler, /createdComponentIndex/);
