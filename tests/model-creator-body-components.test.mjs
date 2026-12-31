@@ -421,3 +421,18 @@ test("Task 30 reports the actual failed male skin load without the Male tab's re
 test("Task 30 restores normal Male and Female visibility only after leaving Model Creator",()=>{
  assert.match(main,/syncMaleBodyVisibility\(\);syncFemaleBodyVisibility\(\);\s*\}/);
 });
+
+
+test("Task 30 skips an incompatible skin asset without discarding other successfully split models",()=>{
+ const start=main.indexOf("for(const [modelIndex,id] of catalogIds.entries())");
+ const end=main.indexOf("const sourceOwners=new Map()",start);
+ const build=main.slice(start,end);
+ assert.ok(start>=0&&end>start,"The per-model skin build loop must be present.");
+ assert.match(build,/try\{/);
+ assert.match(build,/failedModels\.push\(\{id,label,reason\}\)/);
+ assert.match(build,/modelCreatorComponentMeshes\.delete\(component\)/);
+ assert.match(build,/modelCreatorComponentSources= modelCreatorComponentSources/);
+ assert.match(build,/continue with the other /);
+ assert.match(main,/Skipped incompatible skin models:/);
+ assert.match(main,/failedModels\.map\(item=>item\.label\+": "\+item\.reason\)/);
+});
