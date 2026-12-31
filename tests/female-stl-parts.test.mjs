@@ -48,6 +48,7 @@ test("Female STL in Parts & Apparel uses the shared Male STL preview root while 
   assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!partsBoneView/);
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
   assert.match(main, /const target=sex==="female"&&!\(activeSection==="parts"&&partsTargetSelect\?\.value\?\.startsWith\("stl-female-"\)\)\?femalePartsRoot/);
+  assert.match(main, /if\(activeSection==="parts"\)\{femalePartsRoot\.visible=false;externalAnatomyRoot\.visible=partsTargetSelect\?\.value===item\.id/);
 });
 
 test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
