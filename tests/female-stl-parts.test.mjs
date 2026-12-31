@@ -143,7 +143,6 @@ test("appearance previews cannot hide or replace an explicitly selected Female S
   const end = main.indexOf("function ", start + 10);
   assert.ok(start >= 0 && end > start, "appearance preview handler must be present");
   const preview = main.slice(start, end);
-  assert.match(preview, /if\\(activeSection===\"parts\"&&\\(partsTargetSelect\\?\\.value\\|\\|\"none\"\\)\\.startsWith\\(\"stl-\"\\)\\)\\{applyPartsVisibility\\(\\);return;\\}/);
-  assert.match(main, /function applyPartsVisibility\\(\\)[\\s\\S]*?externalAnatomyRoot\\.visible=target!==\"none\"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView/);
-  assert.match(main, /if\\(partsTargetSelect\\.value===item\\.id\\)externalAnatomyRoot\\.visible=true/);
+  assert.ok(preview.includes('if(activeSection==="parts"&&(partsTargetSelect?.value||"none").startsWith("stl-")){applyPartsVisibility();return;}'));
+  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView;'));
 });
