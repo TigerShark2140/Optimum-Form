@@ -1540,9 +1540,9 @@ async function loadSTLIntoPartsWorkspace(item){
  if(!item)throw new Error("The selected STL part is not in the conversion catalogue.");
  const loadSection=activeSection,workspaceLoad=loadSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:loadSection==="female"?femalePartsRoot:loadSection==="male"?maleSTLRoot:(item.sex==="female"?femalePartsRoot:maleSTLRoot);
  const otherRoot=partRoot===femalePartsRoot?maleSTLRoot:partRoot===maleSTLRoot?femalePartsRoot:null;
- // Do not leave the previous STL looking like the newly selected item while
- // its replacement is still downloading and converting.
- otherRoot.visible=false;partRoot.visible=false;
+ // Do not leave the previous model-tab STL looking like the newly selected item
+ // while its replacement is downloading. The Parts workspace has no model-tab root.
+ if(otherRoot)otherRoot.visible=false;partRoot.visible=false;
  partRoot.traverse(object=>{if(object.geometry)object.geometry.dispose();const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>material?.dispose?.());});
  partRoot.clear();if(partRoot===femalePartsRoot)partRoot.userData.skinBound=false;
  const folder=item.folder||"male-parts";
