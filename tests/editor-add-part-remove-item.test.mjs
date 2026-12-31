@@ -185,3 +185,17 @@ test("saved full-edit snapshots never restore over an active Male or Female mode
   assert.match(handler.slice(savedGuard, route), /return;/);
   assert.doesNotMatch(handler.slice(savedGuard, route), /loadPartsVersion\(\)/);
 });
+
+
+test("created custom parts are not blocked by saved model-version metadata in active tabs", () => {
+  const start = js.indexOf('$("#model-part-attach")?.addEventListener');
+  const end = js.indexOf('$("#model-part-unselect")', start);
+  const handler = js.slice(start, end);
+  const createdStart = handler.indexOf('if(choice.startsWith("created:"))');
+  const createdEnd = handler.indexOf('const saved=readPartsSaves()', createdStart);
+  const created = handler.slice(createdStart, createdEnd);
+  assert.ok(createdStart >= 0 && createdEnd > createdStart);
+  assert.doesNotMatch(created, /record\.modelId&&activeModelId/);
+  assert.match(created, /if\(record\.anchorBoneName&&!anchorBone\)/);
+  assert.match(created, /The saved attachment bone is not available on this model/);
+});
