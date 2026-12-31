@@ -3383,20 +3383,20 @@ async function addViewerPart(choiceOverride=null){
   if(!item){if(activeSection==="parts")partsMessage("That STL part is no longer in the library.");else setStatus("That STL part is no longer in the library.",true);return;}
   if(activeSection==="male"||activeSection==="female"){
    try{
-    if(activeSection==="female"){
-     await selectFemaleAnatomy(item.id);
-     if(activeSection==="female"&&femalePartsRoot.userData.selectedSTLId===item.id&&femalePartsRoot.children.length){
-      femalePartsRoot.visible=activeLayer==="skin";syncPlacementControls();
-      setStatus(item.label+" · Female tab viewer · selection stayed in Female");
-     }
-    }else{
-     const mesh=await loadSTLIntoPartsWorkspace(item);
-     if(!mesh||activeSection!=="male")return;
-     maleSTLRoot.userData.selectedSTLId=item.id;maleSTLRoot.position.copy(placementBase);
-     applySavedPlacement();maleSTLRoot.visible=activeLayer==="skin";maleSTLRoot.updateMatrixWorld(true);
-     syncPlacementControls();
-     setStatus(item.label+" · Male tab viewer · selection stayed in Male");
+    const selectedTab=activeSection,mesh=selectedTab==="female"&&item.sex==="female"
+     ?(await selectFemaleAnatomy(item.id),femalePartsRoot.children[0]||null)
+     :await loadSTLIntoPartsWorkspace(item);
+    if(!mesh||activeSection!==selectedTab)return;
+    const root=selectedTab==="female"?femalePartsRoot:maleSTLRoot;
+    root.userData.selectedSTLId=item.id;
+    if(selectedTab==="male")root.position.copy(placementBase);
+    if(selectedTab==="female"&&item.sex!=="female"){
+     root.userData.skinBound=false;
+     root.position.set(0,0,0);
     }
+    applySavedPlacement();root.visible=activeLayer==="skin";root.updateMatrixWorld(true);
+    syncPlacementControls();
+    setStatus(item.label+" · "+(selectedTab==="female"?"Female":"Male")+" tab viewer · selection stayed in "+(selectedTab==="female"?"Female":"Male"));
    }catch(error){setStatus("Could not load this STL in the "+activeSection+" viewer: "+(error?.message||String(error)),true);}
    return;
   }
