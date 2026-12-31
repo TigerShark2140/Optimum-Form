@@ -3388,12 +3388,32 @@ function selectAddedPart(mesh){
 }
 async function addViewerPart(choiceOverride=null){
  const select=$("#viewer-part-add-select"),choice=String(choiceOverride??select?.value??"");
- if(!choice){partsMessage("Choose a part from the matching dropdown first.");return;}
- if(activeSection!=="parts")$("#parts-tab")?.click();
+ if(!choice){if(activeSection==="parts")partsMessage("Choose a part from the matching dropdown first.");else setStatus("Choose an STL part first.");return;}
  const [kind,value]=choice.split(":");
  if(kind==="stl"){
   const item=[...maleSTLPartCatalog,...femaleSTLPartCatalog].find(entry=>entry.id===value);
-  if(!item){partsMessage("That STL part is no longer in the library.");return;}
+  if(!item){if(activeSection==="parts")partsMessage("That STL part is no longer in the library.");else setStatus("That STL part is no longer in the library.",true);return;}
+  if(activeSection==="male"||activeSection==="female"){
+   if(item.sex!==activeSection){setStatus("This is a "+(item.sex||"male")+" STL. Select it from the matching "+(item.sex||"male")+" tab so it stays in that viewer.",true);return;}
+   try{
+    if(activeSection==="female"){
+     await selectFemaleAnatomy(item.id);
+     if(activeSection==="female"&&femalePartsRoot.userData.selectedSTLId===item.id&&femalePartsRoot.children.length){
+      femalePartsRoot.visible=activeLayer==="skin";framePartsObject(femalePartsRoot);syncPlacementControls();
+      setStatus(item.label+" · Female tab viewer · selection stayed in Female");
+     }
+    }else{
+     const mesh=await loadSTLIntoPartsWorkspace(item);
+     if(!mesh||activeSection!=="male")return;
+     maleSTLRoot.userData.selectedSTLId=item.id;maleSTLRoot.position.copy(placementBase);
+     applySavedPlacement();maleSTLRoot.visible=activeLayer==="skin";maleSTLRoot.updateMatrixWorld(true);
+     framePartsObject(maleSTLRoot);syncPlacementControls();
+     setStatus(item.label+" · Male tab viewer · selection stayed in Male");
+    }
+   }catch(error){setStatus("Could not load this STL in the "+activeSection+" viewer: "+(error?.message||String(error)),true);}
+   return;
+  }
+  if(activeSection!=="parts")$("#parts-tab")?.click();
   let target=partsTargetSelect?.value||"none";
   if(target!=="assembly"){
    target="assembly";partsTargetSelect.value=target;await activatePartsTarget(target);target=partsTargetSelect.value;
