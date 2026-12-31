@@ -1011,6 +1011,20 @@ jobs:
             }
             console.log('TASK_10_FEMALE_STL_PART', JSON.stringify({ id, triangles: result.stl.triangleCount, meshCount: result.editor.meshCount, selectedName: result.editor.selectedName }));
           }
+          // The Add Part selector should choose the matching model family automatically.
+          await page.locator('#parts-target').selectOption('assembly');
+          await page.locator('#viewer-parts-sex').selectOption('male');
+          await page.locator('#viewer-part-add-select').selectOption('stl:stl-female-191644-vunn');
+          await page.locator('#viewer-part-add').click();
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.state?.();
+            return state?.target === 'assembly' && state.meshCount === 1 && state.selectedName?.includes('191644') && document.querySelector('#viewer-parts-sex')?.value === 'female';
+          }, null, { timeout: 30000 });
+          const femaleAssemblyAdd = await page.evaluate(() => ({ editor: window.__optimumPartsEditor.state(), selectedModel: document.querySelector('#viewer-parts-sex')?.value }));
+          if (femaleAssemblyAdd.selectedModel !== 'female' || femaleAssemblyAdd.editor.meshCount !== 1 || !femaleAssemblyAdd.editor.selectedName?.includes('191644')) {
+            throw new Error('Female STL Add Part did not switch the assembly selector to Female and add the selected mesh: ' + JSON.stringify(femaleAssemblyAdd));
+          }
+          console.log('TASK_10_FEMALE_ASSEMBLY_ADD', JSON.stringify(femaleAssemblyAdd));
           await page.locator('#female-tab').click();
           await page.waitForFunction(() => window.__optimum3DFemale?.ready === true, null, { timeout: 90000 });
           await page.evaluate(() => {
@@ -1028,6 +1042,33 @@ jobs:
             throw new Error('Female genitalia STL did not bind to the articulated skin rig: ' + JSON.stringify(binding));
           }
           console.log('TASK_11_FEMALE_STL_SKIN_BINDING', JSON.stringify(binding));
+          // Model-tab STL Add Part selections must stay in the tab that owns the viewer.
+          await page.locator('#male-tab').click();
+          await page.waitForFunction(() => document.querySelector('#male-tab')?.getAttribute('aria-selected') === 'true');
+          await page.locator('#viewer-part-add-select').selectOption('stl:stl-male-148876');
+          await page.locator('#viewer-part-add').click();
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.modelTabSTLState?.();
+            return state?.activeSection === 'male' && state.selectedId === 'stl-male-148876' && state.rootVisible && state.meshCount === 1 && state.worldVisible;
+          }, null, { timeout: 30000 });
+          const maleModelTabSTL = await page.evaluate(() => window.__optimumPartsEditor.modelTabSTLState());
+          if (maleModelTabSTL.activeSection !== 'male' || !maleModelTabSTL.rootVisible || !maleModelTabSTL.meshVisible || maleModelTabSTL.meshCount !== 1 || await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') {
+            throw new Error('Male STL selection left the Male tab or did not stay in its viewer: ' + JSON.stringify(maleModelTabSTL));
+          }
+          console.log('TASK_12_MALE_TAB_STL', JSON.stringify(maleModelTabSTL));
+          await page.locator('#female-tab').click();
+          await page.waitForFunction(() => document.querySelector('#female-tab')?.getAttribute('aria-selected') === 'true');
+          await page.locator('#viewer-part-add-select').selectOption('stl:stl-female-191644-vunn');
+          await page.locator('#viewer-part-add').click();
+          await page.waitForFunction(() => {
+            const state = window.__optimumPartsEditor?.modelTabSTLState?.();
+            return state?.activeSection === 'female' && state.selectedId === 'stl-female-191644-vunn' && state.rootVisible && state.meshCount === 1 && state.worldVisible;
+          }, null, { timeout: 90000 });
+          const femaleModelTabSTL = await page.evaluate(() => window.__optimumPartsEditor.modelTabSTLState());
+          if (femaleModelTabSTL.activeSection !== 'female' || !femaleModelTabSTL.rootVisible || !femaleModelTabSTL.meshVisible || femaleModelTabSTL.meshCount !== 1 || await page.locator('#parts-tab').getAttribute('aria-selected') === 'true') {
+            throw new Error('Female STL selection left the Female tab or did not stay in its viewer: ' + JSON.stringify(femaleModelTabSTL));
+          }
+          console.log('TASK_12_FEMALE_TAB_STL', JSON.stringify(femaleModelTabSTL));
           if (errors.length) throw new Error('Browser errors during independent STL validation: ' + errors.join(' | '));
           await browser.close();
           NODE

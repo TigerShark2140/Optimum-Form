@@ -42,18 +42,18 @@ test("twenty uploaded female STL files have separate Female Parts & Apparel cata
 
 test("Female Parts STL uses the shared Parts viewer; Male STL keeps its original protected root", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:\(item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot\)/);
+  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:loadSection==="male"\?maleSTLRoot/);
   assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-"\)\)return partsSTLRoot/);
   assert.match(main, /femalePartsRoot\.visible=false/);
   assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
-  assert.match(main, /root=activeSection==="parts"\?partsSTLRoot/);
+  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-"\)\)return partsSTLRoot/);
 });
 test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
   assert.match(main, /new URL\("\.\/"\+folder\+"\/"\+encodeURIComponent\(item\.file\)/);
-  assert.match(main, /root=activeSection==="parts"\?partsSTLRoot/);
+  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-"\)\)return partsSTLRoot/);
   assert.match(main, /target=mesh\?\.userData\?\.stlCatalogId\|\|null,matchesSelection=!!mesh&&target===requestedTarget/);
   assert.match(main, /loaded:matchesSelection,visible:matchesSelection&&!!mesh\.visible/);
 });
@@ -79,7 +79,7 @@ test("real female STL assets decode into finite, non-empty triangle geometry", a
 test("female STL target loading is race-safe, visible, and framed to the actual object bounds", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /let partsSTLLoadSequence=0,femaleAnatomyLoadSequence=0/);
-  assert.match(main, /workspaceLoad\?\(sequence!==partsSTLLoadSequence\|\|activeSection!=="parts"\|\|partsTargetSelect\?\.value!==item\.id\):\(sequence!==femaleAnatomyLoadSequence\|\|activeSection==="parts"\)/);
+  assert.match(main, /workspaceLoad\?\(sequence!==partsSTLLoadSequence\|\|activeSection!=="parts"\|\|partsTargetSelect\?\.value!==item\.id\):\(sequence!==femaleAnatomyLoadSequence\|\|activeSection!==loadSection\)/);
   assert.match(main, /mesh\.visible=true;\s*partRoot\.add\(mesh\);partRoot\.visible=true/);
   assert.match(main, /if\(target\.startsWith\("stl-"\)\|\|target==="external"\)framePartsObject\(selectedRoot\)/);
   assert.match(main, /function framePartsObject\(object\)/);
@@ -106,7 +106,7 @@ test("newly saved packed STL parts are discoverable and framed when restored", a
 
 test("switching STL targets hides and clears the previous mesh until the selected file is attached", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(main, /otherRoot\.visible=false;partRoot\.visible=false;\s*partRoot\.traverse\(object=>\{if\(object\.geometry\)object\.geometry\.dispose\(\)/);
+  assert.match(main, /if\(otherRoot\)otherRoot\.visible=false;partRoot\.visible=false;\s*partRoot\.traverse\(object=>\{if\(object\.geometry\)object\.geometry\.dispose\(\)/);
   assert.match(main, /mesh\.userData\.stlCatalogId=item\.id/);
   assert.match(main, /mesh\.userData\?\.stlCatalogId===target/);
 });
@@ -114,8 +114,8 @@ test("switching STL targets hides and clears the previous mesh until the selecte
 test("Female skin appearance changes cannot cancel an in-progress Parts & Apparel STL load", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /let partsSTLLoadSequence=0,femaleAnatomyLoadSequence=0/);
-  assert.match(main, /const workspaceLoad=activeSection==="parts",sequence=workspaceLoad\?\+\+partsSTLLoadSequence:\+\+femaleAnatomyLoadSequence/);
-  assert.match(main, /workspaceLoad\?\(sequence!==partsSTLLoadSequence\|\|activeSection!=="parts"\|\|partsTargetSelect\?\.value!==item\.id\):\(sequence!==femaleAnatomyLoadSequence\|\|activeSection==="parts"\)/);
+  assert.match(main, /const loadSection=activeSection,workspaceLoad=loadSection==="parts",sequence=workspaceLoad\?\+\+partsSTLLoadSequence:\+\+femaleAnatomyLoadSequence/);
+  assert.match(main, /workspaceLoad\?\(sequence!==partsSTLLoadSequence\|\|activeSection!=="parts"\|\|partsTargetSelect\?\.value!==item\.id\):\(sequence!==femaleAnatomyLoadSequence\|\|activeSection!==loadSection\)/);
   assert.match(main, /if\(activeSection==="parts"\)return;\s*if\(value==="none"\)\{femaleAnatomyLoadSequence\+\+/);
 });
 
@@ -146,4 +146,25 @@ test("appearance previews cannot hide or replace an explicitly selected Female S
   assert.ok(preview.includes('if(activeSection==="parts"&&(partsTargetSelect?.value||"none").startsWith("stl-")){applyPartsVisibility();return;}'));
   assert.equal(main.includes("stlTarget"), false, "visibility must not depend on an undeclared target variable");
   assert.ok(main.includes('partsSTLRoot.visible=target!=="none"&&!assembly&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
+});
+
+test("Male and Female STL Add Part selections stay in their current model tab and viewer", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /const maleSTLRoot=new THREE\.Group\(\);maleSTLRoot\.name="Male standalone STL parts"/);
+  assert.match(main, /partRoot=workspaceLoad\?partsSTLRoot:loadSection==="female"\?femalePartsRoot:loadSection==="male"\?maleSTLRoot/);
+  const start = main.indexOf("async function addViewerPart");
+  const end = main.indexOf('const records=kind==="created"', start);
+  assert.ok(start >= 0 && end > start, "STL Add Part handler must be independently inspectable");
+  const stlHandler = main.slice(start, end);
+  assert.match(stlHandler, /if\(activeSection==="male"\|\|activeSection==="female"\)/);
+  assert.match(stlHandler, /if\(\(item\.sex\|\|"male"\)!==activeSection\)/);
+  assert.match(stlHandler, /await selectFemaleAnatomy\(item\.id\)/);
+  assert.match(stlHandler, /await loadSTLIntoPartsWorkspace\(item\)/);
+  assert.match(stlHandler, /if\(target==="assembly"\)\{\s*viewerPartsSex=item\.sex\|\|"male"/);
+  const modelTabRoute = stlHandler.indexOf('if(activeSection==="male"||activeSection==="female")');
+  const partsTabSwitch = stlHandler.indexOf('if(activeSection!=="parts")$("#parts-tab")?.click()');
+  assert.ok(modelTabRoute >= 0 && partsTabSwitch > modelTabRoute, "model-tab routing must return before the Parts & Apparel fallback");
+  assert.match(main, /maleSTLRoot\.visible=section==="male"&&activeLayer==="skin"/);
+  assert.match(main, /femalePartsRoot\.visible=section==="female"&&activeLayer==="skin"/);
+  assert.match(main, /function getPlacementRoot\(\)\{return activeSection==="female"\?femalePartsRoot:activeSection==="male"&&maleSTLRoot\.children\.length\?maleSTLRoot/);
 });

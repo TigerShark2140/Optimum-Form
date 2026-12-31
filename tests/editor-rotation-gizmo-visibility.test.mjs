@@ -18,7 +18,7 @@ test("selected-item rotation rings remain visible and easy to touch on mobile", 
 });
 
 test("the deployed Editor entry point refreshes the rotation gizmo module", () => {
-  assert.match(html, /src="\.\/src\/main\.js\?v=567"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=568"/);
 });
 
 test("rotation uses the ring's true world-space pivot instead of a screen-locked edge", () => {
