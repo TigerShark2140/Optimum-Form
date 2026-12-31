@@ -18,5 +18,14 @@ test("selected-item rotation rings remain visible and easy to touch on mobile", 
 });
 
 test("the deployed Editor entry point refreshes the rotation gizmo module", () => {
-  assert.match(html, /src="\.\/src\/main\.js\?v=564"/);
+  assert.match(html, /src="\.\/src\/main\.js\?v=565"/);
+});
+
+test("rotation uses the ring's true world-space pivot instead of a screen-locked edge", () => {
+  assert.match(main, /setFromNormalAndCoplanarPoint\(axisWorld,pivotWorld\)/);
+  assert.match(main, /ray\.intersectPlane\(drag\.rotationPlane/);
+  assert.match(main, /crossVectors\(drag\.startVector,currentVector\)/);
+  assert.match(main, /pivotWorld\.clone\(\)\.sub\(currentCenter\)/);
+  assert.match(main, /object\.position\.add\(localCorrection\)/);
+  assert.doesNotMatch(main, /startAngle:Math\.atan2\(event\.clientY-centerY/);
 });
