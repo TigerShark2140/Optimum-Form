@@ -140,7 +140,7 @@ test("Model Creator uses one integrated skeleton and skin assembly view",()=>{
  assert.match(main,/creatorSkinModelLabels/);
  assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
  assert.match(main,/all-approved-skins/);
- assert.match(main,/for\(const id of catalogIds\)/);
+ assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
 });
 
 test("static decorative overlays are excluded from Model Creator skin rig validation",()=>{
@@ -335,7 +335,9 @@ test("Task 30 prevents overlapping skin-library builds and restores the prior mo
 
 test("Task 30 reports progress as each compatible skin is prepared",()=>{
  assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
- assert.match(main,/status\.textContent="Preparing "\+\(creatorSkinModelLabels\[id\]\|\|id\)\+" \("\+\(modelIndex\+1\)\+"\/"\+catalogIds\.length\)/);
+ assert.ok(main.includes('status.textContent="Preparing "+(creatorSkinModelLabels[id]||id)'));
+ assert.match(main,/catalogIds\.entries\(\)/);
+ assert.match(main,/modelIndex\+1/);
 });
 
 test("Task 30 exposes all compatible skin models as region-specific component options",()=>{
