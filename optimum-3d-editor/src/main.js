@@ -641,11 +641,33 @@ function framePartsObject(object){
  if(!Number.isFinite(sphere.radius)||sphere.radius<=0)return false;
  const verticalFov=THREE.MathUtils.degToRad(camera.fov),aspect=Math.max(.2,camera.aspect||1);
  const horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*aspect),limitingFov=Math.max(.08,Math.min(verticalFov,horizontalFov));
- const distance=Math.max(sphere.radius/Math.sin(limitingFov/2)*1.22,.01);
+ const distance=Math.max(sphere.radius/Math.sin(limitingFov/2)*1.22,.00001);
  const direction=new THREE.Vector3(.32,.04,.95).normalize();
+ // OrbitControls previously clamped every framed object to the general model
+ // zoom range (.035–6 m). Small STL scans were pushed too far away, while
+ // larger scans could be forced inside the mesh. Match the limits to this
+ // object's scale before updating the controls.
+ controls.minDistance=Math.max(.000001,distance*.01);
+ controls.maxDistance=Math.max(6,distance*100);
  controls.target.copy(sphere.center);camera.position.copy(sphere.center).addScaledVector(direction,distance);
- camera.near=Math.max(.001,distance/10000);camera.far=Math.max(1000,distance*30);camera.lookAt(sphere.center);camera.updateProjectionMatrix();controls.update();
+ camera.near=Math.max(.00001,distance/10000);camera.far=Math.max(1000,distance*100);camera.lookAt(sphere.center);camera.updateProjectionMatrix();controls.update();
  return true;
+}
+function verifyPartsViewerRender(object,kind,target,name=""){
+ if(!object)return;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(!object.parent||activeSection!=="parts"||partsTargetSelect?.value!==target)return;
+  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(object),sphere=bounds.getBoundingSphere(new THREE.Sphere());
+  const center=sphere.center.clone().project(camera);
+  const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const meshCount=getPartsMeshes(object).length,triangles=renderer?.info?.render?.triangles||0,calls=renderer?.info?.render?.calls||0;
+  const inFrustum=frustum.intersectsBox(bounds),centerOnScreen=center.z>=-1&&center.z<=1&&Math.abs(center.x)<=1&&Math.abs(center.y)<=1;
+  window.__optimumPartsViewerDebug={kind,target,name,meshCount,trianglesRendered:triangles,drawCalls:calls,inFrustum,centerOnScreen,cameraDistance:camera.position.distanceTo(controls.target),cameraNear:camera.near,cameraFar:camera.far,boundsEmpty:bounds.isEmpty(),radius:sphere.radius};
+  if(kind==="stl"||kind==="created-part"){
+   partsMessage(triangles>0&&inFrustum?"Viewer check passed · "+triangles.toLocaleString()+" triangles rendered.": "Viewer check · "+triangles.toLocaleString()+" triangles rendered; object "+(inFrustum?"is in view":"is outside the camera view")+".");
+  }
+ }));
 }
 function updatePartsAppearancePreview(detail){
  const sex=detail.sex==="female"?"female":"male",kind=detail.kind==="clothingColor"?(partsPreviewSelection.kind||"clothing"):detail.kind;
@@ -2374,7 +2396,7 @@ function loadCreatedPart(){
    group.add(mesh);rebuildPartsGeometry(mesh);
   }
  }
- group.visible=true;group.traverse(object=>{if(object.isMesh){object.visible=true;object.frustumCulled=false;object.renderOrder=20;}});combinedPartGroups.push(group);applyPartsVisibility();refreshPartsEditor();populateCombineSelect();if(activeSection==="parts"){framePartsObject(group);const bounds=new THREE.Box3().setFromObject(group),sphere=bounds.getBoundingSphere(new THREE.Sphere());window.__optimumPartsViewerDebug={kind:"created-part",name:record.name,target:partsTargetSelect.value,groupVisible:group.visible,meshCount:getPartsMeshes(group).length,triangleCount:savedGeometry.positions?.length/9||0,boundsEmpty:bounds.isEmpty(),radius:sphere.radius};}partsMessage(record.geometry?"Loaded “"+record.name+"” as one welded mesh · "+Math.round(savedGeometry.positions.length/9).toLocaleString()+" triangles.":"Loaded “"+record.name+"” as an editable legacy assembly preview.");
+ group.visible=true;group.traverse(object=>{if(object.isMesh){object.visible=true;object.frustumCulled=false;object.renderOrder=20;}});combinedPartGroups.push(group);applyPartsVisibility();refreshPartsEditor();populateCombineSelect();if(activeSection==="parts"){framePartsObject(group);verifyPartsViewerRender(group,"created-part",partsTargetSelect.value,record.name);}partsMessage(record.geometry?"Loaded “"+record.name+"” as one welded mesh · "+Math.round(savedGeometry.positions.length/9).toLocaleString()+" triangles.":"Loaded “"+record.name+"” as an editable legacy assembly preview.");
 }
 function getControlCentreSelectedItem(){return explicitlySelectedObject&&explicitlySelectedSection===activeSection?explicitlySelectedObject:selectedPartMesh;}
 function syncControlCentreItemSize(){const slider=$("#control-centre-item-size"),output=$("#control-centre-item-size-value"),target=getControlCentreSelectedItem(),supported=!!target&&(activeSection==="parts"||activeSection==="male"||activeSection==="female");if(!slider)return;slider.disabled=!supported;if(supported){const scale=Math.cbrt(Math.abs(target.scale.x*target.scale.y*target.scale.z))||1;slider.value=String(THREE.MathUtils.clamp(scale,Number(slider.min),Number(slider.max)));if(output)output.textContent=scale.toFixed(2)+"×";}else if(output)output.textContent="—";}
@@ -3017,8 +3039,7 @@ async function activatePartsTarget(target){
   const root=getPartsRoot(),stlMeshes=getPartsMeshes(root).filter(mesh=>mesh.userData?.stlPart);
   if(!root||!stlMeshes.length){partsMessage("STL request finished, but no visible mesh was attached to the Parts viewer. Try selecting the STL again.");window.__optimumPartsViewerDebug={kind:"stl",target,rootVisible:!!root?.visible,meshCount:stlMeshes.length};return;}
   root.visible=true;stlMeshes.forEach(mesh=>{mesh.visible=true;mesh.frustumCulled=false;mesh.material.side=THREE.DoubleSide;});
-  framePartsObject(stlMeshes[0]);const bounds=new THREE.Box3().setFromObject(stlMeshes[0]),sphere=bounds.getBoundingSphere(new THREE.Sphere());
-  window.__optimumPartsViewerDebug={kind:"stl",target,rootVisible:root.visible,meshCount:stlMeshes.length,triangleCount:stlMeshes[0].userData.triangleCount,boundsEmpty:bounds.isEmpty(),radius:sphere.radius};
+  framePartsObject(stlMeshes[0]);verifyPartsViewerRender(stlMeshes[0],"stl",target,stlMeshes[0].name||target);
   partsMessage("Female STL loaded · "+Math.round(stlMeshes[0].userData.triangleCount||0).toLocaleString()+" triangles · viewer refreshed.");
  }
  if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
