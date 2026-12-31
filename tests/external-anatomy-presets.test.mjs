@@ -28,7 +28,8 @@ test("each preset is a single replaceable assembly with both testes and a shared
 test("Model Parts preserves the saved component workflow after Legacy 1 retirement", () => {
   assert.doesNotMatch(editorHtml, /data-widget-id="parts-library"/);
   assert.match(editorHtml, /<div hidden aria-hidden="true"><select id="model-part-library"/);
-  assert.match(editorHtml, /<label>Model Parts<select id="viewer-part-genitalia"/);
+  assert.match(editorHtml, /id="viewer-part-add-select"/);
+  assert.match(editorHtml, /id="control-save-category"/);
   assert.match(editorHtml, /id="model-part-library"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="external-anatomy"/);
   assert.doesNotMatch(editorHtml, /data-widget-id="interchangeable-assembly"/);
