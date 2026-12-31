@@ -47,13 +47,13 @@ test("Female Parts STL uses the shared Parts viewer; Male STL keeps its original
   assert.match(main, /femalePartsRoot\.visible=false/);
   assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView/);
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
-  assert.match(main, /root=requestedTarget\?\.startsWith\("stl-female-"\)\?externalAnatomyRoot:externalAnatomyRoot/);
+  assert.match(main, /root=activeSection==="parts"\?externalAnatomyRoot:\(requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot\)/);
 });
 test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
   assert.match(main, /new URL\("\.\/"\+folder\+"\/"\+encodeURIComponent\(item\.file\)/);
-  assert.match(main, /stlPartState:\(\)=>\{const requestedTarget=partsTargetSelect\?\.value\|\|null,root=requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
+  assert.match(main, /stlPartState:\(\)=>\{const requestedTarget=partsTargetSelect\?\.value\|\|null,root=activeSection==="parts"\?externalAnatomyRoot/);
   assert.match(main, /target=mesh\?\.userData\?\.stlCatalogId\|\|null,matchesSelection=!!mesh&&target===requestedTarget/);
   assert.match(main, /loaded:matchesSelection,visible:matchesSelection&&!!mesh\.visible/);
 });
