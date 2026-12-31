@@ -183,7 +183,7 @@ test("all selected skins are checked against the matching sex-specific master sk
  assert.match(main,/function getModelCreatorSelectedSkinMeshes\(\)/);
  assert.match(main,/maleStaticModels\.get\(maleBodyModelId\)\?\.visibleMeshes/);
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
- assert.match(main,/bindAlternateMaleSkin\(root,visibleMeshes\)/);
+ assert.match(main,/bindAlternateMaleSkin\(root,visibleMeshes,id\)/);
  assert.match(main,/bindAlternateFemaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/const fitScale=masterSize\.y\/initialAlternateSize\.y/);
  assert.match(main,/root\.scale\.multiplyScalar\(fitScale\)/);
