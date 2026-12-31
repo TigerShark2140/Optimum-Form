@@ -48,7 +48,11 @@ test("female STL preview uses its own scene root and never displays the Male mod
   assert.match(main, /maleRoot\.visible=assembly\?previewSex==="male":target!=="none"&&target!=="female-body"&&!femaleSTL/);
   assert.match(main, /femalePartsRootVisible:!!femalePartsRoot\.visible/);
   assert.match(main, /femalePartsRoot\.visible=femaleSTL&&!partsBoneView/);
-  assert.match(main, /externalAnatomyRoot\.visible=false;legacyAnatomyRoot\.visible=false;femalePartsRoot\.visible=false/);
+  assert.match(main, /const standaloneFemaleSTL=partsTarget\.startsWith\("stl-female-"\)/);
+  assert.match(main, /femalePartsRoot\.visible=activeSection==="parts"&&standaloneFemaleSTL&&!partsBoneView/);
+  assert.match(main, /maleRoot\.visible=activeSection==="parts"\?/);
+  assert.match(main, /femaleRoot\.visible=activeSection==="parts"\?/);
+  assert.match(main, /if\(!standaloneFemale\)root\.visible=true;if\(standaloneFemale\)framePartsObject\(target\)/);
   assert.match(main, /const sequence=\+\+partsSTLLoadSequence,partRoot=item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot/);
 });
 
