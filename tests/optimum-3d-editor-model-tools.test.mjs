@@ -96,9 +96,10 @@ test("previously unlisted root-level male STL files are selectable", () => {
   }
 });
 
-test("female STL Parts preview reuses the working Male preview root and leaves the Female skin root isolated", () => {
-  assert.ok(main.includes('const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=item.sex==="female"&&!workspaceLoad?femalePartsRoot:externalAnatomyRoot;'));
-  assert.ok(main.includes('if(partsTargetSelect.value.startsWith("stl-female-"))return externalAnatomyRoot;'));
-  assert.ok(main.includes('femalePartsRoot.visible=false;externalAnatomyRoot.visible=activeSection==="parts"&&standaloneFemaleSTL&&!partsBoneView;'));
+test("female STL Parts preview uses its independent root while preserving the original Male STL root", () => {
+  assert.ok(main.includes('const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=item.sex==="female"?femalePartsRoot:externalAnatomyRoot;'));
+  assert.ok(main.includes('if(partsTargetSelect.value.startsWith("stl-female-"))return femalePartsRoot;'));
+  assert.ok(main.includes('femalePartsRoot.visible=femaleSTL&&!partsBoneView;'));
+  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!femaleSTL&&!partsBoneView;'));
   assert.ok(main.includes('if(partRoot===externalAnatomyRoot)externalAnatomyAttached=false;'));
 });

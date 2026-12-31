@@ -40,22 +40,20 @@ test("twenty uploaded female STL files have separate Female Parts & Apparel cata
   assert.match(deploy, /dist\/optimum-3d-editor\/src\/female-parts/);
 });
 
-test("Female STL in Parts & Apparel uses the shared Male STL preview root while Female-tab articulation stays separate", async () => {
+test("Female Parts STL uses an independent scene-level root; Male STL keeps its original protected root", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(main, /const workspaceLoad=activeSection==="parts",sequence=workspaceLoad\?\+\+partsSTLLoadSequence:\+\+femaleAnatomyLoadSequence,partRoot=item\.sex==="female"&&!workspaceLoad\?femalePartsRoot:externalAnatomyRoot/);
-  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-female-"\)\)return externalAnatomyRoot/);
-  assert.match(main, /femalePartsRoot\.visible=false;externalAnatomyRoot\.visible=activeSection==="parts"&&standaloneFemaleSTL&&!partsBoneView/);
-  assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!partsBoneView/);
+  assert.match(main, /partRoot=item\.sex==="female"\?femalePartsRoot:externalAnatomyRoot/);
+  assert.match(main, /if\(partsTargetSelect\.value\.startsWith\("stl-female-"\)\)return femalePartsRoot/);
+  assert.match(main, /femalePartsRoot\.visible=activeSection==="parts"&&standaloneFemaleSTL&&!partsBoneView/);
+  assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!femaleSTL&&!partsBoneView/);
   assert.match(main, /if\(partRoot===externalAnatomyRoot\)externalAnatomyAttached=false/);
-  assert.match(main, /const target=sex==="female"&&!\(activeSection==="parts"&&partsTargetSelect\?\.value\?\.startsWith\("stl-female-"\)\)\?femalePartsRoot/);
-  assert.match(main, /if\(activeSection==="parts"\)\{femalePartsRoot\.visible=false;externalAnatomyRoot\.visible=partsTargetSelect\?\.value===item\.id/);
+  assert.match(main, /root=requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
 });
-
 test("the STL conversion catalogue resolves male and female folders without mixing targets", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
   assert.match(main, /new URL\("\.\/"\+folder\+"\/"\+encodeURIComponent\(item\.file\)/);
-  assert.match(main, /stlPartState:\(\)=>\{const requestedTarget=partsTargetSelect\?\.value\|\|null,root=externalAnatomyRoot/);
+  assert.match(main, /stlPartState:\(\)=>\{const requestedTarget=partsTargetSelect\?\.value\|\|null,root=requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
   assert.match(main, /target=mesh\?\.userData\?\.stlCatalogId\|\|null,matchesSelection=!!mesh&&target===requestedTarget/);
   assert.match(main, /loaded:matchesSelection,visible:matchesSelection&&!!mesh\.visible/);
 });
@@ -119,4 +117,13 @@ test("Female skin appearance changes cannot cancel an in-progress Parts & Appare
   assert.match(main, /const workspaceLoad=activeSection==="parts",sequence=workspaceLoad\?\+\+partsSTLLoadSequence:\+\+femaleAnatomyLoadSequence/);
   assert.match(main, /workspaceLoad\?\(sequence!==partsSTLLoadSequence\|\|activeSection!=="parts"\|\|partsTargetSelect\?\.value!==item\.id\):\(sequence!==femaleAnatomyLoadSequence\|\|activeSection==="parts"\)/);
   assert.match(main, /if\(activeSection==="parts"\)return;\s*if\(value==="none"\)\{femaleAnatomyLoadSequence\+\+/);
+});
+
+test("Female STL visibility survives Parts empty-state synchronization without exposing the Male mount", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /femalePartsRoot\.visible=femaleSTL&&!partsBoneView/);
+  assert.match(main, /femalePartsRoot\.visible=!empty&&femaleSTL&&!partsBoneView&&femalePartsRoot\.children\.some/);
+  assert.match(main, /if\(femaleSTL\)externalAnatomyRoot\.visible=false/);
+  assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!femaleSTL&&!partsBoneView/);
+  assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
 });
