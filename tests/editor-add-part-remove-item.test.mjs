@@ -50,15 +50,15 @@ test("Remove Item removes only the selected custom part from the viewer", () => 
   assert.match(js, /Its saved library copy and original STL file remain available/);
 });
 
-test("Weld Mesh can find a reused saved-part group after a second piece is added", () => {
-  assert.match(js, /const groupFor=mesh=>combinedPartGroups\.find\(group=>group\.getObjectById\(mesh\.id\)===mesh\)/);
-  assert.match(js, /group\.userData\.isCombinedPart=true;group\.userData\.anchorTarget=target;group\.userData\.anchorModelId=activeModelId/);
-  assert.match(js, /item\.userData\?\.anchorTarget!==target/);
-  assert.match(js, /const sceneGroups=\[\]/);
-  assert.match(js, /const knownGroups=\[\.\.\.new Set\(\[\.\.\.combinedPartGroups,\.\.\.sceneGroups\]\)\]/);
-  assert.match(js, /const candidates=knownGroups\.filter/);
-  assert.match(js, /if\(candidates\.length===1\)/);
-  assert.match(js, /if\(group\)\{if\(!combinedPartGroups\.includes\(group\)\)combinedPartGroups\.push\(group\);group\.userData\.isCombinedPart=true/);
+test("Weld Mesh recovers a still-attached assembly after selection refresh", () => {
+  assert.match(js, /async function weldSelectedAssembly\\(\\)/);
+  assert.match(js, /const sceneGroups=\\[\\]/);
+  assert.match(js, /root\\.traverse\\(object=>/);
+  assert.match(js, /object\\.userData\\?\\.isCombinedPart/);
+  assert.match(js, /const knownGroups=\\[\\.\\.\\.new Set\\(\\[\\.\\.\\.combinedPartGroups,\\.\\.\\.sceneGroups\\]\\)\\]/);
+  assert.match(js, /const candidates=knownGroups\\.filter/);
+  assert.match(js, /if\\(candidates\\.length===1\\)/);
+  assert.match(js, /if\\(!combinedPartGroups\\.includes\\(group\\)\\)combinedPartGroups\\.push\\(group\\)/);
   assert.match(js, /Weld failed safely:/);
 });
 
