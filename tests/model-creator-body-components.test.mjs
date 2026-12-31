@@ -178,7 +178,7 @@ test("Model Creator also lists and loads saved device-local model profiles",()=>
 });
 
 test("component width changes are retained in saved model profiles and restored on load",()=>{
- assert.match(main,/bodyComponentWidths:Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
+ assert.match(main,/bodyComponentWidths:creatorActive\?Object\.fromEntries\(modelCreatorComponentWidths\)/);
  assert.match(main,/modelCreatorComponentWidths\.set\(component,factor\)/);
  assert.match(main,/profile\.bodyComponentWidths\|\|\{\}/);
  assert.match(main,/applyModelCreatorComponentWidth\(component,Number\(width\)\|\|1\)/);
@@ -329,4 +329,14 @@ test("Task 30 exposes all compatible skin models as region-specific component op
  assert.match(main,/modelCreatorSourceModel:id/);
  assert.ok(main.includes('option.value=component+"|"+modelId'));
  assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
+});
+
+
+test("Task 30 saves and restores the selected skin model for each assembled body region",()=>{
+ assert.match(main,/bodyComponentChoices/);
+ assert.match(main,/Object\.fromEntries\(\[\.\.\.modelCreatorPlacedComponents\.entries\(\)\]/);
+ assert.match(main,/function applyModelCreatorComponentChoices\(choices\)/);
+ assert.match(main,/modelCreatorComponentChoices/);
+ assert.match(main,/applyModelCreatorComponentChoices\(profile\.bodyComponentChoices\)/);
+ assert.match(main,/modelCreatorComponentKey===desiredKey/);
 });
