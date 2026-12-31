@@ -28,7 +28,7 @@ test("packed created parts remain available to the active-model attachment picke
   const end = js.indexOf("const encodePaintBytes=", start);
   assert.ok(start >= 0 && end > start);
   const refresh = js.slice(start, end);
-  assert.match(refresh, /record\\.geometry\\?\\.positions\\?\\.length\\|\\|record\\.geometry\\?\\.packed\\?\\.positions\\?\\.length/);
+  assert.ok(refresh.includes("record?.geometry?.positions?.length||record?.geometry?.packed?.positions?.length"));
 });
 
 test("shared Parts Library adds saved parts without a Male/Female selector gate", () => {
