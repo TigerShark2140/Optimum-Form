@@ -341,6 +341,10 @@ test("Task 30 restores a clean skeleton-only assembly view when reusing the cach
  assert.match(main,/if\(femalePosingBody\)femalePosingBody\.scene\.visible=true/);
  assert.match(main,/if\(malePosingBody\)malePosingBody\.scene\.visible=true/);
  assert.match(main,/cachedSelect\.disabled=true/);
+ assert.match(main,/malePosingBody\.scene\.visible=skinVisible&&\(baseOrOverlay\|\|creatorActive\)/);
+ assert.match(main,/femalePosingBody\.scene\.visible=skinVisible&&\(baseOrOverlay\|\|creatorActive\)/);
+ assert.match(main,/if\(creatorActive\)for\(const mesh of malePosingBody\.visibleMeshes\|\|\[\]\)mesh\.visible=false/);
+ assert.match(main,/if\(creatorActive\)for\(const mesh of femalePosingBody\.visibleMeshes\|\|\[\]\)mesh\.visible=false/);
 });
 
 test("Task 30 reports progress as each compatible skin is prepared",()=>{
