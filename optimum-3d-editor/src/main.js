@@ -1128,11 +1128,11 @@ async function loadMaleModel(){
  return maleLoadPromise;
 }
 function syncMaleBodyVisibility(){
- const skinVisible=activeSection==="male"&&activeLayer==="skin",baseOrOverlay=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";
- if(malePosingBody)malePosingBody.scene.visible=skinVisible&&baseOrOverlay;
+ const skinVisible=activeSection==="male"&&activeLayer==="skin",baseOrOverlay=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1",creatorActive=document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true";
+ if(malePosingBody){malePosingBody.scene.visible=skinVisible&&(baseOrOverlay||creatorActive);if(creatorActive)for(const mesh of malePosingBody.visibleMeshes||[])mesh.visible=false;}
  maleOverlayVariant?.setVisible(skinVisible&&maleBodyModelId==="male-overlay-v1");syncOverlayEditableCopies(maleOverlayVariant);syncBaseEditableCopies("male",skinVisible&&maleBodyModelId==="base-male-v1");
  if(maleAppearance){const accessoryVisible=maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1";maleAppearance.roots.hair.visible=activeSection==="male"&&accessoryVisible;maleAppearance.roots.eyes.visible=activeSection==="male"&&accessoryVisible;maleAppearance.setClothingVisible(activeSection==="male"&&(maleBodyModelId==="base-male-v1"||maleBodyModelId==="male-overlay-v1")&&activeLayer==="skin");}
- for(const [id,model] of maleStaticModels)model.scene.visible=skinVisible&&id===maleBodyModelId;
+ for(const [id,model] of maleStaticModels){const visible=skinVisible&&id===maleBodyModelId;model.scene.visible=visible;if(creatorActive&&visible)for(const mesh of model.visibleMeshes||[])mesh.visible=false;}
 }
 let maleSkinReady=false,maleSkinLoadPromise=null;
 async function loadMaleSkin(){
@@ -3935,10 +3935,10 @@ async function loadStaticFemaleModel(id){
  femaleStaticModels.set(id,result);return result;
 }
 function syncFemaleBodyVisibility(){
- const skinVisible=activeSection==="female"&&activeLayer==="skin",baseOrOverlay=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1";
- if(femalePosingBody)femalePosingBody.scene.visible=skinVisible&&baseOrOverlay;
+ const skinVisible=activeSection==="female"&&activeLayer==="skin",baseOrOverlay=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1",creatorActive=document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")==="true";
+ if(femalePosingBody){femalePosingBody.scene.visible=skinVisible&&(baseOrOverlay||creatorActive);if(creatorActive)for(const mesh of femalePosingBody.visibleMeshes||[])mesh.visible=false;}
  femaleOverlayVariant?.setVisible(skinVisible&&femaleBodyModelId==="female-overlay-v1");syncOverlayEditableCopies(femaleOverlayVariant);syncBaseEditableCopies("female",skinVisible&&femaleBodyModelId==="base-female-v1");
- for(const [id,model] of femaleStaticModels)model.scene.visible=skinVisible&&id===femaleBodyModelId;
+ for(const [id,model] of femaleStaticModels){const visible=skinVisible&&id===femaleBodyModelId;model.scene.visible=visible;if(creatorActive&&visible)for(const mesh of model.visibleMeshes||[])mesh.visible=false;}
  if(femaleAppearance){
   const accessoryVisible=femaleBodyModelId==="base-female-v1"||femaleBodyModelId==="female-overlay-v1";
   femaleAppearance.roots.hair.visible=activeSection==="female"&&accessoryVisible;
