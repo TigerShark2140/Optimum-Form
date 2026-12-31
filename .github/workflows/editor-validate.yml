@@ -18,6 +18,7 @@ on:
       - 'tests/mobile-triangle-skin-painter.test.mjs'
       - 'tests/model-creator-body-components.test.mjs'
       - 'tests/task204-created-part-filters.test.mjs'
+      - 'tests/part-geometry-storage.test.mjs'
       - 'tests/task4-assembly-save-restore.test.mjs'
       - 'tests/task4-boolean-weld.test.mjs'
       - 'tests/staging-saved-parts.test.mjs'
@@ -88,7 +89,7 @@ jobs:
             tests/mobile-triangle-skin-painter.test.mjs \
             tests/model-creator-body-components.test.mjs \
             tests/task204-created-part-filters.test.mjs \
-            tests/task4-assembly-save-restore.test.mjs \
+            tests/part-geometry-storage.test.mjs \\\n            tests/task4-assembly-save-restore.test.mjs \\
             tests/task4-boolean-weld.test.mjs \
             tests/body-component-shared-rig-compatibility.test.mjs \
             tests/body-rig-retarget.test.mjs \
