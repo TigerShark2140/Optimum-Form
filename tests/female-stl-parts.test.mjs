@@ -119,9 +119,11 @@ test("Female skin appearance changes cannot cancel an in-progress Parts & Appare
   assert.match(main, /if\(activeSection==="parts"\)return;\s*if\(value==="none"\)\{femaleAnatomyLoadSequence\+\+/);
 });
 
-test("Female STL empty-state synchronization keeps its independent preview root visible", async () => {
+test("Female STL visibility survives Parts empty-state synchronization without exposing the Male mount", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /femalePartsRoot\.visible=femaleSTL&&!partsBoneView/);
+  assert.match(main, /femalePartsRoot\.visible=!empty&&femaleSTL&&!partsBoneView&&femalePartsRoot\.children\.some/);
+  assert.match(main, /if\(femaleSTL\)externalAnatomyRoot\.visible=false/);
   assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&!femaleSTL&&!partsBoneView/);
   assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
 });
