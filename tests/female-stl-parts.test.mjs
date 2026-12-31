@@ -112,3 +112,11 @@ test("switching STL targets hides and clears the previous mesh until the selecte
   assert.match(main, /mesh\.userData\.stlCatalogId=item\.id/);
   assert.match(main, /mesh\.userData\?\.stlCatalogId===target/);
 });
+
+test("Female skin appearance changes cannot cancel an in-progress Parts & Apparel STL load", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /let partsSTLLoadSequence=0,femaleAnatomyLoadSequence=0/);
+  assert.match(main, /const workspaceLoad=activeSection==="parts",sequence=workspaceLoad\?\+\+partsSTLLoadSequence:\+\+femaleAnatomyLoadSequence/);
+  assert.match(main, /workspaceLoad\?\(sequence!==partsSTLLoadSequence\|\|activeSection!=="parts"\|\|partsTargetSelect\?\.value!==item\.id\):\(sequence!==femaleAnatomyLoadSequence\|\|activeSection==="parts"\)/);
+  assert.match(main, /if\(activeSection==="parts"\)return;\s*if\(value==="none"\)\{femaleAnatomyLoadSequence\+\+/);
+});
