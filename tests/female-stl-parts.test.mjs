@@ -136,3 +136,14 @@ test("an explicit Female STL selection cannot be replaced by a remembered appear
   assert.match(main, /femaleSTL\?"FEMALE STL PART · PARTS & APPAREL"/);
   assert.match(main, /femaleSTL\?"Female STL viewer ready"/);
 });
+
+test("appearance previews cannot hide or replace an explicitly selected Female STL in Parts & Apparel", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  const start = main.indexOf("function updatePartsAppearancePreview(detail)");
+  const end = main.indexOf("function ", start + 10);
+  assert.ok(start >= 0 && end > start, "appearance preview handler must be present");
+  const preview = main.slice(start, end);
+  assert.match(preview, /if\\(activeSection===\"parts\"&&\\(partsTargetSelect\\?\\.value\\|\\|\"none\"\\)\\.startsWith\\(\"stl-\"\\)\\)\\{applyPartsVisibility\\(\\);return;\\}/);
+  assert.match(main, /function applyPartsVisibility\\(\\)[\\s\\S]*?externalAnatomyRoot\\.visible=target!==\"none\"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&stlTarget&&!partsBoneView/);
+  assert.match(main, /if\\(partsTargetSelect\\.value===item\\.id\\)externalAnatomyRoot\\.visible=true/);
+});
