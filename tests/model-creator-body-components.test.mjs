@@ -147,7 +147,8 @@ test("Model Creator removes obsolete separate skin and skeleton selector handler
 
 test("Model Creator prevents model-family changes during a skin-library build",()=>{
  assert.match(main,/const finishBuild=\(\)=>\{modelCreatorBuildInProgress=false;if\(selector\)selector\.disabled=false;if\(rebuildButton\)rebuildButton\.disabled=false;\}/);
- assert.match(main,/if\(selector\)selector\.disabled=true;if\(rebuildButton\)rebuildButton\.disabled=true/);
+ assert.match(main,/if\(selector\)selector\.disabled=true;if\(rebuildButton\)rebuildButton\.disabled=true;tabs\.forEach\(tab=>tab\.disabled=true\)/);
+ assert.match(main,/modelCreatorBuildInProgress\)return;\s*const roots=activeSection/);
  assert.match(main,/finishBuild\(\);return true/);
  assert.match(main,/finishBuild\(\);\s*if\(status&&!status\.textContent\.startsWith/);
 });
