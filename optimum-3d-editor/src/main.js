@@ -670,6 +670,8 @@ function verifyPartsViewerRender(object,kind,target,name=""){
  }));
 }
 function updatePartsAppearancePreview(detail){
+ if(activeSection==="parts"&&(partsTargetSelect?.value||"none").startsWith("stl-")){applyPartsVisibility();return;}
+
  const sex=detail.sex==="female"?"female":"male",kind=detail.kind==="clothingColor"?(partsPreviewSelection.kind||"clothing"):detail.kind;
  const value=detail.kind==="clothingColor"?partsPreviewSelection.value:detail.value;
  partsPreviewSelection={sex,kind,value};
