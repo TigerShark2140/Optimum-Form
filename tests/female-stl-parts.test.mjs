@@ -106,7 +106,7 @@ test("newly saved packed STL parts are discoverable and framed when restored", a
 
 test("switching STL targets hides and clears the previous mesh until the selected file is attached", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
-  assert.match(main, /otherRoot\.visible=false;partRoot\.visible=false;\s*partRoot\.traverse\(object=>\{if\(object\.geometry\)object\.geometry\.dispose\(\)/);
+  assert.match(main, /if\(otherRoot\)otherRoot\.visible=false;partRoot\.visible=false;\s*partRoot\.traverse\(object=>\{if\(object\.geometry\)object\.geometry\.dispose\(\)/);
   assert.match(main, /mesh\.userData\.stlCatalogId=item\.id/);
   assert.match(main, /mesh\.userData\?\.stlCatalogId===target/);
 });
