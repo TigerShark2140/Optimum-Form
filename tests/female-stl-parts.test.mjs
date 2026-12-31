@@ -160,6 +160,7 @@ test("Male and Female STL Add Part selections stay in their current model tab an
   assert.match(stlHandler, /if\(\(item\.sex\|\|"male"\)!==activeSection\)/);
   assert.match(stlHandler, /await selectFemaleAnatomy\(item\.id\)/);
   assert.match(stlHandler, /await loadSTLIntoPartsWorkspace\(item\)/);
+  assert.match(stlHandler, /if\(target==="assembly"\)\{\s*viewerPartsSex=item\.sex\|\|"male"/);
   const modelTabRoute = stlHandler.indexOf('if(activeSection==="male"||activeSection==="female")');
   const partsTabSwitch = stlHandler.indexOf('if(activeSection!=="parts")$("#parts-tab")?.click()');
   assert.ok(modelTabRoute >= 0 && partsTabSwitch > modelTabRoute, "model-tab routing must return before the Parts & Apparel fallback");
