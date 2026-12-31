@@ -85,16 +85,21 @@ test("female STL target loading is race-safe, visible, and framed to the actual 
   assert.match(main, /if\(target\.startsWith\("stl-"\)\|\|target==="external"\)framePartsObject\(selectedRoot\)/);
   assert.match(main, /function framePartsObject\(object\)/);
   assert.match(main, /const horizontalFov=2\*Math\.atan\(Math\.tan\(verticalFov\/2\)\*aspect\)/);
-  assert.match(main, /camera\.near=Math\.max\(\.001,distance\/10000\);camera\.far=Math\.max\(1000,distance\*30\)/);
+  assert.match(main, /camera\.near=Math\.max\(\.00001,distance\/10000\);camera\.far=Math\.max\(1000,distance\*100\)/);
+  assert.match(main, /controls\.minDistance=Math\.max\(\.000001,distance\*\.01\)/);
+  assert.match(main, /controls\.maxDistance=Math\.max\(6,distance\*100\)/);
+  assert.match(main, /function verifyPartsViewerRender\(object,kind,target,name=""/);
+  assert.match(main, /trianglesRendered:triangles,drawCalls:calls,inFrustum,centerOnScreen/);
+  assert.match(main, /verifyPartsViewerRender\(stlMeshes\[0\],"stl",target/);
   assert.match(main, /Female STL loaded · /);
-  assert.match(main, /window\.__optimumPartsViewerDebug=\{kind:"stl"/);
+  assert.match(main, /window\.__optimumPartsViewerDebug=\{kind,target,name,meshCount,trianglesRendered:triangles/);
 });
 
 test("newly saved packed STL parts are discoverable and framed when restored", async () => {
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /record\.geometry\?\.positions\?\.length\|\|record\.geometry\?\.packed\?\.positions\?\.length/);
   assert.match(main, /group\.visible=true;group\.traverse\(object=>\{if\(object\.isMesh\)\{object\.visible=true;object\.frustumCulled=false;object\.renderOrder=20;\}\}\);combinedPartGroups\.push\(group\)/);
-  assert.match(main, /if\(activeSection==="parts"\)\{framePartsObject\(group\);const bounds=new THREE\.Box3\(\)\.setFromObject\(group\)/);
+  assert.match(main, /verifyPartsViewerRender\(group,"created-part",partsTargetSelect\.value,record\.name\)/);
   assert.match(main, /Could not decode saved part/);
   assert.match(main, /savedGeometry\.positions\.some\(value=>!Number\.isFinite\(value\)\)/);
   assert.match(main, /material\.polygonOffset=true;material\.polygonOffsetFactor=-1;material\.polygonOffsetUnits=-1/);
