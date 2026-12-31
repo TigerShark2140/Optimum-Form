@@ -22,9 +22,10 @@ test("assembly weld is required before a named part can be saved", () => {
   assert.match(save, /3500000/);
 });
 
+test("compact save uses a byte budget instead of a fixed vertex-count cutoff",()=>{\n const save=main.slice(main.indexOf("function saveCombinedPart()"),main.indexOf("function loadCreatedPart()"));\n assert.doesNotMatch(save,/position\\.count>60000/);\n assert.match(save,/packedCharacters/);\n assert.match(save,/retainedLength\\+JSON\\.stringify\\(recordBase\\)\\.length\\+packedCharacters\\+256>3500000/);\n assert.match(save,/packed:packWeldedGeometry/);\n});\n\n
 test("saved welded parts preserve category, target and triangle geometry", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
-  assert.match(save, /category,sex,target,modelId,anchorBoneName:[\s\S]*?anchorTransform:[\s\S]*?packed:packWeldedGeometry\(/);
+  assert.match(save, /const recordBase=\{version:7,name,category,sex,target,modelId,anchorBoneName:[\s\S]*?geometry:\{\.\.\.colorData,skeletonBoneNames\}/);
   assert.match(save, /p\.target===partsTargetSelect\.value/);
   assert.match(save, /triangleCount:position\.count\/3/);
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
