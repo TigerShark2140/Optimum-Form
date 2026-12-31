@@ -1488,12 +1488,6 @@ const maleSTLPartCatalog=[
  {id:"stl-male-127818-surface",file:"We_Are_Beautiful_–_127818-PSRX-1_–_surface.stl",label:"127818 · PSRX surface",folder:"../../"},
  {id:"stl-male-842635-solid",file:"We_Are_Beautiful_–_842635-PSNN-1_–_solid.stl",label:"842635 · PSNN solid",folder:"../../"}
 ];
-const stlPartOptionsGroup=document.createElement("optgroup");
-stlPartOptionsGroup.label="Male STL parts · converted on selection";
-maleSTLPartCatalog.forEach(item=>{
- const option=document.createElement("option");option.value=item.id;option.textContent=item.label;stlPartOptionsGroup.append(option);
-});
-partsTargetSelect?.append(stlPartOptionsGroup);
 const femaleSTLPartCatalog=[
  {id:"stl-female-191644-vunn",file:"We_Are_Beautiful_–_191644-VUNN-1_–_solid.stl",label:"191644 · VUNN solid",sex:"female",folder:"female-parts"},
  {id:"stl-female-224629-vlan",file:"We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",label:"224629 · VLAN surface",sex:"female",folder:"female-parts"},
@@ -1516,14 +1510,17 @@ const femaleSTLPartCatalog=[
  {id:"stl-female-883440-vlan",file:"We_Are_Beautiful_–_883440-VLAN-1_–_surface.stl",label:"883440 · VLAN surface",sex:"female",folder:"female-parts"},
  {id:"stl-female-883440-vlsn",file:"We_Are_Beautiful_–_883440-VLSN-1_–_surface.stl",label:"883440 · VLSN surface",sex:"female",folder:"female-parts"}
 ];
-const femaleSTLPartOptionsGroup=document.createElement("optgroup");
-femaleSTLPartOptionsGroup.label="Female STL parts · converted on selection";
+const stlPartOptionsGroup=document.createElement("optgroup");
+stlPartOptionsGroup.label="Male + Female STL parts · shared catalogue";
+maleSTLPartCatalog.forEach(item=>{
+ const option=document.createElement("option");option.value=item.id;option.textContent="Male · "+item.label;stlPartOptionsGroup.append(option);
+});
 const femaleGenitaliaSelect=document.querySelector('[data-appearance-kind="genitalia"][data-appearance-sex="female"]');
 femaleSTLPartCatalog.forEach(item=>{
- const option=document.createElement("option");option.value=item.id;option.textContent=item.label;femaleSTLPartOptionsGroup.append(option);
+ const option=document.createElement("option");option.value=item.id;option.textContent="Female · "+item.label;stlPartOptionsGroup.append(option);
  const appearanceOption=document.createElement("option");appearanceOption.value=item.id;appearanceOption.textContent=item.label;femaleGenitaliaSelect?.append(appearanceOption);
 });
-partsTargetSelect?.append(femaleSTLPartOptionsGroup);
+partsTargetSelect?.append(stlPartOptionsGroup);
 refreshViewerPartSelectors(activeSection==="female"?"female":"male");
 let partsSTLLoadSequence=0,femaleAnatomyLoadSequence=0;
 function disposeSTLMesh(mesh){
