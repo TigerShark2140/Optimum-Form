@@ -97,7 +97,7 @@ test("previously unlisted root-level male STL files are selectable", () => {
 });
 
 test("female STL Parts preview uses its independent root while preserving the original Male STL root", () => {
-  assert.ok(main.includes('const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?externalAnatomyRoot:(item.sex==="female"?femalePartsRoot:externalAnatomyRoot);'));
+  assert.ok(main.includes('const workspaceLoad=activeSection==="parts",sequence=workspaceLoad?++partsSTLLoadSequence:++femaleAnatomyLoadSequence,partRoot=workspaceLoad?partsSTLRoot:(item.sex==="female"?femalePartsRoot:externalAnatomyRoot);'));
   assert.ok(main.includes('if(partsTargetSelect.value.startsWith("stl-female-"))return externalAnatomyRoot;'));
   assert.ok(main.includes('femalePartsRoot.visible=false;'));
   assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
