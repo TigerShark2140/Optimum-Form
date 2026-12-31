@@ -199,3 +199,17 @@ test("created custom parts are not blocked by saved model-version metadata in ac
   assert.match(created, /if\(record\.anchorBoneName&&!anchorBone\)/);
   assert.match(created, /The saved attachment bone is not available on this model/);
 });
+
+
+test("active model attachment accepts packed created-part geometry and restores vertex colours", () => {
+  const start = js.indexOf('$("#model-part-attach")?.addEventListener');
+  const end = js.indexOf('$("#model-part-unselect")', start);
+  const handler = js.slice(start, end);
+  const createdStart = handler.indexOf('if(choice.startsWith("created:"))');
+  const createdEnd = handler.indexOf('const saved=readPartsSaves()', createdStart);
+  const created = handler.slice(createdStart, createdEnd);
+  assert.match(created, /record\.geometry\?\.packed\?\.positions/);
+  assert.match(created, /unpackWeldedGeometry\(record\.geometry\)/);
+  assert.match(created, /decodedGeometry\.colors/);
+  assert.match(created, /new Float32BufferAttribute\(decodedGeometry\.positions,3\)/);
+});
