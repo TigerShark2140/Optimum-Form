@@ -4196,7 +4196,7 @@ async function buildModelCreatorComponents(){
 }
 document.querySelector("#creator-split-model")?.addEventListener("click",buildModelCreatorComponents);
 canvas.addEventListener("click",event=>{
- if(activeSection!=="model-creator"||activeLayer!=="skin"||document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")!=="true")return;
+ if(activeLayer!=="skin"||document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")!=="true")return;
  const roots=document.querySelector("#creator-skeleton-select")?.value==="female"?femaleRoot:maleRoot;
  roots.updateMatrixWorld(true);camera.updateMatrixWorld(true);
  const skeletonMeshes=[];roots.traverse(object=>{if(object.isMesh&&object.userData?.skeletonLayer&&object.visible)skeletonMeshes.push(object);});
