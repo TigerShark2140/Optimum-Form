@@ -124,7 +124,7 @@ test("Female STL visibility survives Parts empty-state synchronization without e
   assert.match(main, /femalePartsRoot\.visible=false/);
   assert.match(main, /externalAnatomyRoot\.visible=!empty&&!assembly&&target!=="female-body"&&!partsBoneView&&\(target\.startsWith\("stl-male-"\)\|\|femaleSTL\)/);
   assert.match(main, /Both sexes use the proven shared external-anatomy mount in Parts & Apparel/);
-  assert.match(main, /externalAnatomyRoot\.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView/);
+  assert.ok(main.includes('externalAnatomyRoot.visible=target!=="none"&&!assembly&&!legacySelected&&!maleBody&&!femaleBody&&target.startsWith("stl-")&&!partsBoneView;'));
   assert.match(main, /rootVisible:!!root\.visible,rootChildCount:root\.children\.length,partsBoneView/);
 });
 
