@@ -11,11 +11,11 @@ test("welded custom-part Save Changes serializes painted vertex colours and mate
   assert.ok(start >= 0 && end > start, "combined-part save function must be present");
   const save = main.slice(start, end);
   assert.match(save, /getAttribute\("color"\)/);
-  assert.match(save, /colors:Array\.from\(color\.array\)/);
+  assert.match(save, /colors:color\?\.array\|\|null/);
   assert.match(save, /colorItemSize:color\.itemSize/);
   assert.match(save, /colorNormalized:!!color\.normalized/);
   assert.match(save, /colorArrayType:color\.array\.constructor\.name/);
-  assert.match(save, /materials:captureBodyComponentMaterials\(welded\)/);
+  assert.match(save, /materials=captureBodyComponentMaterials\(welded\)/);
   assert.match(save, /localStorage\.setItem\(partsCreatedKey,serialized\)/);
 });
 
@@ -24,10 +24,10 @@ test("reloading a welded custom part restores its saved vertex colours and mater
   const end = main.indexOf("function selectPartsMesh", start);
   assert.ok(start >= 0 && end > start, "created-part loader must be present");
   const load = main.slice(start, end);
-  assert.match(load, /record\.geometry\.colors!==undefined/);
+  assert.match(load, /savedGeometry\.colors!==null/);
   assert.match(load, /colorTypes\[record\.geometry\.colorArrayType\]/);
-  assert.match(load, /record\.geometry\.colors\.length!==geometry\.getAttribute\("position"\)\.count\*itemSize/);
-  assert.match(load, /new THREE\.BufferAttribute\(new ColorArray\(record\.geometry\.colors\),itemSize,!!record\.geometry\.colorNormalized\)/);
+  assert.match(load, /savedGeometry\.colors\.length!==geometry\.getAttribute\("position"\)\.count\*itemSize/);
+  assert.match(load, /new THREE\.BufferAttribute\(new ColorArray\(savedGeometry\.colors\),itemSize,!!record\.geometry\.colorNormalized\)/);
   assert.match(load, /restoreBodyComponentMaterials\(mesh,record\.materials\)/);
   assert.match(load, /item\.vertexColors=true;item\.color\?\.set\("#ffffff"\)/);
 });

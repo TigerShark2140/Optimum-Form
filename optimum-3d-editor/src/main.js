@@ -3,6 +3,7 @@ import { buildBodyRigRetargetPlan } from "./body-rig-retarget.js?v=1";
 import { remapNativeSkinIndices } from "./native-skin-rig-retarget.js?v=2";
 import { fitMaleFigureStudyRestPose } from "./male-figure-study-rig-fit.js?v=2";
 import { weldAssemblyMeshes } from "./boolean-union.js?v=4";
+import { packWeldedGeometry, unpackWeldedGeometry } from "./part-geometry-storage.js?v=1";
 import { getGroupToRigRootBindMatrix } from "./rig-root-transform.js?v=1";
 import { buildExternalAnatomy } from "./external-anatomy.js?v=19";
 import { createAppearanceSet } from "./appearance-renderer.js?v=29";
@@ -2295,19 +2296,24 @@ function saveCombinedPart(){
  const welded=group.children.find(child=>child.isMesh&&child.userData?.isWeldedPart);
  const position=welded?.geometry?.getAttribute("position");
  if(!welded||!position){partsMessage("The welded mesh is missing. Weld the assembly again before saving.");return;}
- if(position.count>60000){partsMessage("This welded mesh is too large to save reliably on this device. Reduce its detail and try again.");return;}
  const category=partsNewPartCategory?.value||"";
  if(!category){partsMessage("Choose a category before saving this part.");partsNewPartCategory?.focus();return;}
- try{const sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",modelId=sex==="male"?maleBodyModelId:sex==="female"?femaleBodyModelId:"",color=welded.geometry.getAttribute("color"),colorData=color?{colors:Array.from(color.array),colorItemSize:color.itemSize,colorNormalized:!!color.normalized,colorArrayType:color.array.constructor.name}:{};const record={version:7,name,category,sex,target,modelId,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{positions:Array.from(position.array),...colorData,...(welded.isSkinnedMesh?{skinIndices:Array.from(welded.geometry.getAttribute("skinIndex").array),skinWeights:Array.from(welded.geometry.getAttribute("skinWeight").array),skeletonBoneNames:welded.skeleton.bones.map(bone=>bone.name)}:{})},materials:captureBodyComponentMaterials(welded),triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
-  const parts=readCreatedParts(),old=parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===partsTargetSelect.value);
-  if(old>=0)parts[old]=record;else parts.push(record);
-  const serialized=JSON.stringify(parts);
+ try{
+  const sex=target==="male-body"||target==="legacy-1"?"male":target==="female-body"?"female":"other",modelId=sex==="male"?maleBodyModelId:sex==="female"?femaleBodyModelId:"",color=welded.geometry.getAttribute("color"),skinIndices=welded.isSkinnedMesh?welded.geometry.getAttribute("skinIndex").array:null,skinWeights=welded.isSkinnedMesh?welded.geometry.getAttribute("skinWeight").array:null,skeletonBoneNames=welded.isSkinnedMesh?welded.skeleton.bones.map(bone=>bone.name):[],materials=captureBodyComponentMaterials(welded),colorData=color?{colorItemSize:color.itemSize,colorNormalized:!!color.normalized,colorArrayType:color.array.constructor.name}:{};
+  const currentParts=readCreatedParts(),old=currentParts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target),retainedLength=JSON.stringify(currentParts.filter((part,index)=>index!==old)).length;
+  const packedCharacters=[position.array,color?.array,skinIndices,skinWeights].filter(Boolean).reduce((total,array)=>total+4*Math.ceil(array.byteLength/3),0);
+  const recordBase={version:7,name,category,sex,target,modelId,anchorBoneName:group.userData.anchorBoneName||"",anchorCategory:group.userData.anchorCategory||category,anchorTransform:group.userData.anchorBoneName?{position:group.position.toArray(),quaternion:group.quaternion.toArray(),scale:group.scale.toArray()}:null,geometry:{...colorData,skeletonBoneNames},materials,triangleCount:position.count/3,sourceCount:group.userData.weldedSourceCount||0};
+  if(retainedLength+JSON.stringify(recordBase).length+packedCharacters+256>3500000){partsMessage("This saved part would exceed the safe on-device storage limit, even in compact form. Remove more faces or reduce its detail before saving.");return;}
+  const record={...recordBase,geometry:{...recordBase.geometry,packed:packWeldedGeometry({positions:position.array,colors:color?.array||null,skinIndices,skinWeights})}};
+  if(old>=0)currentParts[old]=record;else currentParts.push(record);
+  const serialized=JSON.stringify(currentParts);
   if(serialized.length>3500000){partsMessage("This saved part would exceed the safe local storage limit. Reduce the mesh detail before saving.");return;}
-  localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(parts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target));window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” under "+category.replace(/-/g," ")+" on this device. Original library parts remain available.");}
- catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
+  localStorage.setItem(partsCreatedKey,serialized);populateCreatedParts();partsCreatedSelect.value=String(currentParts.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()&&(p.category||"body-parts")===category&&p.target===target));window.dispatchEvent(new Event("optimum-created-parts-updated"));partsMessage("Saved “"+name+"” under "+category.replace(/-/g," ")+" on this device. Original library parts remain available.");
+ }catch(error){partsMessage("Could not save this part on this device: "+(error?.message||String(error)));}
 }
 function loadCreatedPart(){
  const record=readCreatedParts()[Number(partsCreatedSelect?.value)];
+ const savedGeometry=unpackWeldedGeometry(record?.geometry);
  if(!record||!getPartsRoot()){partsMessage("Select a saved part and an editing target first.");return;}
  const standaloneAssembly=partsTargetSelect.value==="assembly";
  if(!standaloneAssembly&&record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
@@ -2317,19 +2323,19 @@ function loadCreatedPart(){
  const anchorBone=!standaloneAssembly&&record.anchorBoneName?resolveCategoryAnchorBone(root,record.anchorCategory||record.category,record.anchorBoneName):null;
  if(!standaloneAssembly&&record.anchorBoneName&&!anchorBone){partsMessage("The saved attachment bone is not available on this model.");return;}
  const group=new THREE.Group();group.name=record.name;group.userData={isCombinedPart:true,anchorBoneName:standaloneAssembly?"":record.anchorBoneName||"",anchorCategory:record.anchorCategory||record.category||"other",anchorTarget:!standaloneAssembly&&record.anchorBoneName?partsTargetSelect.value:"",anchorModelId:standaloneAssembly?"":record.modelId||""};
- (record.geometry?.skinIndices?root:(anchorBone||root)).add(group);if(record.anchorTransform){group.position.fromArray(record.anchorTransform.position||[0,0,0]);group.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);group.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}
- if(record.geometry?.positions?.length){
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));if(record.geometry.colors!==undefined){const colorTypes={Uint8Array,Uint8ClampedArray,Uint16Array,Uint32Array,Int8Array,Int16Array,Int32Array,Float32Array,Float64Array},ColorArray=colorTypes[record.geometry.colorArrayType],itemSize=record.geometry.colorItemSize;if(!ColorArray||!Number.isInteger(itemSize)||itemSize<3||itemSize>4||!Array.isArray(record.geometry.colors)||record.geometry.colors.length!==geometry.getAttribute("position").count*itemSize){partsMessage("The saved part colour data is incomplete or unsupported. The part was not loaded.");return;}geometry.setAttribute("color",new THREE.BufferAttribute(new ColorArray(record.geometry.colors),itemSize,!!record.geometry.colorNormalized));}geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ (savedGeometry.skinIndices?root:(anchorBone||root)).add(group);if(record.anchorTransform){group.position.fromArray(record.anchorTransform.position||[0,0,0]);group.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);group.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}
+ if(savedGeometry.positions?.length){
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(savedGeometry.positions,3));if(savedGeometry.colors!==null){const colorTypes={Uint8Array,Uint8ClampedArray,Uint16Array,Uint32Array,Int8Array,Int16Array,Int32Array,Float32Array,Float64Array},ColorArray=colorTypes[record.geometry.colorArrayType],itemSize=record.geometry.colorItemSize;if(!ColorArray||!Number.isInteger(itemSize)||itemSize<3||itemSize>4||!(ArrayBuffer.isView(savedGeometry.colors)||Array.isArray(savedGeometry.colors))||savedGeometry.colors.length!==geometry.getAttribute("position").count*itemSize){partsMessage("The saved part colour data is incomplete or unsupported. The part was not loaded.");return;}geometry.setAttribute("color",new THREE.BufferAttribute(new ColorArray(savedGeometry.colors),itemSize,!!record.geometry.colorNormalized));}geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
   const material=source?(Array.isArray(source.material)?source.material[0].clone():source.material.clone()):new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
   let mesh,loadedSkeleton=null;
-  if(record.geometry.skinIndices&&record.geometry.skinWeights){
+  if(savedGeometry.skinIndices&&savedGeometry.skinWeights){
    const skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||getPartsMeshes(root).find(item=>item.isSkinnedMesh&&item.skeleton)?.skeleton||null;
    const boneNames=skeleton?.bones?.map(bone=>bone.name)||[];
    if(!skeleton||JSON.stringify(boneNames)!==JSON.stringify(record.geometry.skeletonBoneNames||[])){partsMessage("This saved welded part uses a different skeleton. Select its original model version before loading.");return;}
-   if(record.geometry.skinIndices.length!==geometry.getAttribute("position").count*4||record.geometry.skinWeights.length!==record.geometry.skinIndices.length){partsMessage("The saved skin-weight data is incomplete. The part was not loaded.");return;}
-   geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(record.geometry.skinIndices,4));
-   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(record.geometry.skinWeights,4));
+   if(savedGeometry.skinIndices.length!==geometry.getAttribute("position").count*4||savedGeometry.skinWeights.length!==savedGeometry.skinIndices.length){partsMessage("The saved skin-weight data is incomplete. The part was not loaded.");return;}
+   geometry.setAttribute("skinIndex",new THREE.Uint16BufferAttribute(savedGeometry.skinIndices,4));
+   geometry.setAttribute("skinWeight",new THREE.Float32BufferAttribute(savedGeometry.skinWeights,4));
    loadedSkeleton=skeleton;mesh=new THREE.SkinnedMesh(geometry,material);mesh.frustumCulled=false;
   }else mesh=new THREE.Mesh(geometry,material);
   restoreBodyComponentMaterials(mesh,record.materials);if(geometry.getAttribute("color"))for(const item of (Array.isArray(mesh.material)?mesh.material:[mesh.material]))if(item){item.vertexColors=true;item.color?.set("#ffffff");item.needsUpdate=true;}mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;

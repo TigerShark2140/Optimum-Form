@@ -107,7 +107,7 @@ export async function weldAssemblyMeshes(THREE,group,{skeleton=null,staticBoneIn
    if(reference&&(!matricesMatch(mesh.bindMatrix,reference.bindMatrix)||!matricesMatch(mesh.bindMatrixInverse,reference.bindMatrixInverse)))return{valid:false,reason:"The articulated pieces use different mesh bind matrices. Rebind them to the same neutral rig-root pose before welding; nothing was changed."};
   }
   triangleCount+=source.index?source.index.count/3:positions.count/3;
-  if(triangleCount>20000)return{valid:false,reason:"This assembly is too detailed for a safe on-device weld (20,000-triangle limit). Reduce the number of pieces or simplify their geometry first."};
+  if(triangleCount>20000)return{valid:false,reason:"This assembly has "+triangleCount+" remaining input triangles, above the safe on-device weld limit of 20000. Remove more faces or reduce the source detail, then weld again. The original pieces have been kept unchanged."};
   const relative=new THREE.Matrix4().multiplyMatrices(inverseGroup,mesh.matrixWorld),geometry=source.clone();
   geometry.applyMatrix4(relative);
   if(!geometry.getAttribute("normal"))geometry.computeVertexNormals();

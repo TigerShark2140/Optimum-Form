@@ -59,7 +59,7 @@ test("New part/model category and title occupy rows eight and nine of the Contro
   assert.match(main, /const setModelSaveStatus=message=>\{if\(modelStatus\)modelStatus\.textContent=message;const centreStatus=\$\("#control-centre-status"\);if\(centreStatus\)centreStatus\.textContent=message;\};/);
   assert.match(main, /try\{const rows=profileStore\(\),section=activeSection,found=rows\.findIndex\(x=>x\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&x\.section===section\),payload=captureModelProfile\(name\);/);
   assert.match(main, /try\{const saves=readPartsSaves\(\),existing=saves\.findIndex/);
-  assert.match(main, /try\{const sex=target===\"male-body\"\|\|target===\"legacy-1\"\?\"male\"/);
+  assert.match(main, /const sex=target==="male-body"\|\|target==="legacy-1"\?"male"/);
   assert.match(main, /if\(isMainBodyPartsTarget\(\)&&selectedPartMesh\?\.userData\?\.modelEditCopy\)\{saveSelectedBodyComponent\(\);return;\}/);
   assert.match(main, /if\(isCombined\)\{saveCombinedPart\(\);return;\}/);
 });

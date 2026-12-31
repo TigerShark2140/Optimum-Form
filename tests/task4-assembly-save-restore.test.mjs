@@ -22,10 +22,19 @@ test("assembly weld is required before a named part can be saved", () => {
   assert.match(save, /3500000/);
 });
 
+test("compact save uses a byte budget instead of a fixed vertex-count cutoff",()=>{
+ const save=main.slice(main.indexOf("function saveCombinedPart()"),main.indexOf("function loadCreatedPart()"));
+ assert.doesNotMatch(save,/position\\.count>60000/);
+ assert.match(save,/packedCharacters/);
+ assert.match(save,/retainedLength/);
+ assert.match(save,/packed:packWeldedGeometry/);
+});
+
+
 test("saved welded parts preserve category, target and triangle geometry", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
-  assert.match(save, /category,sex,target,modelId,anchorBoneName:[\s\S]*?anchorTransform:[\s\S]*?geometry:\{positions:Array\.from\(position\.array\),\.\.\.colorData,\.\.\.\(/);
-  assert.match(save, /p\.target===partsTargetSelect\.value/);
+  assert.match(save, /const recordBase=\{version:7,name,category,sex,target,modelId,anchorBoneName:[\s\S]*?geometry:\{\.\.\.colorData,skeletonBoneNames\}/);
+  assert.match(save, /p\.target===target/);
   assert.match(save, /triangleCount:position\.count\/3/);
   assert.match(save, /sourceCount:group\.userData\.weldedSourceCount/);
   assert.match(save, /anchorBoneName:group\.userData\.anchorBoneName/);
@@ -34,7 +43,7 @@ test("saved welded parts preserve category, target and triangle geometry", () =>
 test("saved welded parts reload only to their original target as one editable mesh", () => {
   const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
   assert.match(load, /record\.target!==partsTargetSelect\.value/);
-  assert.match(load, /new THREE\.Float32BufferAttribute\(record\.geometry\.positions,3\)/);
+  assert.match(load, /unpackWeldedGeometry\(record\?\.geometry\)[\s\S]*?new THREE\.Float32BufferAttribute\(savedGeometry\.positions,3\)/);
   assert.match(load, /isWeldedPart:true,isIndependentDuplicate:true/);
   assert.match(load, /group\.userData\.meshUnionComplete=true/);
   assert.match(load, /combinedPartGroups\.push\(group\)/);
@@ -42,7 +51,7 @@ test("saved welded parts reload only to their original target as one editable me
 
 test("same-named saved parts remain independent across male and female targets", () => {
   const save = main.slice(main.indexOf("function saveCombinedPart()"), main.indexOf("function loadCreatedPart()"));
-  assert.match(save, /p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)[\s\S]*?\(p\.category\|\|"body-parts"\)===category[\s\S]*?p\.target===partsTargetSelect\.value/);
+  assert.match(save, /p\.target===target/);
 });
 
 test("category-based welding anchors genitalia to the pelvis and preserves its placed transform", () => {
@@ -62,7 +71,7 @@ test("category-based welding anchors genitalia to the pelvis and preserves its p
 test("saved category-bound welded parts restore their exact bone-local transform", () => {
   const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
   assert.match(load, /resolveCategoryAnchorBone\(root,record\.anchorCategory\|\|record\.category,record\.anchorBoneName\)/);
-  assert.match(load, /\(record\.geometry\?\.skinIndices\?root:\(anchorBone\|\|root\)\)\.add\(group\)/);
+  assert.match(load, /\(savedGeometry\.skinIndices\?root:\(anchorBone\|\|root\)\)\.add\(group\)/);
   assert.match(load, /group\.position\.fromArray\(record\.anchorTransform\.position\|\|\[0,0,0\]\)/);
   assert.match(load, /group\.quaternion\.fromArray\(record\.anchorTransform\.quaternion\|\|\[0,0,0,1\]\)/);
   assert.match(load, /group\.scale\.fromArray\(record\.anchorTransform\.scale\|\|\[1,1,1\]\)/);
@@ -71,11 +80,11 @@ test("saved category-bound welded parts restore their exact bone-local transform
 test("saved welded skin preserves four influences and validates the original rig on restore",()=>{
  const save=main.slice(main.indexOf("function saveCombinedPart()"),main.indexOf("function loadCreatedPart()"));
  const load=main.slice(main.indexOf("function loadCreatedPart()"),main.indexOf("function selectPartsMesh("));
- assert.match(save,/skinIndices:Array\.from\(welded\.geometry\.getAttribute\("skinIndex"\)\.array\)/);
- assert.match(save,/skinWeights:Array\.from\(welded\.geometry\.getAttribute\("skinWeight"\)\.array\)/);
- assert.match(save,/skeletonBoneNames:welded\.skeleton\.bones\.map\(bone=>bone\.name\)/);
+ assert.match(save,/skinIndices=welded\.isSkinnedMesh\?welded\.geometry\.getAttribute\("skinIndex"\)\.array:null/);
+ assert.match(save,/skinWeights=welded\.isSkinnedMesh\?welded\.geometry\.getAttribute\("skinWeight"\)\.array:null/);
+ assert.match(save,/skeletonBoneNames=welded\.isSkinnedMesh\?welded\.skeleton\.bones\.map\(bone=>bone\.name\):\[\]/);
  assert.match(load,/JSON\.stringify\(boneNames\)!==JSON\.stringify\(record\.geometry\.skeletonBoneNames\|\|\[\]\)/);
  assert.match(load,/new THREE\.SkinnedMesh\(geometry,material\)/);
  assert.match(load,/mesh\.bind\(loadedSkeleton,mesh\.matrixWorld\.clone\(\)\)/);
- assert.match(load,/record\.geometry\?\.skinIndices\?root:\(anchorBone\|\|root\)/);
+ assert.match(load,/savedGeometry\.skinIndices\?root:\(anchorBone\|\|root\)/);
 });

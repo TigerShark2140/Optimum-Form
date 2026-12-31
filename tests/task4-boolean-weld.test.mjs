@@ -17,6 +17,19 @@ test("offline Boolean weld merges overlapping solids into one closed mesh",async
  assert.ok(result.geometry.getAttribute("position").count>0);
 });
 
+test("offline Boolean weld reports the exact remaining triangle count above the mobile safety limit",async()=>{
+ const group=new THREE.Group();
+ const detailed=new THREE.Mesh(new THREE.BoxGeometry(1,1,1,60,60,60),new THREE.MeshBasicMaterial());
+ const second=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());
+ const originalVertexCount=detailed.geometry.getAttribute("position").count;
+ group.add(detailed,second);group.updateMatrixWorld(true);
+ const result=await weldAssemblyMeshes(THREE,group);
+ assert.equal(result.valid,false);
+ assert.match(result.reason,/43200 remaining input triangles.*20000/i);
+ assert.equal(detailed.geometry.getAttribute("position").count,originalVertexCount);
+ assert.equal(group.children.length,2);
+});
+
 test("offline Boolean weld rejects separated solids instead of calling them welded",async()=>{
  const group=new THREE.Group();
  const a=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial());

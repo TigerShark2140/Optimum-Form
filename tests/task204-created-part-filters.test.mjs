@@ -47,5 +47,5 @@ test("created parts require an explicit category and do not collide across targe
   assert.match(main,/const category=partsNewPartCategory\?\.value\|\|""/);
   assert.match(main,/Choose a category before saving this part/);
   assert.match(main,/p\.target===target/);
-  assert.match(main,/p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&\(p\.category\|\|"body-parts"\)===category&&p\.target===partsTargetSelect\.value/);
+  assert.match(main,/currentParts\.findIndex\(p=>p\.name\.toLowerCase\(\)===name\.toLowerCase\(\)&&\(p\.category\|\|"body-parts"\)===category&&p\.target===target\)/);
 });
