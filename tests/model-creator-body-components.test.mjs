@@ -324,6 +324,11 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
  assert.match(html,/Tap a skeleton region/);
 });
 
+test("Task 30 reports progress as each compatible skin is prepared",()=>{
+ assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
+ assert.match(main,/Preparing "\+\(creatorSkinModelLabels\[id\]\|\|id\)\+" \+\("\+\(modelIndex\+1\)\+"\/"\+catalogIds\.length\)/);
+});
+
 test("Task 30 exposes all compatible skin models as region-specific component options",()=>{
  assert.match(html,/all four Male or all three Female skins/);
  assert.match(html,/Rebuild Skin Component Library/);
