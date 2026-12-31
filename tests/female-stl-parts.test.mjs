@@ -60,7 +60,9 @@ test("the STL conversion catalogue resolves male and female folders without mixi
   const main = await read("../optimum-3d-editor/src/main.js");
   assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
   assert.match(main, /new URL\("\.\/"\+folder\+"\/"\+encodeURIComponent\(item\.file\)/);
-  assert.match(main, /stlPartState:\(\)=>\{const target=partsTargetSelect\?\.value\|\|null,root=target\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
+  assert.match(main, /stlPartState:\(\)=>\{const requestedTarget=partsTargetSelect\?\.value\|\|null,root=requestedTarget\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
+  assert.match(main, /target=mesh\?\.userData\?\.stlCatalogId\|\|null,matchesSelection=!!mesh&&target===requestedTarget/);
+  assert.match(main, /loaded:matchesSelection,visible:matchesSelection&&!!mesh\.visible/);
 });
 
 
@@ -107,4 +109,11 @@ test("newly saved packed STL parts are discoverable and framed when restored", a
   assert.match(main, /Could not decode saved part/);
   assert.match(main, /savedGeometry\.positions\.some\(value=>!Number\.isFinite\(value\)\)/);
   assert.match(main, /material\.polygonOffset=true;material\.polygonOffsetFactor=-1;material\.polygonOffsetUnits=-1/);
+});
+
+test("switching STL targets hides and clears the previous mesh until the selected file is attached", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /otherRoot\.visible=false;partRoot\.visible=false;\s*partRoot\.traverse\(object=>\{if\(object\.geometry\)object\.geometry\.dispose\(\)/);
+  assert.match(main, /mesh\.userData\.stlCatalogId=item\.id/);
+  assert.match(main, /mesh\.userData\?\.stlCatalogId===target/);
 });
