@@ -4075,10 +4075,27 @@ function validateModelCreatorSkinCompatibility(){
  if(!masterSkeleton)issues.push("The approved "+sex+" master skeleton is not loaded.");
  if(!meshes.length)issues.push("The selected "+sex+" skin has no loaded skinned meshes.");
  for(const mesh of meshes){
-  if(!mesh.isSkinnedMesh||!mesh.skeleton){issues.push((mesh.name||"Skin mesh")+" is not rigged.");continue;}
-  const sharesMasterBones=!!masterSkeleton&&mesh.skeleton.bones.length===masterSkeleton.bones.length&&mesh.skeleton.bones.every((bone,index)=>bone===masterSkeleton.bones[index]);if(masterSkeleton&&mesh.skeleton!==masterSkeleton&&!sharesMasterBones)issues.push((mesh.name||"Skin mesh")+" is not bound to the approved "+sex+" skeleton.");
-  if(!mesh.geometry?.getAttribute("position")||!mesh.geometry?.getAttribute("skinIndex")||!mesh.geometry?.getAttribute("skinWeight"))issues.push((mesh.name||"Skin mesh")+" is missing required skinning attributes.");
-  if(masterSkeleton&&mesh.skeleton.bones.length!==masterSkeleton.bones.length)issues.push((mesh.name||"Skin mesh")+" has an incompatible bone count.");
+  const name=mesh.name||"Skin mesh",position=mesh.geometry?.getAttribute("position"),skinIndex=mesh.geometry?.getAttribute("skinIndex"),skinWeight=mesh.geometry?.getAttribute("skinWeight");
+  if(!mesh.isSkinnedMesh||!mesh.skeleton){issues.push(name+" is not rigged.");continue;}
+  const sharesMasterBones=!!masterSkeleton&&mesh.skeleton.bones.length===masterSkeleton.bones.length&&mesh.skeleton.bones.every((bone,index)=>bone===masterSkeleton.bones[index]);
+  if(masterSkeleton&&mesh.skeleton!==masterSkeleton&&!sharesMasterBones)issues.push(name+" is not bound to the approved "+sex+" skeleton.");
+  if(!position||!skinIndex||!skinWeight){issues.push(name+" is missing required skinning attributes.");continue;}
+  if(skinIndex.itemSize<4||skinWeight.itemSize<4||skinIndex.count!==position.count||skinWeight.count!==position.count){issues.push(name+" has incomplete or mismatched skinning attributes.");continue;}
+  const boneCount=mesh.skeleton.bones.length;let invalidIndices=0,invalidWeights=0,unweightedVertices=0;
+  for(let vertex=0;vertex<position.count;vertex++){
+   let totalWeight=0;
+   for(let slot=0;slot<4;slot++){
+    const index=slot===0?skinIndex.getX(vertex):slot===1?skinIndex.getY(vertex):slot===2?skinIndex.getZ(vertex):skinIndex.getW(vertex),weight=slot===0?skinWeight.getX(vertex):slot===1?skinWeight.getY(vertex):slot===2?skinWeight.getZ(vertex):skinWeight.getW(vertex);
+    if(!Number.isInteger(index)||index<0||index>=boneCount)invalidIndices++;
+    if(!Number.isFinite(weight)||weight<0)invalidWeights++;
+    else totalWeight+=weight;
+   }
+   if(!(totalWeight>1e-8))unweightedVertices++;
+  }
+  if(invalidIndices)issues.push(name+" has "+invalidIndices+" skin indices outside its skeleton.");
+  if(invalidWeights)issues.push(name+" has "+invalidWeights+" invalid skin weights.");
+  if(unweightedVertices)issues.push(name+" has "+unweightedVertices+" vertices with no usable skin weights.");
+  if(masterSkeleton&&mesh.skeleton.bones.length!==masterSkeleton.bones.length)issues.push(name+" has an incompatible bone count.");
  }
  return{compatible:issues.length===0,sex,masterBoneCount:masterSkeleton?.bones?.length||0,meshCount:meshes.length,issues};
 }
