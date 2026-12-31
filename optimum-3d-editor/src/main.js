@@ -4222,13 +4222,14 @@ async function buildModelCreatorComponents(){
   modelCreatorComponentKey=desiredKey;
   for(const [component,width] of Object.entries(restoredWidths))if(modelCreatorComponentMeshes.has(component)&&Number(width)!==1)applyModelCreatorComponentWidth(component,Number(width));
   if(isFemale){
-   if(femaleBodyModelId!==restoreId)await setFemaleBodyModel(restoreId);
-   if(femalePosingBody)femalePosingBody.scene.visible=true;
-   for(const model of femaleStaticModels.values())model.scene.visible=true;
+   if(femaleBodyModelId!==restoreId&&!await setFemaleBodyModel(restoreId))throw new Error("The original Female skin could not be restored after building the component library.");
+   // Keep only the selected source model active. Its split source meshes remain
+   // hidden; the integrated skeleton and selected region meshes stay visible.
+   syncFemaleBodyVisibility();
   }else{
-   if(maleBodyModelId!==restoreId)await setMaleBodyModel(restoreId);
-   if(malePosingBody)malePosingBody.scene.visible=true;
-   for(const model of maleStaticModels.values())model.scene.visible=true;
+   if(maleBodyModelId!==restoreId&&!await setMaleBodyModel(restoreId))throw new Error("The original Male skin could not be restored after building the component library.");
+   // Do not expose every cached full-body GLB behind the assembly.
+   syncMaleBodyVisibility();
   }
   for(const meshes of modelCreatorComponentMeshes.values())for(const mesh of meshes)mesh.visible=false;
   syncModelCreatorWidthControl();
