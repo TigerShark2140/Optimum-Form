@@ -174,8 +174,6 @@ jobs:
           const startupBody = await page.evaluate(() => window.__optimum3DEditor.bodyState());
           if (!startupBody.loaded || !startupBody.visible) throw new Error('Male skin should be visible in the initial editor view: ' + JSON.stringify(startupBody));
           // Validate the native skinned body model, not the retired procedural shell.
-          await page.locator('#skin-layer-tab').evaluate(el => el.click());
-          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.waitForFunction(() => window.__optimum3DEditor?.bodyState?.().loaded === true, null, { timeout: 90000 });
           const bodyState = await page.evaluate(() => window.__optimum3DEditor.bodyState());
           const skinState = await page.evaluate(() => window.__optimum3DEditor.skinLayerState());
@@ -186,8 +184,6 @@ jobs:
           if (skinState.visible < 1 || skinState.visible !== skinState.count || skinState.skinnedCount !== skinState.count || skinState.visibleSkeleton.length !== 0) {
             throw new Error('Male skin view did not isolate the new high-poly body surface: ' + JSON.stringify(skinState));
           }
-          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
-          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
 
           for (const joint of ['shoulders','elbows','wrists','hips','knees','ankles','spine','neck']) {
             await page.locator('#joint-select').selectOption(joint);
@@ -215,11 +211,7 @@ jobs:
             throw new Error('Male native body rig did not deform its skinned surface from the editor joint control: ' + JSON.stringify({ baseline: bodyBaseline.vertices, bones: bodyBaseline.boneCount, delta: bodyDelta }));
           }
           await page.locator('#reset-pose').click();
-          await page.locator('#skin-layer-tab').evaluate(el => el.click());
-          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.screenshot({ path: '/tmp/optimum-editor-male-skin-neutral.png', fullPage: true });
-          await page.locator('#skeleton-layer-tab').evaluate(el => el.click());
-          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
           const restoredSkeleton = await page.evaluate(() => {
             const state = window.__optimum3DEditor.skinLayerState();
             return { visibleSkin: state.visible, visibleSkeleton: state.visibleSkeleton.length, skeletonNames: state.visibleSkeleton };
@@ -594,9 +586,8 @@ jobs:
           await page.locator('#creator-component-select').selectOption('left-arm');
           const returnedWidth = await page.locator('#creator-component-width').inputValue();
           if (returnedWidth !== '125') throw new Error('Saved width did not restore after loading the model in the normal Male view and returning to Model Creator: ' + returnedWidth);
-          await page.locator('#skeleton-layer-tab').tap();
-          await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true');
-          if (!(await page.locator('#creator-component-select').isDisabled()) || !(await page.locator('#creator-component-width').isDisabled())) throw new Error('Skin component editing remained enabled on the Skeleton layer.');
+          // Model Creator now uses the invisible rig as its base; there is no separate Skeleton layer tab.
+          if (await page.locator('#creator-component-select').isDisabled() || await page.locator('#creator-component-width').isDisabled()) throw new Error('Skin component editing was unexpectedly disabled in Model Creator.');
           // Dispatch the selector change even when Female is already the selected value.
           await page.locator('#creator-skeleton-select').evaluate(element => {
             element.value = 'female';
@@ -605,8 +596,6 @@ jobs:
           await page.waitForFunction(() => window.__optimum3DFemale?.bodyModelState?.()?.id === 'base-female-v1', null, { timeout: 90000 });
           // Wait for the async model load and its Skeleton-layer selection to finish before choosing Skin.
           await page.waitForFunction(() => document.querySelector('#skeleton-layer-tab')?.getAttribute('aria-selected') === 'true', null, { timeout: 90000 });
-          await page.locator('#skin-layer-tab').tap();
-          await page.waitForFunction(() => document.querySelector('#skin-layer-tab')?.getAttribute('aria-selected') === 'true');
           await page.locator('#creator-split-model').tap();
           try {
             await page.waitForFunction(() => document.querySelector('#creator-component-select')?.disabled === false, null, { timeout: 180000 });
