@@ -43,7 +43,7 @@ test("saved welded parts preserve category, target and triangle geometry", () =>
 test("saved welded parts reload only to their original target as one editable mesh", () => {
   const load = main.slice(main.indexOf("function loadCreatedPart()"), main.indexOf("function selectPartsMesh("));
   assert.match(load, /record\.target!==partsTargetSelect\.value/);
-  assert.match(load, /unpackWeldedGeometry\(record\?\.geometry\)[\s\S]*?new THREE\.Float32BufferAttribute\(savedGeometry\.positions,3\)/);
+  assert.match(load, /unpackWeldedGeometry\(record\.geometry\)[\s\S]*?new THREE\.Float32BufferAttribute\(savedGeometry\.positions,3\)/);
   assert.match(load, /isWeldedPart:true,isIndependentDuplicate:true/);
   assert.match(load, /group\.userData\.meshUnionComplete=true/);
   assert.match(load, /combinedPartGroups\.push\(group\)/);
