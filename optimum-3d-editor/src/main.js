@@ -2355,7 +2355,7 @@ function loadCreatedPart(){
  if(!savedGeometry.positions?.length||savedGeometry.positions.length%9!==0||savedGeometry.positions.some(value=>!Number.isFinite(value))){partsMessage("Saved part “"+record.name+"” has missing or invalid vertex data. The saved copy was not added.");return;}
  const standaloneAssembly=partsTargetSelect.value==="assembly";
  if(!standaloneAssembly&&record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
- if(standaloneAssembly&&((record.target==="female-body"?"female":"male")!==viewerPartsSex)){partsMessage("Switch the Parts selector to the matching model before adding this saved part.");return;}
+ 
  const root=getPartsRoot(),activeModelId=partsTargetSelect.value==="female-body"?femaleBodyModelId:partsTargetSelect.value==="male-body"||partsTargetSelect.value==="legacy-1"?maleBodyModelId:"";
  if(record.modelId&&activeModelId&&record.modelId!==activeModelId){partsMessage("This part was saved for a different model version. Select that model before loading it.");return;}
  const anchorBone=!standaloneAssembly&&record.anchorBoneName?resolveCategoryAnchorBone(root,record.anchorCategory||record.category,record.anchorBoneName):null;
@@ -3376,7 +3376,7 @@ function selectAddedPart(mesh){
 }
 async function addViewerPart(choiceOverride=null){
  const select=$("#viewer-part-add-select"),choice=String(choiceOverride??select?.value??"");
- if(!choice){if(activeSection==="parts")partsMessage("Choose a part from the matching dropdown first.");else setStatus("Choose an STL part first.");return;}
+ if(!choice){if(activeSection==="parts")partsMessage("Choose a part from the Parts Library first.");else setStatus("Choose a part from the Parts Library first.");return;}
  const [kind,value]=choice.split(":");
  if(kind==="stl"){
   const item=[...maleSTLPartCatalog,...femaleSTLPartCatalog].find(entry=>entry.id===value);
@@ -3449,7 +3449,7 @@ async function addViewerPart(choiceOverride=null){
  if(partsTargetSelect.value==="none"){partsTargetSelect.value="assembly";await activatePartsTarget("assembly");}
  const assemblyMode=partsTargetSelect.value==="assembly";
  if(!assemblyMode&&partsTargetSelect.value!==target){partsMessage("This saved component belongs to a different model target. Switch the Parts & Apparel target first; the current item will stay in place.");return;}
- if(assemblyMode&&((target==="female-body"?"female":"male")!==viewerPartsSex)){partsMessage("Switch the Parts selector to the matching model before adding this saved part.");return;}
+ 
  const root=getPartsRoot();if(!root){partsMessage("The selected Parts & Apparel target is not ready.");return;}
  const referenceBounds=capturePartsWorldBounds(root);
  if(kind==="created"){
