@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import * as THREE from "three";
+import { parseSTLGeometry } from "../optimum-3d-editor/src/stl-part-loader.js";
+import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -55,4 +58,39 @@ test("the STL conversion catalogue resolves male and female folders without mixi
   assert.match(main, /\[\.\.\.maleSTLPartCatalog,\.\.\.femaleSTLPartCatalog\]\.find/);
   assert.match(main, /new URL\("\.\/"\+folder\+"\/"\+encodeURIComponent\(item\.file\)/);
   assert.match(main, /stlPartState:\(\)=>\{const target=partsTargetSelect\?\.value\|\|null,root=target\?\.startsWith\("stl-female-"\)\?femalePartsRoot:externalAnatomyRoot/);
+});
+
+
+test("real female STL assets decode into finite, non-empty triangle geometry", async () => {
+  for (const fileName of [
+    "We_Are_Beautiful_–_224629-VLAN-1_–_surface.stl",
+    "We_Are_Beautiful_–_191644-VUNN-1_–_solid.stl"
+  ]) {
+    const file = await readFile(new URL("../optimum-3d-editor/src/female-parts/" + fileName, import.meta.url));
+    const triangles = file.readUInt32LE(80);
+    assert.equal(file.length, 84 + triangles * 50, fileName + " must be a complete binary STL");
+    const geometry = parseSTLGeometry(THREE, file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+    assert.equal(geometry.userData.sourceFormat, "binary-stl");
+    assert.equal(geometry.userData.triangleCount, triangles);
+    assert.ok(geometry.boundingSphere.radius > 0);
+    assert.ok(Number.isFinite(geometry.boundingSphere.radius));
+    geometry.dispose();
+  }
+});
+
+test("female STL target loading is race-safe, visible, and framed to the actual object bounds", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /let partsSTLLoadSequence=0/);
+  assert.match(main, /sequence!==partsSTLLoadSequence\|\|\(activeSection==="parts"&&partsTargetSelect\?\.value!==item\.id\)/);
+  assert.match(main, /mesh\.visible=true;\s*partRoot\.add\(mesh\);partRoot\.visible=true/);
+  assert.match(main, /if\(target\.startsWith\("stl-"\)\|\|target==="external"\)framePartsObject\(selectedRoot\)/);
+  assert.match(main, /function framePartsObject\(object\)/);
+  assert.match(main, /const horizontalFov=2\*Math\.atan\(Math\.tan\(verticalFov\/2\)\*aspect\)/);
+});
+
+test("newly saved packed STL parts are discoverable and framed when restored", async () => {
+  const main = await read("../optimum-3d-editor/src/main.js");
+  assert.match(main, /record\.geometry\?\.positions\?\.length\|\|record\.geometry\?\.packed\?\.positions\?\.length/);
+  assert.match(main, /group\.visible=true;group\.traverse\(object=>\{if\(object\.isMesh\)object\.visible=true;\}\);combinedPartGroups\.push\(group\)/);
+  assert.match(main, /if\(activeSection==="parts"\)framePartsObject\(group\)/);
 });
