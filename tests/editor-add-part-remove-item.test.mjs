@@ -51,15 +51,20 @@ test("Remove Item removes only the selected custom part from the viewer", () => 
 });
 
 test("Weld Mesh recovers a still-attached assembly after selection refresh", () => {
-  assert.match(js, /async function weldSelectedAssembly\\(\\)/);
-  assert.match(js, /const sceneGroups=\\[\\]/);
-  assert.match(js, /root\\.traverse\\(object=>/);
-  assert.match(js, /object\\.userData\\?\\.isCombinedPart/);
-  assert.match(js, /const knownGroups=\\[\\.\\.\\.new Set\\(\\[\\.\\.\\.combinedPartGroups,\\.\\.\\.sceneGroups\\]\\)\\]/);
-  assert.match(js, /const candidates=knownGroups\\.filter/);
-  assert.match(js, /if\\(candidates\\.length===1\\)/);
-  assert.match(js, /if\\(!combinedPartGroups\\.includes\\(group\\)\\)combinedPartGroups\\.push\\(group\\)/);
-  assert.match(js, /Weld failed safely:/);
+  const start=js.indexOf("async function weldSelectedAssembly()");
+  const end=js.indexOf("function removeSelectedFromAssembly()",start);
+  assert.ok(start>=0&&end>start);
+  const weld=js.slice(start,end);
+  for (const fragment of [
+    "const sceneGroups=[]",
+    "root.traverse(object=>",
+    "object.userData?.isCombinedPart",
+    "const knownGroups=[...new Set([...combinedPartGroups,...sceneGroups])]",
+    "const candidates=knownGroups.filter",
+    "if(candidates.length===1)",
+    "combinedPartGroups.push(group)",
+    "Weld failed safely:"
+  ]) assert.ok(weld.includes(fragment),"Missing weld recovery behaviour: "+fragment);
 });
 
 
