@@ -146,7 +146,7 @@ test("Model Creator removes obsolete separate skin and skeleton selector handler
 });
 
 test("Model Creator prevents model-family changes during a skin-library build",()=>{
- assert.match(main,/const finishBuild=\(\)=>\{modelCreatorBuildInProgress=false;if\(selector\)selector\.disabled=false;if\(rebuildButton\)rebuildButton\.disabled=false;\}/);
+ assert.match(main,/const finishBuild=\(\)=>\{modelCreatorBuildInProgress=false;if\(selector\)selector\.disabled=false;if\(rebuildButton\)rebuildButton\.disabled=false;tabs\.forEach\(tab=>tab\.disabled=false\);\}/);
  assert.match(main,/if\(selector\)selector\.disabled=true;if\(rebuildButton\)rebuildButton\.disabled=true;tabs\.forEach\(tab=>tab\.disabled=true\)/);
  assert.match(main,/modelCreatorBuildInProgress\)return;\s*const roots=activeSection/);
  assert.match(main,/finishBuild\(\);return true/);
@@ -353,7 +353,7 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
 test("Task 30 prevents overlapping skin-library builds and restores the prior model after a failure",()=>{
  assert.match(main,/let modelCreatorBuildInProgress=false/);
  assert.match(main,/const panel=document\.querySelector\("#model-creator-selector"\);if\(!panel\|\|panel\.hidden\)return false;\s*if\(modelCreatorBuildInProgress\)return false/);
- assert.match(main,/modelCreatorBuildInProgress=false;return true/);
+ assert.match(main,/finishBuild\(\);return true/);
  assert.match(main,/catch\(restoreError\)/);
  assert.match(main,/if\(maleBodyModelId!==restoreId\)await setMaleBodyModel\(restoreId\)/);
  assert.match(main,/if\(femaleBodyModelId!==restoreId\)await setFemaleBodyModel\(restoreId\)/);
