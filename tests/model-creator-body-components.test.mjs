@@ -326,7 +326,7 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
 
 test("Task 30 prevents overlapping skin-library builds and restores the prior model after a failure",()=>{
  assert.match(main,/let modelCreatorBuildInProgress=false/);
- assert.match(main,/if\(modelCreatorBuildInProgress\)return false/);
+ assert.match(main,/const panel=document\.querySelector\("#model-creator-selector"\);if\(!panel\|\|panel\.hidden\)return false;\s*if\(modelCreatorBuildInProgress\)return false/);
  assert.match(main,/modelCreatorBuildInProgress=false;return true/);
  assert.match(main,/catch\(restoreError\)/);
  assert.match(main,/if\(maleBodyModelId!==restoreId\)await setMaleBodyModel\(restoreId\)/);
