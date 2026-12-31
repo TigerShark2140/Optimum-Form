@@ -75,12 +75,14 @@ test("the editor loads MeshoptDecoder from the bundled Three.js examples module"
   assert.match(main, /import \{ MeshoptDecoder \} from "\.\.\/\.\.\/assets\/vendor\/three\/examples\/jsm\/libs\/meshopt_decoder\.module\.js"/);
 });
 
-test("object rotation follows the pointer angle around the selected object for all three local axes", () => {
-  assert.match(main, /startAngle:Math\.atan2\(event\.clientY-centerY,event\.clientX-centerX\)/);
-  assert.match(main, /let delta=angle-drag\.startAngle;while\(delta>Math\.PI\)delta-=Math\.PI\*2;while\(delta<-Math\.PI\)delta\+=Math\.PI\*2/);
-  assert.match(main, /drag\.axis==="x"\?1:0,drag\.axis==="y"\?1:0,drag\.axis==="z"\?1:0/);
-  assert.match(main, /object\.quaternion\.copy\(drag\.quaternion\)\.multiply\(new THREE\.Quaternion\(\)\.setFromAxisAngle\(axis,delta\)\)/);
-  assert.doesNotMatch(main, /axis==="y"\?\(event\.clientX-rotateObjectDrag\.x\)/);
+test("object rotation follows the true 3D ring plane around the selected object's centre", () => {
+  assert.match(main, /setFromNormalAndCoplanarPoint\\(axisWorld,pivotWorld\\)/);
+  assert.match(main, /ray\\.intersectPlane\\(drag\\.rotationPlane/);
+  assert.match(main, /crossVectors\\(drag\\.startVector,currentVector\\)/);
+  assert.match(main, /setFromAxisAngle\\(drag\\.axisWorld,delta\\)/);
+  assert.match(main, /pivotWorld\\.clone\\(\\)\\.sub\\(currentCenter\\)/);
+  assert.match(main, /object\\.position\\.add\\(localCorrection\\)/);
+  assert.doesNotMatch(main, /startAngle:Math\\.atan2\\(event\\.clientY-centerY/);
 });
 
 test("isolated Editor validation is the production deployment gate for the Editor release", () => {
