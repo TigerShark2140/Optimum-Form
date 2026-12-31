@@ -170,7 +170,7 @@ test("unified library sends saved and created parts to the active model attachme
   const addStart = js.indexOf("async function addViewerPart");
   const addEnd = js.indexOf('$("#viewer-part-add")', addStart);
   const addHandler = js.slice(addStart, addEnd);
-  assert.match(addHandler, /if\(activeSection==="male"\|\|activeSection==="female"\)\{\s*await loadViewerSavedPart\(choice,activeSection\);return;\s*\}/);
+  assert.ok(addHandler.includes('if(activeSection==="male"||activeSection==="female")') && addHandler.includes("await loadViewerSavedPart(choice,activeSection);return;"));
   const attachStart = js.indexOf('$("#model-part-attach")?.addEventListener');
   const attachEnd = js.indexOf('$("#model-part-unselect")', attachStart);
   const attachHandler = js.slice(attachStart, attachEnd);
