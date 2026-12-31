@@ -641,9 +641,10 @@ function framePartsObject(object){
  if(!Number.isFinite(sphere.radius)||sphere.radius<=0)return false;
  const verticalFov=THREE.MathUtils.degToRad(camera.fov),aspect=Math.max(.2,camera.aspect||1);
  const horizontalFov=2*Math.atan(Math.tan(verticalFov/2)*aspect),limitingFov=Math.max(.08,Math.min(verticalFov,horizontalFov));
- const distance=Math.max(sphere.radius/Math.sin(limitingFov/2)*1.22,camera.near*8);
+ const distance=Math.max(sphere.radius/Math.sin(limitingFov/2)*1.22,.01);
  const direction=new THREE.Vector3(.32,.04,.95).normalize();
- controls.target.copy(sphere.center);camera.position.copy(sphere.center).addScaledVector(direction,distance);camera.lookAt(sphere.center);camera.updateProjectionMatrix();controls.update();
+ controls.target.copy(sphere.center);camera.position.copy(sphere.center).addScaledVector(direction,distance);
+ camera.near=Math.max(.001,distance/10000);camera.far=Math.max(1000,distance*30);camera.lookAt(sphere.center);camera.updateProjectionMatrix();controls.update();
  return true;
 }
 function updatePartsAppearancePreview(detail){
@@ -2331,8 +2332,11 @@ function saveCombinedPart(){
 }
 function loadCreatedPart(){
  const record=readCreatedParts()[Number(partsCreatedSelect?.value)];
- const savedGeometry=unpackWeldedGeometry(record?.geometry);
  if(!record||!getPartsRoot()){partsMessage("Select a saved part and an editing target first.");return;}
+ let savedGeometry;
+ try{savedGeometry=unpackWeldedGeometry(record.geometry);}
+ catch(error){partsMessage("Could not decode saved part “"+record.name+"”: "+(error?.message||String(error)));return;}
+ if(!savedGeometry.positions?.length||savedGeometry.positions.length%9!==0||[...savedGeometry.positions].some(value=>!Number.isFinite(value))){partsMessage("Saved part “"+record.name+"” has missing or invalid vertex data. The saved copy was not added.");return;}
  const standaloneAssembly=partsTargetSelect.value==="assembly";
  if(!standaloneAssembly&&record.target!==partsTargetSelect.value){partsMessage("Choose the same editing target used when the part was saved.");return;}
  if(standaloneAssembly&&((record.target==="female-body"?"female":"male")!==viewerPartsSex)){partsMessage("Switch the Parts selector to the matching model before adding this saved part.");return;}
@@ -2346,6 +2350,7 @@ function loadCreatedPart(){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(savedGeometry.positions,3));if(savedGeometry.colors!==null){const colorTypes={Uint8Array,Uint8ClampedArray,Uint16Array,Uint32Array,Int8Array,Int16Array,Int32Array,Float32Array,Float64Array},ColorArray=colorTypes[record.geometry.colorArrayType],itemSize=record.geometry.colorItemSize;if(!ColorArray||!Number.isInteger(itemSize)||itemSize<3||itemSize>4||!(ArrayBuffer.isView(savedGeometry.colors)||Array.isArray(savedGeometry.colors))||savedGeometry.colors.length!==geometry.getAttribute("position").count*itemSize){partsMessage("The saved part colour data is incomplete or unsupported. The part was not loaded.");return;}geometry.setAttribute("color",new THREE.BufferAttribute(new ColorArray(savedGeometry.colors),itemSize,!!record.geometry.colorNormalized));}geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
   const source=getPartsMeshes(root).find(mesh=>mesh!==undefined&&!mesh.userData?.isWeldedPart);
   const material=source?(Array.isArray(source.material)?source.material[0].clone():source.material.clone()):new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
+  material.side=THREE.DoubleSide;material.polygonOffset=true;material.polygonOffsetFactor=-1;material.polygonOffsetUnits=-1;material.needsUpdate=true;
   let mesh,loadedSkeleton=null;
   if(savedGeometry.skinIndices&&savedGeometry.skinWeights){
    const skeleton=root.userData?.skinSkeleton||root.userData?.maleSkinSkeleton||getPartsMeshes(root).find(item=>item.isSkinnedMesh&&item.skeleton)?.skeleton||null;
@@ -2369,7 +2374,7 @@ function loadCreatedPart(){
    group.add(mesh);rebuildPartsGeometry(mesh);
   }
  }
- group.visible=true;group.traverse(object=>{if(object.isMesh)object.visible=true;});combinedPartGroups.push(group);refreshPartsEditor();populateCombineSelect();if(activeSection==="parts")framePartsObject(group);partsMessage(record.geometry?"Loaded “"+record.name+"” as one welded mesh.":"Loaded “"+record.name+"” as an editable legacy assembly preview.");
+ group.visible=true;group.traverse(object=>{if(object.isMesh){object.visible=true;object.frustumCulled=false;object.renderOrder=20;}});combinedPartGroups.push(group);applyPartsVisibility();refreshPartsEditor();populateCombineSelect();if(activeSection==="parts"){framePartsObject(group);const bounds=new THREE.Box3().setFromObject(group),sphere=bounds.getBoundingSphere(new THREE.Sphere());window.__optimumPartsViewerDebug={kind:"created-part",name:record.name,target:partsTargetSelect.value,groupVisible:group.visible,meshCount:getPartsMeshes(group).length,triangleCount:savedGeometry.positions?.length/9||0,boundsEmpty:bounds.isEmpty(),radius:sphere.radius};}partsMessage(record.geometry?"Loaded “"+record.name+"” as one welded mesh · "+Math.round(savedGeometry.positions.length/9).toLocaleString()+" triangles.":"Loaded “"+record.name+"” as an editable legacy assembly preview.");
 }
 function getControlCentreSelectedItem(){return explicitlySelectedObject&&explicitlySelectedSection===activeSection?explicitlySelectedObject:selectedPartMesh;}
 function syncControlCentreItemSize(){const slider=$("#control-centre-item-size"),output=$("#control-centre-item-size-value"),target=getControlCentreSelectedItem(),supported=!!target&&(activeSection==="parts"||activeSection==="male"||activeSection==="female");if(!slider)return;slider.disabled=!supported;if(supported){const scale=Math.cbrt(Math.abs(target.scale.x*target.scale.y*target.scale.z))||1;slider.value=String(THREE.MathUtils.clamp(scale,Number(slider.min),Number(slider.max)));if(output)output.textContent=scale.toFixed(2)+"×";}else if(output)output.textContent="—";}
@@ -3008,6 +3013,14 @@ async function activatePartsTarget(target){
   for(const source of sources){if(source?.isMesh&&!modelEditCopies.has(source)){source.visible=true;makeIndependentEditableCopy(source);}}
  }
  refreshPartsEditor();syncPartsEmptyState();
+ if(target.startsWith("stl-")){
+  const root=getPartsRoot(),stlMeshes=getPartsMeshes(root).filter(mesh=>mesh.userData?.stlPart);
+  if(!root||!stlMeshes.length){partsMessage("STL request finished, but no visible mesh was attached to the Parts viewer. Try selecting the STL again.");window.__optimumPartsViewerDebug={kind:"stl",target,rootVisible:!!root?.visible,meshCount:stlMeshes.length};return;}
+  root.visible=true;stlMeshes.forEach(mesh=>{mesh.visible=true;mesh.frustumCulled=false;mesh.material.side=THREE.DoubleSide;});
+  framePartsObject(stlMeshes[0]);const bounds=new THREE.Box3().setFromObject(stlMeshes[0]),sphere=bounds.getBoundingSphere(new THREE.Sphere());
+  window.__optimumPartsViewerDebug={kind:"stl",target,rootVisible:root.visible,meshCount:stlMeshes.length,triangleCount:stlMeshes[0].userData.triangleCount,boundsEmpty:bounds.isEmpty(),radius:sphere.radius};
+  partsMessage("Female STL loaded · "+Math.round(stlMeshes[0].userData.triangleCount||0).toLocaleString()+" triangles · viewer refreshed.");
+ }
  if(activeSection==="parts"&&partsPreviewSelection.kind==="genitalia")updatePartsAppearancePreview(partsPreviewSelection);
  const selectedRoot=getPartsRoot();
  if(target==="assembly"){framePartsAssembly();}
