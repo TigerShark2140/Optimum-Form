@@ -3991,6 +3991,14 @@ async function setFemaleBodyModel(id){
 femaleBodyModelSelect?.addEventListener("change",()=>{void setFemaleBodyModel(femaleBodyModelSelect.value);});
 let modelCreatorComponentMeshes=new Map(),modelCreatorComponentSources=[],modelCreatorComponentKey=null,selectedModelCreatorComponent="head-neck",modelCreatorSelectedMesh=null,modelCreatorComponentWidths=new Map(),suppressModelCreatorAutoBuild=false;
 const modelCreatorPartSourceInfo=new WeakMap();
+window.__optimum3DModelCreatorState=()=>({
+ components:Object.fromEntries(MODEL_CREATOR_BODY_COMPONENTS.map(component=>[component,{
+  total:(modelCreatorComponentMeshes.get(component)||[]).length,
+  maleFigureStudy:(modelCreatorComponentMeshes.get(component)||[]).filter(mesh=>mesh.userData.modelCreatorSourceModel==="male-figure-study-v1").length
+ }])),
+ sourceMeshes:modelCreatorComponentSources.filter(mesh=>mesh.userData.modelCreatorSourceModel==="male-figure-study-v1").length,
+ built:!!modelCreatorComponentKey
+});
 const creatorComponentLabels={"head-neck":"Head & Neck","upper-torso":"Upper Torso","lower-torso":"Lower Torso","left-arm":"Left Arm","right-arm":"Right Arm","left-leg":"Left Leg","right-leg":"Right Leg","left-foot":"Left Foot","right-foot":"Right Foot"};
 function hideModelCreatorSourceSkinMeshes(){
  const hide=body=>{for(const mesh of body?.visibleMeshes||[])mesh.visible=false;};

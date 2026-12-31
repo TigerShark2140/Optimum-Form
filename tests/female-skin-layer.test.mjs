@@ -42,7 +42,7 @@ test("male and female skin views expose separate body model selectors", () => {
 });
 
 test("female skin view hides the skeleton and keeps clothing separate", () => {
-  assert.match(main, /femaleRoot\.traverse\(o=>\{if\(o\.userData\?\.skeletonLayer\)o\.visible=\!\(activeSection==="female"&&activeLayer==="skin"\);\}\)/);
+  assert.match(main, /femaleRoot\.traverse\(o=>\{if\(o\.userData\?\.skeletonLayer\)o\.visible=creatorActive&&activeSection==="female"\?true:\!\(activeSection==="female"&&activeLayer==="skin"\);\}\)/);
   assert.match(html, /id="female-breast-size"/);
   assert.match(html, /id="female-breast-lift"/);
   assert.match(html, /id="female-breast-spacing"/);

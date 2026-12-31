@@ -15,8 +15,8 @@ function rigPoint(THREE,masterRoot,bone){
 }
 export function fitMaleFigureStudyRestPose(THREE,root,meshes,masterRoot,skeleton){
  const sides=[
-  {suffix:"L",sign:-1},
-  {suffix:"R",sign:1}
+  {suffix:"L"},
+  {suffix:"R"}
  ];
  masterRoot.updateWorldMatrix(true,true);root.updateWorldMatrix(true,true);
  const fits=[];
@@ -26,14 +26,17 @@ export function fitMaleFigureStudyRestPose(THREE,root,meshes,masterRoot,skeleton
   if(!shoulderBone||!wristBone)throw new Error("The approved Male rig is missing "+side.suffix+" arm landmarks needed to fit Male Figure Study.");
   const shoulder=rigPoint(THREE,masterRoot,shoulderBone);
   const wrist=rigPoint(THREE,masterRoot,wristBone);
+  // Determine anatomical side from the approved rig coordinates instead of
+  // assuming that its L/R labels use a particular world-space X convention.
+  const fittedSide={...side,sign:Math.sign(shoulder.x)|| (side.suffix==="L"?-1:1)};
   const target=wrist.clone().sub(shoulder);
   if(target.length()<.08)throw new Error("The approved Male "+side.suffix+" arm landmarks are too close for a safe rest-pose fit.");
   target.normalize();
-  const sourceDirection=new THREE.Vector3(side.sign,0,0);
+  const sourceDirection=new THREE.Vector3(fittedSide.sign,0,0);
   const rotation=new THREE.Quaternion().setFromUnitVectors(sourceDirection,target);
   const angle=sourceDirection.angleTo(target);
   if(angle>Math.PI*.72)throw new Error("Male Figure Study's "+side.suffix+" arm direction differs too much from the approved rig.");
-  fits.push({side,shoulder,wrist,rotation,angle,span:wrist.distanceTo(shoulder)});
+  fits.push({side:fittedSide,shoulder,wrist,rotation,angle,span:wrist.distanceTo(shoulder)});
  }
  let changedVertices=0;
  for(const mesh of meshes){
