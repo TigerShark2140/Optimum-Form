@@ -76,13 +76,13 @@ test("the editor loads MeshoptDecoder from the bundled Three.js examples module"
 });
 
 test("object rotation follows the true 3D ring plane around the selected object's centre", () => {
-  assert.match(main, /setFromNormalAndCoplanarPoint\\(axisWorld,pivotWorld\\)/);
-  assert.match(main, /ray\\.intersectPlane\\(drag\\.rotationPlane/);
-  assert.match(main, /crossVectors\\(drag\\.startVector,currentVector\\)/);
-  assert.match(main, /setFromAxisAngle\\(drag\\.axisWorld,delta\\)/);
-  assert.match(main, /pivotWorld\\.clone\\(\\)\\.sub\\(currentCenter\\)/);
-  assert.match(main, /object\\.position\\.add\\(localCorrection\\)/);
-  assert.doesNotMatch(main, /startAngle:Math\\.atan2\\(event\\.clientY-centerY/);
+  assert.match(main, /setFromNormalAndCoplanarPoint\(axisWorld,pivotWorld\)/);
+  assert.match(main, /ray\.intersectPlane\(drag\.rotationPlane/);
+  assert.match(main, /crossVectors\(drag\.startVector,currentVector\)/);
+  assert.match(main, /setFromAxisAngle\(drag\.axisWorld,delta\)/);
+  assert.match(main, /pivotWorld\.clone\(\)\.sub\(currentCenter\)/);
+  assert.match(main, /object\.position\.add\(localCorrection\)/);
+  assert.doesNotMatch(main, /startAngle:Math\.atan2\(event\.clientY-centerY/);
 });
 
 test("isolated Editor validation is the production deployment gate for the Editor release", () => {
