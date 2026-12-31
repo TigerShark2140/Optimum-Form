@@ -156,3 +156,19 @@ test("adding an STL always uses the standalone Parts assembly and the assembly i
   assert.ok(addPart.includes("const root=partsAssemblyRoot"));
   assert.ok(js.includes('partsAssemblyRoot.visible=parts&&partsTargetSelect?.value==="assembly"'));
 });
+
+
+test("unified library sends saved and created parts to the active model attachment workflow", () => {
+  const addStart = js.indexOf("async function addViewerPart");
+  const addEnd = js.indexOf('$("#viewer-part-add")', addStart);
+  const addHandler = js.slice(addStart, addEnd);
+  assert.match(addHandler, /if\(activeSection==="male"\|\|activeSection==="female"\)\{await loadViewerSavedPart\(choice,activeSection\);return;\}/);
+  const attachStart = js.indexOf('$("#model-part-attach")?.addEventListener');
+  const attachEnd = js.indexOf('$("#model-part-unselect")', attachStart);
+  const attachHandler = js.slice(attachStart, attachEnd);
+  assert.ok(attachStart >= 0 && attachEnd > attachStart);
+  assert.doesNotMatch(attachHandler, /record\.sex&&record\.sex!=="other"&&record\.sex!==activeSection/);
+  assert.match(attachHandler, /const source=bodyRoot\.getObjectByProperty\("isMesh",true\)/);
+  assert.match(attachHandler, /saved\.target==="male-body"\|\|saved\.target==="female-body"/);
+  assert.match(attachHandler, /matching model rig is unavailable|rig is compatible/);
+});
