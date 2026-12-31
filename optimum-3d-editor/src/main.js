@@ -4195,7 +4195,7 @@ async function buildModelCreatorComponents(){
 document.querySelector("#creator-split-model")?.addEventListener("click",buildModelCreatorComponents);
 canvas.addEventListener("click",event=>{
  if(document.querySelector("#model-creator-tab")?.getAttribute("aria-selected")!=="true")return;
- const roots=document.querySelector("#creator-skeleton-select")?.value==="female"?femaleRoot:maleRoot;
+ const roots=activeSection==="female"?femaleRoot:maleRoot;
  roots.updateMatrixWorld(true);camera.updateMatrixWorld(true);
  const skeletonMeshes=[];roots.traverse(object=>{if(object.isMesh&&object.userData?.skeletonLayer&&object.visible)skeletonMeshes.push(object);});
  const hit=partsPointerRay(event).intersectObjects(skeletonMeshes,false).find(item=>item.object?.isMesh);
@@ -4206,8 +4206,8 @@ canvas.addEventListener("click",event=>{
 document.querySelector("#creator-component-select")?.addEventListener("change",event=>{
  const [component,indexText]=String(event.currentTarget.value||"").split("|"),meshes=modelCreatorComponentMeshes.get(component)||[],index=Number(indexText);
  if(!meshes[index])return;selectedModelCreatorComponent=component;modelCreatorSelectedMesh=meshes[index];
- modelCreatorSelectedMesh.visible=true;
- syncModelCreatorWidthControl();const status=document.querySelector("#creator-component-status");if(status)status.textContent=(creatorComponentLabels[component]||"Body component")+" skin component added over its matching skeleton region. Other placed sections remain visible.";
+ for(const mesh of meshes)mesh.visible=mesh===modelCreatorSelectedMesh;
+ syncModelCreatorWidthControl();const status=document.querySelector("#creator-component-status");if(status)status.textContent=(creatorComponentLabels[component]||"Body component")+" skin component added over its matching skeleton region. Other body regions remain visible.";
 });
 document.querySelector("#creator-component-width")?.addEventListener("input",event=>{
  const factor=Number(event.currentTarget.value)/100;
