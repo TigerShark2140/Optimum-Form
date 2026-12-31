@@ -58,6 +58,20 @@ test("saved model profiles retain transforms and removed body faces, then reset 
   assert.match(main, /rebuildPartsGeometry\(mesh\)/);
 });
 
+test("weld recovers a still-attached assembly from the active scene when its runtime registry is stale", () => {
+  const start=main.indexOf("async function weldSelectedAssembly()");
+  const end=main.indexOf("function removeSelectedFromAssembly()",start);
+  assert.ok(start>=0&&end>start,"The weld action must remain independently inspectable.");
+  const weld=main.slice(start,end);
+  for (const fragment of [
+    "const sceneGroups=[]",
+    "root.traverse(object=>",
+    "object.userData?.isCombinedPart",
+    "const knownGroups=[...new Set([...combinedPartGroups,...sceneGroups])]",
+    "if(!combinedPartGroups.includes(group))combinedPartGroups.push(group)"
+  ]) assert.ok(weld.includes(fragment),"Missing weld recovery behaviour: "+fragment);
+});
+
 test("custom body components are not attached until their coordinate and rig mapping is supported", () => {
   assert.match(main, /This saved component type cannot be attached to this model\./);
   assert.match(main, /if\(saved\.target==="external"\|\|saved\.target==="legacy-1"\)/);
