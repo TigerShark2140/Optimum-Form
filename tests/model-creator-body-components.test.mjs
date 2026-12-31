@@ -325,7 +325,7 @@ test("Task 30 exposes all compatible skin models as region-specific component op
  assert.match(html,/all four Male or all three Female skins/);
  assert.match(html,/Rebuild Skin Component Library/);
  for(const id of ["male:base-male-v1","male:male-figure-study-v1","male:male-anatomy-figure-v1","male:male-by-william-v1","female:base-female-v1","female:free-base-female-v1","female:realistic-female-v1"])assert.ok(html.includes('value="'+id+'"'));
- assert.match(main,/const catalogIds=savedChoice\?\[originalId\]/);
+ assert.match(main,/const catalogIds=isFemale\?\["base-female-v1",\.\.\.Object\.keys\(femaleStaticModelSources\)\]/);
  assert.match(main,/modelCreatorSourceModel:id/);
  assert.ok(main.includes('option.value=component+"|"+modelId'));
  assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
