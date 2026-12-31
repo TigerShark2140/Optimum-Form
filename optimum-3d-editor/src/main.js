@@ -4652,7 +4652,6 @@ $("#model-save")?.addEventListener("click",async()=>{
   if(choice.startsWith("created:")){
    const index=Number(choice.slice(8)),record=readCreatedParts()[index];if(!record||!record.geometry?.positions?.length){partStatus.textContent="That saved part is no longer available.";return;}
    const activeModelId=activeSection==="male"||activeSection==="female"?(activeSection==="male"?maleBodyModelId:femaleBodyModelId):partsTargetSelect?.value==="female-body"?femaleBodyModelId:partsTargetSelect?.value==="male-body"||partsTargetSelect?.value==="legacy-1"?maleBodyModelId:"";if(record.modelId&&activeModelId&&record.modelId!==activeModelId){partStatus.textContent="This part was saved for a different model version. Switch to that model to attach it.";return;}
-   if(record.sex&&record.sex!=="other"&&record.sex!==activeSection){partStatus.textContent="This part was saved for the "+record.sex+" model. Open the matching model tab to attach it.";return;}
    if(activeSection==="male"&&(record.target==="legacy-1"||record.target==="external")){
     const container=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
     const anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(maleRoot,record.anchorCategory||record.category,record.anchorBoneName):null;
@@ -4669,7 +4668,7 @@ $("#model-save")?.addEventListener("click",async()=>{
    if(!parent){partStatus.textContent="The selected model is not ready for part placement.";return;}
    const previous=attachedPartMeshes[activeSection].find(mesh=>mesh.userData?.createdComponentIndex===index);if(previous){restoreAttachedPartMaterial(previous);previous.removeFromParent();previous.geometry?.dispose?.();}
    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(record.geometry.positions,3));geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
-   const sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
+   const source=bodyRoot.getObjectByProperty("isMesh",true),sourceMaterial=source?(Array.isArray(source.material)?source.material[0]:source.material):null,material=sourceMaterial?sourceMaterial.clone():new THREE.MeshStandardMaterial({color:0xb9a79d,roughness:.72});
    const mesh=new THREE.Mesh(geometry,material);mesh.name=record.name;mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData={createdComponentIndex:index,createdComponent:true,attachedPart:true,category:record.category||"other",anchorBoneName:record.anchorBoneName||""};parent.add(mesh);if(record.anchorTransform){mesh.position.fromArray(record.anchorTransform.position||[0,0,0]);mesh.quaternion.fromArray(record.anchorTransform.quaternion||[0,0,0,1]);mesh.scale.fromArray(record.anchorTransform.scale||[1,1,1]);}mesh.updateMatrixWorld(true);
    attachedPartMeshes[activeSection]=attachedPartMeshes[activeSection].filter(item=>item.userData?.createdComponentIndex!==index);attachedPartMeshes[activeSection].push(mesh);setAttachedPartSelection(mesh);partStatus.textContent="Added “"+record.name+"”. It is highlighted blue and exclusively selected. Drag to place it, or use Rotate Object.";return;
   }
