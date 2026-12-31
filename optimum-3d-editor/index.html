@@ -118,10 +118,7 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 <button class="tab" id="staging-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="staging">4. STAGING</button>
 <button class="tab" id="model-creator-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-section="model-creator">5. MODEL CREATOR</button>
 </nav>
-<nav class="layer-tabs" role="tablist" aria-label="Model layers" hidden>
-<button class="layer-tab" id="skeleton-layer-tab" role="tab" aria-selected="false" aria-controls="editor-panel" data-layer="skeleton">SKELETON</button>
-<button class="layer-tab" id="skin-layer-tab" role="tab" aria-selected="true" aria-controls="editor-panel" data-layer="skin">SKIN</button>
-</nav>
+<nav class="layer-tabs" role="tablist" aria-label="Model layers" hidden></nav>
 <div class="body-model-selector" id="male-body-model-selector" hidden>
 <label for="male-body-model">Male model</label>
 <select id="male-body-model" aria-label="Male model"><option value="base-male-v1">Male model 1</option><option value="male-figure-study-v1">Male model 3</option><option value="male-anatomy-figure-v1">Male model 4</option><option value="male-by-william-v1">Male model 6</option></select>
@@ -145,14 +142,8 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </section>
 <section class="model-creator-selector" id="model-creator-selector" aria-label="Model Creator selectors" hidden>
 <h3>MODEL CREATOR · MODEL SELECTION</h3>
-<label for="creator-skeleton-select">Skeleton
-<select id="creator-skeleton-select" aria-label="Select skeleton"><option value="male">Male skeleton</option><option value="female">Female skeleton</option></select>
-</label>
-<label for="creator-skin-select">Skin layer
-<select id="creator-skin-select" aria-label="Select skin layer"><option value="male">Male skin layer</option><option value="female">Female skin layer</option></select>
-</label>
-<p class="note">This list contains complete body skins. The Male Muscle Detail file is an eye-only mesh, so it is kept out of the full-body editor.</p>
-<label for="creator-model-select">Model to modify
+<p class="note">The matching skeleton appears automatically. The library prepares all four Male or all three Female skins. Tap a skeleton region to see every available skin option for that area; selected regions stay in place as you build the model.</p>
+<label for="creator-model-select">Skin family and starting model
 <select id="creator-model-select" aria-label="Model to modify">
 <optgroup label="Male models">
 <option value="male:base-male-v1">Male model 1 · Base</option>
@@ -167,8 +158,8 @@ select{width:100%;background:#0a1320;border:1px solid #344963;border-radius:9px;
 </optgroup>
 </select>
 </label>
-<button class="action primary" id="creator-split-model" type="button">Split Model into Components</button>
-<p class="note" id="creator-region-instructions">Tap a visible skeleton region in the viewer. The list below will show skin components that fit that region.</p>
+<button class="action" id="creator-split-model" type="button">Rebuild Skin Component Library</button>
+<p class="note" id="creator-region-instructions">Tap a skeleton region. The list filters to matching sections from all compatible skins in the selected family. Choosing another option replaces only that region; other placed regions remain visible.</p>
 <label for="creator-component-select">Body component
 <select id="creator-component-select" aria-label="Body component" disabled><option value="">Split the selected model first</option></select>
 </label>

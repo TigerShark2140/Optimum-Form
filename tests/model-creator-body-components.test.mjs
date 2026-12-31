@@ -35,6 +35,18 @@ function fixture(){
  return{geometry,boneNames};
 }
 
+test("actual anatomy skeleton mesh names map to the correct clickable Model Creator regions",()=>{
+ const names=[
+  ["skull","head-neck"],["mandible","head-neck"],["spine_cervical","head-neck"],
+  ["spine_thoracic","upper-torso"],["ribs_01","upper-torso"],["sternum","upper-torso"],
+  ["clavicle_l","upper-torso"],["scapula_r","upper-torso"],["spine_lumbar","lower-torso"],["pelvis","lower-torso"],
+  ["humerus_l","left-arm"],["forearm_r","right-arm"],["hand_l","left-arm"],
+  ["femur_r","right-leg"],["lower_leg_l","left-leg"],["patella_r","right-leg"],
+  ["foot_l","left-foot"],["foot_r","right-foot"]
+ ];
+ for(const [meshName,component] of names)assert.equal(classifyBodyBoneComponent(meshName),component,meshName);
+});
+
 test("compact skin rig, fingers, toes and facial muscle names map to body sections",()=>{
  const names=[
   ["Male skin rig · l shoulders","left-arm"],
@@ -86,7 +98,7 @@ test("unsupported rig mappings and invalid regions fail safely",()=>{
 });
 
 test("Model Creator lists only complete body skins and excludes the eye-only Male Muscle Detail asset",()=>{
- assert.match(html,/Male Muscle Detail file is an eye-only mesh/);
+ assert.doesNotMatch(html,/male-muscle-detail-v1/);
  assert.doesNotMatch(html,/male:male-muscle-detail-v1/);
  assert.match(html,/value="male:male-by-william-v1"/);
 });
@@ -119,30 +131,42 @@ test("each Model Creator body component has an independent width control with re
  assert.match(main,/width reset to 100%/);
 });
 
-test("Model Creator exposes the Skeleton tab with separate Male and Female rig choices",()=>{
- assert.match(html,/id="creator-skeleton-select"/);
- assert.match(html,/option value="male">Male skeleton/);
- assert.match(html,/option value="female">Female skeleton/);
- assert.match(main,/creatorSkeletonSelect\?\.addEventListener\("change"/);
- assert.match(main,/const skeletonTab=document\.querySelector\("#skeleton-layer-tab"\)/);
- assert.match(main,/selectLayer\(skeletonTab\)/);
- assert.match(main,/creatorActive&&activeLayer==="skeleton"\)hideModelCreatorComponentMeshes\(\)/);
- assert.match(main,/creatorActive&&activeLayer==="skin"\)buildModelCreatorComponents\(\)/);
- assert.match(main,/document\.querySelector\("\.layer-tabs"\)\.hidden=parts\|\|staging/);
+test("Model Creator removes the separate Skeleton and Skin tabs and keeps the skeleton visible",()=>{
+ assert.doesNotMatch(html,/id="skeleton-layer-tab"|id="skin-layer-tab"/);
+ assert.doesNotMatch(html,/id="creator-skeleton-select"|id="creator-skin-select"/);
+ assert.match(main,/document\.querySelector\("\.layer-tabs"\)\.hidden=true/);
+ assert.match(main,/modelCreator\?true:!\(male&&activeLayer==="skin"\)/);
+ assert.match(main,/modelCreator\?true:!\(female&&activeLayer==="skin"\)/);
 });
 
-test("component splitting is disabled while the Skeleton layer is active",()=>{
- assert.match(main,/if\(activeLayer!=="skin"\).*Select the Skin layer before splitting or resizing body components/);
+test("Model Creator removes obsolete separate skin and skeleton selector handlers",()=>{
+ assert.doesNotMatch(main,/creator-skeleton-select|creator-skin-select|skeleton-layer-tab|skin-layer-tab/);
+ assert.match(main,/const creatorModelSelect=\$\("#creator-model-select"\)/);
+ assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
 });
 
-test("Model Creator exposes a separate Male/Female skin-layer selector",()=>{
- assert.match(html,/id="creator-skin-select"/);
- assert.match(html,/option value="male">Male skin layer/);
- assert.match(html,/option value="female">Female skin layer/);
- assert.match(main,/creatorSkinSelect\?\.addEventListener\("change"/);
- assert.match(main,/const skinTab=document\.querySelector\("#skin-layer-tab"\)/);
- assert.match(main,/selectLayer\(skinTab\)/);
- assert.match(main,/if\(creatorSkinSelect\)creatorSkinSelect\.value=sex/);
+test("Model Creator prevents model-family changes during a skin-library build",()=>{
+ assert.match(main,/const finishBuild=\(\)=>\{modelCreatorBuildInProgress=false;if\(selector\)selector\.disabled=false;if\(rebuildButton\)rebuildButton\.disabled=false;tabs\.forEach\(tab=>tab\.disabled=false\);\}/);
+ assert.match(main,/if\(selector\)selector\.disabled=true;if\(rebuildButton\)rebuildButton\.disabled=true;tabs\.forEach\(tab=>tab\.disabled=true\)/);
+ assert.match(main,/modelCreatorBuildInProgress\)return;\s*const roots=activeSection/);
+ assert.match(main,/finishBuild\(\);return true/);
+ assert.match(main,/finishBuild\(\);\s*if\(status&&!status\.textContent\.startsWith/);
+});
+
+test("Model Creator automatically uses the integrated skin assembly layer",()=>{
+ assert.match(main,/if\(modelCreator\).*activeLayer="skin"/);
+ assert.match(main,/if\(modelCreator&&!suppressModelCreatorAutoBuild\)/);
+});
+
+test("Model Creator uses one integrated skeleton and skin assembly view",()=>{
+ assert.match(html,/matching skeleton appears automatically/);
+ assert.match(html,/all four Male or all three Female skins/);
+ assert.match(main,/const roots=activeSection==="female"\?femaleRoot:maleRoot/);
+ assert.match(main,/modelCreatorSourceModel/);
+ assert.match(main,/creatorSkinModelLabels/);
+ assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
+ assert.match(main,/all-approved-skins/);
+ assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
 });
 
 test("static decorative overlays are excluded from Model Creator skin rig validation",()=>{
@@ -155,13 +179,16 @@ test("all selected skins are checked against the matching sex-specific master sk
  assert.match(main,/function validateModelCreatorSkinCompatibility\(\)/);
  assert.match(main,/masterBody=sex==="female"\?femalePosingBody:malePosingBody/);
  assert.match(main,/mesh\.skeleton!==masterSkeleton/);
- assert.match(main,/approved "\+compatibility\.sex\+" skeleton/);
+ assert.match(main,/approved "\+sex\+" skeleton/);
  assert.match(main,/function getModelCreatorSelectedSkinMeshes\(\)/);
  assert.match(main,/maleStaticModels\.get\(maleBodyModelId\)\?\.visibleMeshes/);
  assert.match(main,/femaleStaticModels\.get\(femaleBodyModelId\)\?\.visibleMeshes/);
  assert.match(main,/bindAlternateMaleSkin\(root,visibleMeshes\)/);
  assert.match(main,/bindAlternateFemaleSkin\(root,visibleMeshes\)/);
- assert.match(main,/compatibility\.masterBoneCount/);
+ assert.match(main,/const fitScale=masterSize\.y\/initialAlternateSize\.y/);
+ assert.match(main,/root\.scale\.multiplyScalar\(fitScale\)/);
+ assert.match(main,/root\.userData\.masterSkinFit/);
+ assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
 });
 
 test("forearm bones are not mistaken for ear or head bones",()=>{
@@ -176,11 +203,11 @@ test("Model Creator also lists and loads saved device-local model profiles",()=>
  assert.match(main,/if\(choice\.startsWith\("saved:"\)\)/);
  assert.match(main,/\$\("#model-load"\)\?\.click\(\)/);
  assert.match(main,/if\(document\.querySelector\("#model-creator-tab"\)\?\.getAttribute\("aria-selected"\)==="true"\)buildModelCreatorComponents\(\)/);
- assert.match(main,/String\(document\.querySelector\("#creator-model-select"\)\?\.value\|\|""\)/);
+ assert.match(main,/choice=String\(selector\?\.value\|\|"male:base-male-v1"\)/);
 });
 
 test("component width changes are retained in saved model profiles and restored on load",()=>{
- assert.match(main,/bodyComponentWidths:Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
+ assert.match(main,/bodyComponentWidths:creatorActive\?Object\.fromEntries\(modelCreatorComponentWidths\)/);
  assert.match(main,/modelCreatorComponentWidths\.set\(component,factor\)/);
  assert.match(main,/profile\.bodyComponentWidths\|\|\{\}/);
  assert.match(main,/applyModelCreatorComponentWidth\(component,Number\(width\)\|\|1\)/);
@@ -192,7 +219,7 @@ test("Model Creator can save width-adjusted models locally without opening the h
  assert.doesNotMatch(html,/id="creator-save-name"|id="creator-save-model"/);
  assert.doesNotMatch(main,/creator-save-model/);
  assert.match(main,/\$\("#model-save"\)\?\.click\(\)/);
- assert.match(main,/bodyComponentWidths:Object\.assign\(\{\},\.\.\.getCurrentEditableMeshes\(\)\.map\(mesh=>mesh\.userData\.modelCreatorComponentWidths\|\|\{\}\)\)/);
+ assert.match(main,/bodyComponentWidths:creatorActive\?Object\.fromEntries\(modelCreatorComponentWidths\)/);
  assert.match(main,/creatorStatus\.textContent="Saved /);
 });
 
@@ -261,7 +288,7 @@ test("component geometry reports its source vertex mapping",()=>{
 
 test("Model Creator applies width factors to the underlying source skin mesh",()=>{
  assert.match(main,/modelCreatorPartSourceInfo\.set\(part,\{source,sourceVertexIndices:split\.sourceVertexIndices,uniqueSourceVertexIndices:\[\]\}\)/);
- assert.match(main,/sourceInfo\.uniqueSourceVertexIndices=indices\.filter/);
+ assert.match(main,/info\.uniqueSourceVertexIndices=indices\.filter/);
  assert.match(main,/source\.userData\.modelCreatorComponentWidths\[component\]=factor/);
 });
 
@@ -315,10 +342,59 @@ test("Task 30 keeps the skeleton visible in Model Creator and supports region-fi
  assert.match(main,/canvas\.addEventListener\("click",event=>/);
  assert.match(main,/intersectObjects\(skeletonMeshes,false\)/);
  assert.match(main,/showModelCreatorRegion\(component\)/);
- assert.ok(main.includes('option.value=component+"|"+index'));
- assert.match(main,/mesh\.visible=key===component&&mesh===modelCreatorSelectedMesh/);
- assert.match(main,/modelCreator\?male:!\(male&&activeLayer==="skin"\)/);
- assert.match(main,/modelCreator\?female:!\(female&&activeLayer==="skin"\)/);
+ assert.ok(main.includes('option.value=component+"|"+modelId'));
+ assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
+ assert.match(main,/modelCreator\?true:!\(male&&activeLayer==="skin"\)/);
+ assert.match(main,/modelCreator\?true:!\(female&&activeLayer==="skin"\)/);
  assert.match(html,/id="creator-region-instructions"/);
- assert.match(html,/Tap a visible skeleton region/);
+ assert.match(html,/Tap a skeleton region/);
+});
+
+test("Task 30 prevents overlapping skin-library builds and restores the prior model after a failure",()=>{
+ assert.match(main,/let modelCreatorBuildInProgress=false/);
+ assert.match(main,/const panel=document\.querySelector\("#model-creator-selector"\);if\(!panel\|\|panel\.hidden\)return false;\s*if\(modelCreatorBuildInProgress\)return false/);
+ assert.match(main,/finishBuild\(\);return true/);
+ assert.match(main,/catch\(restoreError\)/);
+ assert.match(main,/if\(maleBodyModelId!==restoreId\)await setMaleBodyModel\(restoreId\)/);
+ assert.match(main,/if\(femaleBodyModelId!==restoreId\)await setFemaleBodyModel\(restoreId\)/);
+});
+
+test("Task 30 restores a clean skeleton-only assembly view when reusing the cached component library",()=>{
+ assert.match(main,/Re-entering Model Creator reuses the cached split meshes/);
+ assert.match(main,/for\(const source of modelCreatorComponentSources\)if\(source\?\.parent\)source\.visible=false/);
+ assert.match(main,/for\(const meshes of modelCreatorComponentMeshes\.values\(\)\)for\(const mesh of meshes\)mesh\.visible=false/);
+ assert.match(main,/modelCreatorPlacedComponents\.clear\(\);modelCreatorSelectedMesh=null/);
+ assert.match(main,/if\(femalePosingBody\)femalePosingBody\.scene\.visible=true/);
+ assert.match(main,/if\(malePosingBody\)malePosingBody\.scene\.visible=true/);
+ assert.match(main,/cachedSelect\.disabled=true/);
+ assert.match(main,/malePosingBody\.scene\.visible=skinVisible&&\(baseOrOverlay\|\|creatorActive\)/);
+ assert.match(main,/femalePosingBody\.scene\.visible=skinVisible&&\(baseOrOverlay\|\|creatorActive\)/);
+ assert.match(main,/if\(creatorActive\)for\(const mesh of malePosingBody\.visibleMeshes\|\|\[\]\)mesh\.visible=false/);
+ assert.match(main,/if\(creatorActive\)for\(const mesh of femalePosingBody\.visibleMeshes\|\|\[\]\)mesh\.visible=false/);
+});
+
+test("Task 30 reports progress as each compatible skin is prepared",()=>{
+ assert.match(main,/for\(const \[modelIndex,id\] of catalogIds\.entries\(\)\)/);
+ assert.ok(main.includes('status.textContent="Preparing "+(creatorSkinModelLabels[id]||id)'));
+ assert.match(main,/catalogIds\.entries\(\)/);
+ assert.match(main,/modelIndex\+1/);
+});
+
+test("Task 30 exposes all compatible skin models as region-specific component options",()=>{
+ assert.match(html,/all four Male or all three Female skins/);
+ assert.match(html,/Rebuild Skin Component Library/);
+ for(const id of ["male:base-male-v1","male:male-figure-study-v1","male:male-anatomy-figure-v1","male:male-by-william-v1","female:base-female-v1","female:free-base-female-v1","female:realistic-female-v1"])assert.ok(html.includes('value="'+id+'"'));
+ assert.match(main,/const catalogIds=isFemale\?\["base-female-v1",\.\.\.Object\.keys\(femaleStaticModelSources\)\]/);
+ assert.match(main,/modelCreatorSourceModel:id/);
+ assert.ok(main.includes('option.value=component+"|"+modelId'));
+ assert.match(main,/modelCreatorPlacedComponents\.set\(component,selected\)/);
+});
+
+
+test("Task 30 saves and restores the selected skin model for each assembled body region",()=>{
+ assert.match(main,/bodyComponentChoices/);
+ assert.match(main,/Object\.fromEntries\(\[\.\.\.modelCreatorPlacedComponents\.entries\(\)\]/);
+ assert.match(main,/function applyModelCreatorComponentChoices\(choices\)/);
+ assert.match(main,/applyModelCreatorComponentChoices\(profile\.bodyComponentChoices\)/);
+ assert.match(main,/modelCreatorComponentKey===desiredKey/);
 });

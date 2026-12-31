@@ -58,9 +58,11 @@ test("Male by William GLB body geometry is already Y-up and is not rotated befor
  assert.match(main,/const bounds=new THREE\.Box3\(\)\.setFromObject\(root\),size=bounds\.getSize\(new THREE\.Vector3\(\)\),center=bounds\.getCenter\(new THREE\.Vector3\(\)\)/);
 });
 
-test("alternate male body alignment preserves source proportions instead of scaling the arms-out envelope",()=>{
- assert.match(main,/pose-sensitive \(especially for arms-out exports\)/);
+test("alternate male and female skins uniformly match the approved master height before centre and floor alignment",()=>{
+ assert.match(main,/const fitScale=masterSize\.y\/initialAlternateSize\.y/);
+ assert.match(main,/root\.scale\.multiplyScalar\(fitScale\)/);
  assert.match(main,/root\.position\.add\(new THREE\.Vector3\(masterCenter\.x-alternateCenter\.x,masterBounds\.min\.y-alternateBounds\.min\.y,masterCenter\.z-alternateCenter\.z\)\)/);
+ assert.match(main,/root\.userData\.masterSkinFit/);
  assert.doesNotMatch(main,/const axisScale=new THREE\.Vector3/);
  assert.doesNotMatch(main,/Alternate male body proportions differ too far/);
 });
