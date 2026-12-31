@@ -2456,11 +2456,11 @@ function syncPartsEmptyState(){
  const viewLabel=$("#view-label"),viewHint=$("#view-hint");
  if(viewLabel)viewLabel.style.display=empty?"none":"";
  if(viewHint)viewHint.style.display=empty?"none":"";
- maleRoot.visible=assembly?partsPreviewSelection.sex==="male":!empty&&target!=="female-body"&&!femaleSTL;
+ maleRoot.visible=assembly?partsPreviewSelection.sex==="male":!empty&&target!=="female-body";
  femaleRoot.visible=assembly?partsPreviewSelection.sex==="female":!empty&&target==="female-body";
- femalePartsRoot.visible=!empty&&femaleSTL&&!partsBoneView&&femalePartsRoot.children.some(object=>object.userData?.stlPart&&object.userData?.stlCatalogId===target);
- // Female STL previews use their own scene-level root; never expose the Male mount for them.
- if(femaleSTL)externalAnatomyRoot.visible=false;
+ femalePartsRoot.visible=false;
+ // Both sexes use the proven shared external-anatomy mount in Parts & Apparel.
+ externalAnatomyRoot.visible=!empty&&!assembly&&!target.startsWith("female-body")&&!partsBoneView&&(target.startsWith("stl-male-")||femaleSTL);
  partsAssemblyRoot.visible=assembly&&!partsBoneView;
  if(empty)setStatus("Select an object to begin editing");
 }
@@ -2480,7 +2480,7 @@ function applyPartsVisibility(){
  if(activeSection!=="parts")return;
  syncLegacyAttachmentParent();
  const target=partsTargetSelect?.value||"none",legacySelected=target==="legacy-1",maleBody=target==="male-body",femaleBody=target==="female-body",stlTarget=target.startsWith("stl-male-")||target.startsWith("stl-female-"),assembly=target==="assembly",previewSex=partsPreviewSelection.sex;
- maleRoot.visible=assembly?previewSex==="male":target!=="none"&&target!=="female-body"&&!target.startsWith("stl-female-");
+ maleRoot.visible=assembly?previewSex==="male":target!=="none"&&target!=="female-body";
  femaleRoot.visible=femaleBody||(assembly&&previewSex==="female");
  femalePartsRoot.visible=false;
  partsAssemblyRoot.visible=assembly&&!partsBoneView;
