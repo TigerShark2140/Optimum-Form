@@ -4660,7 +4660,6 @@ $("#model-save")?.addEventListener("click",async()=>{
   }
   if(choice.startsWith("created:")){
    const index=Number(choice.slice(8)),record=readCreatedParts()[index];if(!record||!record.geometry?.positions?.length){partStatus.textContent="That saved part is no longer available.";return;}
-   const activeModelId=activeSection==="male"||activeSection==="female"?(activeSection==="male"?maleBodyModelId:femaleBodyModelId):partsTargetSelect?.value==="female-body"?femaleBodyModelId:partsTargetSelect?.value==="male-body"||partsTargetSelect?.value==="legacy-1"?maleBodyModelId:"";if(record.modelId&&activeModelId&&record.modelId!==activeModelId){partStatus.textContent="This part was saved for a different model version. Switch to that model to attach it.";return;}
    if(activeSection==="male"&&(record.target==="legacy-1"||record.target==="external")){
     const container=record.target==="legacy-1"?legacyAnatomyRoot:externalAnatomyRoot;
     const anchorBone=record.anchorBoneName?resolveCategoryAnchorBone(maleRoot,record.anchorCategory||record.category,record.anchorBoneName):null;
