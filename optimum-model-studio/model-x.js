@@ -109,42 +109,83 @@ function clearSeparationPreview(){
  const b=document.getElementById("separationPreview");
  if(b){b.classList.remove("active");b.textContent="Preview forearm separation";}
 }
+function splitPolygonAt(poly,axis,bound,greater){
+ const inside=[],outside=[];
+ if(!poly.length)return [inside,outside];
+ const isIn=v=>greater?v[axis]>=bound:v[axis]<=bound;
+ for(let i=0;i<poly.length;i++){
+  const a=poly[i],b=poly[(i+1)%poly.length],ai=isIn(a),bi=isIn(b);
+  if(ai)inside.push(a);
+  if(ai!==bi){
+   const t=(bound-a[axis])/(b[axis]-a[axis]),v=a.map((n,k)=>n+(b[k]-n)*t);v[axis]=bound;
+   const nl=Math.hypot(v[3],v[4],v[5])||1;v[3]/=nl;v[4]/=nl;v[5]/=nl;
+   inside.push(v);outside.push(v);
+  }
+  if(!ai)outside.push(b);
+ }
+ return [inside.length>=3?inside:[],outside.length>=3?outside:[]];
+}
+function splitTriangleByBox(tri,planes){
+ let pending=[tri],cut=[];
+ for(const [axis,bound,greater] of planes){
+  const next=[];
+  for(const poly of pending){
+   const [inside,outside]=splitPolygonAt(poly,axis,bound,greater);
+   if(outside.length)cut.push(outside);
+   if(inside.length)next.push(inside);
+  }
+  pending=next;if(!pending.length)break;
+ }
+ return {inside:pending,outside:cut};
+}
+function geometryFromPolygons(polygons){
+ const positions=[],normals=[],indices=[],lookup=new Map();
+ const add=v=>{
+  const key=v.slice(0,3).map(n=>n.toFixed(5)).join(",");
+  if(lookup.has(key))return lookup.get(key);
+  const id=positions.length/3;lookup.set(key,id);positions.push(v[0],v[1],v[2]);normals.push(v[3],v[4],v[5]);return id;
+ };
+ for(const poly of polygons){if(poly.length<3)continue;const a=add(poly[0]);for(let i=1;i<poly.length-1;i++)indices.push(a,add(poly[i]),add(poly[i+1]));}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));g.setIndex(indices);return g;
+}
 function toggleSeparationPreview(){
  if(separationPreviewOn){clearSeparationPreview();document.getElementById("probeDetails").textContent="Separation preview hidden. Original source geometry is restored.";return;}
  if(!root){setStatus("SOURCE NOT READY");return;}
- let found=false,selected=0;
+ let found=false,selected=0,sourceTriangleCount=0;
  root.traverse(o=>{
   if(!o.isMesh||o.name!=="body_lambert2_0")return;
-  found=true;
-  const source=o.geometry,position=source.attributes.position,index=source.index;
-  if(!index){setStatus("INDEXED MESH REQUIRED");return;}
-  const keep=[],left=[],right=[];
+  found=true;const source=o.geometry,position=source.attributes.position,normals=source.attributes.normal,index=source.index;
+  if(!index||!normals){setStatus("SOURCE ATTRIBUTES REQUIRED");return;}
+  const remainder=[],left=[],right=[],boxes=[
+   {target:left,planes:[[0,-72,true],[0,-45,false],[1,115,true],[1,155,false]]},
+   {target:right,planes:[[0,45,true],[0,72,false],[1,115,true],[1,155,false]]}
+  ];
   for(let i=0;i+2<index.count;i+=3){
-   const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);
-   const ax=position.getX(a),ay=position.getY(a),bx=position.getX(b),by=position.getY(b),cx=position.getX(c),cy=position.getY(c);
-   const x=(ax+bx+cx)/3,y=(ay+by+cy)/3;
-   const chosen=Math.abs(x)>=45&&Math.abs(x)<=72&&y>=115&&y<=155;
-   if(chosen){
-    (x<0?left:right).push(ax,position.getY(a),position.getZ(a),bx,position.getY(b),position.getZ(b),cx,position.getY(c),position.getZ(c));
-    selected++;
-   }else keep.push(a,b,c);
+   const tri=[0,1,2].map(k=>{const vi=index.getX(i+k);return [position.getX(vi),position.getY(vi),position.getZ(vi),normals.getX(vi),normals.getY(vi),normals.getZ(vi)];});
+   sourceTriangleCount++;let uncut=[tri];
+   for(const box of boxes){
+    const next=[];
+    for(const poly of uncut){
+     const result=splitTriangleByBox(poly,box.planes);
+     if(result.inside.length){box.target.push(...result.inside);selected+=result.inside.reduce((n,p)=>n+p.length-2,0);}
+     if(result.outside.length)next.push(...result.outside);
+    }
+    uncut=next;
+   }
+   remainder.push(...uncut);
   }
   if(!selected)return;
-  originalBodyGeometry=source;
-  previewBody=o;
-  const remainder=source.clone();remainder.setIndex(keep);remainder.computeVertexNormals();o.geometry=remainder;
-  const makePatch=(values,sign,label)=>{
-   if(!values.length)return;
-   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(values,3));g.computeVertexNormals();
-   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.72,metalness:0,side:THREE.DoubleSide}));
-   m.name="Model X "+label+" preview";m.position.x=sign*1.5;m.renderOrder=7;o.add(m);separationMeshes.push(m);
+  originalBodyGeometry=source;previewBody=o;o.geometry=geometryFromPolygons(remainder);
+  const makePatch=(polygons,label,sign)=>{
+   if(!polygons.length)return;
+   const g=geometryFromPolygons(polygons),m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.78,metalness:0,side:THREE.DoubleSide}));
+   m.name="Model X "+label+" preview";m.position.x=sign*.45;m.renderOrder=7;o.add(m);separationMeshes.push(m);
   };
-  makePatch(left,-1,"left forearm");makePatch(right,1,"right forearm");
+  makePatch(left,"left forearm",-1);makePatch(right,"right forearm",1);
  });
  if(!found||!previewBody){setStatus("FOREARM REGION NOT FOUND");return;}
- separationPreviewOn=true;
- const b=document.getElementById("separationPreview");b.classList.add("active");b.textContent="Hide forearm separation";
- document.getElementById("probeDetails").textContent="Temporary split preview: "+selected.toLocaleString()+" source triangles extracted into two independent forearm surface patches. Each patch is offset slightly outward so the separation is visible. The open ends are intentionally uncapped at this stage; no rounded caps, rig, weights, or source-file changes have been made.";
- setStatus("SPLIT PREVIEW ONLY",true);
+ separationPreviewOn=true;const b=document.getElementById("separationPreview");b.classList.add("active");b.textContent="Hide forearm separation";
+ document.getElementById("probeDetails").textContent="Refined split preview: the approved forearm band is clipped precisely at its boundary planes rather than selecting whole triangles. Original interpolated surface normals are retained for a smoother appearance. "+selected.toLocaleString()+" clipped triangles from "+sourceTriangleCount.toLocaleString()+" source triangles. Patches are offset slightly for visibility. Ends remain uncapped; this is still a reversible viewer preview, not a rig or saved mesh.";
+ setStatus("REFINED SPLIT PREVIEW",true);
 }
 document.getElementById("separationPreview").addEventListener("click",toggleSeparationPreview);
