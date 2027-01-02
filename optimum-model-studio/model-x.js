@@ -119,8 +119,9 @@ function toggleForearmProbe(){
 }
 document.getElementById("forearmProbe").addEventListener("click",toggleForearmProbe);
 load();
-let separationPreviewOn=false, separationMeshes=[], capMeshes=[], roundedCapMeshes=[], originalBodyGeometry=null, previewBody=null, capsPreviewOn=false, roundedCapsPreviewOn=false;
+let separationPreviewOn=false, separationMeshes=[], capMeshes=[], roundedCapMeshes=[], boundaryCenterMarkers=[], originalBodyGeometry=null, previewBody=null, capsPreviewOn=false, roundedCapsPreviewOn=false, boundaryCentersOn=false;
 function clearSeparationPreview(){
+ for(const m of boundaryCenterMarkers){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}boundaryCenterMarkers=[];boundaryCentersOn=false;const centerButton=document.getElementById("boundaryCenters");if(centerButton){centerButton.classList.remove("active");centerButton.textContent="Preview cut-loop centres";}
  for(const m of capMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}capMeshes=[];capsPreviewOn=false;
  const capButton=document.getElementById("capsPreview");if(capButton){capButton.classList.remove("active");capButton.textContent="Preview temporary flat caps";}
  for(const m of roundedCapMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}roundedCapMeshes=[];roundedCapsPreviewOn=false;const roundedButton=document.getElementById("roundedCapsPreview");if(roundedButton){roundedButton.classList.remove("active");roundedButton.textContent="Preview rounded joint caps";}
@@ -452,4 +453,38 @@ function toggleRoundedCapsPreview(){
  }catch(error){for(const m of roundedCapMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}roundedCapMeshes=[];roundedCapsPreviewOn=false;report.textContent="ROUNDED-CAP PREVIEW STOPPED SAFELY: "+(error?.message||"Unknown boundary issue")+". The separated surfaces and original source remain unchanged.";setStatus("ROUNDED CAP PREVIEW STOPPED");}
 }
 document.getElementById("roundedCapsPreview").addEventListener("click",toggleRoundedCapsPreview);
+
+function getBoundaryLoopCenters(sourceGeometry){
+ const idx=sourceGeometry.index,pos=sourceGeometry.attributes.position;
+ if(!idx||!pos)throw new Error("A forearm surface is missing indexed boundary data.");
+ const counts=new Map(),pairs=new Map();
+ for(let i=0;i+2<idx.count;i+=3){const tri=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];for(let k=0;k<3;k++){const a=tri[k],b=tri[(k+1)%3],key=a<b?a+","+b:b+","+a;counts.set(key,(counts.get(key)||0)+1);pairs.set(key,[a,b]);}}
+ const adjacency=new Map();for(const [key,count] of counts){if(count!==1)continue;const [a,b]=pairs.get(key);if(!adjacency.has(a))adjacency.set(a,[]);if(!adjacency.has(b))adjacency.set(b,[]);adjacency.get(a).push(b);adjacency.get(b).push(a);}
+ const seen=new Set(),centers=[];
+ for(const start of adjacency.keys()){
+  if(seen.has(start))continue;const loop=[start];seen.add(start);let previous=-1,current=start,guard=0;
+  while(guard++<=adjacency.size+1){const neighbors=adjacency.get(current)||[];if(neighbors.length!==2)throw new Error("A cut boundary is not a clean closed loop; centre preview stopped safely.");const next=neighbors[0]===previous?neighbors[1]:neighbors[0];if(next===start)break;if(seen.has(next))throw new Error("A cut boundary loop intersects itself; centre preview stopped safely.");loop.push(next);seen.add(next);previous=current;current=next;}
+  if(loop.length<3||!(adjacency.get(current)||[]).includes(start))throw new Error("A cut boundary loop could not be closed safely.");
+  const center=new THREE.Vector3();for(const id of loop)center.add(new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)));center.multiplyScalar(1/loop.length);
+  let radius=0;for(const id of loop)radius+=new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)).distanceTo(center);radius/=loop.length;
+  centers.push({center,radius,vertices:loop.length});
+ }
+ return centers;
+}
+function toggleBoundaryCenterPreview(){
+ const report=document.getElementById("probeDetails"),button=document.getElementById("boundaryCenters");
+ if(!separationPreviewOn){report.textContent="First enable the temporary forearm separation preview. Centre markers are placed only on those isolated temporary pieces.";setStatus("SEPARATION PREVIEW REQUIRED");return;}
+ if(boundaryCentersOn){for(const m of boundaryCenterMarkers){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}boundaryCenterMarkers=[];boundaryCentersOn=false;button.classList.remove("active");button.textContent="Preview cut-loop centres";report.textContent="Cut-loop centre markers hidden. The separated forearm surfaces and rounded-cap preview remain unchanged.";setStatus("SEPARATED SURFACES",true);return;}
+ try{
+  const patches=separationMeshes.filter(m=>m.isMesh&&m.name.includes("separation surface"));if(patches.length!==2)throw new Error("Both temporary forearm surfaces must be present.");
+  const found=[];
+  for(const patch of patches){for(const item of getBoundaryLoopCenters(patch.geometry)){const marker=new THREE.Mesh(new THREE.SphereGeometry(Math.max(item.radius*.12,.12),16,12),new THREE.MeshBasicMaterial({color:0xffd166,depthTest:false,transparent:true,opacity:.98}));marker.name="Model X temporary cut-loop centre marker";marker.position.copy(item.center).add(patch.position);marker.renderOrder=20;patch.parent.add(marker);boundaryCenterMarkers.push(marker);found.push({x:item.center.x,y:item.center.y,z:item.center.z,radius:item.radius,vertices:item.vertices});}}
+  if(found.length!==4)throw new Error("Expected four closed cut loops (two per forearm), but found "+found.length+".");
+  boundaryCentersOn=true;button.classList.add("active");button.textContent="Hide cut-loop centres";
+  report.textContent="TEMPORARY CUT-LOOP CENTRE PREVIEW COMPLETE. Four gold markers identify the geometric centres of the wrist and elbow cut boundaries. Approximate local centre coordinates (X, Y, Z): "+found.map((p,i)=>"loop "+(i+1)+" ("+[p.x,p.y,p.z].map(n=>n.toFixed(2)).join(", ")+")").join("; ")+". These are boundary-centre measurements only, not approved anatomical pivot locations. No mesh has moved, no rig has been created, and nothing is saved or exported.";
+  setStatus("CUT-LOOP CENTRES MARKED",true);
+ }catch(error){for(const m of boundaryCenterMarkers){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}boundaryCenterMarkers=[];boundaryCentersOn=false;report.textContent="CENTRE PREVIEW STOPPED SAFELY: "+(error?.message||"Unknown boundary issue")+". The separated surfaces and source remain unchanged.";setStatus("CENTRE PREVIEW STOPPED");}
+}
+document.getElementById("boundaryCenters").addEventListener("click",toggleBoundaryCenterPreview);
+
 
