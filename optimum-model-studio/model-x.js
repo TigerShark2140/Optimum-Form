@@ -90,14 +90,14 @@ function toggleForearmProbe(){
     const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
     const ax=pos.getX(ia),ay=pos.getY(ia),az=pos.getZ(ia),bx=pos.getX(ib),by=pos.getY(ib),bz=pos.getZ(ib),cx=pos.getX(ic),cy=pos.getY(ic),cz=pos.getZ(ic);
     const x=(ax+bx+cx)/3,y=(ay+by+cy)/3;
-    if(Math.abs(x)>=58&&Math.abs(x)<=72&&y>=115&&y<=155){out.push(ax,ay,az,bx,by,bz,cx,cy,cz);triangleCount++;}
+    if(Math.abs(x)>=45&&Math.abs(x)<=72&&y>=115&&y<=155){out.push(ax,ay,az,bx,by,bz,cx,cy,cz);triangleCount++;}
    }
    if(out.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(out,3));g.computeVertexNormals();forearmProbe=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));forearmProbe.renderOrder=6;o.add(forearmProbe);}
   });
  }
  const btn=document.getElementById("forearmProbe");btn.classList.toggle("active",forearmProbeOn);btn.textContent=forearmProbeOn?"Hide forearm candidate":"Show forearm candidate";
  const info=document.getElementById("probeDetails");
- info.textContent=forearmProbeOn?("Candidate forearm band highlighted in amber: |X| 58–72, Y 115–155. This is a visual boundary check only; no geometry has been separated or changed."):"Forearm candidate hidden. Source mesh remains unchanged.";
+ info.textContent=forearmProbeOn?("Candidate forearm band highlighted in amber: |X| 45–72, Y 115–155. This is a visual boundary check only; no geometry has been separated or changed."):"Forearm candidate hidden. Source mesh remains unchanged.";
 }
 document.getElementById("forearmProbe").addEventListener("click",toggleForearmProbe);
 load();
