@@ -122,7 +122,8 @@ load();
 let separationPreviewOn=false, separationMeshes=[], capMeshes=[], roundedCapMeshes=[], originalBodyGeometry=null, previewBody=null, capsPreviewOn=false, roundedCapsPreviewOn=false;
 function clearSeparationPreview(){
  for(const m of capMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}capMeshes=[];capsPreviewOn=false;
- const capButton=document.getElementById("capsPreview");if(capButton){capButton.classList.remove("active");capButton.textContent="Preview temporary flat caps";}\n for(const m of roundedCapMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}roundedCapMeshes=[];roundedCapsPreviewOn=false;const roundedButton=document.getElementById("roundedCapsPreview");if(roundedButton){roundedButton.classList.remove("active");roundedButton.textContent="Preview rounded joint caps";}
+ const capButton=document.getElementById("capsPreview");if(capButton){capButton.classList.remove("active");capButton.textContent="Preview temporary flat caps";}
+ for(const m of roundedCapMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}roundedCapMeshes=[];roundedCapsPreviewOn=false;const roundedButton=document.getElementById("roundedCapsPreview");if(roundedButton){roundedButton.classList.remove("active");roundedButton.textContent="Preview rounded joint caps";}
  if(previewBody&&originalBodyGeometry){previewBody.geometry.dispose();previewBody.geometry=originalBodyGeometry;}
  for(const m of separationMeshes){m.parent?.remove(m);m.geometry.dispose();m.material.dispose();}
  separationMeshes=[];previewBody=null;originalBodyGeometry=null;separationPreviewOn=false;
