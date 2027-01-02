@@ -220,7 +220,8 @@ function inspectCutBoundary(index,position,selectedIds){
  for(const e of edges.values()){
   if(e.patch===1)patchBoundary.push(e);
   if(e.body===1)bodyBoundary.push(e);
-  if(e.patch===1&&e.body===1)matched.push(e);\n  if(e.body===1&&e.patch===0&&e.mid[1]>=105&&e.mid[1]<=165&&Math.abs(e.mid[0])>=35&&Math.abs(e.mid[0])<=85)unmatchedBodyLocal.push(e);
+  if(e.patch===1&&e.body===1)matched.push(e);
+  if(e.body===1&&e.patch===0&&e.mid[1]>=105&&e.mid[1]<=165&&Math.abs(e.mid[0])>=35&&Math.abs(e.mid[0])<=85)unmatchedBodyLocal.push(e);
   if(e.patch>0&&e.body>0&&(e.patch+e.body)>2)nonManifold.push(e);
  }
  const adjacency=new Map();
