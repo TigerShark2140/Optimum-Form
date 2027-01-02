@@ -51,4 +51,28 @@ async function load(){
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
 document.getElementById("wire").addEventListener("click",()=>{wire=!wire;document.getElementById("wire").classList.toggle("active",wire);if(root)root.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.wireframe=wire);}});});
 document.getElementById("reset").addEventListener("click",()=>setView("front"));
+let armProbe=null,armProbeOn=false;
+function toggleArmProbe(){
+ armProbeOn=!armProbeOn;
+ if(armProbe){scene.remove(armProbe);armProbe.geometry.dispose();armProbe.material.dispose();armProbe=null;}
+ let triangleCount=0;
+ if(armProbeOn&&root){
+  root.traverse(o=>{
+   if(!o.isMesh||o.name!=="body_lambert2_0")return;
+   const src=o.geometry,pos=src.attributes.position,idx=src.index;
+   const out=[];
+   const total=idx?idx.count:pos.count;
+   for(let i=0;i+2<total;i+=3){
+    const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
+    const ax=pos.getX(ia),ay=pos.getY(ia),az=pos.getZ(ia),bx=pos.getX(ib),by=pos.getY(ib),bz=pos.getZ(ib),cx=pos.getX(ic),cy=pos.getY(ic),cz=pos.getZ(ic);
+    const x=(ax+bx+cx)/3,y=(ay+by+cy)/3;
+    if(Math.abs(x)>=45&&Math.abs(x)<=95&&y>=115&&y<=155){out.push(ax,ay,az,bx,by,bz,cx,cy,cz);triangleCount++;}
+   }
+   if(out.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(out,3));g.computeVertexNormals();armProbe=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x35b7ff,transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));armProbe.renderOrder=5;o.add(armProbe);}
+  });
+ }
+ const btn=document.getElementById("armProbe");btn.classList.toggle("active",armProbeOn);btn.textContent=armProbeOn?"Hide arm probe":"Show arm region probe";
+ document.getElementById("probeDetails").textContent=armProbeOn?("Highlighted "+triangleCount.toLocaleString()+" surface triangles in the measured side-arm band (|X| 45–95, Y 115–155). This is a non-destructive visual check only; no mesh has been cut or moved."):"Probe hidden. Source mesh remains unchanged.";
+}
+document.getElementById("armProbe").addEventListener("click",toggleArmProbe);
 load();
