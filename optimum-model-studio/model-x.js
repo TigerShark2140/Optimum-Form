@@ -251,7 +251,8 @@ function toggleSeparationPreview(){
  const button=document.getElementById("separationPreview");
  if(separationPreviewOn){
   clearSeparationPreview();
-  report.textContent="Separation preview hidden. The original source mesh was never changed.";
+  report.textContent="Temporary separation preview hidden. The original source geometry has been restored unchanged.";
+  setStatus("SOURCE GEOMETRY RESTORED",true);
   return;
  }
  if(!root){
@@ -259,7 +260,7 @@ function toggleSeparationPreview(){
   setStatus("SOURCE NOT READY");
   return;
  }
- report.textContent="Checking candidate and body-side edges…";
+ report.textContent="Building temporary independent forearm surfaces…";
  button.disabled=true;
  requestAnimationFrame(()=>{
   try{
@@ -270,31 +271,41 @@ function toggleSeparationPreview(){
     found=true;
     const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,idx=o.geometry.index;
     if(!p||!n||!idx)throw new Error("The source body mesh is missing required position, normal, or index data.");
-    const left=[],right=[],leftIds=[],rightIds=[];
+    const left=[],right=[],body=[],leftIds=[],rightIds=[];
     for(let i=0;i+2<idx.count;i+=3){
      const triangleId=sourceTriangles++;
      const ids=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
      const tri=ids.map(id=>[p.getX(id),p.getY(id),p.getZ(id),n.getX(id),n.getY(id),n.getZ(id)]);
      const cx=(tri[0][0]+tri[1][0]+tri[2][0])/3;
      const cy=(tri[0][1]+tri[1][1]+tri[2][1])/3;
-     if(cy<115||cy>155)continue;
-     if(cx>=45&&cx<=72){right.push(tri);rightIds.push(triangleId);selected++;}
-     else if(cx<=-45&&cx>=-72){left.push(tri);leftIds.push(triangleId);selected++;}
+     if(cy>=115&&cy<=155&&cx>=45&&cx<=72){right.push(tri);rightIds.push(triangleId);selected++;}
+     else if(cy>=115&&cy<=155&&cx<=-45&&cx>=-72){left.push(tri);leftIds.push(triangleId);selected++;}
+     else body.push(tri);
     }
+    if(!left.length||!right.length)throw new Error("Both forearm candidates must be present before separation can be previewed.");
+    const bodyGeometry=geometryFromPolygons(body);
+    if(!bodyGeometry.attributes.position?.count)throw new Error("The complementary body surface could not be built.");
+    previewBody=o;
+    originalBodyGeometry=o.geometry;
+    o.geometry=new THREE.BufferGeometry();
+    const bodyMesh=new THREE.Mesh(bodyGeometry,new THREE.MeshStandardMaterial({color:0xd8b39d,roughness:.8,metalness:0,side:THREE.DoubleSide}));
+    bodyMesh.name="Model X temporary complementary body surface";
+    bodyMesh.renderOrder=5;
+    o.add(bodyMesh);separationMeshes.push(bodyMesh);
     const addPatch=(polygons,label,sign,selectedIds)=>{
-     if(!polygons.length){reports.push(label+": no candidate triangles found.");return;}
      const g=geometryFromPolygons(polygons);
+     if(!g.attributes.position?.count)throw new Error("The "+label+" surface could not be built.");
      const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.78,metalness:0,side:THREE.DoubleSide}));
-     mesh.name="Model X "+label+" inspection patch";
-     mesh.position.x=sign*.18;mesh.renderOrder=7;o.add(mesh);separationMeshes.push(mesh);
+     mesh.name="Model X temporary "+label+" separation surface";
+     mesh.position.x=sign*.22;mesh.renderOrder=7;o.add(mesh);separationMeshes.push(mesh);
      const boundary=boundaryWireFromGeometry(g);
      if(boundary){
       const line=new THREE.LineSegments(boundary.geometry,new THREE.LineBasicMaterial({color:0x38e6d0,depthTest:false,transparent:true,opacity:.98}));
-      line.name="Model X "+label+" candidate patch boundary";
+      line.name="Model X "+label+" open cut boundary";
       line.position.copy(mesh.position);line.renderOrder=12;o.add(line);separationMeshes.push(line);
      }
      const check=inspectCutBoundary(idx,p,new Set(selectedIds));
-     reports.push(label+": candidate-side boundary edges "+check.patchEdges+"; body-side boundary edges "+check.bodyEdges+"; exactly matched cut edges "+check.matchedEdges+"; unmatched candidate edges "+check.unmatchedPatch+"; unmatched body edges "+check.unmatchedBody+" (near forearm "+check.unmatchedBodyNearForearm+"; outside forearm "+check.unmatchedBodyOutsideForearm+"); matched cut components "+check.components+" ("+check.closed+" closed loop(s), "+check.open+" open/branched chain(s)); endpoints "+check.endpoints+"; branch vertices "+check.branches+"; non-manifold shared edges "+check.nonManifold+".");
+     reports.push(label+": independent surface triangles "+polygons.length+"; candidate-side boundary edges "+check.patchEdges+"; body-side boundary edges "+check.bodyEdges+"; exactly matched cut edges "+check.matchedEdges+"; unmatched candidate edges "+check.unmatchedPatch+"; unmatched body edges "+check.unmatchedBody+" (near forearm "+check.unmatchedBodyNearForearm+"; outside forearm "+check.unmatchedBodyOutsideForearm+"); matched cut components "+check.components+" ("+check.closed+" closed loop(s), "+check.open+" open/branched chain(s)); endpoints "+check.endpoints+"; branch vertices "+check.branches+"; non-manifold shared edges "+check.nonManifold+".");
     };
     addPatch(left,"left forearm",-1,leftIds);
     addPatch(right,"right forearm",1,rightIds);
@@ -303,12 +314,18 @@ function toggleSeparationPreview(){
    if(!selected)throw new Error("No triangles matched the approved forearm band (|X| 45–72, Y 115–155).");
    separationPreviewOn=true;
    button.classList.add("active");button.textContent="Hide forearm separation";
-   report.textContent="BODY-SIDE CUT-EDGE INSPECTION COMPLETE. "+selected.toLocaleString()+" candidate surface triangles checked from "+sourceTriangles.toLocaleString()+" source triangles. "+reports.join(" ")+" Teal lines still show candidate-patch boundaries. The report now compares those edges with the complementary body surface. This remains a read-only inspection: the original body mesh is intact; no cut, cap, rig, or saved geometry has been created.";
-   setStatus("CUT-EDGE INSPECTION COMPLETE",true);
+   report.textContent="TEMPORARY FOREARM SEPARATION PREVIEW COMPLETE. "+selected.toLocaleString()+" forearm triangles are now displayed as two independent, reversible surface pieces; the complementary body surface is displayed separately. "+reports.join(" ")+" The teal lines mark the currently open cut boundaries. End caps have deliberately not been added yet; this preview checks the actual split surfaces first. The original geometry is retained in memory and is restored when the preview is hidden. Nothing is saved or exported.";
+   setStatus("TEMPORARY SEPARATION PREVIEW",true);
   }catch(error){
    console.error(error);
-   report.textContent="INSPECTION ERROR: "+(error?.message||"Unknown error")+". The source mesh remains unchanged.";
-   setStatus("INSPECTION ERROR");
+   if(previewBody&&originalBodyGeometry){
+    previewBody.geometry.dispose();previewBody.geometry=originalBodyGeometry;
+    previewBody=null;originalBodyGeometry=null;
+   }
+   for(const m of separationMeshes){m.parent?.remove(m);m.geometry?.dispose();if(Array.isArray(m.material))m.material.forEach(x=>x.dispose());else m.material?.dispose();}
+   separationMeshes=[];
+   report.textContent="SEPARATION PREVIEW ERROR: "+(error?.message||"Unknown error")+". The original source geometry has been restored; nothing was saved.";
+   setStatus("PREVIEW ERROR");
   }finally{button.disabled=false;}
  });
 }
