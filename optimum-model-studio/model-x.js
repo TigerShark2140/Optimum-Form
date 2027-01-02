@@ -103,7 +103,7 @@ document.getElementById("forearmProbe").addEventListener("click",toggleForearmPr
 load();
 let separationPreviewOn=false, separationMeshes=[], originalBodyGeometry=null, previewBody=null;
 function clearSeparationPreview(){
- if(previewBody&&originalBodyGeometry)previewBody.geometry=originalBodyGeometry;
+ if(previewBody&&originalBodyGeometry){previewBody.geometry.dispose();previewBody.geometry=originalBodyGeometry;}
  for(const m of separationMeshes){m.parent?.remove(m);m.geometry.dispose();m.material.dispose();}
  separationMeshes=[];previewBody=null;originalBodyGeometry=null;separationPreviewOn=false;
  const b=document.getElementById("separationPreview");
