@@ -202,14 +202,15 @@ function boundaryWireFromGeometry(g){
  const wire=new THREE.BufferGeometry();wire.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
  return {geometry:wire,edgeCount:points.length/6,components};
 }
-function inspectCutBoundary(index,selectedIds){
+function inspectCutBoundary(index,position,selectedIds){
  const edges=new Map();
- const edgeKey=(a,b)=>a<b?a+","+b:b+","+a;
+ const pointKey=id=>[position.getX(id),position.getY(id),position.getZ(id)].map(n=>n.toFixed(5)).join(",");
+ const edgeKey=(a,b)=>a<b?a+"|"+b:b+"|"+a;
  for(let t=0;t+2<index.count;t+=3){
   const triId=t/3,isSelected=selectedIds.has(triId);
   const ids=[index.getX(t),index.getX(t+1),index.getX(t+2)];
   for(let k=0;k<3;k++){
-   const a=ids[k],b=ids[(k+1)%3],key=edgeKey(a,b);
+   const a=pointKey(ids[k]),b=pointKey(ids[(k+1)%3]),key=edgeKey(a,b);
    let e=edges.get(key);
    if(!e){e={a,b,patch:0,body:0};edges.set(key,e);}
    if(isSelected)e.patch++;else e.body++;
@@ -220,9 +221,7 @@ function inspectCutBoundary(index,selectedIds){
   if(e.patch===1)patchBoundary.push(e);
   if(e.body===1)bodyBoundary.push(e);
   if(e.patch===1&&e.body===1)matched.push(e);
-  if(e.patch>1||e.body>1){
-   if(e.patch>0&&e.body>0&&(e.patch+e.body)>2)nonManifold.push(e);
-  }
+  if(e.patch>0&&e.body>0&&(e.patch+e.body)>2)nonManifold.push(e);
  }
  const adjacency=new Map();
  for(const e of matched){
@@ -239,28 +238,12 @@ function inspectCutBoundary(index,selectedIds){
    for(const n of adjacency.get(v)||[])if(!visited.has(n)){visited.add(n);stack.push(n);}
   }
   const degrees=verts.map(v=>(adjacency.get(v)||new Set()).size);
-  components.push({
-   vertices:verts.length,
-   closed:degrees.length>0&&degrees.every(d=>d===2),
-   endpoints:degrees.filter(d=>d===1).length,
-   branches:degrees.filter(d=>d>2).length
-  });
+  components.push({closed:degrees.length>0&&degrees.every(d=>d===2),endpoints:degrees.filter(d=>d===1).length,branches:degrees.filter(d=>d>2).length});
  }
  const closed=components.filter(c=>c.closed).length;
  const endpoints=components.reduce((n,c)=>n+c.endpoints,0);
  const branches=components.reduce((n,c)=>n+c.branches,0);
- return {
-  patchEdges:patchBoundary.length,
-  bodyEdges:bodyBoundary.length,
-  matchedEdges:matched.length,
-  unmatchedPatch:patchBoundary.length-matched.length,
-  unmatchedBody:bodyBoundary.length-matched.length,
-  components:components.length,
-  closed,
-  open:components.length-closed,
-  endpoints,branches,
-  nonManifold:nonManifold.length
- };
+ return {patchEdges:patchBoundary.length,bodyEdges:bodyBoundary.length,matchedEdges:matched.length,unmatchedPatch:patchBoundary.length-matched.length,unmatchedBody:bodyBoundary.length-matched.length,components:components.length,closed,open:components.length-closed,endpoints,branches,nonManifold:nonManifold.length};
 }
 function toggleSeparationPreview(){
  const report=document.getElementById("probeDetails");
@@ -309,7 +292,7 @@ function toggleSeparationPreview(){
       line.name="Model X "+label+" candidate patch boundary";
       line.position.copy(mesh.position);line.renderOrder=12;o.add(line);separationMeshes.push(line);
      }
-     const check=inspectCutBoundary(idx,new Set(selectedIds));
+     const check=inspectCutBoundary(idx,p,new Set(selectedIds));
      reports.push(label+": candidate-side boundary edges "+check.patchEdges+"; body-side boundary edges "+check.bodyEdges+"; exactly matched cut edges "+check.matchedEdges+"; unmatched candidate edges "+check.unmatchedPatch+"; unmatched body edges "+check.unmatchedBody+"; matched cut components "+check.components+" ("+check.closed+" closed loop(s), "+check.open+" open/branched chain(s)); endpoints "+check.endpoints+"; branch vertices "+check.branches+"; non-manifold shared edges "+check.nonManifold+".");
     };
     addPatch(left,"left forearm",-1,leftIds);
