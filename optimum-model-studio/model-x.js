@@ -1,0 +1,54 @@
+import * as THREE from "three";
+import { GLTFLoader } from "../assets/vendor/three/examples/jsm/loaders/GLTFLoader.js";
+import { OrbitControls } from "../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
+
+const host=document.getElementById("view"), status=document.getElementById("status");
+const SOURCE="https://raw.githubusercontent.com/TigerShark2140/Optimum-3D-Editor-2.0/main/optimum-3d-editor/src/male_figure_study__base_mesh.glb";
+let renderer,scene,camera,controls,root,wire=false,initialCamera;
+function setStatus(s,ok=false){status.textContent=s;status.style.color=ok?"#a8e6c1":"#f4c979";status.style.borderColor=ok?"#32694a":"#715526";}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1420);
+ camera=new THREE.PerspectiveCamera(34,1,.01,100);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ host.replaceChildren(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xe8f1ff,0x253247,2));
+ const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,4,5);scene.add(key);
+ const fill=new THREE.DirectionalLight(0xffd0b7,.65);fill.position.set(-4,2,-3);scene.add(fill);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;
+ const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
+ new ResizeObserver(resize).observe(host);resize();
+ const tick=()=>{requestAnimationFrame(tick);controls.update();renderer.render(scene,camera);};tick();
+}
+function setView(v){
+ if(!root)return;const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ const d=Math.max(size.x,size.y,size.z)*2.35;
+ const positions={front:[0,size.y*.035,d],side:[d*.95,size.y*.035,0],back:[0,size.y*.035,-d]};
+ camera.position.set(...positions[v]);camera.near=Math.max(.001,d/100);camera.far=d*20;camera.updateProjectionMatrix();controls.target.copy(center);controls.update();initialCamera={position:camera.position.clone(),target:center.clone()};
+ document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+}
+async function load(){
+ init();setStatus("LOADING SOURCE");
+ try{
+  const loader=new GLTFLoader();
+  const gltf=await loader.loadAsync(SOURCE);
+  root=gltf.scene;scene.add(root);
+  root.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(root),center=box.getCenter(new THREE.Vector3());
+  root.position.sub(center);root.updateMatrixWorld(true);
+  let meshes=0,vertices=0,skins=0;
+  root.traverse(o=>{if(!o.isMesh)return;meshes++;vertices+=o.geometry?.attributes?.position?.count||0;if(o.isSkinnedMesh)skins++;o.material=new THREE.MeshStandardMaterial({color:0xd8b39d,roughness:.8,metalness:0,side:THREE.DoubleSide});});
+  const animations=gltf.animations?.length||0;
+  document.getElementById("meshCount").textContent=meshes;
+  document.getElementById("vertexCount").textContent=vertices.toLocaleString();
+  document.getElementById("skinCount").textContent=skins;
+  document.getElementById("animationCount").textContent=animations;
+  document.getElementById("details").textContent="Loaded source geometry. Bounding dimensions: "+box.getSize(new THREE.Vector3()).toArray().map(n=>n.toFixed(3)).join(" × ")+" scene units. Mesh names: "+(()=>{const a=[];root.traverse(o=>{if(o.isMesh)a.push(o.name||"(unnamed)");});return a.join(", ");})();
+  setView("front");setStatus("SOURCE LOADED",true);
+ }catch(e){console.error(e);setStatus("LOAD FAILED");document.getElementById("details").textContent="Could not load the source mesh: "+(e?.message||"network or format error");}
+}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+document.getElementById("wire").addEventListener("click",()=>{wire=!wire;document.getElementById("wire").classList.toggle("active",wire);if(root)root.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.wireframe=wire);}});});
+document.getElementById("reset").addEventListener("click",()=>setView("front"));
+load();
