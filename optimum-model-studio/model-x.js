@@ -119,8 +119,10 @@ function toggleForearmProbe(){
 }
 document.getElementById("forearmProbe").addEventListener("click",toggleForearmProbe);
 load();
-let separationPreviewOn=false, separationMeshes=[], originalBodyGeometry=null, previewBody=null;
+let separationPreviewOn=false, separationMeshes=[], capMeshes=[], originalBodyGeometry=null, previewBody=null, capsPreviewOn=false;
 function clearSeparationPreview(){
+ for(const m of capMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}capMeshes=[];capsPreviewOn=false;
+ const capButton=document.getElementById("capsPreview");if(capButton){capButton.classList.remove("active");capButton.textContent="Preview temporary end caps";}
  if(previewBody&&originalBodyGeometry){previewBody.geometry.dispose();previewBody.geometry=originalBodyGeometry;}
  for(const m of separationMeshes){m.parent?.remove(m);m.geometry.dispose();m.material.dispose();}
  separationMeshes=[];previewBody=null;originalBodyGeometry=null;separationPreviewOn=false;
@@ -201,6 +203,78 @@ function boundaryWireFromGeometry(g){
  }
  const wire=new THREE.BufferGeometry();wire.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
  return {geometry:wire,edgeCount:points.length/6,components};
+}
+function buildTemporaryBoundaryCaps(sourceGeometry){
+ const idx=sourceGeometry.index,pos=sourceGeometry.attributes.position;
+ if(!idx||!pos)throw new Error("A forearm surface is missing indexed boundary data.");
+ const counts=new Map(),pairs=new Map();
+ for(let i=0;i+2<idx.count;i+=3){
+  const tri=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
+  for(let k=0;k<3;k++){
+   const a=tri[k],b=tri[(k+1)%3],key=a<b?a+","+b:b+","+a;
+   counts.set(key,(counts.get(key)||0)+1);pairs.set(key,[a,b]);
+  }
+ }
+ const adjacency=new Map();
+ for(const [key,count] of counts){
+  if(count!==1)continue;
+  const [a,b]=pairs.get(key);
+  if(!adjacency.has(a))adjacency.set(a,[]);if(!adjacency.has(b))adjacency.set(b,[]);
+  adjacency.get(a).push(b);adjacency.get(b).push(a);
+ }
+ const visited=new Set(),positions=[];
+ let loopCount=0;
+ for(const start of adjacency.keys()){
+  if(visited.has(start))continue;
+  const loop=[start];visited.add(start);
+  let previous=-1,current=start,guard=0;
+  while(guard++<adjacency.size+2){
+   const nexts=adjacency.get(current)||[];
+   if(nexts.length!==2)throw new Error("A cut boundary is not a clean closed loop; cap preview was stopped safely.");
+   const next=nexts[0]===previous?nexts[1]:nexts[0];
+   if(next===start)break;
+   if(visited.has(next))throw new Error("A cut boundary loop intersects itself; cap preview was stopped safely.");
+   loop.push(next);visited.add(next);previous=current;current=next;
+  }
+  if(loop.length<3||!((adjacency.get(current)||[]).includes(start)))throw new Error("A cut boundary loop could not be closed safely.");
+  const center=new THREE.Vector3();
+  for(const id of loop)center.add(new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)));
+  center.multiplyScalar(1/loop.length);
+  const centerId=positions.length/3;positions.push(center.x,center.y,center.z);
+  const ring=[];
+  for(const id of loop){ring.push(positions.length/3);positions.push(pos.getX(id),pos.getY(id),pos.getZ(id));}
+  for(let i=0;i<ring.length;i++){
+   const a=ring[i],b=ring[(i+1)%ring.length];
+   positions.push(positions[centerId*3],positions[centerId*3+1],positions[centerId*3+2]);
+   // Rebuild each fan triangle with independent vertices for stable flat shading.
+   const base=positions.length/3-1;
+   positions.push(pos.getX(loop[i]),pos.getY(loop[i]),pos.getZ(loop[i]),pos.getX(loop[(i+1)%loop.length]),pos.getY(loop[(i+1)%loop.length]),pos.getZ(loop[(i+1)%loop.length]));
+   void a;void b;void base;
+  }
+  loopCount++;
+ }
+ const capPositions=[];
+ for(let i=0;i<positions.length;i+=3)capPositions.push(positions[i],positions[i+1],positions[i+2]);
+ const g=new THREE.BufferGeometry();
+ // Recreate fan triangles directly; each boundary loop is a conservative temporary closure.
+ let cursor=0;const triPositions=[];
+ for(const start of adjacency.keys()){
+  if(visited.has(start)){} // loop data is rebuilt below from connected components.
+ }
+ const seen=new Set();
+ for(const start of adjacency.keys()){
+  if(seen.has(start))continue;
+  const loop=[start];seen.add(start);let prev=-1,cur=start;
+  while(true){const ns=adjacency.get(cur)||[];const next=ns[0]===prev?ns[1]:ns[0];if(next===start)break;loop.push(next);seen.add(next);prev=cur;cur=next;}
+  const c=new THREE.Vector3();for(const id of loop)c.add(new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)));c.multiplyScalar(1/loop.length);
+  for(let i=0;i<loop.length;i++){
+   const a=loop[i],b=loop[(i+1)%loop.length];
+   triPositions.push(c.x,c.y,c.z,pos.getX(a),pos.getY(a),pos.getZ(a),pos.getX(b),pos.getY(b),pos.getZ(b));
+  }
+  cursor++;
+ }
+ g.setAttribute("position",new THREE.Float32BufferAttribute(triPositions,3));g.computeVertexNormals();
+ return {geometry:g,loops:cursor};
 }
 function inspectCutBoundary(index,position,selectedIds){
  const edges=new Map();
@@ -330,3 +404,28 @@ function toggleSeparationPreview(){
  });
 }
 document.getElementById("separationPreview").addEventListener("click",toggleSeparationPreview);
+
+function toggleCapsPreview(){
+ const report=document.getElementById("probeDetails"),button=document.getElementById("capsPreview");
+ if(!separationPreviewOn){report.textContent="First enable the temporary forearm separation preview. End caps are built only on those isolated temporary pieces.";setStatus("SEPARATION PREVIEW REQUIRED");return;}
+ if(capsPreviewOn){for(const m of capMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}capMeshes=[];capsPreviewOn=false;button.classList.remove("active");button.textContent="Preview temporary end caps";report.textContent="Temporary end caps hidden. The two forearm surface pieces remain separated and reversible.";setStatus("OPEN CUT BOUNDARIES",true);return;}
+ try{
+  const patches=separationMeshes.filter(m=>m.isMesh&&m.name.includes("separation surface"));
+  if(patches.length!==2)throw new Error("Both temporary forearm surfaces must be present.");
+  let totalLoops=0;
+  for(const patch of patches){
+   const built=buildTemporaryBoundaryCaps(patch.geometry);totalLoops+=built.loops;
+   const cap=new THREE.Mesh(built.geometry,new THREE.MeshStandardMaterial({color:0x42a5ff,roughness:.72,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:.94,depthWrite:true}));
+   cap.name="Model X temporary flat closure-cap preview";cap.position.copy(patch.position);cap.renderOrder=9;patch.parent.add(cap);capMeshes.push(cap);
+  }
+  capsPreviewOn=true;button.classList.add("active");button.textContent="Hide temporary end caps";
+  report.textContent="TEMPORARY END-CAP PREVIEW COMPLETE. "+totalLoops+" closed boundary loops have been covered with temporary fan-triangulated closure surfaces (wrist and elbow ends on both forearms). These are deliberately flat prototype caps, not the final rounded joint caps. They are separate, reversible viewer-only geometry; hide them or hide the separation preview to restore the original source. Nothing is saved or exported.";
+  setStatus("TEMPORARY CAP PREVIEW",true);
+ }catch(error){
+  for(const m of capMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}capMeshes=[];capsPreviewOn=false;
+  report.textContent="CAP PREVIEW STOPPED SAFELY: "+(error?.message||"Unknown boundary issue")+". The separated surfaces and original source remain unchanged.";
+  setStatus("CAP PREVIEW STOPPED");
+ }
+}
+document.getElementById("capsPreview").addEventListener("click",toggleCapsPreview);
+
