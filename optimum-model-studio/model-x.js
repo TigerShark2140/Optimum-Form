@@ -294,7 +294,7 @@ function toggleSeparationPreview(){
       line.position.copy(mesh.position);line.renderOrder=12;o.add(line);separationMeshes.push(line);
      }
      const check=inspectCutBoundary(idx,p,new Set(selectedIds));
-     reports.push(label+": candidate-side boundary edges "+check.patchEdges+"; body-side boundary edges "+check.bodyEdges+"; exactly matched cut edges "+check.matchedEdges+"; unmatched candidate edges "+check.unmatchedPatch+"; unmatched body edges "+check.unmatchedBody+"; matched cut components "+check.components+" ("+check.closed+" closed loop(s), "+check.open+" open/branched chain(s)); endpoints "+check.endpoints+"; branch vertices "+check.branches+"; non-manifold shared edges "+check.nonManifold+".");
+     reports.push(label+": candidate-side boundary edges "+check.patchEdges+"; body-side boundary edges "+check.bodyEdges+"; exactly matched cut edges "+check.matchedEdges+"; unmatched candidate edges "+check.unmatchedPatch+"; unmatched body edges "+check.unmatchedBody+" (near forearm "+check.unmatchedBodyNearForearm+"; outside forearm "+check.unmatchedBodyOutsideForearm+"); matched cut components "+check.components+" ("+check.closed+" closed loop(s), "+check.open+" open/branched chain(s)); endpoints "+check.endpoints+"; branch vertices "+check.branches+"; non-manifold shared edges "+check.nonManifold+".");
     };
     addPatch(left,"left forearm",-1,leftIds);
     addPatch(right,"right forearm",1,rightIds);
