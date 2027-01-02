@@ -222,59 +222,32 @@ function buildTemporaryBoundaryCaps(sourceGeometry){
   if(!adjacency.has(a))adjacency.set(a,[]);if(!adjacency.has(b))adjacency.set(b,[]);
   adjacency.get(a).push(b);adjacency.get(b).push(a);
  }
- const visited=new Set(),positions=[];
- let loopCount=0;
+ const seen=new Set(),triPositions=[];let loops=0;
  for(const start of adjacency.keys()){
-  if(visited.has(start))continue;
-  const loop=[start];visited.add(start);
-  let previous=-1,current=start,guard=0;
-  while(guard++<adjacency.size+2){
-   const nexts=adjacency.get(current)||[];
-   if(nexts.length!==2)throw new Error("A cut boundary is not a clean closed loop; cap preview was stopped safely.");
-   const next=nexts[0]===previous?nexts[1]:nexts[0];
+  if(seen.has(start))continue;
+  const loop=[start];seen.add(start);let previous=-1,current=start,guard=0;
+  while(guard++<=adjacency.size+1){
+   const neighbors=adjacency.get(current)||[];
+   if(neighbors.length!==2)throw new Error("A cut boundary is not a clean closed loop; cap preview stopped safely.");
+   const next=neighbors[0]===previous?neighbors[1]:neighbors[0];
    if(next===start)break;
-   if(visited.has(next))throw new Error("A cut boundary loop intersects itself; cap preview was stopped safely.");
-   loop.push(next);visited.add(next);previous=current;current=next;
+   if(seen.has(next))throw new Error("A cut boundary loop intersects itself; cap preview stopped safely.");
+   loop.push(next);seen.add(next);previous=current;current=next;
   }
-  if(loop.length<3||!((adjacency.get(current)||[]).includes(start)))throw new Error("A cut boundary loop could not be closed safely.");
+  if(loop.length<3||!(adjacency.get(current)||[]).includes(start))throw new Error("A cut boundary loop could not be closed safely.");
   const center=new THREE.Vector3();
   for(const id of loop)center.add(new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)));
   center.multiplyScalar(1/loop.length);
-  const centerId=positions.length/3;positions.push(center.x,center.y,center.z);
-  const ring=[];
-  for(const id of loop){ring.push(positions.length/3);positions.push(pos.getX(id),pos.getY(id),pos.getZ(id));}
-  for(let i=0;i<ring.length;i++){
-   const a=ring[i],b=ring[(i+1)%ring.length];
-   positions.push(positions[centerId*3],positions[centerId*3+1],positions[centerId*3+2]);
-   // Rebuild each fan triangle with independent vertices for stable flat shading.
-   const base=positions.length/3-1;
-   positions.push(pos.getX(loop[i]),pos.getY(loop[i]),pos.getZ(loop[i]),pos.getX(loop[(i+1)%loop.length]),pos.getY(loop[(i+1)%loop.length]),pos.getZ(loop[(i+1)%loop.length]));
-   void a;void b;void base;
-  }
-  loopCount++;
- }
- const capPositions=[];
- for(let i=0;i<positions.length;i+=3)capPositions.push(positions[i],positions[i+1],positions[i+2]);
- const g=new THREE.BufferGeometry();
- // Recreate fan triangles directly; each boundary loop is a conservative temporary closure.
- let cursor=0;const triPositions=[];
- for(const start of adjacency.keys()){
-  if(visited.has(start)){} // loop data is rebuilt below from connected components.
- }
- const seen=new Set();
- for(const start of adjacency.keys()){
-  if(seen.has(start))continue;
-  const loop=[start];seen.add(start);let prev=-1,cur=start;
-  while(true){const ns=adjacency.get(cur)||[];const next=ns[0]===prev?ns[1]:ns[0];if(next===start)break;loop.push(next);seen.add(next);prev=cur;cur=next;}
-  const c=new THREE.Vector3();for(const id of loop)c.add(new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)));c.multiplyScalar(1/loop.length);
   for(let i=0;i<loop.length;i++){
    const a=loop[i],b=loop[(i+1)%loop.length];
-   triPositions.push(c.x,c.y,c.z,pos.getX(a),pos.getY(a),pos.getZ(a),pos.getX(b),pos.getY(b),pos.getZ(b));
+   triPositions.push(center.x,center.y,center.z,pos.getX(a),pos.getY(a),pos.getZ(a),pos.getX(b),pos.getY(b),pos.getZ(b));
   }
-  cursor++;
+  loops++;
  }
- g.setAttribute("position",new THREE.Float32BufferAttribute(triPositions,3));g.computeVertexNormals();
- return {geometry:g,loops:cursor};
+ if(!loops)throw new Error("No closed cut-boundary loops were found for capping.");
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(triPositions,3));geometry.computeVertexNormals();
+ return {geometry,loops};
 }
 function inspectCutBoundary(index,position,selectedIds){
  const edges=new Map();
