@@ -119,10 +119,10 @@ function toggleForearmProbe(){
 }
 document.getElementById("forearmProbe").addEventListener("click",toggleForearmProbe);
 load();
-let separationPreviewOn=false, separationMeshes=[], capMeshes=[], originalBodyGeometry=null, previewBody=null, capsPreviewOn=false;
+let separationPreviewOn=false, separationMeshes=[], capMeshes=[], roundedCapMeshes=[], originalBodyGeometry=null, previewBody=null, capsPreviewOn=false, roundedCapsPreviewOn=false;
 function clearSeparationPreview(){
  for(const m of capMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}capMeshes=[];capsPreviewOn=false;
- const capButton=document.getElementById("capsPreview");if(capButton){capButton.classList.remove("active");capButton.textContent="Preview temporary end caps";}
+ const capButton=document.getElementById("capsPreview");if(capButton){capButton.classList.remove("active");capButton.textContent="Preview temporary flat caps";}\n for(const m of roundedCapMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}roundedCapMeshes=[];roundedCapsPreviewOn=false;const roundedButton=document.getElementById("roundedCapsPreview");if(roundedButton){roundedButton.classList.remove("active");roundedButton.textContent="Preview rounded joint caps";}
  if(previewBody&&originalBodyGeometry){previewBody.geometry.dispose();previewBody.geometry=originalBodyGeometry;}
  for(const m of separationMeshes){m.parent?.remove(m);m.geometry.dispose();m.material.dispose();}
  separationMeshes=[];previewBody=null;originalBodyGeometry=null;separationPreviewOn=false;
@@ -247,6 +247,45 @@ function buildTemporaryBoundaryCaps(sourceGeometry){
  if(!loops)throw new Error("No closed cut-boundary loops were found for capping.");
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(triPositions,3));geometry.computeVertexNormals();
+ return {geometry,loops};
+}
+
+function buildTemporaryRoundedCaps(sourceGeometry){
+ const idx=sourceGeometry.index,pos=sourceGeometry.attributes.position;
+ if(!idx||!pos)throw new Error("A forearm surface is missing indexed boundary data.");
+ const counts=new Map(),pairs=new Map();
+ for(let i=0;i+2<idx.count;i+=3){
+  const tri=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
+  for(let k=0;k<3;k++){const a=tri[k],b=tri[(k+1)%3],key=a<b?a+","+b:b+","+a;counts.set(key,(counts.get(key)||0)+1);pairs.set(key,[a,b]);}
+ }
+ const adjacency=new Map();
+ for(const [key,count] of counts){if(count!==1)continue;const [a,b]=pairs.get(key);if(!adjacency.has(a))adjacency.set(a,[]);if(!adjacency.has(b))adjacency.set(b,[]);adjacency.get(a).push(b);adjacency.get(b).push(a);}
+ const patchCenter=new THREE.Vector3();for(let i=0;i<pos.count;i++)patchCenter.add(new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i)));patchCenter.multiplyScalar(1/Math.max(1,pos.count));
+ const seen=new Set(),vertices=[],indices=[];let loops=0;
+ for(const start of adjacency.keys()){
+  if(seen.has(start))continue;
+  const loop=[start];seen.add(start);let previous=-1,current=start,guard=0;
+  while(guard++<=adjacency.size+1){const neighbors=adjacency.get(current)||[];if(neighbors.length!==2)throw new Error("A cut boundary is not a clean closed loop; rounded preview stopped safely.");const next=neighbors[0]===previous?neighbors[1]:neighbors[0];if(next===start)break;if(seen.has(next))throw new Error("A cut boundary loop intersects itself; rounded preview stopped safely.");loop.push(next);seen.add(next);previous=current;current=next;}
+  if(loop.length<6||!(adjacency.get(current)||[]).includes(start))throw new Error("A rounded cap boundary could not be closed safely.");
+  const center=new THREE.Vector3();for(const id of loop)center.add(new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)));center.multiplyScalar(1/loop.length);
+  const axis=center.clone().sub(patchCenter);if(axis.lengthSq()<1e-10)throw new Error("Could not determine the outward direction for a rounded cap.");axis.normalize();
+  let radius=0;for(const id of loop)radius+=new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)).distanceTo(center);radius/=loop.length;
+  const height=radius*.16,ringIds=[];
+  const addVertex=v=>{const id=vertices.length/3;vertices.push(v.x,v.y,v.z);return id;};
+  const boundary=loop.map(id=>new THREE.Vector3(pos.getX(id),pos.getY(id),pos.getZ(id)));
+  ringIds.push(boundary.map(addVertex));
+  for(const r of [.72,.43,.18]){
+   const lift=height*(1-r*r),ring=boundary.map(p=>addVertex(center.clone().add(p.clone().sub(center).multiplyScalar(r)).add(axis.clone().multiplyScalar(lift))));ringIds.push(ring);
+  }
+  for(let ring=0;ring<ringIds.length-1;ring++)for(let i=0;i<loop.length;i++){
+   const n=(i+1)%loop.length,a=ringIds[ring][i],b=ringIds[ring][n],c=ringIds[ring+1][n],d=ringIds[ring+1][i];indices.push(a,b,d,b,c,d);
+  }
+  const tip=addVertex(center.clone().add(axis.clone().multiplyScalar(height)));
+  const last=ringIds[ringIds.length-1];for(let i=0;i<loop.length;i++)indices.push(last[i],last[(i+1)%loop.length],tip);
+  loops++;
+ }
+ if(!loops)throw new Error("No closed cut-boundary loops were found for rounded caps.");
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
  return {geometry,loops};
 }
 function inspectCutBoundary(index,position,selectedIds){
@@ -401,4 +440,15 @@ function toggleCapsPreview(){
  }
 }
 document.getElementById("capsPreview").addEventListener("click",toggleCapsPreview);
+function toggleRoundedCapsPreview(){
+ const report=document.getElementById("probeDetails"),button=document.getElementById("roundedCapsPreview");
+ if(!separationPreviewOn){report.textContent="First enable the temporary forearm separation preview. Rounded caps are built only on those isolated temporary pieces.";setStatus("SEPARATION PREVIEW REQUIRED");return;}
+ if(roundedCapsPreviewOn){for(const m of roundedCapMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}roundedCapMeshes=[];roundedCapsPreviewOn=false;button.classList.remove("active");button.textContent="Preview rounded joint caps";report.textContent="Rounded joint-cap preview hidden. The separated forearm surfaces remain unchanged.";setStatus("SEPARATED SURFACES",true);return;}
+ try{
+  const patches=separationMeshes.filter(m=>m.isMesh&&m.name.includes("separation surface"));if(patches.length!==2)throw new Error("Both temporary forearm surfaces must be present.");let totalLoops=0;
+  for(const patch of patches){const built=buildTemporaryRoundedCaps(patch.geometry);totalLoops+=built.loops;const cap=new THREE.Mesh(built.geometry,new THREE.MeshStandardMaterial({color:0x63c7ff,roughness:.62,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:.96,depthWrite:true}));cap.name="Model X temporary rounded joint-cap prototype";cap.position.copy(patch.position);cap.renderOrder=10;patch.parent.add(cap);roundedCapMeshes.push(cap);}
+  roundedCapsPreviewOn=true;button.classList.add("active");button.textContent="Hide rounded joint caps";report.textContent="TEMPORARY ROUNDED-CAP PREVIEW COMPLETE. "+totalLoops+" shallow curved caps have been created across both forearms (wrist and elbow ends). These are separate viewer-only prototypes, extending outward from each cut boundary; they are not final joint geometry. Hide this preview or the separation preview to restore the original source. Nothing is saved or exported.";setStatus("ROUNDED CAP PROTOTYPE",true);
+ }catch(error){for(const m of roundedCapMeshes){m.parent?.remove(m);m.geometry?.dispose();m.material?.dispose();}roundedCapMeshes=[];roundedCapsPreviewOn=false;report.textContent="ROUNDED-CAP PREVIEW STOPPED SAFELY: "+(error?.message||"Unknown boundary issue")+". The separated surfaces and original source remain unchanged.";setStatus("ROUNDED CAP PREVIEW STOPPED");}
+}
+document.getElementById("roundedCapsPreview").addEventListener("click",toggleRoundedCapsPreview);
 
