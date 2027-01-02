@@ -212,15 +212,15 @@ function inspectCutBoundary(index,position,selectedIds){
   for(let k=0;k<3;k++){
    const a=pointKey(ids[k]),b=pointKey(ids[(k+1)%3]),key=edgeKey(a,b);
    let e=edges.get(key);
-   if(!e){e={a,b,patch:0,body:0};edges.set(key,e);}
+   if(!e){const pa=[position.getX(a),position.getY(a),position.getZ(a)],pb=[position.getX(b),position.getY(b),position.getZ(b)];e={a,b,mid:[(pa[0]+pb[0])/2,(pa[1]+pb[1])/2,(pa[2]+pb[2])/2],patch:0,body:0};edges.set(key,e);}
    if(isSelected)e.patch++;else e.body++;
   }
  }
- const patchBoundary=[],bodyBoundary=[],matched=[],nonManifold=[];
+ const patchBoundary=[],bodyBoundary=[],matched=[],nonManifold=[],unmatchedBodyLocal=[];
  for(const e of edges.values()){
   if(e.patch===1)patchBoundary.push(e);
   if(e.body===1)bodyBoundary.push(e);
-  if(e.patch===1&&e.body===1)matched.push(e);
+  if(e.patch===1&&e.body===1)matched.push(e);\n  if(e.body===1&&e.patch===0&&e.mid[1]>=105&&e.mid[1]<=165&&Math.abs(e.mid[0])>=35&&Math.abs(e.mid[0])<=85)unmatchedBodyLocal.push(e);
   if(e.patch>0&&e.body>0&&(e.patch+e.body)>2)nonManifold.push(e);
  }
  const adjacency=new Map();
@@ -243,7 +243,7 @@ function inspectCutBoundary(index,position,selectedIds){
  const closed=components.filter(c=>c.closed).length;
  const endpoints=components.reduce((n,c)=>n+c.endpoints,0);
  const branches=components.reduce((n,c)=>n+c.branches,0);
- return {patchEdges:patchBoundary.length,bodyEdges:bodyBoundary.length,matchedEdges:matched.length,unmatchedPatch:patchBoundary.length-matched.length,unmatchedBody:bodyBoundary.length-matched.length,components:components.length,closed,open:components.length-closed,endpoints,branches,nonManifold:nonManifold.length};
+ return {patchEdges:patchBoundary.length,bodyEdges:bodyBoundary.length,matchedEdges:matched.length,unmatchedPatch:patchBoundary.length-matched.length,unmatchedBody:bodyBoundary.length-matched.length,unmatchedBodyNearForearm:unmatchedBodyLocal.length,unmatchedBodyOutsideForearm:bodyBoundary.length-matched.length-unmatchedBodyLocal.length,components:components.length,closed,open:components.length-closed,endpoints,branches,nonManifold:nonManifold.length};
 }
 function toggleSeparationPreview(){
  const report=document.getElementById("probeDetails");
