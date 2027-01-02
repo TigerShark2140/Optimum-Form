@@ -183,8 +183,24 @@ function boundaryWireFromGeometry(g){
   points.push(p.getX(a),p.getY(a),p.getZ(a),p.getX(b),p.getY(b),p.getZ(b));
  }
  if(!points.length)return null;
+ const adjacency=new Map(),edgePairs=[];
+ for(const [key,count] of edgeCounts){
+  if(count!==1)continue;
+  const [a,b]=edgeVerts.get(key);edgePairs.push([a,b]);
+  if(!adjacency.has(a))adjacency.set(a,new Set());if(!adjacency.has(b))adjacency.set(b,new Set());
+  adjacency.get(a).add(b);adjacency.get(b).add(a);
+ }
+ const visited=new Set(),components=[];
+ for(const start of adjacency.keys()){
+  if(visited.has(start))continue;
+  const stack=[start],vertices=[];visited.add(start);
+  while(stack.length){const v=stack.pop();vertices.push(v);for(const n of adjacency.get(v)||[]){if(!visited.has(n)){visited.add(n);stack.push(n);}}}
+  const degrees=vertices.map(v=>(adjacency.get(v)||new Set()).size);
+  const vertexSet=new Set(vertices),edges=edgePairs.filter(([a,b])=>vertexSet.has(a)&&vertexSet.has(b)).length;
+  components.push({vertices:vertices.length,edges,closed:degrees.every(d=>d===2),endpoints:degrees.filter(d=>d===1).length,branches:degrees.filter(d=>d>2).length});
+ }
  const wire=new THREE.BufferGeometry();wire.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
- return {geometry:wire,edgeCount:points.length/6};
+ return {geometry:wire,edgeCount:points.length/6,components};
 }
 function toggleSeparationPreview(){
  if(separationPreviewOn){clearSeparationPreview();document.getElementById("probeDetails").textContent="Separation preview hidden. Original source geometry is restored.";return;}
@@ -214,18 +230,24 @@ function toggleSeparationPreview(){
   }
   if(!selected)return;
   originalBodyGeometry=source;previewBody=o;o.geometry=geometryFromPolygons(remainder);
+  const boundaryReports=[];
   const makePatch=(polygons,label,sign)=>{
    if(!polygons.length)return;
    const g=geometryFromPolygons(polygons),m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.78,metalness:0,side:THREE.DoubleSide}));
    m.name="Model X "+label+" preview";m.position.x=sign*.45;m.renderOrder=7;o.add(m);separationMeshes.push(m);
    const boundary=boundaryWireFromGeometry(g);
-   if(boundary){const line=new THREE.LineSegments(boundary.geometry,new THREE.LineBasicMaterial({color:0x38e6d0,depthTest:false,transparent:true,opacity:.98}));line.name="Model X "+label+" open-cut boundary";line.position.copy(m.position);line.renderOrder=12;o.add(line);separationMeshes.push(line);}
+   if(boundary){
+    const closed=boundary.components.filter(c=>c.closed).length,open=boundary.components.length-closed;
+    const endpoints=boundary.components.reduce((n,c)=>n+c.endpoints,0),branches=boundary.components.reduce((n,c)=>n+c.branches,0);
+    boundaryReports.push(label+": "+boundary.edgeCount+" boundary edges; "+boundary.components.length+" connected component(s), "+closed+" closed loop(s), "+open+" open/branched chain(s), "+endpoints+" endpoints, "+branches+" branch vertices.");
+    const line=new THREE.LineSegments(boundary.geometry,new THREE.LineBasicMaterial({color:0x38e6d0,depthTest:false,transparent:true,opacity:.98}));line.name="Model X "+label+" open-cut boundary";line.position.copy(m.position);line.renderOrder=12;o.add(line);separationMeshes.push(line);
+   }
   };
   makePatch(left,"left forearm",-1);makePatch(right,"right forearm",1);
  });
  if(!found||!previewBody){setStatus("FOREARM REGION NOT FOUND");return;}
  separationPreviewOn=true;const b=document.getElementById("separationPreview");b.classList.add("active");b.textContent="Hide forearm separation";
- document.getElementById("probeDetails").textContent="Refined split preview: the approved forearm band is clipped precisely at its boundary planes rather than selecting whole triangles. Original interpolated surface normals are retained for a smoother appearance. "+selected.toLocaleString()+" clipped triangles from "+sourceTriangleCount.toLocaleString()+" source triangles. Patches are offset slightly for visibility. Bright teal lines trace every open boundary edge so we can verify the actual cut loops before designing rounded caps. Ends remain uncapped; this is still a reversible viewer preview, not a rig or saved mesh.";
+ document.getElementById("probeDetails").textContent="Refined split preview: the approved forearm band is clipped at its boundary planes. Original interpolated normals are retained. "+selected.toLocaleString()+" clipped triangles from "+sourceTriangleCount.toLocaleString()+" source triangles. Teal boundary topology report: "+(boundaryReports.join(" ")||"No boundary components detected.")+" We must identify elbow versus wrist components before cap design. Ends remain uncapped; this is a reversible viewer preview, not a rig or saved mesh.";
  setStatus("REFINED SPLIT PREVIEW",true);
 }
 document.getElementById("separationPreview").addEventListener("click",toggleSeparationPreview);
