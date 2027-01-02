@@ -66,13 +66,13 @@ function toggleArmProbe(){
     const ia=idx?idx.getX(i):i,ib=idx?idx.getX(i+1):i+1,ic=idx?idx.getX(i+2):i+2;
     const ax=pos.getX(ia),ay=pos.getY(ia),az=pos.getZ(ia),bx=pos.getX(ib),by=pos.getY(ib),bz=pos.getZ(ib),cx=pos.getX(ic),cy=pos.getY(ic),cz=pos.getZ(ic);
     const x=(ax+bx+cx)/3,y=(ay+by+cy)/3;
-    if(Math.abs(x)>=45&&Math.abs(x)<=84&&y>=115&&y<=155){out.push(ax,ay,az,bx,by,bz,cx,cy,cz);triangleCount++;}
+    if(Math.abs(x)>=45&&Math.abs(x)<=72&&y>=115&&y<=155){out.push(ax,ay,az,bx,by,bz,cx,cy,cz);triangleCount++;}
    }
    if(out.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(out,3));g.computeVertexNormals();armProbe=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x35b7ff,transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));armProbe.renderOrder=5;o.add(armProbe);}
   });
  }
  const btn=document.getElementById("armProbe");btn.classList.toggle("active",armProbeOn);btn.textContent=armProbeOn?"Hide arm probe":"Show arm region probe";
- document.getElementById("probeDetails").textContent=armProbeOn?("Highlighted "+triangleCount.toLocaleString()+" surface triangles in the measured side-arm band (|X| 45–84, Y 115–155; hand-end excluded). This is a non-destructive visual check only; no mesh has been cut or moved."):"Probe hidden. Source mesh remains unchanged.";
+ document.getElementById("probeDetails").textContent=armProbeOn?("Highlighted "+triangleCount.toLocaleString()+" surface triangles in the measured side-arm band (|X| 45–72, Y 115–155; hand-end boundary tightened). This is a non-destructive visual check only; no mesh has been cut or moved."):"Probe hidden. Source mesh remains unchanged.";
 }
 document.getElementById("armProbe").addEventListener("click",toggleArmProbe);
 load();
