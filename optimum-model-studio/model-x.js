@@ -16,7 +16,25 @@ function init(){
  scene.add(new THREE.HemisphereLight(0xe8f1ff,0x253247,2));
  const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,4,5);scene.add(key);
  const fill=new THREE.DirectionalLight(0xffd0b7,.65);fill.position.set(-4,2,-3);scene.add(fill);
- controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;
+ controls=new OrbitControls(camera,renderer.domElement);
+ controls.enableDamping=true;controls.dampingFactor=.075;controls.enablePan=true;
+ controls.screenSpacePanning=true;controls.zoomToCursor=true;
+ controls.rotateSpeed=.85;controls.panSpeed=1.15;controls.zoomSpeed=1;
+ controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
+ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ let tapStart=null;
+ renderer.domElement.addEventListener("pointerdown",e=>{tapStart={x:e.clientX,y:e.clientY,time:performance.now(),id:e.pointerId};});
+ renderer.domElement.addEventListener("pointerup",e=>{
+  if(!tapStart||tapStart.id!==e.pointerId)return;
+  const moved=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y),elapsed=performance.now()-tapStart.time;tapStart=null;
+  if(moved>9||elapsed>650||!root)return;
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObject(root,true);
+  if(hits.length){controls.target.copy(hits[0].point);controls.update();setStatus("FOCUS POINT SET",true);}
+ });
  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
  new ResizeObserver(resize).observe(host);resize();
  const tick=()=>{requestAnimationFrame(tick);controls.update();renderer.render(scene,camera);};tick();
