@@ -101,3 +101,50 @@ function toggleForearmProbe(){
 }
 document.getElementById("forearmProbe").addEventListener("click",toggleForearmProbe);
 load();
+let separationPreviewOn=false, separationMeshes=[], originalBodyGeometry=null, previewBody=null;
+function clearSeparationPreview(){
+ if(previewBody&&originalBodyGeometry)previewBody.geometry=originalBodyGeometry;
+ for(const m of separationMeshes){m.parent?.remove(m);m.geometry.dispose();m.material.dispose();}
+ separationMeshes=[];previewBody=null;originalBodyGeometry=null;separationPreviewOn=false;
+ const b=document.getElementById("separationPreview");
+ if(b){b.classList.remove("active");b.textContent="Preview forearm separation";}
+}
+function toggleSeparationPreview(){
+ if(separationPreviewOn){clearSeparationPreview();document.getElementById("probeDetails").textContent="Separation preview hidden. Original source geometry is restored.";return;}
+ if(!root){setStatus("SOURCE NOT READY");return;}
+ let found=false,selected=0;
+ root.traverse(o=>{
+  if(!o.isMesh||o.name!=="body_lambert2_0")return;
+  found=true;
+  const source=o.geometry,position=source.attributes.position,index=source.index;
+  if(!index){setStatus("INDEXED MESH REQUIRED");return;}
+  const keep=[],left=[],right=[];
+  for(let i=0;i+2<index.count;i+=3){
+   const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);
+   const ax=position.getX(a),ay=position.getY(a),bx=position.getX(b),by=position.getY(b),cx=position.getX(c),cy=position.getY(c);
+   const x=(ax+bx+cx)/3,y=(ay+by+cy)/3;
+   const chosen=Math.abs(x)>=45&&Math.abs(x)<=72&&y>=115&&y<=155;
+   if(chosen){
+    (x<0?left:right).push(ax,position.getY(a),position.getZ(a),bx,position.getY(b),position.getZ(b),cx,position.getY(c),position.getZ(c));
+    selected++;
+   }else keep.push(a,b,c);
+  }
+  if(!selected)return;
+  originalBodyGeometry=source;
+  previewBody=o;
+  const remainder=source.clone();remainder.setIndex(keep);remainder.computeVertexNormals();o.geometry=remainder;
+  const makePatch=(values,sign,label)=>{
+   if(!values.length)return;
+   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(values,3));g.computeVertexNormals();
+   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.72,metalness:0,side:THREE.DoubleSide}));
+   m.name="Model X "+label+" preview";m.position.x=sign*1.5;m.renderOrder=7;o.add(m);separationMeshes.push(m);
+  };
+  makePatch(left,-1,"left forearm");makePatch(right,1,"right forearm");
+ });
+ if(!found||!previewBody){setStatus("FOREARM REGION NOT FOUND");return;}
+ separationPreviewOn=true;
+ const b=document.getElementById("separationPreview");b.classList.add("active");b.textContent="Hide forearm separation";
+ document.getElementById("probeDetails").textContent="Temporary split preview: "+selected.toLocaleString()+" source triangles extracted into two independent forearm surface patches. Each patch is offset slightly outward so the separation is visible. The open ends are intentionally uncapped at this stage; no rounded caps, rig, weights, or source-file changes have been made.";
+ setStatus("SPLIT PREVIEW ONLY",true);
+}
+document.getElementById("separationPreview").addEventListener("click",toggleSeparationPreview);
