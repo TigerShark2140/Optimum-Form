@@ -212,7 +212,7 @@ function inspectCutBoundary(index,position,selectedIds){
   for(let k=0;k<3;k++){
    const a=pointKey(ids[k]),b=pointKey(ids[(k+1)%3]),key=edgeKey(a,b);
    let e=edges.get(key);
-   if(!e){const pa=[position.getX(a),position.getY(a),position.getZ(a)],pb=[position.getX(b),position.getY(b),position.getZ(b)];e={a,b,mid:[(pa[0]+pb[0])/2,(pa[1]+pb[1])/2,(pa[2]+pb[2])/2],patch:0,body:0};edges.set(key,e);}
+   if(!e){const pa=a.split(",").map(Number),pb=b.split(",").map(Number);e={a,b,mid:[(pa[0]+pb[0])/2,(pa[1]+pb[1])/2,(pa[2]+pb[2])/2],patch:0,body:0};edges.set(key,e);}
    if(isSelected)e.patch++;else e.body++;
   }
  }
