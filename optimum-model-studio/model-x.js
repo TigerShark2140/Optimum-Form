@@ -202,6 +202,66 @@ function boundaryWireFromGeometry(g){
  const wire=new THREE.BufferGeometry();wire.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
  return {geometry:wire,edgeCount:points.length/6,components};
 }
+function inspectCutBoundary(index,selectedIds){
+ const edges=new Map();
+ const edgeKey=(a,b)=>a<b?a+","+b:b+","+a;
+ for(let t=0;t+2<index.count;t+=3){
+  const triId=t/3,isSelected=selectedIds.has(triId);
+  const ids=[index.getX(t),index.getX(t+1),index.getX(t+2)];
+  for(let k=0;k<3;k++){
+   const a=ids[k],b=ids[(k+1)%3],key=edgeKey(a,b);
+   let e=edges.get(key);
+   if(!e){e={a,b,patch:0,body:0};edges.set(key,e);}
+   if(isSelected)e.patch++;else e.body++;
+  }
+ }
+ const patchBoundary=[],bodyBoundary=[],matched=[],nonManifold=[];
+ for(const e of edges.values()){
+  if(e.patch===1)patchBoundary.push(e);
+  if(e.body===1)bodyBoundary.push(e);
+  if(e.patch===1&&e.body===1)matched.push(e);
+  if(e.patch>1||e.body>1){
+   if(e.patch>0&&e.body>0&&(e.patch+e.body)>2)nonManifold.push(e);
+  }
+ }
+ const adjacency=new Map();
+ for(const e of matched){
+  if(!adjacency.has(e.a))adjacency.set(e.a,new Set());
+  if(!adjacency.has(e.b))adjacency.set(e.b,new Set());
+  adjacency.get(e.a).add(e.b);adjacency.get(e.b).add(e.a);
+ }
+ const visited=new Set(),components=[];
+ for(const first of adjacency.keys()){
+  if(visited.has(first))continue;
+  const stack=[first],verts=[];visited.add(first);
+  while(stack.length){
+   const v=stack.pop();verts.push(v);
+   for(const n of adjacency.get(v)||[])if(!visited.has(n)){visited.add(n);stack.push(n);}
+  }
+  const degrees=verts.map(v=>(adjacency.get(v)||new Set()).size);
+  components.push({
+   vertices:verts.length,
+   closed:degrees.length>0&&degrees.every(d=>d===2),
+   endpoints:degrees.filter(d=>d===1).length,
+   branches:degrees.filter(d=>d>2).length
+  });
+ }
+ const closed=components.filter(c=>c.closed).length;
+ const endpoints=components.reduce((n,c)=>n+c.endpoints,0);
+ const branches=components.reduce((n,c)=>n+c.branches,0);
+ return {
+  patchEdges:patchBoundary.length,
+  bodyEdges:bodyBoundary.length,
+  matchedEdges:matched.length,
+  unmatchedPatch:patchBoundary.length-matched.length,
+  unmatchedBody:bodyBoundary.length-matched.length,
+  components:components.length,
+  closed,
+  open:components.length-closed,
+  endpoints,branches,
+  nonManifold:nonManifold.length
+ };
+}
 function toggleSeparationPreview(){
  const report=document.getElementById("probeDetails");
  const button=document.getElementById("separationPreview");
@@ -215,7 +275,7 @@ function toggleSeparationPreview(){
   setStatus("SOURCE NOT READY");
   return;
  }
- report.textContent="Inspecting the forearm boundary…";
+ report.textContent="Checking candidate and body-side edges…";
  button.disabled=true;
  requestAnimationFrame(()=>{
   try{
@@ -226,57 +286,46 @@ function toggleSeparationPreview(){
     found=true;
     const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,idx=o.geometry.index;
     if(!p||!n||!idx)throw new Error("The source body mesh is missing required position, normal, or index data.");
-    const left=[],right=[];
+    const left=[],right=[],leftIds=[],rightIds=[];
     for(let i=0;i+2<idx.count;i+=3){
+     const triangleId=sourceTriangles++;
      const ids=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
      const tri=ids.map(id=>[p.getX(id),p.getY(id),p.getZ(id),n.getX(id),n.getY(id),n.getZ(id)]);
-     sourceTriangles++;
      const cx=(tri[0][0]+tri[1][0]+tri[2][0])/3;
      const cy=(tri[0][1]+tri[1][1]+tri[2][1])/3;
      if(cy<115||cy>155)continue;
-     if(cx>=45&&cx<=72){right.push(tri);selected++;}
-     else if(cx<=-45&&cx>=-72){left.push(tri);selected++;}
+     if(cx>=45&&cx<=72){right.push(tri);rightIds.push(triangleId);selected++;}
+     else if(cx<=-45&&cx>=-72){left.push(tri);leftIds.push(triangleId);selected++;}
     }
-    const addPatch=(polygons,label,sign)=>{
+    const addPatch=(polygons,label,sign,selectedIds)=>{
      if(!polygons.length){reports.push(label+": no candidate triangles found.");return;}
      const g=geometryFromPolygons(polygons);
      const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.78,metalness:0,side:THREE.DoubleSide}));
      mesh.name="Model X "+label+" inspection patch";
-     mesh.position.x=sign*.18;
-     mesh.renderOrder=7;
-     o.add(mesh);
-     separationMeshes.push(mesh);
+     mesh.position.x=sign*.18;mesh.renderOrder=7;o.add(mesh);separationMeshes.push(mesh);
      const boundary=boundaryWireFromGeometry(g);
-     if(!boundary){reports.push(label+": no boundary edges were detected.");return;}
-     const closed=boundary.components.filter(x=>x.closed).length;
-     const open=boundary.components.length-closed;
-     const endpoints=boundary.components.reduce((sum,x)=>sum+x.endpoints,0);
-     const branches=boundary.components.reduce((sum,x)=>sum+x.branches,0);
-     reports.push(label+": "+boundary.edgeCount+" boundary edges; "+boundary.components.length+" connected component(s); "+closed+" closed loop(s); "+open+" open/branched chain(s); "+endpoints+" endpoints; "+branches+" branch vertices.");
-     const line=new THREE.LineSegments(boundary.geometry,new THREE.LineBasicMaterial({color:0x38e6d0,depthTest:false,transparent:true,opacity:.98}));
-     line.name="Model X "+label+" boundary inspection";
-     line.position.copy(mesh.position);
-     line.renderOrder=12;
-     o.add(line);
-     separationMeshes.push(line);
+     if(boundary){
+      const line=new THREE.LineSegments(boundary.geometry,new THREE.LineBasicMaterial({color:0x38e6d0,depthTest:false,transparent:true,opacity:.98}));
+      line.name="Model X "+label+" candidate patch boundary";
+      line.position.copy(mesh.position);line.renderOrder=12;o.add(line);separationMeshes.push(line);
+     }
+     const check=inspectCutBoundary(idx,new Set(selectedIds));
+     reports.push(label+": candidate-side boundary edges "+check.patchEdges+"; body-side boundary edges "+check.bodyEdges+"; exactly matched cut edges "+check.matchedEdges+"; unmatched candidate edges "+check.unmatchedPatch+"; unmatched body edges "+check.unmatchedBody+"; matched cut components "+check.components+" ("+check.closed+" closed loop(s), "+check.open+" open/branched chain(s)); endpoints "+check.endpoints+"; branch vertices "+check.branches+"; non-manifold shared edges "+check.nonManifold+".");
     };
-    addPatch(left,"left forearm",-1);
-    addPatch(right,"right forearm",1);
+    addPatch(left,"left forearm",-1,leftIds);
+    addPatch(right,"right forearm",1,rightIds);
    });
    if(!found)throw new Error("The expected body_lambert2_0 mesh was not found.");
    if(!selected)throw new Error("No triangles matched the approved forearm band (|X| 45–72, Y 115–155).");
    separationPreviewOn=true;
-   button.classList.add("active");
-   button.textContent="Hide forearm separation";
-   report.textContent="BOUNDARY INSPECTION COMPLETE. "+selected.toLocaleString()+" candidate surface triangles checked from "+sourceTriangles.toLocaleString()+" source triangles. "+reports.join(" ")+" These are boundaries of the highlighted candidate surface patches, not cut edges. The original body mesh remains intact and untouched. No caps, rig, or saved geometry have been created.";
-   setStatus("BOUNDARY INSPECTION COMPLETE",true);
+   button.classList.add("active");button.textContent="Hide forearm separation";
+   report.textContent="BODY-SIDE CUT-EDGE INSPECTION COMPLETE. "+selected.toLocaleString()+" candidate surface triangles checked from "+sourceTriangles.toLocaleString()+" source triangles. "+reports.join(" ")+" Teal lines still show candidate-patch boundaries. The report now compares those edges with the complementary body surface. This remains a read-only inspection: the original body mesh is intact; no cut, cap, rig, or saved geometry has been created.";
+   setStatus("CUT-EDGE INSPECTION COMPLETE",true);
   }catch(error){
    console.error(error);
    report.textContent="INSPECTION ERROR: "+(error?.message||"Unknown error")+". The source mesh remains unchanged.";
    setStatus("INSPECTION ERROR");
-  }finally{
-   button.disabled=false;
-  }
+  }finally{button.disabled=false;}
  });
 }
 document.getElementById("separationPreview").addEventListener("click",toggleSeparationPreview);
