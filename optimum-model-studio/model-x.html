@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1019">
+<script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.js"}}</script>
+<title>Skin Mesh Model X · Optimum Model Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#080d15;--panel:#111a27;--line:#26374b;--muted:#91a4ba;--text:#edf4fc;--blue:#4da3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.app{max-width:900px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 14px 28px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}h1{font-size:17px;margin:0}.sub{color:var(--muted);font-size:11px}.status{font-size:11px;border:1px solid #715526;background:#4c391b77;color:#f4c979;border-radius:20px;padding:5px 9px}
+.stage{height:min(62vh,560px);min-height:340px;position:relative;border:1px solid #2a3d53;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#263b50,#0b1420 72%)}#view{position:absolute;inset:0}canvas{width:100%;height:100%;display:block;touch-action:none}.note{position:absolute;bottom:9px;left:9px;right:9px;text-align:center;background:#08111dcc;border:1px solid #293d52;border-radius:9px;padding:7px;color:#a9bfd5;font-size:11px;pointer-events:none}
+.panel{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.btn{border:1px solid var(--line);background:#152235;color:var(--text);border-radius:9px;padding:9px 12px;font:inherit;font-size:12px}.btn.active{border-color:#398ddd;background:#173653}.btn:disabled{opacity:.4}.small{color:var(--muted);font-size:11px}.warn{border-color:#66502b;background:#30271666;color:#e8d2a3}.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.readout div{padding:9px;border-radius:9px;background:#0a1420;border:1px solid #26374b}.readout strong{display:block;font-size:13px}.readout span{font-size:10px;color:var(--muted)}
+</style>
+</head>
+<body><main class="app">
+<header><div><h1>SKIN MESH MODEL X</h1><div class="sub">Previous Optimum Model Studio · isolated experiment</div></div><span class="status" id="status">LOADING SOURCE</span></header>
+<div class="stage"><div id="view"></div><div class="note">Drag to rotate · pinch to zoom · two-finger drag to pan</div></div>
+<section class="panel"><div class="row">
+<button class="btn active" data-view="front">Front</button><button class="btn" data-view="side">Side</button><button class="btn" data-view="back">Back</button><button class="btn" id="wire">Wireframe</button><button class="btn" id="reset">Reset view</button>
+</div><div class="readout"><div><strong id="meshCount">—</strong><span>Mesh objects</span></div><div><strong id="vertexCount">—</strong><span>Vertices</span></div><div><strong id="skinCount">—</strong><span>Rigged skins</span></div><div><strong id="animationCount">—</strong><span>Animation tracks</span></div></div></section>
+<section class="panel"><strong>First milestone: source mesh inspection</strong><p class="small">This page runs inside the previous Model Studio project. It loads the original Model 2 mesh without modifying it. The forearm will be isolated only after its geometry and orientation are measured, so we don't cut the wrong region.</p><div class="small" id="details">Checking source structure…</div></section>
+<section class="panel warn"><strong>Private experiment only</strong><p class="small">Source: “Male Figure Study / Base Mesh” by Ghalban, Sketchfab. CC BY-NC-SA 4.0. No derivative export or commercial integration is enabled.</p></section>
+</main><script type="module" src="./model-x.js"></script></body></html>
