@@ -3,7 +3,7 @@ import { GLTFLoader } from "../assets/vendor/three/examples/jsm/loaders/GLTFLoad
 import { OrbitControls } from "../assets/vendor/three/examples/jsm/controls/OrbitControls.js";
 
 const host=document.getElementById("view"), status=document.getElementById("status");
-const SOURCE="https://raw.githubusercontent.com/TigerShark2140/Optimum-3D-Editor-2.0/main/optimum-3d-editor/src/male_figure_study__base_mesh.glb";
+const SOURCE="https://raw.githubusercontent.com/TigerShark2140/Optimum-Form/main/optimum-3d-editor/src/male_figure_study__base_mesh.glb";
 let renderer,scene,camera,controls,root,wire=false,initialCamera;
 function setStatus(s,ok=false){status.textContent=s;status.style.color=ok?"#a8e6c1":"#f4c979";status.style.borderColor=ok?"#32694a":"#715526";}
 function init(){
