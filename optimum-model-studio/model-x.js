@@ -203,51 +203,80 @@ function boundaryWireFromGeometry(g){
  return {geometry:wire,edgeCount:points.length/6,components};
 }
 function toggleSeparationPreview(){
- if(separationPreviewOn){clearSeparationPreview();document.getElementById("probeDetails").textContent="Separation preview hidden. Original source geometry is restored.";return;}
- if(!root){setStatus("SOURCE NOT READY");return;}
- let found=false,selected=0,sourceTriangleCount=0;
- root.traverse(o=>{
-  if(!o.isMesh||o.name!=="body_lambert2_0")return;
-  found=true;const source=o.geometry,position=source.attributes.position,normals=source.attributes.normal,index=source.index;
-  if(!index||!normals){setStatus("SOURCE ATTRIBUTES REQUIRED");return;}
-  const remainder=[],left=[],right=[],boxes=[
-   {target:left,planes:[[0,-72,true],[0,-45,false],[1,115,true],[1,155,false]]},
-   {target:right,planes:[[0,45,true],[0,72,false],[1,115,true],[1,155,false]]}
-  ];
-  for(let i=0;i+2<index.count;i+=3){
-   const tri=[0,1,2].map(k=>{const vi=index.getX(i+k);return [position.getX(vi),position.getY(vi),position.getZ(vi),normals.getX(vi),normals.getY(vi),normals.getZ(vi)];});
-   sourceTriangleCount++;let uncut=[tri];
-   for(const box of boxes){
-    const next=[];
-    for(const poly of uncut){
-     const result=splitTriangleByBox(poly,box.planes);
-     if(result.inside.length){box.target.push(...result.inside);selected+=result.inside.reduce((n,p)=>n+p.length-2,0);}
-     if(result.outside.length)next.push(...result.outside);
+ const report=document.getElementById("probeDetails");
+ const button=document.getElementById("separationPreview");
+ if(separationPreviewOn){
+  clearSeparationPreview();
+  report.textContent="Separation preview hidden. The original source mesh was never changed.";
+  return;
+ }
+ if(!root){
+  report.textContent="Inspection could not start: the source model has not finished loading. Wait until SOURCE LOADED appears, then try again.";
+  setStatus("SOURCE NOT READY");
+  return;
+ }
+ report.textContent="Inspecting the forearm boundary…";
+ button.disabled=true;
+ requestAnimationFrame(()=>{
+  try{
+   let found=false,selected=0,sourceTriangles=0;
+   const reports=[];
+   root.traverse(o=>{
+    if(!o.isMesh||o.name!=="body_lambert2_0")return;
+    found=true;
+    const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,idx=o.geometry.index;
+    if(!p||!n||!idx)throw new Error("The source body mesh is missing required position, normal, or index data.");
+    const left=[],right=[];
+    for(let i=0;i+2<idx.count;i+=3){
+     const ids=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
+     const tri=ids.map(id=>[p.getX(id),p.getY(id),p.getZ(id),n.getX(id),n.getY(id),n.getZ(id)]);
+     sourceTriangles++;
+     const cx=(tri[0][0]+tri[1][0]+tri[2][0])/3;
+     const cy=(tri[0][1]+tri[1][1]+tri[2][1])/3;
+     if(cy<115||cy>155)continue;
+     if(cx>=45&&cx<=72){right.push(tri);selected++;}
+     else if(cx<=-45&&cx>=-72){left.push(tri);selected++;}
     }
-    uncut=next;
-   }
-   remainder.push(...uncut);
+    const addPatch=(polygons,label,sign)=>{
+     if(!polygons.length){reports.push(label+": no candidate triangles found.");return;}
+     const g=geometryFromPolygons(polygons);
+     const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.78,metalness:0,side:THREE.DoubleSide}));
+     mesh.name="Model X "+label+" inspection patch";
+     mesh.position.x=sign*.18;
+     mesh.renderOrder=7;
+     o.add(mesh);
+     separationMeshes.push(mesh);
+     const boundary=boundaryWireFromGeometry(g);
+     if(!boundary){reports.push(label+": no boundary edges were detected.");return;}
+     const closed=boundary.components.filter(x=>x.closed).length;
+     const open=boundary.components.length-closed;
+     const endpoints=boundary.components.reduce((sum,x)=>sum+x.endpoints,0);
+     const branches=boundary.components.reduce((sum,x)=>sum+x.branches,0);
+     reports.push(label+": "+boundary.edgeCount+" boundary edges; "+boundary.components.length+" connected component(s); "+closed+" closed loop(s); "+open+" open/branched chain(s); "+endpoints+" endpoints; "+branches+" branch vertices.");
+     const line=new THREE.LineSegments(boundary.geometry,new THREE.LineBasicMaterial({color:0x38e6d0,depthTest:false,transparent:true,opacity:.98}));
+     line.name="Model X "+label+" boundary inspection";
+     line.position.copy(mesh.position);
+     line.renderOrder=12;
+     o.add(line);
+     separationMeshes.push(line);
+    };
+    addPatch(left,"left forearm",-1);
+    addPatch(right,"right forearm",1);
+   });
+   if(!found)throw new Error("The expected body_lambert2_0 mesh was not found.");
+   if(!selected)throw new Error("No triangles matched the approved forearm band (|X| 45–72, Y 115–155).");
+   separationPreviewOn=true;
+   button.classList.add("active");
+   button.textContent="Hide forearm separation";
+   report.textContent="BOUNDARY INSPECTION COMPLETE. "+selected.toLocaleString()+" candidate surface triangles checked from "+sourceTriangles.toLocaleString()+" source triangles. "+reports.join(" ")+" These are boundaries of the highlighted candidate surface patches, not cut edges. The original body mesh remains intact and untouched. No caps, rig, or saved geometry have been created.";
+   setStatus("BOUNDARY INSPECTION COMPLETE",true);
+  }catch(error){
+   console.error(error);
+   report.textContent="INSPECTION ERROR: "+(error?.message||"Unknown error")+". The source mesh remains unchanged.";
+   setStatus("INSPECTION ERROR");
+  }finally{
+   button.disabled=false;
   }
-  if(!selected)return;
-  originalBodyGeometry=source;previewBody=o;o.geometry=geometryFromPolygons(remainder);
-  const boundaryReports=[];
-  const makePatch=(polygons,label,sign)=>{
-   if(!polygons.length)return;
-   const g=geometryFromPolygons(polygons),m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xffb347,roughness:.78,metalness:0,side:THREE.DoubleSide}));
-   m.name="Model X "+label+" preview";m.position.x=sign*.45;m.renderOrder=7;o.add(m);separationMeshes.push(m);
-   const boundary=boundaryWireFromGeometry(g);
-   if(boundary){
-    const closed=boundary.components.filter(c=>c.closed).length,open=boundary.components.length-closed;
-    const endpoints=boundary.components.reduce((n,c)=>n+c.endpoints,0),branches=boundary.components.reduce((n,c)=>n+c.branches,0);
-    boundaryReports.push(label+": "+boundary.edgeCount+" boundary edges; "+boundary.components.length+" connected component(s), "+closed+" closed loop(s), "+open+" open/branched chain(s), "+endpoints+" endpoints, "+branches+" branch vertices.");
-    const line=new THREE.LineSegments(boundary.geometry,new THREE.LineBasicMaterial({color:0x38e6d0,depthTest:false,transparent:true,opacity:.98}));line.name="Model X "+label+" open-cut boundary";line.position.copy(m.position);line.renderOrder=12;o.add(line);separationMeshes.push(line);
-   }
-  };
-  makePatch(left,"left forearm",-1);makePatch(right,"right forearm",1);
  });
- if(!found||!previewBody){setStatus("FOREARM REGION NOT FOUND");return;}
- separationPreviewOn=true;const b=document.getElementById("separationPreview");b.classList.add("active");b.textContent="Hide forearm separation";
- document.getElementById("probeDetails").textContent="Refined split preview: the approved forearm band is clipped at its boundary planes. Original interpolated normals are retained. "+selected.toLocaleString()+" clipped triangles from "+sourceTriangleCount.toLocaleString()+" source triangles. Teal boundary topology report: "+(boundaryReports.join(" ")||"No boundary components detected.")+" We must identify elbow versus wrist components before cap design. Ends remain uncapped; this is a reversible viewer preview, not a rig or saved mesh.";
- setStatus("REFINED SPLIT PREVIEW",true);
 }
 document.getElementById("separationPreview").addEventListener("click",toggleSeparationPreview);
